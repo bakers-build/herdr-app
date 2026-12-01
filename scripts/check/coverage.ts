@@ -20,7 +20,7 @@ export function totals(lcov: string): Coverage {
 
 /** The lcov reports of both test runs (herdr-app's, then the vendored prototype's) as one text. */
 export function readReports(dir = "."): string {
-  const files = ["coverage/lcov.info", "coverage/flockbook/lcov.info"];
+  const files = ["coverage/lcov.info", "coverage/bakery/lcov.info"];
   for (const f of files) if (!existsSync(join(dir, f))) throw new Error(`missing ${f}`);
   return files.map((f) => readFileSync(join(dir, f), "utf8")).join("\n");
 }

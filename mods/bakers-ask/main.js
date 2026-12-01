@@ -1,7 +1,7 @@
 // bakers-ask: the Asks screen (sidebar "Asks", and the ticket page's Ask tab). Two kinds of cards, newest first:
 // - agents that wait at a dialog (a permission prompt, a question), answered with hc keys or text, as in
 //   herdr-agent-ask; a bakers run terminal (label bakers.ticket) shows its ticket on the card.
-// - bakers tickets that wait on the person, from shared("bakers.tickets") (the flockbook fork publishes it):
+// - bakers tickets that wait on the person, from shared("bakers.tickets") (the Bakery mod publishes it):
 //   question (answer = a comment, then the label Question off and unfreeze), plan_ready (Approve plan =
 //   move to working), review (information only).
 import { View, div, svg } from "gpui-kit";
@@ -243,14 +243,14 @@ export default class Asks extends View {
       return true;
     }
     if (!address || !liveTerminal(address)) return false;
-    // The run's chat in the flockbook fork; a terminal without a tab gets one first (terminal.keep).
+    // The run's chat in the Bakery mod; a terminal without a tab gets one first (terminal.keep).
     const a = agents().find((x) => x.address === address && x.tab);
     if (a) {
       if (a.space) run("space.select", { id: a.space });
       run("tab.select", { id: a.tab });
-      setShared("flockbook.agent", address);
+      setShared("bakery.agent", address);
       run("agent.focus", { terminal: address });
-      setShared("flockbook.screen", "chat");
+      setShared("bakery.screen", "chat");
       run("layout.select", { stack: "screen", child: "chat" });
     } else {
       run("terminal.keep", { terminal: address });
@@ -320,7 +320,7 @@ export default class Asks extends View {
     });
   }
 
-  // --- drawing: a page in the flockbook fork's style (the "asks" screen, and the ticket page's Ask tab) ---
+  // --- drawing: a page in the Bakery mod's style (the "asks" screen, and the ticket page's Ask tab) ---
 
   chip(t, text, c) {
     return div()
@@ -478,7 +478,7 @@ export default class Asks extends View {
       );
   }
 
-  // The ticket page of the flockbook fork, on one of its tabs (it reads the request from its timer).
+  // The ticket page of the Bakery mod, on one of its tabs (it reads the request from its timer).
   openTicket(id, tab = "ticket") {
     setShared("bakers.open.request", tab === "ticket" ? id : `${id}#${tab}`);
   }

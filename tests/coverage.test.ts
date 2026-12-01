@@ -48,12 +48,12 @@ test("notMeasured names tracked source files the report does not list", () => {
 test("readReports joins both runs and fails without the prototype's", () => {
   const dir = mkdtempSync(join(tmpdir(), "coverage-"));
   try {
-    mkdirSync(join(dir, "coverage/flockbook"), { recursive: true });
+    mkdirSync(join(dir, "coverage/bakery"), { recursive: true });
     writeFileSync(join(dir, "coverage/lcov.info"), "SF:a\nLF:2\nLH:2\nend_of_record");
-    writeFileSync(join(dir, "coverage/flockbook/lcov.info"), "SF:b\nLF:2\nLH:1\nend_of_record");
+    writeFileSync(join(dir, "coverage/bakery/lcov.info"), "SF:b\nLF:2\nLH:1\nend_of_record");
     expect(totals(readReports(dir)).lines).toBe(0.75);
-    rmSync(join(dir, "coverage/flockbook/lcov.info"));
-    expect(() => readReports(dir)).toThrow("missing coverage/flockbook/lcov.info");
+    rmSync(join(dir, "coverage/bakery/lcov.info"));
+    expect(() => readReports(dir)).toThrow("missing coverage/bakery/lcov.info");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

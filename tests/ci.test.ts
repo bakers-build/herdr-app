@@ -71,7 +71,7 @@ test("the test job checks repo hygiene, the Herdr types and coverage", () => {
   expect(named("Test")?.run).toBe("bun run test");
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   expect(pkg.scripts.test).toBe(
-    "bun test --coverage && bun test --coverage --coverage-dir coverage/flockbook --preload ./tests-flockbook/setup.mjs ./tests-flockbook && bun run coverage",
+    "bun test --coverage && bun test --coverage --coverage-dir coverage/bakery --preload ./tests-bakery/setup.mjs ./tests-bakery && bun run coverage",
   );
 });
 

@@ -3,7 +3,7 @@
 import { shared, setShared, terminals, agents } from "herdr";
 
 export const KEY = "bakers-ask.state";
-export const BAKERS = "bakers.tickets"; // published by the flockbook fork
+export const BAKERS = "bakers.tickets"; // published by the Bakery mod
 const SCHEMA = 1;
 export const MAX_ASKS = 60;
 export const KEEP_MS = 24 * 3600 * 1000;

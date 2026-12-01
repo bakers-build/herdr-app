@@ -3,4 +3,4 @@
 [test]
 root = "tests"
 coverageReporter = ["text", "lcov"]
-coveragePathIgnorePatterns = ["tests/**", "tests-flockbook/**"]
+coveragePathIgnorePatterns = ["tests/**", "tests-bakery/**"]

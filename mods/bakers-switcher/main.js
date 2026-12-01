@@ -1,5 +1,5 @@
 // bakers-switcher: Ctrl+Tab between tickets, as over9k's switcher does between agents. The tickets
-// come from shared("bakers.tickets") (the flockbook fork loads them): the ones opened here most
+// come from shared("bakers.tickets") (the Bakery mod loads them): the ones opened here most
 // recently first, then needs you, running, the rest. While Ctrl is held, Ctrl+Tab and Ctrl+Shift+Tab
 // move (keys.json "mod:bakers-switcher"); letting go of Ctrl lands. Enter and a click land too,
 // Esc closes. Landing opens the ticket's run chat (terminal.keep gives a run terminal a tab), else
@@ -24,7 +24,7 @@ const RED = "#ff453a",
   YELLOW = "#ffd60a";
 
 // The run's agent: a Herdr app terminal with the bakers label, else a herdr CLI agent in the
-// ticket's worktree (shared("bakers.cli"), published by the flockbook fork).
+// ticket's worktree (shared("bakers.cli"), published by the Bakery mod).
 const terminalOf = (r) => {
   const t = terminals().find(
     (x) => x?.state === "live" && x?.labels?.["bakers.ticket"] === r.identifier,
@@ -60,7 +60,7 @@ const rank = (r, term) => {
 
 // The ticket of the chat shown now, from its terminal's label.
 function currentTicket() {
-  const address = shared("flockbook.agent") ?? agents().find((a) => a.focused)?.address;
+  const address = shared("bakery.agent") ?? agents().find((a) => a.focused)?.address;
   return terminals().find((x) => x.address === address)?.labels?.["bakers.ticket"] ?? null;
 }
 
@@ -86,25 +86,25 @@ function remember(id) {
 }
 
 function showScreen(child) {
-  setShared("flockbook.screen", child);
+  setShared("bakery.screen", child);
   run("layout.select", { stack: "screen", child });
 }
 
 function land(x) {
   remember(x.r.identifier);
   if (x.term?.cli || !x.term) {
-    // No terminal in this app: the flockbook fork opens it (an ended run's log as its chat).
+    // No terminal in this app: the Bakery mod opens it (an ended run's log as its chat).
     setShared("bakers.open.request", x.r.identifier);
   } else if (x.term) {
     const a = agents().find((y) => y.address === x.term.address && y.tab);
     if (a) {
       if (a.space) run("space.select", { id: a.space });
       run("tab.select", { id: a.tab });
-      setShared("flockbook.agent", x.term.address);
+      setShared("bakery.agent", x.term.address);
       run("agent.focus", { terminal: x.term.address });
       showScreen("chat");
     } else {
-      // No tab yet: give it one; the flockbook fork shows its chat once the tab is there.
+      // No tab yet: give it one; the Bakery mod shows its chat once the tab is there.
       run("terminal.keep", { terminal: x.term.address });
       setShared("bakers.pendingFocus", { address: x.term.address, at: Date.now() });
     }
@@ -113,10 +113,10 @@ function land(x) {
 
 export default class Switcher extends View {
   init(_props, cx) {
-    // One of the two at a time: the cmd-K palette (flockbook) closes when the switcher opens, and back.
-    const pal = shared("flockbook.palette");
+    // One of the two at a time: the cmd-K palette (bakery) closes when the switcher opens, and back.
+    const pal = shared("bakery.palette");
     if (pal) {
-      setShared("flockbook.palette", null);
+      setShared("bakery.palette", null);
       closeOverlay(pal);
     }
     setShared(SWITCHER, props()?.overlay ?? null);
@@ -164,7 +164,7 @@ export default class Switcher extends View {
     if (w === "blocked" || w === "question") return div().size(8).flex_none().rounded(4).bg(RED);
     if (w) return div().size(8).flex_none().rounded(4).bg(YELLOW);
     if (x.term?.status === "working")
-      return svg("mods/flockbook/icons/spinner.svg")
+      return svg("mods/bakery/icons/spinner.svg")
         .size(12)
         .flex_none()
         .text_color(t.working)
@@ -244,9 +244,7 @@ export default class Switcher extends View {
                 div()
                   .p(10)
                   .text_color(t.muted)
-                  .child(
-                    d ? "No open tickets" : "Loading tickets… (the Flockbook layout loads them)",
-                  ),
+                  .child(d ? "No open tickets" : "Loading tickets… (the Bakery layout loads them)"),
               ),
             )
             .children(

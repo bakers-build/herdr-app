@@ -7,7 +7,7 @@ export const isCli = (address) => String(address).startsWith("cli:");
 const pane = (address) => String(address).slice(4);
 const herdr = (args) => exec("herdr", args, { timeout: 8000 });
 
-// The flockbook fork publishes the herdr CLI agents: [{ pane, status, cwd }].
+// The Bakery mod publishes the herdr CLI agents: [{ pane, status, cwd }].
 export const cliAgents = () => shared("bakers.cli") ?? [];
 export const cliStatus = (address) =>
   cliAgents().find((a) => a.pane === pane(address))?.status ?? null;
