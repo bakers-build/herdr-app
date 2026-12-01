@@ -4,6 +4,7 @@ import { fake, log, reset } from "./stub/herdr.mjs";
 import { textOf, byId } from "./stub/ui.mjs";
 import { fakeCx } from "./fake-cx.mjs";
 import { agent, space } from "./fixtures.mjs";
+import { showTab } from "../mods/bakery/state.js";
 import {
   Cards,
   wanted,
@@ -1052,6 +1053,7 @@ test("answer: an own answer herdr-core cannot type is pasted; a typeable one goe
   };
   const c = new Cards(cx);
   const calls = [];
+  fake.spaces = [space("sp1", { tabs: [{ id: "tb-t1", active: true }] })]; // t1's chat shows
   const sidecarExec = fake.exec;
   fake.exec = (cmd, args, o) =>
     cmd === "hc"
@@ -1145,18 +1147,19 @@ test("pasteAnswer: the key press comes first, then the 300 ms wait, then the pas
 });
 
 // Herdr sizes a terminal only while it shows: behind the chat, a run's terminal keeps a stale size (47x35), and the
-// helper refuses a wrapped key line. `hc get` gives `before` until the tab was selected, then `after` (null: fails).
+// helper refuses a wrapped key line. `hc get` gives `before` until the tab was selected, then `after` (null: fails;
+// both may change later through `seen`).
 // `hold(n)` may delay the n-th read (a promise) or let it hang. `seen.atWrite`/`seen.at`: the selects made and the
 // clock when the helper's write went out.
 const selects = () => log.run.filter(([n]) => n === "layout.select").map(([, a]) => a.child);
 let clock = 0;
 function sized(before, after, hold = () => null) {
   const exec0 = fake.exec;
-  const seen = { atWrite: null, at: null, reads: 0 };
+  const seen = { atWrite: null, at: null, reads: 0, before, after };
   fake.exec = (cmd, args) => {
     if (cmd === "hc" && args[0] === "get") {
       const reply = () => {
-        const s = selects().includes("tab") ? after : before;
+        const s = selects().includes("tab") ? seen.after : seen.before;
         return s
           ? { code: 0, stdout: JSON.stringify({ cols: s[0], rows: s[1] }), stderr: "" }
           : { code: 1, stdout: "", stderr: "no such terminal" };
@@ -1204,7 +1207,11 @@ for (const kind of ["approve", "answer"]) {
     c.entry(address).picks.set(1, new Set([1]));
     return c.answer(cx, address);
   };
+  // The answered terminal runs in the shown tab (tb-t1), as when its chat shows.
   const start = async (address = fresh()) => {
+    if (!fake.spaces[0]?.tabs?.length)
+      fake.spaces = [space("sp1", { tabs: [{ id: "tb-t1", active: true }] })];
+    fake.agents = [...fake.agents, agent(address, "blocked", { tab: "tb-t1" })];
     cardNow = kind === "approve" ? approval : question;
     const cx = timedCx();
     const c = new Cards();
@@ -1357,5 +1364,102 @@ for (const kind of ["approve", "answer"]) {
     await act(c, cx, address);
     assert.equal(acts.length, 2, "both answers went out");
     assert.deepEqual(selects(), ["tab", "chat"], "the second answer selects nothing");
+  });
+
+  // The next answer of the same test, with the terminal at `before` again until the tab shows.
+  const again = async (c, cx, address, seen, before, after) => {
+    log.run = [];
+    [seen.before, seen.after] = [before, after];
+    cardNow = kind === "approve" ? approval : question;
+    await c.poll(cx, address, true, true);
+    await act(c, cx, address);
+  };
+
+  test(`${kind}: the pane grows after a widen on a small pane: the next answer widens again`, async () => {
+    fake.shared["bakery.window.width"] = 700;
+    fake.shared["bakery.window.height"] = 500;
+    const seen = sized([47, 35], [70, 27]);
+    const { cx, c, address } = await start();
+    await act(c, cx, address);
+    assert.deepEqual(seen.atWrite, ["tab", "chat"]);
+    // The window grows while the chat shows: the hidden terminal keeps 70x27, the pane now gives it 120x40.
+    fake.shared["bakery.window.width"] = 1400;
+    fake.shared["bakery.window.height"] = 900;
+    await again(c, cx, address, seen, [70, 27], [120, 40]);
+    assert.deepEqual(seen.atWrite, ["tab", "chat"], "the grown pane widens again");
+    assert.equal(acts.length, 2, "both answers went out");
+  });
+
+  test(`${kind}: a widen that saw no size after the tab showed remembers none: the next answer widens again`, async () => {
+    for (const [what, after, hold] of [
+      ["the deadline (read 2 hangs)", [120, 40], (i) => (i === 2 ? new Promise(() => {}) : null)],
+      ["hc failing after the tab showed", null, () => null],
+      [
+        "read 2 slower than the deadline",
+        [120, 40],
+        (i, cx) => (i === 2 ? new Promise((r) => cx.timer.after(2000, () => r(undefined))) : null),
+      ],
+    ]) {
+      acts = [];
+      log.run = [];
+      let cx;
+      const seen = sized([47, 35], after, (i) => hold(i, cx));
+      const s = await start();
+      cx = s.cx;
+      await act(s.c, cx, s.address);
+      assert.deepEqual(seen.atWrite, ["tab", "chat"], what);
+      await turns();
+      await again(s.c, cx, s.address, seen, [47, 35], [120, 40]);
+      assert.deepEqual(seen.atWrite, ["tab", "chat"], `${what}: the next answer widens again`);
+      assert.equal(acts.length, 2, `${what}: both answers went out`);
+    }
+    // A size a read after the tab showed confirmed (the pane gives 47x35 itself) is remembered: no second flash.
+    acts = [];
+    log.run = [];
+    const seen = sized([47, 35], [47, 35]);
+    const { cx, c, address } = await start();
+    await act(c, cx, address);
+    await again(c, cx, address, seen, [47, 35], [47, 35]);
+    assert.deepEqual(seen.atWrite, [], "a confirmed size does not flash again");
+    assert.equal(acts.length, 2);
+  });
+
+  test(`${kind}: the card of a tab no longer shown (the t1 chat, then a click on tab t2): no widen, the answer goes out`, async () => {
+    const t1 = { id: "tb-t1", active: true, panes: 1 },
+      t2 = { id: "tb-t2", active: false, panes: 1 };
+    fake.spaces = [space("sp1", { tabs: [t1, t2] })];
+    fake.agents = [agent("t2", "working", { tab: "tb-t2" })];
+    fake.shared["bakery.screen"] = "chat";
+    const seen = sized([47, 35], [120, 40]);
+    const { cx, c, address } = await start();
+    // The click on tab t2: Herdr shows it, its chat comes up; the t1 card is still drawn until the next poll.
+    showTab(t2);
+    [t1.active, t2.active] = [false, true];
+    log.run = [];
+    await act(c, cx, address);
+    assert.deepEqual(seen.atWrite, [], "the t2 terminal is not flashed for a t1 answer");
+    assert.equal(acts.length, 1, "the answer went out");
+    assert.ok(acts[0].includes(address), "to the t1 terminal");
+  });
+
+  test(`${kind}: a widen that throws (the restore, or the timer after a mod reload) still lets the answer go out`, async () => {
+    for (const what of ["restore", "timer"]) {
+      acts = [];
+      log.run = [];
+      sized([47, 35], [120, 40]);
+      const { cx, c, address } = await start();
+      if (what === "timer")
+        cx.timer.after = () => {
+          throw new Error("the mod was reloaded");
+        };
+      else
+        log.run.push = function (x) {
+          if (x[1]?.child === "chat") throw new Error("the layout is gone");
+          return Array.prototype.push.call(this, x);
+        };
+      await act(c, cx, address);
+      assert.equal(acts.length, 1, `${what}: the answer went out`);
+      assert.equal(c.card(address), null, `${what}: the answer went in`);
+    }
   });
 }
