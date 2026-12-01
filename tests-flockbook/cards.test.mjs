@@ -331,7 +331,7 @@ test("two views of one card: Show all in one, both show every question", async (
   assert.match(textOf(b.view("t1", T)), /question 1 of 2/);
 });
 
-test("own answer: a row like the options; clicks and keys in it stay in the text box", async () => {
+test("own answer: a row like the options; a press in it stays in the text box", async () => {
   cardNow = question;
   const cx = fakeCx();
   const c = new Cards(cx);
@@ -346,8 +346,7 @@ test("own answer: a row like the options; clicks and keys in it stay in the text
     },
   };
   row._h.on_mouse_down?.({}, ecx);
-  row._h.on_key_down({ key: "1", modifiers: {} }, ecx);
-  assert.equal(stopped, 2, "the card neither takes the focus nor picks option 1");
+  assert.equal(stopped, 1, "the card does not take the focus");
   assert.equal(c.byAgent.get("t1").picks.size, 0);
 });
 
@@ -917,4 +916,31 @@ test("codex single-choice keeps picked option with notes in answers and UI", asy
     "codex keeps picked single-choice row highlighted with notes",
   );
   assert.equal(byId(el, "card-q0-other")._a.bg, "#selected");
+});
+
+test("the own-answer row lets keys through, and the card reads 1-9 only while it holds the keyboard", async () => {
+  cardNow = question;
+  const cx = fakeCx();
+  let held = false;
+  cx.focus_handle = () => ({ is_focused: () => held, focus() {}, release() {} });
+  const c = new Cards(cx);
+  await c.poll(cx, "t1", true);
+  const box = byId(c.view("t1", T), "card");
+  const row = byId(box, "card-q0-other");
+  assert.ok(row._h.on_mouse_down, "a press in the row stays in the text box");
+  assert.equal(row._h.on_key_down, undefined, "typed keys reach the Textarea");
+  let stopped = 0;
+  const ecx = {
+    ...cx,
+    stop_propagation() {
+      stopped++;
+    },
+  };
+  box._h.on_key_down({ key: "1", modifiers: {} }, ecx);
+  assert.equal(c.byAgent.get("t1").picks.size, 0, "no pick while another view holds the keyboard");
+  assert.equal(stopped, 0);
+  held = true;
+  box._h.on_key_down({ key: "1", modifiers: {} }, ecx);
+  assert.equal(c.byAgent.get("t1").picks.get(0)?.has(0), true);
+  assert.equal(stopped, 1);
 });

@@ -387,6 +387,8 @@ export class Cards {
           /** @type {import("gpui-kit").FocusHandle} */ (this.focus).focus(),
         )
         .on_key_down((ev, cx) => {
+          // Only while the card holds the keyboard: keys typed in the own-answer box bubble up here too.
+          if (this.focus?.is_focused?.() === false) return;
           if (this.key_down(ev, cx, address)) cx.stop_propagation();
         });
     /** @param {number} n */
@@ -583,8 +585,8 @@ export class Cards {
         });
         this.address = address;
       }
-      // Own answer: a row like the options. Clicks and keys stay in the text box: the card would
-      // take the focus on a press and read 1-9 and Enter as picks.
+      // Own answer: a row like the options. A press stays in the text box: the card would take the focus.
+      // Keys are not stopped here: a stopped key counts as handled and never reaches the Textarea.
       /** @param {unknown} _ev @param {import("gpui-kit").Context} cx */
       const keep = (_ev, cx) => cx.stop_propagation();
       if (input)
@@ -600,7 +602,6 @@ export class Cards {
             .border(1)
             .border_color(own ? t.accent : t.border)
             .on_mouse_down("left", keep)
-            .on_key_down(keep)
             .child(
               div()
                 .size(14)
