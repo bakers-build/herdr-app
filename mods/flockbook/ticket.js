@@ -354,12 +354,8 @@ export class TicketView {
     const r = findRow(id);
     const doc = docOf(id);
     const tk = doc?.ticket ?? null;
-    const sum = /** @type {Record<string, string>} */ (
-      doc?.summary ? mdSections(doc.summary.body) : {}
-    );
-    const qual = /** @type {Record<string, string>} */ (
-      doc?.qualification ? mdSections(doc.qualification.body) : {}
-    );
+    const sum = doc?.summary ? mdSections(doc.summary.body) : {};
+    const qual = doc?.qualification ? mdSections(doc.qualification.body) : {};
     const qualAcs = acsOf(doc?.qualification?.body ?? "");
     const acs = qualAcs.length ? qualAcs : acsOf(doc?.summary?.body ?? "");
     const outcome = sum.outcome || qual.outcome || "";

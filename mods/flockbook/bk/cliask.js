@@ -9,14 +9,20 @@ import { read, probe, keys, sendText, screenMsg } from "./prompt-io.js";
 import { parseScreen, midPath } from "./prompt-parse.js";
 import { cliOf, findRow } from "./data.js";
 
+/** @param {unknown} s */
 const one = (s) =>
   String(s ?? "")
     .replace(/\s+/g, " ")
     .trim();
 
+/** @typedef {import("./prompt-parse.js").Screen & { addr: string, msg: string }} Ask */
+
 export class CliAsk {
+  /** @param {import("gpui-kit").Context | null | undefined} cx */
   constructor(cx) {
+    /** @type {Ask | null} */
     this.ask = null; // { addr, msg, question, options, context }
+    /** @type {null | "sending" | { error: string }} */
     this.state = null; // null | "sending" | { error }
     this.typing = false;
     this.input = InputState.new({ placeholder: "Type a different answer, Enter to send" });
@@ -29,13 +35,16 @@ export class CliAsk {
 
   // The chat's log is a live herdr CLI run whose agent waits at a dialog: its address, else null.
   target() {
-    const lt = shared("bakers.chat.log");
+    const lt = /** @type {import("../chat.js").LogTarget | null | undefined} */ (
+      shared("bakers.chat.log")
+    );
     if (!lt?.live) return null;
-    const r = findRow(lt.identifier);
+    const r = findRow(/** @type {string} */ (lt.identifier));
     const a = r ? cliOf(r) : null;
     return a?.status === "blocked" ? `cli:${a.pane}` : null;
   }
 
+  /** @param {import("gpui-kit").Context} cx */
   tick(cx) {
     const addr = this.target();
     if (!addr) {
@@ -66,17 +75,26 @@ export class CliAsk {
     });
   }
 
+  /**
+   * @param {import("gpui-kit").Context} cx
+   * @param {import("./prompt-parse.js").Option | null} option
+   * @param {string | null} [text]
+   */
   send(cx, option, text) {
     const ask = this.ask;
     if (!ask) return;
     this.state = "sending";
     cx.spawn(async (cx2) => {
-      const sleep = (ms) => new Promise((res) => cx2.timer.after(ms, () => res()));
-      const same = (g) => g && g.state === "blocked" && g.msg === ask.msg;
+      const sleep = (/** @type {number} */ ms) =>
+        /** @type {Promise<void>} */ (new Promise((res) => cx2.timer.after(ms, () => res())));
+      const same = (/** @type {{ state: string | null, msg: string } | null} */ g) =>
+        g && g.state === "blocked" && g.msg === ask.msg;
       try {
         if (!same(await probe(ask.addr)))
           throw new Error("The dialog changed. Look at the terminal.");
-        let r = option ? await keys(ask.addr, String(option.n)) : await sendText(ask.addr, text);
+        let r = option
+          ? await keys(ask.addr, String(option.n))
+          : await sendText(ask.addr, /** @type {string} */ (text));
         if (r.code !== 0) throw new Error(one(r.stderr) || "Could not send the answer");
         if (option) {
           await sleep(1200);
@@ -89,7 +107,7 @@ export class CliAsk {
         this.state = null;
         this.typing = false;
         this.input.set_value("");
-      } catch (e) {
+      } catch (/** @type {any} */ e) {
         this.state = { error: String(e?.message ?? e) };
       }
       cx2.notify();
@@ -97,12 +115,19 @@ export class CliAsk {
   }
 
   // The card, as the chat's "The agent asks", or null when nothing is asked.
+  /** @param {import("../types.js").Theme} t */
   view(t) {
     const ask = this.ask;
     if (!ask || !this.target()) return null;
     const busy = this.state === "sending";
-    const err = this.state?.error ?? null;
-    const btn = (id, label, fn, primary = false) =>
+    const st = /** @type {{ error?: string } | null} */ (this.state);
+    const err = st?.error ?? null;
+    const btn = (
+      /** @type {string} */ id,
+      /** @type {string} */ label,
+      /** @type {(cx: import("gpui-kit").Context) => unknown} */ fn,
+      primary = false,
+    ) =>
       div()
         .id(id)
         .h(28)
@@ -120,7 +145,7 @@ export class CliAsk {
         .hover((s) => s.text_color(primary ? t.background : t.foreground))
         .on_click((_e, cx) => fn(cx))
         .child(label);
-    const option = (o) =>
+    const option = (/** @type {import("./prompt-parse.js").Option} */ o) =>
       h_flex()
         .id(`cli-opt-${o.n}`)
         .w_full()
@@ -215,7 +240,14 @@ export class CliAsk {
             .text_color(t.foreground),
         ),
       )
-      .when(Boolean(err), (el) => el.child(div().text_size(12).text_color(t.blocked).child(err)))
+      .when(Boolean(err), (el) =>
+        el.child(
+          div()
+            .text_size(12)
+            .text_color(t.blocked)
+            .child(/** @type {string} */ (err)),
+        ),
+      )
       .child(
         h_flex()
           .gap(6)

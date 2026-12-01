@@ -3,6 +3,7 @@
 // levels the pickers offer (Claude Code's /model and /effort).
 import { exec } from "herdr";
 
+/** @type {[string, string][]} */
 export const MODELS = [
   ["claude-fable-5-1", "Fable 5.1"],
   ["claude-opus-5-5", "Opus 5.5"],
@@ -11,13 +12,18 @@ export const MODELS = [
 ];
 export const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 
+/** @param {unknown} id */
 export const modelName = (id) =>
   MODELS.find(([m]) => String(id ?? "").startsWith(m))?.[1] ??
   (id ? String(id).replace(/^claude-/, "") : "Model");
 
+/** @param {number} n */
 const K = (n) => (n >= 1e6 ? `${Math.round(n / 1e5) / 10}M` : `${Math.round(n / 1000)}K`);
 
-/** { used, window, pct, model, usedText, windowText } from the end of the log, or null. */
+/**
+ * { used, window, pct, model, usedText, windowText } from the end of the log, or null.
+ * @param {string | null | undefined} path
+ */
 export async function contextOf(path) {
   if (!path) return null;
   const r = await exec("tail", ["-c", "400000", path], { timeout: 5000 });
@@ -53,6 +59,7 @@ export async function contextOf(path) {
 // Claude Code's own /context for a run's session, read-only: a forked, unsaved copy of the session in
 // its worktree and agent home (no model call, nothing written; checked on 2026-11-30: the log keeps
 // its checksum). The exact numbers the overlay shows; cached per session for the bar's window size.
+/** @param {string} s */
 const KM = (s) => {
   const m = String(s)
     .trim()
@@ -62,6 +69,7 @@ const KM = (s) => {
   return m[2].toLowerCase() === "m" ? n * 1e6 : m[2].toLowerCase() === "k" ? n * 1e3 : n;
 };
 
+/** @param {unknown} md */
 export function parseContext(md) {
   const text = String(md ?? "");
   const model = text.match(/\*\*Model:\*\*\s*([^\s]+)/)?.[1] ?? null;
@@ -85,11 +93,16 @@ export function parseContext(md) {
   };
 }
 
+/** @param {unknown} path */
 export function sessionOf(path) {
   const m = String(path ?? "").match(/^(.*)\/projects\/[^/]+\/([0-9a-f-]+)\.jsonl$/i);
   return m ? { home: m[1], sid: m[2] } : null;
 }
 
+/**
+ * @param {string | null | undefined} path
+ * @param {string | null | undefined} cwd
+ */
 export async function contextReport(path, cwd) {
   const s = sessionOf(path);
   if (!s || !cwd) return null;
@@ -106,7 +119,10 @@ export async function contextReport(path, cwd) {
   return rep ?? { error: "Claude Code's /context gave no numbers." };
 }
 
-/** The session's working folder, from the start of its log. */
+/**
+ * The session's working folder, from the start of its log.
+ * @param {string} path
+ */
 export async function cwdOf(path) {
   const r = await exec(
     "sh",

@@ -4,6 +4,7 @@
 import { exec } from "herdr";
 import { setting } from "../config.js";
 
+/** @type {Record<string, { name: string, start: string, stop: string }>} */
 export const PROVIDERS = {
   wispr: {
     name: "Wispr Flow",
@@ -22,7 +23,10 @@ export const provider = () => PROVIDERS[setting("voice_provider")] ?? null;
 let listening = false;
 export const isListening = () => listening;
 
-/** Starts or stops dictation; `focus` puts the keyboard on the reply box first. */
+/**
+ * Starts or stops dictation; `focus` puts the keyboard on the reply box first.
+ * @param {(() => void) | undefined} [focus]
+ */
 export async function toggleVoice(focus) {
   const p = provider();
   if (!p) return false;

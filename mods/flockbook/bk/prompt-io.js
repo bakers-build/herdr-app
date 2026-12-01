@@ -4,22 +4,31 @@
 // address is a Herdr app terminal, through hc.
 import { hc, exec, shared } from "herdr";
 
+/** @param {string} address */
 export const isCli = (address) => String(address).startsWith("cli:");
+/** @param {string} address */
 const pane = (address) => String(address).slice(4);
+/** @param {string[]} args */
 const herdr = (args) => exec("herdr", args, { timeout: 8000 });
 
 // The flockbook fork publishes the herdr CLI agents: [{ pane, status, cwd }].
-export const cliAgents = () => shared("bakers.cli") ?? [];
+export const cliAgents = () =>
+  /** @type {import("../types.js").CliAgent[]} */ (shared("bakers.cli") ?? []);
+/** @param {string} address */
 export const cliStatus = (address) =>
   cliAgents().find((a) => a.pane === pane(address))?.status ?? null;
 
+/** @param {string} s */
 const hashText = (s) => {
   let h = 0;
   for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0;
   return String(h);
 };
 
-/** The screen text. */
+/**
+ * The screen text.
+ * @param {string} address
+ */
 export async function read(address) {
   if (!isCli(address)) {
     const r = await hc(["read", address, "--json"]);
@@ -30,6 +39,7 @@ export async function read(address) {
 }
 
 /** The dialog's last lines, for "is it still the same prompt". */
+/** @param {string} text */
 export const screenMsg = (text) =>
   hashText(
     String(text)
@@ -39,7 +49,10 @@ export const screenMsg = (text) =>
       .join("\n"),
   );
 
-/** { state, msg, turn } now; state "gone" when the terminal or pane went. */
+/**
+ * { state, msg, turn } now; state "gone" when the terminal or pane went.
+ * @param {string} address
+ */
 export async function probe(address) {
   if (!isCli(address)) {
     const r = await hc(["get", address, "--json"]);
@@ -61,12 +74,20 @@ export async function probe(address) {
   return { state: st ?? "gone", msg: screenMsg(await read(address)), turn: 0 };
 }
 
+/**
+ * @param {string} address
+ * @param {string} key
+ */
 export async function keys(address, key) {
   if (!isCli(address)) return hc(["keys", address, key]);
   return herdr(["pane", "send-keys", pane(address), key]);
 }
 
-/** Text typed into the dialog, then Enter. */
+/**
+ * Text typed into the dialog, then Enter.
+ * @param {string} address
+ * @param {string} text
+ */
 export async function sendText(address, text) {
   if (!isCli(address)) return hc(["send", "--json", "--force", address, text]);
   const r = await herdr(["pane", "send-text", pane(address), text]);
