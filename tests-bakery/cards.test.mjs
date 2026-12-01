@@ -18,7 +18,12 @@ const jl = (...lines) => ({
   stdout: `${lines.map((l) => JSON.stringify(l)).join("\n")}\n`,
   stderr: "",
 });
-const header = (command) => ({ type: "header", protocol: 1, sidecar: "0.1.0", command });
+const header = (command) => ({
+  type: "header",
+  protocol: 1,
+  sidecar: "0.1.0",
+  command,
+});
 const end = { type: "end", ok: true };
 const T = new Proxy({}, { get: (_t, k) => `#${k}` });
 const approval = {
@@ -188,7 +193,10 @@ test("a question with unread ones: Show all reads every question (card --all), t
   const first = {
     ...question,
     unread: 1,
-    question: { ...question.question, questions: question.question.questions.slice(0, 1) },
+    question: {
+      ...question.question,
+      questions: question.question.questions.slice(0, 1),
+    },
   };
   cardNow = first;
   const cx = fakeCx();
@@ -254,7 +262,14 @@ test("no view makes input state while it draws (herdr-app refuses it)", async ()
       : args[0] === "feed"
         ? jl(
             header("feed"),
-            { type: "log", agent: "claude", path: "/l", start: 0, size: 1, cursor: "c" },
+            {
+              type: "log",
+              agent: "claude",
+              path: "/l",
+              start: 0,
+              size: 1,
+              cursor: "c",
+            },
             { type: "splice", at: 0, count: 1 },
             { type: "row", id: "u1", k: "user", text: "hi" },
             end,
@@ -278,7 +293,10 @@ test("a question with unread ones never reads the others without a click", async
   cardNow = {
     ...question,
     unread: 1,
-    question: { ...question.question, questions: question.question.questions.slice(0, 1) },
+    question: {
+      ...question.question,
+      questions: question.question.questions.slice(0, 1),
+    },
   };
   let alls = 0;
   fake.exec = ((prev) => (cmd, args) => {
@@ -317,7 +335,10 @@ test("two views of one card: Show all in one, both show every question", async (
   cardNow = {
     ...question,
     unread: 1,
-    question: { ...question.question, questions: question.question.questions.slice(0, 1) },
+    question: {
+      ...question.question,
+      questions: question.question.questions.slice(0, 1),
+    },
   };
   let alls = 0;
   fake.exec = ((prev) => (cmd, args) => {
@@ -839,7 +860,10 @@ test("single-choice: picking an option then typing own answer sends picks: [] an
 });
 
 test("single-choice UI: option renders unselected while own answer is non-empty, restores when cleared; multi keeps both", async () => {
-  cardNow = { ...question, question: { ...question.question, agent: "claude" } };
+  cardNow = {
+    ...question,
+    question: { ...question.question, agent: "claude" },
+  };
   const cx = fakeCx();
   const c = new Cards(cx);
   await c.poll(cx, "t1", true);
@@ -929,7 +953,11 @@ test("the own-answer row lets keys through, and the card reads 1-9 only while it
   cardNow = question;
   const cx = fakeCx();
   let held = false;
-  cx.focus_handle = () => ({ is_focused: () => held, focus() {}, release() {} });
+  cx.focus_handle = () => ({
+    is_focused: () => held,
+    focus() {},
+    release() {},
+  });
   const c = new Cards(cx);
   await c.poll(cx, "t1", true);
   const box = byId(c.view("t1", T), "card");
@@ -954,7 +982,10 @@ test("the own-answer row lets keys through, and the card reads 1-9 only while it
 
 const oneQuestion = {
   ...question,
-  question: { ...question.question, questions: [question.question.questions[0]] },
+  question: {
+    ...question.question,
+    questions: [question.question.questions[0]],
+  },
 };
 
 test("answerWith: no card is false; one waiting question takes the text as its own answer; two send the note", async () => {
@@ -1010,7 +1041,10 @@ test("pasteAnswer: the number of Type something., then the text pasted; not when
 });
 
 test("answer: an own answer herdr-core cannot type is pasted; a typeable one goes through the sidecar", async () => {
-  const claudeOne = { ...oneQuestion, question: { ...oneQuestion.question, agent: "claude" } };
+  const claudeOne = {
+    ...oneQuestion,
+    question: { ...oneQuestion.question, agent: "claude" },
+  };
   const cx = fakeCx();
   cx.timer.after = (_ms, f) => {
     f();
@@ -1037,4 +1071,74 @@ test("answer: an own answer herdr-core cannot type is pasted; a typeable one goe
   c.entry("t1").others.set(0, "Gruen, warum");
   await c.answer(cx, "t1");
   assert.equal(acts.length, 1, "a typeable answer still goes through the sidecar");
+});
+
+// hc as above, but one command fails with a stderr text.
+const hcFailing = (screen, calls, failing, stderr) => (_c, args) => {
+  calls.push(args);
+  if (args[0] === failing) return { code: 1, stdout: "", stderr };
+  return hcScreen(screen, [])(_c, args);
+};
+
+test("pasteAnswer: a failing key press or paste gives the stderr text as an error, not a throw", async () => {
+  const screen = typeSomething("Pick a color?");
+  const calls = [];
+  fake.exec = hcFailing(screen, calls, "keys", "  no such terminal\n");
+  const k = await pasteAnswer("t1", oneQuestion.question, "Grün", async () => {});
+  assert.deepEqual(k.lines, []);
+  assert.equal(k.error.message, "no such terminal");
+  assert.deepEqual(
+    calls.map((a) => a[0]),
+    ["read", "keys"],
+    "nothing pasted after a failed key press",
+  );
+  fake.exec = hcFailing(screen, [], "send", "pane is gone");
+  const s = await pasteAnswer("t1", oneQuestion.question, "Grün", async () => {});
+  assert.deepEqual(s.lines, []);
+  assert.equal(s.error.message, "pane is gone");
+  fake.exec = hcFailing(screen, [], "send", "");
+  const bare = await pasteAnswer("t1", oneQuestion.question, "Grün", async () => {});
+  assert.equal(bare.error.message, "Could not paste the answer.");
+});
+
+test("answer: a failed paste shows its message as the card's note", async () => {
+  const claudeOne = {
+    ...oneQuestion,
+    question: { ...oneQuestion.question, agent: "claude" },
+  };
+  const cx = fakeCx();
+  cx.timer.after = (_ms, f) => {
+    f();
+    return 0;
+  };
+  const c = new Cards(cx);
+  const sidecarExec = fake.exec;
+  fake.exec = (cmd, args, o) =>
+    cmd === "hc"
+      ? hcFailing(typeSomething("Pick a color?"), [], "send", "pane is gone")(cmd, args)
+      : sidecarExec(cmd, args, o);
+  cardNow = claudeOne;
+  await c.poll(cx, "t1", true);
+  c.entry("t1").others.set(0, "Grün, warum?");
+  await c.answer(cx, "t1");
+  assert.match(textOf(byId(c.view("t1", T), "card-note")), /pane is gone/);
+  assert.notEqual(c.card("t1"), null, "the card stays so the answer can be sent again");
+});
+
+test("pasteAnswer: the key press comes first, then the 300 ms wait, then the paste", async () => {
+  const events = [];
+  fake.exec = (_cmd, args) => {
+    if (args[0] === "read")
+      return {
+        code: 0,
+        stdout: JSON.stringify({ text: typeSomething("Pick a color?") }),
+        stderr: "",
+      };
+    events.push(args[0]);
+    return { code: 0, stdout: "{}", stderr: "" };
+  };
+  await pasteAnswer("t1", oneQuestion.question, "Grün", async (ms) => {
+    events.push(`sleep ${ms}`);
+  });
+  assert.deepEqual(events, ["keys", "sleep 300", "send"]);
 });

@@ -37,3 +37,8 @@ test("each name imported from gpui-kit or gpui-base is one that module exports",
   }
   assert.ok(seen > 10, "the imports were read");
 });
+
+test("the JSDoc-only types.js modules load as empty modules (typedefs carry no runtime code)", async () => {
+  for (const f of ["../mods/bakery/types.js", "../mods/bakers-ask/types.js"])
+    assert.deepEqual(Object.keys(await import(f)), [], f);
+});
