@@ -515,6 +515,7 @@ test("the Run tab of a ticket with no log falls back to the Ticket tab with a no
   fake.exec = () => {
     throw new Error("boom");
   };
+  log.run.length = 0; // only the failing lookup's own layout calls count below
   d.openDetail(row("APP-1", { branch: "feat/x" }), "run");
   await new Promise((r) => setTimeout(r, 10));
   assert.equal(screens().at(-1), "ticket");
