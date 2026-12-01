@@ -11,8 +11,15 @@ import * as sidecar from "./sidecar.js";
 export const CARD_MS = 1500;
 const KEY_FULL = "flockbook.card.full"; // { address, card }: that full card
 
+/** What the sidecar's `card` line holds (docs/protocol.md): a JSON line, so its fields are read as they come.
+ *  @typedef {Record<string, any>} Card */
+/** One agent's card state.
+ *  @typedef {{ card: Card | null, at: number, busy: boolean, sending: boolean, note: string | null,
+ *    picks: Map<number, Set<number>>, others: Map<number, string>, step?: number, read?: boolean }} CardEntry */
+
 // Whether to read the card: herdr-app shows the agent as blocked, or the log ends with a call that
 // waits (a pending perm or question row).
+/** @param {{ status?: string } | null | undefined} agent @param {Record<string, any>[] | null | undefined} rows */
 export function wanted(agent, rows) {
   if (!agent) return false;
   if (agent.status === "blocked") return true;
@@ -21,6 +28,8 @@ export function wanted(agent, rows) {
 }
 
 // Claude single-choice: non-empty own answer overrides any option pick (matches claude_steps).
+/** @param {Record<string, any> | undefined} q @param {Map<number, Set<number>>} picks @param {Map<number, string>} others
+ *  @param {number} i @param {boolean} otherWins */
 const answerItem = (q, picks, others, i, otherWins) => {
   const other = (others.get(i) ?? "").trim();
   const p = otherWins && !q?.multi && other ? [] : [...(picks.get(i) ?? [])].sort((a, b) => a - b);
@@ -28,9 +37,12 @@ const answerItem = (q, picks, others, i, otherWins) => {
 };
 
 // The answers `answer --answers` takes, from the picks and "other" texts. Null while one is empty.
+/** @param {Record<string, any> | null | undefined} question @param {Map<number, Set<number>>} picks @param {Map<number, string>} others */
 export function answersFor(question, picks, others) {
+  /** @type {Record<string, any>[]} */
   const qs = question?.questions ?? [];
   const otherWins = question?.agent === "claude";
+  /** @type {{ picks: number[], other?: string }[]} */
   const out = [];
   for (let i = 0; i < qs.length; i++) {
     const item = answerItem(qs[i], picks, others, i, otherWins);
@@ -42,7 +54,9 @@ export function answersFor(question, picks, others) {
 
 // The answers so far, for `card --answers` (the sidecar checks the own answers against the review rule). Null
 // while no own answer is typed: then the card's labels alone decide.
+/** @param {Record<string, any> | null | undefined} question @param {Map<number, Set<number>>} picks @param {Map<number, string>} others */
 export function draftFor(question, picks, others) {
+  /** @type {Record<string, any>[]} */
   const qs = question?.questions ?? [];
   const otherWins = question?.agent === "claude";
   if (!qs.some((_q, i) => (picks.get(i)?.size ?? 0) > 0 || (others.get(i) ?? "").trim()))
@@ -53,9 +67,11 @@ export function draftFor(question, picks, others) {
 export const MAX_QUESTIONS = 4;
 
 // Whether question `qi` has a pick or an own answer.
+/** @param {CardEntry} en @param {number} qi */
 const answered = (en, qi) => Boolean(en.picks.get(qi)?.size || (en.others.get(qi) ?? "").trim());
 
 // A digit key's number (1-9), or null.
+/** @param {any} e */
 export function digit(e) {
   const m = e?.modifiers ?? {};
   if (m.platform || m.cmd || m.control || m.alt) return null;
@@ -63,12 +79,18 @@ export function digit(e) {
 }
 
 export class Cards {
+  /** The agent the chat shows now; the chat sets it. @type {string | null | undefined} */
+  shown;
+
   // The "other answer" boxes are made here, once: a view may not make input state while it draws.
   // `cx`: for the card's own focus, so 1-9 and Enter reach it and not the reply box.
+  /** @param {import("gpui-kit").Context | null | undefined} cx */
   constructor(cx) {
     this.focus = cx?.focus_handle?.() ?? null;
     this.canFocus = () => true; // the chat says no while you type a reply
+    /** @type {Map<string | null | undefined, CardEntry>} */
     this.byAgent = new Map();
+    /** @type {string | null} */
     this.address = null; // whose card the boxes belong to now
     this.others = Array.from({ length: MAX_QUESTIONS }, (_v, qi) => {
       const input = TextareaState.new({ placeholder: "Or type your own answer", rows: 1 });
@@ -85,6 +107,7 @@ export class Cards {
     });
   }
 
+  /** @param {string} address */
   entry(address) {
     let e = this.byAgent.get(address);
     if (!e) {
@@ -102,17 +125,20 @@ export class Cards {
     return e;
   }
 
+  /** @param {string | null | undefined} address */
   card(address) {
     return this.byAgent.get(address)?.card ?? null;
   }
 
   // What the card asks, as a short key: a new request gets a new key (and fades in again).
+  /** @param {string} address */
   key(address) {
     const c = this.card(address);
     return c ? `${c.kind}:${c.command ?? c.title ?? c.questions?.[0]?.question ?? ""}` : "";
   }
 
   // Reads the card when `want`, at most every CARD_MS unless `force`. Drops it when not wanted.
+  /** @param {import("gpui-kit").Context} cx @param {string | null | undefined} address @param {boolean} want @param {boolean} [force] */
   async poll(cx, address, want, force = false) {
     if (!address) return;
     const e = this.entry(address);
@@ -128,7 +154,9 @@ export class Cards {
     e.busy = true;
     e.at = Date.now();
     try {
-      const full = shared(KEY_FULL);
+      const full = /** @type {{ address: string, card: Card } | null | undefined} */ (
+        shared(KEY_FULL)
+      );
       const fromFull =
         full?.address === address &&
         full.card?.kind === "question" &&
@@ -190,6 +218,7 @@ export class Cards {
 
   // "Show all N questions": walks the picker's tabs (keys go out, on this click only) and keeps the
   // full card, shared so the other views show it too.
+  /** @param {import("gpui-kit").Context} cx @param {string} address */
   async loadAll(cx, address) {
     const e = this.entry(address);
     if (e.sending || !e.card?.unread) return;
@@ -214,6 +243,7 @@ export class Cards {
 
   // 1-9 picks an option of the first question without a pick (a multi-choice one: toggles);
   // on an approval 1 allows once and 2 denies. Enter sends the answer. True when it took the key.
+  /** @param {any} e @param {import("gpui-kit").Context} cx @param {string} address */
   key_down(e, cx, address) {
     const en = this.byAgent.get(address),
       c = en?.card;
@@ -228,6 +258,7 @@ export class Cards {
       }
       return false;
     }
+    /** @type {Record<string, any>[]} */
     const qs = c.question?.questions ?? [];
     if (e?.key === "enter") {
       if (c.unread > 0) return false;
@@ -257,6 +288,7 @@ export class Cards {
   }
 
   // Picks option `oi` of question `qi`. A one-choice pick moves on to the next question.
+  /** @param {CardEntry} en @param {Record<string, any>[]} qs @param {number} qi @param {number} oi */
   pick(en, qs, qi, oi) {
     const q = qs[qi];
     if (!q || oi >= (q.options ?? []).length) return false;
@@ -270,12 +302,14 @@ export class Cards {
     return true;
   }
 
+  /** @param {import("gpui-kit").Context} cx @param {string} address @param {(card: Card) => Promise<import("./sidecar.js").Answer>} run */
   async act(cx, address, run) {
     const e = this.entry(address);
     if (e.sending || !e.card) return;
     e.sending = true;
     e.note = null;
     cx.notify();
+    /** @type {string | null} */
     let note = null,
       changedNoMsg = false;
     try {
@@ -284,7 +318,9 @@ export class Cards {
       if (r.error) note = r.error.message;
       else if (done?.result === "sent") e.card = null;
       else if (sidecar.agentChanged(done))
-        note = sidecar.keysMayBeIn(done) ? done.message : sidecar.AGENT_CHANGED;
+        note = sidecar.keysMayBeIn(done)
+          ? /** @type {any} */ (done).message
+          : sidecar.AGENT_CHANGED;
       else if (done?.result === "changed") {
         changedNoMsg = !done?.message;
         note = done?.message || "It changed on screen. Here is what it shows now.";
@@ -298,10 +334,12 @@ export class Cards {
     cx.notify();
   }
 
+  /** @param {import("gpui-kit").Context} cx @param {string} address @param {boolean} allow */
   approve(cx, address, allow) {
     return this.act(cx, address, (c) => sidecar.approve(address, c.request, allow));
   }
 
+  /** @param {import("gpui-kit").Context} cx @param {string} address */
   answer(cx, address) {
     const e = this.entry(address);
     const answers = answersFor(e.card?.question, e.picks, e.others);
@@ -310,10 +348,12 @@ export class Cards {
   }
 
   // The card for `address`, or null. `id` makes the ids unique when two views show one.
+  /** @param {string} address @param {import("./types.js").Theme} t @param {string} [id] */
   view(address, t, id = "card") {
     const e = this.byAgent.get(address);
     const c = e?.card;
     if (!c && !e?.note) return null;
+    /** @param {string} bid @param {string} label @param {boolean} primary @param {(cx: import("gpui-kit").Context) => unknown} action @param {boolean} [off] */
     const button = (bid, label, primary, action, off = false) =>
       div()
         .id(`${id}-${bid}`)
@@ -343,10 +383,13 @@ export class Cards {
     if (this.focus)
       box
         .track_focus(this.focus)
-        .on_mouse_down("left", () => this.focus.focus())
+        .on_mouse_down("left", () =>
+          /** @type {import("gpui-kit").FocusHandle} */ (this.focus).focus(),
+        )
         .on_key_down((ev, cx) => {
           if (this.key_down(ev, cx, address)) cx.stop_propagation();
         });
+    /** @param {number} n */
     const hint = (n) =>
       div()
         .size(18)
@@ -360,6 +403,7 @@ export class Cards {
         .text_size(10.5)
         .text_color(t.muted)
         .child(String(n));
+    /** @param {string} text */
     const head = (text) =>
       h_flex()
         .gap(8)
@@ -368,7 +412,9 @@ export class Cards {
         .child(div().text_size(13.5).font_semibold().text_color(t.foreground).child(text));
     // The terminal window for this agent (one at a time: an open one closes first).
     const toTerminal = async () => {
-      const a = (agents() ?? []).find((x) => x.address === address) ?? { address };
+      const a = /** @type {import("./state.js").TermTarget} */ (
+        (agents() ?? []).find((x) => x.address === address) ?? { address }
+      );
       if (shared(KEY_TERM)) openTerminal(null);
       openTerminal(a);
     };
@@ -378,7 +424,7 @@ export class Cards {
     if (!c) {
       return box
         .child(head("The agent waits in the terminal"))
-        .child(tail())
+        .child(/** @type {import("gpui-kit").NativeElement} */ (tail()))
         .child(
           h_flex()
             .gap(10)
@@ -448,7 +494,7 @@ export class Cards {
             h_flex()
               .gap(5)
               .children(
-                q.questions.map((_x, i) =>
+                q.questions.map((/** @type {unknown} */ _x, /** @type {number} */ i) =>
                   div()
                     .id(`${id}-dot-${i}`)
                     .size(7)
@@ -463,7 +509,7 @@ export class Cards {
           ),
         ),
     );
-    q.questions.forEach((qq, qi) => {
+    q.questions.forEach((/** @type {Record<string, any>} */ qq, /** @type {number} */ qi) => {
       if (qi !== step) return;
       const picks = e.picks.get(qi) ?? new Set();
       const claude = q.agent === "claude";
@@ -476,57 +522,59 @@ export class Cards {
           .text_color(t.foreground)
           .child(qq.text || ""),
       );
-      (qq.options ?? []).forEach((o, oi) => {
-        const on = picks.has(oi) && (Boolean(qq.multi) || !claude || !own);
-        sec.child(
-          h_flex()
-            .id(`${id}-q${qi}-o${oi}`)
-            .px(10)
-            .py(7)
-            .gap(10)
-            .items_center()
-            .rounded(8)
-            .bg(on ? t.selected : t.background)
-            .border(1)
-            .border_color(on ? t.accent : t.border)
-            .hover((s) => s.bg(on ? t.selected : t.hover))
-            .on_click((_e, cx) => {
-              this.pick(e, q.questions, qi, oi);
-              cx.notify();
-            })
-            .child(
-              div()
-                .size(14)
-                .flex_none()
-                .rounded(qq.multi ? 3 : 7)
-                .border(1)
-                .border_color(on ? t.accent : t.muted)
-                .bg(on ? t.accent : t.background),
-            )
-            .child(
-              v_flex()
-                .flex_1()
-                .min_w(0)
-                .child(
-                  h_flex()
-                    .gap(6)
-                    .child(
-                      div()
-                        .text_size(13)
-                        .text_color(t.foreground)
-                        .child(o.label || ""),
-                    )
-                    .when(Boolean(o.recommended), (el) =>
-                      el.child(div().text_size(11).text_color(t.accent).child("Recommended")),
-                    ),
-                )
-                .when(Boolean(o.detail), (el) =>
-                  el.child(div().text_size(12).text_color(t.muted).child(o.detail)),
-                ),
-            )
-            .when(oi < 9, (el) => el.child(hint(oi + 1))),
-        );
-      });
+      (qq.options ?? []).forEach(
+        (/** @type {Record<string, any>} */ o, /** @type {number} */ oi) => {
+          const on = picks.has(oi) && (Boolean(qq.multi) || !claude || !own);
+          sec.child(
+            h_flex()
+              .id(`${id}-q${qi}-o${oi}`)
+              .px(10)
+              .py(7)
+              .gap(10)
+              .items_center()
+              .rounded(8)
+              .bg(on ? t.selected : t.background)
+              .border(1)
+              .border_color(on ? t.accent : t.border)
+              .hover((s) => s.bg(on ? t.selected : t.hover))
+              .on_click((_e, cx) => {
+                this.pick(e, q.questions, qi, oi);
+                cx.notify();
+              })
+              .child(
+                div()
+                  .size(14)
+                  .flex_none()
+                  .rounded(qq.multi ? 3 : 7)
+                  .border(1)
+                  .border_color(on ? t.accent : t.muted)
+                  .bg(on ? t.accent : t.background),
+              )
+              .child(
+                v_flex()
+                  .flex_1()
+                  .min_w(0)
+                  .child(
+                    h_flex()
+                      .gap(6)
+                      .child(
+                        div()
+                          .text_size(13)
+                          .text_color(t.foreground)
+                          .child(o.label || ""),
+                      )
+                      .when(Boolean(o.recommended), (el) =>
+                        el.child(div().text_size(11).text_color(t.accent).child("Recommended")),
+                      ),
+                  )
+                  .when(Boolean(o.detail), (el) =>
+                    el.child(div().text_size(12).text_color(t.muted).child(o.detail)),
+                  ),
+              )
+              .when(oi < 9, (el) => el.child(hint(oi + 1))),
+          );
+        },
+      );
       // The boxes are shared by every card; fill them with this card's text when it is shown.
       const input = this.others[qi];
       if (this.address !== address) {
@@ -537,6 +585,7 @@ export class Cards {
       }
       // Own answer: a row like the options. Clicks and keys stay in the text box: the card would
       // take the focus on a press and read 1-9 and Enter as picks.
+      /** @param {unknown} _ev @param {import("gpui-kit").Context} cx */
       const keep = (_ev, cx) => cx.stop_propagation();
       if (input)
         sec.child(

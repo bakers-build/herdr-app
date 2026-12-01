@@ -23,10 +23,34 @@
 //   flockbook.res.jump        { terminal, row, at }: the chat scrolls to that row once
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { theme, props, shared, setShared, openOverlay, closeOverlay, exec, window } from "herdr";
-import { currentAgent, machineOf, icon, showScreen, sidebarShown, SPIN_MS } from "./state.js";
+import { props, shared, setShared, openOverlay, closeOverlay, exec, window } from "herdr";
+import {
+  currentAgent,
+  machineOf,
+  icon,
+  showScreen,
+  sidebarShown,
+  SPIN_MS,
+  tokens,
+} from "./state.js";
 import * as sidecar from "./sidecar.js";
 import { GUTTER, columnWidth } from "./estimate.js";
+
+/** A `res` line of the helper's answer (docs/protocol.md): a JSON line, read as it comes.
+ *  @typedef {Record<string, any>} Item */
+/** @typedef {{ id: string, label: string, kinds: string[], exts?: string[], icon?: string }} Group */
+/** A group as the window draws it (layoutGroups).
+ *  @typedef {Group & { items: Item[], collapsed: boolean, shown: Item[], rest: number }} LaidGroup */
+/** How far a load in parts is.
+ *  @typedef {{ read: number, size: number }} Loading */
+/** One agent's list.
+ *  @typedef {{ terminal: string, cursor: any, items: Item[], at: number, error?: string, loading?: Loading }} ResData */
+/** Where the window goes (placement()).
+ *  @typedef {{ at: { x: number, y: number }, width: number, height: number, drawer: boolean, right: number }} Frame */
+/** Why the last click did not open, or that it copied.
+ *  @typedef {{ id: string, text: string, ok?: boolean }} Note */
+/** What a click does (openPlan()).
+ *  @typedef {{ why?: string, copy?: string, url?: string, cmd?: string, args?: string[] }} Plan */
 
 export const KEY_DATA = "flockbook.res.data";
 export const KEY_ON = "flockbook.res.on";
@@ -37,8 +61,11 @@ export const KEY_JUMP = "flockbook.res.jump";
 export const KEY_COLLAPSED = "flockbook.res.collapsed";
 export const KEY_WIN_W = "flockbook.window.width";
 export const KEY_SIDE_W = "flockbook.sidebar.width";
+/** @param {string} t */
 export const seenKey = (t) => `flockbook.res.seen.${t}`;
+/** @param {string} t */
 export const removedKey = (t) => `flockbook.res.removed.${t}`;
+/** @param {string | null | undefined} address */
 export const term = (address) => String(address ?? "").replace(/^hc:/, "");
 
 export const RES_MS = 5000; // one ask at most this often, over every copy
@@ -62,6 +89,7 @@ export const RUN = `${Date.now().toString(36)}-${Math.random().toString(36).slic
 
 // A doc's group comes from its file's extension (any case; the helper says kind "doc" for all of them); a doc of
 // another kind of file is in Other docs. `icon`: its rows' icon.
+/** @type {Group[]} */
 export const GROUPS = [
   { id: "markdown", label: "Markdown", kinds: ["doc"], exts: ["md"], icon: "doc" },
   { id: "web", label: "Web pages", kinds: ["doc"], exts: ["html", "htm"], icon: "globe" },
@@ -75,6 +103,7 @@ export const GROUPS = [
 ];
 // The row actions' icons (Lucide, ISC: RECIPE.md "Art").
 export const ACT_ICONS = { jump: "message", copy: "copy", remove: "eye-off" };
+/** @type {Record<string, string>} */
 const ICON = {
   doc: "doc",
   artifact: "grid",
@@ -88,10 +117,13 @@ const ICON = {
 export const OPENS = ["md", "html", "htm", "pdf", "png", "svg"];
 
 // "md" for "/p/Plan.MD"; "" without one (a dot in a folder or at the start of the name is not one).
+/** @param {unknown} target */
 export function extOf(target) {
-  const name = String(target ?? "")
-    .split(/[\\/]/)
-    .pop();
+  const name = /** @type {string} */ (
+    String(target ?? "")
+      .split(/[\\/]/)
+      .pop()
+  );
   const i = name.lastIndexOf(".");
   return i > 0 ? name.slice(i + 1).toLowerCase() : "";
 }
@@ -102,14 +134,18 @@ const BY_KIND = new Map(
   ),
 );
 // The id of the group an item is in (null: none).
+/** @param {Item | null | undefined} item */
 export function groupOf(item) {
   if (item?.kind === "doc") return BY_EXT.get(extOf(item.target)) ?? "otherdocs";
   return BY_KIND.get(item?.kind) ?? null;
 }
+/** @type {Map<string | null, string | undefined>} */
 const GROUP_ICON = new Map(GROUPS.map((g) => [g.id, g.icon]));
+/** @param {Item} item */
 const iconOf = (item) =>
   (item.kind === "doc" ? GROUP_ICON.get(groupOf(item)) : ICON[item.kind]) ?? "link";
 
+/** @param {Item} a @param {Item} b */
 const byNewest = (a, b) => (b.last_ts ?? -Infinity) - (a.last_ts ?? -Infinity);
 
 // The next data from an answer: all of it when `full` (or another agent), else the new lines merged in by id.
@@ -118,10 +154,14 @@ const byNewest = (a, b) => (b.last_ts ?? -Infinity) - (a.last_ts ?? -Infinity);
 // in place of "No resources yet". Another error keeps what was there. A helper there from before `resources` has
 // the same protocol and version, so the helper here forwards its answer as it is: `usage` (an unknown command). Here
 // `usage` is not that: the version line said this helper has the command.
+/** @type {Record<string, string>} */
 const HELPER_HINT = { remote_helper_outdated: "old", remote_helper_missing: "missing" };
+/** @param {ResData | null | undefined} prev @param {string} terminal @param {import("./sidecar.js").Answer | null | undefined} answer @param {number} [at] @returns {ResData | null | undefined} */
 export function applyAnswer(prev, terminal, answer, at = Date.now()) {
   const code = answer?.error?.code;
-  const hint = HELPER_HINT[code] ?? (code === "usage" && machineOf(terminal) ? "old" : undefined);
+  const hint =
+    HELPER_HINT[/** @type {string} */ (code)] ??
+    (code === "usage" && machineOf(terminal) ? "old" : undefined);
   if (hint)
     return prev?.terminal === terminal && prev.error === hint
       ? prev
@@ -154,6 +194,7 @@ export function applyAnswer(prev, terminal, answer, at = Date.now()) {
       ? prev
       : { terminal, cursor, items: prev.items, at };
   }
+  /** @type {Item[]} */
   let items;
   if (full) items = lines;
   else {
@@ -166,6 +207,7 @@ export function applyAnswer(prev, terminal, answer, at = Date.now()) {
 }
 
 // Whether two lists draw the same: the same items, in the same order, with the same fields.
+/** @param {Item[] | null | undefined} a @param {Item[] | null | undefined} b */
 export function sameItems(a, b) {
   if (a === b) return true;
   if (!a || !b || a.length !== b.length) return false;
@@ -183,9 +225,11 @@ export function sameItems(a, b) {
   return true;
 }
 
+/** @param {Item[] | null | undefined} items */
 export const newest = (items) => (items ?? []).reduce((m, i) => Math.max(m, i.last_ts ?? 0), 0);
 
 // The removed list as [{ id, last_ts }] (a bare id: last_ts null, removed for good).
+/** @param {unknown} list @returns {{ id: string, last_ts?: number | null }[]} */
 export function removedOf(list) {
   return (Array.isArray(list) ? list : [])
     .map((r) => (typeof r === "string" ? { id: r, last_ts: null } : r))
@@ -193,35 +237,46 @@ export function removedOf(list) {
 }
 
 // Removed and not mentioned since.
+/** @param {Item} item @param {{ id: string, last_ts?: number | null }[]} removed */
 export function isRemoved(item, removed) {
-  const r = removed.find((x) => x.id === item.id);
+  const r = /** @type {{ id: string, last_ts?: number | null }} */ (
+    removed.find((x) => x.id === item.id)
+  );
   return (
     Boolean(r) &&
     (r.last_ts === null || r.last_ts === undefined || (item.last_ts ?? 0) <= r.last_ts)
   );
 }
 
+/** @param {Item[] | null | undefined} items @param {unknown} removed */
 export function visible(items, removed) {
   const rm = removedOf(removed);
   return (items ?? []).filter((i) => !isRemoved(i, rm));
 }
 
+/** @param {Item} item @param {number | null | undefined} seen */
 export const isNew = (item, seen) =>
   seen !== null && seen !== undefined && (item.last_ts ?? 0) > seen;
 
+/** @param {Item[] | null | undefined} items @param {number | null | undefined} seen @param {unknown} removed */
 export function badgeCount(items, seen, removed) {
   return visible(items, removed).filter((i) => isNew(i, seen)).length;
 }
 
+/** @param {Item[]} items */
 export function grouped(items) {
+  /** @type {Map<string | null, Item[]>} */
   const by = new Map(GROUPS.map((g) => [g.id, []]));
   for (const i of items) by.get(groupOf(i))?.push(i);
-  return GROUPS.map((g) => ({ ...g, items: by.get(g.id) })).filter((g) => g.items.length);
+  return GROUPS.map((g) => ({ ...g, items: /** @type {Item[]} */ (by.get(g.id)) })).filter(
+    (g) => g.items.length,
+  );
 }
 
 // The groups as the window draws them: `shown` the rows drawn (none when folded; ROW_LIMIT unless the group is in
 // `expanded`), `rest` the ones under "Show N more". `collapsed`, `expanded`: group ids. Both the window and its
 // height use it; a filter (by time, later) goes before it.
+/** @param {Item[]} items @param {unknown} [collapsed] @param {string[]} [expanded] @param {number} [limit] @returns {LaidGroup[]} */
 export function layoutGroups(items, collapsed = [], expanded = [], limit = ROW_LIMIT) {
   const folded = new Set(Array.isArray(collapsed) ? collapsed : []),
     open = new Set(expanded ?? []);
@@ -233,12 +288,16 @@ export function layoutGroups(items, collapsed = [], expanded = [], limit = ROW_L
 }
 
 // Folds the group, or unfolds it (for every agent; kept over a restart).
+/** @param {string} id */
 export function toggleGroup(id) {
-  const now = Array.isArray(shared(KEY_COLLAPSED)) ? shared(KEY_COLLAPSED) : [];
+  const now = /** @type {string[]} */ (
+    Array.isArray(shared(KEY_COLLAPSED)) ? shared(KEY_COLLAPSED) : []
+  );
   setShared(KEY_COLLAPSED, now.includes(id) ? now.filter((x) => x !== id) : [...now, id]);
 }
 
 // "now", "4m", "3h", "2d".
+/** @param {number | null | undefined} ms @param {number} [now] */
 export function ago(ms, now = Date.now()) {
   if (!ms) return "";
   const s = Math.max(0, (now - ms) / 1000);
@@ -251,6 +310,7 @@ export function ago(ms, now = Date.now()) {
 // What a click does: { copy } for a command (copied, never run); { url } for http(s); { cmd, args } for a file this computer may open (a doc of the
 // kinds above, listed as there, an absolute path, an agent on this computer; openItem asks the helper
 // again); else { why }.
+/** @param {Item | null | undefined} item @param {string | null | undefined} address @param {string} [platform] @returns {Plan} */
 export function openPlan(item, address, platform = window()?.platform) {
   if (!item) return { why: "Nothing to open." };
   // A command is copied, never run.
@@ -267,7 +327,8 @@ export function openPlan(item, address, platform = window()?.platform) {
   const m = machineOf(address);
   if (m) return { why: `This file is on ${m}. Open it there.` };
   if (!path.startsWith("/")) return { why: "Not a full path." };
-  const ext = (path.split("/").pop().split(".").pop() ?? "").toLowerCase();
+  const file = /** @type {string} */ (path.split("/").pop());
+  const ext = (file.split(".").pop() ?? "").toLowerCase();
   if (!OPENS.includes(ext)) return { why: "Flockbook does not open this kind of file." };
   if (item.exists !== true) return { why: "File not found." };
   return { cmd: platform === "macos" ? "open" : "xdg-open", args: [path] };
@@ -276,6 +337,7 @@ export function openPlan(item, address, platform = window()?.platform) {
 // Opens it. A file: the helper looks at it now (`open-check`: links followed, the real file must be a kind
 // above) and the real file opens; `exists` in the list may be old. `run`: how a file opens (tests pass their
 // own). Resolves the plan that ran, or { why }.
+/** @param {Item | null | undefined} item @param {string | null | undefined} address @param {import("gpui-kit").Context | null | undefined} cx @param {(cmd: string, args: string[]) => unknown} [run] @returns {Promise<Plan>} */
 export async function openItem(item, address, cx, run = exec) {
   const p = openPlan(item, address);
   if (p.url) {
@@ -289,7 +351,7 @@ export async function openItem(item, address, cx, run = exec) {
   if (!p.cmd) return p;
   if (!(await sidecar.hasCommand("open-check")))
     return { why: "Update the Flockbook helper to open files." };
-  const a = await sidecar.openCheck(p.args[0]);
+  const a = await sidecar.openCheck(/** @type {string[]} */ (p.args)[0]);
   const o = a.lines?.find((l) => l.type === "openable");
   if (a.error || !o) return { why: a.error?.message ?? "Could not look at the file." };
   if (o.ok !== true || typeof o.path !== "string" || !o.path.startsWith("/"))
@@ -299,49 +361,62 @@ export async function openItem(item, address, cx, run = exec) {
   return plan;
 }
 
+/** @param {Item} item @param {string} terminal */
 export function removeItem(item, terminal) {
   const list = removedOf(shared(removedKey(terminal))).filter((r) => r.id !== item.id);
   list.push({ id: item.id, last_ts: item.last_ts ?? null });
   setShared(removedKey(terminal), list);
 }
 
+/** @param {Item} item @param {string} terminal */
 export function jumpTo(item, terminal) {
   setShared(KEY_JUMP, { terminal, row: item.row, at: Date.now() });
   showScreen("chat");
 }
 
 // The lists in memory, by terminal, oldest first (a Map keeps the order things were put in).
+/** @type {Map<string, ResData>} */
 const cache = new Map();
+/** @param {ResData} d */
 function remember(d) {
   cache.delete(d.terminal);
   cache.set(d.terminal, d);
-  while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
+  while (cache.size > CACHE_MAX) cache.delete(/** @type {string} */ (cache.keys().next().value));
 }
+/** @param {ResData} d */
 // Keeps `d` for its agent and says so in shared (small: no items), so every copy draws again.
 export function putData(d) {
   remember(d);
+  const prevData = /** @type {{ v?: number } | undefined} */ (shared(KEY_DATA));
+  /** @type {{ terminal: string, cursor: any, count: number, at: number, v: number, error?: string }} */
   const s = {
     terminal: d.terminal,
     cursor: d.cursor ?? null,
     count: d.items?.length ?? 0,
     at: d.at,
-    v: (shared(KEY_DATA)?.v ?? 0) + 1,
+    v: (prevData?.v ?? 0) + 1,
   };
   if (d.error) s.error = d.error;
   setShared(KEY_DATA, s);
 }
 
 // The list of this agent, when it is in memory.
+/** @param {string | null | undefined} address */
 export function dataFor(address) {
   return address ? (cache.get(term(address)) ?? null) : null;
 }
 
 // The bar's badge for the shown agent.
+/** @param {string | null | undefined} address */
 export function badgeFor(address) {
   const d = dataFor(address);
   if (!d) return 0;
   const t = term(address);
-  return badgeCount(d.items, shared(seenKey(t)), shared(removedKey(t)));
+  return badgeCount(
+    d.items,
+    /** @type {number | null | undefined} */ (shared(seenKey(t))),
+    shared(removedKey(t)),
+  );
 }
 
 // One `resources` for the shown agent, at most each RES_MS over every copy (`force`: now). Redraws
@@ -363,7 +438,7 @@ let busy = 0,
   busyAt = 0,
   busyMs = BUSY_MS,
   last = 0,
-  lastT = null,
+  lastT = /** @type {string | null} */ (null),
   wantFull = false;
 export const forgetResources = () => {
   busy = 0;
@@ -377,6 +452,7 @@ export const forgetResources = () => {
 export const forgetCache = () => cache.clear();
 // `full`: no cursor, so docs are looked at again (a file written after it was mentioned, a new title). A load in
 // parts not done goes on from its cursor instead (its answers are all of the list so far, docs looked at again).
+/** @param {import("gpui-kit").Context | null | undefined} cx @param {boolean} [force] @param {boolean} [full] */
 export async function pollResources(cx, force = false, full = false) {
   const address = currentAgent()?.address ?? null;
   if (!address) return;
@@ -456,6 +532,7 @@ export async function pollResources(cx, force = false, full = false) {
 // GAP, MIN_PANEL to PANEL_W wide; with less room it is PANEL_W wide over the chat. `paneW`: the chat's width (the
 // window less the sidebar). `inputH`: the chat input's height (0: not measured yet, INPUT_GUESS); the window, a drawer
 // too, ends GAP above it.
+/** @param {number} winW @param {number} winH @param {number} [_count] @param {number} [_groups] @param {number} [paneW] @param {number} [inputH] @returns {Frame} */
 export function placement(winW, winH, _count = 0, _groups = 0, paneW = winW, inputH = 0) {
   const h = winH > 0 ? winH : 800;
   const w = winW > 0 ? winW : 1200;
@@ -488,6 +565,7 @@ export const openFrame = () => (panelOpen() ? (shared(KEY_FRAME) ?? null) : null
 
 // The chat's reading column: `left` and `width` of the column, `inset` (always 0: the chat no longer makes room for
 // the window), `composerRight` where the input ends (pane px). The same with the window open or closed.
+/** @param {number} paneW @param {unknown} [_frame] */
 export function readingLayout(paneW, _frame = null) {
   const w = paneW || 800;
   const width = columnWidth(w);
@@ -502,6 +580,7 @@ export function readingLayout(paneW, _frame = null) {
 
 // Whether the open window (`prev`) must be opened again at `next`: another place or width, or a height
 // REFIT_PX or more off. A smaller one waits while the pointer is on it (a removed row would move the rest).
+/** @param {Frame | null | undefined} prev @param {Frame | null | undefined} next @param {boolean} [inside] */
 export function needsRefit(prev, next, inside = false) {
   if (!prev || !next) return false;
   if (
@@ -518,6 +597,7 @@ export function needsRefit(prev, next, inside = false) {
 
 // Where the window goes now (one height: the rows below do not change it; placement keeps the arguments): the shown agent's rows as drawn (layoutGroups: a "Show N more" row counts as a
 // group title), the window's size. `expanded`: the open window's groups shown in full.
+/** @param {string[]} [expanded] */
 export function placeNow(expanded = []) {
   const address = currentAgent()?.address ?? null;
   const d = dataFor(address);
@@ -525,21 +605,22 @@ export function placeNow(expanded = []) {
   const gs = layoutGroups(items, shared(KEY_COLLAPSED), expanded);
   const rows = gs.reduce((n, g) => n + g.shown.length, 0),
     titles = gs.length + gs.filter((g) => g.rest).length;
-  const paneW = shared(KEY_WIN_W) ?? 0;
-  const winW = paneW + (sidebarShown() ? (shared(KEY_SIDE_W) ?? 0) : 0);
+  const paneW = /** @type {number | undefined} */ (shared(KEY_WIN_W)) ?? 0;
+  const winW = paneW + (sidebarShown() ? /** @type {number} */ (shared(KEY_SIDE_W) ?? 0) : 0);
   return placement(
     winW,
-    shared("flockbook.window.height") ?? 0,
+    /** @type {number | undefined} */ (shared("flockbook.window.height")) ?? 0,
     rows,
     titles,
     paneW,
-    shared(KEY_INPUT_H) ?? 0,
+    /** @type {number | undefined} */ (shared(KEY_INPUT_H)) ?? 0,
   );
 }
 
 // Opens the window at `p`, then closes `old` (a refit): the new one is open before the old one goes, and the old
 // one's close() sees that it is no longer the open one. No `key`: Herdr opens a keyed window where that key's
 // window was (dropped there, or the one it replaces), not at `p.at`.
+/** @param {Frame} p @param {Record<string, any>} [extra] @param {string | null | undefined} [old] */
 function openPanel(p, extra = {}, old = null) {
   if (shared(KEY_RUN) !== RUN) setShared(KEY_RUN, RUN);
   setShared(KEY_FRAME, p);
@@ -560,7 +641,7 @@ export const panelOpen = () => Boolean(shared(KEY_OPEN)) && shared(KEY_RUN) === 
 
 // ⌘⇧R and the bar's button: open the window, or close it when it is open.
 export function toggleResources() {
-  const open = shared(KEY_OPEN);
+  const open = /** @type {string | null | undefined} */ (shared(KEY_OPEN));
   if (open && panelOpen()) {
     setShared(KEY_OPEN, null);
     closeOverlay(open);
@@ -573,6 +654,7 @@ export function toggleResources() {
 
 // The empty window's title and line: no agent, the helper there cannot list them (`error`), or nothing yet.
 // `d`: the agent's list (null: no answer yet). "No resources yet" only once all of the log is read.
+/** @param {string | null | undefined} address @param {string | null | undefined} [error] @param {ResData | null} [d] @returns {string[]} */
 export function emptyText(address, error = null, d = undefined) {
   const m = machineOf(address) ?? "this machine";
   if (!address) return ["No agent here", "Open an agent's tab to see what it pointed you to."];
@@ -606,12 +688,16 @@ export function emptyText(address, error = null, d = undefined) {
 }
 
 // How far a load in parts is: "Loading earlier… 35%" (bytes read of the log, rounded down).
+/** @param {Loading} loading */
 export const loadingText = (loading) =>
   `Loading earlier… ${Math.min(99, Math.floor((loading.read * 100) / loading.size))}%`;
 
 export class ResourcesView {
+  /** @param {import("gpui-kit").Context | null | undefined} cx */
   constructor(cx) {
+    /** @type {import("gpui-kit").FocusHandle | null} */
     this.h = cx?.focus_handle?.() ?? null;
+    /** @type {string | null} */
     this.address = currentAgent()?.address ?? null;
     // Opened again to fit (refit()): the dots and the keyboard as they were, no full read.
     const p = props() ?? {};
@@ -622,8 +708,11 @@ export class ResourcesView {
         ? (shared(seenKey(term(this.address))) ?? null)
         : null;
     this.inside = false; // the pointer is on the window
+    /** @type {Note | null} */
     this.note = null; // why the last click did not open
+    /** @type {string | null} */
     this.hover = null; // the row the pointer is on: its actions show
+    /** @type {Set<string>} */
     this.expanded = new Set(p.refit && Array.isArray(p.expanded) ? p.expanded : []); // groups shown past ROW_LIMIT
     cx?.spawn?.((cx) => (p.refit ? pollResources(cx) : pollResources(cx, true, true)));
     cx?.timer?.every?.(1000, (cx) => this.tick(cx));
@@ -631,6 +720,7 @@ export class ResourcesView {
     if (!p.refit || p.focus) cx?.timer?.after?.(16, () => this.h?.focus?.());
   }
 
+  /** @param {import("gpui-kit").Context} cx */
   tick(cx) {
     const a = currentAgent()?.address ?? null;
     // Another agent: its list from memory at once, then a full read (a doc it named may be there now; a delta from
@@ -653,7 +743,14 @@ export class ResourcesView {
   refit() {
     if (!panelOpen()) return;
     const p = placeNow([...this.expanded]);
-    if (!needsRefit(shared(KEY_FRAME), p, this.inside || this.hover !== null)) return;
+    if (
+      !needsRefit(
+        /** @type {Frame | undefined} */ (shared(KEY_FRAME)),
+        p,
+        this.inside || this.hover !== null,
+      )
+    )
+      return;
     openPanel(
       p,
       {
@@ -672,7 +769,7 @@ export class ResourcesView {
     if (!d) return;
     const k = seenKey(term(this.address)),
       n = newest(d.items);
-    if ((shared(k) ?? 0) < n) setShared(k, n);
+    if (/** @type {number} */ (shared(k) ?? 0) < n) setShared(k, n);
   }
 
   closeSelf() {
@@ -682,13 +779,16 @@ export class ResourcesView {
   }
 
   // Only this window's own id is cleared: a refit opens the new one before this one closes.
+  /** @param {import("gpui-kit").Context} _cx */
   close(_cx) {
     const id = props()?.overlay;
     if (id && shared(KEY_OPEN) === id) setShared(KEY_OPEN, null);
   }
 
+  /** @param {import("gpui-kit").Context} _cx */
   render(_cx) {
-    const t = theme();
+    const t = tokens();
+    /** @param {unknown} _e @param {import("gpui-kit").Context | undefined} cx */
     const stop = (_e, cx) => cx?.stop_propagation?.();
     const address = this.address,
       tk = term(address);
@@ -697,6 +797,7 @@ export class ResourcesView {
     const items = d ? visible(d.items, removed) : [];
     const hidden = d ? d.items.length - items.length : 0;
     const now = Date.now();
+    /** @param {string} id @param {string} name @param {string} tip @param {(e: any, cx: import("gpui-kit").Context) => unknown} action */
     const iconBtn = (id, name, tip, action) =>
       div()
         .id(id)
@@ -753,6 +854,7 @@ export class ResourcesView {
       )
       .child(iconBtn("res-close", "close", "Close (Esc)", () => this.closeSelf()));
 
+    /** @param {Item} it */
     const row = (it) => {
       const gone = it.kind === "doc" && it.exists !== true;
       const fresh = isNew(it, this.seenAtOpen);
@@ -844,8 +946,8 @@ export class ResourcesView {
               el.child(
                 div()
                   .text_size(11.5)
-                  .text_color(this.note.ok ? t.muted : t.blocked)
-                  .child(this.note.text),
+                  .text_color(/** @type {Note} */ (this.note).ok ? t.muted : t.blocked)
+                  .child(/** @type {Note} */ (this.note).text),
               ),
             ),
         )
@@ -877,6 +979,7 @@ export class ResourcesView {
     };
 
     // A group's title folds it (a click anywhere on it); a long one draws ROW_LIMIT rows, then "Show N more".
+    /** @param {LaidGroup} g */
     const title = (g) =>
       h_flex()
         .id(`res-group-head-${g.id}`)
@@ -903,6 +1006,7 @@ export class ResourcesView {
         )
         .child(div().flex_1().text_size(11).font_weight(600).child(g.label))
         .child(div().text_size(11).font_weight(600).child(String(g.items.length)));
+    /** @param {LaidGroup} g */
     const more = (g) =>
       div()
         .id(`res-more-${g.id}`)
@@ -948,7 +1052,7 @@ export class ResourcesView {
                 .text_size(11.5)
                 .text_color(t.muted)
                 .child(svg(icon("spinner")).size(11).flex_none().spin(SPIN_MS))
-                .child(loadingText(d.loading)),
+                .child(loadingText(/** @type {Loading} */ (/** @type {ResData} */ (d).loading))),
             ),
           )
       : v_flex()

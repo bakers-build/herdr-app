@@ -160,7 +160,7 @@ export const pasteImage = () => call("paste-image", ["--dir", `${appHome()}/floc
 // `seen`: the agent kind and the log the chat last showed; the sidecar refuses another agent or conversation.
 // `--cache`: the sidecar looks the log up again and writes it there, so the next `feed` reads a new conversation at once.
 /** @param {string} terminal @param {string} text @param {string[]} [files]
- *  @param {{ agent?: string, path?: string } | null} [seen] */
+ *  @param {{ agent?: string | null, path?: string | null } | null} [seen] */
 export const send = (terminal, text, files = [], seen = null) =>
   call("send", [
     "--terminal",

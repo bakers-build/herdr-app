@@ -3,7 +3,7 @@
 // cannot be scrolled from code, and the chat must open at the newest message. Every row shows in full.
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar, v_virtual_list, VirtualListScrollHandle } from "gpui-base";
-import { theme, run, shared, setShared, settings } from "herdr";
+import { run, shared, setShared, settings } from "herdr";
 import {
   currentAgent,
   machineOf,
@@ -15,6 +15,7 @@ import {
   noteWindowHeight,
   KEY_WIN_H,
   KEY_DETAIL,
+  tokens,
 } from "./state.js";
 import { Appear } from "./motion.js";
 import { now, record, flush, loadTiming } from "./timing.js";
@@ -50,8 +51,19 @@ import { CliAsk } from "./bk/cliask.js";
 
 // A run without a terminal any more (the ticket page): its log, shown as this chat (bk/data.js openTicket).
 export const KEY_CHAT_LOG = "bakers.chat.log";
+/** The run's log shown as the chat (bk/data.js openTicket).
+ *  @typedef {{ path: string, live?: boolean, identifier?: string, title?: string, note?: string, waits?: boolean }} LogTarget */
+/** A row of the chat: a JSON line of the sidecar's feed, read as it comes.
+ *  @typedef {Record<string, any>} ChatRow */
+/** One agent's feed state (feedstate.js emptyFeed).
+ *  @typedef {{ address: string, rows: ChatRow[], tail: ChatRow[], older: ChatRow[], start: number | null,
+ *    olderStart: number | null, first: boolean, cursor: string | null, path: string | null, agent: string | null,
+ *    model: string | null, error: { code: string, message: string } | null, loaded: boolean, readAt?: number }} Feed */
+/** Show in chat: the row to scroll to, once its log is loaded.
+ *  @typedef {{ row: string, pages: number, path: string | null, since: number, failed?: boolean }} PendingJump */
+
 const logTarget = () => {
-  const l = shared(KEY_CHAT_LOG);
+  const l = /** @type {LogTarget | null | undefined} */ (shared(KEY_CHAT_LOG));
   return l?.path ? l : null;
 };
 import { textScale, setting } from "./config.js";
@@ -87,6 +99,7 @@ const JUMP_WAIT_MS = 15000; // Show in chat: a click this recent is for a chat m
 const JUMP_PAGES = 32; // Show in chat reads back at most this many 2 MB pages (Resources reads 64 MB)
 
 // A chat chip: a tool chip, a note from another agent, a running call. The caller adds what it shows.
+/** @param {import("./types.js").Theme} t */
 function chip(t) {
   return h_flex()
     .h(CHIP_H)
@@ -102,6 +115,7 @@ function chip(t) {
 }
 
 // The chip's SF Symbols name, mapped to one of this mod's icons.
+/** @param {unknown} symbol */
 export function chipIcon(symbol) {
   const s = String(symbol || "");
   if (s.startsWith("terminal")) return icon("terminal");
@@ -111,6 +125,7 @@ export function chipIcon(symbol) {
 }
 
 // ⌘⌥↑ / ⌘⌥↓ (any order of the modifiers): the previous or next space.
+/** @param {any} e */
 export function spaceKey(e) {
   const m = e?.modifiers ?? {};
   if (!(m.platform || m.cmd) || !m.alt || m.shift || m.control) return null;
@@ -119,6 +134,7 @@ export function spaceKey(e) {
 
 // A tool's input or a label in one line: its first line with text, and " …" when more lines follow.
 // A one-line row draws every line of a multi-line text (a heredoc) over the rows around it.
+/** @param {unknown} text */
 export function oneLine(text) {
   const lines = String(text ?? "")
     .split(/\r\n|\r|\n/)
@@ -129,6 +145,7 @@ export function oneLine(text) {
 }
 
 // Who sent a note (a user row with `from`, hc's "t2 docs-worker"): its name, else its terminal.
+/** @param {unknown} from */
 export function noteSender(from) {
   const [id, ...name] = String(from ?? "")
     .trim()
@@ -137,24 +154,31 @@ export function noteSender(from) {
 }
 
 // The chat input's height, for the Resources window's bottom.
+/** @param {{ height?: number } | null | undefined} size */
 function noteInputHeight(size) {
   const h = Math.round(size?.height ?? 0);
   if (h > 0 && shared(KEY_INPUT_H) !== h) setShared(KEY_INPUT_H, h);
 }
 
 export class ChatView {
+  /** @param {import("gpui-kit").Context} cx */
   constructor(cx) {
     this.scroll = VirtualListScrollHandle.new();
+    /** @type {Map<string, Feed>} */
     this.feeds = new Map(); // address → feed state (emptyFeed)
+    /** @type {string | null} */
     this.address = null; // the agent shown
     this.width = 0; // the pane's width, from on_size_change
     this.follow = true; // keep the newest row on screen
+    /** @type {Set<string>} */
     this.open = new Set(); // tool rows that show their calls
+    /** @type {WeakMap<object, { w: number, open: boolean, k: number, zoom: number, h: number }>} */
     this.heights = new WeakMap(); // row → { w, open, k, zoom, h }
     this.busy = false;
     this.lastPoll = 0;
     this.composer = new Composer(cx);
     // Settings › Voice › Dictate when an agent needs you: the shown agent stops working and waits.
+    /** @type {string | null} */
     this.voiceWas = null;
     cx.timer.every(700, () => {
       const a = currentAgent(),
@@ -179,6 +203,7 @@ export class ChatView {
     this.cards = new Cards(cx);
     this.cliAsk = new CliAsk(cx); // a herdr CLI run that asks: answered here, under its log
     this.helper = new HelperUI();
+    /** @param {import("gpui-kit").Context} cx */
     this.refresh = (cx) => {
       this.lastPoll = 0;
       return this.poll(cx);
@@ -187,7 +212,10 @@ export class ChatView {
     this.cards.canFocus = () => this.composer?.empty !== false;
     this.switchTo(currentAgent()?.address ?? null);
     // A jump from before this copy started is done, unless it is recent: Show in chat from another screen makes the chat after the click.
-    const j = shared(KEY_JUMP);
+    const j = /** @type {{ at?: number, terminal?: string, row?: string } | undefined} */ (
+      shared(KEY_JUMP)
+    );
+    /** @type {number | null} */
     this.jumped = j?.at && Date.now() - j.at < JUMP_WAIT_MS ? null : (j?.at ?? null);
     cx.spawn((cx) => this.poll(cx));
     cx.timer.every(CHECK_MS, (cx) => this.tick(cx));
@@ -196,19 +224,24 @@ export class ChatView {
     });
   }
 
+  /** @returns {Feed | null | undefined} */
   feed() {
     return this.address ? this.feeds.get(this.address) : null;
   }
 
   // Every chat opens at its newest message, also one read before.
+  /** @param {string | null} address */
   switchTo(address) {
     this.address = address;
     this.cards.shown = address;
     if (address && !this.feeds.has(address)) this.feeds.set(address, emptyFeed(address));
     this.follow = true;
     this.open = new Set();
+    /** @type {number} */
     this.autoOlder = 0;
+    /** @type {PendingJump | null} */
     this.pendingJump = null;
+    /** @type {number} */
     this.arriving = Date.now();
     this.away = null;
     this.toNewest();
@@ -218,12 +251,13 @@ export class ChatView {
   // long the chat was away: that is the "Since you left" card. `arriving`: when the chat came on screen (ms).
   // A glance line from before then can be old (nothing polls while the chat is not on screen), so the chat
   // waits for a newer one, and marks nothing until then.
+  /** @param {import("gpui-kit").Context} cx */
   see(cx) {
     const a = this.address,
       g = a && glanceOn() ? glanceFor(a) : null;
     if (!g?.id) return;
     if (this.arriving) {
-      if (glancedAt() < this.arriving) return;
+      if (/** @type {number} */ (glancedAt()) < this.arriving) return;
       this.arriving = 0;
       this.away = arrive(a, seenFor(a), g, Date.now());
       if (this.away) cx.notify();
@@ -232,6 +266,7 @@ export class ChatView {
   }
 
   // The owner's message the card names: bring it to the top of the list.
+  /** @param {string} id @param {import("gpui-kit").Context} cx */
   jumpTo(id, cx) {
     const i = this.feed()?.rows.findIndex((r) => r.id === id) ?? -1;
     if (i < 0) return;
@@ -240,6 +275,7 @@ export class ChatView {
     cx.notify();
   }
 
+  /** @param {import("gpui-kit").Context} cx */
   tick(cx) {
     const lt = logTarget();
     const a = lt ? `log:${lt.path}` : (currentAgent()?.address ?? null);
@@ -259,11 +295,18 @@ export class ChatView {
     this.screen = screen;
     // "Show in chat" in the Resources window: once, for this agent, when its row is loaded (after the
     // way-in above, which opens at the newest).
-    const j = shared(KEY_JUMP);
+    const j = /** @type {{ at?: number, terminal?: string, row?: string } | undefined} */ (
+      shared(KEY_JUMP)
+    );
     if (j?.at && j.at !== this.jumped) {
       this.jumped = j.at;
       if (term(j.terminal) === term(this.address))
-        this.pendingJump = { row: j.row, pages: 0, path: null, since: Date.now() };
+        this.pendingJump = {
+          row: /** @type {string} */ (j.row),
+          pages: 0,
+          path: null,
+          since: Date.now(),
+        };
     }
     this.showJump(cx);
     // On the way in, the glance is asked now, not after the usual wait.
@@ -287,6 +330,7 @@ export class ChatView {
 
   // Show in chat (Resources): the row when it is loaded. An older one: read back (--before, JUMP_PAGES at most) to
   // it, then show it. Waits for the chat's first read; another agent or log drops it. Not found: a hint, not nothing.
+  /** @param {import("gpui-kit").Context} cx */
   showJump(cx) {
     const p = this.pendingJump,
       f = this.feed();
@@ -345,15 +389,17 @@ export class ChatView {
 
   // The first row is on screen and the log goes back further: read the 2 MB before and put it on
   // top, keeping the same row where it was.
+  /** @param {import("gpui-kit").Context} cx */
   async loadOlder(cx) {
-    const f = this.feed();
+    // Null only when `before` is null: the guard below returns first.
+    const f = /** @type {Feed} */ (this.feed());
     const before = f ? olderFrom(f) : null;
     if (before === null || this.olderBusy) return;
     this.olderBusy = true;
     cx.notify();
     try {
       const t0 = now();
-      const answer = await sidecar.older(f.address, before, f.path);
+      const answer = await sidecar.older(f.address, before, /** @type {string} */ (f.path));
       record("feed.older", now() - t0);
       const added = applyOlder(f, answer, before);
       // Following the end: rows added on top keep the end in view. Reading: the same row stays where it was.
@@ -380,6 +426,7 @@ export class ChatView {
   }
 
   // One `feed` for the shown agent. Notifies only when rows or the error changed.
+  /** @param {import("gpui-kit").Context} cx */
   async poll(cx) {
     const f = this.feed();
     if (!f || this.busy) return;
@@ -390,9 +437,12 @@ export class ChatView {
       this.busy = true;
       try {
         const lt = logTarget();
-        const rows = await readChatRows(f.address.slice(4), !lt?.live);
+        const rows = /** @type {ChatRow[]} */ (await readChatRows(f.address.slice(4), !lt?.live));
         // On the ticket detail page the head above names the ticket and run already.
-        const headed = lt && shared(KEY_DETAIL)?.identifier === lt.identifier;
+        const headed =
+          lt &&
+          /** @type {{ identifier?: string } | undefined} */ (shared(KEY_DETAIL))?.identifier ===
+            lt.identifier;
         f.tail = [
           ...(headed
             ? []
@@ -413,7 +463,7 @@ export class ChatView {
         f.error = null;
         if (this.follow) this.toNewest();
         cx.notify();
-      } catch (e) {
+      } catch (/** @type {any} */ e) {
         f.error = { code: "read", message: String(e?.message ?? e) };
         f.loaded = true;
         cx.notify();
@@ -450,6 +500,7 @@ export class ChatView {
     return readingLayout(this.width).width;
   }
 
+  /** @param {ChatRow} row */
   height(row) {
     const w = this.colWidth(),
       open = this.open.has(row.id),
@@ -463,8 +514,10 @@ export class ChatView {
   }
 
   // A row's content, without the list's fixed height. No handlers: list rows cannot have any.
+  /** @param {ChatRow} row @param {import("./types.js").Theme} t */
   body(row, t) {
     // Links only on the agent's replies (the helper sends them for no other row).
+    /** @param {string} text @param {number} [w] */
     const md = (text, w = this.colWidth()) =>
       markdownView(row.id, text || "", t, w, textScale(), row.k === "assistant" ? row.links : null);
     switch (row.k) {
@@ -556,6 +609,7 @@ export class ChatView {
     }
   }
 
+  /** @param {import("./types.js").Theme} t @param {unknown} text */
   note(t, text) {
     return h_flex()
       .w_full()
@@ -576,6 +630,7 @@ export class ChatView {
   }
 
   // A note from another agent: one line, "↳ name: first line", like a tool chip; open, the whole note under it.
+  /** @param {ChatRow} row @param {import("./types.js").Theme} t @param {(text: string, w?: number) => import("gpui-kit").NativeElement} md */
   agentNote(row, t, md) {
     const open = this.open.has(row.id);
     const box = v_flex()
@@ -608,10 +663,14 @@ export class ChatView {
     );
   }
 
+  /** @param {ChatRow} row @param {import("./types.js").Theme} t */
   tools(row, t) {
     const open = this.open.has(row.id);
+    /** @type {Record<string, any>[]} */
     const chips = row.chips || [];
-    const running = chips.some((c) => (c.calls || []).some((k) => !k.done));
+    const running = chips.some((c) =>
+      (c.calls || []).some((/** @type {Record<string, any>} */ k) => !k.done),
+    );
     const box = v_flex()
       .w_full()
       .py(CHIP_PAD_Y)
@@ -673,6 +732,7 @@ export class ChatView {
   }
 
   // One list row: the guessed height and the reading column.
+  /** @param {ChatRow} row @param {import("./types.js").Theme} t */
   item(row, t) {
     const r = readingLayout(this.width);
     const pad = Math.max(GUTTER, Math.floor((this.width - r.width) / 2));
@@ -690,12 +750,14 @@ export class ChatView {
   // against the row's box; the row's padding (and the first row's bar) is taken off to get the text's y.
   // Copy message works whatever the selection: a drag across two text views, or a redraw while the agent
   // writes, can leave ⌘C with nothing to copy.
+  /** @param {string} key @param {any} e */
   rowMenu(key, e) {
     const rows = this.feed()?.rows ?? [];
     const i = rows.findIndex((r) => r.id === key);
     const row = rows[i],
       y0 = e?.local_position?.y;
     if (!row || !(row.k === "assistant" || row.k === "user")) return null;
+    /** @type {Record<string, any>[]} */
     const items = [];
     const w = this.colWidth();
     const at =
@@ -712,6 +774,7 @@ export class ChatView {
     return openMenu(items);
   }
 
+  /** @param {string} key @param {import("gpui-kit").Context} cx */
   click(key, cx) {
     const row = this.feed()?.rows.find((r) => r.id === key);
     if (!row) return;
@@ -723,6 +786,7 @@ export class ChatView {
   }
 
   // A failed `feed` in words people can act on; the sidecar's own message small below.
+  /** @param {import("./types.js").Theme} t @param {{ code: string, message?: string }} err */
   problem(t, err) {
     if (isRemoteProblem(err))
       return this.helper.problem(t, err, machineOf(this.address), this.refresh);
@@ -762,6 +826,7 @@ export class ChatView {
       );
   }
 
+  /** @param {import("./types.js").Theme} t @param {string} text */
   center(t, text) {
     return v_flex()
       .size_full()
@@ -773,6 +838,7 @@ export class ChatView {
       .child(text);
   }
 
+  /** @param {import("./types.js").Theme} t @param {Feed} f */
   list(t, f) {
     const rows = f.rows,
       n = rows.length;
@@ -803,7 +869,8 @@ export class ChatView {
             // All rows fit on screen: a list that does not scroll gets no wheel to load older rows, so load them here.
             const fits =
               range.end >= n ||
-              sizes.reduce((a, b) => a + b, 0) < (shared(KEY_WIN_H) ?? 800) + FILL_PX;
+              sizes.reduce((a, b) => a + b, 0) <
+                /** @type {number} */ (shared(KEY_WIN_H) ?? 800) + FILL_PX;
             if (
               this.topSeen &&
               fits &&
@@ -890,6 +957,7 @@ export class ChatView {
     return box;
   }
 
+  /** @param {import("gpui-kit").Context} cx */
   render(cx) {
     const t0 = now();
     try {
@@ -899,8 +967,9 @@ export class ChatView {
     }
   }
 
+  /** @param {import("gpui-kit").Context} cx */
   draw(cx) {
-    const t = theme();
+    const t = tokens();
     const f = this.feed();
     let main;
     if (!f) main = this.center(t, "No agent to show. Start one with +.");
@@ -914,6 +983,7 @@ export class ChatView {
           : "Flockbook has not found this agent's log yet. A new agent writes one after its first message.",
       );
     else main = this.list(t, f);
+    /** @param {unknown} _e @param {import("gpui-kit").Context} cx */
     const stop = (_e, cx) => cx.stop_propagation();
     return (
       watchEdge(v_flex().id("root").relative().size_full().min_w(0).bg(t.background))
@@ -960,7 +1030,11 @@ export class ChatView {
               .pt(8)
               .justify_center()
               .on_mouse_down("left", stop)
-              .child(this.helper.removeCard(t, this.refresh)),
+              .child(
+                /** @type {import("gpui-kit").NativeElement} */ (
+                  this.helper.removeCard(t, this.refresh)
+                ),
+              ),
           ),
         )
         .when(Boolean(f?.rows.length) && this.away?.address === this.address, (el) =>
@@ -974,10 +1048,11 @@ export class ChatView {
               .child(
                 sinceCard(
                   t,
-                  sinceLeft(f.rows, this.away, glanceFor(this.address)),
+                  sinceLeft(/** @type {Feed} */ (f).rows, this.away, glanceFor(this.address)),
                   summaryFor(this.address),
-                  (id, cx) => this.jumpTo(id, cx),
-                  (cx) => {
+                  (/** @type {string} */ id, /** @type {import("gpui-kit").Context} */ cx) =>
+                    this.jumpTo(id, cx),
+                  (/** @type {import("gpui-kit").Context} */ cx) => {
                     this.away = null;
                     cx.notify();
                   },
@@ -985,102 +1060,107 @@ export class ChatView {
               ),
           ),
         )
-        .when(Boolean(f) && f.error?.code !== "not-agent" && !isRemoteProblem(f.error), (el) => {
-          const card = this.cards.view(this.address, t, "chat-card");
-          if (card)
-            el.child(
-              this.appear.wrap(
+        .when(
+          Boolean(f) &&
+            /** @type {Feed} */ (f).error?.code !== "not-agent" &&
+            !isRemoteProblem(/** @type {Feed} */ (f).error),
+          (el) => {
+            const card = this.cards.view(/** @type {string} */ (this.address), t, "chat-card");
+            if (card)
+              el.child(
+                this.appear.wrap(
+                  h_flex()
+                    .w_full()
+                    .px(16)
+                    .pt(8)
+                    .justify_center()
+                    .on_mouse_down("left", stop)
+                    .child(card),
+                  "chat-card-in",
+                  `${this.address}:${this.cards.key?.(/** @type {string} */ (this.address)) ?? ""}`,
+                  cx,
+                  10,
+                ),
+              );
+            // Its height: the Resources window ends above it (resources.js placement).
+            // A run's log: no reply box. A live herdr CLI run that asks gets its answer card here; else a
+            // line (an ended run cannot take a reply), with Ask for what the ticket waits for.
+            const lt = logTarget();
+            const ask = lt && String(this.address).startsWith("log:") ? this.cliAsk.view(t) : null;
+            if (ask)
+              return el.child(
                 h_flex()
+                  .id("log-ask")
                   .w_full()
                   .px(16)
                   .pt(8)
+                  .pb(14)
                   .justify_center()
                   .on_mouse_down("left", stop)
-                  .child(card),
-                "chat-card-in",
-                `${this.address}:${this.cards.key?.(this.address) ?? ""}`,
-                cx,
-                10,
-              ),
-            );
-          // Its height: the Resources window ends above it (resources.js placement).
-          // A run's log: no reply box. A live herdr CLI run that asks gets its answer card here; else a
-          // line (an ended run cannot take a reply), with Ask for what the ticket waits for.
-          const lt = logTarget();
-          const ask = lt && String(this.address).startsWith("log:") ? this.cliAsk.view(t) : null;
-          if (ask)
-            return el.child(
-              h_flex()
-                .id("log-ask")
-                .w_full()
-                .px(16)
-                .pt(8)
-                .pb(14)
-                .justify_center()
-                .on_mouse_down("left", stop)
-                .child(ask),
-            );
-          if (lt && String(this.address).startsWith("log:"))
-            return el.child(
-              h_flex()
-                .id("log-bar")
-                .w_full()
-                .px(16)
-                .pt(8)
-                .pb(14)
-                .justify_center()
-                .child(
-                  h_flex()
-                    .w_full()
-                    .max_w(800)
-                    .px(14)
-                    .h(44)
-                    .gap(10)
-                    .items_center()
-                    .rounded(16)
-                    .bg(t.raised)
-                    .border(1)
-                    .border_color(t.border)
-                    .child(
-                      div()
-                        .flex_1()
-                        .min_w(0)
-                        .truncate()
-                        .text_size(13)
-                        .text_color(t.muted)
-                        .child(lt.note ?? "This run has ended. Its agent cannot take a reply."),
-                    )
-                    .when(Boolean(lt.waits), (b) =>
-                      b.child(
+                  .child(ask),
+              );
+            if (lt && String(this.address).startsWith("log:"))
+              return el.child(
+                h_flex()
+                  .id("log-bar")
+                  .w_full()
+                  .px(16)
+                  .pt(8)
+                  .pb(14)
+                  .justify_center()
+                  .child(
+                    h_flex()
+                      .w_full()
+                      .max_w(800)
+                      .px(14)
+                      .h(44)
+                      .gap(10)
+                      .items_center()
+                      .rounded(16)
+                      .bg(t.raised)
+                      .border(1)
+                      .border_color(t.border)
+                      .child(
                         div()
-                          .id("log-needs")
-                          .px(12)
-                          .h(28)
-                          .flex()
-                          .items_center()
-                          .rounded(14)
-                          .bg(t.accent)
-                          .text_color(String(t.background).length > 7 ? "#0b0f14" : t.background)
-                          .text_size(12.5)
-                          .cursor_pointer()
-                          .on_click(() => {
-                            const r = findRow(lt.identifier);
-                            if (r) openDetail(r, "ask");
-                          })
-                          .child("Answer under Ask"),
+                          .flex_1()
+                          .min_w(0)
+                          .truncate()
+                          .text_size(13)
+                          .text_color(t.muted)
+                          .child(lt.note ?? "This run has ended. Its agent cannot take a reply."),
+                      )
+                      .when(Boolean(lt.waits), (b) =>
+                        b.child(
+                          div()
+                            .id("log-needs")
+                            .px(12)
+                            .h(28)
+                            .flex()
+                            .items_center()
+                            .rounded(14)
+                            .bg(t.accent)
+                            .text_color(String(t.background).length > 7 ? "#0b0f14" : t.background)
+                            .text_size(12.5)
+                            .cursor_pointer()
+                            .on_click(() => {
+                              const r = findRow(/** @type {string} */ (lt.identifier));
+                              if (r) openDetail(r, "ask");
+                            })
+                            .child("Answer under Ask"),
+                        ),
                       ),
-                    ),
-                ),
+                  ),
+              );
+            return el.child(
+              div()
+                .id("composer-size")
+                .w_full()
+                .on_mouse_down("left", stop)
+                .on_size_change(noteInputHeight)
+                .child(this.composer.render(currentAgent(), t)),
             );
-          return el.child(
-            div()
-              .id("composer-size")
-              .w_full()
-              .on_mouse_down("left", stop)
-              .on_size_change(noteInputHeight)
-              .child(this.composer.render(currentAgent(), t)),
-          );
-        })
+          },
+        )
     );
   }
 }
