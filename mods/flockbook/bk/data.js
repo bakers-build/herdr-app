@@ -33,20 +33,27 @@ export const scope = () =>
 // Two sets: "mine" (KEY) feeds the sidebar, Needs you, the switcher and the Ask mod, always; "all"
 // (KEY_ALL) only the Tickets list while its scope is All tickets.
 export const KEY_ALL = "bakers.tickets.all";
+/** @param {string} which */
 const keyOf = (which) => (which === "all" ? KEY_ALL : KEY);
-export const data = (which = "mine") => shared(keyOf(which)) ?? null;
+/** @param {string} [which]
+ *  @returns {import("../types.js").TicketData | null} */
+export const data = (which = "mine") =>
+  /** @type {import("../types.js").TicketData | null} */ (shared(keyOf(which)) ?? null);
 
 /** ticket_search through the CLI. @param {any} args */
 const searchTool = (args) =>
   run(["tools", "tool_api__bakers_ticket_search", "--data", JSON.stringify(args)], "ticket_search");
 
+/** @type {string | null} */
 let meCache = null;
 async function whoAmI() {
   if (!meCache) meCache = await me();
   return meCache;
 }
 
-/** The live run terminal of a ticket on this computer or a connected machine, else null. */
+/** The live run terminal of a ticket on this computer or a connected machine, else null.
+ *  @param {string} identifier
+ *  @returns {import("../types.js").RunTerminal | null} */
 export function runTerminalOf(identifier) {
   const t = terminals().find(
     (x) => x?.state === "live" && x?.labels?.["bakers.ticket"] === identifier,
@@ -56,10 +63,11 @@ export function runTerminalOf(identifier) {
     : null;
 }
 
+/** @param {string | number | null | undefined} v */
 const toMs = (v) =>
   v == null ? null : typeof v === "number" ? (v < 1e12 ? v * 1000 : v) : Date.parse(v) || null;
 
-/** One load, written to shared(KEY). */
+/** One load, written to shared(KEY). @param {string} [which] */
 export async function load(which = "mine") {
   const mine = which === "mine";
   const uid = await whoAmI();
@@ -89,6 +97,7 @@ export async function load(which = "mine") {
   const runFields = {
     "bb_run--bb_run": ["state", "agent", "started_at", "drupal_internal__id", "ticket_id"],
   };
+  /** @param {string[]} ids */
   const runsOf = (ids) =>
     ids.length
       ? search("bb_run", "bb_run", {
@@ -109,7 +118,7 @@ export async function load(which = "mine") {
   let ticketsP, runsP;
   if (mine) {
     const idsP = searchTool({ filters: base }).then((r) =>
-      (r?.tickets ?? []).map((t) => t.identifier),
+      (r?.tickets ?? []).map((/** @type {any} */ t) => t.identifier),
     );
     ticketsP = idsP.then((ids) =>
       ids.length
@@ -158,7 +167,7 @@ export async function load(which = "mine") {
     state: t.state,
     type: t.ticket_type?.name ?? null,
     project: { id: t.project_id?.id ?? null, name: t.project_id?.name ?? t.project_id?.key ?? "?" },
-    labels: (t.labels ?? []).map((l) => l?.name).filter(Boolean),
+    labels: (t.labels ?? []).map((/** @type {any} */ l) => l?.name).filter(Boolean),
     frozen: Boolean(t.frozen),
     changed: toMs(t.changed),
     assignee: t.assignee_name ?? null,
@@ -170,17 +179,17 @@ export async function load(which = "mine") {
   setShared(keyOf(which), { at: Date.now(), me: { uuid: uid }, scope: which, rows, error: null });
 }
 
-/** Loads now unless a load is under way (another copy's included). */
+/** Loads now unless a load is under way (another copy's included). @param {boolean} [force] @param {string} [which] */
 export async function refresh(force = false, which = "mine") {
   const lockKey = `${KEY_LOCK}.${which}`;
-  const lock = shared(lockKey);
+  const lock = /** @type {number | undefined} */ (shared(lockKey));
   if (lock && Date.now() - lock < STALE_LOCK_MS) return;
   const d = data(which);
   if (!force && d && Date.now() - d.at < EVERY_MS) return;
   setShared(lockKey, Date.now());
   try {
     await load(which);
-  } catch (e) {
+  } catch (/** @type {any} */ e) {
     const prev = data(which);
     setShared(keyOf(which), {
       ...(prev ?? { rows: [] }),
@@ -197,7 +206,7 @@ export async function refresh(force = false, which = "mine") {
 const KEY_CLI = "bakers.cli";
 const KEY_CLI_AT = "bakers.cli.at";
 export async function loadCli() {
-  const at = shared(KEY_CLI_AT);
+  const at = /** @type {number | undefined} */ (shared(KEY_CLI_AT));
   if (at && Date.now() - at < 4000) return;
   setShared(KEY_CLI_AT, Date.now());
   try {
@@ -205,18 +214,29 @@ export async function loadCli() {
     const agents = JSON.parse(r.stdout || "{}")?.result?.agents ?? [];
     setShared(
       KEY_CLI,
-      agents.map((a) => ({ pane: a.pane_id, status: a.agent_status, cwd: a.cwd ?? "" })),
+      agents.map((/** @type {any} */ a) => ({
+        pane: a.pane_id,
+        status: a.agent_status,
+        cwd: a.cwd ?? "",
+      })),
     );
   } catch {
     /* no herdr CLI: no CLI runs */
   }
 }
+/** @param {import("../types.js").Row} r
+ *  @returns {import("../types.js").CliAgent | null} */
 export function cliOf(r) {
   if (!r.branch) return null;
-  return (shared(KEY_CLI) ?? []).find((a) => a.cwd.endsWith(`/${r.branch}`)) ?? null;
+  return (
+    /** @type {import("../types.js").CliAgent[]} */ (shared(KEY_CLI) ?? []).find((a) =>
+      a.cwd.endsWith(`/${r.branch}`),
+    ) ?? null
+  );
 }
 
-/** Every view calls this once: it keeps the data fresh while any copy is alive. */
+/** Every view calls this once: it keeps the data fresh while any copy is alive.
+ *  @param {import("gpui-kit").Context} cx */
 export function startData(cx) {
   cx.spawn(() => refresh());
   cx.spawn(() => loadCli());
@@ -229,20 +249,26 @@ export function startData(cx) {
 }
 
 // The Tickets list's scope; the other views stay on "mine".
+/** @param {string} s */
 export function setScope(s) {
   setShared(KEY_SCOPE, s);
   setShared(KEY_PROJECT, null);
   if (s === "all") void refresh(true, "all");
 }
 
-/** One ticket's row from either set, else null. */
+/** One ticket's row from either set, else null. @param {string} id */
 export const findRow = (id) =>
   rows({ project: null }).find((x) => x.identifier === id) ??
   rows({ project: null, which: "all" }).find((x) => x.identifier === id) ??
   null;
 
-/** The rows with their live terminal, attention first, then running, then by change. */
-export function rows({ project = shared(KEY_PROJECT) ?? null, which = "mine" } = {}) {
+/** The rows with their live terminal, attention first, then running, then by change.
+ *  @param {{ project?: string | null, which?: string }} [opts]
+ *  @returns {import("../types.js").Row[]} */
+export function rows({
+  project = /** @type {string | null | undefined} */ (shared(KEY_PROJECT)) ?? null,
+  which = "mine",
+} = {}) {
   const d = data(which);
   const out = (d?.rows ?? [])
     .filter((r) => !project || r.project.id === project)
@@ -255,12 +281,14 @@ export function rows({ project = shared(KEY_PROJECT) ?? null, which = "mine" } =
 
 // An agent that ended its turn while its run is still open waits for the developer: it asked in plain
 // text, not with a question tool (no "blocked" status then).
+/** @param {import("../types.js").Row} r */
 export const turnWaits = (r) => {
   const st = r.terminal?.status ?? r.cli?.status;
   return Boolean(r.run) && (st === "idle" || st === "done");
 };
 
 // needs you (question, then plan, then review; a blocked agent counts as a question), running, the rest.
+/** @param {import("../types.js").Row} r */
 export function rank(r) {
   if (r.terminal?.status === "blocked" || r.cli?.status === "blocked" || r.attention === "question")
     return 0;
@@ -271,7 +299,8 @@ export function rank(r) {
   return 5;
 }
 
-/** The light of a row: "blocked" (needs you now), "waiting" (plan or review), "working", "idle". */
+/** The light of a row: "blocked" (needs you now), "waiting" (plan or review), "working", "idle".
+ *  @param {import("../types.js").Row} r */
 export function light(r) {
   if (r.terminal?.status === "blocked" || r.cli?.status === "blocked" || r.attention === "question")
     return "blocked";
@@ -282,6 +311,7 @@ export function light(r) {
   return r.run?.state === "running" ? "running" : "idle";
 }
 
+/** @param {number | null} ms */
 const ago = (ms) => {
   if (!ms) return "";
   const m = Math.floor((Date.now() - ms) / 60000);
@@ -293,31 +323,37 @@ const ago = (ms) => {
         ? `${Math.floor(m / 60)}h`
         : `${Math.floor(m / 1440)}d`;
 };
+/** @type {Record<string, string>} */
 const STATUS_WORD = { working: "working", blocked: "waits for you", idle: "idle", done: "done" };
-/** One line on the run: the ticket's state, where the agent runs and what it does, how long the run is on. */
+/** One line on the run: the ticket's state, where the agent runs and what it does, how long the run is on.
+ *  @param {import("../types.js").Row} r */
 export function runLine(r) {
   const parts = [r.state];
-  if (r.terminal) parts.push(STATUS_WORD[r.terminal.status] ?? r.terminal.status ?? "live");
+  if (r.terminal)
+    parts.push(
+      STATUS_WORD[/** @type {string} */ (r.terminal.status)] ?? r.terminal.status ?? "live",
+    );
   else if (r.cli) parts.push(`herdr CLI · ${STATUS_WORD[r.cli.status] ?? r.cli.status}`);
   else if (r.run) parts.push(r.run.state === "running" ? "running, no terminal here" : r.run.state);
   if (r.run?.started) parts.push(ago(r.run.started));
   return parts.filter(Boolean).join(" · ");
 }
 
+/** @type {Record<string, string>} */
 export const ATTENTION_TEXT = {
   question: "Asked a question",
   plan_ready: "Plan ready",
   review: "Ready for review",
 };
 
-/** What the row waits for, in words, or null. */
+/** What the row waits for, in words, or null. @param {import("../types.js").Row} r */
 export function why(r) {
   if (r.terminal?.status === "blocked") return "Agent waits for you";
   if (r.cli?.status === "blocked") return "Agent waits for you (herdr CLI)";
   return r.attention ? ATTENTION_TEXT[r.attention] : null;
 }
 
-/** The projects of the loaded rows with counts, by name. */
+/** The projects of the loaded rows with counts, by name. @param {string} [which] */
 export function projects(which = "mine") {
   const by = new Map();
   for (const r of data(which)?.rows ?? []) {
@@ -332,7 +368,7 @@ export function projects(which = "mine") {
 // here until its agent has a tab, then that tab and its chat show (any mod may set it).
 export const KEY_FOCUS = "bakers.pendingFocus";
 
-/** Shows a run terminal's chat, giving it a tab first when it has none. */
+/** Shows a run terminal's chat, giving it a tab first when it has none. @param {string} address */
 export function focusRun(address) {
   const a = herdrAgents().find((x) => x.address === address && x.tab);
   if (a) {
@@ -345,11 +381,13 @@ export function focusRun(address) {
   // the agent starts): its tab, the terminal itself, where the dialog can be answered.
   const pane = (herdrPanes() ?? []).find((x) => x.terminal === address && x.tab);
   const space = pane
-    ? (herdrSpaces() ?? []).find((sp) => (sp.tabs ?? []).some((t) => t.id === pane.tab))
+    ? (herdrSpaces() ?? []).find((sp) =>
+        (sp.tabs ?? []).some((t) => t.id === /** @type {import("herdr").PaneInfo} */ (pane).tab),
+      )
     : null;
-  const tab = space?.tabs.find((t) => t.id === pane.tab);
+  const tab = space?.tabs.find((t) => t.id === /** @type {import("herdr").PaneInfo} */ (pane).tab);
   if (tab) {
-    herdrRun("space.select", { id: space.id });
+    herdrRun("space.select", { id: /** @type {import("herdr").SpaceInfo} */ (space).id });
     showTab(tab);
     return;
   }
@@ -369,7 +407,7 @@ function focusPending() {
     const r = findRow(id);
     if (r) openDetail(r, tab || "ticket");
   }
-  const p = shared(KEY_FOCUS);
+  const p = /** @type {{ address: string, at: number } | null | undefined} */ (shared(KEY_FOCUS));
   if (!p) return;
   if (Date.now() - p.at > 15000) {
     setShared(KEY_FOCUS, null);
@@ -386,7 +424,7 @@ function focusPending() {
 /**
  * Opens a ticket's run: its terminal in a tab of its own (terminal.keep gives a terminal without a
  * pane one), then the chat. Returns false when the ticket has no live run terminal.
- * @param {any} r a row @param {{ run: Function, showAgent: Function, agents: Function }} herdr
+ * @param {import("../types.js").Row} r a row
  */
 export function openRun(r) {
   const term = r.terminal ?? runTerminalOf(r.identifier);
@@ -398,12 +436,14 @@ export function openRun(r) {
 // The ticket the "ticket" screen shows.
 export const KEY_TICKET = "bakers.ticket.open";
 
-/** A click on a ticket (Tickets, the sidebar, the switcher): its detail page, on the Ticket tab. */
+/** A click on a ticket (Tickets, the sidebar, the switcher): its detail page, on the Ticket tab.
+ *  @param {import("../types.js").Row} r */
 export const openTicket = (r) => openDetail(r, "ticket");
 
 /**
  * The ticket detail page on one tab: "ticket" (the ticket itself), "run" (its run's chat: the live
  * terminal, else the run's log), "ask" (the Asks of the ticket's project).
+ * @param {import("../types.js").Row} r @param {string} [tab]
  */
 export function openDetail(r, tab = "ticket") {
   setShared(KEY_DETAIL, {
@@ -422,7 +462,7 @@ export function openDetail(r, tab = "ticket") {
     .then((path) => {
       if (!path) {
         setShared(KEY_DETAIL, {
-          ...shared(KEY_DETAIL),
+          .../** @type {Record<string, unknown>} */ (shared(KEY_DETAIL)),
           tab: "ticket",
           note: "No run of this ticket left a log on this computer.",
         });
@@ -436,9 +476,9 @@ export function openDetail(r, tab = "ticket") {
         path,
         waits: Boolean(w),
         live,
-        title: `${r.identifier} · ${r.title}${r.run ? ` · run #${r.run.number ?? ""}` : ""} · ${live ? `herdr CLI ${r.cli.pane}, read from its log` : "ended, its log"}`,
+        title: `${r.identifier} · ${r.title}${r.run ? ` · run #${r.run.number ?? ""}` : ""} · ${live ? `herdr CLI ${/** @type {import("../types.js").CliAgent} */ (r.cli).pane}, read from its log` : "ended, its log"}`,
         note: live
-          ? `${r.identifier} runs in the herdr CLI (${r.cli.pane})${w ? `: ${w}` : ""}. Answer it under Ask.`
+          ? `${r.identifier} runs in the herdr CLI (${/** @type {import("../types.js").CliAgent} */ (r.cli).pane})${w ? `: ${w}` : ""}. Answer it under Ask.`
           : w
             ? `${r.identifier}: ${w}. The run has ended; its agent cannot take a reply.`
             : "This run has ended. Its agent cannot take a reply.",
@@ -450,6 +490,7 @@ export function openDetail(r, tab = "ticket") {
 
 /** bakers writes for the ticket cards. */
 export const actions = {
+  /** @param {string} ticket */
   approvePlan: (ticket) =>
     run(
       [
@@ -460,6 +501,7 @@ export const actions = {
       ],
       "approve plan",
     ),
+  /** @param {string} ticket @param {string} body */
   answer: async (ticket, body) => {
     await run(
       [
@@ -480,6 +522,7 @@ export const actions = {
       "unfreeze",
     );
   },
+  /** @param {string} ticket @param {string} [type] */
   comments: (ticket, type) =>
     run(
       [

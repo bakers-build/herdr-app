@@ -12,8 +12,19 @@ import {
   closeOverlay,
   appHome,
   readTextFile,
+  theme,
 } from "herdr";
 import { loadConfig, updateSeen } from "./config.js";
+
+/** Herdr's theme colors. herdr.d.ts types them as plain strings, gpui-kit's style methods take its
+ *  `#rrggbb` Color; Herdr's theme always holds hex colors, so the cast bridges the two (as bakers' ui/theme.js).
+ *  @returns {import("./types.js").Theme} */
+export function tokens() {
+  return /** @type {import("./types.js").Theme} */ (theme());
+}
+
+/** What the Terminal button opens and agentName() names: an agent, or a tab's terminal pane.
+ *  @typedef {Pick<import("herdr").AgentInfo, "address" | "tab" | "program" | "app"> & { tab_name: string | null }} TermTarget */
 
 export const KEY_AGENT = "flockbook.agent";
 // The screen in the stack, as this mod last selected it (layout() is the file, not the live tree).
@@ -21,6 +32,7 @@ export const KEY_SCREEN = "flockbook.screen";
 // The machine whose Flockbook helper the tab menu asked to remove (the chat asks first).
 export const KEY_REMOVE = "flockbook.helper.remove";
 // "box/t7" (or "hc:box/t7") → "box"; a local terminal → null. Only one level.
+/** @param {string | null | undefined} address */
 export function machineOf(address) {
   const p = String(address ?? "")
     .replace(/^hc:/, "")
@@ -29,14 +41,16 @@ export function machineOf(address) {
 }
 // "settings" was a screen before the settings became a dialog; a saved one shows the chat.
 export const shownScreen = () => {
-  const s = shared(KEY_SCREEN);
+  const s = /** @type {string | null | undefined} */ (shared(KEY_SCREEN));
   return s && s !== "settings" ? s : "chat";
 };
+/** @param {string} child */
 export function showScreen(child) {
   setShared(KEY_SCREEN, child);
   run("layout.select", { stack: "screen", child });
 }
 const MOD = "mods/flockbook";
+/** @param {string} name */
 export const icon = (name) => `${MOD}/icons/${name}.svg`;
 
 // One spinner speed everywhere (ms per turn). Herdr draws a spin at about 30 frames a second: at 900 ms
@@ -44,7 +58,7 @@ export const icon = (name) => `${MOD}/icons/${name}.svg`;
 export const SPIN_MS = 900;
 
 // Motion: a quick ease-out for fades and a soft spring for moves, as in the web app.
-export const FADE = { duration: 180, easing: "ease-out" };
+export const FADE = { duration: 180, easing: /** @type {"ease-out"} */ ("ease-out") };
 export const SPRING = { response: 320, damping: 0.82 };
 
 // Whether the sidebar shows. layout() gives the file, not the live tree, so the mod keeps its own
@@ -68,10 +82,13 @@ export const PEEK_W = 260,
 // A popup is as tall as its content unless given px, so the views note the window's height.
 export const KEY_WIN_H = "flockbook.window.height";
 // `above`: px of the window above the view (the top bar's 56 for the screens under it).
+/** @param {{ height?: number } | null | undefined} size @param {number} [above] */
 export function noteWindowHeight(size, above = 0) {
-  const h = Math.round(size?.height ?? 0) + (size?.height > 0 ? above : 0);
+  const px = /** @type {number} */ (size?.height); // undefined compares false
+  const h = Math.round(size?.height ?? 0) + (px > 0 ? above : 0);
   if (h > 0 && shared(KEY_WIN_H) !== h) setShared(KEY_WIN_H, h);
 }
+/** @param {import("gpui-kit").MouseMoveEvent} e */
 export function peekAtEdge(e) {
   if (sidebarShown() || shared(KEY_PEEK) || (e?.position?.x ?? 99) > EDGE_PX) return;
   // A window, not a popup: a popup sizes to its content and ignores the height. The panel closes
@@ -83,22 +100,24 @@ export function peekAtEdge(e) {
     frame: "none",
     at: { x: PEEK_GAP, y: PEEK_GAP },
     width: PEEK_W,
-    height: (shared(KEY_WIN_H) ?? 800) - PEEK_GAP * 2,
+    height: /** @type {number} */ (shared(KEY_WIN_H) ?? 800) - PEEK_GAP * 2,
   });
   setShared(KEY_PEEK, id);
   updateSeen();
 }
 export function endPeek() {
-  const id = shared(KEY_PEEK);
+  const id = /** @type {string | null | undefined} */ (shared(KEY_PEEK));
   if (!id) return;
   setShared(KEY_PEEK, null);
   closeOverlay(id);
 }
 // The panel went (Esc, a click beside it, or endPeek): forget it so the edge opens it again.
+/** @param {string} id */
 export function peekClosed(id) {
   if (shared(KEY_PEEK) === id) setShared(KEY_PEEK, null);
 }
 // Adds the edge watch to a view's root.
+/** @template {import("gpui-kit").Element} T @param {T} el @returns {T} */
 export const watchEdge = (el) => el.on_mouse_move((e) => peekAtEdge(e));
 
 export async function loadSidebar() {
@@ -131,6 +150,7 @@ export function spaceTabs() {
 export function activeTab() {
   return activeSpace()?.tabs?.find((t) => t.active) ?? null;
 }
+/** @param {string} id */
 export function tabAgents(id) {
   return agents().filter((a) => a.tab === id);
 }
@@ -153,6 +173,7 @@ export function currentAgent() {
 // What the Terminal button and ctrl-` open: the chat's agent; on a tab with no agent, the tab's focused terminal
 // pane, else its first. An agent that stopped reporting its status (issue #11, item 5: Claude Code after a new
 // session id) leaves its tab with no agent while it still runs there. Null for a tab with no terminal pane.
+/** @returns {TermTarget | null} */
 export function currentTerminal() {
   const a = currentAgent();
   if (a) return a;
@@ -164,7 +185,7 @@ export function currentTerminal() {
     list.find((x) => x.focused) ?? list.find((x) => f && x.terminal === f.terminal) ?? list[0];
   return p
     ? {
-        address: p.terminal,
+        address: /** @type {string} */ (p.terminal),
         tab: p.tab,
         tab_name: tab.named ? tab.name : null,
         program: p.program,
@@ -174,6 +195,7 @@ export function currentTerminal() {
 }
 
 // A tab's label: its name when someone named it, else its agent's name, else its number ("3").
+/** @param {import("herdr").TabInfo} tab */
 export function tabLabel(tab) {
   if (tab.named) return tab.name;
   const a = tabAgents(tab.id)[0];
@@ -185,19 +207,25 @@ export function tabLabel(tab) {
 // Chat or Terminal for a tab with one agent (⌘K in a run: "Show run as terminal"; ⌃`): "terminal" shows its terminal
 // as Herdr draws it (the "tab" screen) instead of the chat, kept per tab. Not while the chat shows a run's log.
 export const KEY_VIEW = "flockbook.tab.view"; // { [tab id]: "terminal" }
-const asTerminal = (tab) => shared(KEY_VIEW)?.[tab.id] === "terminal";
+/** @param {{ id: string }} tab */
+const asTerminal = (tab) =>
+  /** @type {Record<string, string> | undefined} */ (shared(KEY_VIEW))?.[tab.id] === "terminal";
+/** @param {import("herdr").TabInfo | null | undefined} tab */
 export const canSwitchView = (tab) =>
   Boolean(tab && tabAgents(tab.id).length && (tab.panes ?? 1) <= 1 && !shared("bakers.chat.log"));
+/** @param {import("herdr").TabInfo} tab @param {string} view */
 export function setTabView(tab, view) {
-  const all = { ...(shared(KEY_VIEW) ?? {}) };
+  const all = { .../** @type {Record<string, string>} */ (shared(KEY_VIEW) ?? {}) };
   if (view === "terminal") all[tab.id] = "terminal";
   else delete all[tab.id];
   setShared(KEY_VIEW, all);
   showScreen(screenFor(tab));
 }
+/** @param {import("herdr").TabInfo | null | undefined} tab */
 export const screenFor = (tab) =>
   tab && tabAgents(tab.id).length && (tab.panes ?? 1) <= 1 && !asTerminal(tab) ? "chat" : "tab";
 
+/** @param {import("herdr").TabInfo} tab */
 export function showTab(tab) {
   setShared("bakers.chat.log", null); // the chat shows a live agent again, not an ended run's log
   setShared(KEY_AGENT, null);
@@ -206,18 +234,22 @@ export function showTab(tab) {
 }
 
 // Closes a tab (herdr asks first when it is the space's last tab).
+/** @param {string} id */
 export function closeTab(id) {
   run("tab.close", { id });
 }
+/** @param {{ tab: string }} a */
 export const closeAgent = (a) => closeTab(a.tab);
 
 // A label for people: the tab's name when someone named it, else the program ("Claude Code").
+/** @param {TermTarget | null | undefined} a */
 export function agentName(a) {
   if (!a) return "";
   if (a.tab_name && !/^\d+$/.test(a.tab_name) && !/^tb\d+$/.test(a.tab_name)) return a.tab_name;
   return a.program?.name ?? a.app ?? "Agent";
 }
 
+/** @param {string} address */
 export function showAgent(address) {
   setShared("bakers.chat.log", null); // the chat shows a live agent again, not an ended run's log
   setShared(KEY_AGENT, address);
@@ -252,7 +284,7 @@ export const SETTINGS_W = 760,
   SETTINGS_H = 0.8;
 export function showSettings() {
   void loadConfig();
-  const open = shared(KEY_SETTINGS);
+  const open = /** @type {string | null | undefined} */ (shared(KEY_SETTINGS));
   if (open) closeOverlay(open);
   setShared(
     KEY_SETTINGS,
@@ -266,11 +298,13 @@ export function showSettings() {
   );
 }
 // The dialog went (Esc, a click beside it, its close button).
+/** @param {string | null | undefined} id */
 export function settingsClosed(id) {
   if (id && shared(KEY_SETTINGS) === id) setShared(KEY_SETTINGS, null);
 }
 
 // Opens a tab of any space: that space, that tab, and its screen.
+/** @param {string} spaceId @param {import("herdr").TabInfo} tab */
 export function openTab(spaceId, tab) {
   setShared("bakers.chat.log", null); // the chat shows a live agent again, not an ended run's log
   setShared(KEY_AGENT, null);
@@ -285,6 +319,7 @@ export function needing() {
 }
 
 // Shows a space's chat. The pick is cleared, so the chat starts at the space's focused or first agent.
+/** @param {string} id */
 export function showSpace(id) {
   setShared("bakers.chat.log", null); // the chat shows a live agent again, not an ended run's log
   setShared(KEY_AGENT, null);
@@ -297,8 +332,9 @@ export function showSpace(id) {
 export const KEY_TERM = "flockbook.terminal"; // the open terminal window's overlay id
 
 // ctrl-` and the Terminal button: open the agent's terminal window, or close it when it is open.
+/** @param {TermTarget | null | undefined} a */
 export function openTerminal(a) {
-  const open = shared(KEY_TERM);
+  const open = /** @type {string | null | undefined} */ (shared(KEY_TERM));
   if (open) {
     setShared(KEY_TERM, null);
     closeOverlay(open);

@@ -4,6 +4,7 @@
 import { appHome, readTextFile } from "herdr";
 
 let on = false;
+/** @type {Map<string, { n: number, sum: number, max: number, extra: number }>} */
 const stats = new Map();
 export const now = () => globalThis.performance?.now?.() ?? Date.now();
 export const timingOn = () => on;
@@ -18,6 +19,7 @@ export async function loadTiming() {
 }
 
 // Adds one sample. `extra`: a number summed per second (rows drawn, bytes read).
+/** @param {string} name @param {number} ms @param {number} [extra] */
 export function record(name, ms, extra = 0) {
   if (!on) return;
   const s = stats.get(name) ?? { n: 0, sum: 0, max: 0, extra: 0 };

@@ -10,7 +10,9 @@ export const BUBBLE_W = 0.78;
 export const BUBBLE_PAD_X = 14;
 export const BUBBLE_PAD_Y = 10;
 // The bubble's outer width and its text's width, for a column `width` px wide.
+/** @param {number} width */
 export const bubbleWidth = (width) => Math.floor(width * BUBBLE_W);
+/** @param {number} width */
 export const bubbleTextWidth = (width) => bubbleWidth(width) - 2 * BUBBLE_PAD_X;
 // Under the text, BUBBLE_GAP below it: "2 images" at IMAGES_FS px, one line (gpui's line height is about 1.618 ×
 // the size: 18.6 px, counted high).

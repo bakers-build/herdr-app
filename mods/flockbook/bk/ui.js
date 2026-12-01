@@ -8,6 +8,7 @@ import { icon, SPIN_MS } from "../state.js";
 export const RED = "#ff453a",
   YELLOW = "#ffd60a";
 
+/** @param {string} light @param {import("../types.js").Theme} t */
 export function lightMark(light, t) {
   if (light === "working")
     return svg(icon("spinner")).size(13).flex_none().text_color(t.working).spin(SPIN_MS);
@@ -17,6 +18,7 @@ export function lightMark(light, t) {
   return div().size(12).m(0.5).flex_none().rounded(6).border(1.3).border_color(t.dim);
 }
 
+/** @param {string} text @param {import("../types.js").Theme} t */
 export const labelChip = (text, t) =>
   div()
     .flex_none()
@@ -32,6 +34,7 @@ export const labelChip = (text, t) =>
     .border_color(t.border)
     .child(text);
 
+/** @type {Record<string, [string, string]>} */
 const KIND = {
   question: ["QUESTION", "blocked"],
   plan_ready: ["PLAN", YELLOW],
@@ -39,6 +42,7 @@ const KIND = {
   blocked: ["APPROVAL", "blocked"],
   turn: ["REPLY", YELLOW],
 };
+/** @param {string} kind @param {import("../types.js").Theme} t */
 export function kindChip(kind, t) {
   const [text, c] = KIND[kind] ?? [String(kind).toUpperCase(), "muted"];
   const color = t[c] ?? c;
@@ -56,14 +60,22 @@ export function kindChip(kind, t) {
     .child(text);
 }
 
+/** @param {string} text @param {import("../types.js").Theme} t */
 export const mono = (text, t) =>
   div().flex_none().font_family("Menlo").text_size(11.5).text_color(t.muted).child(text);
 
+/** @param {...any} children */
 export const row = (...children) => h_flex().gap(8).items_center().children(children);
 
 // A segmented control: Tickets' My conductors | All tickets, the detail page's Ticket | Run | Ask.
 // options: [key, label, disabled?, badge count?]: a count shows as the sidebar's orange badge.
+/**
+ * @param {import("../types.js").Theme} t @param {string} value
+ * @param {[string, string, boolean?, number?][]} options @param {(key: string) => void} onPick
+ * @param {string} [id] @param {Record<string, string> | null} [tips]
+ */
 export function segmented(t, value, options, onPick, id = "seg", tips = null) {
+  /** @param {[string, string, boolean?, number?]} o */
   const opt = ([key, label, off, n]) =>
     h_flex()
       .id(`${id}-${key}`)
@@ -85,9 +97,11 @@ export function segmented(t, value, options, onPick, id = "seg", tips = null) {
             cx.notify();
           }),
       )
-      .when(Boolean(tips?.[key]), (el) => el.tooltip(tips[key]))
+      .when(Boolean(tips?.[key]), (el) =>
+        el.tooltip(/** @type {Record<string, string>} */ (tips)[key]),
+      )
       .child(label)
-      .when(n > 0, (el) =>
+      .when(/** @type {number} */ (n) > 0, (el) =>
         el.child(
           div()
             .min_w(18)
@@ -116,6 +130,8 @@ export function segmented(t, value, options, onPick, id = "seg", tips = null) {
 }
 
 // A small outline button (the sidebar's Ticket and Run).
+/** @param {string} id @param {string} label @param {import("../types.js").Theme} t @param {() => void} onClick
+ *  @param {{ on?: boolean, off?: boolean }} [flags] */
 export const outline = (id, label, t, onClick, { on = false, off = false } = {}) =>
   div()
     .id(id)
