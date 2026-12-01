@@ -217,6 +217,15 @@ export async function install(options: Options = {}) {
   }
 }
 
+/** True when both texts parse to the same JSON: a reformatted copy is ours, not an edit. */
+function sameJson(a: string, b: string): boolean {
+  try {
+    return JSON.stringify(JSON.parse(a)) === JSON.stringify(JSON.parse(b));
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Copies a file the person may edit: written when absent or still as the last install left it,
  * otherwise kept and reported. `sums` holds the SHA-256 of what the last install wrote.
@@ -232,7 +241,12 @@ async function place(
   const path = join(o.home, rel);
   const before = await read(path);
   const want = sha(text);
-  if (before !== null && sha(before) !== want && sha(before) !== sums[rel]) {
+  if (
+    before !== null &&
+    sha(before) !== want &&
+    sha(before) !== sums[rel] &&
+    !sameJson(before, text)
+  ) {
     kept.push(rel);
     o.log(`kept your ${rel}: it changed since the last install`);
     return;

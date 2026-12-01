@@ -574,6 +574,26 @@ test("a theme or layout the person changed since the last install is kept and re
   );
 });
 
+test("a theme with the repo's content in other bytes is replaced and recorded, once", async () => {
+  await freshHome();
+  const theme = join(home, "themes", "flockbook.json");
+  await mkdir(join(home, "themes"), { recursive: true });
+  // Same parsed content as the repo's theme, different bytes (a formatter's work).
+  await writeFile(theme, JSON.stringify(JSON.parse(await repoFile("themes/flockbook.json"))));
+  const lines: string[] = [];
+  const done = await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) });
+  expect(done.kept).toEqual([]);
+  expect(lines.join("\n")).not.toContain("kept your themes/flockbook.json");
+  expect(await readFile(theme, "utf8")).toBe(await repoFile("themes/flockbook.json"));
+  const sums = JSON.parse(await readFile(join(home, "bakers-install.json"), "utf8"));
+  expect(sums["themes/flockbook.json"]).toBe(
+    new Bun.CryptoHasher("sha256").update(await repoFile("themes/flockbook.json")).digest("hex"),
+  );
+  const again: string[] = [];
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => again.push(l) });
+  expect(again.filter((l) => l.includes("themes/flockbook.json"))).toEqual([]);
+});
+
 test("a theme the person already had before the first install is kept", async () => {
   await freshHome();
   await mkdir(join(home, "themes"), { recursive: true });
