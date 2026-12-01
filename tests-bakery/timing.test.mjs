@@ -27,6 +27,7 @@ test("timing is off without the flag file, and writes one line a second with it"
   );
   fake.readText = (p) => (p.endsWith("/flockbook/timing") ? "" : null);
   assert.equal(await loadTiming(), true);
+  capture(flush); // drop samples that other files recorded while timing was on
   const out = capture(() => {
     record("chat.render", 2);
     record("chat.render", 4);

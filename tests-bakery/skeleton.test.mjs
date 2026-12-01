@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import Bakery from "../mods/bakery/main.js";
 import { textOf } from "./stub/ui.mjs";
 import { fakeCx } from "./fake-cx.mjs";
-import { fake } from "./stub/herdr.mjs";
+import { fake, reset } from "./stub/herdr.mjs";
 
 const layout = JSON.parse(readFileSync(new URL("../layouts/bakery.json", import.meta.url)));
 function blocks(n, out = []) {
@@ -88,6 +88,7 @@ test("keys.json binds only commands that exist, in the bakery layout's section o
 });
 
 test("each view renders, and an unknown view says so", () => {
+  reset(); // other files leave rows in the shared fake (bakers.tickets without a project)
   for (const view of ["top", "side", "chat", "overview", "ticket", "tickethead", "settings"]) {
     fake.props = { view };
     const m = new Bakery();
