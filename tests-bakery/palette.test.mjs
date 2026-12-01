@@ -1,7 +1,7 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { fake, log, reset } from "./stub/herdr.mjs";
-import { byId } from "./stub/ui.mjs";
+import { byId, textOf } from "./stub/ui.mjs";
 import { fakeCx } from "./fake-cx.mjs";
 import {
   frontTicket,
@@ -184,4 +184,248 @@ test("⌘⇧I, ⌘⇧O, ⌘⇧N open the palette on Needs you, the ticket search
   );
   assert.ok(v.pop());
   assert.equal(v.top().page, "root");
+});
+
+// --- what the palette does to a ticket, and how the keyboard drives it ---
+
+const ok = (stdout = "{}") => ({ code: 0, stdout, stderr: "" });
+// The bakers CLI as the palette's writes call it: the tools asked for, in order.
+const bakers = (answer = () => ok()) => {
+  const calls = [];
+  fake.exec = (cmd, args) => {
+    if (cmd !== "bakers" || args[0] !== "tools") return ok("[]");
+    const data = JSON.parse(args[args.indexOf("--data") + 1]);
+    calls.push([args[1].replace("tool_api__bakers_", ""), data]);
+    return answer(args[1], data);
+  };
+  return calls;
+};
+const item = (v, id) => {
+  const it = v.items().find((x) => x.id === id);
+  assert.ok(it, `${id} is on the page`);
+  return it;
+};
+const keyDown = (v, key, modifiers = {}) => {
+  const cx = fakeCx();
+  let stopped = false;
+  cx.stop_propagation = () => {
+    stopped = true;
+  };
+  v.render(cx)._h.on_key_down({ key, modifiers }, cx);
+  return { stopped, cx };
+};
+
+test("Change state: choosing a state moves the ticket there and says so; the current state cannot be chosen", async () => {
+  const calls = bakers();
+  const v = view("HA-1");
+  v.push("state");
+  assert.equal(item(v, "s-qualification").off, "current");
+  await item(v, "s-working").run();
+  assert.deepEqual(calls[0], ["ticket_transition", { ticket: "HA-1", state: "working" }]);
+  assert.deepEqual([log.notify[0].title, log.notify[0].level], ["HA-1 → working", "success"]);
+});
+
+test("Approve plan moves the ticket to working", async () => {
+  const calls = bakers();
+  const v = view("HA-2");
+  await item(v, "t-approve").run();
+  assert.deepEqual(calls[0], ["ticket_transition", { ticket: "HA-2", state: "working" }]);
+  assert.equal(log.notify[0].title, "HA-2: plan approved");
+});
+
+test("a write that fails shows the CLI's message as an error notification", async () => {
+  bakers(() => ({
+    code: 1,
+    stdout: "",
+    stderr: JSON.stringify({ error: { message: "not allowed" } }),
+  }));
+  const v = view("HA-1");
+  v.push("state");
+  await item(v, "s-done").run();
+  assert.deepEqual(
+    [log.notify[0].title, log.notify[0].body, log.notify[0].level],
+    ["Failed: HA-1 → done", "not allowed", "error"],
+  );
+});
+
+test("Freeze asks first and freezes; a frozen ticket offers Unfreeze at once", async () => {
+  const calls = bakers();
+  const v = view("HA-2");
+  assert.equal(item(v, "t-freeze").hint, "cancels its run");
+  v.push("freeze");
+  assert.equal(item(v, "f-go").hint, "Its run is cancelled");
+  await item(v, "f-go").run();
+  assert.deepEqual(calls[0], ["ticket_update", { ticket: "HA-2", frozen: true }]);
+  assert.equal(log.notify[0].title, "HA-2 frozen");
+  fake.shared["bakers.tickets"] = { rows: [row("HA-1", { frozen: true })] };
+  const frozen = view("HA-1");
+  assert.equal(item(frozen, "t-freeze").label, "Unfreeze");
+  await item(frozen, "t-freeze").run();
+  assert.deepEqual(calls[1], ["ticket_update", { ticket: "HA-1", frozen: false }]);
+});
+
+test("Cancel run needs a reason before it can be chosen, then sends it", async () => {
+  const calls = bakers();
+  const v = view("HA-2");
+  v.push("cancel");
+  assert.equal(item(v, "c-go").off, "Type a reason");
+  v.top().input.set_value("  wrong branch ");
+  assert.equal(item(v, "c-go").off, null);
+  await item(v, "c-go").run();
+  assert.deepEqual(calls[0], ["run_cancel", { ticket: "HA-2", reason: "wrong branch" }]);
+  assert.equal(log.notify[0].title, "HA-2: run cancelled");
+});
+
+test("New ticket: a title is needed; it is created in the shown ticket's project and then opened", async () => {
+  const calls = bakers(() => ok(JSON.stringify({ identifier: "HA-9" })));
+  const v = view("HA-1");
+  v.push("new");
+  assert.equal(item(v, "n-go").label, "Create in herdr-app");
+  assert.equal(item(v, "n-go").off, "Type a title");
+  v.top().input.set_value("Fix the thing");
+  assert.equal(item(v, "n-go").off, null);
+  item(v, "n-go").run();
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(calls[0], [
+    "ticket_create",
+    { title: "Fix the thing", workflow: "bb_work", project: "p1" },
+  ]);
+  assert.equal(fake.shared["bakers.detail"].identifier, "HA-9", "the new ticket opens");
+  assert.equal(log.notify[0].title, "New ticket: Fix the thing");
+});
+
+test("New ticket with no project known says to open one of its tickets first; the Tickets filter's project counts", () => {
+  const v = view(null);
+  v.push("new");
+  assert.equal(item(v, "n-go").label, "Create");
+  assert.match(item(v, "n-go").off, /No project known/);
+  fake.shared["bakery.tickets.project"] = "p1";
+  assert.equal(item(v, "n-go").label, "Create in herdr-app");
+  fake.shared["bakery.tickets.project"] = "p-unseen";
+  assert.equal(item(v, "n-go").label, "Create in this project");
+});
+
+test("the ticket search lists tickets matching what is typed, those that wait first; Enter opens one", () => {
+  const v = view(null);
+  v.push("tickets");
+  assert.deepEqual(
+    v.items().map((x) => x.tag),
+    ["HA-2", "HA-1"],
+  );
+  v.top().input.set_value("title ha-2");
+  assert.deepEqual(
+    v.items().map((x) => x.tag),
+    ["HA-2"],
+  );
+  v.items()[0].run();
+  assert.equal(fake.shared["bakers.detail"].identifier, "HA-2");
+});
+
+test("typing on the first page adds the matching tickets under Tickets and hides sections with no match", () => {
+  const v = view("HA-1");
+  v.top().input.set_value("ha-1");
+  const secs = v.sections();
+  assert.deepEqual(
+    secs.map((s) => s.title),
+    ["HA-1 · Title HA-1", "Tickets"],
+  );
+  assert.deepEqual(
+    secs[1].items.map((x) => x.tag),
+    ["HA-1"],
+  );
+});
+
+test("Needs you page: its heading counts what waits (0 when nothing does); the ticket search says when nothing matches", () => {
+  fake.shared["bakers.tickets"] = { rows: [row("HA-1")] };
+  const v = view(null);
+  v.push("needs");
+  assert.match(textOf(v.render(fakeCx())), /Needs you · 0/);
+  v.push("tickets");
+  v.top().input.set_value("zzz");
+  assert.match(textOf(v.render(fakeCx())), /Nothing matches/);
+});
+
+test("copy and web actions: identifier and branch to the clipboard, Open in bakers opens the ticket's url", async () => {
+  const v = view("HA-1");
+  const copied = [];
+  const cx = { write_to_clipboard: (s) => copied.push(s) };
+  item(v, "t-copy").run(cx);
+  item(v, "t-branch").run(cx);
+  assert.deepEqual(copied, ["HA-1", "feat/ha-1"]);
+  bakers(() => ok(JSON.stringify({ url: "https://bakers.example/HA-1" })));
+  await item(v, "t-web").run();
+  assert.deepEqual(log.exec.at(-1).slice(0, 2), ["open", ["https://bakers.example/HA-1"]]);
+});
+
+test("keys: Down and Up move over what can run, Enter runs the row and closes, Esc closes", () => {
+  const v = view("HA-1");
+  v.render(fakeCx());
+  const first = v.top().at;
+  assert.equal(keyDown(v, "down").stopped, true);
+  assert.notEqual(v.top().at, first);
+  keyDown(v, "up");
+  assert.equal(v.top().at, first);
+  assert.equal(keyDown(v, "x").stopped, false, "other keys go to the field");
+  keyDown(v, "enter"); // the Needs you row HA-2: opens its Ask tab
+  assert.equal(fake.shared["bakers.detail"].tab, "ask");
+  assert.deepEqual(log.closed, ["ov1"]);
+  assert.equal(v.closed, true);
+  keyDown(v, "escape");
+  assert.deepEqual(log.closed, ["ov1"], "closed once");
+});
+
+test("Enter on a row that opens a page goes there; Backspace in an empty field goes back, not in a typed one", () => {
+  const v = view("HA-1");
+  v.top().at = v.items().findIndex((x) => x.id === "g-needs");
+  keyDown(v, "enter");
+  assert.equal(v.top().page, "needs");
+  assert.deepEqual(log.closed, [], "a page keeps the palette open");
+  v.top().input.set_value("x");
+  assert.equal(keyDown(v, "backspace").stopped, false);
+  assert.equal(v.top().page, "needs");
+  v.top().input.set_value("");
+  assert.equal(keyDown(v, "backspace").stopped, true);
+  assert.equal(v.top().page, "root");
+});
+
+test("cmd-K in the palette opens the selected ticket's actions; on an action row it does nothing", () => {
+  const v = view("HA-1");
+  v.render(fakeCx());
+  assert.equal(keyDown(v, "k", { platform: true }).stopped, true);
+  assert.equal(v.top().page, "ticket");
+  v.render(fakeCx());
+  v.top().at = 0; // Show ticket: an action
+  assert.equal(keyDown(v, "k", { platform: true }).stopped, false);
+  assert.equal(v.top().page, "ticket");
+});
+
+test("clicking a row chooses it", () => {
+  const v = view("HA-1");
+  const el = v.render(fakeCx());
+  const cx = fakeCx();
+  byId(el, "pal-g-needs")._h.on_click({}, cx);
+  assert.equal(v.top().page, "needs");
+  assert.ok(cx.notified >= 1);
+});
+
+test("an off row cannot be chosen: Enter on it does nothing", () => {
+  const v = view("HA-1");
+  v.push("cancel");
+  v.render(fakeCx());
+  assert.equal(v.items()[v.top().at].off, "Type a reason");
+  keyDown(v, "enter");
+  assert.deepEqual(log.closed, []);
+  assert.equal(v.closed, false);
+});
+
+test("closing the dialog forgets it in the shared state and gives the keyboard back", () => {
+  fake.shared[KEY_PALETTE] = "ov1";
+  let released = 0;
+  fake.props = { view: "palette", ticket: null, overlay: "ov1" };
+  const cx = fakeCx();
+  cx.focus_handle = () => ({ release: () => released++ });
+  const v = new PaletteView(cx);
+  v.close();
+  assert.equal(fake.shared[KEY_PALETTE], null);
+  assert.equal(released, 1);
 });
