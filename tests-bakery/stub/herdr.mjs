@@ -29,6 +29,7 @@ export const log = {
   shown: [],
   order: [],
   writes: [],
+  closed: [],
 };
 export function reset() {
   Object.assign(fake, {
@@ -44,6 +45,7 @@ export function reset() {
     layout: null,
     readText: null,
     writeText: null,
+    commands: [],
   });
   for (const k of Object.keys(log)) log[k] = [];
 }
@@ -78,7 +80,9 @@ export const setAgentOrder = (list) => {
 export const layout = () => fake.layout;
 export const window = () => fake.window;
 export const settings = () => fake.settings;
-export const nextCommand = () => new Promise(() => {});
+// fake.commands: what Herdr delivers to the mod ("next", "prev"), one per call; none left, it never resolves.
+export const nextCommand = () =>
+  fake.commands?.length ? Promise.resolve(fake.commands.shift()) : new Promise(() => {});
 export const watchFolder = () => new Promise(() => {});
 export const exec = async (cmd, args = [], opts) => {
   log.exec.push([cmd, args, opts]);
