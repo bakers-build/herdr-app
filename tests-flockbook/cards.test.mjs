@@ -4,7 +4,14 @@ import { fake, log, reset } from "./stub/herdr.mjs";
 import { textOf, byId } from "./stub/ui.mjs";
 import { fakeCx } from "./fake-cx.mjs";
 import { agent, space } from "./fixtures.mjs";
-import { Cards, wanted, answersFor, draftFor } from "../mods/flockbook/cards.js";
+import {
+  Cards,
+  wanted,
+  answersFor,
+  draftFor,
+  typeable,
+  pasteAnswer,
+} from "../mods/flockbook/cards.js";
 
 const jl = (...lines) => ({
   code: 0,
@@ -970,4 +977,64 @@ test("answerWith: no card is false; one waiting question takes the text as its o
     "The agent waits for its questions in the card above: answer them there.",
   );
   assert.equal(acts.length, 1, "nothing sent");
+});
+
+test("typeable: what herdr-core can type key by key", () => {
+  assert.equal(typeable("Gruen ok"), true);
+  assert.equal(typeable("a,b.c;d/e-f=g[h]i\\j`k'l"), true);
+  for (const s of ["Grün", "warum?", "x!"]) assert.equal(typeable(s), false, s);
+});
+
+const typeSomething = (text) => `${text}\n\n ❯ 1. Red\n   2. Blue\n   3. Type something.\n`;
+// hc as the screen helpers call it: `read` serves the screen, anything else succeeds.
+const hcScreen = (screen, calls) => (_c, args) => {
+  calls.push(args);
+  if (args[0] === "read") return { code: 0, stdout: JSON.stringify({ text: screen }), stderr: "" };
+  return { code: 0, stdout: "{}", stderr: "" };
+};
+
+test("pasteAnswer: the number of Type something., then the text pasted; not when the question left the screen", async () => {
+  const calls = [];
+  fake.exec = hcScreen(typeSomething("Pick a color?"), calls);
+  const r = await pasteAnswer("t1", oneQuestion.question, "Grün, warum?", async () => {});
+  assert.deepEqual(r.lines[0], { type: "done", result: "sent" });
+  assert.deepEqual(calls.slice(1), [
+    ["keys", "t1", "3"],
+    ["send", "--json", "--force", "t1", "Grün, warum?"],
+  ]);
+  calls.length = 0;
+  fake.exec = hcScreen(typeSomething("Something else entirely"), calls);
+  const gone = await pasteAnswer("t1", oneQuestion.question, "Grün", async () => {});
+  assert.equal(gone.lines[0].result, "changed");
+  assert.deepEqual(calls, [["read", "t1", "--json"]], "no keys sent");
+});
+
+test("answer: an own answer herdr-core cannot type is pasted; a typeable one goes through the sidecar", async () => {
+  const claudeOne = { ...oneQuestion, question: { ...oneQuestion.question, agent: "claude" } };
+  const cx = fakeCx();
+  cx.timer.after = (_ms, f) => {
+    f();
+    return 0;
+  };
+  const c = new Cards(cx);
+  const calls = [];
+  const sidecarExec = fake.exec;
+  fake.exec = (cmd, args, o) =>
+    cmd === "hc"
+      ? hcScreen(typeSomething("Pick a color?"), calls)(cmd, args)
+      : sidecarExec(cmd, args, o);
+  cardNow = claudeOne;
+  await c.poll(cx, "t1", true);
+  c.entry("t1").others.set(0, "Grün, warum?");
+  await c.answer(cx, "t1");
+  assert.deepEqual(
+    calls.map((a) => a[0]),
+    ["read", "keys", "send"],
+  );
+  assert.equal(acts.length, 0, "not through the sidecar");
+  cardNow = claudeOne;
+  await c.poll(cx, "t1", true, true);
+  c.entry("t1").others.set(0, "Gruen, warum");
+  await c.answer(cx, "t1");
+  assert.equal(acts.length, 1, "a typeable answer still goes through the sidecar");
 });

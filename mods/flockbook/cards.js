@@ -7,8 +7,58 @@ import { v_flex, h_flex, Textarea, TextareaState } from "gpui-base";
 import { shared, setShared, agents } from "herdr";
 import { openTerminal, KEY_TERM } from "./state.js";
 import * as sidecar from "./sidecar.js";
+import { read, keys, sendText } from "./bk/prompt-io.js";
+import { parseScreen } from "./bk/prompt-parse.js";
 
 export const CARD_MS = 1500;
+// What herdr-core types key by key into a picker (hc keys::typeable): an own answer with any other character
+// (ä, ß, ?, !, :) it refuses, "characters Herdr cannot type yet".
+const TYPEABLE = /^[A-Za-z0-9 ',.;/\-=[\]\\`]*$/;
+/** @param {unknown} text */
+export const typeable = (text) => TYPEABLE.test(String(text ?? ""));
+/** @param {unknown} text */
+const flat = (text) =>
+  String(text ?? "")
+    .replace(/[│\s]+/g, " ")
+    .trim();
+
+/**
+ * An own answer to Claude's one-question picker that herdr-core cannot type: done as a person does it in the
+ * terminal (Claude Code 2.1.296, as flockbook-modfeed's claude_steps): the number of "Type something.", then the
+ * text pasted and Enter, as the reply box sends text (`hc send --force`). Only while the screen still shows this
+ * question with that row. Answers in the shape `sidecar.answer` gives `act`.
+ * @param {string} address @param {Record<string, any>} question @param {string} text @param {(ms: number) => Promise<void>} sleep
+ * @returns {Promise<import("./sidecar.js").Answer>}
+ */
+export async function pasteAnswer(address, question, text, sleep) {
+  /** @param {string} result @param {string} [message] @returns {import("./sidecar.js").Answer} */
+  const done = (result, message) => ({
+    header: null,
+    end: null,
+    error: null,
+    lines: [{ type: "done", result, ...(message ? { message } : {}) }],
+  });
+  /** @param {string} message @returns {import("./sidecar.js").Answer} */
+  const failed = (message) => ({
+    header: null,
+    end: null,
+    error: { code: "paste", message },
+    lines: [],
+  });
+  const screen = await read(address);
+  const head = flat(question.questions?.[0]?.text).slice(0, 40);
+  const row = parseScreen(screen).options.find((o) => /^Type something\.?$/i.test(flat(o.label)));
+  if (!row || !head || !flat(screen).includes(head))
+    return done("changed", "The question is not on screen any more. Answer in the terminal.");
+  const k = await keys(address, String(row.n));
+  if (k.code !== 0)
+    return failed(String(k.stderr ?? "").trim() || "Could not choose Type something.");
+  await sleep(300);
+  const r = await sendText(address, text);
+  if (r.code !== 0) return failed(String(r.stderr ?? "").trim() || "Could not paste the answer.");
+  return done("sent");
+}
+
 const KEY_FULL = "flockbook.card.full"; // { address, card }: that full card
 
 /** What the sidecar's `card` line holds (docs/protocol.md): a JSON line, so its fields are read as they come.
@@ -363,6 +413,21 @@ export class Cards {
     const e = this.entry(address);
     const answers = answersFor(e.card?.question, e.picks, e.others);
     if (!answers) return;
+    // An own answer herdr-core cannot type, to Claude's one-question picker: pasted (pasteAnswer).
+    const q = e.card?.question,
+      own = answers[0]?.other;
+    if (
+      q?.delivery === "picker" &&
+      q.agent === "claude" &&
+      q.questions?.length === 1 &&
+      !q.questions[0].multi &&
+      own &&
+      !typeable(own)
+    ) {
+      const sleep = (/** @type {number} */ ms) =>
+        new Promise((res) => cx.timer.after(ms, () => res(undefined)));
+      return this.act(cx, address, () => pasteAnswer(address, q, own, sleep));
+    }
     return this.act(cx, address, (c) => sidecar.answer(address, c.request, answers));
   }
 
