@@ -1,5 +1,6 @@
 // ticket/presenter/bakery: the Bakery's row rules: how much a row needs you, its light, and its words.
-// Pure functions of a row (ticket/model.js BakeryRow).
+// Functions of a row (ticket/model.js BakeryRow); cliOf also reads the herdr CLI's agents.
+import { cliAgents } from "../../core/terminal.js";
 
 // An agent that ended its turn while its run is still open waits for the developer: it asked in plain
 // text, not with a question tool (no "blocked" status then).
@@ -73,4 +74,12 @@ export function why(r) {
   if (r.terminal?.status === "blocked") return "Agent waits for you";
   if (r.cli?.status === "blocked") return "Agent waits for you (herdr CLI)";
   return r.attention ? ATTENTION_TEXT[r.attention] : null;
+}
+
+/** The herdr CLI agent of a row's run: the one working in a folder named like the row's branch.
+ *  @param {import("../model.js").BakeryRow} r
+ *  @returns {import("../model.js").CliAgent | null} */
+export function cliOf(r) {
+  if (!r.branch) return null;
+  return cliAgents().find((a) => a.cwd.endsWith(`/${r.branch}`)) ?? null;
 }

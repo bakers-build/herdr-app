@@ -13,6 +13,8 @@ import * as repository from "./repository.js";
 import { named } from "./model.js";
 import { activeRun, deriveWhy, isClosed, since } from "./rules.js";
 
+export * as bakery from "./bakery.js";
+
 /** A refresh reads older plans, specs and summaries without their body; one the user opened keeps it. @param {any} fresh @param {any} before */
 function keepBodies(fresh, before) {
   const read = new Map(

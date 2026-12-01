@@ -1,7 +1,10 @@
 // The Bakery's row rules, the pure cases of bk-data: how a row is lit, worded and whether its agent waits.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as d from "../../../mods/bakers/ticket/presenter/bakery.js";
+import "../../harness.ts";
+
+// Loaded once the harness has mocked "herdr" (cliOf reads the herdr CLI's agents).
+const d = await import("../../../mods/bakers/ticket/presenter/bakery.js");
 
 test("the light shows a blocked agent or a question as blocked, an attention as waiting, the agent's status, else the run", () => {
   const T = (status) => ({ terminal: { status } });
