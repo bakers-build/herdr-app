@@ -2,10 +2,19 @@
 // parseScreen, parseReport, wizardOn and declinedOn are herdr-agent-ask's (sachin-philip/herdr-agent-ask,
 // mods/tabs-asks/parse.js and state.js), copied as they are; the bakers helpers at the end are ours.
 
+/** @typedef {import("./types.js").Option} Option
+ *  @typedef {import("./types.js").Report} Report
+ *  @typedef {import("./types.js").Row} Row
+ *  @typedef {import("./types.js").TicketData} TicketData
+ *  @typedef {import("./types.js").Comment} Comment
+ *  @typedef {import("./types.js").Question} Question */
+
 const OPTION = /^\s*([>❯]\s*)?(\d{1,2})\.\s+(.*?)\s*$/;
 const RULE = /^[\s─╌═━]+$/;
 
 // A prompt the person sent, not the input box at the bottom (which sits under a rule).
+/** @param {string[]} lines
+ *  @param {number} i */
 function sentPrompt(lines, i) {
   if (!/^❯\s+\S/.test(lines[i])) return false;
   let j = i - 1;
@@ -14,12 +23,15 @@ function sentPrompt(lines, i) {
 }
 
 // Numbered options on a screen, with the cursor's line and the line under each option.
+/** @param {string | null | undefined} text */
 export function parseScreen(text) {
   const lines = (text ?? "")
     .replace(/\r/g, "")
     .split("\n")
     .map((l) => l.replace(/^\s*│\s?/, "").replace(/\s*│\s*$/, ""));
+  /** @type {Option[]} */
   let options = [],
+    /** @type {number | null} */
     cursor = null,
     context = "",
     question = "";
@@ -27,7 +39,7 @@ export function parseScreen(text) {
     const m = OPTION.exec(lines[i]);
     if (!m) continue;
     const n = Number(m[2]);
-    if (options.length && n !== options.at(-1).n + 1) {
+    if (options.length && n !== /** @type {Option} */ (options.at(-1)).n + 1) {
       options = [];
       cursor = null;
     }
@@ -73,6 +85,8 @@ export function parseScreen(text) {
 }
 
 // Claude Code says what it wants in its status report: no model needed.
+/** @param {{ msg?: string, kind?: string } | null | undefined} report
+ *  @returns {Report | null} */
 export function parseReport(report) {
   const msg = report?.msg ?? "";
   if (report?.kind === "question") {
@@ -131,6 +145,8 @@ export function parseReport(report) {
 // Claude Code's several-question dialog draws a tab bar; its report names only the first question,
 // so no key is pressed while that bar is up.
 const TABBAR = /^\s*←\s+(.*[☐☒].*?)\s+→\s*$/;
+/** @param {string | null | undefined} text
+ *  @returns {string[] | null} */
 export function wizardOn(text) {
   const lines = (text ?? "").replace(/\r/g, "").split("\n").slice(-40);
   for (let i = lines.length - 1; i >= 0; i--) {
@@ -145,6 +161,7 @@ export function wizardOn(text) {
 }
 
 // The person said no to the dialog in the terminal: not an answer, whatever the status says.
+/** @param {string | null | undefined} text */
 export function declinedOn(text) {
   const lines = (text ?? "").replace(/\r/g, "").split("\n");
   let start = Math.max(0, lines.length - 15);
@@ -161,14 +178,17 @@ export function declinedOn(text) {
 // --- bakers ---
 
 // The attentions this panel shows, most urgent first; review is information only.
+/** @type {(string | null)[]} */
 export const ATTENTION = ["question", "plan_ready", "review"];
 // Which comment type carries what each card shows.
+/** @type {Record<string, string>} */
 export const SOURCE = { question: "comment", plan_ready: "plan", review: "summary" };
 
 // The tickets of the shared bakers state that wait on the person, most urgent first, then newest.
+/** @param {TicketData | null | undefined} state */
 export function waitingTickets(state) {
   const rows = Array.isArray(state?.rows) ? state.rows : [];
-  const rank = (r) => ATTENTION.indexOf(r.attention);
+  const rank = (/** @type {Row} */ r) => ATTENTION.indexOf(r.attention);
   return rows
     .filter((r) => rank(r) >= 0)
     .sort((a, b) => rank(a) - rank(b) || (Number(b.changed) || 0) - (Number(a.changed) || 0));
@@ -176,6 +196,7 @@ export function waitingTickets(state) {
 
 // The agent's question: the newest `comment` headed "# Question" (bb-label-ticket-question), else
 // the newest comment at all. `comments` come oldest first, as comment_read returns them.
+/** @param {Comment[] | null | undefined} comments */
 export function questionOf(comments) {
   const list = Array.isArray(comments) ? comments : [];
   return (
@@ -186,6 +207,8 @@ export function questionOf(comments) {
 }
 
 // The first `n` lines of a Markdown body with text in them, for a card.
+/** @param {unknown} body
+ *  @param {number} [n] */
 export function excerpt(body, n = 6) {
   return String(body ?? "")
     .replace(/\r/g, "")
@@ -197,6 +220,9 @@ export function excerpt(body, n = 6) {
 }
 
 // The writes for an answer, in order: the comment, then label and freeze in one update.
+/** @param {string} ticket
+ *  @param {string} body
+ *  @returns {[string, Record<string, unknown>][]} */
 export function answerCalls(ticket, body) {
   return [
     ["tool_api__bakers_comment_create", { ticket, type: "comment", body }],
@@ -204,6 +230,8 @@ export function answerCalls(ticket, body) {
   ];
 }
 
+/** @param {string} ticket
+ *  @returns {[string, Record<string, unknown>]} */
 export const approveCall = (ticket) => [
   "tool_api__bakers_ticket_transition",
   { ticket, state: "working" },
@@ -211,7 +239,9 @@ export const approveCall = (ticket) => [
 
 // A "# Question" comment (bb-label-ticket-question) as questions with their choices:
 // "1. **Title.** text" then "   - a) label (**recommended** …)". The recommended choice is marked.
+/** @param {unknown} body */
 export function parseQuestion(body) {
+  /** @type {Question[]} */
   const out = [];
   for (const raw of String(body ?? "")
     .replace(/\r/g, "")
@@ -246,22 +276,29 @@ export function parseQuestion(body) {
               .replace(/^recommended[:.]?\s*/i, "")
               .trim()
           : "";
-      out
-        .at(-1)
-        .options.push({ key: o[1].toLowerCase(), label: label || text, detail, recommended });
+      /** @type {Question} */ (out.at(-1)).options.push({
+        key: o[1].toLowerCase(),
+        label: label || text,
+        detail,
+        recommended,
+      });
     } else if (
       out.length &&
       line.trim() &&
-      !out.at(-1).options.length &&
+      !(/** @type {Question} */ (out.at(-1)).options.length) &&
       !/^Answer in a comment/i.test(line.trim())
     ) {
-      out.at(-1).text = `${out.at(-1).text} ${line.trim()}`.trim();
+      /** @type {Question} */ (out.at(-1)).text =
+        `${/** @type {Question} */ (out.at(-1)).text} ${line.trim()}`.trim();
     }
   }
   return out.filter((q) => q.title);
 }
 
 // The answer comment for the picked choices ({ [n]: key }) and an optional note.
+/** @param {Question[]} questions
+ *  @param {Record<number, string>} picked
+ *  @param {string} [note] */
 export function answerBody(questions, picked, note = "") {
   const lines = questions
     .map((q) => {
@@ -275,6 +312,7 @@ export function answerBody(questions, picked, note = "") {
 // A long path in a label, shortened in the middle so its start and end stay readable:
 // "/Users/me/.cache/bakers/agent-homes/claude/x/plugins/bb-workflow/references" ->
 // "/Users/me/…/bb-workflow/references". Short paths and other text stay as they are.
+/** @param {unknown} text */
 export function midPath(text) {
   return String(text ?? "").replace(/\/[^\s"'`]{40,}/g, (p) => {
     const parts = p.split("/");

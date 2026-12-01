@@ -8,14 +8,18 @@ const SCHEMA = 1;
 export const MAX_ASKS = 60;
 export const KEEP_MS = 24 * 3600 * 1000;
 
+/** @returns {import("./types.js").State} */
 export function readState() {
-  const s = shared(KEY);
+  const s = /** @type {import("./types.js").State | null | undefined} */ (shared(KEY));
   return s && s.schema === SCHEMA && Array.isArray(s.asks)
     ? s
     : { schema: SCHEMA, asks: [], answered: [] };
 }
 
 // Read, change, write; writes only when something changed so views don't re-render for nothing.
+/** @template T
+ *  @param {(s: import("./types.js").State) => T} fn
+ *  @returns {T} */
 export function update(fn) {
   const before = JSON.stringify(readState());
   const s = JSON.parse(before);
@@ -25,6 +29,7 @@ export function update(fn) {
   return out;
 }
 
+/** @param {string} s */
 export function hash(s) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) {
@@ -35,30 +40,38 @@ export function hash(s) {
 }
 
 // hc describes status as {app, state, kind?, msg?}; the app may flatten it to a word.
+/** @param {Record<string, any> | null | undefined} t */
 export const statusOf = (t) =>
   typeof t?.status === "string" ? t.status : (t?.status?.state ?? null);
+/** @param {Record<string, any> | null | undefined} t */
 export function reportOf(t) {
   if (t?.report && typeof t.report === "object") return t.report;
   return typeof t?.status === "object" && t.status ? t.status : null;
 }
+/** @param {Record<string, any> | null | undefined} t */
 export const msgOf = (t) => reportOf(t)?.msg ?? "";
 
+/** @param {string} address */
 export const liveTerminal = (address) =>
   terminals().find((t) => t.address === address && t.state === "live") ?? null;
 
 // The agent still sits at the same dialog it did when the ask was made.
+/** @param {import("./types.js").Ask} ask */
 export function stillAsking(ask) {
   if (String(ask.address).startsWith("cli:"))
-    return (shared("bakers.cli") ?? []).some(
+    return /** @type {import("./types.js").CliAgent[]} */ (shared("bakers.cli") ?? []).some(
       (c) => `cli:${c.pane}` === ask.address && c.status === "blocked",
     );
   const t = liveTerminal(ask.address);
   return Boolean(t) && statusOf(t) === "blocked" && msgOf(t) === ask.msg;
 }
 
+/** @param {string} address */
 export const agentFor = (address) => agents().find((a) => a.address === address) ?? null;
 
 // The sidebar's name for an agent: a named tab, else what the terminal says, else the program.
+/** @param {import("herdr").AgentInfo | null | undefined} a
+ *  @param {Record<string, any> | null | undefined} t */
 export function agentName(a, t) {
   if (!a) return t?.name || t?.address || "agent";
   const tab = a.tab_name ?? "";
@@ -68,6 +81,7 @@ export function agentName(a, t) {
   return a.program?.name || tab || a.address;
 }
 
+/** @param {number} ms */
 export function age(ms) {
   const m = Math.floor(ms / 60000);
   if (m < 1) return "now";

@@ -19,15 +19,18 @@ import { isCli, cliAgents, read, screenMsg } from "./io.js";
 
 export class Engine {
   constructor() {
+    /** @type {Set<string>} */
     this.enriching = new Set();
   }
 
   // Called every two seconds and from render.
+  /** @param {import("gpui-kit").Context} cx */
   tick(cx) {
     const now = Date.now();
     const live = terminals().filter((t) => t.state === "live");
     const byAddress = new Map(live.map((t) => [t.address, t]));
     const list = agents();
+    /** @type {import("./types.js").Ask[]} */
     const fresh = [];
     update((s) => {
       for (const t of live) {
@@ -80,7 +83,9 @@ export class Engine {
         fresh.push(ask);
       }
       // Runs in the herdr CLI (bakers' herdr executor): a blocked agent in a bakers worktree.
-      const rows = shared("bakers.tickets")?.rows ?? [];
+      const rows =
+        /** @type {import("./types.js").TicketData | undefined} */ (shared("bakers.tickets"))
+          ?.rows ?? [];
       for (const c of cliAgents()) {
         if (c.status !== "blocked") continue;
         const row = rows.find((r) => r.branch && c.cwd.endsWith(`/${r.branch}`));
@@ -184,6 +189,8 @@ export class Engine {
   }
 
   // Read the screen for the option numbers, the question line and the context line.
+  /** @param {string} id
+   *  @param {import("gpui-kit").Context} cx */
   enrich(id, cx) {
     if (this.enriching.has(id)) return;
     this.enriching.add(id);
@@ -196,6 +203,7 @@ export class Engine {
           text = await read(ask.address);
         } catch {}
         const parsed = parseScreen(text);
+        /** @type {Partial<import("./types.js").Ask>} */
         const patch = { context: parsed.context, enriched: true };
         if (isCli(ask.address)) patch.msg = screenMsg(text);
         const tabs = wizardOn(text);

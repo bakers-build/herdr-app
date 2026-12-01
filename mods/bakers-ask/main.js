@@ -25,11 +25,32 @@ import {
 } from "./parse.js";
 import { call } from "./cli.js";
 
+/** @typedef {import("./types.js").Ask} Ask
+ *  @typedef {import("./types.js").Row} Row
+ *  @typedef {import("./types.js").Option} Option
+ *  @typedef {import("./types.js").Probe} Probe
+ *  @typedef {import("./types.js").Theme} Theme
+ *  @typedef {import("./types.js").TicketData} TicketData
+ *  @typedef {import("./types.js").Detail} Detail
+ *  @typedef {import("gpui-kit").Context} Context
+ *  @typedef {import("gpui-kit").Element} Element
+ *  @typedef {import("gpui-kit").Color} Color */
+
+/** What a delivery ends with: the terminal's last probe, or a several-question dialog (wizard).
+ *  @typedef {{ state?: string | null, msg?: string, turn?: number, wizard?: boolean } | null} Landed */
+
+/** What a ticket card knows of its comment (this.comments).
+ *  @typedef {{ loading?: boolean, comment?: import("./types.js").Comment | null, error?: string }} CommentState */
+
+/** What a ticket card knows of its writes (this.writes).
+ *  @typedef {{ busy?: boolean, error?: string }} WriteState */
+
 const SETTLE_MS = 8000;
 const MOD = "mods/bakers-ask";
-const icon = (name) => `${MOD}/icons/${name}.svg`;
+const icon = (/** @type {string} */ name) => `${MOD}/icons/${name}.svg`;
 // One color, one meaning: orange needs your answer, yellow is a plan to approve, grey is information
 // only. Blue stays for selection and the main action.
+/** @type {Record<string, string>} */
 const KIND = {
   APPROVAL: "blocked",
   DECISION: "blocked",
@@ -37,22 +58,29 @@ const KIND = {
   STOPPED: "blocked",
   UNCLEAR: "muted",
 };
+/** @type {Record<string, [string, (t: Theme) => Color]>} */
 const TICKET_KIND = {
   question: ["QUESTION", (t) => t.blocked],
   plan_ready: ["PLAN", () => "#ffd60a"],
   review: ["REVIEW", (t) => t.muted],
 };
 const TWO_COLUMNS_AT = 1000; // layout width (zoom taken out) from which agents and tickets sit side by side
-const one = (s) => (s ?? "").replace(/\s+/g, " ").trim();
+const one = (/** @type {string | null | undefined} */ s) => (s ?? "").replace(/\s+/g, " ").trim();
 const DAY = 86400000;
 const KEY_PROJECT = "bakers.ask.project"; // the Asks screen's project chip (null: every project)
 
 export default class Asks extends View {
+  /** @param {import("gpui-shell").Props | undefined} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
+    /** @type {number} */
     this.width = 0; // the page's width as on_size_change reports it (unzoomed)
+    /** @type {Engine} */
     this.engine = new Engine();
+    /** @type {string | null} */
     this.other = null;
+    /** @type {string} */
     this.otherText = "";
+    /** @type {InputState} */
     this.input = InputState.new({ placeholder: "Type a different answer, Enter to send" });
     this.input.on("change", (_e, cx) => {
       this.otherText = this.input.value();
@@ -64,20 +92,30 @@ export default class Asks extends View {
     });
     // bakers: the comment each card shows (by identifier:attention:changed), the open answer box,
     // the writes under way or failed, the cards handled here until the next bakers poll drops them.
+    /** @type {Map<string, CommentState>} */
     this.comments = new Map();
+    /** @type {string | null} */
     this.answering = null;
+    /** @type {TextareaState} */
     this.reply = TextareaState.new({ placeholder: "Your answer (Markdown)", rows: 4 });
     this.reply.on("submit", (_e, cx) => {
-      const row = waitingTickets(shared(BAKERS)).find((r) => this.key(r) === this.answering);
+      const row = waitingTickets(/** @type {TicketData | undefined} */ (shared(BAKERS))).find(
+        (r) => this.key(r) === this.answering,
+      );
       if (row) this.sendReply(row, cx);
     });
+    /** @type {Map<string, WriteState>} */
     this.writes = new Map();
+    /** @type {Map<string, Record<number, string>>} */
     this.picks = new Map(); // ticket card key -> { [question n]: option key }
+    /** @type {{ k: string, until: number } | null} */
     this.armed = null; // { k, until }: the ticket whose Approve plan was clicked once, for 4 s
+    /** @type {Set<string>} */
     this.hidden = new Set();
     // The ticket cards' comments load from the timer, not from render (a task spawned while drawing never ran).
-    const loadAll = (cx) => {
-      for (const r of waitingTickets(shared(BAKERS))) this.load(r, cx);
+    const loadAll = (/** @type {Context} */ cx) => {
+      for (const r of waitingTickets(/** @type {TicketData | undefined} */ (shared(BAKERS))))
+        this.load(r, cx);
     };
     cx.timer.after(50, (cx) => {
       loadAll(cx);
@@ -90,18 +128,22 @@ export default class Asks extends View {
     });
   }
 
+  /** @param {string} id
+   *  @param {Partial<Ask>} patch */
   set(id, patch) {
     update((s) => {
       const a = s.asks.find((x) => x.id === id);
       if (a) Object.assign(a, patch);
     });
   }
+  /** @param {Ask} ask */
   stale(ask) {
     this.set(ask.id, { state: "stale", note: "Resolved in terminal", ended_at: Date.now() });
   }
 
   // --- agent dialogs (herdr-agent-ask's delivery, without the decisions log) ---
 
+  /** @param {Ask} ask */
   async wizard(ask) {
     const tabs = wizardOn(await read(ask.address));
     if (!tabs) return false;
@@ -118,10 +160,15 @@ export default class Asks extends View {
     return true;
   }
 
+  /** @param {string} address */
   probe(address) {
     return probe(address);
   }
 
+  /** @param {string} address
+   *  @param {(ms: number) => Promise<void>} sleep
+   *  @param {(g: Probe) => boolean} done
+   *  @param {number} [ms] */
   async settle(address, sleep, done, ms = SETTLE_MS) {
     const until = Date.now() + ms;
     for (;;) {
@@ -133,6 +180,9 @@ export default class Asks extends View {
 
   // Press the option's number; Enter only if the same dialog is still there. stillAsking re-checks the
   // terminal first, so a card never answers a dialog that is gone or another run's.
+  /** @param {Ask} ask
+   *  @param {Option} option
+   *  @param {Context} cx */
   answer(ask, option, cx) {
     if (!stillAsking(ask)) return this.stale(ask);
     const sentTurn = liveTerminal(ask.address)?.turn ?? ask.turn ?? 0;
@@ -144,7 +194,8 @@ export default class Asks extends View {
       sent_turn: sentTurn,
       sent_at: Date.now(),
     });
-    const same = (g) => g.state === "blocked" && g.msg === ask.msg && g.turn <= sentTurn;
+    const same = (/** @type {Probe} */ g) =>
+      g.state === "blocked" && g.msg === ask.msg && g.turn <= sentTurn;
     this.deliver(ask, cx, async (sleep) => {
       if (await this.wizard(ask)) return { wizard: true };
       // A herdr CLI dialog: check again, right now, that the same prompt is on the screen.
@@ -167,6 +218,9 @@ export default class Asks extends View {
   }
 
   // Free text into the dialog (Claude Code's question dialog takes typed text as its answer).
+  /** @param {Ask} ask
+   *  @param {string} text
+   *  @param {Context} cx */
   sendText(ask, text, cx) {
     if (!stillAsking(ask)) return this.stale(ask);
     const sentTurn = liveTerminal(ask.address)?.turn ?? ask.turn ?? 0;
@@ -181,7 +235,8 @@ export default class Asks extends View {
     this.other = null;
     this.input.set_value("");
     this.otherText = "";
-    const taken = (g) => g.turn > sentTurn || !(g.state === "blocked" && g.msg === ask.msg);
+    const taken = (/** @type {Probe} */ g) =>
+      g.turn > sentTurn || !(g.state === "blocked" && g.msg === ask.msg);
     this.deliver(ask, cx, async (sleep) => {
       if (isCli(ask.address)) {
         const g0 = await probe(ask.address);
@@ -194,9 +249,13 @@ export default class Asks extends View {
     });
   }
 
+  /** @param {Ask} ask
+   *  @param {Context} cx
+   *  @param {(sleep: (ms: number) => Promise<void>) => Promise<Landed>} act */
   deliver(ask, cx, act) {
     cx.spawn(async (cx) => {
-      const sleep = (ms) => new Promise((res) => cx.timer.after(ms, () => res()));
+      const sleep = (/** @type {number} */ ms) =>
+        /** @type {Promise<void>} */ (new Promise((res) => cx.timer.after(ms, () => res())));
       try {
         const g = await act(sleep);
         if (g?.wizard) return;
@@ -214,7 +273,7 @@ export default class Asks extends View {
           return;
         }
         this.set(ask.id, { state: "delivered", answered_at: Date.now(), error: null });
-      } catch (e) {
+      } catch (/** @type {any} */ e) {
         this.set(ask.id, { state: "failed", error: String(e?.message ?? e) });
       } finally {
         cx.notify();
@@ -222,6 +281,8 @@ export default class Asks extends View {
     });
   }
 
+  /** @param {Ask} ask
+   *  @param {Context} cx */
   retry(ask, cx) {
     const t = liveTerminal(ask.address);
     if (t && ask.sent_turn != null && (t.turn ?? 0) > ask.sent_turn)
@@ -232,10 +293,12 @@ export default class Asks extends View {
         note: "Picked up late",
       });
     if (ask.chosen?.text) return this.sendText(ask, ask.chosen.text, cx);
-    if (ask.chosen) return this.answer(ask, ask.chosen, cx);
+    if (ask.chosen) return this.answer(ask, /** @type {Option} */ (ask.chosen), cx);
     this.set(ask.id, { state: "pending", error: null });
   }
 
+  /** @param {string} address
+   *  @param {string | null} _pane */
   openTerminal(address, _pane) {
     // A herdr CLI run: focus its pane in the herdr CLI (this app does not show it).
     if (isCli(address)) {
@@ -261,16 +324,19 @@ export default class Asks extends View {
 
   // --- bakers tickets ---
 
+  /** @param {Row} row */
   key(row) {
     return `${row.identifier}:${row.attention}:${row.changed ?? ""}`;
   }
 
   // Reads the comment a ticket card shows, once per ticket change.
+  /** @param {Row} row
+   *  @param {Context} cx */
   load(row, cx) {
     const k = this.key(row);
     if (this.comments.has(k)) return;
     this.comments.set(k, { loading: true });
-    const type = SOURCE[row.attention];
+    const type = SOURCE[/** @type {string} */ (row.attention)];
     cx.spawn(async (cx) => {
       try {
         const out = await call("tool_api__bakers_comment_read", {
@@ -281,7 +347,7 @@ export default class Asks extends View {
         const list = out?.comments ?? [];
         const c = row.attention === "question" ? questionOf(list) : (list.at(-1) ?? null);
         this.comments.set(k, { comment: c });
-      } catch (e) {
+      } catch (/** @type {any} */ e) {
         this.comments.set(k, { error: String(e?.message ?? e) });
       } finally {
         cx.notify();
@@ -290,6 +356,10 @@ export default class Asks extends View {
   }
 
   // Runs the bakers writes in order; the card stays with its error when one fails.
+  /** @param {Row} row
+   *  @param {[string, Record<string, unknown>][]} calls
+   *  @param {Context} cx
+   *  @param {() => void} [after] */
   write(row, calls, cx, after) {
     const k = this.key(row);
     this.writes.set(k, { busy: true });
@@ -303,7 +373,7 @@ export default class Asks extends View {
           s.answered = s.answered.slice(0, 60);
         });
         after?.();
-      } catch (e) {
+      } catch (/** @type {any} */ e) {
         this.writes.set(k, { error: String(e?.message ?? e) });
       } finally {
         cx.notify();
@@ -311,6 +381,8 @@ export default class Asks extends View {
     });
   }
 
+  /** @param {Row} row
+   *  @param {Context} cx */
   sendReply(row, cx) {
     const body = this.reply.value().trim();
     if (!body) return;
@@ -322,6 +394,9 @@ export default class Asks extends View {
 
   // --- drawing: a page in the Bakery mod's style (the "asks" screen, and the ticket page's Ask tab) ---
 
+  /** @param {Theme} t
+   *  @param {string} text
+   *  @param {Color} c */
   chip(t, text, c) {
     return div()
       .px(6)
@@ -337,6 +412,12 @@ export default class Asks extends View {
       .child(text);
   }
 
+  /** @param {Theme} t
+   *  @param {string} id
+   *  @param {string | null} iconName
+   *  @param {string} label
+   *  @param {(cx: Context) => unknown} fn
+   *  @param {boolean} [primary] */
   action(t, id, iconName, label, fn, primary = false) {
     return h_flex()
       .id(id)
@@ -354,12 +435,23 @@ export default class Asks extends View {
       .text_color(primary ? (String(t.background).length > 7 ? "#0b0f14" : t.background) : t.muted)
       .hover((s) => (primary ? s.opacity(0.9) : s.bg(t.hover).text_color(t.foreground)))
       .on_click((_e, cx) => fn(cx))
-      .when(Boolean(iconName), (el) => el.child(svg(icon(iconName)).size(13)))
+      .when(Boolean(iconName), (el) =>
+        el.child(svg(icon(/** @type {string} */ (iconName))).size(13)),
+      )
       .child(label);
   }
 
   // A card's first line: the kind, the ticket (or the agent) and its title (a click opens it), where and
   // how long, and the × that dismisses the card.
+  /** @param {Theme} t
+   *  @param {string} id
+   *  @param {Element} kind
+   *  @param {string | null} ident
+   *  @param {string | null | undefined} title
+   *  @param {string} tip
+   *  @param {() => unknown} onOpen
+   *  @param {Element} right
+   *  @param {((cx: Context) => unknown) | null} onDismiss */
   head(t, id, kind, ident, title, tip, onOpen, right, onDismiss) {
     return h_flex()
       .gap(10)
@@ -378,7 +470,12 @@ export default class Asks extends View {
           .on_click(() => onOpen())
           .when(Boolean(ident), (el) =>
             el.child(
-              div().flex_none().font_family("Menlo").text_size(12).text_color(t.muted).child(ident),
+              div()
+                .flex_none()
+                .font_family("Menlo")
+                .text_size(12)
+                .text_color(t.muted)
+                .child(/** @type {string} */ (ident)),
             ),
           )
           .child(
@@ -407,12 +504,15 @@ export default class Asks extends View {
             .cursor_pointer()
             .tooltip("Dismiss")
             .hover((s) => s.bg(t.hover).text_color(t.foreground))
-            .on_click((_e, cx) => onDismiss(cx))
+            .on_click((_e, cx) => /** @type {(cx: Context) => unknown} */ (onDismiss)(cx))
             .child(svg(icon("x")).size(13)),
         ),
       );
   }
 
+  /** @param {string} id
+   *  @param {Theme} t
+   *  @param {unknown} [error] */
   card(id, t, error) {
     return v_flex()
       .id(id)
@@ -427,6 +527,15 @@ export default class Asks extends View {
 
   // An answer to pick: its number or letter as a key, the text (long paths shortened in the middle, the
   // whole text in the tooltip), a line of detail.
+  /** @param {Theme} t
+   *  @param {string} id
+   *  @param {string | number} key
+   *  @param {string} label
+   *  @param {string | undefined} detail
+   *  @param {boolean} on
+   *  @param {boolean} busy
+   *  @param {(cx: Context) => unknown} onPick
+   *  @param {string | null} [tag] */
   option(t, id, key, label, detail, on, busy, onPick, tag = null) {
     const short = midPath(label);
     return h_flex()
@@ -470,19 +579,38 @@ export default class Asks extends View {
           .pt(1)
           .child(div().w_full().text_size(13).text_color(t.foreground).child(short))
           .when(Boolean(detail), (el) =>
-            el.child(div().w_full().text_size(11.5).text_color(t.muted).child(detail)),
+            el.child(
+              div()
+                .w_full()
+                .text_size(11.5)
+                .text_color(t.muted)
+                .child(/** @type {string} */ (detail)),
+            ),
           ),
       )
       .when(Boolean(tag), (el) =>
-        el.child(div().pt(2).flex_none().text_size(11).text_color(t.accent).child(tag)),
+        el.child(
+          div()
+            .pt(2)
+            .flex_none()
+            .text_size(11)
+            .text_color(t.accent)
+            .child(/** @type {string} */ (tag)),
+        ),
       );
   }
 
   // The ticket page of the Bakery mod, on one of its tabs (it reads the request from its timer).
+  /** @param {string} id
+   *  @param {string} [tab] */
   openTicket(id, tab = "ticket") {
     setShared("bakers.open.request", tab === "ticket" ? id : `${id}#${tab}`);
   }
 
+  /** @param {Ask} ask
+   *  @param {Theme} t
+   *  @param {number} now
+   *  @param {Row[]} tickets */
   agentCard(ask, t, now, tickets) {
     const sending = ask.state === "sending",
       failed = ask.state === "failed";
@@ -538,7 +666,13 @@ export default class Asks extends View {
       )
       .child(div().w_full().text_size(14).text_color(t.foreground).child(midPath(headline)))
       .when(Boolean(second), (el) =>
-        el.child(div().w_full().text_size(13).text_color(t.muted).child(second)),
+        el.child(
+          div()
+            .w_full()
+            .text_size(13)
+            .text_color(t.muted)
+            .child(/** @type {string} */ (second)),
+        ),
       )
       .when(ask.options.length > 0 && ask.kind !== "UNCLEAR", (el) =>
         el.child(
@@ -645,12 +779,17 @@ export default class Asks extends View {
       );
   }
 
+  /** @param {Row} row
+   *  @param {Theme} t
+   *  @param {number} now
+   *  @param {Context} _cx */
   ticketCard(row, t, now, _cx) {
     const k = this.key(row);
+    /** @type {CommentState} */
     const c = this.comments.get(k) ?? { loading: true };
     const w = this.writes.get(k);
     const busy = Boolean(w?.busy);
-    const [kind, color] = TICKET_KIND[row.attention];
+    const [kind, color] = TICKET_KIND[/** @type {string} */ (row.attention)];
     const changed = Number(row.changed) || 0;
     const where = [row.project?.name, changed > 0 ? age(now - changed) : null]
       .filter(Boolean)
@@ -681,6 +820,7 @@ export default class Asks extends View {
           qs.map((q) => [q.n, (q.options.find((o) => o.recommended) ?? q.options[0]).key]),
         ),
       );
+    /** @type {Record<number, string>} */
     const picked = this.picks.get(k) ?? {};
     const questions = v_flex()
       .w_full()
@@ -777,7 +917,12 @@ export default class Asks extends View {
         ),
       )
       .when(Boolean(w?.error), (el) =>
-        el.child(div().text_size(12).text_color(t.blocked).child(w.error)),
+        el.child(
+          div()
+            .text_size(12)
+            .text_color(t.blocked)
+            .child(/** @type {{ error: string }} */ (w).error),
+        ),
       )
       .when(acts, (el) =>
         el.child(
@@ -873,22 +1018,31 @@ export default class Asks extends View {
       );
   }
 
+  /** @param {Context} cx */
   render(cx) {
-    const t = theme(),
+    const t = /** @type {Theme} */ (theme()),
       now = Date.now();
-    const bakers = shared(BAKERS);
+    const bakers = /** @type {TicketData | undefined} */ (shared(BAKERS));
     const tickets = Array.isArray(bakers?.rows) ? bakers.rows : [];
     // On the ticket page (Ask tab) only that ticket's project; on the Asks screen a project chip may pick one.
-    const detail = shared("bakers.detail");
-    const known = [...tickets, ...(shared("bakers.tickets.all")?.rows ?? [])];
-    const projectOf = (id) => known.find((r) => r.identifier === id)?.project ?? null;
+    const detail = /** @type {Detail | null | undefined} */ (shared("bakers.detail"));
+    const known = [
+      ...tickets,
+      .../** @type {Row[]} */ (
+        /** @type {TicketData | undefined} */ (shared("bakers.tickets.all"))?.rows ?? []
+      ),
+    ];
+    const projectOf = (/** @type {string} */ id) =>
+      known.find((r) => r.identifier === id)?.project ?? null;
     const state = readState();
     const allAsks = state.asks.filter(
       (a) => a.state === "pending" || a.state === "sending" || a.state === "failed",
     );
     const allWaiting = waitingTickets(bakers).filter((r) => !this.hidden.has(this.key(r)));
-    const projOfAsk = (a) => (a.ticket ? projectOf(a.ticket) : null);
-    const chosen = detail ? detail.project : (shared(KEY_PROJECT) ?? null);
+    const projOfAsk = (/** @type {Ask} */ a) => (a.ticket ? projectOf(a.ticket) : null);
+    const chosen = detail
+      ? detail.project
+      : /** @type {string | null} */ (shared(KEY_PROJECT) ?? null);
     const asks = allAsks.filter((a) => !chosen || projOfAsk(a)?.id === chosen);
     const waiting = allWaiting.filter((r) => !chosen || r.project?.id === chosen);
     const today =
@@ -900,6 +1054,7 @@ export default class Asks extends View {
       : null;
 
     // The projects that have something waiting, for the chips (Asks screen only).
+    /** @type {Map<string | null, { id: string | null, name: string, n: number }>} */
     const by = new Map();
     for (const p of [...allAsks.map(projOfAsk), ...allWaiting.map((r) => r.project)]) {
       const key = p?.id ?? null,
@@ -907,7 +1062,11 @@ export default class Asks extends View {
       e.n++;
       by.set(key, e);
     }
-    const chip = (id, label, n) =>
+    const chip = (
+      /** @type {string | null} */ id,
+      /** @type {string} */ label,
+      /** @type {number} */ n,
+    ) =>
       h_flex()
         .id(`ap-${id ?? "all"}`)
         .h(26)
@@ -932,7 +1091,11 @@ export default class Asks extends View {
     // The column count follows the width only, so answering the last card of a column moves nothing.
     const zoom = Number(settings?.()?.zoom) > 0 ? Number(settings().zoom) : 1;
     const two = !detail && this.width / zoom >= TWO_COLUMNS_AT;
-    const column = (title, cards, empty) =>
+    const column = (
+      /** @type {string} */ title,
+      /** @type {Element[]} */ cards,
+      /** @type {string} */ empty,
+    ) =>
       v_flex()
         .flex_1()
         .min_w(0)
@@ -995,7 +1158,12 @@ export default class Asks extends View {
         el.child(div().text_size(12.5).text_color(t.muted).child("Waiting for bakers data")),
       )
       .when(Boolean(bakers?.error), (el) =>
-        el.child(div().text_size(12.5).text_color(t.blocked).child(`bakers: ${bakers.error}`)),
+        el.child(
+          div()
+            .text_size(12.5)
+            .text_color(t.blocked)
+            .child(`bakers: ${/** @type {TicketData} */ (bakers).error}`),
+        ),
       )
       .when(count > 0 && two, (el) =>
         el.child(
