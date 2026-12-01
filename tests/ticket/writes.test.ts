@@ -4,6 +4,7 @@ import { cli, reset, tools } from "../harness";
 
 const commands: any = await import("../../mods/bakers/ticket/commands.js");
 const rules: any = await import("../../mods/bakers/ticket/rules.js");
+const { perform }: any = await import("../../mods/bakers/core/actions.js");
 
 beforeEach(reset);
 
@@ -29,6 +30,59 @@ test("describe replaces the description alone", async () => {
   expect(tools()).toEqual([
     ["bakers_ticket_update", { ticket: "SHOP-41", description: "New text" }],
   ]);
+});
+
+test("answered sends both fields in one call", async () => {
+  cli({ bakers_ticket_update: {} });
+  await commands.answered("SHOP-41");
+  expect(tools()).toEqual([
+    ["bakers_ticket_update", { ticket: "SHOP-41", labels_remove: ["Question"], frozen: false }],
+  ]);
+});
+
+test("answer: a refused comment sends no update", async () => {
+  cli({ bakers_comment_create: new Error("no"), bakers_ticket_update: {} });
+  const err: any = await commands.answer("SHOP-41", "Blue").catch((e: any) => e);
+  expect([err.message, err.tool]).toEqual(["no", "bakers_comment_create"]);
+  expect(tools().map(([t]) => t)).toEqual(["bakers_comment_create"]);
+});
+
+test("answer: a failed unfreeze after the posted comment rejects with the CLI's message, posts no second comment and names unfreeze for the Bakery, tool_api__bakers_ticket_update for the Asks", async () => {
+  const closed = "Ticket X is closed and can no longer be changed.";
+  for (const [by, tool] of [
+    ["bakery", "unfreeze"],
+    ["asks", "tool_api__bakers_ticket_update"],
+  ]) {
+    reset();
+    cli({ bakers_comment_create: { id: "c9" }, bakers_ticket_update: new Error(closed) });
+    const err: any = await commands
+      .answer("SHOP-41", "Blue", commands.WHAT[by].answer)
+      .catch((e: any) => e);
+    expect([err.message, err.tool]).toEqual([closed, tool]);
+    expect(tools()).toEqual([
+      ["bakers_comment_create", { ticket: "SHOP-41", type: "comment", body: "Blue" }],
+      ["bakers_ticket_update", { ticket: "SHOP-41", labels_remove: ["Question"], frozen: false }],
+    ]);
+  }
+});
+
+test("the actions answer and approve plan send the caller's words", async () => {
+  cli({ bakers_comment_create: {}, bakers_ticket_update: {}, bakers_ticket_transition: {} });
+  await perform(["ticket.answer", "SHOP-41", "Blue", "asks"]);
+  await perform(["ticket.approvePlan", "SHOP-41", "asks"]);
+  expect(tools()).toEqual([
+    ["bakers_comment_create", { ticket: "SHOP-41", type: "comment", body: "Blue" }],
+    ["bakers_ticket_update", { ticket: "SHOP-41", labels_remove: ["Question"], frozen: false }],
+    ["bakers_ticket_transition", { ticket: "SHOP-41", state: "working" }],
+  ]);
+  cli({ bakers_ticket_transition: new Error("no") });
+  for (const [by, tool] of [
+    ["bakery", "approve plan"],
+    ["asks", "tool_api__bakers_ticket_transition"],
+  ]) {
+    const err: any = await perform(["ticket.approvePlan", "SHOP-41", by]).catch((e: any) => e);
+    expect(err.tool).toBe(tool);
+  }
 });
 
 test("newest is the last comment of a type, null when there is none", () => {

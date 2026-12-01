@@ -12,7 +12,7 @@ import * as commands from "./view/commands.js";
 import { windowTask } from "./window.js";
 import { showAgent, syncRun } from "./terminal.js";
 import { openRoute } from "../core/router.js";
-import { classify, labels } from "./commands.js";
+import { WHAT, answer, classify, labels, transition } from "./commands.js";
 import {
   cancelForm,
   freezeForm,
@@ -90,6 +90,18 @@ export function register() {
   define("action", "ticket.classify", { run: classify });
   define("action", "ticket.labels", { run: labels });
   define("action", "ticket.refresh", { run: () => refresh() });
+  // The Asks screen's writes, each failing with its caller's words (by: "bakery" | "asks").
+  define("action", "ticket.answer", {
+    run: (
+      /** @type {string} */ ticket,
+      /** @type {string} */ body,
+      /** @type {keyof typeof WHAT} */ by,
+    ) => answer(ticket, body, WHAT[by].answer),
+  });
+  define("action", "ticket.approvePlan", {
+    run: (/** @type {string} */ ticket, /** @type {keyof typeof WHAT} */ by) =>
+      transition(ticket, "working", WHAT[by].approvePlan),
+  });
   define("action", "ticket.showAgent", { run: (/** @type {string} */ id) => showAgent(id) });
   define("action", "ticket.move", {
     run: (/** @type {string} */ id) => openRoute("ticket.actions", { ticket: id, page: "move" }),
