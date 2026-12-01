@@ -24,6 +24,7 @@ export function reset() {
     home: "/home/test",
     appHome: "/home/test/.config/herdr-app",
     themePrefix: "#",
+    overlayId: "o1",
     exec: async () => ({ code: 127, stdout: "", stderr: "no exec in tests" }),
     hc: (args: string[]) => env.exec("hc", args),
   });
@@ -181,8 +182,10 @@ export function world(
   return seen;
 }
 
+/** Restores the harness's fetch and drops the core token world() cached, so no later file sees it. */
 export function unworld() {
   globalThis.fetch = harnessFetch;
+  coreApi._resetForTests();
 }
 
 // The ticket content keys: the only way a copied test seeds or reads them (Task 22 changes only these).

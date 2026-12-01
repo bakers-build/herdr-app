@@ -27,11 +27,7 @@ const bkApi = await import("../mods/bakery/bk/api.js");
 const askApi = await import("../mods/bakers-ask/api.js");
 
 beforeEach(reset);
-afterEach(() => {
-  unworld();
-  // world() leaves a cached token behind; the reference tests that follow ask for their own.
-  coreApi._resetForTests();
-});
+afterEach(unworld);
 
 test("fake is the harness env and log records what legacy tests read", () => {
   expect(fake).toBe(harness.env);
@@ -60,6 +56,16 @@ test("an element shows the legacy stub's view", () => {
   expect(md.tag).toBe("md");
   expect(md._a.text).toBe("t");
   expect(base.h_flex().on_mouse_down("right", f)._h.on_mouse_down_right).toBe(f);
+  // The last call wins, whatever button came between, as in the legacy stub.
+  const [f1, f2, f3] = [() => 1, () => 2, () => 3];
+  expect(
+    kit.div().on_mouse_up("left", f1).on_mouse_up("right", f2).on_mouse_up("left", f3)._h
+      .on_mouse_up,
+  ).toBe(f3);
+  expect(
+    kit.div().on_mouse_down("left", f1).on_mouse_down("middle", f2).on_mouse_down("left", f3)._h
+      .on_mouse_down,
+  ).toBe(f3);
   const list = base.v_virtual_list(
     "l",
     3,
@@ -77,6 +83,36 @@ test("a keyed window opens where that key's window was", () => {
   herdr.openOverlay({ key: "k", at: { x: 9, y: 9 }, width: 10, height: 20 });
   expect(log.shown[1].at).toEqual({ x: 1, y: 2 });
   expect(log.overlays.length).toBe(2);
+});
+
+test("an overlay is o1 after the Bakery reset, as in the legacy stub, and overlay-N in the harness", () => {
+  expect(herdr.openOverlay({})).toBe("o1");
+  expect(herdr.openOverlay({})).toBe("o1");
+  harness.reset();
+  expect(herdr.openOverlay({})).toBe("overlay-1");
+  expect(herdr.openOverlay({})).toBe("overlay-2");
+});
+
+test("a fake that throws makes exec, hc and writeTextFile reject, as the legacy async stubs did", async () => {
+  fake.exec = () => {
+    throw new Error("exec boom");
+  };
+  fake.writeText = () => {
+    throw new Error("write boom");
+  };
+  const calls = [herdr.exec("x", []), herdr.hc(["y"]), herdr.writeTextFile("/p", "t", null)];
+  await expect(calls[0]).rejects.toThrow("exec boom");
+  await expect(calls[1]).rejects.toThrow("exec boom");
+  await expect(calls[2]).rejects.toThrow("write boom");
+});
+
+test("a fake's promise comes back as it is, with no extra tick", () => {
+  const p = Promise.resolve({ code: 0, stdout: "", stderr: "" });
+  fake.exec = () => p;
+  fake.writeText = () => p;
+  expect(herdr.exec("x", [])).toBe(p);
+  expect(herdr.hc(["y"])).toBe(p);
+  expect(herdr.writeTextFile("/p", "t", null)).toBe(p);
 });
 
 test("deliver hands one key command to every waiting copy", async () => {
@@ -115,6 +151,23 @@ test("world resets all three api caches: is gone in the next", async () => {
   world(route);
   await readAll();
   expect(auths()).toBe(3);
+});
+
+test("world resets all three api caches within one test", async () => {
+  world(route);
+  await readAll();
+  world(route);
+  await readAll();
+  expect(auths()).toBe(6);
+});
+
+test("unworld drops the core token world() cached", async () => {
+  world(route);
+  await coreApi.read("node", "ticket", "u1");
+  unworld();
+  fake.fetch = async () => ({ ok: true, status: 200, json: async () => route() });
+  await coreApi.read("node", "ticket", "u1");
+  expect(auths()).toBe(2);
 });
 
 test("unworld restores the harness's fetch", async () => {

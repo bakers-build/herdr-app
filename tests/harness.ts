@@ -18,6 +18,8 @@ const TAGS: Record<string, string> = {
   Scrollbar: "sb",
 };
 const isHandler = (name: string) => name.startsWith("on_") || name === "hover";
+// Each element's handler calls in call order, for _h; beside the element so goldens stay as they are.
+const handlerCalls = new WeakMap<object, [string, any[]][]>();
 
 export class El {
   kind: string;
@@ -47,16 +49,13 @@ export class El {
     return a;
   }
   /** The last handler of each on_* and hover; a right-button mouse down as on_mouse_down_right, each
-   *  action also as on_action:<name>. shortcut: one handler name with two buttons other than right
-   *  keeps the first-seen button's handler, not the last call's; keep a call order if a test needs it. */
+   *  action also as on_action:<name>. */
   get _h(): Record<string, any> {
     const h: Record<string, any> = {};
-    for (const [name, args] of Object.entries(this.calls)) {
-      if (!isHandler(name)) continue;
-      const [fn, button] = name.split(":");
-      h[fn === "on_mouse_down" && button === "right" ? "on_mouse_down_right" : fn] = args.at(-1);
+    for (const [key, args] of handlerCalls.get(this) ?? []) {
+      h[key === "on_mouse_down" && args[0] === "right" ? "on_mouse_down_right" : key] = args.at(-1);
+      if (key === "on_action") h[`on_action:${args[0]}`] = args.at(-1);
     }
-    for (const args of this.all.on_action ?? []) h[`on_action:${args[0]}`] = args.at(-1);
     return h;
   }
   get _args(): unknown {
@@ -86,6 +85,8 @@ export class El {
                 : key;
             target.calls[name] = args;
             target.all[name] = [...(target.all[name] ?? []), args];
+            if (isHandler(key))
+              handlerCalls.set(target, [...(handlerCalls.get(target) ?? []), [key, args]]);
           }
           return self;
         };
@@ -127,6 +128,8 @@ export type Env = {
   files: Record<string, string>;
   commands: string[];
   overlays: number;
+  /** What openOverlay returns, when set; else overlay-N. */
+  overlayId: string | null;
   agents: any[];
   appHome: string;
   home: string;
@@ -264,6 +267,7 @@ export function reset() {
     files: {},
     commands: [],
     overlays: 0,
+    overlayId: null,
     agents: [],
     appHome: "/home/dev/.config/herdr-app",
     home: "/home/dev",
@@ -295,6 +299,16 @@ export const made = { textarea: 0 };
 export const scrolls: any[] = [];
 /** The virtual list made last. */
 export let lastList: any = null;
+
+// A test fake's throw rejects, as from Herdr's async call; a returned promise passes through with no
+// extra tick, and a plain value (the legacy stub's callers allowed one) is wrapped.
+function settled(fn: () => unknown): Promise<any> {
+  try {
+    return Promise.resolve(fn());
+  } catch (e) {
+    return Promise.reject(e);
+  }
+}
 
 const record =
   (fn: string, result?: (...args: any[]) => unknown) =>
@@ -409,7 +423,8 @@ mock.module("herdr", () => ({
     const at = spec?.key && env.places[spec.key] ? env.places[spec.key] : spec?.at;
     if (spec?.key) env.places[spec.key] = at;
     log.shown.push({ at, width: spec?.width, height: spec?.height });
-    return `overlay-${++env.overlays}`;
+    const n = ++env.overlays;
+    return env.overlayId ?? `overlay-${n}`;
   }),
   closeOverlay: record("closeOverlay", (id: unknown) => {
     log.closed.push(id);
@@ -426,17 +441,16 @@ mock.module("herdr", () => ({
   hc: (args: string[]) => {
     env.calls.push({ fn: "hc", args: [args] });
     log.exec.push(["hc", args, undefined]);
-    return Promise.resolve(env.hc(args));
+    return settled(() => env.hc(args));
   },
   exec: (cmd: string, args: string[], opts?: unknown) => {
     env.calls.push({ fn: "exec", args: [cmd, args] });
     log.exec.push([cmd, args, opts]);
-    // A test's exec may answer without a promise, as the legacy stub's callers allowed.
-    return Promise.resolve(env.exec(cmd, args, opts));
+    return settled(() => env.exec(cmd, args, opts));
   },
   writeTextFile: record("writeTextFile", (p: string, text: string, expected: string | null) => {
     log.writes.push([p, text, expected]);
-    return env.writeText ? env.writeText(p, text, expected) : null;
+    return settled(() => (env.writeText ? env.writeText(p, text, expected) : null));
   }),
   watchFolder: () => new Promise(() => {}),
   pickFolder: async () => null,
