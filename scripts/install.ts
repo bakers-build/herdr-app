@@ -227,7 +227,8 @@ function sameJson(a: string, b: string): boolean {
 }
 
 /**
- * Copies a file the person may edit: written when absent or still as the last install left it,
+ * Copies a file the person may edit: written when absent, equal as JSON or still as the last
+ * install left it,
  * otherwise kept and reported. `sums` holds the SHA-256 of what the last install wrote.
  */
 async function place(

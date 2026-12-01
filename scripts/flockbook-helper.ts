@@ -34,6 +34,8 @@ export function hostTarget(platform: string, arch: string): string | null {
   return null;
 }
 
+const NO_HELPER = " (--no-helper installs without the helper)";
+
 /** Resolves the host's target and, unless dry, downloads and verifies all assets; writes nothing. */
 export async function prepareHelper(o: Options = {}): Promise<Prepared> {
   const pins = o.pins ?? PINS;
@@ -46,10 +48,13 @@ export async function prepareHelper(o: Options = {}): Promise<Prepared> {
   const blobs: Blobs = {};
   for (const [t, sha] of Object.entries(pins.assets)) {
     const name = `${BIN}-${t}`;
-    const res = await get(
-      `https://github.com/${pins.repo}/releases/download/v${pins.version}/${name}`,
-    );
-    if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
+    let res: Response;
+    try {
+      res = await get(`https://github.com/${pins.repo}/releases/download/v${pins.version}/${name}`);
+    } catch (e) {
+      throw new Error(`${e instanceof Error ? e.message : e}${NO_HELPER}`);
+    }
+    if (!res.ok) throw new Error(`${name}: HTTP ${res.status}${NO_HELPER}`);
     const bytes = new Uint8Array(await res.arrayBuffer());
     if (new Bun.CryptoHasher("sha256").update(bytes).digest("hex") !== sha)
       throw new Error(`${name} does not match its SHA-256`);

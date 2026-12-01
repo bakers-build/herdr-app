@@ -88,7 +88,7 @@ test("a failed download stops the install before anything is written", async () 
   }) as unknown as typeof fetch;
   await expect(
     installHelper(home, { fetch: fetchFails, pins, platform: "darwin", arch: "arm64" }),
-  ).rejects.toThrow("offline");
+  ).rejects.toThrow("offline (--no-helper installs without the helper)");
   expect(await exists(join(home, "flockbook"))).toBe(false);
 });
 
@@ -97,7 +97,9 @@ test("an HTTP error names the asset", async () => {
   const notFound = (async () => new Response("", { status: 404 })) as unknown as typeof fetch;
   await expect(
     installHelper(home, { fetch: notFound, pins, platform: "darwin", arch: "arm64" }),
-  ).rejects.toThrow("flockbook-modfeed-universal-apple-darwin: HTTP 404");
+  ).rejects.toThrow(
+    "flockbook-modfeed-universal-apple-darwin: HTTP 404 (--no-helper installs without the helper)",
+  );
 });
 
 test("an unsupported platform stops with a reason, and a dry run downloads and writes nothing", async () => {
