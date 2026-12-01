@@ -10,7 +10,7 @@ export const DRAG_PX = 4;
  *  @typedef {{ id: string, at: number, moved: boolean, target: { id: string, after: boolean } | null }} Drag */
 
 // Where a drop puts the dragged item: its position in `items` after the move, or -1 when it would
-// stay where it is. `d.target`: { id, after } — before or after that item.
+// stay where it is. `d.target`: { id, after } - before or after that item.
 /**
  * @param {{ id: string }[]} items
  * @param {{ id: string, target?: { id: string, after: boolean } | null } | null | undefined} d

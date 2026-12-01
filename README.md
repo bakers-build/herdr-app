@@ -84,10 +84,16 @@ the Bakery too.
 | cmd-K | The palette: the tickets that need you, the ticket in front and its actions, going places |
 | cmd-shift-I, cmd-shift-O, cmd-shift-N | The palette on Needs you, Go to ticket, New ticket |
 | cmd-shift-A | Asks |
-| cmd-shift-T | Overview: every tab of every space as a card |
+| cmd-shift-T | The Tickets screen: open tickets by Needs you, Running, Open |
 | cmd-B | The sidebar |
 | cmd-shift-R | Resources |
 | cmd-shift-, | Bakery settings (also the sidebar row); cmd-, stays Herdr's own settings |
+
+If you ran the earlier Flockbook-based prototype: after install, `bakers-ask` and `bakers-switcher`
+follow the `bakery.*` keys, so in the old `flockbook` layout Ctrl+Tab and Asks no longer drive its
+chat. Remove the old `mods/flockbook` and `layouts/flockbook.json` from the app home once the
+Bakery runs. View state saved under the old keys (sidebar width, chosen project, window size,
+chat/terminal view) starts at its default once.
 
 The chat of a run reads its agents through the Rust helper `flockbook-modfeed`. The installer
 downloads the pinned release `v0.15.1` from github.com/minchenlee/flockbook for the three targets
