@@ -14,8 +14,9 @@ import {
 } from "herdr";
 import { showAgent as showChat, showScreen, showTab, KEY_DETAIL } from "../state.js";
 import { findLog } from "./transcript.js";
-import { run } from "./cli.js";
-import { me, search } from "./api.js";
+import { me } from "./api.js";
+import { openTickets, openRuns, comments } from "./repository.js";
+import * as commands from "./commands.js";
 import { setting } from "../config.js";
 
 export const KEY = "bakers.tickets";
@@ -25,8 +26,6 @@ export const KEY_PROJECT = "bakery.tickets.project"; // a project uuid, or null 
 const KEY_LOCK = "bakers.tickets.loading"; // when the load under way started (ms)
 const EVERY_MS = 20000;
 const STALE_LOCK_MS = 15000; // a load stranded by a mod reload frees the lock after this
-const ATTENTION = ["question", "plan_ready", "review"];
-const ALL_LIMIT = 100;
 
 export const scope = () =>
   (shared(KEY_SCOPE) ?? setting("bakers_scope")) === "all" ? "all" : "mine";
@@ -39,10 +38,6 @@ const keyOf = (which) => (which === "all" ? KEY_ALL : KEY);
  *  @returns {import("../types.js").TicketData | null} */
 export const data = (which = "mine") =>
   /** @type {import("../types.js").TicketData | null} */ (shared(keyOf(which)) ?? null);
-
-/** ticket_search through the CLI. @param {any} args */
-const searchTool = (args) =>
-  run(["tools", "tool_api__bakers_ticket_search", "--data", JSON.stringify(args)], "ticket_search");
 
 /** @type {string | null} */
 let meCache = null;
@@ -71,83 +66,13 @@ const toMs = (v) =>
 export async function load(which = "mine") {
   const mine = which === "mine";
   const uid = await whoAmI();
-  const base = { closed: false, ...(mine && uid ? { conductor_owner: [uid] } : {}) };
-  const ticketQuery = {
-    include: ["project_id", "labels", "ticket_type"],
-    fields: {
-      "bb_ticket--bb_ticket": [
-        "identifier",
-        "title",
-        "state",
-        "labels",
-        "frozen",
-        "changed",
-        "assignee_name",
-        "ticket_type",
-        "project_id",
-        "claim_machine",
-        "branch_name",
-      ],
-      "bb_project--bb_project": ["name", "key"],
-    },
-    sort: "-changed",
-  };
-  // Everything at once: the attention searches (one per value, through the CLI: the slow part), the
-  // tickets and their open runs. "mine" needs the identifiers from the search first.
-  const runFields = {
-    "bb_run--bb_run": ["state", "agent", "started_at", "drupal_internal__id", "ticket_id"],
-  };
-  /** @param {string[]} ids */
-  const runsOf = (ids) =>
-    ids.length
-      ? search("bb_run", "bb_run", {
-          filter: [
-            ["ticket_id.identifier", "IN", ids],
-            ["closed", "=", false],
-          ],
-          fields: runFields,
-          limit: 50,
-          all: true,
-        })
-      : Promise.resolve([]);
-  const attnP = Promise.all(
-    ATTENTION.map((a) =>
-      searchTool({ filters: { ...base, attention: [a] } }).then((r) => [a, r?.tickets ?? []]),
-    ),
-  );
-  let ticketsP, runsP;
-  if (mine) {
-    const idsP = searchTool({ filters: base }).then((r) =>
-      (r?.tickets ?? []).map((/** @type {any} */ t) => t.identifier),
-    );
-    ticketsP = idsP.then((ids) =>
-      ids.length
-        ? search("bb_ticket", "bb_ticket", {
-            ...ticketQuery,
-            filter: [["identifier", "IN", ids]],
-            limit: 50,
-            all: true,
-          })
-        : [],
-    );
-    runsP = idsP.then(runsOf);
-  } else {
-    ticketsP = search("bb_ticket", "bb_ticket", {
-      ...ticketQuery,
-      filter: [["closed", "=", false]],
-      limit: ALL_LIMIT,
-    });
-    runsP = search("bb_run", "bb_run", {
-      filter: [["closed", "=", false]],
-      fields: runFields,
-      limit: 50,
-      all: true,
-    });
-  }
-  const [attn, tickets, runs] = await Promise.all([attnP, ticketsP, runsP]);
-  const attentionOf = new Map();
-  for (const [a, rows] of attn)
-    for (const t of rows) if (!attentionOf.has(t.identifier)) attentionOf.set(t.identifier, a);
+  // The open tickets with their attention (a field of the ticket), and their open runs: "mine" are the tickets on
+  // my conductors, whose runs are asked once their identifiers are known.
+  const ticketsP = openTickets(mine, uid);
+  const runsP = mine
+    ? ticketsP.then((ts) => openRuns(ts.map((/** @type {any} */ t) => t.identifier)))
+    : openRuns(null);
+  const [tickets, runs] = await Promise.all([ticketsP, runsP]);
   const runOf = new Map();
   const byUuid = new Map(tickets.map((t) => [t.id, t.identifier]));
   for (const r of runs) {
@@ -172,7 +97,7 @@ export async function load(which = "mine") {
     changed: toMs(t.changed),
     assignee: t.assignee_name ?? null,
     branch: t.branch_name ?? null,
-    attention: attentionOf.get(t.identifier) ?? null,
+    attention: t.attention ?? null,
     run: runOf.get(t.identifier) ?? null,
     terminal: null, // filled live by withTerminals(): terminals change faster than the loads
   }));
@@ -488,49 +413,10 @@ export function openDetail(r, tab = "ticket") {
     .catch(() => showScreen("ticket"));
 }
 
-/** bakers writes for the ticket cards. */
+/** bakers writes and reads for the ticket cards. */
 export const actions = {
-  /** @param {string} ticket */
-  approvePlan: (ticket) =>
-    run(
-      [
-        "tools",
-        "tool_api__bakers_ticket_transition",
-        "--data",
-        JSON.stringify({ ticket, state: "working" }),
-      ],
-      "approve plan",
-    ),
-  /** @param {string} ticket @param {string} body */
-  answer: async (ticket, body) => {
-    await run(
-      [
-        "tools",
-        "tool_api__bakers_comment_create",
-        "--data",
-        JSON.stringify({ ticket, type: "comment", body }),
-      ],
-      "answer",
-    );
-    await run(
-      [
-        "tools",
-        "tool_api__bakers_ticket_update",
-        "--data",
-        JSON.stringify({ ticket, labels_remove: ["Question"], frozen: false }),
-      ],
-      "unfreeze",
-    );
-  },
-  /** @param {string} ticket @param {string} [type] */
-  comments: (ticket, type) =>
-    run(
-      [
-        "tools",
-        "tool_api__bakers_comment_read",
-        "--data",
-        JSON.stringify({ ticket, newest: 5, ...(type ? { type: [type] } : {}) }),
-      ],
-      "comments",
-    ),
+  approvePlan: commands.approvePlan,
+  answer: commands.answer,
+  /** The newest 5 comments, of a type or of any. @param {string} ticket @param {string} [type] */
+  comments: async (ticket, type) => ({ comments: await comments(ticket, type ? [type] : [], 5) }),
 };

@@ -20,7 +20,8 @@ import {
   nextCommand,
 } from "herdr";
 import { rows, findRow, openDetail, why, light, refresh, actions } from "./bk/data.js";
-import { call } from "./bk/cli.js";
+import * as commands from "./bk/commands.js";
+import { ticket as readTicket } from "./bk/repository.js";
 import {
   showAsks,
   showOverview,
@@ -294,10 +295,7 @@ export class PaletteView {
         ? {
             id: "t-freeze",
             label: "Unfreeze",
-            run: () =>
-              write(`${id} unfrozen`, () =>
-                call("tool_api__bakers_ticket_update", { ticket: id, frozen: false }),
-              ),
+            run: () => write(`${id} unfrozen`, () => commands.setFrozen(id, false)),
           }
         : {
             id: "t-freeze",
@@ -317,7 +315,7 @@ export class PaletteView {
         id: "t-web",
         label: "Open in bakers",
         run: () =>
-          call("tool_api__bakers_ticket_read", { ticket: id })
+          readTicket(id)
             .then((tk) => tk?.url && exec("open", [tk.url]))
             .catch(() => null),
       },
@@ -399,9 +397,7 @@ export class PaletteView {
               label: s.charAt(0).toUpperCase() + s.slice(1),
               off: s === /** @type {Row} */ (r).state ? "current" : null,
               run: () =>
-                write(`${id} → ${s}`, () =>
-                  call("tool_api__bakers_ticket_transition", { ticket: id, state: s }),
-                ),
+                write(`${id} → ${s}`, () => commands.transition(/** @type {string} */ (id), s)),
             })),
           ),
         },
@@ -417,9 +413,7 @@ export class PaletteView {
               label: `Freeze ${id}`,
               hint: /** @type {Row} */ (r).run ? "Its run is cancelled" : null,
               run: () =>
-                write(`${id} frozen`, () =>
-                  call("tool_api__bakers_ticket_update", { ticket: id, frozen: true }),
-                ),
+                write(`${id} frozen`, () => commands.setFrozen(/** @type {string} */ (id), true)),
             },
           ],
         },
@@ -437,7 +431,7 @@ export class PaletteView {
               off: reason ? null : "Type a reason",
               run: () =>
                 write(`${id}: run cancelled`, () =>
-                  call("tool_api__bakers_run_cancel", { ticket: id, reason }),
+                  commands.cancelRun(/** @type {string} */ (id), reason),
                 ),
             },
           ],
@@ -516,11 +510,7 @@ export class PaletteView {
   /** @param {string} title @param {{ id: string | null, name: string }} proj */
   create(title, proj) {
     void write(`New ticket: ${title}`, async () => {
-      const t = await call("tool_api__bakers_ticket_create", {
-        title,
-        workflow: "bb_work",
-        project: proj.id,
-      });
+      const t = await commands.createTicket(title, proj.id);
       const ident = t?.identifier ?? t?.ticket?.identifier;
       if (ident)
         openDetail(

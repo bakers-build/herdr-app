@@ -17,13 +17,12 @@ import {
   waitingTickets,
   questionOf,
   excerpt,
-  answerCalls,
-  approveCall,
   SOURCE,
   parseQuestion,
   answerBody,
 } from "./parse.js";
-import { call } from "./cli.js";
+import { comments } from "./repository.js";
+import { answer, approve } from "./commands.js";
 
 /** @typedef {import("./types.js").Ask} Ask
  *  @typedef {import("./types.js").Row} Row
@@ -339,12 +338,7 @@ export default class Asks extends View {
     const type = SOURCE[/** @type {string} */ (row.attention)];
     cx.spawn(async (cx) => {
       try {
-        const out = await call("tool_api__bakers_comment_read", {
-          ticket: row.identifier,
-          type: [type],
-          newest: row.attention === "question" ? 5 : 1,
-        });
-        const list = out?.comments ?? [];
+        const list = await comments(row.identifier, type, row.attention === "question" ? 5 : 1);
         const c = row.attention === "question" ? questionOf(list) : (list.at(-1) ?? null);
         this.comments.set(k, { comment: c });
       } catch (/** @type {any} */ e) {
@@ -357,15 +351,15 @@ export default class Asks extends View {
 
   // Runs the bakers writes in order; the card stays with its error when one fails.
   /** @param {Row} row
-   *  @param {[string, Record<string, unknown>][]} calls
+   *  @param {() => Promise<unknown>} send the bakers writes, in order
    *  @param {Context} cx
    *  @param {() => void} [after] */
-  write(row, calls, cx, after) {
+  write(row, send, cx, after) {
     const k = this.key(row);
     this.writes.set(k, { busy: true });
     cx.spawn(async (cx) => {
       try {
-        for (const [tool, args] of calls) await call(tool, args);
+        await send();
         this.writes.delete(k);
         this.hidden.add(k);
         update((s) => {
@@ -386,10 +380,15 @@ export default class Asks extends View {
   sendReply(row, cx) {
     const body = this.reply.value().trim();
     if (!body) return;
-    this.write(row, answerCalls(row.identifier, body), cx, () => {
-      this.answering = null;
-      this.reply.set_value("");
-    });
+    this.write(
+      row,
+      () => answer(row.identifier, body),
+      cx,
+      () => {
+        this.answering = null;
+        this.reply.set_value("");
+      },
+    );
   }
 
   // --- drawing: a page in the Bakery mod's style (the "asks" screen, and the ticket page's Ask tab) ---
@@ -941,7 +940,7 @@ export default class Asks extends View {
                     const note = open ? this.reply.value() : "";
                     this.write(
                       row,
-                      answerCalls(row.identifier, answerBody(qs, this.picks.get(k) ?? {}, note)),
+                      () => answer(row.identifier, answerBody(qs, this.picks.get(k) ?? {}, note)),
                       cx,
                     );
                   },
@@ -1008,7 +1007,7 @@ export default class Asks extends View {
                       return;
                     }
                     this.armed = null;
-                    this.write(row, [approveCall(row.identifier)], cx);
+                    this.write(row, () => approve(row.identifier), cx);
                   },
                   true,
                 ),

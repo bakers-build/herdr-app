@@ -219,24 +219,6 @@ export function excerpt(body, n = 6) {
     .join("\n");
 }
 
-// The writes for an answer, in order: the comment, then label and freeze in one update.
-/** @param {string} ticket
- *  @param {string} body
- *  @returns {[string, Record<string, unknown>][]} */
-export function answerCalls(ticket, body) {
-  return [
-    ["tool_api__bakers_comment_create", { ticket, type: "comment", body }],
-    ["tool_api__bakers_ticket_update", { ticket, labels_remove: ["Question"], frozen: false }],
-  ];
-}
-
-/** @param {string} ticket
- *  @returns {[string, Record<string, unknown>]} */
-export const approveCall = (ticket) => [
-  "tool_api__bakers_ticket_transition",
-  { ticket, state: "working" },
-];
-
 // A "# Question" comment (bb-label-ticket-question) as questions with their choices:
 // "1. **Title.** text" then "   - a) label (**recommended** …)". The recommended choice is marked.
 /** @param {unknown} body */

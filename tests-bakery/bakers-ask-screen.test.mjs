@@ -6,6 +6,7 @@ import { byId, textOf } from "gpui-kit";
 import { fakeCx } from "./fake-cx.mjs";
 import Asks from "../mods/bakers-ask/main.js";
 import { readState } from "../mods/bakers-ask/state.js";
+import { world as bakersWorld, unworld, res, refused } from "./bakers-world.mjs";
 
 const realNow = Date.now;
 beforeEach(() => {
@@ -13,6 +14,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   Date.now = realNow;
+  unworld();
 });
 // Time that moves 500 ms with every look, so a wait loop ends without waiting.
 const ticking = () => {
@@ -526,20 +528,36 @@ const row = (o = {}) => ({
   run: { number: 3, state: "stopped" },
   ...o,
 });
+// bakers as the cards use it: the comments through JSON:API (`reads` is what was asked, per request), the writes
+// through `bakers tools`.
 const bakers = ({ comments = [], failRead = null, failTool = null } = {}) => {
   const b = { reads: [], writes: [], comments, failRead, failTool };
-  fake.exec = (cmd, args) => {
-    assert.equal(cmd, "bakers");
-    const data = JSON.parse(args[args.indexOf("--data") + 1]);
-    if (args[1] === "tool_api__bakers_comment_read") {
-      b.reads.push(data);
-      if (b.failRead) return { code: 1, stdout: "", stderr: b.failRead };
-      return { code: 0, stdout: JSON.stringify({ comments: b.comments }), stderr: "" };
-    }
-    b.writes.push([args[1], data]);
-    if (b.failTool === args[1]) return { code: 1, stdout: "", stderr: "write refused" };
-    return { code: 0, stdout: JSON.stringify({ ok: true }), stderr: "" };
-  };
+  bakersWorld(
+    (u) => {
+      b.reads.push({
+        ticket: /value\]=([^&]+)/.exec(u)?.[1],
+        type: [...u.matchAll(/value\]\[\]=([^&]+)/g)].map((m) => m[1]),
+        newest: Number(/page\[limit\]=(\d+)/.exec(u)?.[1]),
+      });
+      if (b.failRead) return refused(500, b.failRead);
+      return {
+        data: b.comments.map((c, i) =>
+          res("bb_comment--bb_comment", `c${i}`, {
+            bb_comment_type: "comment",
+            body: c.body,
+            created: new Date(1e12 + i * 1000).toISOString(),
+          }),
+        ),
+      };
+    },
+    (cmd, args) => {
+      assert.equal(cmd, "bakers");
+      const data = JSON.parse(args[args.indexOf("--data") + 1]);
+      b.writes.push([args[1], data]);
+      if (b.failTool === args[1]) return { code: 1, stdout: "", stderr: "write refused" };
+      return { code: 0, stdout: JSON.stringify({ ok: true }), stderr: "" };
+    },
+  );
   return b;
 };
 const load = async (rows, b = bakers()) => {

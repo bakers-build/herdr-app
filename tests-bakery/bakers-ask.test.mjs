@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import {
   parseScreen,
@@ -6,9 +6,11 @@ import {
   waitingTickets,
   questionOf,
   excerpt,
-  answerCalls,
-  approveCall,
 } from "../mods/bakers-ask/parse.js";
+import * as commands from "../mods/bakers-ask/commands.js";
+import { world, unworld, res } from "./bakers-world.mjs";
+
+afterEach(unworld);
 
 test("parseReport reads a Claude Code permission and a decision", () => {
   assert.equal(
@@ -65,18 +67,38 @@ test("excerpt keeps the first lines with text", () => {
   assert.equal(excerpt("# T\n\n a\nb\nc", 2), "# T\n a");
 });
 
-test("an answer is a comment, then Question off and unfrozen; approve moves to working", () => {
-  assert.deepEqual(answerCalls("HERDRAPP-12", "Yes"), [
-    ["tool_api__bakers_comment_create", { ticket: "HERDRAPP-12", type: "comment", body: "Yes" }],
+test("an answer is a comment, then Question off and unfrozen; approve moves to working", async () => {
+  const { fake, log, reset } = await import("herdr");
+  reset();
+  fake.exec = () => ({ code: 0, stdout: "{}", stderr: "" });
+  await commands.answer("HERDRAPP-12", "Yes");
+  await commands.approve("X-1");
+  assert.deepEqual(
+    log.exec.map(([c, a]) => [c, a[0], a[1], a[2], a[3]]),
     [
-      "tool_api__bakers_ticket_update",
-      { ticket: "HERDRAPP-12", labels_remove: ["Question"], frozen: false },
+      [
+        "bakers",
+        "tools",
+        "tool_api__bakers_comment_create",
+        "--data",
+        '{"ticket":"HERDRAPP-12","type":"comment","body":"Yes"}',
+      ],
+      [
+        "bakers",
+        "tools",
+        "tool_api__bakers_ticket_update",
+        "--data",
+        '{"ticket":"HERDRAPP-12","labels_remove":["Question"],"frozen":false}',
+      ],
+      [
+        "bakers",
+        "tools",
+        "tool_api__bakers_ticket_transition",
+        "--data",
+        '{"ticket":"X-1","state":"working"}',
+      ],
     ],
-  ]);
-  assert.deepEqual(approveCall("X-1"), [
-    "tool_api__bakers_ticket_transition",
-    { ticket: "X-1", state: "working" },
-  ]);
+  );
 });
 
 // The panel with the stubbed app: a question card reads its comment and an answer builds the two writes.
@@ -100,16 +122,21 @@ test("the panel shows a bakers question and answers it with a comment, then unfr
       { identifier: "HERDRAPP-13", title: "Other", attention: null },
     ],
   };
-  fake.exec = (_cmd, args) => {
-    const data = JSON.parse(args[args.indexOf("--data") + 1]);
-    if (args[1] === "tool_api__bakers_comment_read")
-      return {
-        code: 0,
-        stdout: JSON.stringify({ comments: [{ body: "# Question\n1. Which colour?" }] }),
-        stderr: "",
-      };
-    return { code: 0, stdout: JSON.stringify({ ok: true, data }), stderr: "" };
-  };
+  world(
+    () => ({
+      data: [
+        res("bb_comment--bb_comment", "c1", {
+          bb_comment_type: "comment",
+          body: "# Question\n1. Which colour?",
+          created: "2026-12-01T10:00:00Z",
+        }),
+      ],
+    }),
+    (_cmd, args) => {
+      const data = JSON.parse(args[args.indexOf("--data") + 1]);
+      return { code: 0, stdout: JSON.stringify({ ok: true, data }), stderr: "" };
+    },
+  );
   const cx = fakeCx();
   const v = new Asks();
   v.init({}, cx);
@@ -126,7 +153,7 @@ test("the panel shows a bakers question and answers it with a comment, then unfr
   el = v.render(cx);
   byId(el, `send-${k}`)._h.on_click(null, cx);
   await cx.settle();
-  const writes = log.exec.map(([, a]) => a[1]).filter((t) => t !== "tool_api__bakers_comment_read");
+  const writes = log.exec.map(([, a]) => a[1]).filter((t) => t?.startsWith("tool_api__"));
   assert.deepEqual(writes, ["tool_api__bakers_comment_create", "tool_api__bakers_ticket_update"]);
   assert.doesNotMatch(textOf(v.render(cx)), /Which colour\?/);
 });

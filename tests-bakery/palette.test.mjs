@@ -1,4 +1,4 @@
-import { test, beforeEach } from "node:test";
+import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { fake, log, reset } from "./stub/herdr.mjs";
 import { byId, textOf } from "./stub/ui.mjs";
@@ -11,6 +11,7 @@ import {
   KEY_SWITCHER,
 } from "../mods/bakery/palette.js";
 import { command } from "../mods/bakery/top.js";
+import { world, unworld, res } from "./bakers-world.mjs";
 
 const row = (identifier, extra = {}) => ({
   identifier,
@@ -36,6 +37,7 @@ const labels = (v) =>
     .filter((x) => !x.id.startsWith("n-"))
     .map((x) => `${x.label}${x.off ? " (off)" : ""}`);
 
+afterEach(unworld);
 beforeEach(() => {
   reset();
   fake.shared["bakers.tickets"] = {
@@ -354,9 +356,17 @@ test("copy and web actions: identifier and branch to the clipboard, Open in bake
   item(v, "t-copy").run(cx);
   item(v, "t-branch").run(cx);
   assert.deepEqual(copied, ["HA-1", "feat/ha-1"]);
-  bakers(() => ok(JSON.stringify({ url: "https://bakers.example/HA-1" })));
+  const seen = world(() => ({
+    data: [
+      res("bb_ticket--bb_ticket", "u1", { identifier: "HA-1", url: "https://bakers.example/HA-1" }),
+    ],
+  }));
   await item(v, "t-web").run();
   assert.deepEqual(log.exec.at(-1).slice(0, 2), ["open", ["https://bakers.example/HA-1"]]);
+  assert.ok(
+    seen[0].url.includes("/jsonapi/bb_ticket/bb_ticket?") && seen[0].url.includes("value]=HA-1"),
+  );
+  assert.equal(log.exec.filter(([, a]) => a[0] === "tools").length, 0, "read through JSON:API");
 });
 
 test("keys: Down and Up move over what can run, Enter runs the row and closes, Esc closes", () => {

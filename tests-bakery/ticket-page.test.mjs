@@ -6,6 +6,7 @@ import { fake, log, reset } from "./stub/herdr.mjs";
 import { fakeCx } from "./fake-cx.mjs";
 import { byId, textOf } from "./stub/ui.mjs";
 import { agent, space } from "./fixtures.mjs";
+import { world, unworld, res } from "./bakers-world.mjs";
 import { TicketHead, TicketView } from "../mods/bakery/ticket.js";
 
 const ok = (stdout = "") => ({ code: 0, stdout, stderr: "" });
@@ -18,6 +19,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   Date.now = realNow;
+  unworld();
 });
 
 const row = (extra = {}) => ({
@@ -269,30 +271,32 @@ test("without an open ticket the page says to open one", () => {
   assert.equal(textOf(view().page()), "Open a ticket from Tickets or the sidebar.");
 });
 
+// bakers as the page reads it: the ticket and its comments through JSON:API, the newest comments of a type first.
+const comment = (id, type, created, body) =>
+  res("bb_comment--bb_comment", id, { bb_comment_type: type, created, body });
+const reading = (comments = []) =>
+  world((u) =>
+    u.includes("/bb_comment/")
+      ? { data: comments.filter((c) => u.includes(`value][]=${c.attributes.bb_comment_type}`)) }
+      : {
+          data: [
+            res("bb_ticket--bb_ticket", "u1", {
+              identifier: "APP-1",
+              description: "Long text",
+              url: "https://b/t/1",
+            }),
+          ],
+        },
+  );
+
 test("the page reads the ticket after 50 ms and again every 3 seconds, showing Reading the ticket meanwhile", async () => {
   setRows(row());
   open();
-  fake.exec = (_c, args) =>
-    ok(
-      JSON.stringify([
-        "m",
-        JSON.stringify(
-          args[1] === "tool_api__bakers_ticket_read"
-            ? {
-                identifier: "APP-1",
-                description: "Long text",
-                url: "https://b/t/1",
-              }
-            : {
-                comments: [
-                  { type: "summary", body: SUMMARY },
-                  { type: "qualification", body: QUAL },
-                  { type: "summary", body: "### Outcome\nNewer." },
-                ],
-              },
-        ),
-      ]),
-    );
+  const seen = reading([
+    comment("c1", "summary", "2026-12-01T09:00:00Z", SUMMARY),
+    comment("c2", "qualification", "2026-12-01T09:30:00Z", QUAL),
+    comment("c3", "summary", "2026-12-01T10:00:00Z", "### Outcome\nNewer."),
+  ]);
   const { page, cx } = view();
   assert.deepEqual(
     cx.timers.map((t) => [t.ms, Boolean(t.once)]),
@@ -308,15 +312,28 @@ test("the page reads the ticket after 50 ms and again every 3 seconds, showing R
   const d = fake.shared["bakers.ticket.doc"]["APP-1"];
   assert.equal(d.summary.body, "### Outcome\nNewer.");
   assert.equal(d.qualification.type, "qualification");
-  assert.deepEqual(JSON.parse(log.exec.at(-1)[1][3]).type, ["summary", "qualification"]);
-  const n = log.exec.length;
+  assert.equal(d.ticket.url, "https://b/t/1");
+  assert.deepEqual(seen.map((s) => /\/jsonapi\/(\w+)\//.exec(s.url)[1]).sort(), [
+    "bb_comment",
+    "bb_comment",
+    "bb_ticket",
+  ]);
+  assert.ok(seen.every((s) => s.headers.Authorization === "Bearer tk"));
+  assert.ok(
+    seen
+      .filter((s) => s.url.includes("/bb_comment/"))
+      .every((s) => s.url.includes("page[limit]=10")),
+  );
+  assert.equal(log.exec.filter(([, a]) => a[0] === "tools").length, 0, "no bakers tools process");
+  const n = seen.length;
   cx.timers[1].f(cx);
-  assert.equal(log.exec.length, n);
+  assert.equal(seen.length, n);
 });
 
 test("a ticket that cannot be read shows why", async () => {
   setRows(row());
   open();
+  world(() => ({}));
   fake.exec = () => ({ code: 1, stdout: "", stderr: "bakers is down" });
   const { page, cx } = view();
   cx.timers[0].f(cx);
@@ -324,24 +341,37 @@ test("a ticket that cannot be read shows why", async () => {
   assert.match(textOf(page()), /Could not read the ticket: bakers is down/);
 });
 
+test("a ticket that is gone shows the message the tool gave", async () => {
+  setRows(row());
+  open();
+  world(() => ({ data: [] }));
+  const { page, cx } = view();
+  cx.timers[0].f(cx);
+  await cx.settle();
+  assert.match(
+    textOf(page()),
+    /Could not read the ticket: Invalid input: Ticket APP-1 does not exist or is not readable\./,
+  );
+});
+
 test("a load under way is not started again, a stale one is, and a fresh result is kept for 30 seconds", async () => {
   setRows(row());
   open();
-  fake.exec = () => ok(JSON.stringify(["m", JSON.stringify({ comments: [] })]));
+  const seen = reading();
   const { cx } = view();
   doc("APP-1", { loading: Date.now() });
   cx.timers[0].f(cx);
-  assert.equal(log.exec.length, 0);
+  assert.equal(seen.length, 0);
   doc("APP-1", { loading: Date.now() - 25000 });
   cx.timers[0].f(cx);
   await cx.settle();
-  assert.equal(log.exec.length, 2);
+  assert.equal(seen.length, 3, "the ticket and the two comment types");
   cx.timers[1].f(cx);
-  assert.equal(log.exec.length, 2);
+  assert.equal(seen.length, 3);
   clock = 31000;
   cx.timers[1].f(cx);
   await cx.settle();
-  assert.equal(log.exec.length, 4);
+  assert.equal(seen.length, 6);
 });
 
 test("the page leads with the outcome, the criteria, the problems and the next step from bakers' own summary", () => {

@@ -9,7 +9,7 @@ import { KEY_DETAIL, leaveDetail, shownScreen, currentTerminal, icon, tokens } f
 import { rows as ticketRows, findRow, openDetail, KEY_TICKET, why, light } from "./bk/data.js";
 import { mono, lightMark, segmented, YELLOW } from "./bk/ui.js";
 import { mdSections, acsOf, acShort } from "./bk/ticketdoc.js";
-import { call } from "./bk/cli.js";
+import { ticket as readTicket, comments } from "./bk/repository.js";
 import { markdownView } from "./mdblocks.js";
 import { READ_W } from "./estimate.js";
 import { textScale } from "./config.js";
@@ -51,15 +51,10 @@ function loadDoc(cx, id) {
   setDoc(id, { ...(d ?? {}), loading: Date.now() });
   cx.spawn(async (cx2) => {
     try {
-      const [ticket, c] = await Promise.all([
-        call("tool_api__bakers_ticket_read", { ticket: id }),
-        call("tool_api__bakers_comment_read", {
-          ticket: id,
-          type: ["summary", "qualification"],
-          newest: 10,
-        }),
+      const [ticket, list] = await Promise.all([
+        readTicket(id),
+        comments(id, ["summary", "qualification"], 10),
       ]);
-      const list = c?.comments ?? [];
       /** @param {string} type */
       const last = (type) => [...list].reverse().find((x) => x.type === type) ?? null;
       setDoc(id, {

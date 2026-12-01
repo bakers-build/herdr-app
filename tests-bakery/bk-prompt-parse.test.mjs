@@ -143,20 +143,6 @@ test("an excerpt is the first lines with text, trimmed", () => {
   assert.equal(p.excerpt(null), "");
 });
 
-test("an answer is a comment, then the Question label removed and the ticket unfrozen in one update; approval moves it to working", () => {
-  assert.deepEqual(p.answerCalls("T-1", "yes"), [
-    ["tool_api__bakers_comment_create", { ticket: "T-1", type: "comment", body: "yes" }],
-    [
-      "tool_api__bakers_ticket_update",
-      { ticket: "T-1", labels_remove: ["Question"], frozen: false },
-    ],
-  ]);
-  assert.deepEqual(p.approveCall("T-1"), [
-    "tool_api__bakers_ticket_transition",
-    { ticket: "T-1", state: "working" },
-  ]);
-});
-
 test("a # Question comment is read as questions with lettered choices, wrapped text and the recommended note", () => {
   const qs = p.parseQuestion(
     "# Question\n\n1. **Name.** What should the\n   tool be called?\n   - a) cli (**recommended**: it is safest)\n   - b) kit (recommended)\n   - c) lib - (**recommended**)\n   - d) plain\n2. Which colour?\n   - a) red\n\nAnswer in a comment, then remove it.",

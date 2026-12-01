@@ -39,32 +39,15 @@ const included = [
   { id: "l1", type: "bb_label--bb_label", attributes: { name: "Bug" } },
 ];
 
-/** @type {{ tools: any[], urls: string[] }} */
+/** @type {{ urls: string[] }} */
 let seen;
-// A bakers world: the CLI answers the ticket searches (by attention value), the JSON:API the tickets and runs.
-function world({
-  mineIds = ["APP-1", "APP-2"],
-  attention = { question: ["APP-2"] },
-  tickets,
-  runs = [],
-} = {}) {
-  seen = { tools: [], urls: [] };
+// A bakers world: the JSON:API answers the tickets (the attention is one of their attributes) and runs; the CLI only
+// the herdr agents and the token. A `bakers tools` process would fail the test.
+function world({ tickets, runs = [], comments = {} } = {}) {
+  seen = { urls: [] };
   fake.exec = (cmd, args) => {
     if (cmd === "bakers" && args[0] === "auth")
       return ok(JSON.stringify({ base_url: "https://b.test", token: "tk" }));
-    if (cmd === "bakers" && args[1] === "tool_api__bakers_ticket_search") {
-      const f = JSON.parse(args[3]).filters;
-      seen.tools.push(f);
-      const ids = f.attention ? (attention[f.attention[0]] ?? []) : mineIds;
-      return ok(
-        JSON.stringify([
-          "found",
-          JSON.stringify({
-            tickets: ids.map((identifier) => ({ identifier })),
-          }),
-        ]),
-      );
-    }
     if (cmd === "herdr" && args[0] === "agent")
       return ok(
         JSON.stringify({
@@ -83,12 +66,24 @@ function world({
     seen.urls.push(u);
     if (/\/jsonapi$/.test(u)) return json({ meta: { links: { me: { meta: { id: "me1" } } } } });
     if (u.includes("/bb_run/")) return json(doc(runs));
+    if (u.includes("/bb_comment/"))
+      return json(
+        doc(
+          Object.values(comments)
+            .flat()
+            .map((c) => ({
+              id: c.id,
+              type: "bb_comment--bb_comment",
+              attributes: { bb_comment_type: c.type, body: c.body, created: c.created },
+            })),
+        ),
+      );
     return json(
       doc(
         tickets ?? [
           ticket(1),
           ticket(2, {
-            attributes: { frozen: true, changed: "2026-12-01T10:00:00Z" },
+            attributes: { frozen: true, changed: "2026-12-01T10:00:00Z", attention: "question" },
           }),
         ],
         { included },
@@ -96,6 +91,7 @@ function world({
     );
   };
 }
+const toolRuns = () => log.exec.filter(([c, a]) => c === "bakers" && a[0] === "tools");
 beforeEach(() => {
   reset();
   api._resetForTests();
@@ -106,7 +102,7 @@ afterEach(() => {
 
 // --- load ---
 
-test("one load of my tickets asks the CLI per attention value, then the tickets and open runs of those identifiers", async () => {
+test("one load of my tickets asks JSON:API for the open tickets on my conductors and the open runs of those, and no bakers tool", async () => {
   world({
     runs: [
       {
@@ -125,21 +121,21 @@ test("one load of my tickets asks the CLI per attention value, then the tickets 
     ],
   });
   await d.load();
-  assert.deepEqual(
-    seen.tools.map((f) => f.attention ?? null),
-    [["question"], ["plan_ready"], ["review"], null],
-  );
-  assert.deepEqual(seen.tools[0].conductor_owner, ["me1"]);
-  assert.equal(seen.tools[0].closed, false);
+  assert.equal(toolRuns().length, 0);
   const t = seen.urls.find((u) => u.includes("/bb_ticket/"));
   assert.ok(
-    t.includes("filter[f0][condition][value][]=APP-1") &&
-      t.includes("filter[f0][condition][value][]=APP-2"),
+    t.includes("filter[f0][condition][path]=closed") &&
+      t.includes("filter[f0][condition][value]=0") &&
+      t.includes("filter[f1][condition][path]=conductor_id.owner_user_id.id") &&
+      t.includes("filter[f1][condition][value]=me1"),
   );
   assert.ok(t.includes("sort=-changed") && t.includes("include=project_id,labels,ticket_type"));
+  assert.ok(t.includes("attention"), "the attention is read with the ticket");
   const r = seen.urls.find((u) => u.includes("/bb_run/"));
   assert.ok(
     r.includes("filter[f0][condition][path]=ticket_id.identifier") &&
+      r.includes("filter[f0][condition][value][]=APP-1") &&
+      r.includes("filter[f0][condition][value][]=APP-2") &&
       r.includes("filter[f1][condition][value]=0"),
   );
   const data = d.data();
@@ -174,18 +170,19 @@ test("one load of my tickets asks the CLI per attention value, then the tickets 
   });
 });
 
-test("a load of my tickets with none found asks for no tickets and no runs", async () => {
-  world({ mineIds: [], attention: {} });
+test("a load of my tickets with none found asks for no runs", async () => {
+  world({ tickets: [] });
   await d.load();
   assert.deepEqual(d.data().rows, []);
-  assert.equal(seen.urls.filter((u) => /bb_ticket|bb_run/.test(u)).length, 0);
+  assert.equal(seen.urls.filter((u) => /bb_run/.test(u)).length, 0);
 });
 
 test("a load of all tickets asks every open ticket and run, not only my conductors'", async () => {
-  world({ attention: {} });
+  world();
   await d.load("all");
-  assert.equal(seen.tools[0].conductor_owner, undefined);
-  assert.ok(seen.urls.find((u) => u.includes("/bb_ticket/")).includes("page[limit]=100"));
+  const t = seen.urls.find((u) => u.includes("/bb_ticket/"));
+  assert.ok(!t.includes("conductor_id.owner_user_id"));
+  assert.ok(t.includes("page[limit]=100"));
   assert.equal(d.data("all").scope, "all");
   assert.equal(d.data("mine"), null);
   assert.equal(d.rows({ which: "all" }).length, 2);
@@ -217,7 +214,11 @@ test("refresh does nothing while another copy's load is under way", async () => 
 test("a failed load keeps the rows it had and shows the error, and frees the lock", async () => {
   world();
   await d.refresh(true);
-  fake.exec = () => ({ code: 1, stdout: "", stderr: "bakers is down" });
+  globalThis.fetch = async () => ({
+    ok: false,
+    status: 500,
+    json: async () => ({ errors: [{ detail: "bakers is down" }] }),
+  });
   await d.refresh(true);
   assert.equal(d.data().error, "bakers is down");
   assert.equal(d.data().rows.length, 2);
@@ -404,7 +405,7 @@ test("the scope is my conductors' tickets unless the list or the config says all
   assert.equal(d.scope(), "all");
   fake.shared["bakers.scope"] = "mine";
   assert.equal(d.scope(), "mine");
-  world({ attention: {} });
+  world();
   fake.shared["bakery.tickets.project"] = "pr1";
   d.setScope("all");
   assert.equal(fake.shared["bakers.scope"], "all");
@@ -593,8 +594,6 @@ test("the ticket cards' writes call the bakers tools with the ticket and what th
   fake.exec = () => ok(JSON.stringify({ comments: [] }));
   await d.actions.approvePlan("APP-1");
   await d.actions.answer("APP-1", "1. A: a) one");
-  await d.actions.comments("APP-1", "plan");
-  await d.actions.comments("APP-1");
   const sent = log.exec.map(([, a]) => [a[1], JSON.parse(a[3])]);
   assert.deepEqual(sent, [
     ["tool_api__bakers_ticket_transition", { ticket: "APP-1", state: "working" }],
@@ -603,7 +602,21 @@ test("the ticket cards' writes call the bakers tools with the ticket and what th
       "tool_api__bakers_ticket_update",
       { ticket: "APP-1", labels_remove: ["Question"], frozen: false },
     ],
-    ["tool_api__bakers_comment_read", { ticket: "APP-1", newest: 5, type: ["plan"] }],
-    ["tool_api__bakers_comment_read", { ticket: "APP-1", newest: 5 }],
   ]);
+});
+
+test("the ticket cards' comments are read from JSON:API: the newest 5, of a type or of any", async () => {
+  world({
+    comments: { plan: [{ id: "c1", type: "plan", body: "P", created: "2026-12-01T10:00:00Z" }] },
+  });
+  assert.deepEqual(await d.actions.comments("APP-1", "plan"), {
+    comments: [{ id: "c1", type: "plan", body: "P", created: "2026-12-01T10:00:00Z", author: "" }],
+  });
+  await d.actions.comments("APP-1");
+  const c = seen.urls.filter((u) => u.includes("/bb_comment/"));
+  assert.equal(c.length, 2);
+  assert.ok(c[0].includes("path]=bb_comment_type") && c[0].includes("value][]=plan"));
+  assert.ok(!c[1].includes("path]=bb_comment_type"));
+  assert.ok(c.every((u) => u.includes("page[limit]=5") && u.includes("value]=APP-1")));
+  assert.equal(toolRuns().length, 0);
 });
