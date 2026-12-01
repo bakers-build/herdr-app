@@ -93,8 +93,8 @@ The chat of a run reads its agents through the Rust helper `flockbook-modfeed`. 
 downloads the pinned release `v0.15.1` from github.com/minchenlee/flockbook for the three targets
 (macOS universal, Linux x86_64 and arm64 musl), checks each against the SHA-256 in
 `types/flockbook-helper.json` and only then, before it quits Herdr, writes anything. The host's
-binary lands in `<app home>/flockbook/bin`, the others in `<app home>/flockbook/remote/<target>` for
-other machines. A failed download or a checksum that does not match stops the install;
+binary lands in `<app home>/flockbook/bin`, and all three in `<app home>/flockbook/remote/<target>`
+for other machines. A failed download or a checksum that does not match stops the install;
 `--no-helper` skips the helper. To update it, commit the new version and checksums to the pin file.
 The helper's folder and the Bakery's `config.json` live in `<app home>/flockbook/`, where the helper
 reads them.
