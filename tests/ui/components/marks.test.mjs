@@ -1,16 +1,13 @@
-// The reply box's context bar (from the session log and Claude Code's /context), the shared view pieces
-// (light, segmented control, outline button, chips) and the terminal io the answer cards use.
-import { test, beforeEach } from "node:test";
+// The shared view pieces (light, segmented control, outline button, chips).
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { reset, byId, textOf } from "../../fixtures/bakery.ts";
+import { useBakery, byId, textOf } from "../../fixtures/bakery.ts";
 
 const { theme } = await import("herdr");
 const ui = await import("../../../mods/bakers/ui/components/marks.js");
 
-beforeEach(reset);
+useBakery();
 const t = theme();
-
-// --- ui ---
 
 test("the light of a ticket is a spinner when working and a coloured dot or a ring otherwise", () => {
   assert.equal(ui.lightMark("working", t).tag, "svg");

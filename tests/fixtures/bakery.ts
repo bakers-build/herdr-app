@@ -1,5 +1,6 @@
 // The legacy Bakery tests' vocabulary (tests-bakery/stub/*.mjs, fake-cx.mjs, fixtures.mjs,
 // bakers-world.mjs) over the common harness, so a copied test changes only its imports.
+import { afterAll, beforeEach } from "bun:test";
 import { env, reset as harnessReset } from "../harness";
 
 // Loaded once the harness has mocked "herdr".
@@ -27,6 +28,18 @@ export function reset() {
     overlayId: "o1",
     exec: async () => ({ code: 127, stdout: "", stderr: "no exec in tests" }),
     hc: (args: string[]) => env.exec("hc", args),
+  });
+}
+
+/**
+ * Call at the top of a test file that uses the Bakery reset: it runs before each test, and the file's
+ * end puts back the harness defaults, so its legacy ones (themePrefix "#" ...) never reach the next file.
+ */
+export function useBakery() {
+  beforeEach(reset);
+  afterAll(() => {
+    for (const k of Object.keys(env)) if (!known.has(k)) delete fake[k];
+    harnessReset();
   });
 }
 

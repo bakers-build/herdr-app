@@ -1,10 +1,10 @@
-// Row heights for the virtual list, guessed from the text (the list needs them before layout).
+// Markdown heights, guessed from the text (a virtual list needs them before layout).
 // Body text as TextView draws it (measured in the app): 16 px (1rem), 26 px per line (gpui's line
-// height, about 1.618 × the size). Over-guessing leaves a gap; under-guessing cuts the row, so the
+// height, about 1.618 × the size). Over-guessing leaves a gap; under-guessing cuts the text, so the
 // guesses lean high: prose wraps by unit (a Latin word or an inline code span does not break, closing
 // full-width punctuation stays with the character before it, opening punctuation with the one after),
 // letters are counted per character a little wide, and END_PAD px go on the end.
-// No percentage on top: on a long pasted message 8% of the height was many lines of empty space.
+// No percentage on top: on a long pasted text 8% of the height was many lines of empty space.
 import { splitBlocks, tableCells } from "./blocks.js";
 
 export const READ_W = 760; // the reading column's width at most

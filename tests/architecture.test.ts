@@ -140,6 +140,7 @@ test("a bakers tool name outside commands.js is a write; the setting bakers_scop
   expect(WRITE.test('"bakers_scope"')).toBe(false);
   expect(writes('exec("bakers", ["tools", "bakers_ticket_" + "update"])')).toBe(true);
   expect(writes('"bakers_" + entity + "_update"')).toBe(true);
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: source text of a template literal under test
   expect(writes("`tool_api__bakers_ticket_${verb}`")).toBe(true);
   expect(writes('"bakers_scope"')).toBe(false);
   expect(writes('setting("bakers_scope", "all")')).toBe(false);

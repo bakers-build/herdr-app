@@ -1,6 +1,6 @@
 // The common harness runs the Bakery code too: tests/fixtures/bakery.ts gives the legacy tests their old
 // vocabulary (fake, log, byId, textOf, world) over it.
-import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as harness from "./harness";
@@ -15,6 +15,7 @@ import {
   seedDoc,
   seedFeed,
   unworld,
+  useBakery,
   world,
 } from "./fixtures/bakery";
 import * as bakery from "./fixtures/bakery";
@@ -26,10 +27,8 @@ const coreApi = await import("../mods/bakers/core/api.js");
 const bkApi = await import("../mods/bakery/bk/api.js");
 const askApi = await import("../mods/bakers-ask/api.js");
 
-beforeEach(reset);
+useBakery();
 afterEach(unworld);
-// The next file starts from the harness defaults (the legacy themePrefix "#" stays here).
-afterAll(() => harness.reset());
 
 test("fake is the harness env and log records what legacy tests read", () => {
   expect(fake).toBe(harness.env);
@@ -233,4 +232,22 @@ test("every name a mods/bakers file imports from gpui-kit or gpui-base is one th
     }
   }
   expect(seen).toBeGreaterThan(10);
+});
+
+test("a test file that uses the Bakery reset calls useBakery(), so its legacy defaults stay in the file", () => {
+  const dir = new URL("./", import.meta.url).pathname;
+  const bad: string[] = [];
+  let users = 0;
+  for (const f of readdirSync(dir, { recursive: true }) as string[]) {
+    if (!/\.test\.(ts|mjs|js)$/.test(f)) continue;
+    const src = readFileSync(join(dir, f), "utf8");
+    const uses = [
+      ...src.matchAll(/import\s*{([^}]*)}\s*from\s*"[^"]*fixtures\/bakery(?:\.ts)?"/g),
+    ].some(([, names]) => /\b(reset|useBakery)\b/.test(names));
+    if (!uses) continue;
+    users++;
+    if (!/^useBakery\(\);$/m.test(src)) bad.push(f);
+  }
+  expect(bad).toEqual([]);
+  expect(users).toBeGreaterThan(0);
 });
