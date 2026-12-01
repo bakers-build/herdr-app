@@ -229,6 +229,11 @@ test("one registry: no other define/register exports, define( only in register.j
   expect(bad).toEqual([]);
 });
 
-test("there is one mod", async () => {
-  expect(await readdir(resolve(import.meta.dir, "../mods"))).toEqual(["bakers"]);
+test("the mods are bakers and the Flockbook layout's three", async () => {
+  expect((await readdir(resolve(import.meta.dir, "../mods"))).sort()).toEqual([
+    "bakers",
+    "bakers-ask",
+    "bakers-switcher",
+    "flockbook",
+  ]);
 });

@@ -67,10 +67,12 @@ test("the test job checks repo hygiene, the Herdr types and coverage", () => {
   const named = (name: string) => steps("test").find((s) => s.name === name);
   expect(named("Hygiene")?.run).toBe("bun run hygiene");
   expect(named("Herdr types")?.run).toBe("bun run herdr-types");
-  // bun run test is bun test --coverage plus the floor check (package.json).
+  // bun run test is herdr-app's run, the prototype's run, then the floor check (package.json).
   expect(named("Test")?.run).toBe("bun run test");
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-  expect(pkg.scripts.test).toBe("bun test --coverage && bun run coverage");
+  expect(pkg.scripts.test).toBe(
+    "bun test --coverage && bun test --coverage --coverage-dir coverage/flockbook --preload ./tests-flockbook/setup.mjs ./tests-flockbook && bun run coverage",
+  );
 });
 
 test("the test job lints the workflows with actionlint pinned by version and digest", () => {

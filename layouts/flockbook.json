@@ -1,0 +1,153 @@
+{
+  "id": "root",
+  "type": "row",
+  "titlebar": "none",
+  "traffic_lights": [
+    18,
+    22
+  ],
+  "children": [
+    {
+      "id": "sidebar",
+      "type": "column",
+      "size": {
+        "px": 250
+      },
+      "min": 220,
+      "max": 320,
+      "hidden": true,
+      "children": [
+        {
+          "id": "side",
+          "type": "block",
+          "content": {
+            "mod": "flockbook",
+            "props": {
+              "view": "side"
+            }
+          }
+        }
+      ],
+      "background": "chrome",
+      "divider": {
+        "width": 1,
+        "color": "border"
+      }
+    },
+    {
+      "id": "work",
+      "type": "column",
+      "resizable": false,
+      "children": [
+        {
+          "id": "top",
+          "type": "block",
+          "size": {
+            "px": 56
+          },
+          "window_drag": true,
+          "content": {
+            "mod": "flockbook",
+            "props": {
+              "view": "top"
+            }
+          }
+        },
+        {
+          "id": "ticket-head",
+          "type": "block",
+          "size": {
+            "px": 100
+          },
+          "hidden": true,
+          "content": {
+            "mod": "flockbook",
+            "props": {
+              "view": "tickethead"
+            }
+          }
+        },
+        {
+          "id": "screen",
+          "type": "stack",
+          "active": "chat",
+          "children": [
+            {
+              "id": "chat",
+              "type": "block",
+              "content": {
+                "mod": "flockbook",
+                "props": {
+                  "view": "chat"
+                }
+              }
+            },
+            {
+              "id": "overview",
+              "type": "block",
+              "content": {
+                "mod": "flockbook",
+                "props": {
+                  "view": "overview"
+                }
+              }
+            },
+            {
+              "id": "ticket",
+              "type": "block",
+              "content": {
+                "mod": "flockbook",
+                "props": {
+                  "view": "ticket"
+                }
+              }
+            },
+            {
+              "id": "asks",
+              "type": "block",
+              "content": {
+                "mod": "bakers-ask",
+                "props": {
+                  "page": true
+                }
+              }
+            },
+            {
+              "id": "tab",
+              "type": "column",
+              "children": [
+                {
+                  "id": "tab-panes",
+                  "type": "block",
+                  "content": {
+                    "tab": "active",
+                    "pane": {
+                      "gap": 6,
+                      "radius": 8,
+                      "border": {
+                        "width": 1,
+                        "color": "border"
+                      },
+                      "focus": {
+                        "width": 1,
+                        "color": "muted"
+                      }
+                    }
+                  },
+                  "padding": 8
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "size": {
+        "weight": 1
+      }
+    }
+  ],
+  "theme": {
+    "light": "flockbook-mac-light",
+    "dark": "flockbook-mac"
+  }
+}

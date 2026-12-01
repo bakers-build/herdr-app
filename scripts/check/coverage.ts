@@ -3,7 +3,8 @@
 // whole repo; this reads the lcov report `bun test --coverage` writes (see bunfig.toml).
 //   bun scripts/check/coverage.ts   → exit 1 and the measures below the floor on stderr
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 /** The measured baseline (HERDRAPP-4: lines 92.76 %, functions 90.23 %), rounded down to a whole percent. Raise it, never lower it. */
 export const FLOOR = { lines: 0.92, functions: 0.9 };
@@ -15,6 +16,13 @@ export function totals(lcov: string): Coverage {
     [...lcov.matchAll(new RegExp(`^${key}:(\\d+)$`, "gm"))].reduce((n, m) => n + Number(m[1]), 0);
   const ratio = (hit: number, found: number) => (found === 0 ? 1 : hit / found);
   return { lines: ratio(sum("LH"), sum("LF")), functions: ratio(sum("FNH"), sum("FNF")) };
+}
+
+/** The lcov reports of both test runs (herdr-app's, then the vendored prototype's) as one text. */
+export function readReports(dir = "."): string {
+  const files = ["coverage/lcov.info", "coverage/flockbook/lcov.info"];
+  for (const f of files) if (!existsSync(join(dir, f))) throw new Error(`missing ${f}`);
+  return files.map((f) => readFileSync(join(dir, f), "utf8")).join("\n");
 }
 
 /** Tracked source files missing from the report: no test loads them, so the totals miss them. */
@@ -33,8 +41,7 @@ export function belowFloor(found: Coverage, floor: Coverage): string[] {
 }
 
 if (import.meta.main) {
-  const file = process.argv[2] ?? "coverage/lcov.info";
-  const lcov = readFileSync(file, "utf8");
+  const lcov = readReports();
   const found = totals(lcov);
   const files = Bun.spawnSync(["git", "ls-files", "-z", "mods", "scripts"]).stdout.toString();
   const tracked = files.split("\0").filter((f) => /\.(js|ts)$/.test(f) && !f.endsWith(".d.ts"));
