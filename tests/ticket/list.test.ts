@@ -1,6 +1,9 @@
 // The ticket lists: each definition run by the list engine over records, as the store gives them.
-import { expect, test } from "bun:test";
-import "../harness";
+import { beforeEach, expect, test } from "bun:test";
+import { reset } from "../harness";
+
+// The lists live in the registry, which a file run earlier may have emptied: reset() fills it again.
+beforeEach(reset);
 
 const { emptyText, listFor } = await import("../../mods/bakers/ticket/list/index.js");
 const { runList } = await import("../../mods/bakers/list/run.js");

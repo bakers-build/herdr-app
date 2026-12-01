@@ -71,6 +71,8 @@ export class El {
     return new Proxy(this, {
       get: (target: any, key: string) => {
         if (key in target) return target[key];
+        // Not a thenable: an async function can return an element.
+        if (key === "then") return undefined;
         return (...args: any[]) => {
           const self = target.proxy;
           if (key === "child") target.nodes.push(args[0]);

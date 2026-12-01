@@ -18,6 +18,25 @@ export const BAKERS_KEYS = {
   "cmd-k": "bakers.actions",
 };
 
+/** Each legacy Bakery view (`<mod>:<view>`, the view empty for a mod with one) and the bakers route that
+ *  draws it (plan map M1). @type {Record<string, string>} */
+export const BAKERY_ROUTES = {
+  "bakery:top": "shell.top",
+  "bakery:side": "shell.side",
+  "bakery:menu": "shell.menu",
+  "bakery:settings": "shell.settings",
+  "bakery:chat": "chat.screen",
+  "bakery:termbar": "chat.termbar",
+  "bakery:context": "chat.context",
+  "bakery:overview": "ticket.overview",
+  "bakery:ticket": "ticket.page",
+  "bakery:tickethead": "ticket.head",
+  "bakery:palette": "ticket.palette",
+  "bakers-switcher:": "ticket.switcher",
+  "bakery:resources": "resources.panel",
+  "bakers-ask:": "ask.screen",
+};
+
 /** @param {any} node @param {string} id @returns {any} */
 function find(node, id) {
   if (node?.id === id) return node;

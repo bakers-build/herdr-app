@@ -4,25 +4,35 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { belowFloor, notMeasured, readReports, totals } from "../scripts/check/coverage";
 
+/** One lcov record: `hits[i]` is line i + 1's count. */
+const record = (file: string, hits: number[], fnf = 0, fnh = 0) =>
+  [
+    "TN:",
+    `SF:${file}`,
+    `FNF:${fnf}`,
+    `FNH:${fnh}`,
+    ...hits.map((n, i) => `DA:${i + 1},${n}`),
+    `LF:${hits.length}`,
+    `LH:${hits.filter((n) => n > 0).length}`,
+    "end_of_record",
+  ].join("\n");
+
 const lcov = [
-  "TN:",
-  "SF:mods/a.js",
-  "FNF:4",
-  "FNH:3",
-  "LF:10",
-  "LH:9",
-  "end_of_record",
-  "TN:",
-  "SF:mods/b.js",
-  "FNF:0",
-  "FNH:0",
-  "LF:10",
-  "LH:7",
-  "end_of_record",
+  record("mods/a.js", [1, 1, 1, 1, 1, 1, 1, 1, 1, 0], 4, 3),
+  record("mods/b.js", [1, 1, 1, 1, 1, 1, 1, 0, 0, 0]),
 ].join("\n");
 
 test("totals sums lines and functions over every file", () => {
   expect(totals(lcov)).toEqual({ lines: 16 / 20, functions: 3 / 4 });
+});
+
+test("a file in both reports counts its lines once: a line hit in either run is hit", () => {
+  const both = [
+    record("mods/a.js", [1, 0, 0, 0], 3, 1),
+    record("mods/a.js", [0, 2, 0, 0], 3, 2),
+    record("mods/b.js", [1, 1], 1, 1),
+  ].join("\n");
+  expect(totals(both)).toEqual({ lines: 4 / 6, functions: 3 / 4 });
 });
 
 test("totals of an empty report is full coverage", () => {
@@ -49,8 +59,8 @@ test("readReports joins both runs and fails without the prototype's", () => {
   const dir = mkdtempSync(join(tmpdir(), "coverage-"));
   try {
     mkdirSync(join(dir, "coverage/bakery"), { recursive: true });
-    writeFileSync(join(dir, "coverage/lcov.info"), "SF:a\nLF:2\nLH:2\nend_of_record");
-    writeFileSync(join(dir, "coverage/bakery/lcov.info"), "SF:b\nLF:2\nLH:1\nend_of_record");
+    writeFileSync(join(dir, "coverage/lcov.info"), record("a", [1, 1]));
+    writeFileSync(join(dir, "coverage/bakery/lcov.info"), record("b", [1, 0]));
     expect(totals(readReports(dir)).lines).toBe(0.75);
     rmSync(join(dir, "coverage/bakery/lcov.info"));
     expect(() => readReports(dir)).toThrow("missing coverage/bakery/lcov.info");
