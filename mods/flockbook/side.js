@@ -110,6 +110,9 @@ export class SideView {
       const isOpen = open.has(g.id);
       const live = g.rows.filter((r) => r.run || r.terminal || r.cli || why(r));
       const marks = live.length <= 5 ? live : live.slice(0, 3);
+      // Selected looks: the shown ticket's row, and its project's head only while folded (the row is hidden then).
+      // Unfolded heads are not selected (they once took the selected background and lit up every open project).
+      const holds = !isOpen && g.rows.some((r) => r.identifier === d?.identifier);
       const head = h_flex()
         .id(`proj-${g.id}`)
         .h(36)
@@ -118,8 +121,8 @@ export class SideView {
         .items_center()
         .rounded(8)
         .when(gi > 0, (el) => el.mt(6))
-        .bg(isOpen ? t.selected : t.chrome)
-        .hover((s) => s.bg(isOpen ? t.selected : t.hover))
+        .bg(holds ? t.selected : t.chrome)
+        .hover((s) => s.bg(holds ? t.selected : t.hover))
         .on_mouse_down("left", stop)
         .on_click((_e, cx) => {
           const o = new Set(/** @type {(string | null)[]} */ (shared(KEY_OPEN_PROJECTS) ?? []));
