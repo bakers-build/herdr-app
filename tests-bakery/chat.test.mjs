@@ -1044,3 +1044,76 @@ test("a feed with a new cursor version drops the rows read with the old ids; Sho
     [["scroll_to_item", 1, "top"]],
   );
 });
+
+// --- a run that has ended: its log is the chat, with no reply box ---
+
+const LOG = "/h/.claude/projects/-p/ab12.jsonl";
+const logText = [
+  { type: "user", message: { content: "Fix the login bug" } },
+  { type: "assistant", message: { content: [{ type: "text", text: "Done, tests pass." }] } },
+]
+  .map((e) => JSON.stringify(e))
+  .join("\n");
+const showLog = async (target) => {
+  fake.agents = []; // the run has no terminal any more
+  fake.shared["bakers.chat.log"] = { path: LOG, identifier: "HA-2", title: "Fix login", ...target };
+  fake.readText = () => logText;
+  const cx = fakeCx();
+  const v = new ChatView(cx);
+  v.width = 900;
+  await v.tick(cx);
+  await cx.settle();
+  const el = v.render(cx);
+  return { v, cx, el, rows: () => lastList._args.render({ start: 0, end: lastList._args.n }) };
+};
+
+test("an ended run's log shows as the chat: a heading with the run's title, then what was said", async () => {
+  const { rows } = await showLog({});
+  const text = rows().map(textOf).join(" | ");
+  assert.match(text, /Fix login/);
+  assert.match(text, /Fix the login bug/);
+  assert.match(text, /Done, tests pass\./);
+});
+
+test("on the ticket's own page the log has no heading of its own", async () => {
+  fake.shared["bakers.detail"] = { identifier: "HA-2" };
+  const { rows } = await showLog({});
+  const text = rows().map(textOf).join(" | ");
+  assert.doesNotMatch(text, /Fix login/);
+  assert.match(text, /Done, tests pass\./);
+});
+
+test("an ended run has no reply box: a line says it cannot take a reply", async () => {
+  const { el } = await showLog({});
+  assert.match(textOf(byId(el, "log-bar")), /This run has ended\. Its agent cannot take a reply\./);
+  assert.equal(byId(el, "composer-size"), null);
+  assert.equal(byId(el, "log-needs"), null, "no Answer button when nothing waits");
+});
+
+test("a note of the run replaces the line; when the ticket waits, Answer under Ask opens its Ask tab", async () => {
+  fake.shared["bakers.tickets"] = {
+    rows: [
+      { identifier: "HA-2", title: "Fix login", project: { id: "p1", name: "x" }, labels: [] },
+    ],
+  };
+  const { el } = await showLog({ note: "Waits for your review", waits: true });
+  assert.match(textOf(byId(el, "log-bar")), /Waits for your review/);
+  byId(el, "log-needs")._h.on_click();
+  assert.equal(fake.shared["bakers.detail"].identifier, "HA-2");
+  assert.equal(fake.shared["bakers.detail"].tab, "ask");
+});
+
+test("a log that cannot be read shows its error instead of rows", async () => {
+  fake.shared["bakers.chat.log"] = { path: LOG, identifier: "HA-2" };
+  fake.agents = [];
+  fake.readText = () => {
+    throw new Error("denied");
+  };
+  const cx = fakeCx();
+  const v = new ChatView(cx);
+  v.width = 900;
+  await v.tick(cx);
+  await cx.settle();
+  assert.equal(v.feed().error.message, "denied");
+  assert.match(textOf(v.render(cx)), /denied/);
+});
