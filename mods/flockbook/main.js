@@ -15,7 +15,20 @@ import { TicketView, TicketHead } from "./ticket.js";
 import { ContextView } from "./ctxview.js";
 import { PaletteView } from "./palette.js";
 
-const VIEWS = { top: TopView, side: SideView, chat: ChatView, termbar: TermBar, overview: OverviewView, menu: MenuView, settings: SettingsView, resources: ResourcesView, ticket: TicketView, tickethead: TicketHead, context: ContextView, palette: PaletteView };
+const VIEWS = {
+  top: TopView,
+  side: SideView,
+  chat: ChatView,
+  termbar: TermBar,
+  overview: OverviewView,
+  menu: MenuView,
+  settings: SettingsView,
+  resources: ResourcesView,
+  ticket: TicketView,
+  tickethead: TicketHead,
+  context: ContextView,
+  palette: PaletteView,
+};
 
 export default class Flockbook extends View {
   // The block's props come from props(); init's first argument is not them.
@@ -26,12 +39,19 @@ export default class Flockbook extends View {
     this.view = Impl ? new Impl(cx) : null;
   }
 
-  async close(cx) { await this.view?.close?.(cx); }
+  async close(cx) {
+    await this.view?.close?.(cx);
+  }
 
   render(cx) {
     if (this.view) return this.view.render(cx);
     const t = theme();
-    return div().size_full().p(12).text_color(t.muted)
-      .child(`Flockbook: unknown view "${this.name}". Use one of ${Object.keys(VIEWS).join(", ")}.`);
+    return div()
+      .size_full()
+      .p(12)
+      .text_color(t.muted)
+      .child(
+        `Flockbook: unknown view "${this.name}". Use one of ${Object.keys(VIEWS).join(", ")}.`,
+      );
   }
 }

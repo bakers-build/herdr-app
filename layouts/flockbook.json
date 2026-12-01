@@ -2,10 +2,7 @@
   "id": "root",
   "type": "row",
   "titlebar": "none",
-  "traffic_lights": [
-    18,
-    22
-  ],
+  "traffic_lights": [18, 22],
   "children": [
     {
       "id": "sidebar",

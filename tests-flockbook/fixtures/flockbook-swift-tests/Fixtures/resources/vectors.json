@@ -376,73 +376,31 @@
   "commands": [
     {
       "text": "Try:\n\n```\nnpm test\n```\n",
-      "want": [
-        [
-          6,
-          "Try",
-          "npm test"
-        ]
-      ]
+      "want": [[6, "Try", "npm test"]]
     },
     {
       "text": "Try:\n\n```sh title=x\nnpm test\n```\n",
-      "want": [
-        [
-          6,
-          "Try",
-          "npm test"
-        ]
-      ]
+      "want": [[6, "Try", "npm test"]]
     },
     {
       "text": "Try:\n\n```Bash\nnpm test\n```\n",
-      "want": [
-        [
-          6,
-          "Try",
-          "npm test"
-        ]
-      ]
+      "want": [[6, "Try", "npm test"]]
     },
     {
       "text": "Try:\n\n```console\nnpm test\n```\n",
-      "want": [
-        [
-          6,
-          "Try",
-          "npm test"
-        ]
-      ]
+      "want": [[6, "Try", "npm test"]]
     },
     {
       "text": "```\n$ cargo build --release\n```",
-      "want": [
-        [
-          0,
-          "cargo build --release",
-          "cargo build --release"
-        ]
-      ]
+      "want": [[0, "cargo build --release", "cargo build --release"]]
     },
     {
       "text": "~~~sh\nls -la\n~~~",
-      "want": [
-        [
-          0,
-          "ls -la",
-          "ls -la"
-        ]
-      ]
+      "want": [[0, "ls -la", "ls -la"]]
     },
     {
       "text": "- step:\n\n  ```sh\n  make\n  ```",
-      "want": [
-        [
-          11,
-          "step",
-          "make"
-        ]
-      ]
+      "want": [[11, "step", "make"]]
     },
     {
       "text": "```bash\ncd ~/x && \\\n  ./run.sh --fast \\\n  demo/README.md\n```",
@@ -514,38 +472,15 @@
     },
     {
       "text": "Done.\n\n試用（一行）：\n\n```\ncd ~/x && ./run demo/README.md\n```\n\nThen:\n\n```sh\nmake check\n```",
-      "want": [
-        [
-          16,
-          "試用（一行）",
-          "cd ~/x && ./run demo/README.md"
-        ],
-        [
-          63,
-          "Then",
-          "make check"
-        ]
-      ]
+      "want": [[16, "試用（一行）", "cd ~/x && ./run demo/README.md"], [63, "Then", "make check"]]
     },
     {
       "text": "Build it with this:\n```sh\nmake\n```",
-      "want": [
-        [
-          20,
-          "Build it with this",
-          "make"
-        ]
-      ]
+      "want": [[20, "Build it with this", "make"]]
     },
     {
       "text": "First line.\nSecond line, the one that says it:\n\n```sh\nmake\n```",
-      "want": [
-        [
-          48,
-          "Second line, the one that says it",
-          "make"
-        ]
-      ]
+      "want": [[48, "Second line, the one that says it", "make"]]
     },
     {
       "text": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word :\n\n```sh\nmake\n```",
@@ -569,13 +504,7 @@
     },
     {
       "text": "# Heading\n\n- a list\n\n```sh\nmake\n```",
-      "want": [
-        [
-          21,
-          "make",
-          "make"
-        ]
-      ]
+      "want": [[21, "make", "make"]]
     },
     {
       "text": "```sh\nnpm xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n```",
@@ -589,575 +518,157 @@
     },
     {
       "text": "Use **this** one:\n\n```zsh\nopen https://x.com\n```",
-      "want": [
-        [
-          19,
-          "Use this one",
-          "open https://x.com"
-        ]
-      ]
+      "want": [[19, "Use this one", "open https://x.com"]]
     },
     {
       "text": "> quoted:\n>\n> ```sh\n> make q\n> ```",
-      "want": [
-        [
-          14,
-          "quoted",
-          "make q"
-        ]
-      ]
+      "want": [[14, "quoted", "make q"]]
     }
   ],
   "detect": [
     {
-      "collect": [
-        [
-          8,
-          32,
-          "doc",
-          "/home/me/reports/plan.md"
-        ]
-      ],
-      "feed": [
-        [
-          8,
-          32,
-          "doc",
-          "/home/me/reports/plan.md"
-        ]
-      ],
+      "collect": [[8, 32, "doc", "/home/me/reports/plan.md"]],
+      "feed": [[8, 32, "doc", "/home/me/reports/plan.md"]],
       "text": "Report: /home/me/reports/plan.md"
     },
     {
-      "collect": [
-        [
-          0,
-          34,
-          "artifact",
-          "https://claude.ai/artifact/abc-123"
-        ]
-      ],
-      "feed": [
-        [
-          0,
-          34,
-          "artifact",
-          "https://claude.ai/artifact/abc-123"
-        ]
-      ],
+      "collect": [[0, 34, "artifact", "https://claude.ai/artifact/abc-123"]],
+      "feed": [[0, 34, "artifact", "https://claude.ai/artifact/abc-123"]],
       "text": "https://claude.ai/artifact/abc-123"
     },
     {
-      "collect": [
-        [
-          0,
-          36,
-          "artifact",
-          "https://claude.ai/code/artifact/0f3a"
-        ]
-      ],
-      "feed": [
-        [
-          0,
-          36,
-          "artifact",
-          "https://claude.ai/code/artifact/0f3a"
-        ]
-      ],
+      "collect": [[0, 36, "artifact", "https://claude.ai/code/artifact/0f3a"]],
+      "feed": [[0, 36, "artifact", "https://claude.ai/code/artifact/0f3a"]],
       "text": "https://claude.ai/code/artifact/0f3a"
     },
     {
-      "collect": [
-        [
-          6,
-          28,
-          "artifact",
-          "https://claude.ai/artifact/xyz"
-        ]
-      ],
-      "feed": [
-        [
-          6,
-          28,
-          "artifact",
-          "https://claude.ai/artifact/xyz"
-        ]
-      ],
+      "collect": [[6, 28, "artifact", "https://claude.ai/artifact/xyz"]],
+      "feed": [[6, 28, "artifact", "https://claude.ai/artifact/xyz"]],
       "text": "page: claude.ai/artifact/xyz"
     },
     {
-      "collect": [
-        [
-          0,
-          30,
-          "pr",
-          "https://github.com/o/r/pull/12"
-        ]
-      ],
-      "feed": [
-        [
-          0,
-          30,
-          "pr",
-          "https://github.com/o/r/pull/12"
-        ]
-      ],
+      "collect": [[0, 30, "pr", "https://github.com/o/r/pull/12"]],
+      "feed": [[0, 30, "pr", "https://github.com/o/r/pull/12"]],
       "text": "https://github.com/o/r/pull/12"
     },
     {
-      "collect": [
-        [
-          0,
-          36,
-          "pr",
-          "https://github.com/o/r/pull/12/files"
-        ]
-      ],
-      "feed": [
-        [
-          0,
-          36,
-          "pr",
-          "https://github.com/o/r/pull/12/files"
-        ]
-      ],
+      "collect": [[0, 36, "pr", "https://github.com/o/r/pull/12/files"]],
+      "feed": [[0, 36, "pr", "https://github.com/o/r/pull/12/files"]],
       "text": "https://github.com/o/r/pull/12/files"
     },
     {
-      "collect": [
-        [
-          0,
-          31,
-          "issue",
-          "https://github.com/o/r/issues/7"
-        ]
-      ],
-      "feed": [
-        [
-          0,
-          31,
-          "issue",
-          "https://github.com/o/r/issues/7"
-        ]
-      ],
+      "collect": [[0, 31, "issue", "https://github.com/o/r/issues/7"]],
+      "feed": [[0, 31, "issue", "https://github.com/o/r/issues/7"]],
       "text": "https://github.com/o/r/issues/7"
     },
     {
-      "collect": [
-        [
-          0,
-          40,
-          "ci",
-          "https://github.com/o/r/actions/runs/1870"
-        ]
-      ],
-      "feed": [
-        [
-          0,
-          40,
-          "ci",
-          "https://github.com/o/r/actions/runs/1870"
-        ]
-      ],
+      "collect": [[0, 40, "ci", "https://github.com/o/r/actions/runs/1870"]],
+      "feed": [[0, 40, "ci", "https://github.com/o/r/actions/runs/1870"]],
       "text": "https://github.com/o/r/actions/runs/1870"
     },
     {
-      "collect": [
-        [
-          0,
-          22,
-          "link",
-          "https://github.com/o/r"
-        ]
-      ],
-      "feed": [
-        [
-          0,
-          22,
-          "link",
-          "https://github.com/o/r"
-        ]
-      ],
+      "collect": [[0, 22, "link", "https://github.com/o/r"]],
+      "feed": [[0, 22, "link", "https://github.com/o/r"]],
       "text": "https://github.com/o/r"
     },
     {
-      "collect": [
-        [
-          4,
-          25,
-          "pr",
-          "https://github.com/o/r/pull/3"
-        ]
-      ],
-      "feed": [
-        [
-          4,
-          25,
-          "pr",
-          "https://github.com/o/r/pull/3"
-        ]
-      ],
+      "collect": [[4, 25, "pr", "https://github.com/o/r/pull/3"]],
+      "feed": [[4, 25, "pr", "https://github.com/o/r/pull/3"]],
       "text": "PR: github.com/o/r/pull/3"
     },
     {
-      "collect": [
-        [
-          0,
-          27,
-          "link",
-          "https://example.com/a?b=1#c"
-        ]
-      ],
-      "feed": [
-        [
-          0,
-          27,
-          "link",
-          "https://example.com/a?b=1#c"
-        ]
-      ],
+      "collect": [[0, 27, "link", "https://example.com/a?b=1#c"]],
+      "feed": [[0, 27, "link", "https://example.com/a?b=1#c"]],
       "text": "https://example.com/a?b=1#c"
     },
     {
-      "collect": [
-        [
-          0,
-          22,
-          "local",
-          "http://localhost:5173/"
-        ]
-      ],
-      "feed": [
-        [
-          0,
-          22,
-          "local",
-          "http://localhost:5173/"
-        ]
-      ],
+      "collect": [[0, 22, "local", "http://localhost:5173/"]],
+      "feed": [[0, 22, "local", "http://localhost:5173/"]],
       "text": "http://localhost:5173/"
     },
     {
-      "collect": [
-        [
-          5,
-          19,
-          "local",
-          "http://localhost:3000"
-        ]
-      ],
-      "feed": [
-        [
-          5,
-          19,
-          "local",
-          "http://localhost:3000"
-        ]
-      ],
+      "collect": [[5, 19, "local", "http://localhost:3000"]],
+      "feed": [[5, 19, "local", "http://localhost:3000"]],
       "text": "open localhost:3000 now"
     },
     {
-      "collect": [
-        [
-          0,
-          25,
-          "local",
-          "http://192.168.1.5:8080/x"
-        ]
-      ],
-      "feed": [
-        [
-          0,
-          25,
-          "local",
-          "http://192.168.1.5:8080/x"
-        ]
-      ],
+      "collect": [[0, 25, "local", "http://192.168.1.5:8080/x"]],
+      "feed": [[0, 25, "local", "http://192.168.1.5:8080/x"]],
       "text": "http://192.168.1.5:8080/x"
     },
     {
-      "collect": [
-        [
-          0,
-          21,
-          "local",
-          "http://127.0.0.1:8787"
-        ]
-      ],
-      "feed": [
-        [
-          0,
-          21,
-          "local",
-          "http://127.0.0.1:8787"
-        ]
-      ],
+      "collect": [[0, 21, "local", "http://127.0.0.1:8787"]],
+      "feed": [[0, 21, "local", "http://127.0.0.1:8787"]],
       "text": "http://127.0.0.1:8787"
     },
     {
-      "collect": [
-        [
-          0,
-          21,
-          "local",
-          "http://box.local:9000"
-        ]
-      ],
-      "feed": [
-        [
-          0,
-          21,
-          "local",
-          "http://box.local:9000"
-        ]
-      ],
+      "collect": [[0, 21, "local", "http://box.local:9000"]],
+      "feed": [[0, 21, "local", "http://box.local:9000"]],
       "text": "http://box.local:9000"
     },
     {
-      "collect": [
-        [
-          1,
-          16,
-          "link",
-          "https://x.com/a"
-        ]
-      ],
-      "feed": [
-        [
-          1,
-          16,
-          "link",
-          "https://x.com/a"
-        ]
-      ],
+      "collect": [[1, 16, "link", "https://x.com/a"]],
+      "feed": [[1, 16, "link", "https://x.com/a"]],
       "text": "見https://x.com/a的說明"
     },
     {
-      "collect": [
-        [
-          3,
-          20,
-          "doc",
-          "/home/me/筆記/計畫.md"
-        ]
-      ],
-      "feed": [
-        [
-          3,
-          20,
-          "doc",
-          "/home/me/筆記/計畫.md"
-        ]
-      ],
+      "collect": [[3, 20, "doc", "/home/me/筆記/計畫.md"]],
+      "feed": [[3, 20, "doc", "/home/me/筆記/計畫.md"]],
       "text": "檔案：/home/me/筆記/計畫.md的內容"
     },
     {
-      "collect": [
-        [
-          6,
-          21,
-          "link",
-          "https://x.com/a"
-        ]
-      ],
-      "feed": [
-        [
-          6,
-          21,
-          "link",
-          "https://x.com/a"
-        ]
-      ],
+      "collect": [[6, 21, "link", "https://x.com/a"]],
+      "feed": [[6, 21, "link", "https://x.com/a"]],
       "text": "Done: https://x.com/a。"
     },
     {
-      "collect": [
-        [
-          5,
-          20,
-          "link",
-          "https://x.com/a"
-        ]
-      ],
-      "feed": [
-        [
-          5,
-          20,
-          "link",
-          "https://x.com/a"
-        ]
-      ],
+      "collect": [[5, 20, "link", "https://x.com/a"]],
+      "feed": [[5, 20, "link", "https://x.com/a"]],
       "text": "(see https://x.com/a)"
     },
     {
-      "collect": [
-        [
-          0,
-          39,
-          "link",
-          "https://en.wikipedia.org/wiki/Foo_(bar)"
-        ]
-      ],
-      "feed": [
-        [
-          0,
-          39,
-          "link",
-          "https://en.wikipedia.org/wiki/Foo_(bar)"
-        ]
-      ],
+      "collect": [[0, 39, "link", "https://en.wikipedia.org/wiki/Foo_(bar)"]],
+      "feed": [[0, 39, "link", "https://en.wikipedia.org/wiki/Foo_(bar)"]],
       "text": "https://en.wikipedia.org/wiki/Foo_(bar)"
     },
     {
-      "collect": [
-        [
-          0,
-          15,
-          "link",
-          "https://x.com/a"
-        ]
-      ],
-      "feed": [
-        [
-          0,
-          15,
-          "link",
-          "https://x.com/a"
-        ]
-      ],
+      "collect": [[0, 15, "link", "https://x.com/a"]],
+      "feed": [[0, 15, "link", "https://x.com/a"]],
       "text": "https://x.com/a, and more"
     },
     {
-      "collect": [
-        [
-          6,
-          21,
-          "link",
-          "https://x.com/a"
-        ]
-      ],
-      "feed": [
-        [
-          6,
-          21,
-          "link",
-          "https://x.com/a"
-        ]
-      ],
+      "collect": [[6, 21, "link", "https://x.com/a"]],
+      "feed": [[6, 21, "link", "https://x.com/a"]],
       "text": "It is https://x.com/a."
     },
     {
-      "collect": [
-        [
-          2,
-          17,
-          "link",
-          "https://x.com/a"
-        ]
-      ],
-      "feed": [
-        [
-          2,
-          17,
-          "link",
-          "https://x.com/a"
-        ]
-      ],
+      "collect": [[2, 17, "link", "https://x.com/a"]],
+      "feed": [[2, 17, "link", "https://x.com/a"]],
       "text": "**https://x.com/a**"
     },
     {
-      "collect": [
-        [
-          6,
-          19,
-          "doc",
-          "/home/me/a.md"
-        ]
-      ],
-      "feed": [
-        [
-          6,
-          19,
-          "doc",
-          "/home/me/a.md"
-        ]
-      ],
+      "collect": [[6, 19, "doc", "/home/me/a.md"]],
+      "feed": [[6, 19, "doc", "/home/me/a.md"]],
       "text": "Wrote /home/me/a.md."
     },
     {
-      "collect": [
-        [
-          1,
-          14,
-          "doc",
-          "/home/me/a.md"
-        ]
-      ],
-      "feed": [
-        [
-          1,
-          14,
-          "doc",
-          "/home/me/a.md"
-        ]
-      ],
+      "collect": [[1, 14, "doc", "/home/me/a.md"]],
+      "feed": [[1, 14, "doc", "/home/me/a.md"]],
       "text": "(/home/me/a.md)"
     },
     {
-      "collect": [
-        [
-          0,
-          13,
-          "doc",
-          "/home/me/a.md"
-        ]
-      ],
-      "feed": [
-        [
-          0,
-          13,
-          "doc",
-          "/home/me/a.md"
-        ]
-      ],
+      "collect": [[0, 13, "doc", "/home/me/a.md"]],
+      "feed": [[0, 13, "doc", "/home/me/a.md"]],
       "text": "/home/me/a.md, /x"
     },
     {
-      "collect": [
-        [
-          1,
-          16,
-          "link",
-          "https://x.com/a"
-        ]
-      ],
-      "feed": [
-        [
-          1,
-          16,
-          "link",
-          "https://x.com/a"
-        ]
-      ],
+      "collect": [[1, 16, "link", "https://x.com/a"]],
+      "feed": [[1, 16, "link", "https://x.com/a"]],
       "text": "<https://x.com/a>"
     },
     {
-      "collect": [
-        [
-          7,
-          23,
-          "doc",
-          "/home/me/plan.md"
-        ]
-      ],
-      "feed": [
-        [
-          7,
-          23,
-          "doc",
-          "/home/me/plan.md"
-        ]
-      ],
+      "collect": [[7, 23, "doc", "/home/me/plan.md"]],
+      "feed": [[7, 23, "doc", "/home/me/plan.md"]],
       "text": "[plan](/home/me/plan.md)"
     },
     {
@@ -1166,22 +677,8 @@
       "text": "![shot](/home/me/a.png)"
     },
     {
-      "collect": [
-        [
-          6,
-          19,
-          "doc",
-          "/home/me/a.md"
-        ]
-      ],
-      "feed": [
-        [
-          6,
-          19,
-          "doc",
-          "/home/me/a.md"
-        ]
-      ],
+      "collect": [[6, 19, "doc", "/home/me/a.md"]],
+      "feed": [[6, 19, "doc", "/home/me/a.md"]],
       "text": "Open `/home/me/a.md` now"
     },
     {
@@ -1195,22 +692,8 @@
       "text": "```sh\nopen https://x.com /tmp/a.md\n```"
     },
     {
-      "collect": [
-        [
-          15,
-          28,
-          "link",
-          "https://x.com"
-        ]
-      ],
-      "feed": [
-        [
-          15,
-          28,
-          "link",
-          "https://x.com"
-        ]
-      ],
+      "collect": [[15, 28, "link", "https://x.com"]],
+      "feed": [[15, 28, "link", "https://x.com"]],
       "text": "```\nx\n```\nthen https://x.com"
     },
     {
@@ -1224,22 +707,8 @@
       "text": "   [a]: <https://x.com> \"t\""
     },
     {
-      "collect": [
-        [
-          24,
-          37,
-          "link",
-          "https://y.com"
-        ]
-      ],
-      "feed": [
-        [
-          24,
-          37,
-          "link",
-          "https://y.com"
-        ]
-      ],
+      "collect": [[24, 37, "link", "https://y.com"]],
+      "feed": [[24, 37, "link", "https://y.com"]],
       "text": "[1]: https://x.com\nthen https://y.com"
     },
     {
@@ -1258,22 +727,8 @@
       "text": "See [https://x.com][].\n\n[https://x.com]: https://y.com"
     },
     {
-      "collect": [
-        [
-          5,
-          25,
-          "link",
-          "https://x.com][draft"
-        ]
-      ],
-      "feed": [
-        [
-          5,
-          25,
-          "link",
-          "https://x.com][draft"
-        ]
-      ],
+      "collect": [[5, 25, "link", "https://x.com][draft"]],
+      "feed": [[5, 25, "link", "https://x.com][draft"]],
       "text": "See [https://x.com][draft]."
     },
     {
@@ -1282,22 +737,8 @@
       "text": "See [https://x.com].\n\n[https://x.com]: https://y.com"
     },
     {
-      "collect": [
-        [
-          5,
-          18,
-          "link",
-          "https://x.com"
-        ]
-      ],
-      "feed": [
-        [
-          5,
-          18,
-          "link",
-          "https://x.com"
-        ]
-      ],
+      "collect": [[5, 18, "link", "https://x.com"]],
+      "feed": [[5, 18, "link", "https://x.com"]],
       "text": "See [https://x.com] there"
     },
     {
@@ -1316,117 +757,33 @@
       "text": "\thttps://x.com"
     },
     {
-      "collect": [
-        [
-          9,
-          22,
-          "link",
-          "https://x.com"
-        ]
-      ],
-      "feed": [
-        [
-          9,
-          22,
-          "link",
-          "https://x.com"
-        ]
-      ],
+      "collect": [[9, 22, "link", "https://x.com"]],
+      "feed": [[9, 22, "link", "https://x.com"]],
       "text": "Text\n    https://x.com"
     },
     {
-      "collect": [
-        [
-          12,
-          25,
-          "link",
-          "https://x.com"
-        ]
-      ],
-      "feed": [
-        [
-          12,
-          25,
-          "link",
-          "https://x.com"
-        ]
-      ],
+      "collect": [[12, 25, "link", "https://x.com"]],
+      "feed": [[12, 25, "link", "https://x.com"]],
       "text": "- item\n\n    https://x.com"
     },
     {
-      "collect": [
-        [
-          16,
-          29,
-          "link",
-          "https://x.com"
-        ]
-      ],
-      "feed": [
-        [
-          16,
-          29,
-          "link",
-          "https://x.com"
-        ]
-      ],
+      "collect": [[16, 29, "link", "https://x.com"]],
+      "feed": [[16, 29, "link", "https://x.com"]],
       "text": "    code\n\nafter https://x.com"
     },
     {
-      "collect": [
-        [
-          0,
-          16,
-          "link",
-          "https://x.com/a_"
-        ]
-      ],
-      "feed": [
-        [
-          0,
-          16,
-          "link",
-          "https://x.com/a_"
-        ]
-      ],
+      "collect": [[0, 16, "link", "https://x.com/a_"]],
+      "feed": [[0, 16, "link", "https://x.com/a_"]],
       "text": "https://x.com/a_"
     },
     {
-      "collect": [
-        [
-          4,
-          29,
-          "link",
-          "https://x.com/snake_case_"
-        ]
-      ],
-      "feed": [
-        [
-          4,
-          29,
-          "link",
-          "https://x.com/snake_case_"
-        ]
-      ],
+      "collect": [[4, 29, "link", "https://x.com/snake_case_"]],
+      "feed": [[4, 29, "link", "https://x.com/snake_case_"]],
       "text": "see https://x.com/snake_case_ now"
     },
     {
-      "collect": [
-        [
-          13,
-          26,
-          "link",
-          "https://x.com"
-        ]
-      ],
-      "feed": [
-        [
-          13,
-          26,
-          "link",
-          "https://x.com"
-        ]
-      ],
+      "collect": [[13, 26, "link", "https://x.com"]],
+      "feed": [[13, 26, "link", "https://x.com"]],
       "text": "```x``` then https://x.com"
     },
     {
@@ -1455,22 +812,8 @@
       "text": "See [a [https://x.com] b][ref].\n\n[ref]: https://y.com"
     },
     {
-      "collect": [
-        [
-          8,
-          21,
-          "link",
-          "https://x.com"
-        ]
-      ],
-      "feed": [
-        [
-          8,
-          21,
-          "link",
-          "https://x.com"
-        ]
-      ],
+      "collect": [[8, 21, "link", "https://x.com"]],
+      "feed": [[8, 21, "link", "https://x.com"]],
       "text": "> quote https://x.com"
     },
     {
@@ -1499,22 +842,8 @@
       "text": "see https://x.com/a\\_b now"
     },
     {
-      "collect": [
-        [
-          4,
-          26,
-          "link",
-          "https://x.com/?a=1&b=2"
-        ]
-      ],
-      "feed": [
-        [
-          4,
-          26,
-          "link",
-          "https://x.com/?a=1&b=2"
-        ]
-      ],
+      "collect": [[4, 26, "link", "https://x.com/?a=1&b=2"]],
+      "feed": [[4, 26, "link", "https://x.com/?a=1&b=2"]],
       "text": "see https://x.com/?a=1&b=2 now"
     },
     {
@@ -1538,241 +867,63 @@
       "text": "<a href=\"https://y.com\">https://x.com</a>"
     },
     {
-      "collect": [
-        [
-          4,
-          17,
-          "link",
-          "https://x.com"
-        ]
-      ],
-      "feed": [
-        [
-          4,
-          17,
-          "link",
-          "https://x.com"
-        ]
-      ],
+      "collect": [[4, 17, "link", "https://x.com"]],
+      "feed": [[4, 17, "link", "https://x.com"]],
       "text": "see https://x.com <b>bold</b>"
     },
     {
-      "collect": [
-        [
-          17,
-          30,
-          "link",
-          "https://x.com"
-        ]
-      ],
-      "feed": [
-        [
-          17,
-          30,
-          "link",
-          "https://x.com"
-        ]
-      ],
+      "collect": [[17, 30, "link", "https://x.com"]],
+      "feed": [[17, 30, "link", "https://x.com"]],
       "text": "a <b>x</b>\n\nnext https://x.com"
     },
     {
-      "collect": [
-        [
-          0,
-          21,
-          "link",
-          "https://x.com/a/b.png"
-        ]
-      ],
-      "feed": [
-        [
-          0,
-          21,
-          "link",
-          "https://x.com/a/b.png"
-        ]
-      ],
+      "collect": [[0, 21, "link", "https://x.com/a/b.png"]],
+      "feed": [[0, 21, "link", "https://x.com/a/b.png"]],
       "text": "https://x.com/a/b.png"
     },
     {
       "collect": [
-        [
-          2,
-          15,
-          "link",
-          "https://a.com"
-        ],
-        [
-          18,
-          27,
-          "doc",
-          "/tmp/x.md"
-        ],
-        [
-          30,
-          61,
-          "issue",
-          "https://github.com/o/r/issues/2"
-        ],
-        [
-          64,
-          78,
-          "local",
-          "http://localhost:8080"
-        ]
+        [2, 15, "link", "https://a.com"],
+        [18, 27, "doc", "/tmp/x.md"],
+        [30, 61, "issue", "https://github.com/o/r/issues/2"],
+        [64, 78, "local", "http://localhost:8080"]
       ],
       "feed": [
-        [
-          2,
-          15,
-          "link",
-          "https://a.com"
-        ],
-        [
-          18,
-          27,
-          "doc",
-          "/tmp/x.md"
-        ],
-        [
-          30,
-          61,
-          "issue",
-          "https://github.com/o/r/issues/2"
-        ],
-        [
-          64,
-          78,
-          "local",
-          "http://localhost:8080"
-        ]
+        [2, 15, "link", "https://a.com"],
+        [18, 27, "doc", "/tmp/x.md"],
+        [30, 61, "issue", "https://github.com/o/r/issues/2"],
+        [64, 78, "local", "http://localhost:8080"]
       ],
       "text": "a https://a.com b /tmp/x.md c https://github.com/o/r/issues/2 d localhost:8080"
     },
     {
-      "collect": [
-        [
-          4,
-          17,
-          "doc",
-          "/home/me/r.md"
-        ],
-        [
-          23,
-          52,
-          "pr",
-          "https://github.com/o/r/pull/3"
-        ]
-      ],
-      "feed": [
-        [
-          4,
-          17,
-          "doc",
-          "/home/me/r.md"
-        ],
-        [
-          23,
-          52,
-          "pr",
-          "https://github.com/o/r/pull/3"
-        ]
-      ],
+      "collect": [[4, 17, "doc", "/home/me/r.md"], [23, 52, "pr", "https://github.com/o/r/pull/3"]],
+      "feed": [[4, 17, "doc", "/home/me/r.md"], [23, 52, "pr", "https://github.com/o/r/pull/3"]],
       "text": "報告在 /home/me/r.md，PR 在 https://github.com/o/r/pull/3。"
     },
     {
-      "collect": [
-        [
-          9,
-          38,
-          "pr",
-          "https://github.com/o/r/pull/1"
-        ]
-      ],
-      "feed": [
-        [
-          9,
-          38,
-          "pr",
-          "https://github.com/o/r/pull/1"
-        ]
-      ],
+      "collect": [[9, 38, "pr", "https://github.com/o/r/pull/1"]],
+      "feed": [[9, 38, "pr", "https://github.com/o/r/pull/1"]],
       "text": "[the PR](https://github.com/o/r/pull/1)"
     },
     {
-      "collect": [
-        [
-          16,
-          29,
-          "link",
-          "https://x.com"
-        ]
-      ],
-      "feed": [
-        [
-          16,
-          29,
-          "link",
-          "https://x.com"
-        ]
-      ],
+      "collect": [[16, 29, "link", "https://x.com"]],
+      "feed": [[16, 29, "link", "https://x.com"]],
       "text": "[https://x.com](https://x.com)"
     },
     {
-      "collect": [
-        [
-          3,
-          16,
-          "link",
-          "https://x.com"
-        ]
-      ],
-      "feed": [
-        [
-          3,
-          16,
-          "link",
-          "https://x.com"
-        ]
-      ],
+      "collect": [[3, 16, "link", "https://x.com"]],
+      "feed": [[3, 16, "link", "https://x.com"]],
       "text": "🎉 https://x.com 👍"
     },
     {
-      "collect": [
-        [
-          9,
-          18,
-          "doc",
-          "/tmp/a.md"
-        ]
-      ],
-      "feed": [
-        [
-          9,
-          18,
-          "doc",
-          "/tmp/a.md"
-        ]
-      ],
+      "collect": [[9, 18, "doc", "/tmp/a.md"]],
+      "feed": [[9, 18, "doc", "/tmp/a.md"]],
       "text": "👨‍👩‍👧 /tmp/a.md"
     },
     {
-      "collect": [
-        [
-          26,
-          39,
-          "link",
-          "https://y.com"
-        ]
-      ],
-      "feed": [
-        [
-          26,
-          39,
-          "link",
-          "https://y.com"
-        ]
-      ],
+      "collect": [[26, 39, "link", "https://y.com"]],
+      "feed": [[26, 39, "link", "https://y.com"]],
       "text": "See [a [b] https://x.com](https://y.com)."
     },
     {
@@ -1791,38 +942,17 @@
       "text": "```\ncode\n```\n    curl https://example.com/guide"
     },
     {
-      "collect": [
-        [
-          0,
-          9,
-          "doc",
-          "docs/a.md"
-        ]
-      ],
+      "collect": [[0, 9, "doc", "docs/a.md"]],
       "feed": [],
       "text": "docs/a.md"
     },
     {
-      "collect": [
-        [
-          0,
-          6,
-          "doc",
-          "./a.md"
-        ]
-      ],
+      "collect": [[0, 6, "doc", "./a.md"]],
       "feed": [],
       "text": "./a.md"
     },
     {
-      "collect": [
-        [
-          0,
-          7,
-          "doc",
-          "../a.md"
-        ]
-      ],
+      "collect": [[0, 7, "doc", "../a.md"]],
       "feed": [],
       "text": "../a.md"
     },
@@ -1832,14 +962,7 @@
       "text": "/usr/bin/env"
     },
     {
-      "collect": [
-        [
-          0,
-          8,
-          "doc",
-          "a/b/c.md"
-        ]
-      ],
+      "collect": [[0, 8, "doc", "a/b/c.md"]],
       "feed": [],
       "text": "a/b/c.md"
     },
@@ -1874,146 +997,42 @@
       "text": "/tmp/a.md/b"
     },
     {
-      "collect": [
-        [
-          4,
-          18,
-          "doc",
-          "~/notes/a.html"
-        ]
-      ],
-      "feed": [
-        [
-          4,
-          18,
-          "doc",
-          "~/notes/a.html"
-        ]
-      ],
+      "collect": [[4, 18, "doc", "~/notes/a.html"]],
+      "feed": [[4, 18, "doc", "~/notes/a.html"]],
       "text": "See ~/notes/a.html now"
     },
     {
-      "collect": [
-        [
-          4,
-          14,
-          "doc",
-          "/tmp/b.htm"
-        ]
-      ],
-      "feed": [
-        [
-          4,
-          14,
-          "doc",
-          "/tmp/b.htm"
-        ]
-      ],
+      "collect": [[4, 14, "doc", "/tmp/b.htm"]],
+      "feed": [[4, 14, "doc", "/tmp/b.htm"]],
       "text": "See /tmp/b.htm now"
     },
     {
-      "collect": [
-        [
-          4,
-          14,
-          "doc",
-          "/tmp/c.pdf"
-        ]
-      ],
-      "feed": [
-        [
-          4,
-          14,
-          "doc",
-          "/tmp/c.pdf"
-        ]
-      ],
+      "collect": [[4, 14, "doc", "/tmp/c.pdf"]],
+      "feed": [[4, 14, "doc", "/tmp/c.pdf"]],
       "text": "See /tmp/c.pdf now"
     },
     {
-      "collect": [
-        [
-          4,
-          14,
-          "doc",
-          "/tmp/d.png"
-        ]
-      ],
-      "feed": [
-        [
-          4,
-          14,
-          "doc",
-          "/tmp/d.png"
-        ]
-      ],
+      "collect": [[4, 14, "doc", "/tmp/d.png"]],
+      "feed": [[4, 14, "doc", "/tmp/d.png"]],
       "text": "See /tmp/d.png now"
     },
     {
-      "collect": [
-        [
-          4,
-          14,
-          "doc",
-          "/tmp/e.svg"
-        ]
-      ],
-      "feed": [
-        [
-          4,
-          14,
-          "doc",
-          "/tmp/e.svg"
-        ]
-      ],
+      "collect": [[4, 14, "doc", "/tmp/e.svg"]],
+      "feed": [[4, 14, "doc", "/tmp/e.svg"]],
       "text": "See /tmp/e.svg now"
     },
     {
-      "collect": [
-        [
-          4,
-          14,
-          "doc",
-          "/tmp/F.PDF"
-        ]
-      ],
-      "feed": [
-        [
-          4,
-          14,
-          "doc",
-          "/tmp/F.PDF"
-        ]
-      ],
+      "collect": [[4, 14, "doc", "/tmp/F.PDF"]],
+      "feed": [[4, 14, "doc", "/tmp/F.PDF"]],
       "text": "See /tmp/F.PDF now"
     },
     {
-      "collect": [
-        [
-          10,
-          19,
-          "doc",
-          "docs/a.md"
-        ]
-      ],
+      "collect": [[10, 19, "doc", "docs/a.md"]],
       "feed": [],
       "text": "Saved in `docs/a.md`."
     },
     {
-      "collect": [
-        [
-          5,
-          16,
-          "doc",
-          "./docs/a.md"
-        ],
-        [
-          32,
-          41,
-          "doc",
-          "docs/a.md"
-        ]
-      ],
+      "collect": [[5, 16, "doc", "./docs/a.md"], [32, 41, "doc", "docs/a.md"]],
       "feed": [],
       "text": "Also ./docs/a.md and [the plan](docs/a.md)."
     },
@@ -2033,38 +1052,17 @@
       "text": "x.com/a.png is no path"
     },
     {
-      "collect": [
-        [
-          0,
-          10,
-          "doc",
-          "../up/a.md"
-        ]
-      ],
+      "collect": [[0, 10, "doc", "../up/a.md"]],
       "feed": [],
       "text": "../up/a.md"
     },
     {
-      "collect": [
-        [
-          0,
-          16,
-          "doc",
-          ".claude/notes.md"
-        ]
-      ],
+      "collect": [[0, 16, "doc", ".claude/notes.md"]],
       "feed": [],
       "text": ".claude/notes.md here"
     },
     {
-      "collect": [
-        [
-          0,
-          9,
-          "doc",
-          "a_b/c.pdf"
-        ]
-      ],
+      "collect": [[0, 9, "doc", "a_b/c.pdf"]],
       "feed": [],
       "text": "a_b/c.pdf ok"
     },
@@ -2079,236 +1077,52 @@
       "text": "~~https://x.com~~"
     },
     {
-      "collect": [
-        [
-          6,
-          19,
-          "link",
-          "https://x.com"
-        ]
-      ],
-      "feed": [
-        [
-          6,
-          19,
-          "link",
-          "https://x.com"
-        ]
-      ],
+      "collect": [[6, 19, "link", "https://x.com"]],
+      "feed": [[6, 19, "link", "https://x.com"]],
       "text": "- [ ] https://x.com task"
     },
     {
-      "collect": [
-        [
-          8,
-          21,
-          "doc",
-          "/home/me/a.md"
-        ],
-        [
-          61,
-          69,
-          "doc",
-          "~/c.html"
-        ]
-      ],
-      "feed": [
-        [
-          8,
-          21,
-          "doc",
-          "/home/me/a.md"
-        ],
-        [
-          61,
-          69,
-          "doc",
-          "~/c.html"
-        ]
-      ],
+      "collect": [[8, 21, "doc", "/home/me/a.md"], [61, 69, "doc", "~/c.html"]],
+      "feed": [[8, 21, "doc", "/home/me/a.md"], [61, 69, "doc", "~/c.html"]],
       "text": "Plan at /home/me/a.md\n\n```sh\nopen /home/me/b.md\n```\n\n> quote ~/c.html"
     },
     {
-      "collect": [
-        [
-          6,
-          21,
-          "link",
-          "https://x.com/t"
-        ],
-        [
-          36,
-          45,
-          "doc",
-          "/tmp/x.md"
-        ]
-      ],
-      "feed": [
-        [
-          6,
-          21,
-          "link",
-          "https://x.com/t"
-        ],
-        [
-          36,
-          45,
-          "doc",
-          "/tmp/x.md"
-        ]
-      ],
+      "collect": [[6, 21, "link", "https://x.com/t"], [36, 45, "doc", "/tmp/x.md"]],
+      "feed": [[6, 21, "link", "https://x.com/t"], [36, 45, "doc", "/tmp/x.md"]],
       "text": "| a | https://x.com/t |\n|---|---|\n| /tmp/x.md | b |"
     },
     {
-      "collect": [
-        [
-          7,
-          20,
-          "link",
-          "https://x.com"
-        ]
-      ],
-      "feed": [
-        [
-          7,
-          20,
-          "link",
-          "https://x.com"
-        ]
-      ],
+      "collect": [[7, 20, "link", "https://x.com"]],
+      "feed": [[7, 20, "link", "https://x.com"]],
       "text": "Setext https://x.com\n==="
     },
     {
-      "collect": [
-        [
-          29,
-          42,
-          "link",
-          "https://y.com"
-        ]
-      ],
-      "feed": [
-        [
-          29,
-          42,
-          "link",
-          "https://y.com"
-        ]
-      ],
+      "collect": [[29, 42, "link", "https://y.com"]],
+      "feed": [[29, 42, "link", "https://y.com"]],
       "text": "<!-- https://x.com -->\nafter https://y.com"
     },
     {
-      "collect": [
-        [
-          9,
-          22,
-          "link",
-          "https://a.com"
-        ],
-        [
-          34,
-          47,
-          "link",
-          "https://b.com"
-        ]
-      ],
-      "feed": [
-        [
-          9,
-          22,
-          "link",
-          "https://a.com"
-        ],
-        [
-          34,
-          47,
-          "link",
-          "https://b.com"
-        ]
-      ],
+      "collect": [[9, 22, "link", "https://a.com"], [34, 47, "link", "https://b.com"]],
+      "feed": [[9, 22, "link", "https://a.com"], [34, 47, "link", "https://b.com"]],
       "text": "Line one https://a.com  \nline two https://b.com\\\nthree"
     }
   ],
   "groups": [
-    [
-      "doc",
-      "/p/Plan.MD",
-      "markdown"
-    ],
-    [
-      "doc",
-      "/p/a.html",
-      "web"
-    ],
-    [
-      "doc",
-      "/p/a.HTM",
-      "web"
-    ],
-    [
-      "doc",
-      "/p/a.pdf",
-      "pdfs"
-    ],
-    [
-      "doc",
-      "/p/a.png",
-      "images"
-    ],
-    [
-      "doc",
-      "/p/a.svg",
-      "images"
-    ],
-    [
-      "doc",
-      "/p/a.txt",
-      "otherdocs"
-    ],
-    [
-      "doc",
-      "/p/.md",
-      "otherdocs"
-    ],
-    [
-      "doc",
-      "/p.d/noext",
-      "otherdocs"
-    ],
-    [
-      "artifact",
-      "https://claude.ai/artifact/x",
-      "artifacts"
-    ],
-    [
-      "pr",
-      "https://github.com/o/r/pull/1",
-      "github"
-    ],
-    [
-      "issue",
-      "https://github.com/o/r/issues/1",
-      "github"
-    ],
-    [
-      "ci",
-      "https://github.com/o/r/actions/runs/1",
-      "github"
-    ],
-    [
-      "cmd",
-      "make",
-      "commands"
-    ],
-    [
-      "link",
-      "https://x.com",
-      "links"
-    ],
-    [
-      "local",
-      "http://localhost:3000",
-      "links"
-    ]
+    ["doc", "/p/Plan.MD", "markdown"],
+    ["doc", "/p/a.html", "web"],
+    ["doc", "/p/a.HTM", "web"],
+    ["doc", "/p/a.pdf", "pdfs"],
+    ["doc", "/p/a.png", "images"],
+    ["doc", "/p/a.svg", "images"],
+    ["doc", "/p/a.txt", "otherdocs"],
+    ["doc", "/p/.md", "otherdocs"],
+    ["doc", "/p.d/noext", "otherdocs"],
+    ["artifact", "https://claude.ai/artifact/x", "artifacts"],
+    ["pr", "https://github.com/o/r/pull/1", "github"],
+    ["issue", "https://github.com/o/r/issues/1", "github"],
+    ["ci", "https://github.com/o/r/actions/runs/1", "github"],
+    ["cmd", "make", "commands"],
+    ["link", "https://x.com", "links"],
+    ["local", "http://localhost:3000", "links"]
   ]
 }

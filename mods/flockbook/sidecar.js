@@ -10,7 +10,12 @@ export function parseAnswer(stdout) {
   const out = { header: null, end: null, error: null, lines: [] };
   for (const raw of String(stdout || "").split("\n")) {
     if (!raw.trim()) continue;
-    let o; try { o = JSON.parse(raw); } catch { continue; }
+    let o;
+    try {
+      o = JSON.parse(raw);
+    } catch {
+      continue;
+    }
     if (o.type === "header") out.header = o;
     else if (o.type === "end") out.end = o;
     else if (o.type === "error") out.error = o;
@@ -25,16 +30,30 @@ export function parseAnswer(stdout) {
 export async function call(cmd, args = []) {
   const argv = [cmd, ...args, "--home", appHome()];
   let r;
-  try { r = await exec(sidecarPath(), argv); }
-  catch (e) { return { header: null, end: null, lines: [], error: { code: "no-sidecar", message: `The Flockbook sidecar could not start (${e}).` } }; }
-  const a = parseAnswer(r && r.stdout);
+  try {
+    r = await exec(sidecarPath(), argv);
+  } catch (e) {
+    return {
+      header: null,
+      end: null,
+      lines: [],
+      error: { code: "no-sidecar", message: `The Flockbook sidecar could not start (${e}).` },
+    };
+  }
+  const a = parseAnswer(r?.stdout);
   if (!a.header || !a.end) {
     const why = (r && (r.stderr || "").trim()) || `exit ${r ? r.code : "?"}`;
-    a.error = a.error || { code: r && r.code === 127 ? "no-sidecar" : "sidecar", message: `The Flockbook sidecar did not answer: ${why}` };
+    a.error = a.error || {
+      code: r && r.code === 127 ? "no-sidecar" : "sidecar",
+      message: `The Flockbook sidecar did not answer: ${why}`,
+    };
     return a;
   }
   if (a.header.protocol !== PROTOCOL) {
-    a.error = { code: "protocol", message: `The sidecar speaks protocol ${a.header.protocol}; this mod needs ${PROTOCOL}. Update both together.` };
+    a.error = {
+      code: "protocol",
+      message: `The sidecar speaks protocol ${a.header.protocol}; this mod needs ${PROTOCOL}. Update both together.`,
+    };
   }
   return a;
 }
@@ -45,53 +64,108 @@ let known = null;
 export function hasCommand(name) {
   if (!known) {
     known = call("version").then((r) => {
-      if (r.error) { known = null; return null; }
+      if (r.error) {
+        known = null;
+        return null;
+      }
       return new Set(r.lines.find((l) => l.type === "version")?.commands ?? []);
     });
   }
   return known.then((set) => Boolean(set?.has(name)));
 }
 // For tests: forget the answer.
-export const forgetCommands = () => { known = null; };
+export const forgetCommands = () => {
+  known = null;
+};
 
 // The commands, with the cache file the sidecar keeps.
-export const feed = (terminal, cursor) => call("feed", ["--terminal", terminal, "--cache", cachePath(), ...(cursor ? ["--cursor", cursor] : [])]);
-export const older = (terminal, before, path) => call("feed", ["--terminal", terminal, "--before", String(before), "--path", path]);
-export const status = (terminal) => call("status", ["--terminal", terminal, "--cache", cachePath()]);
+export const feed = (terminal, cursor) =>
+  call("feed", [
+    "--terminal",
+    terminal,
+    "--cache",
+    cachePath(),
+    ...(cursor ? ["--cursor", cursor] : []),
+  ]);
+export const older = (terminal, before, path) =>
+  call("feed", ["--terminal", terminal, "--before", String(before), "--path", path]);
+export const status = (terminal) =>
+  call("status", ["--terminal", terminal, "--cache", cachePath()]);
 // `answers` (the `answer` format, the answers so far): the card's `blocked` also checks the own answers.
 // `question` (full question kept from an earlier `--all`): lets `card` re-check `blocked` without sending keys.
-export const card = (terminal, all = false, answers = null, question = null) => call("card", ["--terminal", terminal, ...(all ? ["--all"] : []),
-  ...(answers ? ["--answers", JSON.stringify(answers)] : []),
-  ...(question ? ["--question", JSON.stringify(question)] : []),
-  "--cache", cachePath()]);
-export const approve = (terminal, request, allow) => call("approve", ["--terminal", terminal, "--request", request, allow ? "--allow" : "--deny", "--cache", cachePath()]);
-export const answer = (terminal, request, answers) => call("answer", ["--terminal", terminal, "--request", request, "--answers", JSON.stringify(answers), "--cache", cachePath()]);
+export const card = (terminal, all = false, answers = null, question = null) =>
+  call("card", [
+    "--terminal",
+    terminal,
+    ...(all ? ["--all"] : []),
+    ...(answers ? ["--answers", JSON.stringify(answers)] : []),
+    ...(question ? ["--question", JSON.stringify(question)] : []),
+    "--cache",
+    cachePath(),
+  ]);
+export const approve = (terminal, request, allow) =>
+  call("approve", [
+    "--terminal",
+    terminal,
+    "--request",
+    request,
+    allow ? "--allow" : "--deny",
+    "--cache",
+    cachePath(),
+  ]);
+export const answer = (terminal, request, answers) =>
+  call("answer", [
+    "--terminal",
+    terminal,
+    "--request",
+    request,
+    "--answers",
+    JSON.stringify(answers),
+    "--cache",
+    cachePath(),
+  ]);
 // Only after the user pressed Install on the card; `sha256` is the one the card showed.
 // `--cache`: the sidecar remembers machines beside it (a platform, a missing helper), and install or remove resets that.
-export const installHelper = (machine, sha256) => call("helper", ["install", "--machine", machine, "--sha256", sha256, "--cache", cachePath()]);
-export const removeHelper = (machine) => call("helper", ["remove", "--machine", machine, "--cache", cachePath()]);
+export const installHelper = (machine, sha256) =>
+  call("helper", ["install", "--machine", machine, "--sha256", sha256, "--cache", cachePath()]);
+export const removeHelper = (machine) =>
+  call("helper", ["remove", "--machine", machine, "--cache", cachePath()]);
 // A newer Flockbook? `dismiss`: hide that version's line (docs/protocol.md, update).
-export const updateCheck = (dismiss = null) => call("update-check", dismiss ? ["--dismiss", dismiss] : []);
+export const updateCheck = (dismiss = null) =>
+  call("update-check", dismiss ? ["--dismiss", dismiss] : []);
 // The phone page as a user service: status, on, off (docs/protocol.md, phone).
 export const phone = (what) => call("phone", [what]);
 // A Claude Code terminal's "/" commands (read from files; nothing goes to the agent).
-export const commands = (terminal) => call("commands", ["--terminal", terminal, "--cache", cachePath()]);
+export const commands = (terminal) =>
+  call("commands", ["--terminal", terminal, "--cache", cachePath()]);
 export const pasteImage = () => call("paste-image", ["--dir", `${appHome()}/flockbook/paste`]);
 // `seen`: the agent kind and the log the chat last showed; the sidecar refuses another agent or conversation.
 // `--cache`: the sidecar looks the log up again and writes it there, so the next `feed` reads a new conversation at once.
-export const send = (terminal, text, files = [], seen = null) => call("send", ["--terminal", terminal, "--text", text,
-  ...files.flatMap((f) => ["--file", f]),
-  ...(seen?.agent ? ["--expect-kind", seen.agent] : []), ...(seen?.path ? ["--expect-path", seen.path] : []),
-  "--cache", cachePath()]);
+export const send = (terminal, text, files = [], seen = null) =>
+  call("send", [
+    "--terminal",
+    terminal,
+    "--text",
+    text,
+    ...files.flatMap((f) => ["--file", f]),
+    ...(seen?.agent ? ["--expect-kind", seen.agent] : []),
+    ...(seen?.path ? ["--expect-path", seen.path] : []),
+    "--cache",
+    cachePath(),
+  ]);
 
 // The sidecar's "changed" reply when another agent took the pane: nothing was sent.
 export const AGENT_CHANGED = "Another agent is in this pane now. Nothing was sent.";
-export const agentChanged = (done) => done?.result === "changed" && /another agent/i.test(done?.message ?? "");
+export const agentChanged = (done) =>
+  done?.result === "changed" && /another agent/i.test(done?.message ?? "");
 // A gate stop after some keys of the answer went in: its own message must stay (AGENT_CHANGED says nothing was sent).
-export const keysMayBeIn = (done) => agentChanged(done) && /some keys may already be in/i.test(done?.message ?? "");
+export const keysMayBeIn = (done) =>
+  agentChanged(done) && /some keys may already be in/i.test(done?.message ?? "");
 // The same agent started a new conversation (`/clear`): nothing was sent; the chat reads the new log.
-export const NEW_CONVERSATION = "The agent started a new conversation; the chat now shows it. Nothing was sent.";
-export const newConversation = (done) => done?.result === "changed" && /new conversation/i.test(done?.message ?? "");
+export const NEW_CONVERSATION =
+  "The agent started a new conversation; the chat now shows it. Nothing was sent.";
+export const newConversation = (done) =>
+  done?.result === "changed" && /new conversation/i.test(done?.message ?? "");
 // What each agent's last turn did, by rules, from its log (docs/protocol.md, glance). Every agent on this
 // machine in one call; nothing goes to an agent.
 export const glance = () => call("glance", ["--cache", cachePath()]);
@@ -101,11 +175,21 @@ export const glance = () => call("glance", ["--cache", cachePath()]);
 export const summaryModels = (by) => call("summary-models", ["--by", by]);
 // How many times a model ran for a summary since each time in `since` (ms), and how much text went and came
 // (docs/protocol.md, summary-usage). It reads the helper's count; nothing is sent.
-export const summaryUsage = (since) => call("summary-usage", ["--cache", cachePath(), ...since.flatMap((s) => ["--since", String(s)])]);
-export const summary = (terminal) => call("summary", ["--terminal", terminal, "--cache", cachePath()]);
+export const summaryUsage = (since) =>
+  call("summary-usage", ["--cache", cachePath(), ...since.flatMap((s) => ["--since", String(s)])]);
+export const summary = (terminal) =>
+  call("summary", ["--terminal", terminal, "--cache", cachePath()]);
 // What the agent pointed to (Rust helper only; ask hasCommand("resources") first). `since`: the last `end` cursor.
 // The real file a doc path opens (links followed), or why not: one `openable` line. Ask hasCommand("open-check") first.
 export const openCheck = (path) => call("open-check", ["--path", path]);
 // `chunk`: a long log read the first time comes in parts of about that many bytes, newest first (an older helper reads it
 // whole: its answer has no `more`).
-export const resources = (terminal, since = null, chunk = null) => call("resources", ["--terminal", terminal, "--cache", cachePath(), ...(since ? ["--since", since] : []), ...(chunk ? ["--chunk", String(chunk)] : [])]);
+export const resources = (terminal, since = null, chunk = null) =>
+  call("resources", [
+    "--terminal",
+    terminal,
+    "--cache",
+    cachePath(),
+    ...(since ? ["--since", since] : []),
+    ...(chunk ? ["--chunk", String(chunk)] : []),
+  ]);

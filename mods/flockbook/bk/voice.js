@@ -5,8 +5,16 @@ import { exec } from "herdr";
 import { setting } from "../config.js";
 
 export const PROVIDERS = {
-  wispr: { name: "Wispr Flow", start: "wispr-flow://start-hands-free", stop: "wispr-flow://stop-hands-free" },
-  superwhisper: { name: "Superwhisper", start: "superwhisper://record", stop: "superwhisper://record" },
+  wispr: {
+    name: "Wispr Flow",
+    start: "wispr-flow://start-hands-free",
+    stop: "wispr-flow://stop-hands-free",
+  },
+  superwhisper: {
+    name: "Superwhisper",
+    start: "superwhisper://record",
+    stop: "superwhisper://record",
+  },
 };
 
 export const provider = () => PROVIDERS[setting("voice_provider")] ?? null;
@@ -20,6 +28,8 @@ export async function toggleVoice(focus) {
   if (!p) return false;
   if (!listening) focus?.();
   listening = !listening;
-  await exec("open", ["-g", listening ? p.start : p.stop]).catch(() => { listening = false; });
+  await exec("open", ["-g", listening ? p.start : p.stop]).catch(() => {
+    listening = false;
+  });
   return true;
 }

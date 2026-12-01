@@ -2,7 +2,7 @@
 // box to reply in. Enter sends through the sidecar's `send`; "+" or a drop attaches files.
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, Textarea, TextareaState } from "gpui-base";
-import { theme, panes, home, exec, window } from "herdr";
+import { panes, home, exec, window } from "herdr";
 import { agentName, icon, SPIN_MS } from "./state.js";
 import * as sidecar from "./sidecar.js";
 import { setting } from "./config.js";
@@ -31,7 +31,8 @@ export function shortPath(path) {
 // then the folder, the branch and the agent. A text shown twice is shown once.
 const FROM_SIDECAR = ["model", "effort", "context", "cost"];
 export function tagsFor(agent, status) {
-  const out = (status?.tags ?? []).filter((t) => FROM_SIDECAR.includes(t.kind))
+  const out = (status?.tags ?? [])
+    .filter((t) => FROM_SIDECAR.includes(t.kind))
     .map((t) => ({ kind: t.kind, text: t.text, warn: Boolean(t.warn) }));
   const pane = agent ? paneOf(agent.address) : null;
   if (pane?.cwd) out.push({ kind: "cwd", text: shortPath(pane.cwd), warn: false });
@@ -47,14 +48,38 @@ export const canPick = () => (window()?.platform ?? "macos") === "macos";
 
 // The macOS file dialog, through osascript. exec stops after 30 s.
 export async function chooseFiles() {
-  const script = ['set l to choose file with prompt "Attach files" with multiple selections allowed',
-    'set o to ""', "repeat with f in l", "set o to o & POSIX path of f & linefeed", "end repeat", "return o"];
+  const script = [
+    'set l to choose file with prompt "Attach files" with multiple selections allowed',
+    'set o to ""',
+    "repeat with f in l",
+    "set o to o & POSIX path of f & linefeed",
+    "end repeat",
+    "return o",
+  ];
   try {
-    const r = await exec("osascript", script.flatMap((s) => ["-e", s]));
-    if (r.code !== 0) return { files: [], error: /-128/.test(r.stderr) ? null : "The file dialog did not open. Drop the files on the chat instead." };
-    return { files: r.stdout.split("\n").map((s) => s.trim()).filter(Boolean), error: null };
+    const r = await exec(
+      "osascript",
+      script.flatMap((s) => ["-e", s]),
+    );
+    if (r.code !== 0)
+      return {
+        files: [],
+        error: /-128/.test(r.stderr)
+          ? null
+          : "The file dialog did not open. Drop the files on the chat instead.",
+      };
+    return {
+      files: r.stdout
+        .split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      error: null,
+    };
   } catch {
-    return { files: [], error: "The file dialog closes after 30 seconds. Drop the files on the chat instead." };
+    return {
+      files: [],
+      error: "The file dialog closes after 30 seconds. Drop the files on the chat instead.",
+    };
   }
 }
 
@@ -62,7 +87,7 @@ const base = (p) => p.split("/").pop();
 
 // A path as the agent reads it: in single quotes when it has a space or a shell character.
 export function quoted(path) {
-  return /^[A-Za-z0-9_\/.,:@%+=~-]+$/.test(path) ? path : "'" + path.replace(/'/g, "'\\''") + "'";
+  return /^[A-Za-z0-9_/.,:@%+=~-]+$/.test(path) ? path : `'${path.replace(/'/g, "'\\''")}'`;
 }
 
 // The text to send: the typed text, then each attached file's path. The sidecar's `send --file`
@@ -82,9 +107,13 @@ let pasteBound = false;
 function bindPaste(cx) {
   if (pasteBound || typeof cx?.bind_keys !== "function") return;
   try {
-    cx.bind_keys([{ keystroke: "secondary-v", action: PASTE_ACTION, context: `${PASTE_CONTEXT} > Input` }]);
+    cx.bind_keys([
+      { keystroke: "secondary-v", action: PASTE_ACTION, context: `${PASTE_CONTEXT} > Input` },
+    ]);
     pasteBound = true;
-  } catch { /* the box's own paste stays, and paste_other still attaches an image */ }
+  } catch {
+    /* the box's own paste stays, and paste_other still attaches an image */
+  }
 }
 
 // "/" commands (docs/protocol.md, commands; the helper lists them for Claude Code, Codex, pi and agy, and none for
@@ -96,17 +125,30 @@ function bindPaste(cx) {
 // the list shows: without the list they move the cursor as before. Only full names go out: Claude Code's own "/"
 // menu takes the Enter of a part of a name and runs its first match.
 export const SLASH_CONTEXT = "FlockbookSlash";
-export const SLASH = { up: "flockbook_slash_up", down: "flockbook_slash_down", complete: "flockbook_slash_complete", close: "flockbook_slash_close" };
+export const SLASH = {
+  up: "flockbook_slash_up",
+  down: "flockbook_slash_down",
+  complete: "flockbook_slash_complete",
+  close: "flockbook_slash_close",
+};
 export const SLASH_ROWS = 8;
-const CMDS_MS = 30000;   // the list is asked again after this long
+const CMDS_MS = 30000; // the list is asked again after this long
 let slashBound = false;
 function bindSlash(cx) {
   if (slashBound || typeof cx?.bind_keys !== "function") return;
   try {
-    cx.bind_keys([["up", SLASH.up], ["down", SLASH.down], ["tab", SLASH.complete], ["escape", SLASH.close]]
-      .map(([keystroke, action]) => ({ keystroke, action, context: `${SLASH_CONTEXT} > Input` })));
+    cx.bind_keys(
+      [
+        ["up", SLASH.up],
+        ["down", SLASH.down],
+        ["tab", SLASH.complete],
+        ["escape", SLASH.close],
+      ].map(([keystroke, action]) => ({ keystroke, action, context: `${SLASH_CONTEXT} > Input` })),
+    );
     slashBound = true;
-  } catch { /* no keys for the list: a click on a row and Enter still complete */ }
+  } catch {
+    /* no keys for the list: a click on a row and Enter still complete */
+  }
 }
 
 // The name being typed after a leading "/", or null: the text has a space (or is not a "/" name).
@@ -124,16 +166,22 @@ export function matchCommands(list, query) {
 // A command's values as list items: { name: value, description: label }. A value is a string, or
 // { value, label } (the helper's /model lists).
 export function argItems(args) {
-  return (Array.isArray(args) ? args : []).map((x) => (x && typeof x === "object"
-    ? { name: String(x.value ?? ""), description: x.label ? String(x.label) : "" }
-    : { name: String(x) })).filter((x) => x.name);
+  return (Array.isArray(args) ? args : [])
+    .map((x) =>
+      x && typeof x === "object"
+        ? { name: String(x.value ?? ""), description: x.label ? String(x.label) : "" }
+        : { name: String(x) },
+    )
+    .filter((x) => x.name);
 }
 
 // The values that have `query` in their value or label (any case), in the list's order: a model can be found by a
 // part of its name ("sonnet", "flash").
 export function matchArgs(items, query) {
   const q = String(query ?? "").toLowerCase();
-  return items.filter((x) => x.name.toLowerCase().includes(q) || (x.description ?? "").toLowerCase().includes(q));
+  return items.filter(
+    (x) => x.name.toLowerCase().includes(q) || (x.description ?? "").toLowerCase().includes(q),
+  );
 }
 
 // "/<name> <part>" (one space, no other): the command and the part of a value typed after it; else null.
@@ -149,7 +197,8 @@ export function screenNote(list, screens, text) {
   const m = /^\/(\S+)$/.exec(String(text ?? "").trim());
   if (!m) return null;
   const name = m[1];
-  if ((screens ?? []).includes(name)) return `/${name} opens a screen in the terminal. Use it there.`;
+  if ((screens ?? []).includes(name))
+    return `/${name} opens a screen in the terminal. Use it there.`;
   const c = (list ?? []).find((x) => x.name === name && x.screen);
   if (!c) return null;
   const example = argItems(c.args)[0]?.name || c.hint || "";
@@ -163,13 +212,13 @@ export function windowTop(top, pick, n, rows = SLASH_ROWS) {
   else if (pick >= t + rows) t = pick - rows + 1;
   return t;
 }
-const ROW_PX = 30;   // a list row; the wheel moves the window a row per ROW_PX
-
+const ROW_PX = 30; // a list row; the wheel moves the window a row per ROW_PX
 
 // What `paste-image` found to attach: copied files, else the saved image. Empty: paste the text.
 export function pastedFiles(lines) {
   const files = lines.find((l) => l.type === "files")?.paths;
-  if (Array.isArray(files) && files.some(Boolean)) return files.filter((p) => typeof p === "string" && p);
+  if (Array.isArray(files) && files.some(Boolean))
+    return files.filter((p) => typeof p === "string" && p);
   const image = lines.find((l) => l.type === "image")?.path;
   return image ? [image] : [];
 }
@@ -182,7 +231,12 @@ export function withoutEnter(now, before) {
   let i = 0;
   while (i < now.length && i < before.length && now[i] === before[i]) i++;
   let j = 0;
-  while (j < now.length - i && j < before.length - i && now[now.length - 1 - j] === before[before.length - 1 - j]) j++;
+  while (
+    j < now.length - i &&
+    j < before.length - i &&
+    now[now.length - 1 - j] === before[before.length - 1 - j]
+  )
+    j++;
   return now.slice(i, now.length - j) === "\n" ? before : now;
 }
 
@@ -209,20 +263,26 @@ export class Composer {
     this.input.on("change", (_e, cx) => {
       const v = this.input.value();
       if (v !== this.typed[1]) this.typed = [this.typed[1], v];
-      const e = !v.trim(); if (e !== this.empty) { this.empty = e; cx.notify(); }
+      const e = !v.trim();
+      if (e !== this.empty) {
+        this.empty = e;
+        cx.notify();
+      }
       if (this.slashClosed !== null && v !== this.slashClosed) this.slashClosed = null;
-      this.pick = 0; this.top = 0; this.wheel = 0;
+      this.pick = 0;
+      this.top = 0;
+      this.wheel = 0;
       if (slashQuery(v) !== null || argQuery(v) !== null) cx.spawn((cx) => this.loadCommands(cx));
       cx.notify();
     });
-    this.cmds = new Map();      // address → { at, list } of a Claude Code agent's "/" commands
+    this.cmds = new Map(); // address → { at, list } of a Claude Code agent's "/" commands
     this.cmdsBusy = false;
-    this.agent = null;          // the agent the box is for (its kind decides the list)
-    this.pick = 0;              // the chosen match of the list
-    this.top = 0;               // the first shown match
-    this.wheel = 0;             // wheel pixels not yet a whole row
-    this.slashClosed = null;    // the text Esc closed the list at
-    this.drafts = new Map();   // address → { text, files } of agents not shown
+    this.agent = null; // the agent the box is for (its kind decides the list)
+    this.pick = 0; // the chosen match of the list
+    this.top = 0; // the first shown match
+    this.wheel = 0; // wheel pixels not yet a whole row
+    this.slashClosed = null; // the text Esc closed the list at
+    this.drafts = new Map(); // address → { text, files } of agents not shown
     this.address = null;
     // address → { agent, path } the chat showed last (set by the chat); send is bound to it.
     this.seen = null;
@@ -230,25 +290,33 @@ export class Composer {
     this.onNewConversation = null;
     this.files = [];
     this.sending = false;
-    this.note = null;          // { text, bad } under the box, after a send
-    this.status = new Map();   // address → status line
+    this.note = null; // { text, bad } under the box, after a send
+    this.status = new Map(); // address → status line
     this.statusAt = 0;
     this.statusBusy = false;
   }
 
   // Sets the box's text from here (no change report counts on it).
-  setText(v) { this.input.set_value(v); this.typed = [v, v]; }
+  setText(v) {
+    this.input.set_value(v);
+    this.typed = [v, v];
+  }
 
   // Shows `agent`'s draft in the box. Safe while drawing: it only sets values.
   box(agent) {
     this.agent = agent ?? null;
     const a = agent?.address ?? null;
     if (a !== this.address) {
-      if (this.address) this.drafts.set(this.address, { text: this.input.value(), files: this.files });
+      if (this.address)
+        this.drafts.set(this.address, { text: this.input.value(), files: this.files });
       const d = (a && this.drafts.get(a)) || { text: "", files: [] };
       this.drafts.delete(a);
-      this.setText(d.text); this.files = d.files; this.empty = !d.text.trim();
-      this.address = a; this.note = null; this.statusAt = 0;
+      this.setText(d.text);
+      this.files = d.files;
+      this.empty = !d.text.trim();
+      this.address = a;
+      this.note = null;
+      this.statusAt = 0;
     }
     return a ? this : null;
   }
@@ -265,11 +333,13 @@ export class Composer {
       if (!(await sidecar.hasCommand("commands"))) return;
       const r = await sidecar.commands(a);
       const line = r.error ? null : r.lines.find((l) => l.type === "commands");
-      const list = r.error ? had?.list ?? [] : (line?.commands ?? []);
-      const screens = r.error ? had?.screens ?? [] : (line?.screens ?? []);
+      const list = r.error ? (had?.list ?? []) : (line?.commands ?? []);
+      const screens = r.error ? (had?.screens ?? []) : (line?.screens ?? []);
       this.cmds.set(a, { at: Date.now(), list, screens });
       cx.notify();
-    } finally { this.cmdsBusy = false; }
+    } finally {
+      this.cmdsBusy = false;
+    }
   }
 
   // The list to show now: { kind, query, items, pick, top, cmd } or null. `kind` "cmd": commands for "/<part>";
@@ -282,13 +352,17 @@ export class Composer {
   slashFor(v) {
     if (!this.agent || !this.address) return null;
     const list = this.cmds.get(this.address)?.list ?? [];
-    let kind = "cmd", query = slashQuery(v), items, cmd = null;
+    let kind = "cmd",
+      query = slashQuery(v),
+      items,
+      cmd = null;
     if (query !== null) items = matchCommands(list, query);
     else {
       const a = argQuery(v);
       cmd = a && list.find((c) => c.name === a.name && Array.isArray(c.args) && c.args.length);
       if (!cmd) return null;
-      kind = "arg"; query = a.query;
+      kind = "arg";
+      query = a.query;
       items = matchArgs(argItems(cmd.args), query);
     }
     if (!items.length) return null;
@@ -299,7 +373,11 @@ export class Composer {
   // A command: "/<name> " (whole, and the space closes the list or opens its values). A value: "/<cmd> <value>".
   complete(s, item, cx) {
     this.setText(s.kind === "arg" ? `/${s.cmd.name} ${item.name}` : `/${item.name} `);
-    this.empty = false; this.pick = 0; this.top = 0; this.wheel = 0; this.slashClosed = null;
+    this.empty = false;
+    this.pick = 0;
+    this.top = 0;
+    this.wheel = 0;
+    this.slashClosed = null;
     cx?.notify?.();
   }
 
@@ -319,7 +397,7 @@ export class Composer {
   slashWheel(e, cx) {
     const s = this.slash();
     if (!s || s.items.length <= SLASH_ROWS) return;
-    this.wheel -= Number(e?.delta?.y) || 0;   // y > 0: up
+    this.wheel -= Number(e?.delta?.y) || 0; // y > 0: up
     const rows = Math.trunc(this.wheel / ROW_PX);
     if (!rows) return;
     this.wheel -= rows * ROW_PX;
@@ -331,10 +409,11 @@ export class Composer {
   async pollStatus(cx) {
     const a = this.address;
     if (!a || this.statusBusy || Date.now() - this.statusAt < STATUS_MS) return;
-    this.statusBusy = true; this.statusAt = Date.now();
+    this.statusBusy = true;
+    this.statusAt = Date.now();
     try {
       const r = await sidecar.status(a);
-      const line = r.error ? null : r.lines.find((l) => l.type === "status") ?? null;
+      const line = r.error ? null : (r.lines.find((l) => l.type === "status") ?? null);
       const before = JSON.stringify(this.status.get(a) ?? null);
       this.status.set(a, line);
       if (JSON.stringify(line) !== before) cx.notify();
@@ -342,19 +421,35 @@ export class Composer {
       const path = this.seen?.(a)?.path ?? null;
       const ctx = await contextOf(path).catch(() => null);
       // The window's real size, once per session, from Claude Code's /context (no model call).
-      if (path && shared(`bakers.ctx.window.${path}`) == null && !(this.asked ??= new Set()).has(path)) {
+      if (path && shared(`bakers.ctx.window.${path}`) == null && !this.asked?.has(path)) {
+        this.asked ??= new Set();
         this.asked.add(path);
-        cwdOf(path).then((cwd) => contextReport(path, cwd)).then((rep) => { if (rep && !rep.error) { setShared(`bakers.ctx.window.${path}`, rep.window); cx.notify(); } }).catch(() => null);
+        cwdOf(path)
+          .then((cwd) => contextReport(path, cwd))
+          .then((rep) => {
+            if (rep && !rep.error) {
+              setShared(`bakers.ctx.window.${path}`, rep.window);
+              cx.notify();
+            }
+          })
+          .catch(() => null);
       }
       this.contexts ??= new Map();
-      if (JSON.stringify(ctx) !== JSON.stringify(this.contexts.get(a) ?? null)) { this.contexts.set(a, ctx); cx.notify(); }
-    } finally { this.statusBusy = false; }
+      if (JSON.stringify(ctx) !== JSON.stringify(this.contexts.get(a) ?? null)) {
+        this.contexts.set(a, ctx);
+        cx.notify();
+      }
+    } finally {
+      this.statusBusy = false;
+    }
   }
 
   addFiles(paths, cx) {
     const add = [...new Set(paths || [])].filter((p) => p && !this.files.includes(p));
     if (!add.length) return;
-    this.files = this.files.concat(add); this.note = null; cx.notify();
+    this.files = this.files.concat(add);
+    this.note = null;
+    cx.notify();
   }
 
   // ⌘V: copied files (Finder) are attached like picked files; plain text is typed at the cursor, also with a
@@ -367,8 +462,12 @@ export class Composer {
     if (this.address !== a) return;
     const files = r.error ? [] : pastedFiles(r.lines);
     if (files.length) return this.addFiles(files, cx);
-    if (text) { this.input.replace(text); const v = this.input.value(); this.typed = [v, v]; this.empty = !v.trim(); }
-    else if (r.error) this.note = { text: r.error.message, bad: true };
+    if (text) {
+      this.input.replace(text);
+      const v = this.input.value();
+      this.typed = [v, v];
+      this.empty = !v.trim();
+    } else if (r.error) this.note = { text: r.error.message, bad: true };
     cx.notify();
   }
 
@@ -380,142 +479,446 @@ export class Composer {
   }
 
   async submit(cx) {
-    const a = this.address, b = this;
+    const a = this.address;
     if (this.sending || !a) return;
-    const now = b.input.value();
-    const text = withoutEnter(now, now === this.typed[1] ? this.typed[0] : this.typed[1]).replace(/\s+$/, "");
-    if (!text.trim() && !b.files.length) { b.setText(""); return; }
+    const now = this.input.value();
+    const text = withoutEnter(now, now === this.typed[1] ? this.typed[0] : this.typed[1]).replace(
+      /\s+$/,
+      "",
+    );
+    if (!text.trim() && !this.files.length) {
+      this.setText("");
+      return;
+    }
     // A screen command alone ("/model", "/status"): not sent; the text stays for a value to be added.
     const had = this.cmds.get(a);
-    const blocked = b.files.length ? null : screenNote(had?.list, had?.screens, text);
-    if (blocked) { b.setText(text); this.note = { text: blocked, bad: true }; cx.notify(); return; }
+    const blocked = this.files.length ? null : screenNote(had?.list, had?.screens, text);
+    if (blocked) {
+      this.setText(text);
+      this.note = { text: blocked, bad: true };
+      cx.notify();
+      return;
+    }
     // The list shows and the name is not whole yet: Enter completes it (a part of a name would run another command).
     const s = text !== this.slashClosed ? this.slashFor(text) : null;
     if (s && !s.items.some((c) => c.name === s.query)) return this.complete(s, s.items[s.pick], cx);
-    const files = b.files;
-    this.sending = true; this.note = null;
-    b.setText(""); b.files = [];
+    const files = this.files;
+    this.sending = true;
+    this.note = null;
+    this.setText("");
+    this.files = [];
     cx.notify();
     try {
       const r = await sidecar.send(a, withFiles(text, files), files, this.seen?.(a) ?? null);
       const done = r.lines.find((l) => l.type === "done");
-      const moved = sidecar.agentChanged(done), fresh = sidecar.newConversation(done);
+      const moved = sidecar.agentChanged(done),
+        fresh = sidecar.newConversation(done);
       // Only "sent" and "unconfirmed" (it may still arrive) mean the text went out; any other result did not send.
       if (r.error || !done || (done.result !== "sent" && done.result !== "unconfirmed")) {
         // Put the text back, unless the box moved to another agent or something new was typed.
-        if (this.address === a && !b.input.value()) { b.setText(text); b.files = files; }
-        else if (this.address !== a) this.drafts.set(a, { text, files });
-        this.note = { text: fresh ? sidecar.NEW_CONVERSATION : moved ? sidecar.AGENT_CHANGED : (r.error?.message ?? done?.message) || "The message was not sent.", bad: true };
+        if (this.address === a && !this.input.value()) {
+          this.setText(text);
+          this.files = files;
+        } else if (this.address !== a) this.drafts.set(a, { text, files });
+        this.note = {
+          text: fresh
+            ? sidecar.NEW_CONVERSATION
+            : moved
+              ? sidecar.AGENT_CHANGED
+              : (r.error?.message ?? done?.message) || "The message was not sent.",
+          bad: true,
+        };
         if (fresh) this.onNewConversation?.(a, cx);
       } else if (done.result === "unconfirmed") {
         this.note = { text: "Sent. The agent did not confirm it yet.", bad: false };
       }
-    } finally { this.sending = false; cx.notify(); }
+    } finally {
+      this.sending = false;
+      cx.notify();
+    }
   }
 
   render(agent, t) {
     const tags = tagsFor(agent, agent ? this.status.get(agent.address) : null);
-    const branch = tags.find((x) => x.kind === "branch");
     const b = this.box(agent);
     if (!b) return div();
     const s = this.slash();
     const shown = s ? s.items.slice(s.top, s.top + SLASH_ROWS) : [];
-    const row = (c, j) => h_flex().id(`slash-${s.top + j}`).w_full().h(ROW_PX).px(10).gap(10).items_center().rounded(8)
-      .when(s.top + j === s.pick, (el) => el.bg(t.hover))
-      .hover((st) => st.bg(t.hover))
-      .on_click((_e, cx) => this.complete(s, c, cx))
-      .child(div().flex_none().text_size(13).font_semibold().text_color(t.foreground).child(s.kind === "arg" ? c.name : `/${c.name}`))
-      .when(Boolean(c.hint), (el) => el.child(div().flex_none().text_size(12).text_color(t.dim).child(c.hint)))
-      .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.muted).child(c.description || ""))
-      // Sent bare, it opens a screen in the terminal (a picker, settings): it goes out only with a value.
-      .when(Boolean(c.screen), (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child("needs a value")));
-    const more = s && s.items.length > SLASH_ROWS
-      ? div().id("slash-more").w_full().px(10).pt(2).text_size(11).text_color(t.dim)
-        .child(`${s.top + 1}–${s.top + shown.length} of ${s.items.length}`)
-      : null;
+    const row = (c, j) =>
+      h_flex()
+        .id(`slash-${s.top + j}`)
+        .w_full()
+        .h(ROW_PX)
+        .px(10)
+        .gap(10)
+        .items_center()
+        .rounded(8)
+        .when(s.top + j === s.pick, (el) => el.bg(t.hover))
+        .hover((st) => st.bg(t.hover))
+        .on_click((_e, cx) => this.complete(s, c, cx))
+        .child(
+          div()
+            .flex_none()
+            .text_size(13)
+            .font_semibold()
+            .text_color(t.foreground)
+            .child(s.kind === "arg" ? c.name : `/${c.name}`),
+        )
+        .when(Boolean(c.hint), (el) =>
+          el.child(div().flex_none().text_size(12).text_color(t.dim).child(c.hint)),
+        )
+        .child(
+          div()
+            .flex_1()
+            .min_w(0)
+            .truncate()
+            .text_size(12)
+            .text_color(t.muted)
+            .child(c.description || ""),
+        )
+        // Sent bare, it opens a screen in the terminal (a picker, settings): it goes out only with a value.
+        .when(Boolean(c.screen), (el) =>
+          el.child(div().flex_none().text_size(11).text_color(t.dim).child("needs a value")),
+        );
+    const more =
+      s && s.items.length > SLASH_ROWS
+        ? div()
+            .id("slash-more")
+            .w_full()
+            .px(10)
+            .pt(2)
+            .text_size(11)
+            .text_color(t.dim)
+            .child(`${s.top + 1}–${s.top + shown.length} of ${s.items.length}`)
+        : null;
     const empty = !b.input.value().trim() && !b.files.length;
-    const tag = (x) => h_flex().h(22).px(8).gap(4).items_center().rounded(11).flex_none().text_size(11.5)
-      .bg(x.warn ? t.blocked : t.chrome).text_color(x.warn ? (String(t.background).length > 7 ? "#0b0f14" : t.background) : t.muted).border(1).border_color(x.warn ? t.blocked : t.border)
-      .when(x.kind === "branch", (el) => el.child(svg(icon("branch")).size(11)))
-      .when(x.kind === "cwd", (el) => el.child(svg(icon("folder")).size(11)))
-      .child(div().max_w(220).truncate().child(x.text));
-    const fileChip = (p, i) => h_flex().id(`file-${i}`).h(24).pl(8).pr(4).gap(4).items_center().rounded(8).bg(t.chrome).text_size(12).text_color(t.foreground)
-      .child(div().max_w(180).truncate().child(base(p)))
-      .child(div().id(`file-x-${i}`).size(16).flex().items_center().justify_center().rounded(4).text_color(t.muted).hover((s) => s.bg(t.hover))
-        .on_click((_e, cx) => { this.files = this.files.filter((f) => f !== p); cx.notify(); }).child("×"));
+    const fileChip = (p, i) =>
+      h_flex()
+        .id(`file-${i}`)
+        .h(24)
+        .pl(8)
+        .pr(4)
+        .gap(4)
+        .items_center()
+        .rounded(8)
+        .bg(t.chrome)
+        .text_size(12)
+        .text_color(t.foreground)
+        .child(div().max_w(180).truncate().child(base(p)))
+        .child(
+          div()
+            .id(`file-x-${i}`)
+            .size(16)
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(4)
+            .text_color(t.muted)
+            .hover((s) => s.bg(t.hover))
+            .on_click((_e, cx) => {
+              this.files = this.files.filter((f) => f !== p);
+              cx.notify();
+            })
+            .child("×"),
+        );
     // Tern's reply box: the context strip above, a dark rounded box, the pickers and send inside.
-    const ctx = agent ? this.contexts?.get(agent.address) ?? null : null;
+    const ctx = agent ? (this.contexts?.get(agent.address) ?? null) : null;
     const modelTag = tags.find((x) => x.kind === "model");
     const effortTag = tags.find((x) => x.kind === "effort");
     const cwdTag = tags.find((x) => x.kind === "cwd");
     const costTag = tags.find((x) => x.kind === "cost");
     const address = agent?.address ?? null;
-    const isClaude = /claude/i.test(agent?.program?.name ?? agent?.app ?? "") || /claude/i.test(modelTag?.text ?? ctx?.model ?? "");
+    const isClaude =
+      /claude/i.test(agent?.program?.name ?? agent?.app ?? "") ||
+      /claude/i.test(modelTag?.text ?? ctx?.model ?? "");
     const model = shared(`bakers.pick.model.${address}`) ?? ctx?.model ?? modelTag?.text ?? null;
     const effort = shared(`bakers.pick.effort.${address}`) ?? effortTag?.text ?? "default";
-    const dark = (() => { const h = String(t.background ?? "#000").replace("#", ""); const v = parseInt(h.slice(0, 2), 16) + parseInt(h.slice(2, 4), 16) + parseInt(h.slice(4, 6), 16); return !(v > 384); })();
-    const boxBg = t.raised;   // the theme's raised surface, as the chat's bubbles and cards
-    const pill = (id, child, items) => h_flex().id(id).h(32).px(12).gap(6).items_center().flex_none().rounded(16)
-      .bg(t.chrome).border(1).border_color(t.border).hover((x) => x.bg(t.hover)).cursor_pointer()
-      .on_click(() => { if (items?.length) openMenu(items); }).child(child);
-    const modelItems = isClaude && address ? MODELS.map(([id, name]) => ({ label: name, act: "agent-cmd", args: { address, kind: "model", value: id, text: `/model ${id}` } })) : [];
-    const effortItems = isClaude && address ? EFFORTS.map((e) => ({ label: `Effort: ${e}`, act: "agent-cmd", args: { address, kind: "effort", value: e, text: `/effort ${e}` } })) : [];
+    const boxBg = t.raised; // the theme's raised surface, as the chat's bubbles and cards
+    const pill = (id, child, items) =>
+      h_flex()
+        .id(id)
+        .h(32)
+        .px(12)
+        .gap(6)
+        .items_center()
+        .flex_none()
+        .rounded(16)
+        .bg(t.chrome)
+        .border(1)
+        .border_color(t.border)
+        .hover((x) => x.bg(t.hover))
+        .cursor_pointer()
+        .on_click(() => {
+          if (items?.length) openMenu(items);
+        })
+        .child(child);
+    const modelItems =
+      isClaude && address
+        ? MODELS.map(([id, name]) => ({
+            label: name,
+            act: "agent-cmd",
+            args: { address, kind: "model", value: id, text: `/model ${id}` },
+          }))
+        : [];
+    const effortItems =
+      isClaude && address
+        ? EFFORTS.map((e) => ({
+            label: `Effort: ${e}`,
+            act: "agent-cmd",
+            args: { address, kind: "effort", value: e, text: `/effort ${e}` },
+          }))
+        : [];
     // Tern's context bar: the box's top edge fills from the left with the share of the context window in
     // use; the share stands above where the fill ends, the window's size above the right end.
     // The window's size from Claude Code's /context (the overlay reads it); before that, the log's guess.
-    const logPath = agent ? this.seen?.(agent.address)?.path ?? null : null;
+    const logPath = agent ? (this.seen?.(agent.address)?.path ?? null) : null;
     const knownWindow = logPath ? shared(`bakers.ctx.window.${logPath}`) : null;
-    if (ctx && knownWindow) { ctx.window = knownWindow; ctx.windowText = knownWindow >= 1e6 ? `${knownWindow / 1e6}M` : `${Math.round(knownWindow / 1000)}K`; ctx.pct = Math.min(100, Math.round((ctx.used / knownWindow) * 100)); }
-    const openCtx = () => { if (logPath) openOverlay({ mod: "flockbook", props: { view: "context", path: logPath }, kind: "dialog", width: 520, height: 0.72 }); };
+    if (ctx && knownWindow) {
+      ctx.window = knownWindow;
+      ctx.windowText =
+        knownWindow >= 1e6 ? `${knownWindow / 1e6}M` : `${Math.round(knownWindow / 1000)}K`;
+      ctx.pct = Math.min(100, Math.round((ctx.used / knownWindow) * 100));
+    }
+    const openCtx = () => {
+      if (logPath)
+        openOverlay({
+          mod: "flockbook",
+          props: { view: "context", path: logPath },
+          kind: "dialog",
+          width: 520,
+          height: 0.72,
+        });
+    };
     const pct = ctx?.pct ?? 0;
-    const span = (p) => `${Math.max(0, Math.min(100, p)) * 0.92 + 4}%`;   // inside the box's rounded corners
-    const strip = div().id("ctx-strip").relative().w_full().max_w(800).h(18).cursor_pointer().on_click(() => openCtx())
-      .when(Boolean(ctx), (el) => el
-        .child(div().absolute().bottom(0).left(span(pct)).ml(-14).text_size(11.5).text_color(t.muted)
-          .tooltip(`${ctx.usedText} of ${ctx.windowText} tokens in the context window`).child(`${pct}%`))
-        .child(div().absolute().bottom(0).right(22).text_size(11.5).text_color(t.muted).child(ctx.windowText)));
-    const fill = div().id("ctx-fill").absolute().top(-1).left("4%").h(2).rounded(1).bg(t.muted).w(`${Math.max(0.5, pct * 0.92)}%`);
-    return v_flex().id("composer").w_full().px(16).pb(14).pt(18).gap(6).items_center()
+    const span = (p) => `${Math.max(0, Math.min(100, p)) * 0.92 + 4}%`; // inside the box's rounded corners
+    const strip = div()
+      .id("ctx-strip")
+      .relative()
+      .w_full()
+      .max_w(800)
+      .h(18)
+      .cursor_pointer()
+      .on_click(() => openCtx())
+      .when(Boolean(ctx), (el) =>
+        el
+          .child(
+            div()
+              .absolute()
+              .bottom(0)
+              .left(span(pct))
+              .ml(-14)
+              .text_size(11.5)
+              .text_color(t.muted)
+              .tooltip(`${ctx.usedText} of ${ctx.windowText} tokens in the context window`)
+              .child(`${pct}%`),
+          )
+          .child(
+            div()
+              .absolute()
+              .bottom(0)
+              .right(22)
+              .text_size(11.5)
+              .text_color(t.muted)
+              .child(ctx.windowText),
+          ),
+      );
+    const fill = div()
+      .id("ctx-fill")
+      .absolute()
+      .top(-1)
+      .left("4%")
+      .h(2)
+      .rounded(1)
+      .bg(t.muted)
+      .w(`${Math.max(0.5, pct * 0.92)}%`);
+    return v_flex()
+      .id("composer")
+      .w_full()
+      .px(16)
+      .pb(14)
+      .pt(18)
+      .gap(6)
+      .items_center()
       .key_context(PASTE_CONTEXT)
-      .on_action(PASTE_ACTION, (_e, cx) => { const text = cx.read_from_clipboard?.(); cx.spawn((cx) => this.paste(cx, text)); })
-      .when(Boolean(s), (el) => el.child(v_flex().id("slash").w_full().max_w(800).p(4).gap(0).rounded(12).bg(t.raised)
-        .border(1).border_color(t.border).shadow_sm().on_scroll_wheel((e, cx) => this.slashWheel(e, cx))
-        .children(shown.map(row)).when(Boolean(more), (l) => l.child(more))))
+      .on_action(PASTE_ACTION, (_e, cx) => {
+        const text = cx.read_from_clipboard?.();
+        cx.spawn((cx) => this.paste(cx, text));
+      })
+      .when(Boolean(s), (el) =>
+        el.child(
+          v_flex()
+            .id("slash")
+            .w_full()
+            .max_w(800)
+            .p(4)
+            .gap(0)
+            .rounded(12)
+            .bg(t.raised)
+            .border(1)
+            .border_color(t.border)
+            .shadow_sm()
+            .on_scroll_wheel((e, cx) => this.slashWheel(e, cx))
+            .children(shown.map(row))
+            .when(Boolean(more), (l) => l.child(more)),
+        ),
+      )
       .when(setting("status_row") !== "hide", (el) => el.child(strip))
-      .child(v_flex().id("box").relative().w_full().max_w(800).rounded(24).bg(boxBg).border(1).border_color(t.border).shadow_sm().px(18).pt(14).pb(10).gap(10)
-        .when(Boolean(ctx) && setting("status_row") !== "hide", (el) => el.child(fill))
-        .when(this.files.length > 0, (el) => el.child(h_flex().gap(6).flex_wrap().children(this.files.map(fileChip))))
-        .child(div().id("slash-keys").w_full().text_size(16)
-          .when(Boolean(s), (el) => el.key_context(SLASH_CONTEXT))
-          .on_action(SLASH.up, (_e, cx) => this.slashKey("up", cx))
-          .on_action(SLASH.down, (_e, cx) => this.slashKey("down", cx))
-          .on_action(SLASH.complete, (_e, cx) => this.slashKey("complete", cx))
-          .on_action(SLASH.close, (_e, cx) => this.slashKey("close", cx))
-          .child(Textarea.new(b.input).w_full()))
-        .child(h_flex().gap(8).items_center()
-          .when(Boolean(model) || modelItems.length > 0, (el) => el.child(pill("pick-model", h_flex().gap(6).items_center()
-            .child(div().text_size(13.5).text_color(t.accent).child(modelName(model)))
-            .when(modelItems.length > 0, (x) => x.child(svg(icon("chevron-down")).size(11).text_color(t.muted))), modelItems)))
-          .when(effortItems.length > 0, (el) => el.child(pill("pick-effort", h_flex().gap(6).items_center()
-            .child(div().text_size(12.5).text_color(t.muted).child(`Effort ${effort}`))
-            .child(svg(icon("chevron-down")).size(11).text_color(t.muted)), effortItems)))
-          .when(Boolean(cwdTag), (el) => el.child(h_flex().gap(5).items_center().min_w(0).text_size(12.5).text_color(t.muted)
-            .child(svg(icon("folder")).size(12)).child(div().max_w(220).truncate().font_family("Menlo").child(cwdTag.text))))
-          .child(div().flex_1())
-          .when(Boolean(costTag), (el) => el.child(div().text_size(12).text_color(t.dim).font_family("Menlo").child(costTag.text)))
-          .when(canPick(), (el) => el.child(div().id("attach").size(30).flex_none().flex().items_center().justify_center().rounded(15).text_color(t.muted)
-            .hover((x) => x.bg(t.hover).text_color(t.foreground))
-            .on_click((_e, cx) => cx.spawn((cx) => this.pick(cx))).child(svg(icon("plus")).size(15))))
-          .when(Boolean(voiceProvider()), (el) => el.child(div().id("mic").size(30).flex_none().flex().items_center().justify_center().rounded(15)
-            .tooltip(`${voiceProvider()?.name}: ${isListening() ? "stop" : "dictate"}`)
-            .bg(isListening() ? t.blocked : t.chrome).text_color(isListening() ? t.background : t.muted).hover((x) => x.text_color(t.foreground))
-            .on_click((_e, cx) => cx.spawn(async (cx) => { await toggleVoice(() => b.input.focus()); cx.notify(); }))
-            .child(svg(icon("mic")).size(14))))
-          .child(div().id("send").size(38).flex_none().flex().items_center().justify_center().rounded(19)
-            .bg(empty || this.sending ? t.raised : t.accent).text_color(empty || this.sending ? t.muted : (String(t.background).length > 7 ? "#0b0f14" : t.background))
-            .on_click((_e, cx) => cx.spawn((cx) => this.submit(cx)))
-            .child(this.sending ? svg(icon("spinner")).size(13).spin(SPIN_MS) : svg(icon("send")).size(15)))))
-      .when(Boolean(this.note), (el) => el.child(div().id("send-note").w_full().max_w(800).text_size(12)
-        .text_color(this.note.bad ? t.blocked : t.muted).child(this.note.text)));
+      .child(
+        v_flex()
+          .id("box")
+          .relative()
+          .w_full()
+          .max_w(800)
+          .rounded(24)
+          .bg(boxBg)
+          .border(1)
+          .border_color(t.border)
+          .shadow_sm()
+          .px(18)
+          .pt(14)
+          .pb(10)
+          .gap(10)
+          .when(Boolean(ctx) && setting("status_row") !== "hide", (el) => el.child(fill))
+          .when(this.files.length > 0, (el) =>
+            el.child(h_flex().gap(6).flex_wrap().children(this.files.map(fileChip))),
+          )
+          .child(
+            div()
+              .id("slash-keys")
+              .w_full()
+              .text_size(16)
+              .when(Boolean(s), (el) => el.key_context(SLASH_CONTEXT))
+              .on_action(SLASH.up, (_e, cx) => this.slashKey("up", cx))
+              .on_action(SLASH.down, (_e, cx) => this.slashKey("down", cx))
+              .on_action(SLASH.complete, (_e, cx) => this.slashKey("complete", cx))
+              .on_action(SLASH.close, (_e, cx) => this.slashKey("close", cx))
+              .child(Textarea.new(b.input).w_full()),
+          )
+          .child(
+            h_flex()
+              .gap(8)
+              .items_center()
+              .when(Boolean(model) || modelItems.length > 0, (el) =>
+                el.child(
+                  pill(
+                    "pick-model",
+                    h_flex()
+                      .gap(6)
+                      .items_center()
+                      .child(div().text_size(13.5).text_color(t.accent).child(modelName(model)))
+                      .when(modelItems.length > 0, (x) =>
+                        x.child(svg(icon("chevron-down")).size(11).text_color(t.muted)),
+                      ),
+                    modelItems,
+                  ),
+                ),
+              )
+              .when(effortItems.length > 0, (el) =>
+                el.child(
+                  pill(
+                    "pick-effort",
+                    h_flex()
+                      .gap(6)
+                      .items_center()
+                      .child(div().text_size(12.5).text_color(t.muted).child(`Effort ${effort}`))
+                      .child(svg(icon("chevron-down")).size(11).text_color(t.muted)),
+                    effortItems,
+                  ),
+                ),
+              )
+              .when(Boolean(cwdTag), (el) =>
+                el.child(
+                  h_flex()
+                    .gap(5)
+                    .items_center()
+                    .min_w(0)
+                    .text_size(12.5)
+                    .text_color(t.muted)
+                    .child(svg(icon("folder")).size(12))
+                    .child(div().max_w(220).truncate().font_family("Menlo").child(cwdTag.text)),
+                ),
+              )
+              .child(div().flex_1())
+              .when(Boolean(costTag), (el) =>
+                el.child(
+                  div().text_size(12).text_color(t.dim).font_family("Menlo").child(costTag.text),
+                ),
+              )
+              .when(canPick(), (el) =>
+                el.child(
+                  div()
+                    .id("attach")
+                    .size(30)
+                    .flex_none()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(15)
+                    .text_color(t.muted)
+                    .hover((x) => x.bg(t.hover).text_color(t.foreground))
+                    .on_click((_e, cx) => cx.spawn((cx) => this.pick(cx)))
+                    .child(svg(icon("plus")).size(15)),
+                ),
+              )
+              .when(Boolean(voiceProvider()), (el) =>
+                el.child(
+                  div()
+                    .id("mic")
+                    .size(30)
+                    .flex_none()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(15)
+                    .tooltip(`${voiceProvider()?.name}: ${isListening() ? "stop" : "dictate"}`)
+                    .bg(isListening() ? t.blocked : t.chrome)
+                    .text_color(isListening() ? t.background : t.muted)
+                    .hover((x) => x.text_color(t.foreground))
+                    .on_click((_e, cx) =>
+                      cx.spawn(async (cx) => {
+                        await toggleVoice(() => b.input.focus());
+                        cx.notify();
+                      }),
+                    )
+                    .child(svg(icon("mic")).size(14)),
+                ),
+              )
+              .child(
+                div()
+                  .id("send")
+                  .size(38)
+                  .flex_none()
+                  .flex()
+                  .items_center()
+                  .justify_center()
+                  .rounded(19)
+                  .bg(empty || this.sending ? t.raised : t.accent)
+                  .text_color(
+                    empty || this.sending
+                      ? t.muted
+                      : String(t.background).length > 7
+                        ? "#0b0f14"
+                        : t.background,
+                  )
+                  .on_click((_e, cx) => cx.spawn((cx) => this.submit(cx)))
+                  .child(
+                    this.sending
+                      ? svg(icon("spinner")).size(13).spin(SPIN_MS)
+                      : svg(icon("send")).size(15),
+                  ),
+              ),
+          ),
+      )
+      .when(Boolean(this.note), (el) =>
+        el.child(
+          div()
+            .id("send-note")
+            .w_full()
+            .max_w(800)
+            .text_size(12)
+            .text_color(this.note.bad ? t.blocked : t.muted)
+            .child(this.note.text),
+        ),
+      );
   }
 }

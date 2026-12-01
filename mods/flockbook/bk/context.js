@@ -11,7 +11,9 @@ export const MODELS = [
 ];
 export const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 
-export const modelName = (id) => MODELS.find(([m]) => String(id ?? "").startsWith(m))?.[1] ?? (id ? String(id).replace(/^claude-/, "") : "Model");
+export const modelName = (id) =>
+  MODELS.find(([m]) => String(id ?? "").startsWith(m))?.[1] ??
+  (id ? String(id).replace(/^claude-/, "") : "Model");
 
 const K = (n) => (n >= 1e6 ? `${Math.round(n / 1e5) / 10}M` : `${Math.round(n / 1000)}K`);
 
@@ -23,13 +25,27 @@ export async function contextOf(path) {
   for (let i = lines.length - 1; i >= 0; i--) {
     if (!lines[i].includes('"usage"')) continue;
     let e;
-    try { e = JSON.parse(lines[i]); } catch { continue; }
+    try {
+      e = JSON.parse(lines[i]);
+    } catch {
+      continue;
+    }
     const u = e?.message?.usage;
     if (!u) continue;
-    const used = (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0);
+    const used =
+      (u.input_tokens ?? 0) +
+      (u.cache_read_input_tokens ?? 0) +
+      (u.cache_creation_input_tokens ?? 0);
     const model = e.message.model ?? null;
     const window = /\[1m\]/i.test(model ?? "") || used > 200000 ? 1000000 : 200000;
-    return { used, window, pct: Math.min(100, Math.round((used / window) * 100)), model, usedText: K(used), windowText: K(window) };
+    return {
+      used,
+      window,
+      pct: Math.min(100, Math.round((used / window) * 100)),
+      model,
+      usedText: K(used),
+      windowText: K(window),
+    };
   }
   return null;
 }
@@ -37,7 +53,14 @@ export async function contextOf(path) {
 // Claude Code's own /context for a run's session, read-only: a forked, unsaved copy of the session in
 // its worktree and agent home (no model call, nothing written; checked on 2026-11-30: the log keeps
 // its checksum). The exact numbers the overlay shows; cached per session for the bar's window size.
-const KM = (s) => { const m = String(s).trim().match(/^([\d.]+)\s*([km]?)$/i); if (!m) return 0; const n = Number(m[1]); return m[2].toLowerCase() === "m" ? n * 1e6 : m[2].toLowerCase() === "k" ? n * 1e3 : n; };
+const KM = (s) => {
+  const m = String(s)
+    .trim()
+    .match(/^([\d.]+)\s*([km]?)$/i);
+  if (!m) return 0;
+  const n = Number(m[1]);
+  return m[2].toLowerCase() === "m" ? n * 1e6 : m[2].toLowerCase() === "k" ? n * 1e3 : n;
+};
 
 export function parseContext(md) {
   const text = String(md ?? "");
@@ -47,10 +70,19 @@ export function parseContext(md) {
   const part = text.split("### Estimated usage by category")[1]?.split("\n###")[0] ?? "";
   for (const line of part.split("\n")) {
     const m = line.match(/^\|\s*([^|]+?)\s*\|\s*([\d.]+[km]?)\s*\|\s*([\d.]+)%\s*\|/i);
-    if (m && m[1] !== "Category") cats.push({ name: m[1], tokens: KM(m[2]), tokensText: m[2], pct: Number(m[3]) });
+    if (m && m[1] !== "Category")
+      cats.push({ name: m[1], tokens: KM(m[2]), tokensText: m[2], pct: Number(m[3]) });
   }
   if (!tok) return null;
-  return { model, used: KM(tok[1]), window: KM(tok[2]), usedText: tok[1], windowText: tok[2], pct: Number(tok[3]), categories: cats };
+  return {
+    model,
+    used: KM(tok[1]),
+    window: KM(tok[2]),
+    usedText: tok[1],
+    windowText: tok[2],
+    pct: Number(tok[3]),
+    categories: cats,
+  };
 }
 
 export function sessionOf(path) {
@@ -61,16 +93,25 @@ export function sessionOf(path) {
 export async function contextReport(path, cwd) {
   const s = sessionOf(path);
   if (!s || !cwd) return null;
-  const script = 'cd "$1" && CLAUDE_CONFIG_DIR="$2" claude -p --resume "$3" --fork-session --no-session-persistence "/context" --output-format json';
+  const script =
+    'cd "$1" && CLAUDE_CONFIG_DIR="$2" claude -p --resume "$3" --fork-session --no-session-persistence "/context" --output-format json';
   const r = await exec("sh", ["-c", script, "sh", cwd, s.home, s.sid], { timeout: 90000 });
   let out;
-  try { out = JSON.parse(r.stdout); } catch { return { error: (r.stderr || r.stdout || "no answer").trim().slice(0, 200) }; }
+  try {
+    out = JSON.parse(r.stdout);
+  } catch {
+    return { error: (r.stderr || r.stdout || "no answer").trim().slice(0, 200) };
+  }
   const rep = parseContext(out?.result);
   return rep ?? { error: "Claude Code's /context gave no numbers." };
 }
 
 /** The session's working folder, from the start of its log. */
 export async function cwdOf(path) {
-  const r = await exec("sh", ["-c", 'head -c 300000 "$1" | grep -o \'"cwd":"[^"]*"\' | head -1', "sh", path], { timeout: 5000 });
+  const r = await exec(
+    "sh",
+    ["-c", 'head -c 300000 "$1" | grep -o \'"cwd":"[^"]*"\' | head -1', "sh", path],
+    { timeout: 5000 },
+  );
   return String(r.stdout ?? "").match(/"cwd":"([^"]*)"/)?.[1] ?? null;
 }

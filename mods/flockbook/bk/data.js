@@ -2,7 +2,16 @@
 // or every open ticket I can read (scope "all"), each with project, labels, attention, its active
 // run and the run's live terminal. One load for every copy of every mod: the result goes to
 // shared(KEY) (the Ask mod reads it too), and a lock in shared() spaces the loads.
-import { shared, setShared, terminals, exec, agents as herdrAgents, panes as herdrPanes, spaces as herdrSpaces, run as herdrRun } from "herdr";
+import {
+  shared,
+  setShared,
+  terminals,
+  exec,
+  agents as herdrAgents,
+  panes as herdrPanes,
+  spaces as herdrSpaces,
+  run as herdrRun,
+} from "herdr";
 import { showAgent as showChat, showScreen, showTab, KEY_DETAIL } from "../state.js";
 import { findLog } from "./transcript.js";
 import { run } from "./cli.js";
@@ -15,11 +24,12 @@ export const KEY_SCOPE = "bakers.scope"; // "mine" (default) | "all"
 export const KEY_PROJECT = "flockbook.tickets.project"; // a project uuid, or null for every project
 const KEY_LOCK = "bakers.tickets.loading"; // when the load under way started (ms)
 const EVERY_MS = 20000;
-const STALE_LOCK_MS = 15000;   // a load stranded by a mod reload frees the lock after this
+const STALE_LOCK_MS = 15000; // a load stranded by a mod reload frees the lock after this
 const ATTENTION = ["question", "plan_ready", "review"];
 const ALL_LIMIT = 100;
 
-export const scope = () => ((shared(KEY_SCOPE) ?? setting("bakers_scope")) === "all" ? "all" : "mine");
+export const scope = () =>
+  (shared(KEY_SCOPE) ?? setting("bakers_scope")) === "all" ? "all" : "mine";
 // Two sets: "mine" (KEY) feeds the sidebar, Needs you, the switcher and the Ask mod, always; "all"
 // (KEY_ALL) only the Tickets list while its scope is All tickets.
 export const KEY_ALL = "bakers.tickets.all";
@@ -38,11 +48,16 @@ async function whoAmI() {
 
 /** The live run terminal of a ticket on this computer or a connected machine, else null. */
 export function runTerminalOf(identifier) {
-  const t = terminals().find((x) => x?.state === "live" && x?.labels?.["bakers.ticket"] === identifier);
-  return t ? { address: t.address, status: t.status ?? null, run: t.labels?.["bakers.run"] ?? null } : null;
+  const t = terminals().find(
+    (x) => x?.state === "live" && x?.labels?.["bakers.ticket"] === identifier,
+  );
+  return t
+    ? { address: t.address, status: t.status ?? null, run: t.labels?.["bakers.run"] ?? null }
+    : null;
 }
 
-const toMs = (v) => (v == null ? null : typeof v === "number" ? (v < 1e12 ? v * 1000 : v) : Date.parse(v) || null);
+const toMs = (v) =>
+  v == null ? null : typeof v === "number" ? (v < 1e12 ? v * 1000 : v) : Date.parse(v) || null;
 
 /** One load, written to shared(KEY). */
 export async function load(which = "mine") {
@@ -52,35 +67,89 @@ export async function load(which = "mine") {
   const ticketQuery = {
     include: ["project_id", "labels", "ticket_type"],
     fields: {
-      "bb_ticket--bb_ticket": ["identifier", "title", "state", "labels", "frozen", "changed", "assignee_name", "ticket_type", "project_id", "claim_machine", "branch_name"],
+      "bb_ticket--bb_ticket": [
+        "identifier",
+        "title",
+        "state",
+        "labels",
+        "frozen",
+        "changed",
+        "assignee_name",
+        "ticket_type",
+        "project_id",
+        "claim_machine",
+        "branch_name",
+      ],
       "bb_project--bb_project": ["name", "key"],
     },
     sort: "-changed",
   };
   // Everything at once: the attention searches (one per value, through the CLI: the slow part), the
   // tickets and their open runs. "mine" needs the identifiers from the search first.
-  const runFields = { "bb_run--bb_run": ["state", "agent", "started_at", "drupal_internal__id", "ticket_id"] };
-  const runsOf = (ids) => (ids.length
-    ? search("bb_run", "bb_run", { filter: [["ticket_id.identifier", "IN", ids], ["closed", "=", false]], fields: runFields, limit: 50, all: true })
-    : Promise.resolve([]));
-  const attnP = Promise.all(ATTENTION.map((a) => searchTool({ filters: { ...base, attention: [a] } }).then((r) => [a, r?.tickets ?? []])));
+  const runFields = {
+    "bb_run--bb_run": ["state", "agent", "started_at", "drupal_internal__id", "ticket_id"],
+  };
+  const runsOf = (ids) =>
+    ids.length
+      ? search("bb_run", "bb_run", {
+          filter: [
+            ["ticket_id.identifier", "IN", ids],
+            ["closed", "=", false],
+          ],
+          fields: runFields,
+          limit: 50,
+          all: true,
+        })
+      : Promise.resolve([]);
+  const attnP = Promise.all(
+    ATTENTION.map((a) =>
+      searchTool({ filters: { ...base, attention: [a] } }).then((r) => [a, r?.tickets ?? []]),
+    ),
+  );
   let ticketsP, runsP;
   if (mine) {
-    const idsP = searchTool({ filters: base }).then((r) => (r?.tickets ?? []).map((t) => t.identifier));
-    ticketsP = idsP.then((ids) => (ids.length ? search("bb_ticket", "bb_ticket", { ...ticketQuery, filter: [["identifier", "IN", ids]], limit: 50, all: true }) : []));
+    const idsP = searchTool({ filters: base }).then((r) =>
+      (r?.tickets ?? []).map((t) => t.identifier),
+    );
+    ticketsP = idsP.then((ids) =>
+      ids.length
+        ? search("bb_ticket", "bb_ticket", {
+            ...ticketQuery,
+            filter: [["identifier", "IN", ids]],
+            limit: 50,
+            all: true,
+          })
+        : [],
+    );
     runsP = idsP.then(runsOf);
   } else {
-    ticketsP = search("bb_ticket", "bb_ticket", { ...ticketQuery, filter: [["closed", "=", false]], limit: ALL_LIMIT });
-    runsP = search("bb_run", "bb_run", { filter: [["closed", "=", false]], fields: runFields, limit: 50, all: true });
+    ticketsP = search("bb_ticket", "bb_ticket", {
+      ...ticketQuery,
+      filter: [["closed", "=", false]],
+      limit: ALL_LIMIT,
+    });
+    runsP = search("bb_run", "bb_run", {
+      filter: [["closed", "=", false]],
+      fields: runFields,
+      limit: 50,
+      all: true,
+    });
   }
   const [attn, tickets, runs] = await Promise.all([attnP, ticketsP, runsP]);
   const attentionOf = new Map();
-  for (const [a, rows] of attn) for (const t of rows) if (!attentionOf.has(t.identifier)) attentionOf.set(t.identifier, a);
+  for (const [a, rows] of attn)
+    for (const t of rows) if (!attentionOf.has(t.identifier)) attentionOf.set(t.identifier, a);
   const runOf = new Map();
   const byUuid = new Map(tickets.map((t) => [t.id, t.identifier]));
   for (const r of runs) {
     const id = byUuid.get(r.ticket_id?.id);
-    if (id && !runOf.has(id)) runOf.set(id, { number: r.drupal_internal__id ?? null, state: r.state, started: toMs(r.started_at), agent: r.agent ?? null });
+    if (id && !runOf.has(id))
+      runOf.set(id, {
+        number: r.drupal_internal__id ?? null,
+        state: r.state,
+        started: toMs(r.started_at),
+        agent: r.agent ?? null,
+      });
   }
   const rows = tickets.map((t) => ({
     identifier: t.identifier,
@@ -113,7 +182,11 @@ export async function refresh(force = false, which = "mine") {
     await load(which);
   } catch (e) {
     const prev = data(which);
-    setShared(keyOf(which), { ...(prev ?? { rows: [] }), at: Date.now(), error: String(e?.message ?? e) });
+    setShared(keyOf(which), {
+      ...(prev ?? { rows: [] }),
+      at: Date.now(),
+      error: String(e?.message ?? e),
+    });
   } finally {
     setShared(lockKey, null);
   }
@@ -130,8 +203,13 @@ export async function loadCli() {
   try {
     const r = await exec("herdr", ["agent", "list"], { timeout: 8000 });
     const agents = JSON.parse(r.stdout || "{}")?.result?.agents ?? [];
-    setShared(KEY_CLI, agents.map((a) => ({ pane: a.pane_id, status: a.agent_status, cwd: a.cwd ?? "" })));
-  } catch { /* no herdr CLI: no CLI runs */ }
+    setShared(
+      KEY_CLI,
+      agents.map((a) => ({ pane: a.pane_id, status: a.agent_status, cwd: a.cwd ?? "" })),
+    );
+  } catch {
+    /* no herdr CLI: no CLI runs */
+  }
 }
 export function cliOf(r) {
   if (!r.branch) return null;
@@ -143,26 +221,35 @@ export function startData(cx) {
   cx.spawn(() => refresh());
   cx.spawn(() => loadCli());
   cx.timer.every(300, () => focusPending());
-  cx.timer.every(5000, (cx2) => { cx2.spawn(() => refresh()); cx2.spawn(() => loadCli()); cx2.notify(); });
+  cx.timer.every(5000, (cx2) => {
+    cx2.spawn(() => refresh());
+    cx2.spawn(() => loadCli());
+    cx2.notify();
+  });
 }
 
 // The Tickets list's scope; the other views stay on "mine".
 export function setScope(s) {
   setShared(KEY_SCOPE, s);
   setShared(KEY_PROJECT, null);
-  if (s === "all") refresh(true, "all");
+  if (s === "all") void refresh(true, "all");
 }
 
 /** One ticket's row from either set, else null. */
-export const findRow = (id) => rows({ project: null }).find((x) => x.identifier === id)
-  ?? rows({ project: null, which: "all" }).find((x) => x.identifier === id) ?? null;
+export const findRow = (id) =>
+  rows({ project: null }).find((x) => x.identifier === id) ??
+  rows({ project: null, which: "all" }).find((x) => x.identifier === id) ??
+  null;
 
 /** The rows with their live terminal, attention first, then running, then by change. */
 export function rows({ project = shared(KEY_PROJECT) ?? null, which = "mine" } = {}) {
   const d = data(which);
   const out = (d?.rows ?? [])
     .filter((r) => !project || r.project.id === project)
-    .map((r) => { const terminal = runTerminalOf(r.identifier); return { ...r, terminal, cli: terminal ? null : cliOf(r) }; });
+    .map((r) => {
+      const terminal = runTerminalOf(r.identifier);
+      return { ...r, terminal, cli: terminal ? null : cliOf(r) };
+    });
   return out.sort((a, b) => rank(a) - rank(b) || (b.changed ?? 0) - (a.changed ?? 0));
 }
 
@@ -175,7 +262,8 @@ export const turnWaits = (r) => {
 
 // needs you (question, then plan, then review; a blocked agent counts as a question), running, the rest.
 export function rank(r) {
-  if (r.terminal?.status === "blocked" || r.cli?.status === "blocked" || r.attention === "question") return 0;
+  if (r.terminal?.status === "blocked" || r.cli?.status === "blocked" || r.attention === "question")
+    return 0;
   if (r.attention === "plan_ready") return 1;
   if (r.attention === "review") return 2;
   if (turnWaits(r)) return 3;
@@ -185,7 +273,8 @@ export function rank(r) {
 
 /** The light of a row: "blocked" (needs you now), "waiting" (plan or review), "working", "idle". */
 export function light(r) {
-  if (r.terminal?.status === "blocked" || r.cli?.status === "blocked" || r.attention === "question") return "blocked";
+  if (r.terminal?.status === "blocked" || r.cli?.status === "blocked" || r.attention === "question")
+    return "blocked";
   if (r.attention) return "waiting";
   // The agent's own status (app terminal, else herdr CLI) knows best; without one, the server's run.
   const st = r.terminal?.status ?? r.cli?.status;
@@ -193,7 +282,17 @@ export function light(r) {
   return r.run?.state === "running" ? "running" : "idle";
 }
 
-const ago = (ms) => { if (!ms) return ""; const m = Math.floor((Date.now() - ms) / 60000); return m < 1 ? "now" : m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h` : `${Math.floor(m / 1440)}d`; };
+const ago = (ms) => {
+  if (!ms) return "";
+  const m = Math.floor((Date.now() - ms) / 60000);
+  return m < 1
+    ? "now"
+    : m < 60
+      ? `${m}m`
+      : m < 1440
+        ? `${Math.floor(m / 60)}h`
+        : `${Math.floor(m / 1440)}d`;
+};
 const STATUS_WORD = { working: "working", blocked: "waits for you", idle: "idle", done: "done" };
 /** One line on the run: the ticket's state, where the agent runs and what it does, how long the run is on. */
 export function runLine(r) {
@@ -205,7 +304,11 @@ export function runLine(r) {
   return parts.filter(Boolean).join(" · ");
 }
 
-export const ATTENTION_TEXT = { question: "Asked a question", plan_ready: "Plan ready", review: "Ready for review" };
+export const ATTENTION_TEXT = {
+  question: "Asked a question",
+  plan_ready: "Plan ready",
+  review: "Ready for review",
+};
 
 /** What the row waits for, in words, or null. */
 export function why(r) {
@@ -241,7 +344,9 @@ export function focusRun(address) {
   // A terminal with a tab but no agent Herdr knows (a run's launch wrapper still at a dialog, before
   // the agent starts): its tab, the terminal itself, where the dialog can be answered.
   const pane = (herdrPanes() ?? []).find((x) => x.terminal === address && x.tab);
-  const space = pane ? (herdrSpaces() ?? []).find((sp) => (sp.tabs ?? []).some((t) => t.id === pane.tab)) : null;
+  const space = pane
+    ? (herdrSpaces() ?? []).find((sp) => (sp.tabs ?? []).some((t) => t.id === pane.tab))
+    : null;
   const tab = space?.tabs.find((t) => t.id === pane.tab);
   if (tab) {
     herdrRun("space.select", { id: space.id });
@@ -266,9 +371,13 @@ function focusPending() {
   }
   const p = shared(KEY_FOCUS);
   if (!p) return;
-  if (Date.now() - p.at > 15000) { setShared(KEY_FOCUS, null); return; }
-  const a = herdrAgents().find((x) => x.address === p.address && x.tab)
-    ?? (herdrPanes() ?? []).find((x) => x.terminal === p.address && x.tab);
+  if (Date.now() - p.at > 15000) {
+    setShared(KEY_FOCUS, null);
+    return;
+  }
+  const a =
+    herdrAgents().find((x) => x.address === p.address && x.tab) ??
+    (herdrPanes() ?? []).find((x) => x.terminal === p.address && x.tab);
   if (!a) return;
   setShared(KEY_FOCUS, null);
   focusRun(p.address);
@@ -297,33 +406,88 @@ export const openTicket = (r) => openDetail(r, "ticket");
  * terminal, else the run's log), "ask" (the Asks of the ticket's project).
  */
 export function openDetail(r, tab = "ticket") {
-  setShared(KEY_DETAIL, { identifier: r.identifier, project: r.project?.id ?? null, tab, at: Date.now() });
+  setShared(KEY_DETAIL, {
+    identifier: r.identifier,
+    project: r.project?.id ?? null,
+    tab,
+    at: Date.now(),
+  });
   setShared(KEY_TICKET, r.identifier);
   herdrRun("layout.show", { id: "ticket-head" });
   if (tab === "ticket") return showScreen("ticket");
   if (tab === "ask") return showScreen("asks");
   if (openRun(r)) return;
   // No terminal here: the run's log in the chat (an ended run, or one in the herdr CLI).
-  findLog(r.branch).then((path) => {
-    if (!path) { setShared(KEY_DETAIL, { ...shared(KEY_DETAIL), tab: "ticket", note: "No run of this ticket left a log on this computer." }); showScreen("ticket"); return; }
-    const w = why(r);
-    const live = Boolean(r.cli);   // a herdr CLI run: alive, but not a terminal of this app
-    setShared("bakers.chat.log", {
-      identifier: r.identifier, path, waits: Boolean(w), live,
-      title: `${r.identifier} · ${r.title}${r.run ? ` · run #${r.run.number ?? ""}` : ""} · ${live ? `herdr CLI ${r.cli.pane}, read from its log` : "ended, its log"}`,
-      note: live ? `${r.identifier} runs in the herdr CLI (${r.cli.pane})${w ? `: ${w}` : ""}. Answer it under Ask.`
-        : w ? `${r.identifier}: ${w}. The run has ended; its agent cannot take a reply.` : "This run has ended. Its agent cannot take a reply.",
-    });
-    showScreen("chat");
-  }).catch(() => showScreen("ticket"));
+  findLog(r.branch)
+    .then((path) => {
+      if (!path) {
+        setShared(KEY_DETAIL, {
+          ...shared(KEY_DETAIL),
+          tab: "ticket",
+          note: "No run of this ticket left a log on this computer.",
+        });
+        showScreen("ticket");
+        return;
+      }
+      const w = why(r);
+      const live = Boolean(r.cli); // a herdr CLI run: alive, but not a terminal of this app
+      setShared("bakers.chat.log", {
+        identifier: r.identifier,
+        path,
+        waits: Boolean(w),
+        live,
+        title: `${r.identifier} · ${r.title}${r.run ? ` · run #${r.run.number ?? ""}` : ""} · ${live ? `herdr CLI ${r.cli.pane}, read from its log` : "ended, its log"}`,
+        note: live
+          ? `${r.identifier} runs in the herdr CLI (${r.cli.pane})${w ? `: ${w}` : ""}. Answer it under Ask.`
+          : w
+            ? `${r.identifier}: ${w}. The run has ended; its agent cannot take a reply.`
+            : "This run has ended. Its agent cannot take a reply.",
+      });
+      showScreen("chat");
+    })
+    .catch(() => showScreen("ticket"));
 }
 
 /** bakers writes for the ticket cards. */
 export const actions = {
-  approvePlan: (ticket) => run(["tools", "tool_api__bakers_ticket_transition", "--data", JSON.stringify({ ticket, state: "working" })], "approve plan"),
+  approvePlan: (ticket) =>
+    run(
+      [
+        "tools",
+        "tool_api__bakers_ticket_transition",
+        "--data",
+        JSON.stringify({ ticket, state: "working" }),
+      ],
+      "approve plan",
+    ),
   answer: async (ticket, body) => {
-    await run(["tools", "tool_api__bakers_comment_create", "--data", JSON.stringify({ ticket, type: "comment", body })], "answer");
-    await run(["tools", "tool_api__bakers_ticket_update", "--data", JSON.stringify({ ticket, labels_remove: ["Question"], frozen: false })], "unfreeze");
+    await run(
+      [
+        "tools",
+        "tool_api__bakers_comment_create",
+        "--data",
+        JSON.stringify({ ticket, type: "comment", body }),
+      ],
+      "answer",
+    );
+    await run(
+      [
+        "tools",
+        "tool_api__bakers_ticket_update",
+        "--data",
+        JSON.stringify({ ticket, labels_remove: ["Question"], frozen: false }),
+      ],
+      "unfreeze",
+    );
   },
-  comments: (ticket, type) => run(["tools", "tool_api__bakers_comment_read", "--data", JSON.stringify({ ticket, newest: 5, ...(type ? { type: [type] } : {}) })], "comments"),
+  comments: (ticket, type) =>
+    run(
+      [
+        "tools",
+        "tool_api__bakers_comment_read",
+        "--data",
+        JSON.stringify({ ticket, newest: 5, ...(type ? { type: [type] } : {}) }),
+      ],
+      "comments",
+    ),
 };

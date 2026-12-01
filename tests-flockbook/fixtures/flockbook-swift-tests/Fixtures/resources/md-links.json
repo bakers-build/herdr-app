@@ -1,8 +1,6 @@
 [
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "block": 0,
@@ -13,14 +11,10 @@
     ],
     "name": "bare",
     "text": "PR: https://github.com/o/r/pull/9 ok",
-    "wrapped": [
-      "https://github.com/o/r/pull/9"
-    ]
+    "wrapped": ["https://github.com/o/r/pull/9"]
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "end": 38,
@@ -33,9 +27,7 @@
     "wrapped": []
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "end": 23,
@@ -48,9 +40,7 @@
     "wrapped": []
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "end": 18,
@@ -63,9 +53,7 @@
     "wrapped": []
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "end": 19,
@@ -78,9 +66,7 @@
     "wrapped": []
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "end": 20,
@@ -93,9 +79,7 @@
     "wrapped": []
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "block": 0,
@@ -106,14 +90,10 @@
     ],
     "name": "between code spans",
     "text": "`a` https://x.com `b`",
-    "wrapped": [
-      "https://x.com"
-    ]
+    "wrapped": ["https://x.com"]
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "block": 0,
@@ -124,14 +104,10 @@
     ],
     "name": "after a double-backtick span",
     "text": "``a ` b`` https://x.com",
-    "wrapped": [
-      "https://x.com"
-    ]
+    "wrapped": ["https://x.com"]
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "end": 20,
@@ -144,9 +120,7 @@
     "wrapped": []
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "end": 20,
@@ -159,9 +133,7 @@
     "wrapped": []
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "end": 29,
@@ -174,9 +146,7 @@
     "wrapped": []
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "end": 32,
@@ -189,10 +159,7 @@
     "wrapped": []
   },
   {
-    "blocks": [
-      0,
-      40
-    ],
+    "blocks": [0, 40],
     "links": [
       {
         "block": 40,
@@ -203,14 +170,10 @@
     ],
     "name": "crlf: bare after a CRLF fence",
     "text": "Intro\r\n```\r\ncode https://x.com/in\r\n```\r\nhttps://x.com/b\r\n",
-    "wrapped": [
-      "https://x.com/b"
-    ]
+    "wrapped": ["https://x.com/b"]
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "end": 19,
@@ -223,27 +186,21 @@
     "wrapped": []
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [],
     "name": "indented code",
     "text": "    https://x.com",
     "wrapped": []
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [],
     "name": "tab: indented code",
     "text": "\thttps://x.com",
     "wrapped": []
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "block": 0,
@@ -254,14 +211,10 @@
     ],
     "name": "indented: 3 spaces is text, 4 is code",
     "text": "   https://a.com\n\n    https://x.com",
-    "wrapped": [
-      "https://a.com"
-    ]
+    "wrapped": ["https://a.com"]
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "block": 0,
@@ -272,14 +225,10 @@
     ],
     "name": "indented: lazy continuation is text",
     "text": "x\n     see https://x.com",
-    "wrapped": [
-      "https://x.com"
-    ]
+    "wrapped": ["https://x.com"]
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "block": 0,
@@ -290,15 +239,10 @@
     ],
     "name": "indented: a list item's second paragraph is text",
     "text": "- item\n\n    https://x.com",
-    "wrapped": [
-      "https://x.com"
-    ]
+    "wrapped": ["https://x.com"]
   },
   {
-    "blocks": [
-      0,
-      20
-    ],
+    "blocks": [0, 20],
     "links": [
       {
         "end": 42,
@@ -311,10 +255,7 @@
     "wrapped": []
   },
   {
-    "blocks": [
-      0,
-      22
-    ],
+    "blocks": [0, 22],
     "links": [
       {
         "end": 44,
@@ -327,10 +268,7 @@
     "wrapped": []
   },
   {
-    "blocks": [
-      0,
-      22
-    ],
+    "blocks": [0, 22],
     "links": [
       {
         "end": 52,
@@ -343,10 +281,7 @@
     "wrapped": []
   },
   {
-    "blocks": [
-      0,
-      30
-    ],
+    "blocks": [0, 30],
     "links": [
       {
         "end": 60,
@@ -359,18 +294,14 @@
     "wrapped": []
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [],
     "name": "quote: indented code inside",
     "text": ">     https://x.com",
     "wrapped": []
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "block": 0,
@@ -381,14 +312,10 @@
     ],
     "name": "quote: text",
     "text": "> https://x.com",
-    "wrapped": [
-      "https://x.com"
-    ]
+    "wrapped": ["https://x.com"]
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "block": 0,
@@ -399,14 +326,10 @@
     ],
     "name": "quote: nested text",
     "text": "> > https://x.com",
-    "wrapped": [
-      "https://x.com"
-    ]
+    "wrapped": ["https://x.com"]
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "end": 17,
@@ -419,9 +342,7 @@
     "wrapped": []
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "block": 0,
@@ -432,14 +353,10 @@
     ],
     "name": "escaped backtick: after a span",
     "text": "`a\\` https://x.com",
-    "wrapped": [
-      "https://x.com"
-    ]
+    "wrapped": ["https://x.com"]
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "end": 16,
@@ -452,18 +369,14 @@
     "wrapped": []
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [],
     "name": "escaped backtick: both escaped",
     "text": "\\`https://x.com\\` ok",
     "wrapped": []
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "end": 19,
@@ -476,9 +389,7 @@
     "wrapped": []
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "end": 28,
@@ -491,9 +402,7 @@
     "wrapped": []
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "block": 0,
@@ -504,14 +413,10 @@
     ],
     "name": "across paragraphs: a line of spaces is blank",
     "text": "a `\n \t\nsee https://x.com `b`",
-    "wrapped": [
-      "https://x.com"
-    ]
+    "wrapped": ["https://x.com"]
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "block": 0,
@@ -522,32 +427,24 @@
     ],
     "name": "across paragraphs: CRLF blank line",
     "text": "a `\r\n\r\nsee https://x.com `b`",
-    "wrapped": [
-      "https://x.com"
-    ]
+    "wrapped": ["https://x.com"]
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [],
     "name": "nbsp: a line of no-break spaces is not blank",
     "text": "`a\n \nsee https://x.com `",
     "wrapped": []
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [],
     "name": "nbsp: an em-space line is not blank",
     "text": "`a\n \nsee https://x.com `",
     "wrapped": []
   },
   {
-    "blocks": [
-      26
-    ],
+    "blocks": [26],
     "links": [
       {
         "end": 21,
@@ -560,10 +457,7 @@
     "wrapped": []
   },
   {
-    "blocks": [
-      0,
-      80
-    ],
+    "blocks": [0, 80],
     "links": [
       {
         "block": 0,
@@ -585,15 +479,10 @@
     ],
     "name": "blocks: prose, code, table, prose",
     "text": "Intro https://a.com\n\n```sh\ncurl https://b.com\n```\n| H |\n|---|\n| https://c.com |\n\nEnd https://d.com",
-    "wrapped": [
-      "https://a.com",
-      "https://d.com"
-    ]
+    "wrapped": ["https://a.com", "https://d.com"]
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "block": 0,
@@ -604,15 +493,10 @@
     ],
     "name": "utf-16: emoji and Chinese",
     "text": "🎉 見 https://x.com/a，好 👍",
-    "wrapped": [
-      "https://x.com/a"
-    ]
+    "wrapped": ["https://x.com/a"]
   },
   {
-    "blocks": [
-      0,
-      15
-    ],
+    "blocks": [0, 15],
     "links": [
       {
         "block": 15,
@@ -623,14 +507,10 @@
     ],
     "name": "utf-16: astral before a later block",
     "text": "😀 a\n```\nb\n```\n😀 https://x.com/e",
-    "wrapped": [
-      "https://x.com/e"
-    ]
+    "wrapped": ["https://x.com/e"]
   },
   {
-    "blocks": [
-      29
-    ],
+    "blocks": [29],
     "links": [
       {
         "block": 29,
@@ -641,14 +521,10 @@
     ],
     "name": "tilde fence with a backtick in its info",
     "text": "~~~ a`b\nhttps://x.com/in\n~~~\nhttps://x.com/out",
-    "wrapped": [
-      "https://x.com/out"
-    ]
+    "wrapped": ["https://x.com/out"]
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "block": 0,
@@ -659,14 +535,10 @@
     ],
     "name": "backtick fence with a backtick after it is text",
     "text": "```x``` then https://x.com",
-    "wrapped": [
-      "https://x.com"
-    ]
+    "wrapped": ["https://x.com"]
   },
   {
-    "blocks": [
-      44
-    ],
+    "blocks": [44],
     "links": [
       {
         "end": 37,
@@ -682,23 +554,17 @@
     ],
     "name": "table separator with colons and a trailing pipe",
     "text": "| a | b |\n|:--|--:|\n| https://x.com/c | d |\nhttps://x.com/after",
-    "wrapped": [
-      "https://x.com/after"
-    ]
+    "wrapped": ["https://x.com/after"]
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [],
     "name": "inline html",
     "text": "<span>see</span> https://x.com",
     "wrapped": []
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "block": 0,
@@ -709,23 +575,17 @@
     ],
     "name": "markup in the address",
     "text": "see https://en.wikipedia.org/wiki/Foo_(bar)_baz",
-    "wrapped": [
-      "https://en.wikipedia.org/wiki/Foo_(bar)_baz"
-    ]
+    "wrapped": ["https://en.wikipedia.org/wiki/Foo_(bar)_baz"]
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [],
     "name": "entity in the address",
     "text": "go https://x.com/?a=1&amp;b=2",
     "wrapped": []
   },
   {
-    "blocks": [
-      0
-    ],
+    "blocks": [0],
     "links": [
       {
         "end": 46,

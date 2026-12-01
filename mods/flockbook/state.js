@@ -1,6 +1,18 @@
 // What every view agrees on: the agent shown in the chat, and the screen in the stack.
 // Kept in shared() so the copies of this mod (one per layout block) see the same value.
-import { agents, panes, focused, shared, setShared, run, spaces, openOverlay, closeOverlay, appHome, readTextFile } from "herdr";
+import {
+  agents,
+  panes,
+  focused,
+  shared,
+  setShared,
+  run,
+  spaces,
+  openOverlay,
+  closeOverlay,
+  appHome,
+  readTextFile,
+} from "herdr";
 import { loadConfig, updateSeen } from "./config.js";
 
 export const KEY_AGENT = "flockbook.agent";
@@ -10,11 +22,16 @@ export const KEY_SCREEN = "flockbook.screen";
 export const KEY_REMOVE = "flockbook.helper.remove";
 // "box/t7" (or "hc:box/t7") → "box"; a local terminal → null. Only one level.
 export function machineOf(address) {
-  const p = String(address ?? "").replace(/^hc:/, "").split("/");
+  const p = String(address ?? "")
+    .replace(/^hc:/, "")
+    .split("/");
   return p.length === 2 && p[0] && p[1] ? p[0] : null;
 }
 // "settings" was a screen before the settings became a dialog; a saved one shows the chat.
-export const shownScreen = () => { const s = shared(KEY_SCREEN); return s && s !== "settings" ? s : "chat"; };
+export const shownScreen = () => {
+  const s = shared(KEY_SCREEN);
+  return s && s !== "settings" ? s : "chat";
+};
 export function showScreen(child) {
   setShared(KEY_SCREEN, child);
   run("layout.select", { stack: "screen", child });
@@ -46,7 +63,8 @@ export function toggleSidebar() {
 // it, on Esc or on a click beside it. KEY_PEEK holds the popup's id while it is open.
 export const KEY_PEEK = "flockbook.sidebar.peek";
 export const EDGE_PX = 4;
-export const PEEK_W = 260, PEEK_GAP = 8;
+export const PEEK_W = 260,
+  PEEK_GAP = 8;
 // A popup is as tall as its content unless given px, so the views note the window's height.
 export const KEY_WIN_H = "flockbook.window.height";
 // `above`: px of the window above the view (the top bar's 56 for the screens under it).
@@ -58,8 +76,15 @@ export function peekAtEdge(e) {
   if (sidebarShown() || shared(KEY_PEEK) || (e?.position?.x ?? 99) > EDGE_PX) return;
   // A window, not a popup: a popup sizes to its content and ignores the height. The panel closes
   // itself when the pointer leaves it, and stops presses so they don't drag it.
-  const id = openOverlay({ mod: "flockbook", props: { view: "side", peek: true }, kind: "window", frame: "none",
-    at: { x: PEEK_GAP, y: PEEK_GAP }, width: PEEK_W, height: (shared(KEY_WIN_H) ?? 800) - PEEK_GAP * 2 });
+  const id = openOverlay({
+    mod: "flockbook",
+    props: { view: "side", peek: true },
+    kind: "window",
+    frame: "none",
+    at: { x: PEEK_GAP, y: PEEK_GAP },
+    width: PEEK_W,
+    height: (shared(KEY_WIN_H) ?? 800) - PEEK_GAP * 2,
+  });
   setShared(KEY_PEEK, id);
   updateSeen();
 }
@@ -83,7 +108,9 @@ export async function loadSidebar() {
     const text = await readTextFile(`${appHome()}/layouts/.state/flockbook.json`);
     const v = text ? JSON.parse(text)?.nodes?.sidebar?.hidden : undefined;
     if (typeof v === "boolean") hidden = v;
-  } catch { /* no saved state: the file's default */ }
+  } catch {
+    /* no saved state: the file's default */
+  }
   if (shared(KEY_SIDEBAR) === undefined) setShared(KEY_SIDEBAR, !hidden);
 }
 
@@ -95,10 +122,18 @@ export function spaceAgents() {
 }
 
 // The shown space, and its tabs that are not put away (tab.settle), in herdr's order.
-export function activeSpace() { return spaces().find((s) => s.active) ?? null; }
-export function spaceTabs() { return (activeSpace()?.tabs ?? []).filter((t) => !t.settled); }
-export function activeTab() { return activeSpace()?.tabs?.find((t) => t.active) ?? null; }
-export function tabAgents(id) { return agents().filter((a) => a.tab === id); }
+export function activeSpace() {
+  return spaces().find((s) => s.active) ?? null;
+}
+export function spaceTabs() {
+  return (activeSpace()?.tabs ?? []).filter((t) => !t.settled);
+}
+export function activeTab() {
+  return activeSpace()?.tabs?.find((t) => t.active) ?? null;
+}
+export function tabAgents(id) {
+  return agents().filter((a) => a.tab === id);
+}
 
 // The agent the chat shows: an agent of the shown tab (the one picked here, else the focused one,
 // else the first). Null when that tab has no agent. Without tab data, any agent of the space.
@@ -107,9 +142,12 @@ export function currentAgent() {
   const list = tab ? tabAgents(tab.id) : spaceAgents();
   const picked = shared(KEY_AGENT);
   const f = focused();
-  return list.find((a) => a.address === picked)
-    ?? list.find((a) => f && (a.address === f.agent || a.address === f.terminal))
-    ?? list[0] ?? null;
+  return (
+    list.find((a) => a.address === picked) ??
+    list.find((a) => f && (a.address === f.agent || a.address === f.terminal)) ??
+    list[0] ??
+    null
+  );
 }
 
 // What the Terminal button and ctrl-` open: the chat's agent; on a tab with no agent, the tab's focused terminal
@@ -122,8 +160,17 @@ export function currentTerminal() {
   if (!tab) return null;
   const list = (panes() ?? []).filter((p) => p.tab === tab.id && p.terminal);
   const f = focused();
-  const p = list.find((x) => x.focused) ?? list.find((x) => f && x.terminal === f.terminal) ?? list[0];
-  return p ? { address: p.terminal, tab: p.tab, tab_name: tab.named ? tab.name : null, program: p.program, app: p.app } : null;
+  const p =
+    list.find((x) => x.focused) ?? list.find((x) => f && x.terminal === f.terminal) ?? list[0];
+  return p
+    ? {
+        address: p.terminal,
+        tab: p.tab,
+        tab_name: tab.named ? tab.name : null,
+        program: p.program,
+        app: p.app,
+      }
+    : null;
 }
 
 // A tab's label: its name when someone named it, else its agent's name, else its number ("3").
@@ -137,19 +184,22 @@ export function tabLabel(tab) {
 // The chat for a tab with an agent in one pane; the tab's panes once it is split (or for a shell).
 // Chat or Terminal for a tab with one agent (⌘K in a run: "Show run as terminal"; ⌃`): "terminal" shows its terminal
 // as Herdr draws it (the "tab" screen) instead of the chat, kept per tab. Not while the chat shows a run's log.
-export const KEY_VIEW = "flockbook.tab.view";   // { [tab id]: "terminal" }
-const asTerminal = (tab) => (shared(KEY_VIEW) ?? {})[tab.id] === "terminal";
-export const canSwitchView = (tab) => Boolean(tab && tabAgents(tab.id).length && (tab.panes ?? 1) <= 1 && !shared("bakers.chat.log"));
+export const KEY_VIEW = "flockbook.tab.view"; // { [tab id]: "terminal" }
+const asTerminal = (tab) => shared(KEY_VIEW)?.[tab.id] === "terminal";
+export const canSwitchView = (tab) =>
+  Boolean(tab && tabAgents(tab.id).length && (tab.panes ?? 1) <= 1 && !shared("bakers.chat.log"));
 export function setTabView(tab, view) {
   const all = { ...(shared(KEY_VIEW) ?? {}) };
-  if (view === "terminal") all[tab.id] = "terminal"; else delete all[tab.id];
+  if (view === "terminal") all[tab.id] = "terminal";
+  else delete all[tab.id];
   setShared(KEY_VIEW, all);
   showScreen(screenFor(tab));
 }
-export const screenFor = (tab) => (tab && tabAgents(tab.id).length && (tab.panes ?? 1) <= 1 && !asTerminal(tab) ? "chat" : "tab");
+export const screenFor = (tab) =>
+  tab && tabAgents(tab.id).length && (tab.panes ?? 1) <= 1 && !asTerminal(tab) ? "chat" : "tab";
 
 export function showTab(tab) {
-  setShared("bakers.chat.log", null);   // the chat shows a live agent again, not an ended run's log
+  setShared("bakers.chat.log", null); // the chat shows a live agent again, not an ended run's log
   setShared(KEY_AGENT, null);
   run("tab.select", { id: tab.id });
   showScreen(screenFor(tab));
@@ -169,7 +219,7 @@ export function agentName(a) {
 }
 
 export function showAgent(address) {
-  setShared("bakers.chat.log", null);   // the chat shows a live agent again, not an ended run's log
+  setShared("bakers.chat.log", null); // the chat shows a live agent again, not an ended run's log
   setShared(KEY_AGENT, address);
   run("agent.focus", { terminal: address });
   // As its tab's Chat | Terminal switch says.
@@ -177,7 +227,9 @@ export function showAgent(address) {
   showScreen(tab && asTerminal({ id: tab }) ? "tab" : "chat");
 }
 
-export function showOverview() { showScreen("overview"); }
+export function showOverview() {
+  showScreen("overview");
+}
 
 // The ticket detail page: the ticket-head block (identifier, title, Ticket | Run | Ask) over the
 // "ticket", "chat" or "asks" screen. { identifier, project, tab: "ticket" | "run" | "ask" } while it shows.
@@ -188,17 +240,30 @@ export function leaveDetail() {
   run("layout.hide", { id: "ticket-head" });
 }
 // The Asks screen from the sidebar: every ask, no ticket head.
-export function showAsks() { leaveDetail(); showScreen("asks"); }
+export function showAsks() {
+  leaveDetail();
+  showScreen("asks");
+}
 // The Flockbook settings: a dialog over the window, as Herdr's own Settings (dimmed behind it; Esc or a
 // click beside it closes it). The file is read again, in case someone edited it. Opening it again
 // replaces the open one, so there is never a second (closing an id that is gone does nothing).
-export const KEY_SETTINGS = "flockbook.settings";   // the open settings dialog's overlay id
-export const SETTINGS_W = 760, SETTINGS_H = 0.8;
+export const KEY_SETTINGS = "flockbook.settings"; // the open settings dialog's overlay id
+export const SETTINGS_W = 760,
+  SETTINGS_H = 0.8;
 export function showSettings() {
-  loadConfig();
+  void loadConfig();
   const open = shared(KEY_SETTINGS);
   if (open) closeOverlay(open);
-  setShared(KEY_SETTINGS, openOverlay({ mod: "flockbook", props: { view: "settings" }, kind: "dialog", width: SETTINGS_W, height: SETTINGS_H }));
+  setShared(
+    KEY_SETTINGS,
+    openOverlay({
+      mod: "flockbook",
+      props: { view: "settings" },
+      kind: "dialog",
+      width: SETTINGS_W,
+      height: SETTINGS_H,
+    }),
+  );
 }
 // The dialog went (Esc, a click beside it, its close button).
 export function settingsClosed(id) {
@@ -207,7 +272,7 @@ export function settingsClosed(id) {
 
 // Opens a tab of any space: that space, that tab, and its screen.
 export function openTab(spaceId, tab) {
-  setShared("bakers.chat.log", null);   // the chat shows a live agent again, not an ended run's log
+  setShared("bakers.chat.log", null); // the chat shows a live agent again, not an ended run's log
   setShared(KEY_AGENT, null);
   run("space.select", { id: spaceId });
   run("tab.select", { id: tab.id });
@@ -221,7 +286,7 @@ export function needing() {
 
 // Shows a space's chat. The pick is cleared, so the chat starts at the space's focused or first agent.
 export function showSpace(id) {
-  setShared("bakers.chat.log", null);   // the chat shows a live agent again, not an ended run's log
+  setShared("bakers.chat.log", null); // the chat shows a live agent again, not an ended run's log
   setShared(KEY_AGENT, null);
   run("space.select", { id });
   showScreen("chat");
@@ -229,21 +294,43 @@ export function showSpace(id) {
 
 // The agent's own terminal in a floating window, for anything the chat cannot do. A title bar
 // (view "termbar") closes it, because Esc goes to the terminal. Opening it again replaces it.
-export const KEY_TERM = "flockbook.terminal";   // the open terminal window's overlay id
+export const KEY_TERM = "flockbook.terminal"; // the open terminal window's overlay id
 
 // ctrl-` and the Terminal button: open the agent's terminal window, or close it when it is open.
 export function openTerminal(a) {
   const open = shared(KEY_TERM);
-  if (open) { setShared(KEY_TERM, null); closeOverlay(open); return; }
+  if (open) {
+    setShared(KEY_TERM, null);
+    closeOverlay(open);
+    return;
+  }
   if (!a) return;
   const id = openOverlay({
     // Our own frame (rounder than Herdr's): the root paints the terminal's background, so the bar and
     // the terminal's square corners sit inside the rounded edge. No inset around the terminal.
-    kind: "window", key: "flockbook-terminal", width: 0.7, height: 0.7, frame: "none",
-    layout: { type: "column", background: "background", radius: 16, border: { width: 1, color: "border" }, shadow: "lg", children: [
-      { type: "block", size: { px: 42 }, content: { mod: "flockbook", props: { view: "termbar", terminal: a.address, name: agentName(a) } } },
-      { type: "block", content: { terminal: a.address } },
-    ] },
+    kind: "window",
+    key: "flockbook-terminal",
+    width: 0.7,
+    height: 0.7,
+    frame: "none",
+    layout: {
+      type: "column",
+      background: "background",
+      radius: 16,
+      border: { width: 1, color: "border" },
+      shadow: "lg",
+      children: [
+        {
+          type: "block",
+          size: { px: 42 },
+          content: {
+            mod: "flockbook",
+            props: { view: "termbar", terminal: a.address, name: agentName(a) },
+          },
+        },
+        { type: "block", content: { terminal: a.address } },
+      ],
+    },
   });
   setShared(KEY_TERM, id);
 }

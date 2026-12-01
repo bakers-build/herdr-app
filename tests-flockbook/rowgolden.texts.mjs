@@ -2,8 +2,13 @@
 // numbers are the heights the chat guesses today. Add new texts at the end, with their numbers.
 export const TEXTS = {
   short: "hi",
-  latin: "The helper reads the log on that machine and sends the lines back as they are. ".repeat(4).trim(),
-  latinParas: Array.from({ length: 3 }, (_v, i) => `Paragraph ${i + 1}: the mirror keeps the tail and fetches older pages on demand.`).join("\n\n"),
+  latin: "The helper reads the log on that machine and sends the lines back as they are. "
+    .repeat(4)
+    .trim(),
+  latinParas: Array.from(
+    { length: 3 },
+    (_v, i) => `Paragraph ${i + 1}: the mirror keeps the tail and fetches older pages on demand.`,
+  ).join("\n\n"),
   softBreaks: "Line one of a paragraph\nline two joins it\nline three joins it too",
   cjk: "目前還有兩個問題，使用者在地圖外面放開手指時，程式可能收不到結束事件。".repeat(3),
   cjkReply: [
@@ -20,10 +25,36 @@ export const TEXTS = {
   heading: "# Title\n\n## Section\n\nBody text under the section.",
   quote: "> a quoted line\n> and another one that joins it",
   rule: "Above\n\n---\n\nBelow",
-  table: ["| Name | Value |", "| --- | ---: |", "| width | 748 |", "| a much longer cell that wraps around at least once in the column | 2 |"].join("\n"),
-  tableInText: ["Before the table.", "", "| a | b |", "|---|---|", "| 1 | 2 |", "", "After the table."].join("\n"),
-  code: ["Run this:", "", "```sh", "swift build", "swift run HerdrKitChecks", "```", "", "Then look."].join("\n"),
-  codeLong: ["```js", "const x = " + "\"a long string that wraps in the box\" + ".repeat(4) + "1;", "```"].join("\n"),
+  table: [
+    "| Name | Value |",
+    "| --- | ---: |",
+    "| width | 748 |",
+    "| a much longer cell that wraps around at least once in the column | 2 |",
+  ].join("\n"),
+  tableInText: [
+    "Before the table.",
+    "",
+    "| a | b |",
+    "|---|---|",
+    "| 1 | 2 |",
+    "",
+    "After the table.",
+  ].join("\n"),
+  code: [
+    "Run this:",
+    "",
+    "```sh",
+    "swift build",
+    "swift run HerdrKitChecks",
+    "```",
+    "",
+    "Then look.",
+  ].join("\n"),
+  codeLong: [
+    "```js",
+    `const x = ${'"a long string that wraps in the box" + '.repeat(4)}1;`,
+    "```",
+  ].join("\n"),
   twoCodes: ["```", "a", "```", "between", "```py", "b", "c", "```"].join("\n"),
   codeUnclosed: ["Start", "```", "never closed", "still code"].join("\n"),
   // Split differently by the estimate and the drawing before both used blocks.js.

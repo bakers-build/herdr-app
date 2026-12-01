@@ -9,7 +9,17 @@ import { span, words, about, arrive, countLine, AWAY_MS } from "../mods/flockboo
 import { facts, SUMMARY_BATCH } from "../mods/flockbook/glance.js";
 import { SETTINGS, usageText } from "../mods/flockbook/settings.js";
 
-const v = JSON.parse(readFileSync(fileURLToPath(new URL("./fixtures/flockbook-swift-tests/HerdrKitTests/Fixtures/since-vectors.json", import.meta.url)), "utf8"));
+const v = JSON.parse(
+  readFileSync(
+    fileURLToPath(
+      new URL(
+        "./fixtures/flockbook-swift-tests/HerdrKitTests/Fixtures/since-vectors.json",
+        import.meta.url,
+      ),
+    ),
+    "utf8",
+  ),
+);
 
 test("since vectors: the counts' words and the 5-minute mark", () => {
   assert.equal(AWAY_MS, v.away_ms);
@@ -36,12 +46,24 @@ test("since vectors: the Summaries settings say the same", () => {
   assert.deepEqual(s("summary_by").notes, v.texts.by_notes);
   assert.equal(SUMMARY_BATCH, v.summary_batch);
   for (const [u, want] of v.usage_text) assert.equal(usageText(u), want);
-  const src = readFileSync(fileURLToPath(new URL("../mods/flockbook/settings.js", import.meta.url)), "utf8");
-  for (const text of [v.texts.summaries_sent, v.texts.model_about, ...Object.values(v.texts.model_empty), ...Object.values(v.texts.model_source)]) {
+  const src = readFileSync(
+    fileURLToPath(new URL("../mods/flockbook/settings.js", import.meta.url)),
+    "utf8",
+  );
+  for (const text of [
+    v.texts.summaries_sent,
+    v.texts.model_about,
+    ...Object.values(v.texts.model_empty),
+    ...Object.values(v.texts.model_source),
+  ]) {
     assert.ok(src.includes(JSON.stringify(text)), text);
   }
-  const card = readFileSync(fileURLToPath(new URL("../mods/flockbook/since.js", import.meta.url)), "utf8");
-  for (const k of ["card_title", "summary_mark", "from_log", "from_log_with_summary", "jump"]) assert.ok(card.includes(`"${v.texts[k]}"`), k);
+  const card = readFileSync(
+    fileURLToPath(new URL("../mods/flockbook/since.js", import.meta.url)),
+    "utf8",
+  );
+  for (const k of ["card_title", "summary_mark", "from_log", "from_log_with_summary", "jump"])
+    assert.ok(card.includes(`"${v.texts[k]}"`), k);
   assert.ok(card.includes("`Needs you: ${"), "needs_prefix");
   assert.equal(v.texts.needs_prefix, "Needs you: ");
 });

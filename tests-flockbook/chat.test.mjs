@@ -9,36 +9,126 @@ import { parseAnswer } from "../mods/flockbook/sidecar.js";
 import { emptyFeed, applyFeed, applyOlder, olderFrom } from "../mods/flockbook/feedstate.js";
 import { wrapLines, markdownHeight, rowHeight, LH } from "../mods/flockbook/estimate.js";
 
-const jl = (...lines) => ({ code: 0, stdout: lines.map((l) => JSON.stringify(l)).join("\n") + "\n", stderr: "" });
+const jl = (...lines) => ({
+  code: 0,
+  stdout: `${lines.map((l) => JSON.stringify(l)).join("\n")}\n`,
+  stderr: "",
+});
 const header = { type: "header", protocol: 1, sidecar: "0.1.0", command: "feed" };
 const end = { type: "end", ok: true };
-const logLine = (cursor, path = "/logs/s.jsonl") => ({ type: "log", agent: "claude", path, start: 0, size: 10, cursor, model: "claude-opus-5-5" });
+const logLine = (cursor, path = "/logs/s.jsonl") => ({
+  type: "log",
+  agent: "claude",
+  path,
+  start: 0,
+  size: 10,
+  cursor,
+  model: "claude-opus-5-5",
+});
 const user = (id, text) => ({ type: "row", id, k: "user", text, ts: 1 });
 const asst = (id, text) => ({ type: "row", id, k: "assistant", text, ts: 2 });
-const tools = (id, done = true) => ({ type: "row", id, k: "tools", ts: 3, chips: [{ symbol: "terminal", text: "Ran 2 commands",
-  calls: [{ name: "Bash", summary: "swift test", done, error: false }, { name: "Bash", summary: "git status", done: true, error: false }] }] });
+const tools = (id, done = true) => ({
+  type: "row",
+  id,
+  k: "tools",
+  ts: 3,
+  chips: [
+    {
+      symbol: "terminal",
+      text: "Ran 2 commands",
+      calls: [
+        { name: "Bash", summary: "swift test", done, error: false },
+        { name: "Bash", summary: "git status", done: true, error: false },
+      ],
+    },
+  ],
+});
 
 beforeEach(() => {
-  reset(); calls.length = 0;
+  reset();
+  calls.length = 0;
   fake.spaces = [space()];
   fake.agents = [agent("t1", "working")];
 });
 
 test("parseAnswer splits header, end, error and the lines between", () => {
-  const a = parseAnswer(jl(header, logLine("c1"), { type: "error", code: "read", message: "x" }, end).stdout + "not json\n");
-  assert.equal(a.header.protocol, 1); assert.equal(a.end.ok, true); assert.equal(a.error.code, "read");
-  assert.deepEqual(a.lines.map((l) => l.type), ["log"]);
+  const a = parseAnswer(
+    jl(header, logLine("c1"), { type: "error", code: "read", message: "x" }, end).stdout +
+      "not json\n",
+  );
+  assert.equal(a.header.protocol, 1);
+  assert.equal(a.end.ok, true);
+  assert.equal(a.error.code, "read");
+  assert.deepEqual(
+    a.lines.map((l) => l.type),
+    ["log"],
+  );
 });
 
 test("applyFeed: splice replaces from `at`, unchanged keeps rows, a new log path starts over", () => {
   const f = emptyFeed("t1");
-  assert.equal(applyFeed(f, parseAnswer(jl(header, logLine("c1"), { type: "splice", at: 0, count: 2 }, user("u1", "hi"), asst("a1", "yo"), end).stdout)), 0);
-  assert.deepEqual(f.rows.map((r) => r.id), ["u1", "a1"]); assert.equal(f.cursor, "c1");
-  assert.equal(applyFeed(f, parseAnswer(jl(header, logLine("c1"), { type: "unchanged" }, end).stdout)), -1);
-  assert.equal(applyFeed(f, parseAnswer(jl(header, logLine("c2"), { type: "splice", at: 1, count: 3 }, asst("a1", "yo!"), tools("a1-t2"), end).stdout)), 1);
-  assert.deepEqual(f.rows.map((r) => r.text ?? r.k), ["hi", "yo!", "tools"]);
-  applyFeed(f, parseAnswer(jl(header, logLine("c3", "/logs/other.jsonl"), { type: "splice", at: 3, count: 4 }, user("u9", "new"), end).stdout));
-  assert.deepEqual(f.rows.map((r) => r.id), ["u9"], "rows of the old log are dropped");
+  assert.equal(
+    applyFeed(
+      f,
+      parseAnswer(
+        jl(
+          header,
+          logLine("c1"),
+          { type: "splice", at: 0, count: 2 },
+          user("u1", "hi"),
+          asst("a1", "yo"),
+          end,
+        ).stdout,
+      ),
+    ),
+    0,
+  );
+  assert.deepEqual(
+    f.rows.map((r) => r.id),
+    ["u1", "a1"],
+  );
+  assert.equal(f.cursor, "c1");
+  assert.equal(
+    applyFeed(f, parseAnswer(jl(header, logLine("c1"), { type: "unchanged" }, end).stdout)),
+    -1,
+  );
+  assert.equal(
+    applyFeed(
+      f,
+      parseAnswer(
+        jl(
+          header,
+          logLine("c2"),
+          { type: "splice", at: 1, count: 3 },
+          asst("a1", "yo!"),
+          tools("a1-t2"),
+          end,
+        ).stdout,
+      ),
+    ),
+    1,
+  );
+  assert.deepEqual(
+    f.rows.map((r) => r.text ?? r.k),
+    ["hi", "yo!", "tools"],
+  );
+  applyFeed(
+    f,
+    parseAnswer(
+      jl(
+        header,
+        logLine("c3", "/logs/other.jsonl"),
+        { type: "splice", at: 3, count: 4 },
+        user("u9", "new"),
+        end,
+      ).stdout,
+    ),
+  );
+  assert.deepEqual(
+    f.rows.map((r) => r.id),
+    ["u9"],
+    "rows of the old log are dropped",
+  );
 });
 
 test("applyFeed: an error shows once, and the next good answer clears it", () => {
@@ -46,7 +136,10 @@ test("applyFeed: an error shows once, and the next good answer clears it", () =>
   const bad = { header: null, end: null, lines: [], error: { code: "core", message: "down" } };
   assert.equal(applyFeed(f, bad), 0);
   assert.equal(applyFeed(f, bad), -1);
-  assert.equal(applyFeed(f, parseAnswer(jl(header, logLine("c1"), { type: "unchanged" }, end).stdout)), 0);
+  assert.equal(
+    applyFeed(f, parseAnswer(jl(header, logLine("c1"), { type: "unchanged" }, end).stdout)),
+    0,
+  );
   assert.equal(f.error, null);
 });
 
@@ -66,11 +159,14 @@ test("estimates: code boxes and tables are guessed at their drawn height (no wra
   assert.equal(markdownHeight("| A | B |\n|---|---|\n| a | b |", 600), 14 + 17 + 22 + 17 + 22);
   // The prose gets a small pad at the end, once per text, so a long answer with code is not guessed far too tall.
   const prose = "word ".repeat(30);
-  const code = "```\n" + "x = 1\n".repeat(30) + "```";
+  const code = `\`\`\`\n${"x = 1\n".repeat(30)}\`\`\``;
   const pad = markdownHeight("a", 600) - LH;
   // The blank lines around a box add nothing: the box's own margin is the gap.
   const both = markdownHeight(`${prose}\n\n${code}\n\n${prose}`, 600);
-  assert.ok(Math.abs(both - (2 * markdownHeight(prose, 600) - pad + markdownHeight(code, 600))) <= 1, `${both}`);  // 1 px: rounding
+  assert.ok(
+    Math.abs(both - (2 * markdownHeight(prose, 600) - pad + markdownHeight(code, 600))) <= 1,
+    `${both}`,
+  ); // 1 px: rounding
   // Between two paragraphs the blank line stays a 10 px gap.
   assert.equal(markdownHeight("a\n\nb", 600), 2 * LH + 10 + pad);
 });
@@ -83,12 +179,29 @@ test("chipIcon maps SF Symbols names to the mod's icons", () => {
 });
 
 test("the chat loads the shown agent's feed, opens at the newest row, and passes the cursor back", async () => {
-  fake.exec = (cmd, args) => {
-    if (!args.includes("--cursor")) return jl(header, logLine("c1"), { type: "splice", at: 0, count: 3 }, user("u1", "Fix the login bug"), asst("a1", "Looking at it."), tools("a1-t2", false), end);
-    return jl(header, logLine("c2"), { type: "splice", at: 2, count: 4 }, tools("a1-t2"), { type: "row", id: "f-a1", k: "footer", text: "01:41 · Worked 36s · 2 tools" }, end);
+  fake.exec = (_cmd, args) => {
+    if (!args.includes("--cursor"))
+      return jl(
+        header,
+        logLine("c1"),
+        { type: "splice", at: 0, count: 3 },
+        user("u1", "Fix the login bug"),
+        asst("a1", "Looking at it."),
+        tools("a1-t2", false),
+        end,
+      );
+    return jl(
+      header,
+      logLine("c2"),
+      { type: "splice", at: 2, count: 4 },
+      tools("a1-t2"),
+      { type: "row", id: "f-a1", k: "footer", text: "01:41 · Worked 36s · 2 tools" },
+      end,
+    );
   };
   const cx = fakeCx();
-  const v = new ChatView(cx); await cx.settle();
+  const v = new ChatView(cx);
+  await cx.settle();
   const feeds = () => log.exec.filter(([, a]) => a[0] === "feed");
   const [cmd, args] = feeds()[0];
   assert.match(cmd, /flockbook\/bin\/flockbook-modfeed$/);
@@ -101,7 +214,9 @@ test("the chat loads the shown agent's feed, opens at the newest row, and passes
   assert.match(textOf(rendered[0]), /Fix the login bug/);
   assert.match(textOf(rendered[2]), /Ran 2 commands/);
 
-  v.lastPoll = 0; await v.tick(cx); await cx.settle();
+  v.lastPoll = 0;
+  await v.tick(cx);
+  await cx.settle();
   assert.ok(feeds()[1][1].includes("c1"), "the second feed passes the cursor");
   v.render(cx);
   assert.equal(lastList._args.n, 4);
@@ -109,9 +224,14 @@ test("the chat loads the shown agent's feed, opens at the newest row, and passes
 });
 
 test("a click on a tool row shows its calls; the row grows", async () => {
-  fake.exec = () => jl(header, logLine("c1"), { type: "splice", at: 0, count: 1 }, tools("a1-t2"), end);
-  const cx = fakeCx(); const v = new ChatView(cx); await cx.settle(); v.width = 900;
-  v.render(cx); const closed = lastList._args.sizes[0];
+  fake.exec = () =>
+    jl(header, logLine("c1"), { type: "splice", at: 0, count: 1 }, tools("a1-t2"), end);
+  const cx = fakeCx();
+  const v = new ChatView(cx);
+  await cx.settle();
+  v.width = 900;
+  v.render(cx);
+  const closed = lastList._args.sizes[0];
   lastList._h.on_item_click("a1-t2", cx);
   v.render(cx);
   assert.ok(lastList._args.sizes[0] > closed);
@@ -119,14 +239,33 @@ test("a click on a tool row shows its calls; the row grows", async () => {
 });
 
 test("a tool call with a multi-line input shows one line, cut with …, and its row is clipped", async () => {
-  const many = { type: "row", id: "a1-t3", k: "tools", ts: 3, chips: [{ symbol: "terminal", text: "Ran 3 commands\nmore",
-    calls: [
-      { name: "Bash", summary: "cd /x; python3 - <<'EOF'\np = 'a'\nprint(p)\nEOF", done: true, error: false },
-      { name: "Bash", summary: "\r\n  \r\necho one\r\necho two", done: true, error: false },
-      { name: "Bash", summary: "git status", done: true, error: false },
-    ] }] };
+  const many = {
+    type: "row",
+    id: "a1-t3",
+    k: "tools",
+    ts: 3,
+    chips: [
+      {
+        symbol: "terminal",
+        text: "Ran 3 commands\nmore",
+        calls: [
+          {
+            name: "Bash",
+            summary: "cd /x; python3 - <<'EOF'\np = 'a'\nprint(p)\nEOF",
+            done: true,
+            error: false,
+          },
+          { name: "Bash", summary: "\r\n  \r\necho one\r\necho two", done: true, error: false },
+          { name: "Bash", summary: "git status", done: true, error: false },
+        ],
+      },
+    ],
+  };
   fake.exec = () => jl(header, logLine("c1"), { type: "splice", at: 0, count: 1 }, many, end);
-  const cx = fakeCx(); const v = new ChatView(cx); await cx.settle(); v.width = 900;
+  const cx = fakeCx();
+  const v = new ChatView(cx);
+  await cx.settle();
+  v.width = 900;
   v.render(cx);
   lastList._h.on_item_click("a1-t3", cx);
   v.render(cx);
@@ -139,27 +278,60 @@ test("a tool call with a multi-line input shows one line, cut with …, and its 
   assert.match(text, /Ran 3 commands …/);
   // Each call row is one line tall and clips what does not fit.
   const rows = [];
-  const walk = (n) => { if (!n || typeof n !== "object") return; if (n._a?.h === 26) rows.push(n); (n.kids || []).forEach(walk); };
+  const walk = (n) => {
+    if (!n || typeof n !== "object") return;
+    if (n._a?.h === 26) rows.push(n);
+    (n.kids || []).forEach(walk);
+  };
   walk(el);
   assert.equal(rows.length, 3);
   for (const r of rows) assert.ok("overflow_hidden" in r._a, "a call row clips its content");
-  assert.equal(v.height(lastList._args.render ? v.feed().rows[0] : null), rowHeight(many, v.colWidth(), true));
+  assert.equal(
+    v.height(lastList._args.render ? v.feed().rows[0] : null),
+    rowHeight(many, v.colWidth(), true),
+  );
   assert.equal(rowHeight(many, 760, true), 40 + 3 * 26 + 8);
 });
 
 test("a note from another agent (hc) is one short line with its sender; a click shows the whole note", async () => {
-  const note = { type: "row", id: "n1", k: "user", from: "t2 docs-worker", text: "Done: notes updated.\n\nSee notes.md for the list.", ts: 2 };
+  const note = {
+    type: "row",
+    id: "n1",
+    k: "user",
+    from: "t2 docs-worker",
+    text: "Done: notes updated.\n\nSee notes.md for the list.",
+    ts: 2,
+  };
   const bare = { type: "row", id: "n2", k: "user", from: "t3", text: "Short note", ts: 3 };
-  fake.exec = () => jl(header, logLine("c1"), { type: "splice", at: 0, count: 3 }, user("u1", "Fix it"), note, bare, end);
-  const cx = fakeCx(); const v = new ChatView(cx); await cx.settle(); v.width = 900;
+  fake.exec = () =>
+    jl(
+      header,
+      logLine("c1"),
+      { type: "splice", at: 0, count: 3 },
+      user("u1", "Fix it"),
+      note,
+      bare,
+      end,
+    );
+  const cx = fakeCx();
+  const v = new ChatView(cx);
+  await cx.settle();
+  v.width = 900;
   v.render(cx);
   const closed = lastList._args.sizes[1];
   let rendered = lastList._args.render({ start: 0, end: 3 });
   assert.match(textOf(rendered[0]), /Fix it/, "the owner's message stays a bubble");
-  assert.match(textOf(rendered[1]), /↳ docs-worker: Done: notes updated\. …/, "the sender's name and the first line");
+  assert.match(
+    textOf(rendered[1]),
+    /↳ docs-worker: Done: notes updated\. …/,
+    "the sender's name and the first line",
+  );
   assert.doesNotMatch(textOf(rendered[1]), /See notes\.md/);
   assert.match(textOf(rendered[2]), /↳ t3: Short note/, "no name: the terminal");
-  assert.ok(closed < rowHeight({ k: "user", text: note.text }, v.colWidth()), "shorter than a bubble");
+  assert.ok(
+    closed < rowHeight({ k: "user", text: note.text }, v.colWidth()),
+    "shorter than a bubble",
+  );
   lastList._h.on_item_click("n1", cx);
   v.render(cx);
   assert.ok(lastList._args.sizes[1] > closed, "open, the row grows");
@@ -180,15 +352,28 @@ test("oneLine keeps the first line with text and marks the rest with …", () =>
 });
 
 test("scrolling up stops following and fades in the ↓ button; reaching the end follows again", async () => {
-  fake.exec = () => jl(header, logLine("c1"), { type: "splice", at: 0, count: 2 }, user("u1", "a"), asst("a1", "b"), end);
-  const cx = fakeCx(); const v = new ChatView(cx); await cx.settle(); v.width = 900;
+  fake.exec = () =>
+    jl(
+      header,
+      logLine("c1"),
+      { type: "splice", at: 0, count: 2 },
+      user("u1", "a"),
+      asst("a1", "b"),
+      end,
+    );
+  const cx = fakeCx();
+  const v = new ChatView(cx);
+  await cx.settle();
+  v.width = 900;
   let el = v.render(cx);
   assert.equal(byId(el, "jump")._a.opacity, 0, "hidden while following");
   const find = (n) => (n?._h?.on_scroll_wheel ? n : (n?.kids ?? []).map(find).find(Boolean));
   find(el)._h.on_scroll_wheel({ delta: { x: 0, y: 40 } }, cx);
   el = v.render(cx);
   assert.equal(byId(el, "jump")._a.opacity, 1);
-  assert.ok(byId(el, "jump").kids.some((k) => k.tag === "svg" && k._a.path.endsWith("arrow-down.svg")));
+  assert.ok(
+    byId(el, "jump").kids.some((k) => k.tag === "svg" && k._a.path.endsWith("arrow-down.svg")),
+  );
   byId(el, "jump")._h.on_click({}, cx);
   assert.equal(v.follow, true);
   assert.deepEqual(calls.at(-1), ["scroll_to_item", 1, "top"]);
@@ -196,41 +381,102 @@ test("scrolling up stops following and fades in the ↓ button; reaching the end
 
 test("a tall row shows in full: its whole guessed height, no Show all", async () => {
   const long = "paragraph\n\n".repeat(300);
-  fake.exec = () => jl(header, logLine("c1"), { type: "splice", at: 0, count: 1 }, asst("a1", long), end);
-  const cx = fakeCx(); const v = new ChatView(cx); await cx.settle(); v.width = 900;
+  fake.exec = () =>
+    jl(header, logLine("c1"), { type: "splice", at: 0, count: 1 }, asst("a1", long), end);
+  const cx = fakeCx();
+  const v = new ChatView(cx);
+  await cx.settle();
+  v.width = 900;
   v.render(cx);
   assert.ok(lastList._args.sizes[0] > 4000);
   assert.doesNotMatch(textOf(lastList._args.render({ start: 0, end: 1 })[0]), /Show all/);
 });
 
 test("messages for a missing sidecar, a wrong protocol and a non-agent terminal", async () => {
-  const show = async (exec) => { reset(); fake.spaces = [space()]; fake.agents = [agent("t1", "idle")]; fake.exec = exec;
-    const cx = fakeCx(); const v = new ChatView(cx); await cx.settle(); return textOf(v.render(cx)); };
+  const show = async (exec) => {
+    reset();
+    fake.spaces = [space()];
+    fake.agents = [agent("t1", "idle")];
+    fake.exec = exec;
+    const cx = fakeCx();
+    const v = new ChatView(cx);
+    await cx.settle();
+    return textOf(v.render(cx));
+  };
   const missing = await show(null);
   assert.match(missing, /sidecar did not answer/);
-  assert.match(missing, /helper is missing\. Get it from github\.com\/minchenlee\/flockbook\/releases\./);
-  assert.match(await show(() => jl({ ...header, protocol: 2 }, end)), /protocol 2; this mod needs 1/);
-  assert.match(await show(() => jl(header, { type: "error", code: "not-agent", message: "t1 runs no agent" }, { type: "end", ok: false })), /runs no agent/);
+  assert.match(
+    missing,
+    /helper is missing\. Get it from github\.com\/minchenlee\/flockbook\/releases\./,
+  );
+  assert.match(
+    await show(() => jl({ ...header, protocol: 2 }, end)),
+    /protocol 2; this mod needs 1/,
+  );
+  assert.match(
+    await show(() =>
+      jl(
+        header,
+        { type: "error", code: "not-agent", message: "t1 runs no agent" },
+        { type: "end", ok: false },
+      ),
+    ),
+    /runs no agent/,
+  );
   // Issue #17: no log found is not an empty conversation; say the log was not found.
-  const nolog = await show(() => jl(header, logLine("c1", null), { type: "splice", at: 0, count: 0 }, end));
+  const nolog = await show(() =>
+    jl(header, logLine("c1", null), { type: "splice", at: 0, count: 0 }, end),
+  );
   assert.match(nolog, /has not found this agent's log/);
   assert.doesNotMatch(nolog, /No conversation yet|Send the first message/);
 });
 
 test("switching agents shows the other agent's rows", async () => {
   fake.agents = [agent("t1", "idle"), agent("t2", "idle")];
-  fake.exec = (_c, args) => jl(header, logLine("c-" + args[2]), { type: "splice", at: 0, count: 1 }, user("u-" + args[2], "from " + args[2]), end);
-  const cx = fakeCx(); const v = new ChatView(cx); await cx.settle(); v.width = 900;
+  fake.exec = (_c, args) =>
+    jl(
+      header,
+      logLine(`c-${args[2]}`),
+      { type: "splice", at: 0, count: 1 },
+      user(`u-${args[2]}`, `from ${args[2]}`),
+      end,
+    );
+  const cx = fakeCx();
+  const v = new ChatView(cx);
+  await cx.settle();
+  v.width = 900;
   fake.shared["flockbook.agent"] = "t2";
-  await v.tick(cx); await cx.settle();
+  await v.tick(cx);
+  await cx.settle();
   v.render(cx);
   assert.match(textOf(lastList._args.render({ start: 0, end: 1 })[0]), /from t2/);
 });
 
 test("a call without a result shows as running, not as an approval", async () => {
-  fake.exec = () => jl(header, logLine("c1"), { type: "splice", at: 0, count: 1 },
-    { type: "row", id: "p1", k: "perm", text: "Bash command", perm: { title: "Bash command", command: "swift test", tool: "Bash", toolUseId: "toolu_1", state: "pending" } }, end);
-  const cx = fakeCx(); const v = new ChatView(cx); await cx.settle(); v.width = 900;
+  fake.exec = () =>
+    jl(
+      header,
+      logLine("c1"),
+      { type: "splice", at: 0, count: 1 },
+      {
+        type: "row",
+        id: "p1",
+        k: "perm",
+        text: "Bash command",
+        perm: {
+          title: "Bash command",
+          command: "swift test",
+          tool: "Bash",
+          toolUseId: "toolu_1",
+          state: "pending",
+        },
+      },
+      end,
+    );
+  const cx = fakeCx();
+  const v = new ChatView(cx);
+  await cx.settle();
+  v.width = 900;
   v.render(cx);
   const text = textOf(lastList._args.render({ start: 0, end: 1 })[0]);
   assert.match(text, /Running · Bash command/);
@@ -239,58 +485,157 @@ test("a call without a result shows as running, not as an approval", async () =>
 
 test("cmd-alt-up / down switch spaces from the chat; other keys pass", async () => {
   const { spaceKey } = await import("../mods/flockbook/chat.js");
-  const m = (x) => ({ shift: false, control: false, alt: false, platform: false, function: false, ...x });
+  const m = (x) => ({
+    shift: false,
+    control: false,
+    alt: false,
+    platform: false,
+    function: false,
+    ...x,
+  });
   assert.equal(spaceKey({ key: "up", modifiers: m({ platform: true, alt: true }) }), "space.prev");
-  assert.equal(spaceKey({ key: "down", modifiers: m({ platform: true, alt: true }) }), "space.next");
+  assert.equal(
+    spaceKey({ key: "down", modifiers: m({ platform: true, alt: true }) }),
+    "space.next",
+  );
   assert.equal(spaceKey({ key: "up", modifiers: m({ platform: true }) }), null);
   assert.equal(spaceKey({ key: "a", modifiers: m({ platform: true, alt: true }) }), null);
 });
 
 test("every chat opens at its newest row: switching back to a read chat, and coming back from another screen", async () => {
   fake.agents = [agent("t1", "idle"), agent("t2", "idle")];
-  fake.exec = (_c, args) => jl(header, logLine("c-" + args[2]), { type: "splice", at: 0, count: 2 }, user("u-" + args[2], "a"), asst("a-" + args[2], "b"), end);
-  const cx = fakeCx(); const v = new ChatView(cx); await cx.settle(); v.width = 900;
-  fake.shared["flockbook.agent"] = "t2"; await v.tick(cx); await cx.settle();
-  v.follow = false;                                  // scrolled up in t2
+  fake.exec = (_c, args) =>
+    jl(
+      header,
+      logLine(`c-${args[2]}`),
+      { type: "splice", at: 0, count: 2 },
+      user(`u-${args[2]}`, "a"),
+      asst(`a-${args[2]}`, "b"),
+      end,
+    );
+  const cx = fakeCx();
+  const v = new ChatView(cx);
+  await cx.settle();
+  v.width = 900;
+  fake.shared["flockbook.agent"] = "t2";
+  await v.tick(cx);
+  await cx.settle();
+  v.follow = false; // scrolled up in t2
   fake.exec = () => jl(header, logLine("c-t1"), { type: "unchanged" }, end);
   calls.length = 0;
-  fake.shared["flockbook.agent"] = "t1"; await v.tick(cx); await cx.settle();
+  fake.shared["flockbook.agent"] = "t1";
+  await v.tick(cx);
+  await cx.settle();
   assert.equal(v.follow, true);
-  assert.deepEqual(calls.find((c) => c[0] === "scroll_to_item"), ["scroll_to_item", 1, "top"], "t1 is read and unchanged, still at its end");
-  fake.shared["flockbook.screen"] = "overview"; await v.tick(cx);
-  v.follow = false; calls.length = 0;
-  fake.shared["flockbook.screen"] = "chat"; await v.tick(cx);
+  assert.deepEqual(
+    calls.find((c) => c[0] === "scroll_to_item"),
+    ["scroll_to_item", 1, "top"],
+    "t1 is read and unchanged, still at its end",
+  );
+  fake.shared["flockbook.screen"] = "overview";
+  await v.tick(cx);
+  v.follow = false;
+  calls.length = 0;
+  fake.shared["flockbook.screen"] = "chat";
+  await v.tick(cx);
   assert.equal(v.follow, true);
-  assert.deepEqual(calls.find((c) => c[0] === "scroll_to_item"), ["scroll_to_item", 1, "top"]);
+  assert.deepEqual(
+    calls.find((c) => c[0] === "scroll_to_item"),
+    ["scroll_to_item", 1, "top"],
+  );
 });
 
 test("applyOlder puts older rows on top; a new tail start drops them; start 0 means the first row is shown", () => {
   const f = emptyFeed("t1");
-  const tail = (start, ...rows) => parseAnswer(jl(header, { ...logLine("c1"), start }, { type: "splice", at: 0, count: rows.length }, ...rows, end).stdout);
+  const tail = (start, ...rows) =>
+    parseAnswer(
+      jl(
+        header,
+        { ...logLine("c1"), start },
+        { type: "splice", at: 0, count: rows.length },
+        ...rows,
+        end,
+      ).stdout,
+    );
   applyFeed(f, tail(5000, user("u3", "c"), asst("a3", "d")));
   assert.equal(olderFrom(f), 5000);
-  const older = (start, ...rows) => parseAnswer(jl(header, { type: "older", path: "/logs/s.jsonl", start, count: rows.length }, ...rows, end).stdout);
-  assert.equal(applyOlder(f, older(2000, user("u2", "b"), asst("a2", "x"), user("u3", "dup")), 5000), 2, "a row already shown is not added twice");
-  assert.deepEqual(f.rows.map((r) => r.id), ["u2", "a2", "u3", "a3"]);
+  const older = (start, ...rows) =>
+    parseAnswer(
+      jl(header, { type: "older", path: "/logs/s.jsonl", start, count: rows.length }, ...rows, end)
+        .stdout,
+    );
+  assert.equal(
+    applyOlder(f, older(2000, user("u2", "b"), asst("a2", "x"), user("u3", "dup")), 5000),
+    2,
+    "a row already shown is not added twice",
+  );
+  assert.deepEqual(
+    f.rows.map((r) => r.id),
+    ["u2", "a2", "u3", "a3"],
+  );
   assert.equal(olderFrom(f), 2000);
-  assert.equal(applyOlder(f, older(0, user("u1", "a")), 5000), 0, "an answer for an old request is dropped");
+  assert.equal(
+    applyOlder(f, older(0, user("u1", "a")), 5000),
+    0,
+    "an answer for an old request is dropped",
+  );
   assert.equal(applyOlder(f, older(0, user("u1", "a")), 2000), 1);
   assert.equal(olderFrom(f), null);
   // A splice counts in tail rows; the index it returns counts what is shown.
-  assert.equal(applyFeed(f, parseAnswer(jl(header, { ...logLine("c2"), start: 5000 }, { type: "splice", at: 1, count: 2 }, asst("a3", "d!"), end).stdout)), 4);
-  assert.deepEqual(f.rows.map((r) => r.id), ["u1", "u2", "a2", "u3", "a3"]);
+  assert.equal(
+    applyFeed(
+      f,
+      parseAnswer(
+        jl(
+          header,
+          { ...logLine("c2"), start: 5000 },
+          { type: "splice", at: 1, count: 2 },
+          asst("a3", "d!"),
+          end,
+        ).stdout,
+      ),
+    ),
+    4,
+  );
+  assert.deepEqual(
+    f.rows.map((r) => r.id),
+    ["u1", "u2", "a2", "u3", "a3"],
+  );
   applyFeed(f, tail(9000, user("u9", "z")));
-  assert.deepEqual(f.rows.map((r) => r.id), ["u9"]); assert.equal(olderFrom(f), 9000);
+  assert.deepEqual(
+    f.rows.map((r) => r.id),
+    ["u9"],
+  );
+  assert.equal(olderFrom(f), 9000);
 });
 
 test("reaching the top asks for older rows once and keeps the same row in view", async () => {
-  fake.exec = (_c, args) => args.includes("--before")
-    ? jl(header, { type: "older", path: "/logs/s.jsonl", start: 0, count: 2 }, user("u0", "old"), asst("a0", "older"), end)
-    : jl(header, { ...logLine("c1"), start: 4000 }, { type: "splice", at: 0, count: 2 }, user("u1", "a"), asst("a1", "b"), end);
-  const cx = fakeCx(); const v = new ChatView(cx); await cx.settle(); v.width = 900;
-  await v.tick(cx); await cx.settle();   // the chat screen is up (its first tick opens it at the end)
-  v.autoOlder = 5;   // loads by themselves used up (they fill a short chat): here only the wheel loads
-  let el = v.render(cx); lastList._args.render({ start: 0, end: 1 });
+  fake.exec = (_c, args) =>
+    args.includes("--before")
+      ? jl(
+          header,
+          { type: "older", path: "/logs/s.jsonl", start: 0, count: 2 },
+          user("u0", "old"),
+          asst("a0", "older"),
+          end,
+        )
+      : jl(
+          header,
+          { ...logLine("c1"), start: 4000 },
+          { type: "splice", at: 0, count: 2 },
+          user("u1", "a"),
+          asst("a1", "b"),
+          end,
+        );
+  const cx = fakeCx();
+  const v = new ChatView(cx);
+  await cx.settle();
+  v.width = 900;
+  await v.tick(cx);
+  await cx.settle(); // the chat screen is up (its first tick opens it at the end)
+  v.autoOlder = 5; // loads by themselves used up (they fill a short chat): here only the wheel loads
+  const el = v.render(cx);
+  lastList._args.render({ start: 0, end: 1 });
   assert.ok(!v.wantOlder, "the first row on screen alone loads nothing");
   const wheel = (n) => (n?._h?.on_scroll_wheel ? n : (n?.kids ?? []).map(wheel).find(Boolean));
   wheel(el)._h.on_scroll_wheel({ delta: { x: 0, y: -40 } }, cx);
@@ -298,10 +643,20 @@ test("reaching the top asks for older rows once and keeps the same row in view",
   wheel(el)._h.on_scroll_wheel({ delta: { x: 0, y: 40 } }, cx);
   assert.equal(v.wantOlder, true);
   calls.length = 0;
-  await v.tick(cx); await cx.settle();
-  assert.deepEqual(v.feed().rows.map((r) => r.id), ["u0", "a0", "u1", "a1"]);
-  assert.deepEqual(calls.filter((c) => c[0] === "scroll_to_item").at(-1), ["scroll_to_item", 2, "top"]);
-  const asks = log.exec.filter((e) => e[1]?.includes?.("--before") || JSON.stringify(e).includes("--before"));
+  await v.tick(cx);
+  await cx.settle();
+  assert.deepEqual(
+    v.feed().rows.map((r) => r.id),
+    ["u0", "a0", "u1", "a1"],
+  );
+  assert.deepEqual(calls.filter((c) => c[0] === "scroll_to_item").at(-1), [
+    "scroll_to_item",
+    2,
+    "top",
+  ]);
+  const asks = log.exec.filter(
+    (e) => e[1]?.includes?.("--before") || JSON.stringify(e).includes("--before"),
+  );
   assert.equal(asks.length, 1);
   assert.equal(olderFrom(v.feed()), null);
 });
@@ -311,18 +666,44 @@ const shortTail = (olderAnswers) => {
   const asked = [];
   fake.exec = (_c, args) => {
     const i = args.indexOf("--before");
-    if (i < 0) return jl(header, { ...logLine("c1"), start: 9000 }, { type: "splice", at: 0, count: 1 }, asst("a9", "last"), end);
-    const before = Number(args[i + 1]); asked.push(before);
+    if (i < 0)
+      return jl(
+        header,
+        { ...logLine("c1"), start: 9000 },
+        { type: "splice", at: 0, count: 1 },
+        asst("a9", "last"),
+        end,
+      );
+    const before = Number(args[i + 1]);
+    asked.push(before);
     const [start, rows] = olderAnswers(before);
-    return jl(header, { type: "older", path: "/logs/s.jsonl", start, count: rows.length }, ...rows, end);
+    return jl(
+      header,
+      { type: "older", path: "/logs/s.jsonl", start, count: rows.length },
+      ...rows,
+      end,
+    );
   };
   return asked;
 };
-const runTicks = async (v, cx, n = 12) => { for (let k = 0; k < n; k++) { v.render(cx); lastList._args.render({ start: 0, end: lastList._args.n }); await v.tick(cx); await cx.settle(); } };
+const runTicks = async (v, cx, n = 12) => {
+  for (let k = 0; k < n; k++) {
+    v.render(cx);
+    lastList._args.render({ start: 0, end: lastList._args.n });
+    await v.tick(cx);
+    await cx.settle();
+  }
+};
 
 test("rows that all fit on screen load older rows by themselves, until the log's start", async () => {
-  const asked = shortTail((before) => [before - 3000, [user(`u${before}`, "q"), asst(`a${before}`, "r")]]);
-  const cx = fakeCx(); const v = new ChatView(cx); await cx.settle(); v.width = 900;
+  const asked = shortTail((before) => [
+    before - 3000,
+    [user(`u${before}`, "q"), asst(`a${before}`, "r")],
+  ]);
+  const cx = fakeCx();
+  const v = new ChatView(cx);
+  await cx.settle();
+  v.width = 900;
   await runTicks(v, cx);
   assert.deepEqual(asked, [9000, 6000, 3000]);
   assert.equal(v.feed().rows.length, 7);
@@ -330,33 +711,62 @@ test("rows that all fit on screen load older rows by themselves, until the log's
 });
 
 test("loading older rows by themselves stops after 5 loads per open (a log of huge tool results)", async () => {
-  const asked = shortTail((before) => [before - 1, []]);   // only tool output: no rows, every time
-  const cx = fakeCx(); const v = new ChatView(cx); await cx.settle(); v.width = 900;
+  const asked = shortTail((before) => [before - 1, []]); // only tool output: no rows, every time
+  const cx = fakeCx();
+  const v = new ChatView(cx);
+  await cx.settle();
+  v.width = 900;
   await runTicks(v, cx, 20);
-  assert.deepEqual(asked, [9000, 8999, 8998, 8997, 8996], "a range with no rows goes on back, at most 5 times");
+  assert.deepEqual(
+    asked,
+    [9000, 8999, 8998, 8997, 8996],
+    "a range with no rows goes on back, at most 5 times",
+  );
 });
 
 test("the first row on screen is the top, also when the last row is on screen too", async () => {
   shortTail(() => [0, []]);
-  const cx = fakeCx(); const v = new ChatView(cx); await cx.settle(); v.width = 900;
-  v.render(cx); lastList._args.render({ start: 0, end: 1 });
+  const cx = fakeCx();
+  const v = new ChatView(cx);
+  await cx.settle();
+  v.width = 900;
+  v.render(cx);
+  lastList._args.render({ start: 0, end: 1 });
   assert.equal(v.topSeen, true);
 });
 
 test("older rows added while following the end keep the end in view and the ↓ button hidden", async () => {
-  shortTail((before) => [0, [user("u0", "q"), asst("a0", "r")]]);
-  const cx = fakeCx(); const v = new ChatView(cx); await cx.settle(); v.width = 900;
+  shortTail((_before) => [0, [user("u0", "q"), asst("a0", "r")]]);
+  const cx = fakeCx();
+  const v = new ChatView(cx);
+  await cx.settle();
+  v.width = 900;
   calls.length = 0;
   await runTicks(v, cx, 3);
   assert.equal(v.feed().rows.length, 3);
   assert.equal(v.follow, true);
-  assert.deepEqual(calls.filter((c) => c[0] === "scroll_to_item").at(-1), ["scroll_to_item", 2, "top"], "the newest row, not the old first one");
+  assert.deepEqual(
+    calls.filter((c) => c[0] === "scroll_to_item").at(-1),
+    ["scroll_to_item", 2, "top"],
+    "the newest row, not the old first one",
+  );
   assert.equal(byId(v.render(cx), "jump")._a.opacity, 0);
 });
 
 test("no element above a chat reply's text stops the press (Herdr 0.1.13: that makes the text unselectable)", async () => {
-  fake.exec = () => jl(header, logLine("c1"), { type: "splice", at: 0, count: 2 }, user("u1", "hi"), asst("a1", "Some **text** to select."), end);
-  const cx = fakeCx(); const v = new ChatView(cx); await cx.settle(); v.width = 900;
+  fake.exec = () =>
+    jl(
+      header,
+      logLine("c1"),
+      { type: "splice", at: 0, count: 2 },
+      user("u1", "hi"),
+      asst("a1", "Some **text** to select."),
+      end,
+    );
+  const cx = fakeCx();
+  const v = new ChatView(cx);
+  await cx.settle();
+  v.width = 900;
   const root = v.render(cx);
   const stops = [];
   const walk = (el, above) => {
@@ -366,12 +776,20 @@ test("no element above a chat reply's text stops the press (Herdr 0.1.13: that m
         const down = a._h?.on_mouse_down;
         if (!down) continue;
         let stopped = false;
-        down({ button: "left", position: { x: 0, y: 0 } }, { stop_propagation: () => { stopped = true; }, notify() {} });
+        down(
+          { button: "left", position: { x: 0, y: 0 } },
+          {
+            stop_propagation: () => {
+              stopped = true;
+            },
+            notify() {},
+          },
+        );
         if (stopped) stops.push(a.tag + (a._a?.id ? `#${a._a.id}` : ""));
       }
       return;
     }
-    const kids = el.tag === "vl" ? el._args.render({ start: 0, end: el._args.n }) : (el.kids || []);
+    const kids = el.tag === "vl" ? el._args.render({ start: 0, end: el._args.n }) : el.kids || [];
     for (const k of kids) walk(k, [...above, el]);
   };
   walk(root, []);
@@ -384,29 +802,65 @@ test("right-click on a code box opens a menu with Copy code (that box as written
   const { BAR_H } = await import("../mods/flockbook/top.js");
   const { codeBlockAt } = await import("../mods/flockbook/mdblocks.js");
   const text = "Run:\n\n```\n  tailscale serve 8787\n```\nThen:\n\n```\necho two\n```";
-  fake.exec = () => jl(header, logLine("c1"), { type: "splice", at: 0, count: 2 }, user("u1", "hi"), asst("a1", text), end);
-  const cx = fakeCx(); const v = new ChatView(cx); await cx.settle(); v.width = 900;
+  fake.exec = () =>
+    jl(
+      header,
+      logLine("c1"),
+      { type: "splice", at: 0, count: 2 },
+      user("u1", "hi"),
+      asst("a1", text),
+      end,
+    );
+  const cx = fakeCx();
+  const v = new ChatView(cx);
+  await cx.settle();
+  v.width = 900;
   v.render(cx);
   const w = v.colWidth();
-  const yOf = (want) => { for (let y = 0; y < 2000; y++) if (codeBlockAt(text, w, y) === want) return y + 3; return -1; };
-  const press = (key, y) => lastList._h.on_item_secondary_click(key, { button: "right", position: { x: 0, y }, local_position: { x: 50, y } }, cx);
+  const yOf = (want) => {
+    for (let y = 0; y < 2000; y++) if (codeBlockAt(text, w, y) === want) return y + 3;
+    return -1;
+  };
+  const press = (key, y) =>
+    lastList._h.on_item_secondary_click(
+      key,
+      { button: "right", position: { x: 0, y }, local_position: { x: 50, y } },
+      cx,
+    );
   const n0 = log.overlays.length;
   press("a1", 8 + yOf("echo two"));
   const o = log.overlays.at(-1);
   assert.equal(log.overlays.length, n0 + 1);
-  assert.deepEqual(o.props.items.map((i) => i.label), ["Copy code", "Copy message"]);
+  assert.deepEqual(
+    o.props.items.map((i) => i.label),
+    ["Copy code", "Copy message"],
+  );
   fake.props = { view: "menu", items: o.props.items, overlay: "o1" };
   let copied = null;
   const m = new MenuView(fakeCx()).render(fakeCx());
-  byId(m, "menu-0")._h.on_click({}, { ...fakeCx(), write_to_clipboard: (s) => { copied = s; } });
+  byId(m, "menu-0")._h.on_click(
+    {},
+    {
+      ...fakeCx(),
+      write_to_clipboard: (s) => {
+        copied = s;
+      },
+    },
+  );
   assert.equal(copied, "echo two");
   press("a1", 8 + yOf("  tailscale serve 8787"));
   assert.equal(log.overlays.at(-1).props.items[0].args.text, "  tailscale serve 8787");
   // On the prose, or on a user bubble without code: only Copy message. On an unknown row: no menu.
   press("a1", 8 + 4);
-  assert.deepEqual(log.overlays.at(-1).props.items.map((i) => i.label), ["Copy message"]);
+  assert.deepEqual(
+    log.overlays.at(-1).props.items.map((i) => i.label),
+    ["Copy message"],
+  );
   press("u1", BAR_H + 20);
-  assert.deepEqual(log.overlays.at(-1).props.items.map((i) => i.label), ["Copy message"]);
+  assert.deepEqual(
+    log.overlays.at(-1).props.items.map((i) => i.label),
+    ["Copy message"],
+  );
   const n1 = log.overlays.length;
   press("gone", 10);
   assert.equal(log.overlays.length, n1);
@@ -415,20 +869,50 @@ test("right-click on a code box opens a menu with Copy code (that box as written
 test("Copy message copies the row's markdown as written, for user, assistant and note rows; not for others", async () => {
   const { MenuView } = await import("../mods/flockbook/menu.js");
   const reply = "**Done.**\n\n- one\n- two\n\n```sh\nmake\n```";
-  const note = { type: "row", id: "n1", k: "user", from: "t2 docs-worker", text: "Notes updated.\nSee notes.md" };
-  fake.exec = () => jl(header, logLine("c1"), { type: "splice", at: 0, count: 4 }, user("u1", "Fix `a.rs`, please"), asst("a1", reply),
-    note, { type: "row", id: "s1", k: "status", text: "Interrupted" }, end);
-  const cx = fakeCx(); const v = new ChatView(cx); await cx.settle(); v.width = 900;
+  const note = {
+    type: "row",
+    id: "n1",
+    k: "user",
+    from: "t2 docs-worker",
+    text: "Notes updated.\nSee notes.md",
+  };
+  fake.exec = () =>
+    jl(
+      header,
+      logLine("c1"),
+      { type: "splice", at: 0, count: 4 },
+      user("u1", "Fix `a.rs`, please"),
+      asst("a1", reply),
+      note,
+      { type: "row", id: "s1", k: "status", text: "Interrupted" },
+      end,
+    );
+  const cx = fakeCx();
+  const v = new ChatView(cx);
+  await cx.settle();
+  v.width = 900;
   v.render(cx);
   const copy = (key) => {
     const n = log.overlays.length;
-    lastList._h.on_item_secondary_click(key, { button: "right", position: { x: 0, y: 200 }, local_position: { x: 50, y: 200 } }, cx);
+    lastList._h.on_item_secondary_click(
+      key,
+      { button: "right", position: { x: 0, y: 200 }, local_position: { x: 50, y: 200 } },
+      cx,
+    );
     if (log.overlays.length === n) return null;
     const items = log.overlays.at(-1).props.items;
     fake.props = { view: "menu", items, overlay: "o1" };
     let copied = null;
     const m = new MenuView(fakeCx()).render(fakeCx());
-    byId(m, `menu-${items.findIndex((i) => i.label === "Copy message")}`)._h.on_click({}, { ...fakeCx(), write_to_clipboard: (s) => { copied = s; } });
+    byId(m, `menu-${items.findIndex((i) => i.label === "Copy message")}`)._h.on_click(
+      {},
+      {
+        ...fakeCx(),
+        write_to_clipboard: (s) => {
+          copied = s;
+        },
+      },
+    );
     return copied;
   };
   assert.equal(copy("u1"), "Fix `a.rs`, please");
@@ -439,22 +923,59 @@ test("Copy message copies the row's markdown as written, for user, assistant and
 
 test("links in a reply: drawn as Markdown links; the row's height, Copy message and user rows stay as they were", async () => {
   const text = "PR: https://github.com/o/r/pull/9 and /home/me/plan.md";
-  const links = [{ start: 4, end: 33, res: "pr", block: 0 }, { start: 38, end: 54, res: "doc", block: 0 }];
-  fake.exec = () => jl(header, logLine("c1"), { type: "splice", at: 0, count: 2 }, user("u1", "see https://x.com"),
-    { ...asst("a1", text), links }, end);
-  const cx = fakeCx(); const v = new ChatView(cx); await cx.settle(); v.width = 900;
+  const links = [
+    { start: 4, end: 33, res: "pr", block: 0 },
+    { start: 38, end: 54, res: "doc", block: 0 },
+  ];
+  fake.exec = () =>
+    jl(
+      header,
+      logLine("c1"),
+      { type: "splice", at: 0, count: 2 },
+      user("u1", "see https://x.com"),
+      { ...asst("a1", text), links },
+      end,
+    );
+  const cx = fakeCx();
+  const v = new ChatView(cx);
+  await cx.settle();
+  v.width = 900;
   v.render(cx);
   const rows = lastList._args.render({ start: 0, end: lastList._args.n });
-  const views = (el) => { const out = []; (function walk(n) { if (!n) return; if (n.tag === "md") out.push(n._a.text); (n.kids ?? []).forEach(walk); })(el); return out; };
+  const views = (el) => {
+    const out = [];
+    (function walk(n) {
+      if (!n) return;
+      if (n.tag === "md") out.push(n._a.text);
+      (n.kids ?? []).forEach(walk);
+    })(el);
+    return out;
+  };
   const all = rows.flatMap(views);
-  assert.ok(all.includes("PR: [https://github.com/o/r/pull/9](https://github.com/o/r/pull/9) and /home/me/plan.md"), JSON.stringify(all));
+  assert.ok(
+    all.includes(
+      "PR: [https://github.com/o/r/pull/9](https://github.com/o/r/pull/9) and /home/me/plan.md",
+    ),
+    JSON.stringify(all),
+  );
   assert.ok(all.includes("see https://x.com"), "a user row is not rewritten");
   const plain = rowHeight({ ...asst("a1", text) }, v.colWidth());
-  assert.equal(v.height(v.feed().rows.find((r) => r.id === "a1")), plain, "the height is guessed from the text as written");
-  lastList._h.on_item_secondary_click("a1", { button: "right", position: { x: 0, y: 10 }, local_position: { x: 50, y: 10 } }, cx);
-  assert.equal(log.overlays.at(-1).props.items.at(-1).args.text, text, "Copy message copies the text as written");
+  assert.equal(
+    v.height(v.feed().rows.find((r) => r.id === "a1")),
+    plain,
+    "the height is guessed from the text as written",
+  );
+  lastList._h.on_item_secondary_click(
+    "a1",
+    { button: "right", position: { x: 0, y: 10 }, local_position: { x: 50, y: 10 } },
+    cx,
+  );
+  assert.equal(
+    log.overlays.at(-1).props.items.at(-1).args.text,
+    text,
+    "Copy message copies the text as written",
+  );
 });
-
 
 test("a feed with a new cursor version drops the rows read with the old ids; Show in chat then finds the row (Codex R2 P1)", async () => {
   const { KEY_JUMP } = await import("../mods/flockbook/resources.js");
@@ -462,17 +983,64 @@ test("a feed with a new cursor version drops the rows read with the old ids; Sho
   const f = chat.feed();
   const codex = (cursor, start) => ({ ...logLine(cursor), agent: "codex", start });
   // Before the update: the tail and an older page, Codex ids numbered from each range's start.
-  applyFeed(f, parseAnswer(jl(header, codex("1.9c1d.5000.9000.aa", 5000), { type: "splice", at: 0, count: 2 }, user("cx1", "old tail"), asst("cx2", "x"), end).stdout));
-  applyOlder(f, parseAnswer(jl(header, { type: "older", path: "/logs/s.jsonl", start: 2000, count: 2 }, user("cx1-older", "a"), asst("cx3", "b"), end).stdout), 5000);
+  applyFeed(
+    f,
+    parseAnswer(
+      jl(
+        header,
+        codex("1.9c1d.5000.9000.aa", 5000),
+        { type: "splice", at: 0, count: 2 },
+        user("cx1", "old tail"),
+        asst("cx2", "x"),
+        end,
+      ).stdout,
+    ),
+  );
+  applyOlder(
+    f,
+    parseAnswer(
+      jl(
+        header,
+        { type: "older", path: "/logs/s.jsonl", start: 2000, count: 2 },
+        user("cx1-older", "a"),
+        asst("cx3", "b"),
+        end,
+      ).stdout,
+    ),
+    5000,
+  );
   assert.equal(f.rows.length, 4);
   // After it: the same log, the same start, a "2." cursor and offset ids. The older page had the old ids: gone.
-  applyFeed(f, parseAnswer(jl(header, codex("2.9c1d.5000.9000.bb", 5000), { type: "splice", at: 0, count: 2 }, user("cx@5000", "old tail"), asst("cx@6100", "x"), end).stdout));
-  assert.deepEqual(f.rows.map((r) => r.id), ["cx@5000", "cx@6100"]);
-  assert.equal(olderFrom(f), 5000, "older rows are read again from the tail's start, with the new ids");
+  applyFeed(
+    f,
+    parseAnswer(
+      jl(
+        header,
+        codex("2.9c1d.5000.9000.bb", 5000),
+        { type: "splice", at: 0, count: 2 },
+        user("cx@5000", "old tail"),
+        asst("cx@6100", "x"),
+        end,
+      ).stdout,
+    ),
+  );
+  assert.deepEqual(
+    f.rows.map((r) => r.id),
+    ["cx@5000", "cx@6100"],
+  );
+  assert.equal(
+    olderFrom(f),
+    5000,
+    "older rows are read again from the tail's start, with the new ids",
+  );
   // Resources names the row by its offset id: the chat scrolls to it.
   calls.length = 0;
   fake.shared[KEY_JUMP] = { terminal: "t1", row: "cx@6100", at: 7 };
-  chat.screen = "chat"; fake.shared["flockbook.screen"] = "chat";
-  chat.tick(fakeCx());
-  assert.deepEqual(calls.filter((c) => c[0] === "scroll_to_item"), [["scroll_to_item", 1, "top"]]);
+  chat.screen = "chat";
+  fake.shared["flockbook.screen"] = "chat";
+  void chat.tick(fakeCx());
+  assert.deepEqual(
+    calls.filter((c) => c[0] === "scroll_to_item"),
+    [["scroll_to_item", 1, "top"]],
+  );
 });

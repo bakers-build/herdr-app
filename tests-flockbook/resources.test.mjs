@@ -10,56 +10,130 @@ import { TopView, command } from "../mods/flockbook/top.js";
 import { ChatView } from "../mods/flockbook/chat.js";
 import { calls } from "./stub/ui.mjs";
 import { readFileSync } from "node:fs";
-import { columnWidth } from "../mods/flockbook/estimate.js";
 
-const jl = (...lines) => ({ code: 0, stdout: lines.map((l) => JSON.stringify(l)).join("\n") + "\n", stderr: "" });
+const jl = (...lines) => ({
+  code: 0,
+  stdout: `${lines.map((l) => JSON.stringify(l)).join("\n")}\n`,
+  stderr: "",
+});
 const header = (cmd) => ({ type: "header", protocol: 1, sidecar: "0.1.0", cmd });
-const res = (id, kind, last_ts, extra = {}) => ({ type: "res", id, kind, target: extra.target ?? `https://x.com/${id}`, title: extra.title ?? id, detail: "x.com",
-  row: `r-${id}`, first_ts: last_ts, last_ts, mentions: 1, ...extra });
+const res = (id, kind, last_ts, extra = {}) => ({
+  type: "res",
+  id,
+  kind,
+  target: extra.target ?? `https://x.com/${id}`,
+  title: extra.title ?? id,
+  detail: "x.com",
+  row: `r-${id}`,
+  first_ts: last_ts,
+  last_ts,
+  mentions: 1,
+  ...extra,
+});
 const end = (cursor, full) => ({ type: "end", ok: true, ms: 1, cursor, full });
-const answer = (lines, cursor = "c1", full = true) => ({ header: header("resources"), end: end(cursor, full), error: null, lines });
+const answer = (lines, cursor = "c1", full = true) => ({
+  header: header("resources"),
+  end: end(cursor, full),
+  error: null,
+  lines,
+});
 
 // A helper that has the command; `next` gives each resources answer's lines (and the args it got).
 function helper(next, commands = ["version", "feed", "resources"]) {
   const asked = [];
   fake.exec = (_cmd, args) => {
     if (args[0] === "version") return jl(header("version"), { type: "version", commands }, end());
-    if (args[0] === "resources") { asked.push(args); const [lines, cursor, full] = next(args); return jl(header("resources"), ...lines, end(cursor, full)); }
+    if (args[0] === "resources") {
+      asked.push(args);
+      const [lines, cursor, full] = next(args);
+      return jl(header("resources"), ...lines, end(cursor, full));
+    }
     return jl(header(args[0]), { type: "end", ok: true, ms: 1 });
   };
   return asked;
 }
 
 beforeEach(() => {
-  reset(); forgetCommands(); R.forgetResources(); R.forgetCache();
-  fake.spaces = [space("sp1", { tabs: [{ id: "tb-t1", index: 1, name: "1", active: true, status: "idle", panes: 1, settled: false }] })];
+  reset();
+  forgetCommands();
+  R.forgetResources();
+  R.forgetCache();
+  fake.spaces = [
+    space("sp1", {
+      tabs: [
+        {
+          id: "tb-t1",
+          index: 1,
+          name: "1",
+          active: true,
+          status: "idle",
+          panes: 1,
+          settled: false,
+        },
+      ],
+    }),
+  ];
   fake.agents = [agent("t1", "idle")];
 });
 
 test("an answer: full replaces, a delta merges by id, an error keeps what was there; newest first", () => {
   const a = R.applyAnswer(null, "t1", answer([res("a", "link", 10), res("b", "doc", 30)]));
-  assert.deepEqual(a.items.map((i) => i.id), ["b", "a"]);
+  assert.deepEqual(
+    a.items.map((i) => i.id),
+    ["b", "a"],
+  );
   assert.equal(a.cursor, "c1");
   assert.equal(a.items[0].type, undefined, "the line's type is not kept");
-  const b = R.applyAnswer(a, "t1", answer([res("a", "link", 40, { mentions: 2 }), res("c", "pr", 35)], "c2", false));
-  assert.deepEqual(b.items.map((i) => [i.id, i.last_ts]), [["a", 40], ["c", 35], ["b", 30]]);
+  const b = R.applyAnswer(
+    a,
+    "t1",
+    answer([res("a", "link", 40, { mentions: 2 }), res("c", "pr", 35)], "c2", false),
+  );
+  assert.deepEqual(
+    b.items.map((i) => [i.id, i.last_ts]),
+    [
+      ["a", 40],
+      ["c", 35],
+      ["b", 30],
+    ],
+  );
   assert.equal(b.cursor, "c2");
   assert.equal(R.applyAnswer(b, "t1", { error: { code: "read" }, lines: [] }), b);
   const other = R.applyAnswer(b, "t2", answer([res("z", "link", 1)], "c9", false));
-  assert.deepEqual(other.items.map((i) => i.id), ["z"], "another agent: not merged into this one's");
-  assert.deepEqual(R.applyAnswer(b, "t1", answer([res("q", "link", 1)], "c3", true)).items.map((i) => i.id), ["q"]);
+  assert.deepEqual(
+    other.items.map((i) => i.id),
+    ["z"],
+    "another agent: not merged into this one's",
+  );
+  assert.deepEqual(
+    R.applyAnswer(b, "t1", answer([res("q", "link", 1)], "c3", true)).items.map((i) => i.id),
+    ["q"],
+  );
 });
 
 test("removed stays removed, also after a full read; mentioned again later it comes back", () => {
   const items = [res("a", "link", 10), res("b", "doc", 20)];
   const removed = [{ id: "a", last_ts: 10 }];
-  assert.deepEqual(R.visible(items, removed).map((i) => i.id), ["b"]);
+  assert.deepEqual(
+    R.visible(items, removed).map((i) => i.id),
+    ["b"],
+  );
   // A full read again (a restart, a new cursor): the same last_ts, still removed.
   const again = R.applyAnswer(null, "t1", answer([res("a", "link", 10), res("b", "doc", 20)]));
-  assert.deepEqual(R.visible(again.items, removed).map((i) => i.id), ["b"]);
+  assert.deepEqual(
+    R.visible(again.items, removed).map((i) => i.id),
+    ["b"],
+  );
   // Mentioned again: a newer last_ts.
-  assert.deepEqual(R.visible([res("a", "link", 50), res("b", "doc", 20)], removed).map((i) => i.id), ["a", "b"]);
-  assert.deepEqual(R.visible(items, ["a"]).map((i) => i.id), ["b"], "a bare id is removed for good");
+  assert.deepEqual(
+    R.visible([res("a", "link", 50), res("b", "doc", 20)], removed).map((i) => i.id),
+    ["a", "b"],
+  );
+  assert.deepEqual(
+    R.visible(items, ["a"]).map((i) => i.id),
+    ["b"],
+    "a bare id is removed for good",
+  );
   assert.deepEqual(R.visible([res("a", "link", 99)], ["a"]), []);
 });
 
@@ -108,7 +182,10 @@ test("asked at most every few seconds over all copies, and not at all by an olde
   await R.pollResources(fakeCx(), true);
   await R.pollResources(fakeCx());
   assert.equal(asked.length, 1);
-  reset(); forgetCommands(); R.forgetResources(); R.forgetCache();
+  reset();
+  forgetCommands();
+  R.forgetResources();
+  R.forgetCache();
   fake.agents = [agent("t1", "idle")];
   const none = helper(() => [[], "c", true], ["version", "feed"]);
   await R.pollResources(fakeCx(), true);
@@ -117,13 +194,26 @@ test("asked at most every few seconds over all copies, and not at all by an olde
 });
 
 test("what a click opens: web addresses in the browser; a doc file only when it is here and is a kind Flockbook opens", () => {
-  assert.deepEqual(R.openPlan(res("a", "pr", 1, { target: "https://github.com/o/r/pull/1" }), "t1"), { url: "https://github.com/o/r/pull/1" });
+  assert.deepEqual(
+    R.openPlan(res("a", "pr", 1, { target: "https://github.com/o/r/pull/1" }), "t1"),
+    { url: "https://github.com/o/r/pull/1" },
+  );
   assert.ok(R.openPlan(res("a", "link", 1, { target: "javascript:alert(1)" }), "t1").why);
   const doc = (target, exists = true) => res("d", "doc", 1, { target, exists });
-  assert.deepEqual(R.openPlan(doc("/home/me/plan.md"), "t1", "macos"), { cmd: "open", args: ["/home/me/plan.md"] });
-  assert.deepEqual(R.openPlan(doc("/home/me/r.HTML"), "t1", "linux"), { cmd: "xdg-open", args: ["/home/me/r.HTML"] });
+  assert.deepEqual(R.openPlan(doc("/home/me/plan.md"), "t1", "macos"), {
+    cmd: "open",
+    args: ["/home/me/plan.md"],
+  });
+  assert.deepEqual(R.openPlan(doc("/home/me/r.HTML"), "t1", "linux"), {
+    cmd: "xdg-open",
+    args: ["/home/me/r.HTML"],
+  });
   assert.match(R.openPlan(doc("/home/me/plan.md", false), "t1").why, /not found/);
-  assert.match(R.openPlan(doc("/home/me/plan.md"), "box/t1").why, /on box/, "an agent on another machine: its files are there");
+  assert.match(
+    R.openPlan(doc("/home/me/plan.md"), "box/t1").why,
+    /on box/,
+    "an agent on another machine: its files are there",
+  );
   assert.match(R.openPlan(doc("/home/me/run.sh"), "t1").why, /does not open/);
   assert.match(R.openPlan(doc("~/plan.md"), "t1").why, /full path/);
 });
@@ -133,7 +223,15 @@ function checker(check, commands = ["version", "resources", "open-check"]) {
   const asked = [];
   fake.exec = (_cmd, args) => {
     if (args[0] === "version") return jl(header("version"), { type: "version", commands }, end());
-    if (args[0] === "open-check") { const p = args[args.indexOf("--path") + 1]; asked.push(p); return jl(header("open-check"), { type: "openable", ...check(p) }, { type: "end", ok: true, ms: 1 }); }
+    if (args[0] === "open-check") {
+      const p = args[args.indexOf("--path") + 1];
+      asked.push(p);
+      return jl(
+        header("open-check"),
+        { type: "openable", ...check(p) },
+        { type: "end", ok: true, ms: 1 },
+      );
+    }
     return jl(header(args[0]), { type: "end", ok: true, ms: 1 });
   };
   return asked;
@@ -141,10 +239,15 @@ function checker(check, commands = ["version", "resources", "open-check"]) {
 
 test("a click opens a file only after the helper says its real file opens, and opens the real file", async () => {
   const doc = (target, exists = true) => res("d", "doc", 1, { target, exists });
-  const opened = [], ran = [];
+  const opened = [],
+    ran = [];
   const cx = { open_url: (u) => opened.push(u) };
   const run = (c, a) => ran.push([c, a]);
-  const asked = checker((p) => (p === "/home/me/a.md" ? { ok: true, path: "/real/b.md" } : { ok: false, why: "Flockbook does not open this kind of file." }));
+  const asked = checker((p) =>
+    p === "/home/me/a.md"
+      ? { ok: true, path: "/real/b.md" }
+      : { ok: false, why: "Flockbook does not open this kind of file." },
+  );
   assert.ok((await R.openItem(res("a", "link", 1), "t1", cx, run)).url);
   assert.deepEqual(opened, ["https://x.com/a"]);
   // A link to a .txt that is named .md: the helper says no; nothing runs.
@@ -162,15 +265,28 @@ test("a click opens a file only after the helper says its real file opens, and o
 test("a helper without open-check opens no file", async () => {
   const asked = checker(() => ({ ok: true, path: "/real/b.md" }), ["version", "resources"]);
   const ran = [];
-  const p = await R.openItem(res("d", "doc", 1, { target: "/home/me/a.md", exists: true }), "t1", {}, (c, a) => ran.push([c, a]));
+  const p = await R.openItem(
+    res("d", "doc", 1, { target: "/home/me/a.md", exists: true }),
+    "t1",
+    {},
+    (c, a) => ran.push([c, a]),
+  );
   assert.match(p.why, /Update the Flockbook helper/);
   assert.deepEqual([asked, ran], [[], []]);
 });
 
 test("a helper that fails to answer opens no file", async () => {
-  fake.exec = (_cmd, args) => (args[0] === "version" ? jl(header("version"), { type: "version", commands: ["version", "open-check"] }, end()) : { code: 1, stdout: "", stderr: "boom" });
+  fake.exec = (_cmd, args) =>
+    args[0] === "version"
+      ? jl(header("version"), { type: "version", commands: ["version", "open-check"] }, end())
+      : { code: 1, stdout: "", stderr: "boom" };
   const ran = [];
-  const p = await R.openItem(res("d", "doc", 1, { target: "/home/me/a.md", exists: true }), "t1", {}, (c, a) => ran.push([c, a]));
+  const p = await R.openItem(
+    res("d", "doc", 1, { target: "/home/me/a.md", exists: true }),
+    "t1",
+    {},
+    (c, a) => ran.push([c, a]),
+  );
   assert.ok(p.why);
   assert.deepEqual(ran, []);
 });
@@ -180,32 +296,47 @@ test("the window: under the bar's right edge, or a drawer down to the input in a
   assert.deepEqual(wide.at, { x: 1600 - 320 - 12, y: 60 });
   assert.equal(wide.width, 320);
   assert.ok(wide.height <= 900 - 72 && wide.height >= 180);
-  assert.equal(R.placement(1600, 900, 500, 4).height, 900 - R.INPUT_GUESS - 12 - 60, "many: down to the input (not measured yet: INPUT_GUESS) less 12");
+  assert.equal(
+    R.placement(1600, 900, 500, 4).height,
+    900 - R.INPUT_GUESS - 12 - 60,
+    "many: down to the input (not measured yet: INPUT_GUESS) less 12",
+  );
   const narrow = R.placement(700, 900, 3, 2);
-  assert.deepEqual([narrow.at, narrow.height, narrow.drawer], [{ x: 380, y: 0 }, 900 - R.INPUT_GUESS - 12, true]);
+  assert.deepEqual(
+    [narrow.at, narrow.height, narrow.drawer],
+    [{ x: 380, y: 0 }, 900 - R.INPUT_GUESS - 12, true],
+  );
 });
 
 test("⌘⇧R toggles the window; one left from before a restart does not count as open", () => {
   fake.shared[R.KEY_ON] = true;
-  fake.shared[R.KEY_WIN_W] = 1000; fake.shared["flockbook.window.height"] = 800;
+  fake.shared[R.KEY_WIN_W] = 1000;
+  fake.shared["flockbook.window.height"] = 800;
   command("resources");
   const spec = log.overlays.at(-1);
-  assert.deepEqual([spec.mod, spec.kind, spec.frame, spec.key, spec.props.view, spec.width], ["flockbook", "window", "none", undefined, "resources", 320]);
+  assert.deepEqual(
+    [spec.mod, spec.kind, spec.frame, spec.key, spec.props.view, spec.width],
+    ["flockbook", "window", "none", undefined, "resources", 320],
+  );
   assert.deepEqual(spec.at, { x: 1000 - 320 - 12, y: 60 });
   assert.equal(fake.shared[R.KEY_OPEN], "o1");
   command("resources");
   assert.equal(fake.shared[R.KEY_OPEN], null);
   assert.deepEqual(log.closed, ["o1"]);
   // A restart: the id is still in shared, but no window drew for a while.
-  fake.shared[R.KEY_OPEN] = "old"; fake.shared[R.KEY_RUN] = "an earlier run";
+  fake.shared[R.KEY_OPEN] = "old";
+  fake.shared[R.KEY_RUN] = "an earlier run";
   command("resources");
   assert.equal(fake.shared[R.KEY_OPEN], "o1", "opened, not closed");
   // The sidebar's width counts: the window is the bar plus the sidebar.
-  fake.shared[R.KEY_OPEN] = null; fake.shared["flockbook.sidebar"] = true; fake.shared[R.KEY_SIDE_W] = 240;
+  fake.shared[R.KEY_OPEN] = null;
+  fake.shared["flockbook.sidebar"] = true;
+  fake.shared[R.KEY_SIDE_W] = 240;
   command("resources");
   assert.deepEqual(log.overlays.at(-1).at, { x: 1240 - 320 - 12, y: 60 });
   // An older helper: the key does nothing.
-  fake.shared[R.KEY_ON] = false; fake.shared[R.KEY_OPEN] = null;
+  fake.shared[R.KEY_ON] = false;
+  fake.shared[R.KEY_OPEN] = null;
   const n = log.overlays.length;
   command("resources");
   assert.equal(log.overlays.length, n);
@@ -221,13 +352,38 @@ const view = (items, extra = {}) => {
 
 test("the window: groups in order with counts, a new dot, a missing file struck, the count in the header, an empty state", () => {
   const now = Date.now();
-  const v = view([res("l1", "link", now - 120_000), res("p1", "pr", now - 60_000, { title: "o/r#12" }), res("d1", "doc", now - 5_000, { title: "plan.md", target: "/home/u/notes/plan.md", detail: "~/notes", exists: true }),
-    res("d2", "doc", now - 10_000, { title: "gone.md", target: "/home/u/x/gone.md", detail: "~/x", exists: false }), res("a1", "artifact", now - 200_000), res("x", "link", now)], { seen: now - 7_000 });
+  const v = view(
+    [
+      res("l1", "link", now - 120_000),
+      res("p1", "pr", now - 60_000, { title: "o/r#12" }),
+      res("d1", "doc", now - 5_000, {
+        title: "plan.md",
+        target: "/home/u/notes/plan.md",
+        detail: "~/notes",
+        exists: true,
+      }),
+      res("d2", "doc", now - 10_000, {
+        title: "gone.md",
+        target: "/home/u/x/gone.md",
+        detail: "~/x",
+        exists: false,
+      }),
+      res("a1", "artifact", now - 200_000),
+      res("x", "link", now),
+    ],
+    { seen: now - 7_000 },
+  );
   fake.shared[R.removedKey("t1")] = [{ id: "x", last_ts: now }];
   const el = v.render(fakeCx());
-  const groups = ["markdown", "artifacts", "github", "links"].map((g) => byId(el, `res-group-${g}`));
+  const groups = ["markdown", "artifacts", "github", "links"].map((g) =>
+    byId(el, `res-group-${g}`),
+  );
   assert.ok(groups.every(Boolean));
-  assert.match(textOf(groups[0]), /^Markdown 2 plan\.md now ~\/notes gone\.md/, "newest first in a group");
+  assert.match(
+    textOf(groups[0]),
+    /^Markdown 2 plan\.md now ~\/notes gone\.md/,
+    "newest first in a group",
+  );
   assert.match(textOf(byId(el, "res-head")), /Resources.*This agent/);
   assert.ok(byId(el, "res-new-d1"), "newer than seen at open: a dot");
   assert.equal(byId(el, "res-new-d2"), null);
@@ -239,7 +395,10 @@ test("the window: groups in order with counts, a new dot, a missing file struck,
   assert.equal(byId(el, "res-x"), null, "removed: not listed");
   // Empty.
   const e = view([]).render(fakeCx());
-  assert.match(textOf(e), /No resources yet.*Docs, artifacts and links the agent mentions in its replies show up here\./);
+  assert.match(
+    textOf(e),
+    /No resources yet.*Docs, artifacts and links the agent mentions in its replies show up here\./,
+  );
   assert.equal(byId(e, "res-foot"), null);
   assert.equal(textOf(byId(byId(e, "res-head"), "res-count")), "0 items");
 });
@@ -256,7 +415,8 @@ test("row actions: hover shows them; jump, copy and remove; a click opens; Esc a
   const v = view([res("a", "doc", 50, { target: "/home/me/a.md", exists: false })]);
   let el = v.render(fakeCx());
   assert.equal(byId(el, "res-acts-a"), null, "hidden until hovered");
-  const cx = fakeCx(); cx.stop_propagation = () => {};
+  const cx = fakeCx();
+  cx.stop_propagation = () => {};
   byId(el, "res-a")._h.on_hover(true, cx);
   el = v.render(fakeCx());
   const copied = [];
@@ -286,8 +446,14 @@ test("a click on a web address row opens it with the click's cx", async () => {
   const v = view([res("a", "link", 50)]);
   const el = v.render(fakeCx());
   const opened = [];
-  const cx = fakeCx(); cx.stop_propagation = () => {}; cx.open_url = (u) => opened.push(u);
-  cx.spawn = (f) => { const p = f({ notify() {} }); cx.tasks.push(p); return p; };   // a task's cx has no open_url
+  const cx = fakeCx();
+  cx.stop_propagation = () => {};
+  cx.open_url = (u) => opened.push(u);
+  cx.spawn = (f) => {
+    const p = f({ notify() {} });
+    cx.tasks.push(p);
+    return p;
+  }; // a task's cx has no open_url
   byId(el, "res-a")._h.on_click({}, cx);
   await cx.settle();
   assert.deepEqual(opened, ["https://x.com/a"]);
@@ -296,31 +462,55 @@ test("a click on a web address row opens it with the click's cx", async () => {
 test("the chat scrolls to the row once, for its own agent", () => {
   const chat = new ChatView(fakeCx());
   const f = chat.feed();
-  f.rows = [{ id: "r1", k: "user" }, { id: "r2", k: "assistant" }];
-  f.loaded = true; f.path = "/logs/s.jsonl"; f.start = 0; f.first = true;   // read: the jump waits for the first read
+  f.rows = [
+    { id: "r1", k: "user" },
+    { id: "r2", k: "assistant" },
+  ];
+  f.loaded = true;
+  f.path = "/logs/s.jsonl";
+  f.start = 0;
+  f.first = true; // read: the jump waits for the first read
   calls.length = 0;
   fake.shared[R.KEY_JUMP] = { terminal: "t1", row: "r2", at: 5 };
-  chat.screen = "chat"; fake.shared["flockbook.screen"] = "chat";
-  chat.tick(fakeCx());
-  assert.deepEqual(calls.filter((c) => c[0] === "scroll_to_item"), [["scroll_to_item", 1, "top"]]);
+  chat.screen = "chat";
+  fake.shared["flockbook.screen"] = "chat";
+  void chat.tick(fakeCx());
+  assert.deepEqual(
+    calls.filter((c) => c[0] === "scroll_to_item"),
+    [["scroll_to_item", 1, "top"]],
+  );
   calls.length = 0;
-  chat.tick(fakeCx());
-  assert.deepEqual(calls.filter((c) => c[0] === "scroll_to_item"), [], "once");
+  void chat.tick(fakeCx());
+  assert.deepEqual(
+    calls.filter((c) => c[0] === "scroll_to_item"),
+    [],
+    "once",
+  );
   fake.shared[R.KEY_JUMP] = { terminal: "t9", row: "r2", at: 6 };
-  chat.tick(fakeCx());
-  assert.deepEqual(calls.filter((c) => c[0] === "scroll_to_item"), [], "another agent's row");
+  void chat.tick(fakeCx());
+  assert.deepEqual(
+    calls.filter((c) => c[0] === "scroll_to_item"),
+    [],
+    "another agent's row",
+  );
 });
 
 test("the bar has no Resources button or badge; the key (⌘⇧R) opens the window only with a helper that has the command", () => {
   command("resources");
   assert.equal(log.overlays.length, 0, "an older helper: the key does nothing");
   fake.shared[R.KEY_ON] = true;
-  R.putData({ terminal: "t1", cursor: "c", items: [{ ...res("a", "link", 50) }, { ...res("b", "link", 40) }], at: 1 });
+  R.putData({
+    terminal: "t1",
+    cursor: "c",
+    items: [{ ...res("a", "link", 50) }, { ...res("b", "link", 40) }],
+    at: 1,
+  });
   fake.shared[R.seenKey("t1")] = 45;
   const el = new TopView(fakeCx()).render(fakeCx());
   assert.equal(byId(el, "resources"), null, "no button in the bar, newer items or not");
   assert.equal(byId(el, "resources-badge"), null);
-  fake.shared[R.KEY_WIN_W] = 1400; fake.shared["flockbook.window.height"] = 900;
+  fake.shared[R.KEY_WIN_W] = 1400;
+  fake.shared["flockbook.window.height"] = 900;
   command("resources");
   assert.equal(log.overlays.length, 1, "the key opens the window");
   assert.equal(R.panelOpen(), true);
@@ -336,33 +526,69 @@ function fit(winW, side, inputH = 0) {
 }
 
 test("the window open or closed: the reading column and the chat input do not move or narrow", () => {
-  for (const [winW, side] of [[1470, 0], [1470, 250], [1100, 0], [1100, 250], [800, 0], [1800, 0], [700, 0]]) {
+  for (const [winW, side] of [
+    [1470, 0],
+    [1470, 250],
+    [1100, 0],
+    [1100, 250],
+    [800, 0],
+    [1800, 0],
+    [700, 0],
+  ]) {
     const paneW = winW - side;
     const p = R.placement(winW, 900, 5, 2, paneW);
-    assert.deepEqual(R.readingLayout(paneW, { ...p, open: true }), R.readingLayout(paneW, null), `${winW} wide, sidebar ${side}`);
+    assert.deepEqual(
+      R.readingLayout(paneW, { ...p, open: true }),
+      R.readingLayout(paneW, null),
+      `${winW} wide, sidebar ${side}`,
+    );
   }
   const chat = new ChatView(fakeCx());
   chat.width = 850;
   const before = [chat.colWidth(), R.readingLayout(850).left];
   fake.shared[R.KEY_FRAME] = R.placement(1100, 900, 5, 2, 850);
-  fake.shared[R.KEY_OPEN] = "o1"; fake.shared[R.KEY_RUN] = R.RUN;
+  fake.shared[R.KEY_OPEN] = "o1";
+  fake.shared[R.KEY_RUN] = R.RUN;
   assert.deepEqual([chat.colWidth(), R.readingLayout(850).left], before);
 });
 
 test("the window's width: the room right of the column less 24 and 12, 260 to 320; less room: 320 over the chat", () => {
   // [window, sidebar] → [width, x, drawer]
   const want = [
-    [[1470, 0], [319, 1139, false]],   // column ends at 1115: 355 px of room
-    [[1600, 0], [320, 1268, false]],   // more room than 320: 320 at the right
-    [[1470, 250], [320, 1138, false]], // column ends at 1240: 230 px, less than 260
-    [[1100, 0], [320, 768, false]],
-    [[800, 0], [320, 468, false]],
-    [[700, 0], [320, 380, true]],      // under 720: a drawer
+    [
+      [1470, 0],
+      [319, 1139, false],
+    ], // column ends at 1115: 355 px of room
+    [
+      [1600, 0],
+      [320, 1268, false],
+    ], // more room than 320: 320 at the right
+    [
+      [1470, 250],
+      [320, 1138, false],
+    ], // column ends at 1240: 230 px, less than 260
+    [
+      [1100, 0],
+      [320, 768, false],
+    ],
+    [
+      [800, 0],
+      [320, 468, false],
+    ],
+    [
+      [700, 0],
+      [320, 380, true],
+    ], // under 720: a drawer
   ];
   for (const [[winW, side], [w, x, drawer]] of want) {
     const f = fit(winW, side);
-    assert.deepEqual([f.p.width, f.p.at.x, f.p.drawer], [w, x, drawer], `${winW} wide, sidebar ${side}`);
-    if (!drawer && f.p.width < R.PANEL_W) assert.ok(f.panelX - f.colRight >= R.READ_GAP, `${winW}: gap ${f.panelX - f.colRight}`);
+    assert.deepEqual(
+      [f.p.width, f.p.at.x, f.p.drawer],
+      [w, x, drawer],
+      `${winW} wide, sidebar ${side}`,
+    );
+    if (!drawer && f.p.width < R.PANEL_W)
+      assert.ok(f.panelX - f.colRight >= R.READ_GAP, `${winW}: gap ${f.panelX - f.colRight}`);
   }
   // 1351 wide: the column ends at 1055, 260 px of room left; 1350: 259.
   assert.equal(fit(1351, 0).p.width, 260);
@@ -370,8 +596,15 @@ test("the window's width: the room right of the column less 24 and 12, 260 to 32
 });
 
 test("the window placed now ends above the chat input's height (chat.js keeps it)", () => {
-  fake.shared[R.KEY_INPUT_H] = 150; fake.shared[R.KEY_WIN_W] = 1470; fake.shared["flockbook.window.height"] = 900;
-  R.putData({ terminal: "t1", cursor: "c", items: Array.from({ length: 30 }, (_, i) => res(`i${i}`, "link", 50 - i)), at: 1 });
+  fake.shared[R.KEY_INPUT_H] = 150;
+  fake.shared[R.KEY_WIN_W] = 1470;
+  fake.shared["flockbook.window.height"] = 900;
+  R.putData({
+    terminal: "t1",
+    cursor: "c",
+    items: Array.from({ length: 30 }, (_, i) => res(`i${i}`, "link", 50 - i)),
+    at: 1,
+  });
   const p = R.placeNow();
   assert.ok(p.at.y + p.height <= 900 - 150 - 12, `bottom ${p.at.y + p.height}`);
 });
@@ -387,7 +620,9 @@ test("the window's bottom stays 12 px above the chat input", () => {
 
 test("refit: only a real change reopens; it does not shrink under the pointer", () => {
   // The height changes only with the app window's (one height for any list): taller and shorter by hand.
-  const a = R.placement(1400, 900, 3, 1), more = { ...a, height: a.height + 40 }, none = { ...a, height: a.height - 40 };
+  const a = R.placement(1400, 900, 3, 1),
+    more = { ...a, height: a.height + 40 },
+    none = { ...a, height: a.height - 40 };
   assert.equal(R.needsRefit(a, a, false), false);
   assert.equal(R.needsRefit(null, a, false), false, "nothing open");
   assert.equal(R.needsRefit(a, more, false), true, "grows");
@@ -396,11 +631,16 @@ test("refit: only a real change reopens; it does not shrink under the pointer", 
   assert.equal(R.needsRefit(a, none, true), false, "not while the pointer is on it");
   assert.equal(R.needsRefit(a, { ...a, height: a.height + 3 }, false), false, "a few px: no");
   assert.equal(R.needsRefit(a, R.placement(700, 900, 2, 1), false), true, "a drawer now");
-  assert.equal(R.needsRefit(a, R.placement(1200, 900, 2, 1), false), true, "the window got narrower: another place");
+  assert.equal(
+    R.needsRefit(a, R.placement(1200, 900, 2, 1), false),
+    true,
+    "the window got narrower: another place",
+  );
 });
 
 test("the open window: the item count and the shown agent do not reopen it; a wider window does, in place, the keyboard not taken, dots kept", () => {
-  fake.shared[R.KEY_WIN_W] = 1400; fake.shared["flockbook.window.height"] = 900;
+  fake.shared[R.KEY_WIN_W] = 1400;
+  fake.shared["flockbook.window.height"] = 900;
   const v = view([res("a", "link", 50)], { seen: 10 });
   fake.shared[R.KEY_FRAME] = R.placement(1400, 900, 1, 1);
   fake.shared[R.KEY_RUN] = R.RUN;
@@ -408,7 +648,10 @@ test("the open window: the item count and the shown agent do not reopen it; a wi
   v.tick(fakeCx());
   assert.equal(log.overlays.length, n, "nothing changed: not reopened");
   // Six more mentioned: the same size (one height).
-  R.putData({ ...R.dataFor("t1"), items: ["b", "c", "d", "e", "f", "g", "a"].map((id, i) => res(id, "link", 60 - i)) });
+  R.putData({
+    ...R.dataFor("t1"),
+    items: ["b", "c", "d", "e", "f", "g", "a"].map((id, i) => res(id, "link", 60 - i)),
+  });
   v.tick(fakeCx());
   assert.equal(log.overlays.length, n, "more items: not reopened");
   // A wider app window: another place.
@@ -419,10 +662,13 @@ test("the open window: the item count and the shown agent do not reopen it; a wi
   assert.equal(spec.key, undefined, "no key: Herdr would keep a key's old place");
   assert.equal(spec.height, R.placement(1600, 900, 1, 1).height);
   assert.deepEqual(spec.at, R.placement(1600, 900, 1, 1).at);
-  assert.deepEqual([spec.props.view, spec.props.refit, spec.props.focus, spec.props.seenAtOpen], ["resources", true, false, 10]);
+  assert.deepEqual(
+    [spec.props.view, spec.props.refit, spec.props.focus, spec.props.seenAtOpen],
+    ["resources", true, false, 10],
+  );
   assert.deepEqual(log.closed, ["o7"], "the old one closed, after the new one opened");
   assert.equal(fake.shared[R.KEY_FRAME].height, spec.height);
-  v.close(fakeCx());   // the host tells the old one it closed
+  v.close(fakeCx()); // the host tells the old one it closed
   assert.equal(fake.shared[R.KEY_OPEN], "o1", "the new window still counts as open");
   // Another agent in the tab, with nothing listed yet: the same size, not reopened.
   fake.agents = [agent("t2", "idle", { tab: "tb-t1" })];
@@ -431,7 +677,9 @@ test("the open window: the item count and the shown agent do not reopen it; a wi
 });
 
 test("the window moves where the chat made room: a wider window, a second refit (Codex round 1 High)", () => {
-  fake.shared[R.KEY_WIN_W] = 1100; fake.shared["flockbook.window.height"] = 900; fake.shared[R.KEY_ON] = true;
+  fake.shared[R.KEY_WIN_W] = 1100;
+  fake.shared["flockbook.window.height"] = 900;
+  fake.shared[R.KEY_ON] = true;
   R.putData({ terminal: "t1", cursor: "c1", items: [res("a", "link", 50)], at: 1 });
   command("resources");
   assert.deepEqual(log.shown.at(-1).at, { x: 1100 - 332, y: 60 });
@@ -474,12 +722,18 @@ test("a refit window: no full read again, no focus unless it had it, the dots as
   assert.equal(focused, 0, "the keyboard stays where it is");
   assert.equal(v.seenAtOpen, 10);
   assert.ok(byId(v.render(fakeCx()), "res-new-a"), "the dot stays");
-  return cx.settle().then(() => assert.ok(asked.every((a) => a.includes("--since")), "no full read"));
+  return cx.settle().then(() =>
+    assert.ok(
+      asked.every((a) => a.includes("--since")),
+      "no full read",
+    ),
+  );
 });
 
 test("row actions use icons that say what they do", () => {
   const v = view([res("a", "link", 50)]);
-  const cx = fakeCx(); cx.stop_propagation = () => {};
+  const cx = fakeCx();
+  cx.stop_propagation = () => {};
   byId(v.render(fakeCx()), "res-a")._h.on_hover(true, cx);
   const el = v.render(fakeCx());
   const iconOf = (id) => byId(el, id).kids[0]._a.path;
@@ -487,7 +741,10 @@ test("row actions use icons that say what they do", () => {
   assert.match(iconOf("res-copy-a"), /\/icons\/copy\.svg$/);
   assert.match(iconOf("res-remove-a"), /\/icons\/eye-off\.svg$/);
   assert.match(iconOf("res-close"), /\/icons\/close\.svg$/, "close the window: still the ×");
-  assert.deepEqual(["res-jump-a", "res-copy-a", "res-remove-a"].map((id) => byId(el, id)._a.tooltip), ["Show in chat", "Copy", "Remove from list"]);
+  assert.deepEqual(
+    ["res-jump-a", "res-copy-a", "res-remove-a"].map((id) => byId(el, id)._a.tooltip),
+    ["Show in chat", "Copy", "Remove from list"],
+  );
   for (const name of ["message", "copy", "eye-off"]) {
     const s = readFileSync(new URL(`../mods/flockbook/icons/${name}.svg`, import.meta.url), "utf8");
     assert.match(s, /Lucide.*ISC/, `${name}: says where it is from`);
@@ -497,14 +754,25 @@ test("row actions use icons that say what they do", () => {
 });
 
 test("a command: its group, a click copies it (never runs it), hover has Show in chat and Remove, not Copy", async () => {
-  const c = res("c1", "cmd", 50, { target: "cd ~/x && \\\n  make", title: "Try (one line)", detail: "cd ~/x && make" });
+  const c = res("c1", "cmd", 50, {
+    target: "cd ~/x && \\\n  make",
+    title: "Try (one line)",
+    detail: "cd ~/x && make",
+  });
   assert.deepEqual(R.openPlan(c, "t1"), { copy: "cd ~/x && \\\n  make" });
-  assert.deepEqual(R.grouped([c, res("l", "link", 1)]).map((g) => g.label), ["Commands", "Links"]);
+  assert.deepEqual(
+    R.grouped([c, res("l", "link", 1)]).map((g) => g.label),
+    ["Commands", "Links"],
+  );
   const v = view([c]);
   let el = v.render(fakeCx());
   assert.match(textOf(byId(el, "res-group-commands")), /^Commands 1 Try \(one line\)/);
-  const copied = [], opened = [];
-  const cx = fakeCx(); cx.stop_propagation = () => {}; cx.write_to_clipboard = (s) => copied.push(s); cx.open_url = (u) => opened.push(u);
+  const copied = [],
+    opened = [];
+  const cx = fakeCx();
+  cx.stop_propagation = () => {};
+  cx.write_to_clipboard = (s) => copied.push(s);
+  cx.open_url = (u) => opened.push(u);
   const n = log.exec.length;
   byId(el, "res-c1")._h.on_click({}, cx);
   await cx.settle();
@@ -517,22 +785,54 @@ test("a command: its group, a click copies it (never runs it), hover has Show in
   assert.equal(byId(el, "res-copy-c1"), null, "the click copies");
 });
 
-
 // The chat as the person sees it, with one row: the tree ChatView renders.
 async function chatTree() {
-  fake.exec = (_cmd, args) => args[0] === "feed"
-    ? jl(header("feed"), { type: "log", agent: "claude", path: "/l.jsonl", start: 0, size: 1, cursor: "c" }, { type: "splice", at: 0, count: 1 }, { type: "row", id: "u1", k: "user", text: "hi" }, end())
-    : jl(header(args[0]), end());
-  const cx = fakeCx(); const v = new ChatView(cx); await cx.settle();
+  fake.exec = (_cmd, args) =>
+    args[0] === "feed"
+      ? jl(
+          header("feed"),
+          { type: "log", agent: "claude", path: "/l.jsonl", start: 0, size: 1, cursor: "c" },
+          { type: "splice", at: 0, count: 1 },
+          { type: "row", id: "u1", k: "user", text: "hi" },
+          end(),
+        )
+      : jl(header(args[0]), end());
+  const cx = fakeCx();
+  const v = new ChatView(cx);
+  await cx.settle();
   return { v, cx, root: v.render(cx) };
 }
 // The size props (padding, height, gap, border) of every element under `el`, by path.
-const SIZE = ["p", "px", "py", "pt", "pb", "pl", "pr", "m", "mx", "my", "mt", "mb", "h", "min_h", "max_h", "gap", "border", "w", "max_w", "size"];
+const SIZE = [
+  "p",
+  "px",
+  "py",
+  "pt",
+  "pb",
+  "pl",
+  "pr",
+  "m",
+  "mx",
+  "my",
+  "mt",
+  "mb",
+  "h",
+  "min_h",
+  "max_h",
+  "gap",
+  "border",
+  "w",
+  "max_w",
+  "size",
+];
 function geo(el, path = []) {
   if (!el || typeof el !== "object") return [];
   const here = [...path, el._a?.id ?? el.tag];
   const own = SIZE.filter((k) => k in (el._a ?? {})).map((k) => `${k}=${JSON.stringify(el._a[k])}`);
-  return [...(own.length ? [`${here.join("/")} ${own.join(" ")}`] : []), ...(el.kids ?? []).flatMap((k) => geo(k, here))];
+  return [
+    ...(own.length ? [`${here.join("/")} ${own.join(" ")}`] : []),
+    ...(el.kids ?? []).flatMap((k) => geo(k, here)),
+  ];
 }
 
 test("the drawer and the window ends 12 px above the chat input; not measured yet: INPUT_GUESS (Codex R1 High)", () => {
@@ -551,25 +851,49 @@ test("the drawer and the window ends 12 px above the chat input; not measured ye
 test("the input's height measured on the rendered chat moves the window's bottom, in a drawer too (Codex R1 High)", async () => {
   const { root, cx } = await chatTree();
   const wrap = byId(root, "composer-size");
-  assert.ok(wrap?._h.on_size_change, "the measured element has the stable id Herdr needs for on_size_change");
+  assert.ok(
+    wrap?._h.on_size_change,
+    "the measured element has the stable id Herdr needs for on_size_change",
+  );
   assert.ok(byId(wrap, "composer"), "it holds the chat input");
-  R.putData({ terminal: "t1", cursor: "c", items: Array.from({ length: 40 }, (_, i) => res(`i${i}`, "link", 50 - i)), at: 1 });
+  R.putData({
+    terminal: "t1",
+    cursor: "c",
+    items: Array.from({ length: 40 }, (_, i) => res(`i${i}`, "link", 50 - i)),
+    at: 1,
+  });
   fake.shared["flockbook.window.height"] = 900;
-  for (const [winW, inputH] of [[700, 150], [700, 270], [800, 150], [1470, 270]]) {
+  for (const [winW, inputH] of [
+    [700, 150],
+    [700, 270],
+    [800, 150],
+    [1470, 270],
+  ]) {
     fake.shared[R.KEY_WIN_W] = winW;
     wrap._h.on_size_change({ width: winW, height: inputH }, cx);
     const p = R.placeNow();
-    assert.equal(p.at.y + p.height, 900 - inputH - 12, `${winW} wide, input ${inputH}: bottom ${p.at.y + p.height}`);
+    assert.equal(
+      p.at.y + p.height,
+      900 - inputH - 12,
+      `${winW} wide, input ${inputH}: bottom ${p.at.y + p.height}`,
+    );
   }
 });
 
 test("the window open or closed: the rendered chat is the same, and the input keeps its size (Codex R1 High)", async () => {
   const closed = geo((await chatTree()).root);
-  fake.shared[R.KEY_WIN_W] = 1100; fake.shared["flockbook.window.height"] = 900; fake.shared[R.KEY_INPUT_H] = 150;
+  fake.shared[R.KEY_WIN_W] = 1100;
+  fake.shared["flockbook.window.height"] = 900;
+  fake.shared[R.KEY_INPUT_H] = 150;
   fake.shared[R.KEY_FRAME] = R.placement(1100, 900, 5, 2, 1100, 150);
-  fake.shared[R.KEY_OPEN] = "o1"; fake.shared[R.KEY_RUN] = R.RUN;
+  fake.shared[R.KEY_OPEN] = "o1";
+  fake.shared[R.KEY_RUN] = R.RUN;
   assert.equal(R.openFrame() !== null, true, "the window counts as open");
-  assert.deepEqual(geo((await chatTree()).root), closed, "nothing in the chat moves or grows for the window");
+  assert.deepEqual(
+    geo((await chatTree()).root),
+    closed,
+    "nothing in the chat moves or grows for the window",
+  );
   // The input's own sizes: INPUT_GUESS is about this input. A change here (more padding, a taller row) must
   // measure the input again and check INPUT_GUESS.
   assert.deepEqual(geo(byId((await chatTree()).root, "composer-size")), [
@@ -595,10 +919,15 @@ test("the window open or closed: the rendered chat is the same, and the input ke
 test("an ask that never comes back (its window closed while it waited) does not stop the next asks", async () => {
   // The first ask hangs forever: the task that ran it is dropped, so its finally never runs.
   fake.exec = (_cmd, args) => {
-    if (args[0] === "version") return jl(header("version"), { type: "version", commands: ["version", "feed", "resources"] }, end());
+    if (args[0] === "version")
+      return jl(
+        header("version"),
+        { type: "version", commands: ["version", "feed", "resources"] },
+        end(),
+      );
     return new Promise(() => {});
   };
-  R.pollResources(fakeCx(), true);
+  void R.pollResources(fakeCx(), true);
   await new Promise((r) => setImmediate(r));
   // Later (past the wait limit): it is asked again, and the items show.
   const realNow = Date.now;
@@ -608,5 +937,7 @@ test("an ask that never comes back (its window closed while it waited) does not 
     await R.pollResources(fakeCx());
     assert.equal(asked.length, 1, "the stuck ask does not block for good");
     assert.equal(R.dataFor("t1")?.items.length, 1);
-  } finally { Date.now = realNow; }
+  } finally {
+    Date.now = realNow;
+  }
 });

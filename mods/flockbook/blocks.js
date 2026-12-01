@@ -15,7 +15,8 @@ const closes = (line, fence) => {
 // A table's separator row: "| --- | :--: |".
 export const TABLE_SEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
 // A table starts at a pipe line with a separator row under it.
-export const tableStarts = (lines, i) => /^\s*\|/.test(lines[i]) && i + 1 < lines.length && TABLE_SEP.test(lines[i + 1]);
+export const tableStarts = (lines, i) =>
+  /^\s*\|/.test(lines[i]) && i + 1 < lines.length && TABLE_SEP.test(lines[i + 1]);
 
 const alignOf = (cell) => {
   const c = cell.trim();
@@ -27,12 +28,22 @@ export function tableCells(line) {
   let s = line.trim();
   if (s.startsWith("|")) s = s.slice(1);
   if (s.endsWith("|") && !s.endsWith("\\|")) s = s.slice(0, -1);
-  const out = []; let cur = "", code = false;
+  const out = [];
+  let cur = "",
+    code = false;
   for (let i = 0; i < s.length; i++) {
     const c = s[i];
-    if (c === "\\" && s[i + 1] === "|") { cur += "|"; i++; continue; }
+    if (c === "\\" && s[i + 1] === "|") {
+      cur += "|";
+      i++;
+      continue;
+    }
     if (c === "`") code = !code;
-    if (c === "|" && !code) { out.push(cur.trim()); cur = ""; continue; }
+    if (c === "|" && !code) {
+      out.push(cur.trim());
+      cur = "";
+      continue;
+    }
     cur += c;
   }
   out.push(cur.trim());
@@ -45,15 +56,27 @@ export function tableCells(line) {
 // unclosed fence runs to the end. A markdown block of blank lines only is left out.
 export function splitBlocks(text) {
   const lines = String(text ?? "").split("\n");
-  const out = []; let md = [], mdStart = 0, pos = 0;
-  const flush = () => { if (md.length && md.join("\n").trim()) out.push({ k: "md", text: md.join("\n"), start: mdStart }); md = []; };
+  const out = [];
+  let md = [],
+    mdStart = 0,
+    pos = 0;
+  const flush = () => {
+    if (md.length && md.join("\n").trim())
+      out.push({ k: "md", text: md.join("\n"), start: mdStart });
+    md = [];
+  };
   // Where each line starts in the text.
-  const starts = []; for (const l of lines) { starts.push(pos); pos += l.length + 1; }
+  const starts = [];
+  for (const l of lines) {
+    starts.push(pos);
+    pos += l.length + 1;
+  }
   for (let i = 0; i < lines.length; i++) {
     const f = OPEN.exec(lines[i]) ?? TILDE_OPEN.exec(lines[i]);
     if (f) {
       flush();
-      const body = []; i++;
+      const body = [];
+      i++;
       while (i < lines.length && !closes(lines[i], f[1])) body.push(lines[i++]);
       out.push({ k: "code", lang: f[2] || "", text: body.join("\n"), lines: body });
       continue;
@@ -62,7 +85,8 @@ export function splitBlocks(text) {
       flush();
       const head = tableCells(lines[i]);
       const align = tableCells(lines[i + 1]).map(alignOf);
-      const rows = []; i += 2;
+      const rows = [];
+      i += 2;
       while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(tableCells(lines[i++]));
       i--;
       out.push({ k: "table", head, align, rows });

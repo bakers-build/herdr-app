@@ -16,12 +16,12 @@ export const bubbleTextWidth = (width) => bubbleWidth(width) - 2 * BUBBLE_PAD_X;
 // the size: 18.6 px, counted high).
 export const BUBBLE_GAP = 4;
 export const IMAGES_FS = 11.5;
-export const IMAGES_LINE_H = Math.ceil(IMAGES_FS * 1.618);   // 19
+export const IMAGES_LINE_H = Math.ceil(IMAGES_FS * 1.618); // 19
 
 // A row of chips (tool calls, a note from another agent): the chip and the row's padding above and below.
 export const CHIP_H = 28;
 export const CHIP_PAD_Y = 6;
-export const CHIP_ROW = CHIP_H + 2 * CHIP_PAD_Y;   // 40
+export const CHIP_ROW = CHIP_H + 2 * CHIP_PAD_Y; // 40
 // Open: what shows under the chips, CHIP_GAP below them.
 export const CHIP_GAP = 4;
 // What an open chip shows (a note's text, the calls): this far in from the chips.
@@ -34,5 +34,5 @@ export const CALLS_PAD = 8;
 export const SEP_H = 40;
 export const FOOTER_H = 30;
 export const STATUS_H = 34;
-export const CARD_ROW_H = 44;   // a running call (perm) or a question
+export const CARD_ROW_H = 44; // a running call (perm) or a question
 export const OTHER_H = 30;

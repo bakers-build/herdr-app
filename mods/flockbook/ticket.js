@@ -14,17 +14,21 @@ import { markdownView } from "./mdblocks.js";
 import { READ_W } from "./estimate.js";
 import { textScale } from "./config.js";
 
-const HEAL_GRACE_MS = 1500;   // a screen just switched: the tab under it may not have followed yet
+const HEAL_GRACE_MS = 1500; // a screen just switched: the tab under it may not have followed yet
 // The reading column, centered by the layout; its width in layout units for Markdown (on_size_change
 // reports the zoomed size).
-const zoom = () => { const z = Number(settings?.()?.zoom); return z > 0 ? z : 1; };
+const zoom = () => {
+  const z = Number(settings?.()?.zoom);
+  return z > 0 ? z : 1;
+};
 const colW = (paneW) => Math.max(240, Math.min(READ_W, paneW / zoom() - 48));
-const column = (child) => h_flex().w_full().px(24).justify_center().child(child.w_full().max_w(READ_W));
+const column = (child) =>
+  h_flex().w_full().px(24).justify_center().child(child.w_full().max_w(READ_W));
 
 // The ticket and bakers' own summary of it, shared by the head and the page: { [identifier]:
 // { loading: ms } | { at, ticket, summary, qualification } | { at, error } }.
 const KEY_DOC = "bakers.ticket.doc";
-const docOf = (id) => (shared(KEY_DOC) ?? {})[id] ?? null;
+const docOf = (id) => shared(KEY_DOC)?.[id] ?? null;
 const setDoc = (id, v) => setShared(KEY_DOC, { ...(shared(KEY_DOC) ?? {}), [id]: v });
 
 /** Reads the ticket and its newest summary and qualification comments, at most every half minute. */
@@ -38,11 +42,20 @@ function loadDoc(cx, id) {
     try {
       const [ticket, c] = await Promise.all([
         call("tool_api__bakers_ticket_read", { ticket: id }),
-        call("tool_api__bakers_comment_read", { ticket: id, type: ["summary", "qualification"], newest: 10 }),
+        call("tool_api__bakers_comment_read", {
+          ticket: id,
+          type: ["summary", "qualification"],
+          newest: 10,
+        }),
       ]);
       const list = c?.comments ?? [];
       const last = (type) => [...list].reverse().find((x) => x.type === type) ?? null;
-      setDoc(id, { at: Date.now(), ticket, summary: last("summary"), qualification: last("qualification") });
+      setDoc(id, {
+        at: Date.now(),
+        ticket,
+        summary: last("summary"),
+        qualification: last("qualification"),
+      });
     } catch (e) {
       setDoc(id, { at: Date.now(), error: String(e?.message ?? e) });
     }
@@ -51,17 +64,38 @@ function loadDoc(cx, id) {
 }
 
 // The row of the open detail page: the loaded one, else what the detail state knows.
-const detailRow = (d) => findRow(d.identifier) ?? { identifier: d.identifier, project: { id: d.project, name: "" }, labels: [] };
+const detailRow = (d) =>
+  findRow(d.identifier) ?? {
+    identifier: d.identifier,
+    project: { id: d.project, name: "" },
+    labels: [],
+  };
 const asksIn = (project) => ticketRows({ project }).filter((r) => why(r)).length;
-const ago = (ms) => { if (!ms) return ""; const m = Math.floor((Date.now() - ms) / 60000); return m < 1 ? "now" : m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h` : `${Math.floor(m / 1440)}d`; };
+const ago = (ms) => {
+  if (!ms) return "";
+  const m = Math.floor((Date.now() - ms) / 60000);
+  return m < 1
+    ? "now"
+    : m < 60
+      ? `${m}m`
+      : m < 1440
+        ? `${Math.floor(m / 60)}h`
+        : `${Math.floor(m / 1440)}d`;
+};
 const shortBranch = (b) => (b && b.length > 38 ? `${b.slice(0, 24)}…${b.slice(-12)}` : b);
 
 export class TicketHead {
   constructor(cx) {
     this.width = 900;
-    this.screen = null; this.since = 0;
+    this.screen = null;
+    this.since = 0;
     this.copied = 0;
-    cx?.timer?.every?.(400, (cx2) => { this.heal(); const d = shared(KEY_DETAIL); if (d) loadDoc(cx2, d.identifier); cx2.notify(); });
+    cx?.timer?.every?.(400, (cx2) => {
+      this.heal();
+      const d = shared(KEY_DETAIL);
+      if (d) loadDoc(cx2, d.identifier);
+      cx2.notify();
+    });
   }
 
   // The page goes once something else shows: another screen, or the chat moved to another agent.
@@ -69,16 +103,25 @@ export class TicketHead {
     const d = shared(KEY_DETAIL);
     if (!d) return;
     const s = shownScreen();
-    if (s !== this.screen) { this.screen = s; this.since = Date.now(); }
+    if (s !== this.screen) {
+      this.screen = s;
+      this.since = Date.now();
+    }
     // The run tab shows the run as a chat or, switched to Terminal, as the tab's terminal ("tab").
-    if (s !== "ticket" && s !== "chat" && s !== "asks" && !(s === "tab" && d.tab === "run")) return leaveDetail();
+    if (s !== "ticket" && s !== "chat" && s !== "asks" && !(s === "tab" && d.tab === "run"))
+      return leaveDetail();
     if (s === "asks" && d.tab !== "ask") return leaveDetail();
     if ((s !== "chat" && s !== "tab") || Date.now() - this.since < HEAL_GRACE_MS) return;
     if (d.tab !== "run") return leaveDetail();
     const log = s === "chat" ? shared("bakers.chat.log") : null;
-    if (log) { if (log.identifier !== d.identifier) leaveDetail(); return; }
+    if (log) {
+      if (log.identifier !== d.identifier) leaveDetail();
+      return;
+    }
     const a = currentTerminal();
-    const label = a ? terminals().find((x) => x.address === a.address)?.labels?.["bakers.ticket"] : null;
+    const label = a
+      ? terminals().find((x) => x.address === a.address)?.labels?.["bakers.ticket"]
+      : null;
     if (a && label !== d.identifier) leaveDetail();
   }
 
@@ -88,30 +131,81 @@ export class TicketHead {
     const branch = r.branch ?? tk?.branch_name;
     const type = tk?.type ?? r.type;
     const assignee = tk?.assignee?.name ?? r.assignee;
-    const value = (id, tip, text) => div().id(`tp-${id}`).flex_none().text_size(12.5).text_color(t.muted).tooltip(tip).child(text);
+    const value = (id, tip, text) =>
+      div().id(`tp-${id}`).flex_none().text_size(12.5).text_color(t.muted).tooltip(tip).child(text);
     const parts = [
       type ? value("type", "Type", type) : null,
       tk?.recipe ? value("recipe", "Recipe", tk.recipe) : null,
       assignee ? value("assignee", "Assignee", assignee) : null,
-      branch ? h_flex().id("tp-branch").flex_none().min_w(0).gap(4).items_center().cursor_pointer()
-        .tooltip(Date.now() - this.copied < 2000 ? "Copied" : `Branch ${branch} · click to copy`)
-        .hover((s) => s.opacity(0.75)).on_click((_e, cx) => { cx.write_to_clipboard?.(branch); this.copied = Date.now(); cx.notify(); })
-        .child(svg(icon("branch")).size(12).text_color(t.muted))
-        .child(div().font_family("Menlo").text_size(12).text_color(t.muted).child(shortBranch(branch))) : null,
+      branch
+        ? h_flex()
+            .id("tp-branch")
+            .flex_none()
+            .min_w(0)
+            .gap(4)
+            .items_center()
+            .cursor_pointer()
+            .tooltip(
+              Date.now() - this.copied < 2000 ? "Copied" : `Branch ${branch} · click to copy`,
+            )
+            .hover((s) => s.opacity(0.75))
+            .on_click((_e, cx) => {
+              cx.write_to_clipboard?.(branch);
+              this.copied = Date.now();
+              cx.notify();
+            })
+            .child(svg(icon("branch")).size(12).text_color(t.muted))
+            .child(
+              div()
+                .font_family("Menlo")
+                .text_size(12)
+                .text_color(t.muted)
+                .child(shortBranch(branch)),
+            )
+        : null,
       r.changed ? value("changed", "Last changed", ago(r.changed)) : null,
     ].filter(Boolean);
-    const dot = (i) => div().id(`tp-dot-${i}`).flex_none().text_size(12.5).text_color(t.dim).child("·");
-    return h_flex().gap(7).items_center().min_w(0)
-      .when(Boolean(state), (el) => el.child(div().id("tp-state").flex_none().h(20).px(8).flex().items_center().rounded(10).bg(t.selected)
-        .text_size(12).font_semibold().text_color(t.foreground).tooltip("State").child(state)))
+    const dot = (i) =>
+      div().id(`tp-dot-${i}`).flex_none().text_size(12.5).text_color(t.dim).child("·");
+    return h_flex()
+      .gap(7)
+      .items_center()
+      .min_w(0)
+      .when(Boolean(state), (el) =>
+        el.child(
+          div()
+            .id("tp-state")
+            .flex_none()
+            .h(20)
+            .px(8)
+            .flex()
+            .items_center()
+            .rounded(10)
+            .bg(t.selected)
+            .text_size(12)
+            .font_semibold()
+            .text_color(t.foreground)
+            .tooltip("State")
+            .child(state),
+        ),
+      )
       .children(parts.flatMap((p, i) => (i ? [dot(i), p] : [p])));
   }
 
   render(_cx) {
     const t = theme();
     const d = shared(KEY_DETAIL);
-    const root = v_flex().id("ticket-head").size_full().bg(t.background).justify_center()
-      .on_size_change((size, cx) => { if (Math.abs(size.width - this.width) >= 1) { this.width = size.width; cx.notify(); } });
+    const root = v_flex()
+      .id("ticket-head")
+      .size_full()
+      .bg(t.background)
+      .justify_center()
+      .on_size_change((size, cx) => {
+        if (Math.abs(size.width - this.width) >= 1) {
+          this.width = size.width;
+          cx.notify();
+        }
+      });
     if (!d) return root;
     const r = detailRow(d);
     const tk = docOf(d.identifier)?.ticket ?? null;
@@ -122,16 +216,57 @@ export class TicketHead {
     const tips = {
       ticket: "The ticket in short",
       run: canRun ? "The run's chat" : "No run right now",
-      ask: asks ? `${asks} waiting in ${where || "this project"}` : `Nothing waits in ${where || "this project"}`,
+      ask: asks
+        ? `${asks} waiting in ${where || "this project"}`
+        : `Nothing waits in ${where || "this project"}`,
     };
-    return root.child(column(h_flex().gap(14).items_center()
-      .child(v_flex().flex_1().min_w(0).gap(4)
-        .child(h_flex().gap(8).items_center().child(lightMark(light(r), t)).child(mono(r.identifier, t))
-          .when(Boolean(where), (el) => el.child(div().text_size(12).text_color(t.muted).child(`· ${where}`))))
-        .child(div().min_w(0).truncate().text_size(16).font_semibold().text_color(t.foreground).child(r.title ?? tk?.title ?? ""))
-        .child(this.properties(r, tk, t)))
-      .child(segmented(t, d.tab, [["ticket", "Ticket"], ["run", "Run", !canRun], ["ask", "Ask", !asks, asks]],
-        (k) => openDetail(r, k), "detail", tips))));
+    return root.child(
+      column(
+        h_flex()
+          .gap(14)
+          .items_center()
+          .child(
+            v_flex()
+              .flex_1()
+              .min_w(0)
+              .gap(4)
+              .child(
+                h_flex()
+                  .gap(8)
+                  .items_center()
+                  .child(lightMark(light(r), t))
+                  .child(mono(r.identifier, t))
+                  .when(Boolean(where), (el) =>
+                    el.child(div().text_size(12).text_color(t.muted).child(`· ${where}`)),
+                  ),
+              )
+              .child(
+                div()
+                  .min_w(0)
+                  .truncate()
+                  .text_size(16)
+                  .font_semibold()
+                  .text_color(t.foreground)
+                  .child(r.title ?? tk?.title ?? ""),
+              )
+              .child(this.properties(r, tk, t)),
+          )
+          .child(
+            segmented(
+              t,
+              d.tab,
+              [
+                ["ticket", "Ticket"],
+                ["run", "Run", !canRun],
+                ["ask", "Ask", !asks, asks],
+              ],
+              (k) => openDetail(r, k),
+              "detail",
+              tips,
+            ),
+          ),
+      ),
+    );
   }
 }
 
@@ -139,9 +274,11 @@ export class TicketHead {
 function nextStep(r) {
   if (!r) return null;
   if (r.terminal?.status === "blocked") return ["The agent asks you something.", "Answer", "ask"];
-  if (r.cli?.status === "blocked") return ["The agent asks you something in the herdr CLI.", "Answer", "ask"];
+  if (r.cli?.status === "blocked")
+    return ["The agent asks you something in the herdr CLI.", "Answer", "ask"];
   if (r.attention === "question") return ["The ticket asks you a question.", "Answer", "ask"];
-  if (r.attention === "plan_ready") return ["A plan waits for your approval.", "Review plan", "ask"];
+  if (r.attention === "plan_ready")
+    return ["A plan waits for your approval.", "Review plan", "ask"];
   if (r.attention === "review") return ["The ticket is ready for your review.", "Review", "ask"];
   if (r.run || r.terminal || r.cli) return ["The agent is working on it.", "Open run", "run"];
   return null;
@@ -151,8 +288,8 @@ const NOTHING = /^(none|n\/a|-|keine)\.?$/i;
 export class TicketView {
   constructor(cx) {
     this.width = 900;
-    this.acOpen = new Set();     // "<identifier>:<AC id>" shown in full
-    this.descOpen = new Map();   // identifier -> the description shows (default: only without a summary)
+    this.acOpen = new Set(); // "<identifier>:<AC id>" shown in full
+    this.descOpen = new Map(); // identifier -> the description shows (default: only without a summary)
     cx?.timer?.after?.(50, (cx2) => loadDoc(cx2, shared(KEY_TICKET)));
     cx?.timer?.every?.(3000, (cx2) => loadDoc(cx2, shared(KEY_TICKET)));
   }
@@ -160,9 +297,23 @@ export class TicketView {
   render(_cx) {
     const t = theme();
     const id = shared(KEY_TICKET);
-    const root = v_flex().id("ticket-page").size_full().bg(t.background)
-      .on_size_change((size, cx) => { if (Math.abs(size.width - this.width) >= 1) { this.width = size.width; cx.notify(); } });
-    if (!id) return root.items_center().justify_center().text_size(13).text_color(t.muted).child("Open a ticket from Tickets or the sidebar.");
+    const root = v_flex()
+      .id("ticket-page")
+      .size_full()
+      .bg(t.background)
+      .on_size_change((size, cx) => {
+        if (Math.abs(size.width - this.width) >= 1) {
+          this.width = size.width;
+          cx.notify();
+        }
+      });
+    if (!id)
+      return root
+        .items_center()
+        .justify_center()
+        .text_size(13)
+        .text_color(t.muted)
+        .child("Open a ticket from Tickets or the sidebar.");
     const w = colW(this.width);
     const r = findRow(id);
     const doc = docOf(id);
@@ -177,23 +328,69 @@ export class TicketView {
     const nextAction = (sum["next action"] || "").replace(/`/g, "");
     const descOpen = this.descOpen.get(id) ?? (!doc?.summary && !doc?.qualification);
     const dim = (text) => div().text_size(12.5).text_color(t.muted).child(text);
-    const heading = (text, n = null) => h_flex().pt(8).gap(8).items_center()
-      .child(div().text_size(11.5).font_semibold().text_color(t.muted).child(text.toUpperCase()))
-      .when(n != null, (el) => el.child(div().text_size(11.5).text_color(t.muted).child(String(n))));
+    const heading = (text, n = null) =>
+      h_flex()
+        .pt(8)
+        .gap(8)
+        .items_center()
+        .child(div().text_size(11.5).font_semibold().text_color(t.muted).child(text.toUpperCase()))
+        .when(n != null, (el) =>
+          el.child(div().text_size(11.5).text_color(t.muted).child(String(n))),
+        );
     const md = (key, text, width = w) => markdownView(key, text, t, width, textScale());
 
     const body = v_flex().gap(12).pt(16).pb(48);
     // 1. The next step, with its one action.
     if (next || nextAction) {
-      const tone = r && light(r) === "blocked" ? t.blocked : r && light(r) === "waiting" ? YELLOW : t.border;
-      body.child(h_flex().gap(12).px(14).py(12).items_center().rounded(12).bg(t.raised).border(1).border_color(tone)
-        .child(v_flex().flex_1().min_w(0).gap(4)
-          .child(div().text_size(11).font_semibold().text_color(t.muted).child("NEXT STEP"))
-          .child(div().text_size(14).text_color(t.foreground).child(next ? next[0] : nextAction))
-          .when(Boolean(next && nextAction), (el) => el.child(div().text_size(12.5).text_color(t.muted).child(nextAction))))
-        .when(Boolean(next), (el) => el.child(div().id("tk-next").flex_none().h(30).px(14).flex().items_center().rounded(15).bg(t.accent)
-          .text_size(13).font_semibold().text_color(t.background).cursor_pointer().hover((s) => s.opacity(0.9))
-          .on_click(() => openDetail(r, next[2])).child(next[1]))));
+      const tone =
+        r && light(r) === "blocked" ? t.blocked : r && light(r) === "waiting" ? YELLOW : t.border;
+      body.child(
+        h_flex()
+          .gap(12)
+          .px(14)
+          .py(12)
+          .items_center()
+          .rounded(12)
+          .bg(t.raised)
+          .border(1)
+          .border_color(tone)
+          .child(
+            v_flex()
+              .flex_1()
+              .min_w(0)
+              .gap(4)
+              .child(div().text_size(11).font_semibold().text_color(t.muted).child("NEXT STEP"))
+              .child(
+                div()
+                  .text_size(14)
+                  .text_color(t.foreground)
+                  .child(next ? next[0] : nextAction),
+              )
+              .when(Boolean(next && nextAction), (el) =>
+                el.child(div().text_size(12.5).text_color(t.muted).child(nextAction)),
+              ),
+          )
+          .when(Boolean(next), (el) =>
+            el.child(
+              div()
+                .id("tk-next")
+                .flex_none()
+                .h(30)
+                .px(14)
+                .flex()
+                .items_center()
+                .rounded(15)
+                .bg(t.accent)
+                .text_size(13)
+                .font_semibold()
+                .text_color(t.background)
+                .cursor_pointer()
+                .hover((s) => s.opacity(0.9))
+                .on_click(() => openDetail(r, next[2]))
+                .child(next[1]),
+            ),
+          ),
+      );
     }
     if (!doc || (doc.loading && !doc.at)) body.child(dim("Reading the ticket…"));
     else if (doc.error) body.child(dim(`Could not read the ticket: ${doc.error}`));
@@ -202,28 +399,115 @@ export class TicketView {
     if (acs.length) {
       body.child(heading("Acceptance criteria", acs.length));
       for (const a of acs) {
-        const k = `${id}:${a.id}`, open = this.acOpen.has(k);
-        body.child(v_flex().id(`tk-ac-${a.id}`).w_full().px(10).py(7).gap(6).rounded(8).cursor_pointer().hover((s) => s.bg(t.hover))
-          .on_click((_e, cx) => { if (open) this.acOpen.delete(k); else this.acOpen.add(k); cx.notify(); })
-          .child(h_flex().gap(10).items_start()
-            .child(div().w(42).flex_none().pt(1).font_family("Menlo").text_size(11.5).text_color(t.muted).child(a.id))
-            .child(div().flex_1().min_w(0).text_size(13).text_color(t.foreground).child(acShort(a.text)))
-            .child(div().flex_none().text_size(12).text_color(t.muted).child(open ? "▾" : "▸")))
-          .when(open, (el) => el.child(div().pl(52).child(md(`tk-ac-${id}-${a.id}`, a.text, w - 72)))));
+        const k = `${id}:${a.id}`,
+          open = this.acOpen.has(k);
+        body.child(
+          v_flex()
+            .id(`tk-ac-${a.id}`)
+            .w_full()
+            .px(10)
+            .py(7)
+            .gap(6)
+            .rounded(8)
+            .cursor_pointer()
+            .hover((s) => s.bg(t.hover))
+            .on_click((_e, cx) => {
+              if (open) this.acOpen.delete(k);
+              else this.acOpen.add(k);
+              cx.notify();
+            })
+            .child(
+              h_flex()
+                .gap(10)
+                .items_start()
+                .child(
+                  div()
+                    .w(42)
+                    .flex_none()
+                    .pt(1)
+                    .font_family("Menlo")
+                    .text_size(11.5)
+                    .text_color(t.muted)
+                    .child(a.id),
+                )
+                .child(
+                  div()
+                    .flex_1()
+                    .min_w(0)
+                    .text_size(13)
+                    .text_color(t.foreground)
+                    .child(acShort(a.text)),
+                )
+                .child(
+                  div()
+                    .flex_none()
+                    .text_size(12)
+                    .text_color(t.muted)
+                    .child(open ? "▾" : "▸"),
+                ),
+            )
+            .when(open, (el) =>
+              el.child(
+                div()
+                  .pl(52)
+                  .child(md(`tk-ac-${id}-${a.id}`, a.text, w - 72)),
+              ),
+            ),
+        );
       }
     }
     if (problems) body.child(heading("Problems")).child(md(`tk-prob-${id}`, problems));
     // 5. The description, folded while a summary exists (the one disclosure on the page).
     if (tk?.description) {
-      body.child(h_flex().id("tk-desc-toggle").pt(8).gap(6).items_center().cursor_pointer().hover((s) => s.opacity(0.75))
-        .on_click((_e, cx) => { this.descOpen.set(id, !descOpen); cx.notify(); })
-        .child(div().text_size(11.5).font_semibold().text_color(t.muted).child(`${descOpen ? "▾" : "▸"} DESCRIPTION`)));
+      body.child(
+        h_flex()
+          .id("tk-desc-toggle")
+          .pt(8)
+          .gap(6)
+          .items_center()
+          .cursor_pointer()
+          .hover((s) => s.opacity(0.75))
+          .on_click((_e, cx) => {
+            this.descOpen.set(id, !descOpen);
+            cx.notify();
+          })
+          .child(
+            div()
+              .text_size(11.5)
+              .font_semibold()
+              .text_color(t.muted)
+              .child(`${descOpen ? "▾" : "▸"} DESCRIPTION`),
+          ),
+      );
       if (descOpen) body.child(md(`tk-desc-${id}`, tk.description));
     }
     // 6. The full ticket in bakers.
-    if (tk?.url) body.child(h_flex().pt(12).child(div().id("tk-web").h(28).px(12).flex().items_center().rounded(8).border(1).border_color(t.border)
-      .text_size(12.5).text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
-      .on_click(() => { exec("open", [tk.url]).catch(() => null); }).child("Open in bakers…")));
-    return root.child(v_flex().id("ticket-scroll").size_full().overflow_y_scrollbar().child(column(body)));
+    if (tk?.url)
+      body.child(
+        h_flex()
+          .pt(12)
+          .child(
+            div()
+              .id("tk-web")
+              .h(28)
+              .px(12)
+              .flex()
+              .items_center()
+              .rounded(8)
+              .border(1)
+              .border_color(t.border)
+              .text_size(12.5)
+              .text_color(t.muted)
+              .cursor_pointer()
+              .hover((s) => s.bg(t.hover).text_color(t.foreground))
+              .on_click(() => {
+                exec("open", [tk.url]).catch(() => null);
+              })
+              .child("Open in bakers…"),
+          ),
+      );
+    return root.child(
+      v_flex().id("ticket-scroll").size_full().overflow_y_scrollbar().child(column(body)),
+    );
   }
 }

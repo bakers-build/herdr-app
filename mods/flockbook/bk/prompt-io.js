@@ -10,22 +10,34 @@ const herdr = (args) => exec("herdr", args, { timeout: 8000 });
 
 // The flockbook fork publishes the herdr CLI agents: [{ pane, status, cwd }].
 export const cliAgents = () => shared("bakers.cli") ?? [];
-export const cliStatus = (address) => cliAgents().find((a) => a.pane === pane(address))?.status ?? null;
+export const cliStatus = (address) =>
+  cliAgents().find((a) => a.pane === pane(address))?.status ?? null;
 
-const hashText = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return String(h); };
+const hashText = (s) => {
+  let h = 0;
+  for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0;
+  return String(h);
+};
 
 /** The screen text. */
 export async function read(address) {
   if (!isCli(address)) {
     const r = await hc(["read", address, "--json"]);
-    return r.code === 0 ? JSON.parse(r.stdout).text ?? "" : "";
+    return r.code === 0 ? (JSON.parse(r.stdout).text ?? "") : "";
   }
   const r = await herdr(["pane", "read", pane(address), "--source", "visible"]);
   return r.code === 0 ? String(r.stdout ?? "") : "";
 }
 
 /** The dialog's last lines, for "is it still the same prompt". */
-export const screenMsg = (text) => hashText(String(text).split("\n").filter((l) => l.trim()).slice(-14).join("\n"));
+export const screenMsg = (text) =>
+  hashText(
+    String(text)
+      .split("\n")
+      .filter((l) => l.trim())
+      .slice(-14)
+      .join("\n"),
+  );
 
 /** { state, msg, turn } now; state "gone" when the terminal or pane went. */
 export async function probe(address) {
@@ -33,12 +45,19 @@ export async function probe(address) {
     const r = await hc(["get", address, "--json"]);
     if (r.code !== 0) return null;
     const g = JSON.parse(r.stdout);
-    const st = typeof g.status === "string" ? g.status : g.status?.state ?? null;
-    return { state: g.state === "live" ? st : "gone", msg: typeof g.status === "object" ? g.status?.msg ?? "" : "", turn: g.turn ?? 0 };
+    const st = typeof g.status === "string" ? g.status : (g.status?.state ?? null);
+    return {
+      state: g.state === "live" ? st : "gone",
+      msg: typeof g.status === "object" ? (g.status?.msg ?? "") : "",
+      turn: g.turn ?? 0,
+    };
   }
   const r = await herdr(["agent", "get", pane(address)]);
   if (r.code !== 0) return { state: "gone", msg: "", turn: 0 };
-  const st = JSON.parse(r.stdout || "{}")?.result?.agent?.agent_status ?? JSON.parse(r.stdout || "{}")?.result?.agent_status ?? null;
+  const st =
+    JSON.parse(r.stdout || "{}")?.result?.agent?.agent_status ??
+    JSON.parse(r.stdout || "{}")?.result?.agent_status ??
+    null;
   return { state: st ?? "gone", msg: screenMsg(await read(address)), turn: 0 };
 }
 

@@ -15,32 +15,59 @@ function sentPrompt(lines, i) {
 
 // Numbered options on a screen, with the cursor's line and the line under each option.
 export function parseScreen(text) {
-  const lines = (text ?? "").replace(/\r/g, "").split("\n").map((l) => l.replace(/^\s*│\s?/, "").replace(/\s*│\s*$/, ""));
-  let options = [], cursor = null, context = "", question = "";
+  const lines = (text ?? "")
+    .replace(/\r/g, "")
+    .split("\n")
+    .map((l) => l.replace(/^\s*│\s?/, "").replace(/\s*│\s*$/, ""));
+  let options = [],
+    cursor = null,
+    context = "",
+    question = "";
   for (let i = 0; i < lines.length; i++) {
     const m = OPTION.exec(lines[i]);
     if (!m) continue;
     const n = Number(m[2]);
-    if (options.length && n !== options.at(-1).n + 1) { options = []; cursor = null; }
+    if (options.length && n !== options.at(-1).n + 1) {
+      options = [];
+      cursor = null;
+    }
     if (!options.length && n !== 1) continue;
-    const detail = lines[i + 1] && !OPTION.test(lines[i + 1]) && !RULE.test(lines[i + 1]) && /^\s{4,}\S/.test(lines[i + 1]) ? lines[i + 1].trim() : "";
+    const detail =
+      lines[i + 1] &&
+      !OPTION.test(lines[i + 1]) &&
+      !RULE.test(lines[i + 1]) &&
+      /^\s{4,}\S/.test(lines[i + 1])
+        ? lines[i + 1].trim()
+        : "";
     options.push({ n, label: m[3], detail });
     if (m[1]) cursor = n;
   }
   if (options.length) {
-    const first = lines.findIndex((l) => OPTION.exec(l)?.[2] === "1" && l.includes(options[0].label));
+    const first = lines.findIndex(
+      (l) => OPTION.exec(l)?.[2] === "1" && l.includes(options[0].label),
+    );
     for (let i = first - 1; i >= 0 && first - i < 12; i--) {
       const l = lines[i].trim();
       if (!l || RULE.test(l)) continue;
-      if (/\?\s*$/.test(l) && !question) { question = l; continue; }
+      if (/\?\s*$/.test(l) && !question) {
+        question = l;
+        continue;
+      }
       if (question) break;
     }
   }
   let start = 0;
-  for (let i = lines.length - 1; i >= 0; i--) if (sentPrompt(lines, i)) { start = i; break; }
+  for (let i = lines.length - 1; i >= 0; i--)
+    if (sentPrompt(lines, i)) {
+      start = i;
+      break;
+    }
   for (let i = lines.length - 1; i >= start; i--) {
     const l = lines[i];
-    if (/^⏺\s+\S/.test(l) && !/^⏺\s+(User answered|Write\(|Read\(|Bash\(|Edit\()/.test(l)) { context = l.replace(/^⏺\s+/, "").trim(); break; }
+    if (/^⏺\s+\S/.test(l) && !/^⏺\s+(User answered|Write\(|Read\(|Bash\(|Edit\()/.test(l)) {
+      context = l.replace(/^⏺\s+/, "").trim();
+      break;
+    }
   }
   return { options, cursor, context, question };
 }
@@ -51,18 +78,53 @@ export function parseReport(report) {
   if (report?.kind === "question") {
     const m = /^answer:\s*([\s\S]*?)\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*$/.exec(msg);
     if (m) {
-      const opts = m[2].split(" · ").map((s) => s.trim()).filter(Boolean);
+      const opts = m[2]
+        .split(" · ")
+        .map((s) => s.trim())
+        .filter(Boolean);
       const rec = opts.findIndex((o) => /\(recommended\)/i.test(o));
-      return { kind: "DECISION", question: m[1], options: opts.map((label, i) => ({ n: i + 1, label, detail: "" })), recommended: rec >= 0 ? rec : null, source: "report" };
+      return {
+        kind: "DECISION",
+        question: m[1],
+        options: opts.map((label, i) => ({ n: i + 1, label, detail: "" })),
+        recommended: rec >= 0 ? rec : null,
+        source: "report",
+      };
     }
-    return { kind: "QUESTION", question: msg.replace(/^answer:\s*/, ""), options: [], recommended: null, source: "report" };
+    return {
+      kind: "QUESTION",
+      question: msg.replace(/^answer:\s*/, ""),
+      options: [],
+      recommended: null,
+      source: "report",
+    };
   }
   if (report?.kind === "permission") {
     const m = /^approve\s+([^:]+):\s*([\s\S]*)$/.exec(msg);
-    return { kind: "APPROVAL", question: m ? `Allow ${m[1]}: ${m[2]}` : msg.replace(/^approve\s*/, "Allow "), options: [], recommended: null, source: "report" };
+    return {
+      kind: "APPROVAL",
+      question: m ? `Allow ${m[1]}: ${m[2]}` : msg.replace(/^approve\s*/, "Allow "),
+      options: [],
+      recommended: null,
+      source: "report",
+    };
   }
-  if (report?.kind === "auth") return { kind: "STOPPED", question: `Logged out: run /login in the terminal.${msg ? ` (${msg})` : ""}`, options: [], recommended: null, source: "report" };
-  if (report?.kind) return { kind: "UNCLEAR", question: msg || `${report.kind}`, options: [], recommended: null, source: "report" };
+  if (report?.kind === "auth")
+    return {
+      kind: "STOPPED",
+      question: `Logged out: run /login in the terminal.${msg ? ` (${msg})` : ""}`,
+      options: [],
+      recommended: null,
+      source: "report",
+    };
+  if (report?.kind)
+    return {
+      kind: "UNCLEAR",
+      question: msg || `${report.kind}`,
+      options: [],
+      recommended: null,
+      source: "report",
+    };
   return null;
 }
 
@@ -73,7 +135,11 @@ export function wizardOn(text) {
   const lines = (text ?? "").replace(/\r/g, "").split("\n").slice(-40);
   for (let i = lines.length - 1; i >= 0; i--) {
     const m = TABBAR.exec(lines[i]);
-    if (m) return m[1].split(/\s{2,}/).map((s) => s.trim().replace(/^[☐☒]\s*/, "")).filter((s) => s && !/^✔/.test(s));
+    if (m)
+      return m[1]
+        .split(/\s{2,}/)
+        .map((s) => s.trim().replace(/^[☐☒]\s*/, ""))
+        .filter((s) => s && !/^✔/.test(s));
   }
   return null;
 }
@@ -82,8 +148,14 @@ export function wizardOn(text) {
 export function declinedOn(text) {
   const lines = (text ?? "").replace(/\r/g, "").split("\n");
   let start = Math.max(0, lines.length - 15);
-  for (let i = lines.length - 1; i >= 0; i--) if (/^❯\s+\S/.test(lines[i]) && !/^❯\s*\d{1,2}\.\s/.test(lines[i])) { start = i; break; }
-  return /User declined to answer|doesn't want to proceed|Request interrupted|Interrupted ·/.test(lines.slice(start).join("\n"));
+  for (let i = lines.length - 1; i >= 0; i--)
+    if (/^❯\s+\S/.test(lines[i]) && !/^❯\s*\d{1,2}\.\s/.test(lines[i])) {
+      start = i;
+      break;
+    }
+  return /User declined to answer|doesn't want to proceed|Request interrupted|Interrupted ·/.test(
+    lines.slice(start).join("\n"),
+  );
 }
 
 // --- bakers ---
@@ -97,7 +169,8 @@ export const SOURCE = { question: "comment", plan_ready: "plan", review: "summar
 export function waitingTickets(state) {
   const rows = Array.isArray(state?.rows) ? state.rows : [];
   const rank = (r) => ATTENTION.indexOf(r.attention);
-  return rows.filter((r) => rank(r) >= 0)
+  return rows
+    .filter((r) => rank(r) >= 0)
     .sort((a, b) => rank(a) - rank(b) || (Number(b.changed) || 0) - (Number(a.changed) || 0));
 }
 
@@ -105,12 +178,22 @@ export function waitingTickets(state) {
 // the newest comment at all. `comments` come oldest first, as comment_read returns them.
 export function questionOf(comments) {
   const list = Array.isArray(comments) ? comments : [];
-  return [...list].reverse().find((c) => /^\s*#\s*Question\b/i.test(c?.body ?? "")) ?? list.at(-1) ?? null;
+  return (
+    [...list].reverse().find((c) => /^\s*#\s*Question\b/i.test(c?.body ?? "")) ??
+    list.at(-1) ??
+    null
+  );
 }
 
 // The first `n` lines of a Markdown body with text in them, for a card.
 export function excerpt(body, n = 6) {
-  return String(body ?? "").replace(/\r/g, "").split("\n").map((l) => l.trimEnd()).filter((l) => l.trim()).slice(0, n).join("\n");
+  return String(body ?? "")
+    .replace(/\r/g, "")
+    .split("\n")
+    .map((l) => l.trimEnd())
+    .filter((l) => l.trim())
+    .slice(0, n)
+    .join("\n");
 }
 
 // The writes for an answer, in order: the comment, then label and freeze in one update.
@@ -121,28 +204,57 @@ export function answerCalls(ticket, body) {
   ];
 }
 
-export const approveCall = (ticket) => ["tool_api__bakers_ticket_transition", { ticket, state: "working" }];
+export const approveCall = (ticket) => [
+  "tool_api__bakers_ticket_transition",
+  { ticket, state: "working" },
+];
 
 // A "# Question" comment (bb-label-ticket-question) as questions with their choices:
 // "1. **Title.** text" then "   - a) label (**recommended** …)". The recommended choice is marked.
 export function parseQuestion(body) {
   const out = [];
-  for (const raw of String(body ?? "").replace(/\r/g, "").split("\n")) {
+  for (const raw of String(body ?? "")
+    .replace(/\r/g, "")
+    .split("\n")) {
     const line = raw.trimEnd();
     const q = line.match(/^\s*(\d+)\.\s+(.*)$/);
     if (q) {
       const m = q[2].match(/^\*\*(.+?)\*\*\s*(.*)$/);
-      out.push({ n: Number(q[1]), title: (m ? m[1] : q[2]).replace(/[.:]\s*$/, ""), text: m ? m[2] : "", options: [] });
+      out.push({
+        n: Number(q[1]),
+        title: (m ? m[1] : q[2]).replace(/[.:]\s*$/, ""),
+        text: m ? m[2] : "",
+        options: [],
+      });
       continue;
     }
     const o = line.match(/^\s*[-*]\s+([a-z])\)\s+(.*)$/i);
     if (o && out.length) {
       const text = o[2].trim();
       const recommended = /recommended/i.test(text);
-      const label = text.replace(/\s*[—–-]?\s*\(?\*\*recommended\*\*.*$/i, "").replace(/\s*\((?:recommended).*$/i, "").replace(/[—–-]\s*$/, "").trim();
-      const detail = label && label !== text ? text.slice(label.length).replace(/^[\s(—–-]+|\)$/g, "").replace(/\*\*/g, "").replace(/^recommended[:.]?\s*/i, "").trim() : "";
-      out.at(-1).options.push({ key: o[1].toLowerCase(), label: label || text, detail, recommended });
-    } else if (out.length && line.trim() && !out.at(-1).options.length && !/^Answer in a comment/i.test(line.trim())) {
+      const label = text
+        .replace(/\s*[—–-]?\s*\(?\*\*recommended\*\*.*$/i, "")
+        .replace(/\s*\((?:recommended).*$/i, "")
+        .replace(/[—–-]\s*$/, "")
+        .trim();
+      const detail =
+        label && label !== text
+          ? text
+              .slice(label.length)
+              .replace(/^[\s(—–-]+|\)$/g, "")
+              .replace(/\*\*/g, "")
+              .replace(/^recommended[:.]?\s*/i, "")
+              .trim()
+          : "";
+      out
+        .at(-1)
+        .options.push({ key: o[1].toLowerCase(), label: label || text, detail, recommended });
+    } else if (
+      out.length &&
+      line.trim() &&
+      !out.at(-1).options.length &&
+      !/^Answer in a comment/i.test(line.trim())
+    ) {
       out.at(-1).text = `${out.at(-1).text} ${line.trim()}`.trim();
     }
   }
@@ -151,10 +263,12 @@ export function parseQuestion(body) {
 
 // The answer comment for the picked choices ({ [n]: key }) and an optional note.
 export function answerBody(questions, picked, note = "") {
-  const lines = questions.map((q) => {
-    const o = q.options.find((x) => x.key === picked[q.n]);
-    return o ? `${q.n}. ${q.title}: ${o.key}) ${o.label}` : null;
-  }).filter(Boolean);
+  const lines = questions
+    .map((q) => {
+      const o = q.options.find((x) => x.key === picked[q.n]);
+      return o ? `${q.n}. ${q.title}: ${o.key}) ${o.label}` : null;
+    })
+    .filter(Boolean);
   return [lines.join("\n"), String(note).trim()].filter(Boolean).join("\n\n");
 }
 

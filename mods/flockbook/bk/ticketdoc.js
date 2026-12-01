@@ -8,7 +8,14 @@ export function mdSections(md) {
   let key = null;
   for (const line of String(md ?? "").split("\n")) {
     const h = /^#{2,4}\s+(.*)$/.exec(line);
-    if (h) { key = h[1].replace(/^[^A-Za-z]+/, "").trim().toLowerCase(); out[key] = ""; continue; }
+    if (h) {
+      key = h[1]
+        .replace(/^[^A-Za-z]+/, "")
+        .trim()
+        .toLowerCase();
+      out[key] = "";
+      continue;
+    }
     if (key) out[key] += `${line}\n`;
   }
   for (const k of Object.keys(out)) out[k] = out[k].trim();
@@ -30,7 +37,10 @@ export function acsOf(md) {
 export function acShort(text) {
   const plain = String(text ?? "").replace(/[`*]/g, "");
   const m = /\bI want (?:to )?(.+?)(?:,?\s+so that\b|$)/i.exec(plain);
-  const s = (m ? m[1] : plain).trim().replace(/^it\s+/i, "").replace(/[.,;:]+$/, "");
+  const s = (m ? m[1] : plain)
+    .trim()
+    .replace(/^it\s+/i, "")
+    .replace(/[.,;:]+$/, "");
   // A plain word gets a capital; code at the start (provision_exec(…), a path) stays as written.
   const line = /^[a-z]+(\s|$)/.test(s) ? s.charAt(0).toUpperCase() + s.slice(1) : s;
   return line.length > 110 ? `${line.slice(0, 107)}…` : line;
