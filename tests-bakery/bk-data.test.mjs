@@ -172,10 +172,23 @@ test("one load of my tickets asks JSON:API for the open tickets on my conductors
   });
 });
 
-test("a load of my tickets with none found shows none", async () => {
+test("a load of my tickets with none found shows none and reads no runs", async () => {
   world({ tickets: [] });
   await d.load();
   assert.deepEqual(d.data().rows, []);
+  assert.equal(seen.urls.filter((u) => u.includes("/bb_run/")).length, 0);
+});
+
+test("no tickets with a failing runs endpoint is an empty list, not an error", async () => {
+  world({ tickets: [] });
+  const fetchOk = globalThis.fetch;
+  globalThis.fetch = async (url) =>
+    decoded(String(url)).includes("/bb_run/")
+      ? { ok: false, status: 500, json: async () => ({ errors: [{ detail: "runs are down" }] }) }
+      : fetchOk(url);
+  await d.load();
+  assert.deepEqual(d.data().rows, []);
+  assert.equal(d.data().error, null);
 });
 
 test("with many open tickets and no known owner no request grows with them: the runs are read without an identifier list", async () => {

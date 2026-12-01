@@ -330,6 +330,23 @@ test("the page reads the ticket after 50 ms and again every 3 seconds, showing R
   assert.equal(seen.length, n);
 });
 
+test("two summaries with the same timestamp: the page shows the one with the higher id", async () => {
+  setRows(row());
+  open();
+  // the numeric id (drupal_internal__id) breaks the tie: 10 is newer than 9, whatever the order served
+  const tied = (/** @type {string} */ id, /** @type {number} */ n) =>
+    comment(id, "summary", "2026-12-01T09:00:00Z", String(n));
+  const a = tied("uuid-b", 10);
+  const b = tied("uuid-a", 9);
+  a.attributes.drupal_internal__id = 10;
+  b.attributes.drupal_internal__id = 9;
+  reading([a, b]);
+  const { cx } = view();
+  cx.timers[0].f(cx);
+  await cx.settle();
+  assert.equal(fake.shared["bakers.ticket.doc"]["APP-1"].summary.body, "10");
+});
+
 test("a ticket that cannot be read shows why", async () => {
   setRows(row());
   open();

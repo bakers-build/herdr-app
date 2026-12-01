@@ -68,7 +68,12 @@ export async function load(which = "mine") {
   const uid = await whoAmI();
   // The open tickets with their attention (a field of the ticket), and their open runs: "mine" are the tickets on
   // my conductors, and their runs are those on my conductors (every open run without a known user: rows pick theirs).
-  const [tickets, runs] = await Promise.all([openTickets(mine, uid), openRuns(mine ? uid : null)]);
+  // "mine" reads the runs after the tickets, and not at all when there are none; "all" reads both at once.
+  const ticketsRead = openTickets(mine, uid);
+  const [tickets, runs] = await Promise.all([
+    ticketsRead,
+    mine ? ticketsRead.then((t) => (t.length ? openRuns(uid) : [])) : openRuns(null),
+  ]);
   const runOf = new Map();
   const byUuid = new Map(tickets.map((t) => [t.id, t.identifier]));
   for (const r of runs) {
