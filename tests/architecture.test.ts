@@ -69,6 +69,7 @@ const show = (bad: { from: string; to: string }[]) =>
 test("the mod is main.js, the framework and the modules", async () => {
   const tops = (await readdir(ROOT)).filter((n) => !n.startsWith(".")).sort();
   expect(tops).toEqual([
+    "LICENSE-flockbook",
     "core",
     "form",
     "list",

@@ -17,6 +17,13 @@ export const icons = {
   arrow: "mods/bakers/ui/icons/arrow-right.svg",
 };
 
+// Flockbook's icons (vendored with their MIT notice, LICENSE-flockbook), by file name.
+/** @param {string} name */
+export const flockIcon = (name) => `mods/bakers/ui/icons/flockbook/${name}.svg`;
+
+/** Herdr's theme colors, as gpui-kit's style methods take them (tokens()).
+ *  @typedef {Record<string, import("gpui-kit").Color>} Theme */
+
 /** Herdr's theme colors. herdr.d.ts types them as plain strings, gpui-kit's style methods
  *  take its `#rrggbb` Color; Herdr's theme always holds hex colors, so the cast bridges the two.
  *  @returns {Record<string, import("gpui-kit").Color>} */
