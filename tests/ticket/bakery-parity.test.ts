@@ -401,6 +401,11 @@ async function refreshing(feed: any, which: string, before: (s: any) => void, ro
   return { requests: seen.map((s: any) => s.url), shared: [...log.shared] };
 }
 const tokenRefused = () => world(() => refusedRoute(401, "The token is not valid."));
+/** An independent copy of a successful "mine" feed, to seed a refresh with its own prior rows. */
+async function priorFeed() {
+  await refreshing(bakery, "mine", () => {});
+  return structuredClone(bakery.data());
+}
 const noTickets = () =>
   world((u) => {
     if (/\/jsonapi$/.test(u)) return { meta: { links: { me: { meta: { id: "me1" } } } } };
@@ -409,12 +414,19 @@ const noTickets = () =>
   });
 
 test("refresh writes the same shared feed as bk/data.js", async () => {
+  const prior = await priorFeed();
   const CASES: [string, string, (s: any) => void, (() => any)?][] = [
     ["mine", "mine", () => {}],
     ["all", "all", () => {}],
     ["an empty mine reads no runs", "mine", () => {}, noTickets],
     ["a held lock", "mine", (s) => (s["bakers.tickets.loading.mine"] = FEED_NOW - 1000)],
     ["a refused token", "mine", () => {}, tokenRefused],
+    [
+      "a refused token keeps the prior rows",
+      "mine",
+      (s) => (s["bakers.tickets"] = structuredClone(prior)),
+      tokenRefused,
+    ],
   ];
   const recorded: any[] = [];
   for (const [name, which, before, route] of CASES) {
@@ -432,24 +444,34 @@ test("refresh writes the same shared feed as bk/data.js", async () => {
     { at: FEED_NOW, me: { uuid: "me1" }, scope: "mine", rows: [], error: null },
   ]);
   expect(at("a refused token")[1][1].error).toContain("The token is not valid.");
+  expect(at("a refused token keeps the prior rows")[1][1].rows).toEqual(prior.rows);
+  // The seeded case has its own snapshot, so the five cases' snapshot stays as it was.
+  const seeded = recorded.pop();
   expect(recorded).toMatchSnapshot();
+  expect(seeded).toMatchSnapshot("a refused token keeps the prior rows");
 });
 
 test("a failed refresh keeps the last rows and sets the error", async () => {
-  server();
-  bakery._resetMeForTests();
-  await bakery.refresh(true);
-  const rows = bakery.data().rows;
-  expect(rows.length).toBe(4);
-  tokenRefused();
-  bakery._resetMeForTests();
-  await bakery.refresh(true);
-  expect(bakery.data().rows).toEqual(rows);
-  expect(bakery.data().error).toContain("The token is not valid.");
-  expect(bakery.rows({ project: null }).map((r: any) => r.identifier)).toEqual(
-    bkData.rows({ project: null }).map((r: any) => r.identifier),
-  );
+  const prior = await priorFeed();
+  expect(prior.rows.length).toBe(4);
+  // Each side starts from its own copy of the prior feed, so neither can change the other's rows or the expected ones.
+  const failing = async (feed: any) => {
+    const out = await refreshing(
+      feed,
+      "mine",
+      (s) => (s["bakers.tickets"] = structuredClone(prior)),
+      tokenRefused,
+    );
+    return { ...out, data: feed.data(), rows: feed.rows({ project: null }) };
+  };
+  const legacy = await failing(bkData);
+  const now = await failing(bakery);
+  expect(now).toEqual(legacy);
+  expect(now.data.rows).toEqual(prior.rows);
+  expect(now.rows.map((r: any) => r.identifier)).toEqual(prior.rows.map((r: any) => r.identifier));
+  expect(now.data.error).toContain("The token is not valid.");
   expect(fake.shared["bakers.tickets.loading.mine"]).toBe(null);
+  expect(now).toMatchSnapshot();
 });
 
 test("comments reads the newest 5 by default, as bk/data.js did, and the newest the Asks pass", async () => {
@@ -463,10 +485,12 @@ test("comments reads the newest 5 by default, as bk/data.js did, and the newest 
   expect(five).toEqual(legacy);
   expect(five.comments[0]).toContain("page[limit]=5");
   const legacyPlan = await urls(() => bkData.actions.comments("APP-1", "plan"));
-  expect(await urls(() => bakery.comments("APP-1", "plan"))).toEqual(legacyPlan);
+  const plan = await urls(() => bakery.comments("APP-1", "plan"));
+  expect(plan).toEqual(legacyPlan);
   const one = await urls(() => bakery.comments("APP-1", "question", 1));
   expect(Object.keys(one.out as object)).toEqual(["comments"]);
   expect(one.comments).toHaveLength(1);
   expect(one.comments[0]).toContain("page[limit]=1");
   expect(one.comments[0]).toContain("value][]=question");
+  expect({ five, plan, one }).toMatchSnapshot();
 });
