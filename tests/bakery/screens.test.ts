@@ -16,16 +16,10 @@ for (const s of SCENES)
 
 test("the chat snapshot holds its fixture rows", async () => {
   const text = JSON.stringify(snapshot(await renderLegacy(scene("chat"))));
-  for (const t of [
-    "Run the tests",
-    "All 12 pass.",
-    "bun run test",
-    "Suite",
-    "Tests",
-    "harness",
-    "12",
-  ])
-    expect(text).toContain(t);
+  for (const t of ["Run the tests", "All 12 pass.", "bun run test"]) expect(text).toContain(t);
+  // The table's four cells, each a cell of its own (not a part of another text).
+  for (const cell of ["Suite", "Tests", "harness", "12"])
+    expect(text).toContain(`"text":"${cell}"`);
 });
 
 test("a changed virtual-list row fails the comparison", () => {
@@ -43,4 +37,16 @@ test("a changed virtual-list row fails the comparison", () => {
     return root;
   };
   expect(snapshot(list("ORIGINAL ROW"))).not.toEqual(snapshot(list("BROKEN ROW")));
+});
+
+test("a changed hover, active or focus style fails the comparison", () => {
+  const styled = (call: string, bg: string) => {
+    const e: any = new El("div");
+    e.proxy = e;
+    return e[call]((s: any) => s.bg(bg));
+  };
+  for (const call of ["hover", "active", "focus"]) {
+    expect(snapshot(styled(call, "#ffffff"))).toEqual(snapshot(styled(call, "#ffffff")));
+    expect(snapshot(styled(call, "#ffffff"))).not.toEqual(snapshot(styled(call, "#ff0000")));
+  }
 });

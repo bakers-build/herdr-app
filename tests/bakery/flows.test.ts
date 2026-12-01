@@ -2,7 +2,7 @@
 // writes the legacy mods make. A flow's bakers port must make the same (compared once the port is ready).
 import { afterEach, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { cx, env, flush } from "../harness";
+import { cx, deliver, env, flush } from "../harness";
 import { seedFeed } from "../fixtures/bakery";
 import { effects, snapshot } from "./normalise";
 import {
@@ -34,13 +34,17 @@ type Step =
   /** A mouse handler (`_h` name) of the element, with its event. */
   | { mouse: [string, string, unknown?] }
   /** Text typed into the first input under the element. */
-  | { type: [string, string] };
+  | { type: [string, string] }
+  /** Herdr delivering a key command to the view (the switcher's `next`, `prev`). */
+  | { deliver: string }
+  /** The screen as a person sees it now, kept in the flow's record under this name. */
+  | { look: string };
 type Flow = {
   name: string;
   /** The scene the flow starts on; null for a command: effects only, nothing drawn. */
   scene: string | null;
   steps: Step[];
-  /** Routes and bakery.command names the new side needs. */
+  /** Routes, bakery.command and bakery.dismiss names the new side needs. */
   needs: string[];
   /** The world's changes for this flow, after the scene's setup. */
   setup?: () => void;
@@ -76,6 +80,8 @@ const FLOWS: Flow[] = [
     ...cmd("terminal", ["terminal", "chat.termbar"], () => {
       env.spaces = spaces("tb3");
       env.focused = { ...env.focused, tab: "tb3", pane: "p3", terminal: "t3", agent: null };
+      env.agents = env.agents.map((a) => ({ ...a, focused: false }));
+      env.panes = env.panes.map((p) => ({ ...p, focused: p.pane === "p3" }));
     }),
     name: "command terminal on a shell tab",
   },
@@ -114,7 +120,13 @@ const FLOWS: Flow[] = [
     name: "command move-left on the second tab",
   },
   cmd("move-right", ["move-right"]),
-  cmd("nosuch", []),
+  {
+    // Every command but terminal, actions and pal: closes the open palette first (top.js:93), an unknown one too.
+    ...cmd("nosuch", ["ticket.palette"], () => {
+      env.shared["bakery.palette"] = "o9";
+    }),
+    name: "command nosuch with the palette open",
+  },
   {
     ...cmd("settings", ["settings", "shell.settings"], undefined, [
       { command: "settings" },
@@ -183,7 +195,7 @@ const FLOWS: Flow[] = [
   {
     name: "palette freeze",
     scene: "palette-ticket",
-    steps: [{ click: "pal-t-freeze" }, { key: ["palette", "enter"] }],
+    steps: [{ click: "pal-t-freeze" }, { look: "the freeze page" }, { key: ["palette", "enter"] }],
     needs: [],
     setup: () => patch("HERDRAPP-41", { frozen: false }),
   },
@@ -196,7 +208,7 @@ const FLOWS: Flow[] = [
   {
     name: "palette state",
     scene: "palette-ticket",
-    steps: [{ click: "pal-t-state" }, { key: ["palette", "enter"] }],
+    steps: [{ click: "pal-t-state" }, { look: "the state page" }, { key: ["palette", "enter"] }],
     needs: [],
   },
   {
@@ -205,6 +217,7 @@ const FLOWS: Flow[] = [
     steps: [
       { key: ["palette", "down"] },
       { key: ["palette", "cmd-k"] },
+      { look: "HERDRAPP-42's actions" },
       { click: "pal-t-approve" },
     ],
     needs: [],
@@ -214,7 +227,9 @@ const FLOWS: Flow[] = [
     scene: "palette-ticket",
     steps: [
       { click: "pal-t-cancel" },
+      { look: "the cancel page" },
       { type: ["pal-field", "Wrong runner"] },
+      { look: "the cancel page with its reason" },
       { key: ["palette", "enter"] },
     ],
     needs: [],
@@ -222,13 +237,21 @@ const FLOWS: Flow[] = [
   {
     name: "palette new ticket",
     scene: "palette-new",
-    steps: [{ type: ["pal-field", "Ship the port"] }, { key: ["palette", "enter"] }],
+    steps: [
+      { type: ["pal-field", "Ship the port"] },
+      { look: "the new-ticket page with its title" },
+      { key: ["palette", "enter"] },
+    ],
     needs: [],
   },
   {
     name: "palette cmd-K on a ticket row",
     scene: "palette-tickets",
-    steps: [{ key: ["palette", "cmd-k"] }, { key: ["palette", "enter"] }],
+    steps: [
+      { key: ["palette", "cmd-k"] },
+      { look: "the row's ticket actions" },
+      { key: ["palette", "enter"] },
+    ],
     needs: [],
   },
   {
@@ -239,18 +262,36 @@ const FLOWS: Flow[] = [
   },
 
   // The ticket switcher.
+  // HERDRAPP-41 is shown (t7 focused), so the switcher opens on the second row, HERDRAPP-42.
   {
-    name: "switcher ctrl held, then released",
+    name: "switcher Ctrl-Tab twice, then Ctrl released",
     scene: "switcher",
-    steps: [{ modifiers: ["switcher", { control: true }] }, { modifiers: ["switcher", {}] }],
+    // Ctrl held from the first Ctrl-Tab; the second delivers `next` (SHOP-12); letting go lands there.
+    steps: [
+      { modifiers: ["switcher", { control: true }] },
+      { deliver: "next" },
+      { look: "SHOP-12 selected" },
+      { modifiers: ["switcher", {}] },
+    ],
+    needs: [],
+  },
+  {
+    name: "switcher Ctrl-Shift-Tab back, then Ctrl released",
+    scene: "switcher",
+    // `prev` from the second row goes to the first, the shown HERDRAPP-41.
+    steps: [
+      { modifiers: ["switcher", { control: true }] },
+      { deliver: "prev" },
+      { modifiers: ["switcher", {}] },
+    ],
     needs: [],
   },
   { name: "switcher Esc", scene: "switcher", steps: [{ key: ["switcher", "escape"] }], needs: [] },
   {
     name: "switcher Enter on a CLI run",
     scene: "switcher",
-    // A blocked herdr CLI agent puts SHOP-12 second, after HERDRAPP-41.
-    steps: [{ key: ["switcher", "down"] }, { key: ["switcher", "enter"] }],
+    // A blocked herdr CLI agent puts SHOP-12 second, after the shown HERDRAPP-41: the row the switcher opens on.
+    steps: [{ key: ["switcher", "enter"] }],
     needs: [],
     setup: () => {
       env.shared["bakers.cli"] = [{ pane: "w2-1", status: "blocked", cwd: "/w/shop/shop-12" }];
@@ -269,6 +310,12 @@ const FLOWS: Flow[] = [
   // The top bar.
   { name: "top tab click", scene: "top", steps: [{ click: "tab-tb2" }], needs: [] },
   { name: "top tab close", scene: "top", steps: [{ click: "close-tb1" }], needs: [] },
+  {
+    name: "top Tickets button opens the switcher",
+    scene: "top",
+    steps: [{ click: "bk-tickets" }],
+    needs: ["ticket.switcher-button", "ticket.switcher"],
+  },
   {
     name: "top tab right-click menu",
     scene: "top",
@@ -460,6 +507,7 @@ async function step(s: Step, view: any, side: Side) {
     else await (await import(SHELL_STATE.href)).dispatch(s.command);
     return;
   }
+  if ("deliver" in s) return deliver(s.deliver);
   const v = Object.values(s)[0];
   const id = Array.isArray(v) ? v[0] : v;
   const el = findId(view.render(cx()), id);
@@ -482,7 +530,7 @@ async function step(s: Step, view: any, side: Side) {
       cx(),
     );
   else if ("mouse" in s) h[s.mouse[1]](s.mouse[2], cx());
-  else field(el).type(s.type[1]);
+  else if ("type" in s) field(el).type(s.type[1]);
 }
 
 /** Runs a flow on one side: its effects from the first step on. */
@@ -494,23 +542,33 @@ async function play(f: Flow, side: Side) {
     base();
     f.setup?.();
   }
-  const from = env.calls.length;
+  // The effects in order, each look between them where the flow took it.
+  const record: unknown[] = [];
+  let from = env.calls.length;
   for (const s of f.steps) {
+    if ("look" in s) {
+      record.push(...effects(env.calls.slice(from)));
+      from = env.calls.length;
+      record.push({ look: s.look, screen: snapshot(view.render(cx())) });
+      continue;
+    }
     await step(s, view, side);
     await flush();
   }
+  record.push(...effects(env.calls.slice(from)));
   return {
-    effects: effects(env.calls.slice(from)),
+    effects: record,
     shown: view && JSON.stringify(snapshot(view.render(cx()))),
   };
 }
 
-/** The new side can run the flow: dispatch exists, and the flow's scene and needs are registered. */
+/** The new side can run the flow: dispatch exists, and the flow's scene and needs are registered (a need is a
+ *  route, a bakery.command or a bakery.dismiss id). */
 async function modernFlowReady(f: Flow) {
   if (!existsSync(SHELL_STATE) || !(await import(SHELL_STATE.href)).dispatch) return false;
   if (f.scene && !modernReady(scene(f.scene))) return false;
-  return f.needs.every(
-    (n) => registry.get("route", n) !== null || registry.get("bakery.command", n) !== null,
+  return f.needs.every((n) =>
+    ["route", "bakery.command", "bakery.dismiss"].some((t) => registry.get(t, n) !== null),
   );
 }
 

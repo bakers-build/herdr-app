@@ -4,12 +4,39 @@ import { BAKERY_ROUTES } from "../../scripts/layout.js";
 import { serialise } from "../golden";
 import { type Call, El } from "../harness";
 
-/** A copy of the tree in which every virtual list holds the rows it draws, while its callbacks exist. */
+// The builders whose callback only declares styles (gpui-kit.d.ts): drawn as the styles they declare.
+const STYLES = [
+  "hover",
+  "active",
+  "focus",
+  "range_style",
+  "cell_style",
+  "cell_active_style",
+  "caret_style",
+];
+
+/** The styles a declaring callback sets: its calls on a detached element. */
+function declared(declare: (s: any) => unknown): unknown {
+  const s: any = new El("style");
+  s.proxy = s;
+  declare(s);
+  return { style: s.all };
+}
+
+/** A copy of the tree in which every virtual list holds the rows it draws and every style callback the styles
+ *  it declares, while the callbacks exist. Event handlers stay functions. */
 export function expand(tree: El): El {
   if (!(tree instanceof El)) return tree;
   const copy: any = new El(tree.kind, tree.arg);
   copy.calls = tree.calls;
-  copy.all = tree.all;
+  copy.all = Object.fromEntries(
+    Object.entries(tree.all).map(([name, calls]) => [
+      name,
+      STYLES.includes(name)
+        ? calls.map((args) => args.map((a) => (typeof a === "function" ? declared(a) : a)))
+        : calls,
+    ]),
+  );
   const a: any = tree.arg;
   if (tree.kind === "v_virtual_list" && typeof a?.render === "function") {
     const keys = Array.from({ length: a.n }, (_, i) => a.key(i));

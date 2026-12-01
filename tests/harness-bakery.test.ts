@@ -1,6 +1,6 @@
 // The common harness runs the Bakery code too: tests/fixtures/bakery.ts gives the legacy tests their old
 // vocabulary (fake, log, byId, textOf, world) over it.
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as harness from "./harness";
@@ -28,6 +28,8 @@ const askApi = await import("../mods/bakers-ask/api.js");
 
 beforeEach(reset);
 afterEach(unworld);
+// The next file starts from the harness defaults (the legacy themePrefix "#" stays here).
+afterAll(() => harness.reset());
 
 test("fake is the harness env and log records what legacy tests read", () => {
   expect(fake).toBe(harness.env);

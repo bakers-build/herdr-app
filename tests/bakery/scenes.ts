@@ -226,6 +226,24 @@ const resource = (id: string, kind: string, target: string, title: string) => ({
   mentions: 1,
 });
 
+// The helper's phone line: Tailscale signed in, the phone page off, Serve not set.
+const PHONE = {
+  type: "phone",
+  tailscale: { login: "me@example.com", dns: "box.tail1.ts.net" },
+  tailscale_error: null,
+  user: "me@example.com",
+  port: 8787,
+  read_only: false,
+  serve: { set: false, url: null, command: "tailscale serve --bg 8787", reason: null },
+  qr: null,
+  service: {
+    kind: "systemd",
+    state: "off",
+    file: "/home/test/.config/systemd/user/flockbook-serve.service",
+    message: null,
+  },
+};
+
 /** What the helper answers: `args[0]` is its command. */
 function helper(args: string[]) {
   const c = args[0];
@@ -255,6 +273,7 @@ function helper(args: string[]) {
     );
   if (c === "approve" || c === "answer" || c === "send")
     return jl(header(c), { type: "done", result: "sent", message: null }, END);
+  if (c === "phone") return jl(header(c), PHONE, END);
   if (c === "resources")
     return jl(
       header(c),
@@ -425,12 +444,17 @@ export function base(which: "mine" | "all" | "error" | "none" = "mine") {
   );
   env.spaces = spaces();
   env.agents = [
-    agent("t7", "blocked", { pane: "p7", tab: "tb1", tab_index: 1, tab_name: "1" }),
+    agent("t7", "blocked", { pane: "p7", tab: "tb1", tab_index: 1, tab_name: "1", focused: true }),
     agent("t9", "working", { pane: "p9", tab: "tb2", tab_index: 2, tab_name: "2" }),
   ];
   const claude = env.agents[0].program;
   env.panes = [
-    pane("p7", "tb1", "t7", { status: "blocked", app: "claude-code", program: claude }),
+    pane("p7", "tb1", "t7", {
+      status: "blocked",
+      app: "claude-code",
+      program: claude,
+      focused: true,
+    }),
     pane("p9", "tb2", "t9", { status: "working", app: "claude-code", program: claude }),
     pane("p3", "tb3", "t3"),
   ];
@@ -515,16 +539,31 @@ const s = (
   extra: Partial<Scene> = {},
 ): Scene => ({ name, key, setup, ...extra });
 
+// The contribution routes a scene draws (plan M1): the top bar's tools, the sidebar's items and Projects, the
+// settings' summary part and Phone section. The Tickets screen and the other views draw none.
+const TOP = ["chat.terminal-button", "ticket.switcher-button"];
+const SIDE = ["ask.side-item", "ticket.side-item", "project.groups"];
+
 export const SCENES: Scene[] = [
-  s("top", "bakery:top"),
-  s("top-sidebar", "bakery:top", () => {
-    base();
-    env.shared["bakery.sidebar"] = true;
-  }),
-  s("side", "bakery:side", () => {
-    base();
-    env.shared["bakers.side.open"] = ["p-app", "p-shop"];
-  }),
+  s("top", "bakery:top", () => base(), { needs: TOP }),
+  s(
+    "top-sidebar",
+    "bakery:top",
+    () => {
+      base();
+      env.shared["bakery.sidebar"] = true;
+    },
+    { needs: TOP },
+  ),
+  s(
+    "side",
+    "bakery:side",
+    () => {
+      base();
+      env.shared["bakers.side.open"] = ["p-app", "p-shop"];
+    },
+    { needs: SIDE },
+  ),
   s(
     "side-peek",
     "bakery:side",
@@ -532,7 +571,7 @@ export const SCENES: Scene[] = [
       base();
       env.shared["bakers.side.open"] = ["p-app"];
     },
-    { props: { peek: true, overlay: "o1" } },
+    { props: { peek: true, overlay: "o1" }, needs: SIDE },
   ),
   s("tickets", "bakery:overview"),
   s("tickets-all", "bakery:overview", () => {
@@ -629,10 +668,12 @@ export const SCENES: Scene[] = [
   s("settings-general", "bakery:settings", () => base(), {
     props: { overlay: "o1" },
     clicks: ["set-nav-general"],
+    needs: ["chat.summary-settings"],
   }),
   s("settings-phone", "bakery:settings", () => base(), {
     props: { overlay: "o1" },
     clicks: ["set-nav-phone"],
+    needs: ["phone.section"],
   }),
   s("settings-updates", "bakery:settings", () => base(), {
     props: { overlay: "o1" },
@@ -642,11 +683,11 @@ export const SCENES: Scene[] = [
   s("menu-tab", "bakery:menu", () => base(), { props: { items: MENU_TB1, overlay: "o1" } }),
   // The no-rows states: before the first load, and when it failed.
   s("tickets-loading", "bakery:overview", () => base("none")),
-  s("side-loading", "bakery:side", () => base("none")),
+  s("side-loading", "bakery:side", () => base("none"), { needs: SIDE }),
   s("switcher-loading", "bakers-switcher:", () => base("none"), { props: { overlay: "o1" } }),
   s("asks-loading", "bakers-ask:", () => base("none"), { props: { page: true } }),
   s("tickets-error", "bakery:overview", () => base("error")),
-  s("side-error", "bakery:side", () => base("error")),
+  s("side-error", "bakery:side", () => base("error"), { needs: SIDE }),
   s("switcher-error", "bakers-switcher:", () => base("error"), { props: { overlay: "o1" } }),
   s("asks-error", "bakers-ask:", () => base("error"), { props: { page: true } }),
 ];

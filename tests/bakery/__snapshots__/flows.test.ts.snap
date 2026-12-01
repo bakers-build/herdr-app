@@ -550,7 +550,23 @@ exports[`command move-right 1`] = `
 ]
 `;
 
-exports[`command nosuch 1`] = `[]`;
+exports[`command nosuch with the palette open 1`] = `
+[
+  {
+    "args": [
+      "bakery.palette",
+      null,
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "o9",
+    ],
+    "fn": "closeOverlay",
+  },
+]
+`;
 
 exports[`settings opened twice 1`] = `
 [
@@ -1140,6 +1156,320 @@ exports[`palette Enter on a Needs you row 1`] = `
 exports[`palette freeze 1`] = `
 [
   {
+    "look": "the freeze page",
+    "screen": {
+      "arg": undefined,
+      "calls": {
+        "bg": [
+          [
+            "#popover",
+          ],
+        ],
+        "gap": [
+          [
+            6,
+          ],
+        ],
+        "id": [
+          [
+            "palette",
+          ],
+        ],
+        "on_key_down": [
+          [
+            "[fn]",
+          ],
+        ],
+        "on_size_change": [
+          [
+            "[fn]",
+          ],
+        ],
+        "p": [
+          [
+            8,
+          ],
+        ],
+        "size_full": [
+          [],
+        ],
+        "track_focus": [
+          [
+            {
+              "focus": "[fn]",
+              "focused": false,
+            },
+          ],
+        ],
+      },
+      "kind": "v_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "bg": [
+              [
+                "#background",
+              ],
+            ],
+            "border": [
+              [
+                1,
+              ],
+            ],
+            "border_color": [
+              [
+                "#accent",
+              ],
+            ],
+            "flex_none": [
+              [],
+            ],
+            "h": [
+              [
+                36,
+              ],
+            ],
+            "id": [
+              [
+                "pal-field",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "text_color": [
+              [
+                "#foreground",
+              ],
+            ],
+            "text_size": [
+              [
+                14,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": {
+                "focused": true,
+                "handlers": {
+                  "change": "[fn]",
+                },
+                "placeholder": "Enter freezes it",
+                "text": "",
+              },
+              "calls": {
+                "w_full": [
+                  [],
+                ],
+              },
+              "kind": "Input",
+              "nodes": [],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_1": [
+              [],
+            ],
+            "gap": [
+              [
+                1,
+              ],
+            ],
+            "id": [
+              [
+                "pal-rows",
+              ],
+            ],
+            "min_h": [
+              [
+                0,
+              ],
+            ],
+          },
+          "kind": "v_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "bg": [
+                  [
+                    "#selected",
+                  ],
+                ],
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-f-go",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Freeze HERDRAPP-41",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "max_w": [
+                      [
+                        200,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Its run is cancelled",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_none": [
+              [],
+            ],
+            "gap": [
+              [
+                14,
+              ],
+            ],
+            "justify_center": [
+              [],
+            ],
+            "pt": [
+              [
+                2,
+              ],
+            ],
+            "text_color": [
+              [
+                "#dim",
+              ],
+            ],
+            "text_size": [
+              [
+                11.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            "↑↓ select",
+            "↵ run",
+            "⌫ back",
+            "esc close",
+          ],
+        },
+      ],
+    },
+  },
+  {
     "args": [
       "o1",
     ],
@@ -1206,6 +1536,790 @@ exports[`palette unfreeze 1`] = `
 exports[`palette state 1`] = `
 [
   {
+    "look": "the state page",
+    "screen": {
+      "arg": undefined,
+      "calls": {
+        "bg": [
+          [
+            "#popover",
+          ],
+        ],
+        "gap": [
+          [
+            6,
+          ],
+        ],
+        "id": [
+          [
+            "palette",
+          ],
+        ],
+        "on_key_down": [
+          [
+            "[fn]",
+          ],
+        ],
+        "on_size_change": [
+          [
+            "[fn]",
+          ],
+        ],
+        "p": [
+          [
+            8,
+          ],
+        ],
+        "size_full": [
+          [],
+        ],
+        "track_focus": [
+          [
+            {
+              "focus": "[fn]",
+              "focused": false,
+            },
+          ],
+        ],
+      },
+      "kind": "v_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "bg": [
+              [
+                "#background",
+              ],
+            ],
+            "border": [
+              [
+                1,
+              ],
+            ],
+            "border_color": [
+              [
+                "#accent",
+              ],
+            ],
+            "flex_none": [
+              [],
+            ],
+            "h": [
+              [
+                36,
+              ],
+            ],
+            "id": [
+              [
+                "pal-field",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "text_color": [
+              [
+                "#foreground",
+              ],
+            ],
+            "text_size": [
+              [
+                14,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": {
+                "focused": true,
+                "handlers": {
+                  "change": "[fn]",
+                },
+                "placeholder": "Filter states…",
+                "text": "",
+              },
+              "calls": {
+                "w_full": [
+                  [],
+                ],
+              },
+              "kind": "Input",
+              "nodes": [],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_1": [
+              [],
+            ],
+            "gap": [
+              [
+                1,
+              ],
+            ],
+            "id": [
+              [
+                "pal-rows",
+              ],
+            ],
+            "min_h": [
+              [
+                0,
+              ],
+            ],
+          },
+          "kind": "v_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "flex": [
+                  [],
+                ],
+                "font_semibold": [
+                  [],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-h-HERDRAPP-41: new state",
+                  ],
+                ],
+                "items_end": [
+                  [],
+                ],
+                "pb": [
+                  [
+                    4,
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "#muted",
+                  ],
+                ],
+                "text_size": [
+                  [
+                    11,
+                  ],
+                ],
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "HERDRAPP-41: new state",
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "bg": [
+                  [
+                    "#selected",
+                  ],
+                ],
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-s-qualification",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Qualification",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-s-plan",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Plan",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-s-working",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Working",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "max_w": [
+                      [
+                        200,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "current",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-s-review",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Review",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-s-done",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Done",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-s-cancelled",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Cancelled",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_none": [
+              [],
+            ],
+            "gap": [
+              [
+                14,
+              ],
+            ],
+            "justify_center": [
+              [],
+            ],
+            "pt": [
+              [
+                2,
+              ],
+            ],
+            "text_color": [
+              [
+                "#dim",
+              ],
+            ],
+            "text_size": [
+              [
+                11.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            "↑↓ select",
+            "↵ run",
+            "⌫ back",
+            "esc close",
+          ],
+        },
+      ],
+    },
+  },
+  {
     "args": [
       "o1",
     ],
@@ -1238,6 +2352,1302 @@ exports[`palette state 1`] = `
 
 exports[`palette approve plan (HERDRAPP-42) 1`] = `
 [
+  {
+    "look": "HERDRAPP-42's actions",
+    "screen": {
+      "arg": undefined,
+      "calls": {
+        "bg": [
+          [
+            "#popover",
+          ],
+        ],
+        "gap": [
+          [
+            6,
+          ],
+        ],
+        "id": [
+          [
+            "palette",
+          ],
+        ],
+        "on_key_down": [
+          [
+            "[fn]",
+          ],
+        ],
+        "on_size_change": [
+          [
+            "[fn]",
+          ],
+        ],
+        "p": [
+          [
+            8,
+          ],
+        ],
+        "size_full": [
+          [],
+        ],
+        "track_focus": [
+          [
+            {
+              "focus": "[fn]",
+              "focused": false,
+            },
+          ],
+        ],
+      },
+      "kind": "v_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "bg": [
+              [
+                "#background",
+              ],
+            ],
+            "border": [
+              [
+                1,
+              ],
+            ],
+            "border_color": [
+              [
+                "#accent",
+              ],
+            ],
+            "flex_none": [
+              [],
+            ],
+            "h": [
+              [
+                36,
+              ],
+            ],
+            "id": [
+              [
+                "pal-field",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "text_color": [
+              [
+                "#foreground",
+              ],
+            ],
+            "text_size": [
+              [
+                14,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": {
+                "focused": true,
+                "handlers": {
+                  "change": "[fn]",
+                },
+                "placeholder": "Filter its actions…",
+                "text": "",
+              },
+              "calls": {
+                "w_full": [
+                  [],
+                ],
+              },
+              "kind": "Input",
+              "nodes": [],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_1": [
+              [],
+            ],
+            "gap": [
+              [
+                1,
+              ],
+            ],
+            "id": [
+              [
+                "pal-rows",
+              ],
+            ],
+            "min_h": [
+              [
+                0,
+              ],
+            ],
+          },
+          "kind": "v_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "flex": [
+                  [],
+                ],
+                "font_semibold": [
+                  [],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-h-HERDRAPP-42 · Plan the release",
+                  ],
+                ],
+                "items_end": [
+                  [],
+                ],
+                "pb": [
+                  [
+                    4,
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "#muted",
+                  ],
+                ],
+                "text_size": [
+                  [
+                    11,
+                  ],
+                ],
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "HERDRAPP-42 · Plan the release",
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "bg": [
+                  [
+                    "#selected",
+                  ],
+                ],
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-t-ticket",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Show ticket",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-t-run",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Show run",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "max_w": [
+                      [
+                        200,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "No run right now",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-t-answer",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Answer",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "max_w": [
+                      [
+                        200,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Plan ready",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-t-approve",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Approve plan",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "max_w": [
+                      [
+                        200,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "moves it to working",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-t-state",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Change state…",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "max_w": [
+                      [
+                        200,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "plan",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-t-freeze",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Freeze…",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-t-cancel",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Cancel run…",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "max_w": [
+                      [
+                        200,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "No open run",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-t-copy",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Copy identifier",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "max_w": [
+                      [
+                        200,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "HERDRAPP-42",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-t-branch",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Copy branch",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "max_w": [
+                      [
+                        200,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "herdrapp-42",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-t-web",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Open in bakers",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_none": [
+              [],
+            ],
+            "gap": [
+              [
+                14,
+              ],
+            ],
+            "justify_center": [
+              [],
+            ],
+            "pt": [
+              [
+                2,
+              ],
+            ],
+            "text_color": [
+              [
+                "#dim",
+              ],
+            ],
+            "text_size": [
+              [
+                11.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            "↑↓ select",
+            "↵ run",
+            "⌫ back",
+            "esc close",
+          ],
+        },
+      ],
+    },
+  },
   {
     "args": [
       "o1",
@@ -1272,6 +3682,588 @@ exports[`palette approve plan (HERDRAPP-42) 1`] = `
 exports[`palette cancel run 1`] = `
 [
   {
+    "look": "the cancel page",
+    "screen": {
+      "arg": undefined,
+      "calls": {
+        "bg": [
+          [
+            "#popover",
+          ],
+        ],
+        "gap": [
+          [
+            6,
+          ],
+        ],
+        "id": [
+          [
+            "palette",
+          ],
+        ],
+        "on_key_down": [
+          [
+            "[fn]",
+          ],
+        ],
+        "on_size_change": [
+          [
+            "[fn]",
+          ],
+        ],
+        "p": [
+          [
+            8,
+          ],
+        ],
+        "size_full": [
+          [],
+        ],
+        "track_focus": [
+          [
+            {
+              "focus": "[fn]",
+              "focused": false,
+            },
+          ],
+        ],
+      },
+      "kind": "v_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "bg": [
+              [
+                "#background",
+              ],
+            ],
+            "border": [
+              [
+                1,
+              ],
+            ],
+            "border_color": [
+              [
+                "#accent",
+              ],
+            ],
+            "flex_none": [
+              [],
+            ],
+            "h": [
+              [
+                36,
+              ],
+            ],
+            "id": [
+              [
+                "pal-field",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "text_color": [
+              [
+                "#foreground",
+              ],
+            ],
+            "text_size": [
+              [
+                14,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": {
+                "focused": true,
+                "handlers": {
+                  "change": "[fn]",
+                },
+                "placeholder": "Why? Enter cancels the run",
+                "text": "",
+              },
+              "calls": {
+                "w_full": [
+                  [],
+                ],
+              },
+              "kind": "Input",
+              "nodes": [],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_1": [
+              [],
+            ],
+            "gap": [
+              [
+                1,
+              ],
+            ],
+            "id": [
+              [
+                "pal-rows",
+              ],
+            ],
+            "min_h": [
+              [
+                0,
+              ],
+            ],
+          },
+          "kind": "v_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "bg": [
+                  [
+                    "#selected",
+                  ],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-c-go",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Cancel the run of HERDRAPP-41",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "max_w": [
+                      [
+                        200,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Type a reason",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_none": [
+              [],
+            ],
+            "gap": [
+              [
+                14,
+              ],
+            ],
+            "justify_center": [
+              [],
+            ],
+            "pt": [
+              [
+                2,
+              ],
+            ],
+            "text_color": [
+              [
+                "#dim",
+              ],
+            ],
+            "text_size": [
+              [
+                11.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            "↑↓ select",
+            "↵ run",
+            "⌫ back",
+            "esc close",
+          ],
+        },
+      ],
+    },
+  },
+  {
+    "look": "the cancel page with its reason",
+    "screen": {
+      "arg": undefined,
+      "calls": {
+        "bg": [
+          [
+            "#popover",
+          ],
+        ],
+        "gap": [
+          [
+            6,
+          ],
+        ],
+        "id": [
+          [
+            "palette",
+          ],
+        ],
+        "on_key_down": [
+          [
+            "[fn]",
+          ],
+        ],
+        "on_size_change": [
+          [
+            "[fn]",
+          ],
+        ],
+        "p": [
+          [
+            8,
+          ],
+        ],
+        "size_full": [
+          [],
+        ],
+        "track_focus": [
+          [
+            {
+              "focus": "[fn]",
+              "focused": false,
+            },
+          ],
+        ],
+      },
+      "kind": "v_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "bg": [
+              [
+                "#background",
+              ],
+            ],
+            "border": [
+              [
+                1,
+              ],
+            ],
+            "border_color": [
+              [
+                "#accent",
+              ],
+            ],
+            "flex_none": [
+              [],
+            ],
+            "h": [
+              [
+                36,
+              ],
+            ],
+            "id": [
+              [
+                "pal-field",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "text_color": [
+              [
+                "#foreground",
+              ],
+            ],
+            "text_size": [
+              [
+                14,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": {
+                "focused": true,
+                "handlers": {
+                  "change": "[fn]",
+                },
+                "placeholder": "Why? Enter cancels the run",
+                "text": "Wrong runner",
+              },
+              "calls": {
+                "w_full": [
+                  [],
+                ],
+              },
+              "kind": "Input",
+              "nodes": [],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_1": [
+              [],
+            ],
+            "gap": [
+              [
+                1,
+              ],
+            ],
+            "id": [
+              [
+                "pal-rows",
+              ],
+            ],
+            "min_h": [
+              [
+                0,
+              ],
+            ],
+          },
+          "kind": "v_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "bg": [
+                  [
+                    "#selected",
+                  ],
+                ],
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-c-go",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Cancel the run of HERDRAPP-41",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_none": [
+              [],
+            ],
+            "gap": [
+              [
+                14,
+              ],
+            ],
+            "justify_center": [
+              [],
+            ],
+            "pt": [
+              [
+                2,
+              ],
+            ],
+            "text_color": [
+              [
+                "#dim",
+              ],
+            ],
+            "text_size": [
+              [
+                11.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            "↑↓ select",
+            "↵ run",
+            "⌫ back",
+            "esc close",
+          ],
+        },
+      ],
+    },
+  },
+  {
     "args": [
       "o1",
     ],
@@ -1304,6 +4296,290 @@ exports[`palette cancel run 1`] = `
 
 exports[`palette new ticket 1`] = `
 [
+  {
+    "look": "the new-ticket page with its title",
+    "screen": {
+      "arg": undefined,
+      "calls": {
+        "bg": [
+          [
+            "#popover",
+          ],
+        ],
+        "gap": [
+          [
+            6,
+          ],
+        ],
+        "id": [
+          [
+            "palette",
+          ],
+        ],
+        "on_key_down": [
+          [
+            "[fn]",
+          ],
+        ],
+        "on_size_change": [
+          [
+            "[fn]",
+          ],
+        ],
+        "p": [
+          [
+            8,
+          ],
+        ],
+        "size_full": [
+          [],
+        ],
+        "track_focus": [
+          [
+            {
+              "focus": "[fn]",
+              "focused": false,
+            },
+          ],
+        ],
+      },
+      "kind": "v_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "bg": [
+              [
+                "#background",
+              ],
+            ],
+            "border": [
+              [
+                1,
+              ],
+            ],
+            "border_color": [
+              [
+                "#accent",
+              ],
+            ],
+            "flex_none": [
+              [],
+            ],
+            "h": [
+              [
+                36,
+              ],
+            ],
+            "id": [
+              [
+                "pal-field",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "text_color": [
+              [
+                "#foreground",
+              ],
+            ],
+            "text_size": [
+              [
+                14,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": {
+                "focused": true,
+                "handlers": {
+                  "change": "[fn]",
+                },
+                "placeholder": "Title of the new ticket",
+                "text": "Ship the port",
+              },
+              "calls": {
+                "w_full": [
+                  [],
+                ],
+              },
+              "kind": "Input",
+              "nodes": [],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_1": [
+              [],
+            ],
+            "gap": [
+              [
+                1,
+              ],
+            ],
+            "id": [
+              [
+                "pal-rows",
+              ],
+            ],
+            "min_h": [
+              [
+                0,
+              ],
+            ],
+          },
+          "kind": "v_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "bg": [
+                  [
+                    "#selected",
+                  ],
+                ],
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-n-go",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Create in herdr-app",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_none": [
+              [],
+            ],
+            "gap": [
+              [
+                14,
+              ],
+            ],
+            "justify_center": [
+              [],
+            ],
+            "pt": [
+              [
+                2,
+              ],
+            ],
+            "text_color": [
+              [
+                "#dim",
+              ],
+            ],
+            "text_size": [
+              [
+                11.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            "↑↓ select",
+            "↵ run",
+            "⌫ back",
+            "esc close",
+          ],
+        },
+      ],
+    },
+  },
   {
     "args": [
       "o1",
@@ -1383,6 +4659,1157 @@ exports[`palette new ticket 1`] = `
 exports[`palette cmd-K on a ticket row 1`] = `
 [
   {
+    "look": "the row's ticket actions",
+    "screen": {
+      "arg": undefined,
+      "calls": {
+        "bg": [
+          [
+            "#popover",
+          ],
+        ],
+        "gap": [
+          [
+            6,
+          ],
+        ],
+        "id": [
+          [
+            "palette",
+          ],
+        ],
+        "on_key_down": [
+          [
+            "[fn]",
+          ],
+        ],
+        "on_size_change": [
+          [
+            "[fn]",
+          ],
+        ],
+        "p": [
+          [
+            8,
+          ],
+        ],
+        "size_full": [
+          [],
+        ],
+        "track_focus": [
+          [
+            {
+              "focus": "[fn]",
+              "focused": false,
+            },
+          ],
+        ],
+      },
+      "kind": "v_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "bg": [
+              [
+                "#background",
+              ],
+            ],
+            "border": [
+              [
+                1,
+              ],
+            ],
+            "border_color": [
+              [
+                "#accent",
+              ],
+            ],
+            "flex_none": [
+              [],
+            ],
+            "h": [
+              [
+                36,
+              ],
+            ],
+            "id": [
+              [
+                "pal-field",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "text_color": [
+              [
+                "#foreground",
+              ],
+            ],
+            "text_size": [
+              [
+                14,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": {
+                "focused": true,
+                "handlers": {
+                  "change": "[fn]",
+                },
+                "placeholder": "Filter its actions…",
+                "text": "",
+              },
+              "calls": {
+                "w_full": [
+                  [],
+                ],
+              },
+              "kind": "Input",
+              "nodes": [],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_1": [
+              [],
+            ],
+            "gap": [
+              [
+                1,
+              ],
+            ],
+            "id": [
+              [
+                "pal-rows",
+              ],
+            ],
+            "min_h": [
+              [
+                0,
+              ],
+            ],
+          },
+          "kind": "v_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "flex": [
+                  [],
+                ],
+                "font_semibold": [
+                  [],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-h-HERDRAPP-41 · Answer the CI question",
+                  ],
+                ],
+                "items_end": [
+                  [],
+                ],
+                "pb": [
+                  [
+                    4,
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "#muted",
+                  ],
+                ],
+                "text_size": [
+                  [
+                    11,
+                  ],
+                ],
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "HERDRAPP-41 · Answer the CI question",
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "bg": [
+                  [
+                    "#selected",
+                  ],
+                ],
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-t-ticket",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Show ticket",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-t-run",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Show run",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-t-answer",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Answer",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "max_w": [
+                      [
+                        200,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Agent waits for you",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-t-state",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Change state…",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "max_w": [
+                      [
+                        200,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "working",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-t-freeze",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Unfreeze",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-t-cancel",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Cancel run…",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-t-copy",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Copy identifier",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "max_w": [
+                      [
+                        200,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "HERDRAPP-41",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-t-branch",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Copy branch",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "max_w": [
+                      [
+                        200,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "herdrapp-41",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "cursor_pointer": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    30,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "pal-t-web",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Open in bakers",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_none": [
+              [],
+            ],
+            "gap": [
+              [
+                14,
+              ],
+            ],
+            "justify_center": [
+              [],
+            ],
+            "pt": [
+              [
+                2,
+              ],
+            ],
+            "text_color": [
+              [
+                "#dim",
+              ],
+            ],
+            "text_size": [
+              [
+                11.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            "↑↓ select",
+            "↵ run",
+            "⌫ back",
+            "esc close",
+          ],
+        },
+      ],
+    },
+  },
+  {
     "args": [
       "o1",
     ],
@@ -1447,7 +5874,1320 @@ exports[`palette Esc 1`] = `
 ]
 `;
 
-exports[`switcher ctrl held, then released 1`] = `
+exports[`switcher Ctrl-Tab twice, then Ctrl released 1`] = `
+[
+  {
+    "look": "SHOP-12 selected",
+    "screen": {
+      "arg": undefined,
+      "calls": {
+        "bg": [
+          [
+            "#popover",
+          ],
+        ],
+        "gap": [
+          [
+            1,
+          ],
+        ],
+        "id": [
+          [
+            "switcher",
+          ],
+        ],
+        "on_key_down": [
+          [
+            "[fn]",
+          ],
+        ],
+        "on_modifiers_changed": [
+          [
+            "[fn]",
+          ],
+        ],
+        "p": [
+          [
+            6,
+          ],
+        ],
+        "size_full": [
+          [],
+        ],
+        "text_size": [
+          [
+            13,
+          ],
+        ],
+        "track_focus": [
+          [
+            {
+              "focus": "[fn]",
+              "focused": true,
+            },
+          ],
+        ],
+      },
+      "kind": "v_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "gap": [
+              [
+                8,
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "pb": [
+              [
+                6,
+              ],
+            ],
+            "pt": [
+              [
+                4,
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "flex_1": [
+                  [],
+                ],
+                "font_semibold": [
+                  [],
+                ],
+                "text_color": [
+                  [
+                    "#muted",
+                  ],
+                ],
+                "text_size": [
+                  [
+                    12,
+                  ],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "Tickets · my conductors",
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "text_color": [
+                  [
+                    "#dim",
+                  ],
+                ],
+                "text_size": [
+                  [
+                    11.5,
+                  ],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "5",
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_1": [
+              [],
+            ],
+            "gap": [
+              [
+                1,
+              ],
+            ],
+            "id": [
+              [
+                "sw-list",
+              ],
+            ],
+            "min_h": [
+              [
+                0,
+              ],
+            ],
+            "overflow_y_scrollbar": [
+              [],
+            ],
+          },
+          "kind": "v_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    34,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "sw-HERDRAPP-41",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "justify_center": [
+                      [],
+                    ],
+                    "w": [
+                      [
+                        14,
+                      ],
+                    ],
+                  },
+                  "kind": "h_flex",
+                  "nodes": [
+                    {
+                      "arg": undefined,
+                      "calls": {
+                        "bg": [
+                          [
+                            "#ff453a",
+                          ],
+                        ],
+                        "flex_none": [
+                          [],
+                        ],
+                        "rounded": [
+                          [
+                            4,
+                          ],
+                        ],
+                        "size": [
+                          [
+                            8,
+                          ],
+                        ],
+                      },
+                      "kind": "div",
+                      "nodes": [],
+                    },
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "font_family": [
+                      [
+                        "Menlo",
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "w": [
+                      [
+                        104,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "HERDRAPP-41",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Answer the CI question",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "text_color": [
+                      [
+                        "#blocked",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                    "w": [
+                      [
+                        118,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "waits for you",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "max_w": [
+                      [
+                        110,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "herdr-app",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    34,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "sw-HERDRAPP-42",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "justify_center": [
+                      [],
+                    ],
+                    "w": [
+                      [
+                        14,
+                      ],
+                    ],
+                  },
+                  "kind": "h_flex",
+                  "nodes": [
+                    {
+                      "arg": undefined,
+                      "calls": {
+                        "bg": [
+                          [
+                            "#ffd60a",
+                          ],
+                        ],
+                        "flex_none": [
+                          [],
+                        ],
+                        "rounded": [
+                          [
+                            4,
+                          ],
+                        ],
+                        "size": [
+                          [
+                            8,
+                          ],
+                        ],
+                      },
+                      "kind": "div",
+                      "nodes": [],
+                    },
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "font_family": [
+                      [
+                        "Menlo",
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "w": [
+                      [
+                        104,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "HERDRAPP-42",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Plan the release",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "text_color": [
+                      [
+                        "#blocked",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                    "w": [
+                      [
+                        118,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "plan ready",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "max_w": [
+                      [
+                        110,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "herdr-app",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "bg": [
+                  [
+                    "#selected",
+                  ],
+                ],
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    34,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "sw-SHOP-12",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "justify_center": [
+                      [],
+                    ],
+                    "w": [
+                      [
+                        14,
+                      ],
+                    ],
+                  },
+                  "kind": "h_flex",
+                  "nodes": [
+                    {
+                      "arg": undefined,
+                      "calls": {
+                        "bg": [
+                          [
+                            "#ffd60a",
+                          ],
+                        ],
+                        "flex_none": [
+                          [],
+                        ],
+                        "rounded": [
+                          [
+                            4,
+                          ],
+                        ],
+                        "size": [
+                          [
+                            8,
+                          ],
+                        ],
+                      },
+                      "kind": "div",
+                      "nodes": [],
+                    },
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "font_family": [
+                      [
+                        "Menlo",
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "w": [
+                      [
+                        104,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "SHOP-12",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Review checkout",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "text_color": [
+                      [
+                        "#blocked",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                    "w": [
+                      [
+                        118,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "ready for review",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "max_w": [
+                      [
+                        110,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "shop",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    34,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "sw-HERDRAPP-43",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "justify_center": [
+                      [],
+                    ],
+                    "w": [
+                      [
+                        14,
+                      ],
+                    ],
+                  },
+                  "kind": "h_flex",
+                  "nodes": [
+                    {
+                      "arg": "mods/bakers/ui/icons/flockbook/spinner.svg",
+                      "calls": {
+                        "flex_none": [
+                          [],
+                        ],
+                        "size": [
+                          [
+                            12,
+                          ],
+                        ],
+                        "spin": [
+                          [
+                            900,
+                          ],
+                        ],
+                        "text_color": [
+                          [
+                            "#working",
+                          ],
+                        ],
+                      },
+                      "kind": "svg",
+                      "nodes": [],
+                    },
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "font_family": [
+                      [
+                        "Menlo",
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "w": [
+                      [
+                        104,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "HERDRAPP-43",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Port the chat",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                    "w": [
+                      [
+                        118,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "working",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "max_w": [
+                      [
+                        110,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "herdr-app",
+                  ],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    10,
+                  ],
+                ],
+                "h": [
+                  [
+                    34,
+                  ],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "sw-HERDRAPP-44",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    7,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "justify_center": [
+                      [],
+                    ],
+                    "w": [
+                      [
+                        14,
+                      ],
+                    ],
+                  },
+                  "kind": "h_flex",
+                  "nodes": [
+                    {
+                      "arg": undefined,
+                      "calls": {
+                        "border": [
+                          [
+                            1.3,
+                          ],
+                        ],
+                        "border_color": [
+                          [
+                            "#dim",
+                          ],
+                        ],
+                        "flex_none": [
+                          [],
+                        ],
+                        "rounded": [
+                          [
+                            5,
+                          ],
+                        ],
+                        "size": [
+                          [
+                            10,
+                          ],
+                        ],
+                      },
+                      "kind": "div",
+                      "nodes": [],
+                    },
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "font_family": [
+                      [
+                        "Menlo",
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "w": [
+                      [
+                        104,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "HERDRAPP-44",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Tidy the README",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                    "w": [
+                      [
+                        118,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "qualification",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "max_w": [
+                      [
+                        110,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "herdr-app",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "gap": [
+              [
+                14,
+              ],
+            ],
+            "justify_center": [
+              [],
+            ],
+            "pb": [
+              [
+                2,
+              ],
+            ],
+            "pt": [
+              [
+                6,
+              ],
+            ],
+            "text_color": [
+              [
+                "#dim",
+              ],
+            ],
+            "text_size": [
+              [
+                11.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            "↑↓ or Tab",
+            "Enter opens",
+            "Ctrl+Tab: let go to land",
+            "Esc",
+          ],
+        },
+      ],
+    },
+  },
+  {
+    "args": [
+      "o1",
+    ],
+    "fn": "closeOverlay",
+  },
+  {
+    "args": [
+      "bakers-switcher.recent",
+      [
+        "SHOP-12",
+      ],
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "bakers.open.request",
+      "SHOP-12",
+    ],
+    "fn": "setShared",
+  },
+]
+`;
+
+exports[`switcher Ctrl-Shift-Tab back, then Ctrl released 1`] = `
 [
   {
     "args": [
@@ -1613,6 +7353,14 @@ exports[`top tab close 1`] = `
       },
     ],
     "fn": "run",
+  },
+]
+`;
+
+exports[`top Tickets button opens the switcher 1`] = `
+[
+  {
+    "overlay": "ticket.switcher",
   },
 ]
 `;
