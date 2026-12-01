@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { chmod, mkdtemp, readFile, readdir, rm, mkdir, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,6 +7,7 @@ import "./harness";
 
 const { bakersLayout, mergeKeys, BAKERS_KEYS } = await import("../scripts/layout.js");
 const { install, herdrApp } = await import("../scripts/install");
+const { hostTarget } = await import("../scripts/flockbook-helper");
 
 const main = JSON.parse(
   await readFile(new URL("./fixtures/herdr-main.json", import.meta.url), "utf8"),
@@ -51,7 +52,8 @@ const fakeFetch = (async (url: string) => {
   const t = TARGETS.find((x) => String(url).endsWith(`flockbook-modfeed-${x}`));
   return t ? new Response(`binary ${t}`) : new Response("", { status: 404 });
 }) as unknown as typeof fetch;
-const fake = { fetch: fakeFetch, pins, arch: "arm64" };
+/** Platform and arch are fixed, so no test depends on the host; tests that need another set it. */
+const fake = { fetch: fakeFetch, pins, platform: "darwin" as const, arch: "arm64" };
 
 let home = "";
 afterEach(async () => {
@@ -493,7 +495,7 @@ test("a dry run lists the three mods, the layout, the five themes, the merged ke
     expect(lines).toContain(`would write ${join(home, "themes", `${t}.json`)}`);
   expect(lines).toContain(`would write ${join(home, "keys.json")}`);
   expect(lines).toContain(
-    `would install flockbook-modfeed 1.2.3 (universal-apple-darwin) into ${join(home, "flockbook")}`,
+    `would install flockbook-modfeed 1.2.3 (${hostTarget(fake.platform, fake.arch)}) into ${join(home, "flockbook")}`,
   );
   expect(dry.written).toEqual([]);
   expect(await exists(join(home, "themes"))).toBe(false);
