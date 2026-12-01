@@ -18,6 +18,18 @@ import {
   agents,
 } from "herdr";
 
+// The shared bakers data, as the Bakery mod's types.js has it (mods cannot import each other): the fields read here.
+/** @typedef {{
+ *   identifier: string, title: string, state: string, branch: string | null, changed: number | null,
+ *   project: { id: string | null, name: string } | null, attention: string | null,
+ *   run: { number: number | null, state: string } | null,
+ * }} Row */
+/** @typedef {{ scope?: string, rows: Row[] }} TicketData */
+/** The run's agent: a Herdr app terminal, or a herdr CLI agent (cli: true, then `pane`).
+ *  @typedef {{ address: string | null, pane?: string, status: string | null, cli: boolean }} Term */
+/** @typedef {{ r: Row, term: Term | null }} Item */
+/** @typedef {Record<string, import("gpui-kit").Color>} Theme */
+
 const RECENT = "bakers-switcher.recent";
 const SWITCHER = "bakers-switcher.overlay"; // its open overlay id (the palette closes it)
 const RED = "#ff453a",
@@ -25,31 +37,42 @@ const RED = "#ff453a",
 
 // The run's agent: a Herdr app terminal with the bakers label, else a herdr CLI agent in the
 // ticket's worktree (shared("bakers.cli"), published by the Bakery mod).
+/** @param {Row} r
+ *  @returns {Term | null} */
 const terminalOf = (r) => {
   const t = terminals().find(
     (x) => x?.state === "live" && x?.labels?.["bakers.ticket"] === r.identifier,
   );
   if (t) return { address: t.address, status: t.status ?? null, cli: false };
   const c = r.branch
-    ? (shared("bakers.cli") ?? []).find((a) => a.cwd.endsWith(`/${r.branch}`))
+    ? /** @type {{ pane: string, status: string, cwd: string }[]} */ (
+        shared("bakers.cli") ?? []
+      ).find((a) => a.cwd.endsWith(`/${r.branch}`))
     : null;
   return c ? { address: null, pane: c.pane, status: c.status, cli: true } : null;
 };
+/** @param {Row} r
+ *  @param {Term | null} term */
 const why = (r, term) => (term?.status === "blocked" ? "blocked" : (r.attention ?? null));
+/** @type {Record<string, string>} */
 const WHY_TEXT = {
   blocked: "waits for you",
   question: "asked a question",
   plan_ready: "plan ready",
   review: "ready for review",
 };
+/** @type {Record<string, string>} */
 const STATUS_TEXT = { working: "working", idle: "idle", done: "done" };
+/** @param {Item} x */
 function stateText(x) {
   const w = why(x.r, x.term);
   if (w) return WHY_TEXT[w] ?? w;
   if (x.term)
-    return `${STATUS_TEXT[x.term.status] ?? x.term.status ?? "live"}${x.term.cli ? " · CLI" : ""}`;
+    return `${STATUS_TEXT[/** @type {string} */ (x.term.status)] ?? x.term.status ?? "live"}${x.term.cli ? " · CLI" : ""}`;
   return x.r.run ? (x.r.run.state === "running" ? "running" : x.r.run.state) : x.r.state;
 }
+/** @param {Row} r
+ *  @param {Term | null} term */
 const rank = (r, term) => {
   const w = why(r, term);
   if (w === "blocked" || w === "question") return 0;
@@ -60,15 +83,19 @@ const rank = (r, term) => {
 
 // The ticket of the chat shown now, from its terminal's label.
 function currentTicket() {
-  const address = shared("bakery.agent") ?? agents().find((a) => a.focused)?.address;
+  const address = /** @type {string | undefined} */ (
+    shared("bakery.agent") ?? agents().find((a) => a.focused)?.address
+  );
   return terminals().find((x) => x.address === address)?.labels?.["bakers.ticket"] ?? null;
 }
 
 function list() {
   const cur = currentTicket();
-  const recent = shared(RECENT) ?? [];
-  const rows = (shared("bakers.tickets")?.rows ?? []).map((r) => ({ r, term: terminalOf(r) }));
-  const pos = (x) => {
+  const recent = /** @type {string[]} */ (shared(RECENT) ?? []);
+  const rows = /** @type {Row[]} */ (
+    /** @type {TicketData | undefined} */ (shared("bakers.tickets"))?.rows ?? []
+  ).map((r) => ({ r, term: terminalOf(r) }));
+  const pos = (/** @type {Item} */ x) => {
     if (x.r.identifier === cur) return -1;
     const i = recent.indexOf(x.r.identifier);
     return i < 0 ? 1e6 : i;
@@ -81,22 +108,28 @@ function list() {
   );
 }
 
+/** @param {string} id */
 function remember(id) {
-  setShared(RECENT, [id, ...(shared(RECENT) ?? []).filter((x) => x !== id)].slice(0, 30));
+  setShared(
+    RECENT,
+    [id, .../** @type {string[]} */ (shared(RECENT) ?? []).filter((x) => x !== id)].slice(0, 30),
+  );
 }
 
+/** @param {string} child */
 function showScreen(child) {
   setShared("bakery.screen", child);
   run("layout.select", { stack: "screen", child });
 }
 
+/** @param {Item} x */
 function land(x) {
   remember(x.r.identifier);
   if (x.term?.cli || !x.term) {
     // No terminal in this app: the Bakery mod opens it (an ended run's log as its chat).
     setShared("bakers.open.request", x.r.identifier);
   } else if (x.term) {
-    const a = agents().find((y) => y.address === x.term.address && y.tab);
+    const a = agents().find((y) => y.address === /** @type {Term} */ (x.term).address && y.tab);
     if (a) {
       if (a.space) run("space.select", { id: a.space });
       run("tab.select", { id: a.tab });
@@ -112,19 +145,24 @@ function land(x) {
 }
 
 export default class Switcher extends View {
+  /** @param {import("gpui-shell").Props | undefined} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
     // One of the two at a time: the cmd-K palette (bakery) closes when the switcher opens, and back.
     const pal = shared("bakery.palette");
     if (pal) {
       setShared("bakery.palette", null);
-      closeOverlay(pal);
+      closeOverlay(/** @type {string} */ (pal));
     }
     setShared(SWITCHER, props()?.overlay ?? null);
+    /** @type {import("gpui-kit").FocusHandle} */
     this.handle = cx.focus_handle();
     this.handle.focus();
+    /** @type {Item[]} */
     this.items = list();
     const first = this.items[0] && this.items[0].r.identifier === currentTicket();
+    /** @type {number} */
     this.at = first && this.items.length > 1 ? 1 : 0;
+    /** @type {boolean} */
     this.done = false;
     cx.spawn(async (cx) => {
       for (;;) {
@@ -145,6 +183,7 @@ export default class Switcher extends View {
     this.handle?.release?.();
   }
 
+  /** @param {number} by */
   move(by) {
     const n = this.items.length;
     if (n) this.at = (this.at + by + n) % n;
@@ -159,6 +198,8 @@ export default class Switcher extends View {
     if (x) land(x);
   }
 
+  /** @param {Item} x
+   *  @param {Theme} t */
   mark(x, t) {
     const w = why(x.r, x.term);
     if (w === "blocked" || w === "question") return div().size(8).flex_none().rounded(4).bg(RED);
@@ -175,9 +216,10 @@ export default class Switcher extends View {
     return div().size(10).flex_none().rounded(5).border(1.3).border_color(t.dim);
   }
 
+  /** @param {import("gpui-kit").Context} _cx */
   render(_cx) {
-    const t = theme();
-    const d = shared("bakers.tickets");
+    const t = /** @type {Theme} */ (theme());
+    const d = /** @type {TicketData | undefined} */ (shared("bakers.tickets"));
     return (
       v_flex()
         .id("switcher")
