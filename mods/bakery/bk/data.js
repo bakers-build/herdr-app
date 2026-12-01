@@ -14,8 +14,7 @@ import {
 } from "herdr";
 import { showAgent as showChat, showScreen, showTab, KEY_DETAIL } from "../state.js";
 import { findLog } from "./transcript.js";
-import { me } from "./api.js";
-import { openTickets, openRuns, comments } from "./repository.js";
+import { me, openTickets, openRuns, comments } from "./repository.js";
 import * as commands from "./commands.js";
 import { setting } from "../config.js";
 
@@ -41,6 +40,7 @@ export const data = (which = "mine") =>
 
 /** @type {string | null} */
 let meCache = null;
+export const _resetMeForTests = () => (meCache = null);
 async function whoAmI() {
   if (!meCache) meCache = await me();
   return meCache;
@@ -67,12 +67,8 @@ export async function load(which = "mine") {
   const mine = which === "mine";
   const uid = await whoAmI();
   // The open tickets with their attention (a field of the ticket), and their open runs: "mine" are the tickets on
-  // my conductors, whose runs are asked once their identifiers are known.
-  const ticketsP = openTickets(mine, uid);
-  const runsP = mine
-    ? ticketsP.then((ts) => openRuns(ts.map((/** @type {any} */ t) => t.identifier)))
-    : openRuns(null);
-  const [tickets, runs] = await Promise.all([ticketsP, runsP]);
+  // my conductors, and their runs are those on my conductors (every open run without a known user: rows pick theirs).
+  const [tickets, runs] = await Promise.all([openTickets(mine, uid), openRuns(mine ? uid : null)]);
   const runOf = new Map();
   const byUuid = new Map(tickets.map((t) => [t.id, t.identifier]));
   for (const r of runs) {

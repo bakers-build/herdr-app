@@ -530,10 +530,13 @@ const row = (o = {}) => ({
 });
 // bakers as the cards use it: the comments through JSON:API (`reads` is what was asked, per request), the writes
 // through `bakers tools`.
-const bakers = ({ comments = [], failRead = null, failTool = null } = {}) => {
+const bakers = ({ comments = [], failRead = null, failTool = null, missing = false } = {}) => {
   const b = { reads: [], writes: [], comments, failRead, failTool };
   bakersWorld(
     (u) => {
+      if (u.includes("/bb_ticket/"))
+        return { data: missing ? [] : [res("bb_ticket--bb_ticket", "u1", { identifier: "X" })] };
+      if (u.includes("IS NULL")) return { data: [] };
       b.reads.push({
         ticket: /value\]=([^&]+)/.exec(u)?.[1],
         type: [...u.matchAll(/value\]\[\]=([^&]+)/g)].map((m) => m[1]),
@@ -595,6 +598,14 @@ test("a ticket card whose comment cannot be read says why, and one with no comme
   assert.match(text(v), /Could not read the comment: boom/);
   const { v: v2 } = await load([row({ identifier: "X-2" })], bakers({ comments: [] }));
   assert.match(text(v2), /No comment found\./);
+});
+
+test("a ticket card of a ticket that is gone shows the tool's message", async () => {
+  const { v } = await load([row({ identifier: "X-3" })], bakers({ missing: true }));
+  assert.match(
+    text(v),
+    /Could not read the comment: Invalid input: Ticket X-3 does not exist or is not readable\./,
+  );
 });
 
 test("a plan card shows the newest plan, and Approve plan needs a second click to move the ticket to working", async () => {

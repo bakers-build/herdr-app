@@ -3,6 +3,8 @@
 // the bakers tools gave before (bakers_ticket_read, bakers_comment_read), so the views did not change.
 import { search } from "./api.js";
 
+export { me } from "./api.js";
+
 /** @type {[string, string]} */
 const TICKET = ["bb_ticket", "bb_ticket"];
 const ALL_LIMIT = 100;
@@ -42,7 +44,13 @@ const DETAIL_FIELDS = {
   ],
 };
 const COMMENT_FIELDS = {
-  "bb_comment--bb_comment": ["bb_comment_type", "body", "created", "author_name"],
+  "bb_comment--bb_comment": [
+    "bb_comment_type",
+    "body",
+    "created",
+    "author_name",
+    "drupal_internal__id",
+  ],
 };
 
 /**
@@ -66,13 +74,22 @@ export function openTickets(mine, owner) {
   });
 }
 
-/** The open runs of those tickets (by identifier), or of every open ticket. @param {string[] | null} identifiers */
-export function openRuns(identifiers) {
-  if (identifiers && !identifiers.length) return Promise.resolve([]);
+/**
+ * The open runs on the tickets of the conductors the user owns (their UUID), or every open run: the request never
+ * grows with the number of tickets.
+ * @param {string | null} owner
+ */
+export function openRuns(owner) {
   return search("bb_run", "bb_run", {
     filter: [
-      ...(identifiers
-        ? [/** @type {[string, string, string[]]} */ (["ticket_id.identifier", "IN", identifiers])]
+      ...(owner
+        ? [
+            /** @type {[string, string, string]} */ ([
+              "ticket_id.conductor_id.owner_user_id.id",
+              "=",
+              owner,
+            ]),
+          ]
         : []),
       ["closed", "=", false],
     ],
@@ -108,7 +125,9 @@ export async function ticket(identifier) {
 }
 
 /**
- * The newest comments of a ticket, oldest first: per type when types are given (bakers_comment_read's "newest").
+ * The newest comments of a ticket, oldest first: per type when types are given (bakers_comment_read's "newest"). The
+ * type "comment" is also the comments with no type (SQL NULL, which IN never matches), as in the bakers mod. A ticket
+ * that is missing or not readable fails as the tool did; one without matching comments gives [].
  * @param {string} identifier @param {string[]} types @param {number} newest
  */
 export async function comments(identifier, types, newest) {
@@ -117,26 +136,36 @@ export async function comments(identifier, types, newest) {
     "=",
     identifier,
   ]);
-  const read = (/** @type {string[]} */ ofTypes) =>
+  const read = (/** @type {import("./api.js").Condition[]} */ ofType) =>
     search("bb_comment", "bb_comment", {
-      filter: [
-        ofTicket,
-        ...(ofTypes.length
-          ? [/** @type {[string, string, string[]]} */ (["bb_comment_type", "IN", ofTypes])]
-          : []),
-      ],
+      filter: [ofTicket, ...ofType],
       fields: COMMENT_FIELDS,
-      sort: "-created",
+      sort: "-created,-drupal_internal__id",
       limit: newest,
     });
-  const rows = (await Promise.all(types.length ? types.map((t) => read([t])) : [read([])])).flat();
-  return rows
-    .map((c) => ({
-      id: c.id,
-      type: c.bb_comment_type ?? "comment",
-      body: c.body ?? "",
-      created: c.created,
-      author: c.author_name ?? "",
-    }))
-    .sort((a, b) => String(a.created).localeCompare(String(b.created)));
+  const readType = async (/** @type {string} */ t) =>
+    (
+      await Promise.all([
+        read([["bb_comment_type", "IN", [t]]]),
+        ...(t === "comment" ? [read([["bb_comment_type", "IS NULL"]])] : []),
+      ])
+    ).flat();
+  const groups = await Promise.all(types.length ? types.map(readType) : [read([])]);
+  const rows = groups.flatMap((g) => oldestFirst(g).slice(-newest));
+  if (!rows.length) await ticket(identifier);
+  return oldestFirst(rows).map((c) => ({
+    id: c.id,
+    type: c.bb_comment_type ?? "comment",
+    body: c.body ?? "",
+    created: c.created,
+    author: c.author_name ?? "",
+  }));
 }
+
+/** By creation time, then numeric id (the tool's `created ASC, id ASC`). @param {any[]} rows */
+const oldestFirst = (rows) =>
+  [...rows].sort(
+    (a, b) =>
+      String(a.created).localeCompare(String(b.created)) ||
+      Number(a.drupal_internal__id ?? 0) - Number(b.drupal_internal__id ?? 0),
+  );

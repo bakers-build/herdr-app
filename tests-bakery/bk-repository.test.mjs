@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { log, reset } from "./stub/herdr.mjs";
 import { world, unworld, res } from "./bakers-world.mjs";
 import * as repo from "../mods/bakery/bk/repository.js";
+import { questionOf } from "../mods/bakers-ask/parse.js";
 
 beforeEach(reset);
 afterEach(unworld);
@@ -80,8 +81,22 @@ test("a ticket that is not there fails with the message the tool gave", async ()
   );
 });
 
-const comment = (id, type, created, body) =>
-  res("bb_comment--bb_comment", id, { bb_comment_type: type, created, body, author_name: "pg" });
+const comment = (id, type, created, body, n = Number(id.slice(1))) =>
+  res("bb_comment--bb_comment", id, {
+    bb_comment_type: type,
+    created,
+    body,
+    author_name: "pg",
+    drupal_internal__id: n,
+  });
+const T = "2026-12-01T09:00:00+00:00";
+/** A server for comments: the typed ones to an IN search, the untyped to an IS NULL one, a ticket search to `exists`. */
+const server = ({ typed = [], untyped = [], exists = true }) =>
+  world((u) =>
+    u.includes("/bb_ticket/")
+      ? { data: exists ? [res(TICKET, "u1", { identifier: "APP-1" })] : [] }
+      : { data: u.includes("IS NULL") ? untyped : typed },
+  );
 
 test("comments of a ticket: the newest of each type, oldest first, as the tool gave them", async () => {
   const seen = world((u) =>
@@ -110,7 +125,9 @@ test("comments of a ticket: the newest of each type, oldest first, as the tool g
     assert.ok(s.url.includes("/jsonapi/bb_comment/bb_comment?"));
     assert.ok(s.url.includes("filter[f0][condition][path]=ticket_id.identifier"));
     assert.ok(s.url.includes("filter[f0][condition][value]=APP-1"));
-    assert.ok(s.url.includes("sort=-created") && s.url.includes("page[limit]=10"));
+    assert.ok(
+      s.url.includes("sort=-created,-drupal_internal__id") && s.url.includes("page[limit]=10"),
+    );
     assert.equal(s.headers.Authorization, "Bearer tk");
   }
   assert.deepEqual(ran(), []);
@@ -132,4 +149,70 @@ test("an untyped comment reads as a comment", async () => {
   }));
   const [c] = await repo.comments("APP-1", [], 1);
   assert.deepEqual([c.type, c.author], ["comment", ""]);
+});
+
+test("the comments type reads the untyped comments apart, merges them and keeps the newest N", async () => {
+  const seen = server({
+    typed: [
+      comment("c3", "comment", "2026-12-01T11:00:00+00:00", "c"),
+      comment("c1", "comment", T, "a"),
+    ],
+    untyped: [comment("c2", null, "2026-12-01T10:00:00+00:00", "b")],
+  });
+  assert.deepEqual(
+    (await repo.comments("APP-1", ["comment"], 2)).map((c) => [c.body, c.type]),
+    [
+      ["b", "comment"],
+      ["c", "comment"],
+    ],
+  );
+  assert.equal(seen.filter((s) => s.url.includes("operator]=IS NULL")).length, 1);
+});
+
+test("a tie at the limit boundary goes to the higher id, and the list is oldest first, then by number", async () => {
+  server({
+    typed: [comment("c10", "summary", T, "ten", 10), comment("c9", "summary", T, "nine", 9)],
+  });
+  assert.deepEqual(
+    (await repo.comments("APP-1", ["summary"], 2)).map((c) => c.body),
+    ["nine", "ten"],
+  );
+  server({
+    typed: [comment("c9", "comment", T, "nine", 9)],
+    untyped: [comment("c10", null, T, "ten", 10)],
+  });
+  assert.deepEqual(
+    (await repo.comments("APP-1", ["comment"], 1)).map((c) => c.body),
+    ["ten"],
+  );
+});
+
+test("the newest summary of equal timestamps is the higher id, as the ticket page picks it", async () => {
+  server({
+    typed: [comment("c10", "summary", T, "new", 10), comment("c9", "summary", T, "old", 9)],
+  });
+  const list = await repo.comments("APP-1", ["summary", "qualification"], 10);
+  assert.equal([...list].reverse().find((c) => c.type === "summary").body, "new");
+  assert.equal(questionOf(list).body, "new");
+});
+
+test("a ticket with no matching comments reads as empty, a missing one fails with the tool's message", async () => {
+  server({});
+  assert.deepEqual(await repo.comments("APP-1", ["summary", "qualification"], 10), []);
+  server({ exists: false });
+  await assert.rejects(
+    repo.comments("APP-9", ["summary"], 10),
+    /^Error: Invalid input: Ticket APP-9 does not exist or is not readable\.$/,
+  );
+  await assert.rejects(repo.comments("APP-9", [], 5), /does not exist or is not readable/);
+});
+
+test("comments are read without asking for the ticket", async () => {
+  const seen = server({ typed: [comment("c1", "summary", T, "s")] });
+  await repo.comments("APP-1", ["summary"], 10);
+  assert.equal(seen.length, 1);
+});
+
+test("the repository hands out me(), so no other file imports api.js", () => {
+  assert.equal(typeof repo.me, "function");
 });

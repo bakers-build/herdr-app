@@ -357,7 +357,7 @@ test("a ticket that is gone shows the message the tool gave", async () => {
 test("a load under way is not started again, a stale one is, and a fresh result is kept for 30 seconds", async () => {
   setRows(row());
   open();
-  const seen = reading();
+  const seen = reading([comment("c1", "summary", "2026-12-01T09:00:00Z", "s")]);
   const { cx } = view();
   doc("APP-1", { loading: Date.now() });
   cx.timers[0].f(cx);

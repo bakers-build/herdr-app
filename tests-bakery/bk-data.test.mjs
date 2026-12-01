@@ -43,7 +43,7 @@ const included = [
 let seen;
 // A bakers world: the JSON:API answers the tickets (the attention is one of their attributes) and runs; the CLI only
 // the herdr agents and the token. A `bakers tools` process would fail the test.
-function world({ tickets, runs = [], comments = {} } = {}) {
+function world({ tickets, runs = [], comments = {}, noMe = false } = {}) {
   seen = { urls: [] };
   fake.exec = (cmd, args) => {
     if (cmd === "bakers" && args[0] === "auth")
@@ -64,7 +64,8 @@ function world({ tickets, runs = [], comments = {} } = {}) {
   globalThis.fetch = async (url) => {
     const u = decoded(String(url));
     seen.urls.push(u);
-    if (/\/jsonapi$/.test(u)) return json({ meta: { links: { me: { meta: { id: "me1" } } } } });
+    if (/\/jsonapi$/.test(u))
+      return noMe ? json({ meta: {} }) : json({ meta: { links: { me: { meta: { id: "me1" } } } } });
     if (u.includes("/bb_run/")) return json(doc(runs));
     if (u.includes("/bb_comment/"))
       return json(
@@ -102,7 +103,7 @@ afterEach(() => {
 
 // --- load ---
 
-test("one load of my tickets asks JSON:API for the open tickets on my conductors and the open runs of those, and no bakers tool", async () => {
+test("one load of my tickets asks JSON:API for the open tickets on my conductors and the open runs on them, and no bakers tool", async () => {
   world({
     runs: [
       {
@@ -133,10 +134,11 @@ test("one load of my tickets asks JSON:API for the open tickets on my conductors
   assert.ok(t.includes("attention"), "the attention is read with the ticket");
   const r = seen.urls.find((u) => u.includes("/bb_run/"));
   assert.ok(
-    r.includes("filter[f0][condition][path]=ticket_id.identifier") &&
-      r.includes("filter[f0][condition][value][]=APP-1") &&
-      r.includes("filter[f0][condition][value][]=APP-2") &&
-      r.includes("filter[f1][condition][value]=0"),
+    r.includes("filter[f0][condition][path]=ticket_id.conductor_id.owner_user_id.id") &&
+      r.includes("filter[f0][condition][value]=me1") &&
+      r.includes("filter[f1][condition][path]=closed") &&
+      r.includes("filter[f1][condition][value]=0") &&
+      !r.includes("identifier"),
   );
   const data = d.data();
   assert.equal(data.scope, "mine");
@@ -170,11 +172,26 @@ test("one load of my tickets asks JSON:API for the open tickets on my conductors
   });
 });
 
-test("a load of my tickets with none found asks for no runs", async () => {
+test("a load of my tickets with none found shows none", async () => {
   world({ tickets: [] });
   await d.load();
   assert.deepEqual(d.data().rows, []);
-  assert.equal(seen.urls.filter((u) => /bb_run/.test(u)).length, 0);
+});
+
+test("with many open tickets and no known owner no request grows with them: the runs are read without an identifier list", async () => {
+  const many = Array.from({ length: 300 }, (_, i) => ticket(i + 1));
+  world({ tickets: many, noMe: true });
+  d._resetMeForTests();
+  await d.load();
+  assert.equal(d.data().rows.length, 300);
+  const r = seen.urls.find((u) => u.includes("/bb_run/"));
+  assert.ok(r, "the runs are read");
+  assert.ok(!r.includes("identifier") && !r.includes("owner_user_id"));
+  assert.ok(r.includes("filter[f0][condition][path]=closed"));
+  assert.ok(
+    seen.urls.every((u) => u.length < 1500),
+    "no request URL is long",
+  );
 });
 
 test("a load of all tickets asks every open ticket and run, not only my conductors'", async () => {
