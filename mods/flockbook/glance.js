@@ -5,6 +5,12 @@ import { shared, setShared, appHome, readTextFile, writeTextFile, agents } from 
 import * as sidecar from "./sidecar.js";
 import { setting, loadConfig, KEY_CONFIG } from "./config.js";
 
+/** One helper `glance` line (docs/protocol.md), as cards.js `Card`. @typedef {Record<string, any>} Glance */
+/** @typedef {{ on: boolean, by: Record<string, Glance> }} GlanceState */
+/** @typedef {{ id: string, at: number, since: number | null }} Seen */
+/** @typedef {{ seen: Record<string, Seen> }} Marks */
+/** @typedef {import("gpui-kit").Context | null | undefined} Cx */
+
 export const KEY_GLANCE = "flockbook.glance"; // { on, by: { terminal: glance line } }
 // What the owner saw of a turn: { seen: { terminal: { id, at, since } } }.
 // `seen.id`: the turn's newest item when its chat was last on screen; `at`: when; `since`: when it was
@@ -22,16 +28,22 @@ export const GLANCE_MS = 5000;
 export const marksPath = () => `${appHome()}/flockbook/glance-marks.json`;
 
 // "hc:t7" and "t7" are one terminal.
+/** @param {unknown} address */
 export const term = (address) => String(address ?? "").replace(/^hc:/, "");
-export const glanceOn = () => shared(KEY_GLANCE)?.on === true;
-export const glanceFor = (address) =>
-  address ? (shared(KEY_GLANCE)?.by?.[term(address)] ?? null) : null;
-const marks = () => shared(KEY_MARKS) ?? { seen: {} };
+export const glanceOn = () =>
+  /** @type {GlanceState | undefined} */ (shared(KEY_GLANCE))?.on === true;
+/** @param {string | null | undefined} address @returns {Glance | null} */
+export const glanceFor = (address) => {
+  const state = /** @type {GlanceState | undefined} */ (shared(KEY_GLANCE));
+  return address ? (state?.by?.[term(address)] ?? null) : null;
+};
+const marks = () => /** @type {Marks} */ (shared(KEY_MARKS) ?? { seen: {} });
 // When the newest `glance` answer came (ms), 0 before the first. The chat waits for one newer than its arrival.
-export const glancedAt = () => shared(KEY_DONE) ?? 0;
+export const glancedAt = () => /** @type {number | undefined} */ (shared(KEY_DONE)) ?? 0;
 
 let busy = false,
   last = 0,
+  /** @type {string | null | undefined} */
   marksText,
   loaded = false;
 // For tests: forget what was read.
@@ -64,6 +76,7 @@ async function loadMarks() {
 
 // Kept in a file, so a restart does not forget what was seen. A failed write only
 // loses that: the marks stay for this run.
+/** @param {Marks} m */
 async function saveMarks(m) {
   setShared(KEY_MARKS, m);
   const text = `${JSON.stringify(m)}\n`;
@@ -82,15 +95,22 @@ async function saveMarks(m) {
 }
 
 // One `glance` for every agent, at most each GLANCE_MS (`force`: now). Redraws only when a line changed.
+/** @param {Cx} cx */
 export async function pollGlance(cx, force = false) {
-  if (busy || (!force && Date.now() - Math.max(last, shared(KEY_AT) ?? 0) < GLANCE_MS)) return;
+  if (
+    busy ||
+    (!force &&
+      Date.now() - Math.max(last, /** @type {number | undefined} */ (shared(KEY_AT)) ?? 0) <
+        GLANCE_MS)
+  )
+    return;
   busy = true;
   last = Date.now();
   setShared(KEY_AT, last);
   try {
     await loadMarks();
     if (!(await sidecar.hasCommand("glance"))) {
-      if (shared(KEY_GLANCE)?.on) {
+      if (/** @type {GlanceState | undefined} */ (shared(KEY_GLANCE))?.on) {
         setShared(KEY_GLANCE, { on: false, by: {} });
         cx?.notify?.();
       }
@@ -102,7 +122,7 @@ export async function pollGlance(cx, force = false) {
       r.lines.filter((l) => l.type === "glance" && l.terminal).map((l) => [l.terminal, l]),
     );
     setShared(KEY_DONE, Date.now());
-    const was = shared(KEY_GLANCE);
+    const was = /** @type {GlanceState | undefined} */ (shared(KEY_GLANCE));
     if (!was?.on || JSON.stringify(was.by) !== JSON.stringify(by)) {
       setShared(KEY_GLANCE, { on: true, by });
       cx?.notify?.();
@@ -120,9 +140,12 @@ const WRITERS = ["claude", "codex", "pi"];
 const writer = () =>
   `${setting("summary_by")}/${setting("summary_by") === "own" ? "" : setting("summary_model")}`;
 // The model's two lines for the turn this agent's card shows now; null when off, not there yet, or failed.
+/** @param {string | null | undefined} address */
 export function summaryFor(address) {
   if (!summariesOn() || !address) return null;
-  const s = shared(KEY_SUMMARY)?.[term(address)],
+  const s = /** @type {Record<string, Glance> | undefined} */ (shared(KEY_SUMMARY))?.[
+      term(address)
+    ],
     g = glanceFor(address);
   return s?.state && g?.id && s.id === g.id && s.by === writer() ? s : null;
 }
@@ -132,14 +155,19 @@ export function summaryFor(address) {
 // stopped and wrote something, however long ago, the newest first, and each turn once: a failed turn is not asked
 // again (the card keeps the line from the log). With "Each agent's own" (summary_by: own): only the agents whose program
 // can write one (Claude Code, Codex, pi).
+/** @param {Cx} cx */
 export async function summarize(cx, now = Date.now()) {
   if (!glanceOn()) return;
   if (!shared(KEY_CONFIG)) await loadConfig();
-  if (!summariesOn() || now - (shared(KEY_SUMMARY_BUSY) ?? 0) < SUMMARY_BUSY_MS) return;
+  if (
+    !summariesOn() ||
+    now - /** @type {number} */ (shared(KEY_SUMMARY_BUSY) ?? 0) < SUMMARY_BUSY_MS
+  )
+    return;
   // Taken before the first await: another copy of this mod that looks now sees it.
   setShared(KEY_SUMMARY_BUSY, now);
   try {
-    const have = shared(KEY_SUMMARY) ?? {},
+    const have = /** @type {Record<string, Glance>} */ (shared(KEY_SUMMARY) ?? {}),
       by = writer(),
       own = setting("summary_by") === "own";
     const next = agents()
@@ -155,20 +183,20 @@ export async function summarize(cx, now = Date.now()) {
           !(had?.id === g.id && had.by === by && had.v === SUMMARY_V)
         );
       })
-      .sort((a, b) => (glanceFor(b.address).ended ?? 0) - (glanceFor(a.address).ended ?? 0))
+      .sort((a, b) => (glanceFor(b.address)?.ended ?? 0) - (glanceFor(a.address)?.ended ?? 0))
       .slice(0, SUMMARY_BATCH);
     if (!next.length || !(await sidecar.hasCommand("summary"))) return;
     await Promise.all(
       next.map(async (a) => {
         const t = term(a.address),
-          id = glanceFor(a.address).id;
+          id = /** @type {Glance} */ (glanceFor(a.address)).id;
         const r = await sidecar.summary(t);
         const s = r.error ? null : r.lines.find((l) => l.type === "summary" && l.state);
         // Off in the helper's file (changed by hand): do not mark the turn, it is asked when the setting is on there.
         if (r.error?.code === "summaries-off") return;
         // Each answer shows when it comes: a slow one does not hold the others back.
         setShared(KEY_SUMMARY, {
-          ...(shared(KEY_SUMMARY) ?? {}),
+          .../** @type {Record<string, Glance>} */ (shared(KEY_SUMMARY) ?? {}),
           [t]: s
             ? {
                 id: s.id,
@@ -189,6 +217,7 @@ export async function summarize(cx, now = Date.now()) {
 }
 
 // The chat shows this agent's newest item now. `now`: ms.
+/** @param {string} address */
 export function markSeen(address, now = Date.now()) {
   const g = glanceFor(address);
   if (!g?.id) return;
@@ -205,10 +234,17 @@ export function markSeen(address, now = Date.now()) {
     seen: { ...m.seen, [t]: { id: g.id, at: now, since: was?.at ?? null } },
   });
 }
+/** @param {string | null | undefined} address */
 export const seenFor = (address) => marks().seen?.[term(address)] ?? null;
 
+/**
+ * @param {number} n
+ * @param {string} one
+ * @param {string} many
+ */
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // The line from the log: "Edited 5 files · pytest passed after the last edit". "" when there is nothing.
+/** @param {Glance | null | undefined} g */
 export function facts(g) {
   if (!g) return "";
   const out = [];

@@ -7,6 +7,10 @@
 const OPEN = /^\s*(`{3,}|~{3,})\s*([^`\s]*)[^`]*$/;
 const TILDE_OPEN = /^\s*(~{3,})\s*(\S*).*$/;
 // A closing fence: the same character, at least as many, nothing after it but spaces.
+/**
+ * @param {string} line
+ * @param {string} fence
+ */
 const closes = (line, fence) => {
   const m = /^\s*(`{3,}|~{3,})\s*$/.exec(line);
   return !!m && m[1][0] === fence[0] && m[1].length >= fence.length;
@@ -15,15 +19,21 @@ const closes = (line, fence) => {
 // A table's separator row: "| --- | :--: |".
 export const TABLE_SEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
 // A table starts at a pipe line with a separator row under it.
+/**
+ * @param {string[]} lines
+ * @param {number} i
+ */
 export const tableStarts = (lines, i) =>
   /^\s*\|/.test(lines[i]) && i + 1 < lines.length && TABLE_SEP.test(lines[i + 1]);
 
+/** @param {string} cell */
 const alignOf = (cell) => {
   const c = cell.trim();
   return c.startsWith(":") && c.endsWith(":") ? "center" : c.endsWith(":") ? "right" : "left";
 };
 
 // "| a | b |" → ["a", "b"]. An escaped pipe and pipes inside `code` stay in the cell.
+/** @param {string} line */
 export function tableCells(line) {
   let s = line.trim();
   if (s.startsWith("|")) s = s.slice(1);
@@ -54,9 +64,21 @@ export function tableCells(line) {
 // block's `start` is where its text begins in `text` (UTF-16), for the helper's link offsets. A code block's
 // `lines` are its source lines (none for an empty box; `text` cannot tell that from one empty line). An
 // unclosed fence runs to the end. A markdown block of blank lines only is left out.
+/**
+ * @typedef {{ k: "md", text: string, start: number }} MdBlock
+ * @typedef {{ k: "code", lang: string, text: string, lines: string[] }} CodeBlock
+ * @typedef {{ k: "table", head: string[], align: string[], rows: string[][] }} TableBlock
+ * @typedef {MdBlock | CodeBlock | TableBlock} Block
+ */
+/**
+ * @param {unknown} text
+ * @returns {Block[]}
+ */
 export function splitBlocks(text) {
   const lines = String(text ?? "").split("\n");
+  /** @type {Block[]} */
   const out = [];
+  /** @type {string[]} */
   let md = [],
     mdStart = 0,
     pos = 0;

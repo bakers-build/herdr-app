@@ -27,6 +27,7 @@ import {
 export const READ_W = 760; // the reading column's width at most
 export const GUTTER = 24; // each side of the column
 
+/** @param {number} c */
 const isWide = (c) =>
   c >= 0x1100 &&
   (c <= 0x115f ||
@@ -55,10 +56,14 @@ const HELV = [
 ];
 const LATIN_SCALE = 1.06; // more puts the long VM-measured message (Linux font) a line over
 // Other narrow characters (an en dash, an accented letter): 0.6 em.
+/**
+ * @param {string} u
+ * @param {number} fs
+ */
 const latinWidth = (u, fs) => {
   let w = 0;
   for (const ch of u) {
-    const c = ch.codePointAt(0);
+    const c = /** @type {number} */ (ch.codePointAt(0));
     w += c >= 33 && c <= 126 ? HELV[c - 33] : 600;
   }
   return (w * LATIN_SCALE * fs) / 1000;
@@ -76,14 +81,18 @@ const NO_END = new Set("（「『【〈《〔｛");
 // slack is kept: a character of slack per line counted a line too many on 5 of 54 measured paragraphs
 // and none too few without it. Latin letters, counted wide, keep their own margin.
 // `k`: the chat's text size over the default 16 px (settings: text_size); inline code scales with it.
+/**
+ * @param {string} text
+ * @param {number} width
+ */
 export function proseLines(text, width, fs = FS, k = 1) {
   width = Math.max(fs, width);
   // A word: letters, digits, brackets and the marks gpui keeps inside one. A slash starts a new word:
   // gpui breaks "HC_SESSION/HC_SOCKET" before the slash (measured in the VM).
   const units =
     String(text).match(/`[^`]+`|\/?[A-Za-z0-9_\-+.:@#%&=?!'"$<>~^*()[\]{}]+|\s+|./gsu) ?? [];
-  const wide = (u) => isWide(u.codePointAt(0));
-  const size = (u) =>
+  const wide = (/** @type {string} */ u) => isWide(/** @type {number} */ (u.codePointAt(0)));
+  const size = (/** @type {string} */ u) =>
     u[0] === "`" && u.length > 1
       ? (u.length - 2) * CODE_CH * k + CODE_PAD
       : /^\s+$/.test(u)
@@ -131,7 +140,12 @@ export function proseLines(text, width, fs = FS, k = 1) {
 // padding each side; counted a little wide.
 const CELL_CODE_CH = 7.1,
   CELL_CODE_PAD = 5;
+/**
+ * @param {string} text
+ * @param {number} width
+ */
 export function cellLines(text, width, fs = 13.5, k = 1) {
+  /** @type {{ ch: string, wide?: boolean, w: number }[]} */
   const gs = [];
   let code = false;
   for (const ch of String(text).replace(/\*\*/g, "")) {
@@ -140,7 +154,7 @@ export function cellLines(text, width, fs = 13.5, k = 1) {
       gs.push({ ch: "", w: CELL_CODE_PAD });
       continue;
     }
-    const wide = isWide(ch.codePointAt(0));
+    const wide = isWide(/** @type {number} */ (ch.codePointAt(0)));
     gs.push({
       ch,
       wide,
@@ -164,6 +178,10 @@ export function cellLines(text, width, fs = 13.5, k = 1) {
   return n;
 }
 
+/**
+ * @param {string} text
+ * @param {number} width
+ */
 export function wrapLines(text, width, fs = 14) {
   let w = 0,
     n = 1;
@@ -185,6 +203,9 @@ export function wrapLines(text, width, fs = 14) {
 // zoom 0.9). The scale is not known here, so the larger of the two roundings is counted: never under what
 // either screen draws, at most half a px a line over. Counted as 18.9, a 113-line code box came out 12 px
 // short at zoom 0.9.
+/**
+ * @param {number} size
+ */
 export function lineHeight(size, zoom = 1) {
   const v = size * zoom * 1.618;
   return Math.max(Math.round(v), Math.round(v * 2) / 2) / zoom;
@@ -193,6 +214,15 @@ export function lineHeight(size, zoom = 1) {
 // `k`: the chat's text size over the default 16 px (settings: text_size); `zoom`: Herdr's zoom. Text and its
 // line heights scale by k; padding and margins stay. Headings and list indents are counted at no less than
 // their default size, so a guess never comes out shorter than drawn.
+/**
+ * @typedef {{ top: number, bottom: number, lines: string[] }} Span
+ * @typedef {{ text: string, width: number, fs: number, lh: number, extra: number, item?: boolean }} Para
+ */
+/**
+ * @param {string} text
+ * @param {number} width
+ * @param {Span[] | null} [spans]
+ */
 export function markdownHeight(text, width, spans = null, k = 1, zoom = 1) {
   const CODE_LH = lineHeight(13 * k, zoom); // TextView at 13 px (Menlo): its own line height
   const CELL_LH = lineHeight(13.5 * k, zoom); // table text at 13.5 px (measured 11-10)
@@ -211,8 +241,8 @@ export function markdownHeight(text, width, spans = null, k = 1, zoom = 1) {
   // The open paragraph, list item or quote. Markdown joins a line that starts no new block to it (a soft
   // break draws as a space), so its lines are counted once, joined: counted one by one, a long pasted
   // message with short source lines came out many lines too tall.
-  let para = null,
-    lastLevel = null; // lastLevel: the last list item's nesting, while in a list
+  let /** @type {Para | null} */ para = null,
+    /** @type {number | null} */ lastLevel = null; // lastLevel: the last list item's nesting, while in a list
   // "**" (bold) is markup, not drawn.
   const close = () => {
     if (para)
@@ -230,10 +260,10 @@ export function markdownHeight(text, width, spans = null, k = 1, zoom = 1) {
       if (spans) spans.push({ top: h + p + 6, bottom: 0, lines: [] });
       h += 34;
       for (const raw of b.lines) {
-        if (spans) spans.at(-1).lines.push(raw.replace(/\r$/, ""));
+        if (spans) /** @type {Span} */ (spans.at(-1)).lines.push(raw.replace(/\r$/, ""));
         h += CODE_LH * Math.max(1, wrapLines(raw.replace(/\t/g, "    "), width - 30, 13 * k));
       }
-      if (spans) spans.at(-1).bottom = h + p - 6;
+      if (spans) /** @type {Span} */ (spans.at(-1)).bottom = h + p - 6;
       prevBlank = true;
       continue;
     }
@@ -314,7 +344,7 @@ export function markdownHeight(text, width, spans = null, k = 1, zoom = 1) {
       }
       // A hard break starts a new line in the same paragraph (no gap); a soft break joins with a space.
       if (para && brk) {
-        const q = para;
+        const q = /** @type {Para} */ (para);
         close();
         para = { ...q, text: line.trim(), extra: 0 };
         continue;
@@ -334,6 +364,7 @@ export function markdownHeight(text, width, spans = null, k = 1, zoom = 1) {
 export { tableCells };
 
 // One line of text, in px at font size fs (markdown marks left out; leans wide like wrapLines).
+/** @param {string} text */
 export function textWidth(text, fs = 13.5) {
   let w = 0;
   for (const ch of String(text).replace(/\*\*|__|`/g, ""))
@@ -346,6 +377,12 @@ export function textWidth(text, fs = 13.5) {
 // left is shared out in proportion. If not, the columns that fit their share keep their width and the
 // rest split what is left in proportion to what they want, never under MIN_COL.
 const MIN_COL = 64;
+/**
+ * @param {number} width
+ * @param {string[][]} rows
+ * @param {number} n
+ * @returns {number[]}
+ */
 export function colWidths(width, rows, n, k = 1) {
   const inner = Math.max(n * MIN_COL, width - 2);
   const want = Array.from({ length: n }, (_v, c) =>
@@ -375,11 +412,16 @@ export function colWidths(width, rows, n, k = 1) {
   return out;
 }
 
+/** @param {number | undefined} paneWidth */
 export const columnWidth = (paneWidth) =>
   Math.max(240, Math.min(READ_W, (paneWidth || 800) - GUTTER * 2));
 
 // The height of a row. `open`: its tool chip shows the calls, or its note from another agent the whole text.
 // The sizes are the drawing's (metrics.js).
+/**
+ * @param {import("./chat.js").ChatRow} row
+ * @param {number} width
+ */
 export function rowHeight(row, width, open = false, k = 1, zoom = 1) {
   switch (row.k) {
     case "user":
@@ -397,7 +439,10 @@ export function rowHeight(row, width, open = false, k = 1, zoom = 1) {
     case "assistant":
       return markdownHeight(row.text || "", width, null, k, zoom) + 2 * ROW_PAD_Y;
     case "tools": {
-      const calls = (row.chips || []).reduce((n, c) => n + (c.calls || []).length, 0);
+      const calls = (row.chips || []).reduce(
+        (/** @type {number} */ n, /** @type {any} */ c) => n + (c.calls || []).length,
+        0,
+      );
       return CHIP_ROW + (open ? calls * CALL_H + CALLS_PAD : 0);
     }
     case "sep":
@@ -414,6 +459,11 @@ export function rowHeight(row, width, open = false, k = 1, zoom = 1) {
   }
 }
 
+/**
+ * @param {import("./chat.js").ChatRow[]} rows
+ * @param {number} width
+ * @param {Set<unknown>} [open]
+ */
 export function sizes(rows, width, open = new Set(), k = 1, zoom = 1) {
   return rows.map((r) => rowHeight(r, width, open.has(r.id), k, zoom));
 }

@@ -259,10 +259,10 @@ export class ChatView {
     if (this.arriving) {
       if (/** @type {number} */ (glancedAt()) < this.arriving) return;
       this.arriving = 0;
-      this.away = arrive(a, seenFor(a), g, Date.now());
+      this.away = arrive(/** @type {string} */ (a), seenFor(a), g, Date.now());
       if (this.away) cx.notify();
     }
-    cx.spawn(() => markSeen(a));
+    cx.spawn(() => markSeen(/** @type {string} */ (a)));
   }
 
   // The owner's message the card names: bring it to the top of the list.
@@ -757,7 +757,7 @@ export class ChatView {
     const row = rows[i],
       y0 = e?.local_position?.y;
     if (!row || !(row.k === "assistant" || row.k === "user")) return null;
-    /** @type {Record<string, any>[]} */
+    /** @type {import("./menu.js").MenuItem[]} */
     const items = [];
     const w = this.colWidth();
     const at =
@@ -1048,7 +1048,11 @@ export class ChatView {
               .child(
                 sinceCard(
                   t,
-                  sinceLeft(/** @type {Feed} */ (f).rows, this.away, glanceFor(this.address)),
+                  sinceLeft(
+                    /** @type {Feed} */ (f).rows,
+                    /** @type {import("./since.js").Away} */ (this.away),
+                    glanceFor(this.address),
+                  ),
                   summaryFor(this.address),
                   (/** @type {string} */ id, /** @type {import("gpui-kit").Context} */ cx) =>
                     this.jumpTo(id, cx),

@@ -95,7 +95,7 @@ export class SideView {
       by.set(r.project.id, g);
     }
     const open = new Set(/** @type {(string | null)[]} */ (shared(KEY_OPEN_PROJECTS) ?? []));
-    const d = /** @type {import("./types.js").Detail | undefined} */ (shared(KEY_DETAIL));
+    const d = /** @type {import("./types.js").Detail | null | undefined} */ (shared(KEY_DETAIL));
     const groups = [...by.values()].sort((a, b) => a.name.localeCompare(b.name));
     if (!groups.length)
       return [
@@ -310,6 +310,7 @@ export class SideView {
     const space = (s) => {
       const { shown, more } = tabMarks(s.tabs ?? []);
       const line = lineOn?.id === s.id ? lineOn : null;
+      const lineAfter = /** @type {NonNullable<typeof line>} */ (line); // read where `line` is set
       return (
         h_flex()
           .id(`space-${s.id}`)
@@ -354,8 +355,8 @@ export class SideView {
                 .h(2)
                 .rounded(1)
                 .bg(t.accent)
-                .when(line.after, (l) => l.bottom(-1.5))
-                .when(!line.after, (l) => l.top(-1.5)),
+                .when(lineAfter.after, (l) => l.bottom(-1.5))
+                .when(!lineAfter.after, (l) => l.top(-1.5)),
             ),
           )
           .child(
@@ -525,7 +526,11 @@ export class SideView {
             .on_mouse_up("left", (_e, cx) => {
               const d = drag.release(cx);
               const to = d ? dropPlace(list, d) : -1;
-              if (to >= 0) run("space.move", { id: d.id, index: list[to].index });
+              if (to >= 0)
+                run("space.move", {
+                  id: /** @type {import("./drag.js").Drag} */ (d).id,
+                  index: list[to].index,
+                });
             })
             .children(list.map(space)),
         ),

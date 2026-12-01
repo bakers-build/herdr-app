@@ -12,16 +12,25 @@ export { splitBlocks, tableCells };
 // `links` ([{start, end, res, block}], UTF-16 offsets into `text`; docs/protocol.md). The chat draws them as Markdown
 // links, and TextView opens them on a click (list rows cannot have handlers, so not cx.open_url). Only http(s):
 // a file (`doc`) has no way to open from a mod yet and stays text. Pure: tests open nothing.
-const WEB = new Set(["artifact", "pr", "issue", "ci", "link", "local"]);
+const WEB = new Set(
+  /** @type {(string | undefined)[]} */ (["artifact", "pr", "issue", "ci", "link", "local"]),
+);
+/** @typedef {{ start: number, end: number, res?: string, block?: number }} Link */
+/** @typedef {import("./types.js").Theme} Theme */
 
 // What a click opens: the target as written, with a scheme when the helper found it without one
 // ("localhost:3000", "github.com/o/r/pull/3"). Null when it does not open.
+/**
+ * @param {Link | null | undefined} link
+ * @param {unknown} target
+ */
 export function linkHref(link, target) {
   if (!WEB.has(link?.res)) return null;
   const s = String(target ?? "");
   if (/^https?:\/\/[^\s/?#]/i.test(s)) return s;
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(s) || /^[a-z]+:[^0-9]/i.test(s)) return null;
-  return (link.res === "local" ? "http://" : "https://") + s;
+  const res = /** @type {Link} */ (link).res;
+  return (res === "local" ? "http://" : "https://") + s;
 }
 
 // The text with each link's range written as [visible](href). The visible text stays the same (markup in it
@@ -29,6 +38,10 @@ export function linkHref(link, target) {
 // block read the range as plain text (not code, a link, a picture or HTML; mdsplit.rs). A link without `block` (an
 // older helper, a cached row) stays text. Bad, overlapping or unknown ranges are skipped. `offset`: where `text`
 // starts in the row's text (a block of it, from splitBlocks).
+/**
+ * @param {unknown} text
+ * @param {Link[] | null | undefined} links
+ */
 export function linkedMarkdown(text, links, offset = 0) {
   const s = String(text ?? "");
   if (!Array.isArray(links) || !links.length) return s;
@@ -67,6 +80,7 @@ export function linkedMarkdown(text, links, offset = 0) {
 }
 
 // The block as written, for Copy: CRs dropped, normal spaces and tabs.
+/** @param {{ text: string }} b */
 export function codeCopyText(b) {
   return b.text
     .split("\n")
@@ -78,6 +92,7 @@ export function codeCopyText(b) {
 // escaped (drawn as text, not markup), leading spaces as no-break spaces (markdown drops them), tabs
 // as 4, an empty line as one no-break space (else the paragraph ends), lines joined by hard breaks.
 const NBSP = "\u00a0";
+/** @param {string} text */
 export function codeMarkdown(text) {
   return codeCopyText({ text })
     .split("\n")
@@ -90,13 +105,25 @@ export function codeMarkdown(text) {
 
 // The code box under `y` (px from the text's top, at `width`), as written for Copy; null when `y` is not
 // on one. Box places are the estimate's, the same guess the row heights use.
+/**
+ * @param {unknown} text
+ * @param {number} width
+ * @param {number} y
+ */
 export function codeBlockAt(text, width, y, k = 1, zoom = 1) {
+  /** @type {import("./estimate.js").Span[]} */
   const spans = [];
   markdownHeight(String(text ?? ""), width, spans, k, zoom);
   const s = spans.find((b) => y >= b.top && y <= b.bottom);
   return s ? s.lines.join("\n") : null;
 }
 
+/**
+ * @param {string} key
+ * @param {import("./blocks.js").CodeBlock} b
+ * @param {Theme} t
+ * @param {number} k
+ */
 function codeBox(key, b, t, k) {
   return v_flex()
     .w_full()
@@ -116,9 +143,22 @@ function codeBox(key, b, t, k) {
 // Cells get a fixed width: a TextView in a flexible cell keeps its full one-line width and spills
 // out of the table. Widths follow the content (colWidths); estimate.js guesses the row heights from
 // the same widths.
+/**
+ * @param {string} id
+ * @param {import("./blocks.js").TableBlock} b
+ * @param {Theme} t
+ * @param {number} width
+ * @param {number} k
+ */
 function table(id, b, t, width, k) {
   const n = Math.max(b.head.length, ...b.rows.map((r) => r.length));
   const ws = colWidths(width, [b.head, ...b.rows], n, k);
+  /**
+   * @param {string} key
+   * @param {string | undefined} text
+   * @param {number} c
+   * @param {boolean} head
+   */
   const cell = (key, text, c, head) =>
     div()
       .w(ws[c])
@@ -130,6 +170,11 @@ function table(id, b, t, width, k) {
       .when(b.align[c] === "center", (el) => el.text_center())
       .when(head, (el) => el.font_semibold())
       .child(TextView.markdown(key, text ?? "").selectable(true));
+  /**
+   * @param {string[]} cells
+   * @param {string | number} r
+   * @param {boolean} head
+   */
   const row = (cells, r, head) =>
     h_flex()
       .w_full()
@@ -155,13 +200,21 @@ function table(id, b, t, width, k) {
 // `k`: the chat's text size over the default 16 px (settings: text_size). The size is always set: the
 // row heights are estimated for 16 * k, and an inherited size (smaller in this app) left big gaps.
 // `links`: the row's links (assistant rows), drawn in prose blocks only. Heights and Copy use the text as it is.
+/**
+ * @param {string} id
+ * @param {unknown} text
+ * @param {Theme} t
+ * @param {number} width
+ * @param {Link[] | null} [links]
+ */
 export function markdownView(id, text, t, width, k = 1, links = null) {
   const blocks = splitBlocks(text);
-  const prose = (key, md) => {
+  const prose = (/** @type {string} */ key, /** @type {string} */ md) => {
     const view = TextView.markdown(key, md).selectable(true);
     return view.text_size(16 * k);
   };
-  const linked = (b) => linkedMarkdown(b.text, links, b.start ?? 0);
+  const linked = (/** @type {import("./blocks.js").MdBlock} */ b) =>
+    linkedMarkdown(b.text, links, b.start ?? 0);
   if (blocks.length === 1 && blocks[0].k === "md") return prose(`md-${id}-0`, linked(blocks[0]));
   return v_flex()
     .w_full()

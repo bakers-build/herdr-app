@@ -2,7 +2,7 @@
 // and its arguments, or one of the mod's own actions) because the popup is another copy of the mod.
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { theme, props, run, openOverlay, closeOverlay, agents, setShared } from "herdr";
+import { props, run, openOverlay, closeOverlay, agents, setShared } from "herdr";
 import {
   openTerminal,
   showScreen,
@@ -12,6 +12,7 @@ import {
   showSettings,
   KEY_REMOVE,
   machineOf,
+  tokens,
 } from "./state.js";
 import { setting } from "./config.js";
 import * as sidecar from "./sidecar.js";
@@ -20,12 +21,14 @@ const ROW_H = 28,
   PAD = 6,
   WIDTH = 220;
 
+/** @typedef {{ label: string, cmd?: string, args?: Record<string, any>, act?: string, danger?: boolean, sep?: boolean }} MenuItem */
+
 // Item: { label, cmd?, args?, act?, danger?, sep? }. `sep`: a line above it.
 // `at`: where to open; "pointer" by default. A view in an overlay window passes the press's own
 // position, as Herdr's pointer is not updated while the pointer is over an overlay.
-/** @param {any[]} items @param {"pointer" | { x: number, y: number }} [at] */
+/** @param {(MenuItem | null | false | undefined)[]} items @param {"pointer" | { x: number, y: number }} [at] */
 export function openMenu(items, at = "pointer") {
-  const list = items.filter(Boolean);
+  const list = /** @type {MenuItem[]} */ (items.filter(Boolean));
   if (!list.length) return null;
   const seps = list.filter((i) => i.sep).length;
   return openOverlay({
@@ -39,6 +42,7 @@ export function openMenu(items, at = "pointer") {
 }
 
 // The mod's own actions, by name.
+/** @param {MenuItem} item */
 export function act(item) {
   if (item.cmd) return run(item.cmd, item.args ?? {});
   const a = item.args ?? {};
@@ -52,7 +56,7 @@ export function act(item) {
     case "open-agent":
       return showAgent(a.address);
     case "open-tab":
-      return openTab(a.space, { id: a.tab });
+      return openTab(a.space, /** @type {import("herdr").TabInfo} */ ({ id: a.tab }));
     // The chat shows a card that asks before anything is removed.
     case "remove-helper":
       setShared(KEY_REMOVE, a.machine);
@@ -117,6 +121,7 @@ export function tabItems(tab, { agent = null, spaceId = null, list = [] } = {}) 
   ];
 }
 
+/** @param {import("herdr").SpaceInfo} space */
 export function spaceItems(space) {
   return [
     { label: "New tab here", cmd: "tab.new", args: { space: space.id } },
@@ -132,8 +137,9 @@ export function spaceItems(space) {
 }
 
 export class MenuView {
+  /** @param {import("gpui-kit").Context} _cx */
   render(_cx) {
-    const t = theme();
+    const t = tokens();
     const p = props() ?? {};
     const rows = [];
     for (const [i, item] of (p.items ?? []).entries()) {

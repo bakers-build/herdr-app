@@ -203,6 +203,7 @@ export function topBar(t, over = false) {
   const pill = (tab) => {
     const on = tab.active;
     const line = lineOn?.id === tab.id ? lineOn : null;
+    const lineAfter = /** @type {NonNullable<typeof line>} */ (line); // read where `line` is set
     return (
       h_flex()
         .id(`tab-${tab.id}`)
@@ -258,8 +259,8 @@ export function topBar(t, over = false) {
               .w(3)
               .rounded(2)
               .bg(t.accent)
-              .when(line.after, (l) => l.right(-3.5))
-              .when(!line.after, (l) => l.left(-3.5)),
+              .when(lineAfter.after, (l) => l.right(-3.5))
+              .when(!lineAfter.after, (l) => l.left(-3.5)),
           ),
         )
         .child(statusMark(tab.status, t))

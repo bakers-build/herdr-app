@@ -2,12 +2,13 @@
 // The bar drags the window; Esc goes to the terminal, so Close is the way out.
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { theme, props, closeOverlay, setShared } from "herdr";
-import { icon, KEY_TERM } from "./state.js";
+import { props, closeOverlay, setShared } from "herdr";
+import { icon, tokens, KEY_TERM } from "./state.js";
 
 export class TermBar {
+  /** @param {import("gpui-kit").Context} _cx */
   render(_cx) {
-    const t = theme();
+    const t = tokens();
     const p = props() ?? {};
     // A title bar: the agent's name with a terminal chip on the left, the close key and a round
     // close button on the right. Presses elsewhere drag the window.

@@ -708,7 +708,7 @@ export class Composer {
     const model = shared(`bakers.pick.model.${address}`) ?? ctx?.model ?? modelTag?.text ?? null;
     const effort = shared(`bakers.pick.effort.${address}`) ?? effortTag?.text ?? "default";
     const boxBg = t.raised; // the theme's raised surface, as the chat's bubbles and cards
-    /** @param {string} id @param {import("gpui-kit").Element} child @param {Record<string, any>[]} items */
+    /** @param {string} id @param {import("gpui-kit").Element} child @param {import("./menu.js").MenuItem[]} items */
     const pill = (id, child, items) =>
       h_flex()
         .id(id)

@@ -111,7 +111,7 @@ export class TicketHead {
     this.copied = 0;
     cx?.timer?.every?.(400, (cx2) => {
       this.heal();
-      const d = /** @type {import("./types.js").Detail | undefined} */ (shared(KEY_DETAIL));
+      const d = /** @type {import("./types.js").Detail | null | undefined} */ (shared(KEY_DETAIL));
       if (d) loadDoc(cx2, d.identifier);
       cx2.notify();
     });
@@ -119,7 +119,7 @@ export class TicketHead {
 
   // The page goes once something else shows: another screen, or the chat moved to another agent.
   heal() {
-    const d = /** @type {import("./types.js").Detail | undefined} */ (shared(KEY_DETAIL));
+    const d = /** @type {import("./types.js").Detail | null | undefined} */ (shared(KEY_DETAIL));
     if (!d) return;
     const s = shownScreen();
     if (s !== this.screen) {
@@ -221,7 +221,7 @@ export class TicketHead {
   /** @param {import("gpui-kit").Context} _cx */
   render(_cx) {
     const t = tokens();
-    const d = /** @type {import("./types.js").Detail | undefined} */ (shared(KEY_DETAIL));
+    const d = /** @type {import("./types.js").Detail | null | undefined} */ (shared(KEY_DETAIL));
     const root = v_flex()
       .id("ticket-head")
       .size_full()

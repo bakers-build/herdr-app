@@ -1,7 +1,8 @@
 // Flockbook for herdr-app: one mod, four views. The layout picks the view with props.view
 // ("top", "side", "chat", "overview", "ticket", "tickethead"; "settings" is the settings dialog, "palette" the cmd-K one). One folder, because a mod cannot import another mod's files.
 import { View, div } from "gpui-kit";
-import { theme, props } from "herdr";
+import { props } from "herdr";
+import { tokens } from "./state.js";
 import { TopView } from "./top.js";
 import { SideView } from "./side.js";
 import { ChatView } from "./chat.js";
@@ -32,20 +33,27 @@ const VIEWS = {
 
 export default class Flockbook extends View {
   // The block's props come from props(); init's first argument is not them.
+  /** @param {import("gpui-shell").Props | undefined} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
-    const name = props()?.view;
+    const name = /** @type {keyof typeof VIEWS} */ (props()?.view);
     const Impl = VIEWS[name];
     this.name = name;
     this.view = Impl ? new Impl(cx) : null;
   }
 
+  /** @param {import("gpui-kit").Context} cx */
   async close(cx) {
-    await this.view?.close?.(cx);
+    // Only some views have a close.
+    const view = /** @type {{ close?: (cx: import("gpui-kit").Context) => unknown } | null} */ (
+      this.view
+    );
+    await view?.close?.(cx);
   }
 
+  /** @param {import("gpui-kit").Context} cx */
   render(cx) {
     if (this.view) return this.view.render(cx);
-    const t = theme();
+    const t = tokens();
     return div()
       .size_full()
       .p(12)

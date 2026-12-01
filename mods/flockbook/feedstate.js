@@ -1,4 +1,8 @@
 // The chat's rows for one agent, kept in step with the sidecar's `feed` answers.
+/**
+ * @param {string} address
+ * @returns {import("./chat.js").Feed}
+ */
 export function emptyFeed(address) {
   return {
     address,
@@ -18,9 +22,11 @@ export function emptyFeed(address) {
 }
 
 // `rows` is what the chat draws: the older rows read on scroll-up, then the tail the feed keeps current.
+/** @param {import("./chat.js").Feed} state */
 function join(state) {
   state.rows = state.older.concat(state.tail);
 }
+/** @param {import("./chat.js").Feed} state */
 function dropOlder(state) {
   state.older = [];
   state.olderStart = null;
@@ -28,15 +34,22 @@ function dropOlder(state) {
 }
 // A cursor's first field: the row id scheme ("2": Codex, Grok and Cursor ids from line offsets). Another one means
 // the older rows read before were named another way.
+/** @param {unknown} c */
 const cursorV = (c) => (typeof c === "string" && c.includes(".") ? c.split(".")[0] : null);
 
 // Where the next `feed --before` reads up to; null when the log's first row is already shown.
+/** @param {import("./chat.js").Feed} state */
 export function olderFrom(state) {
   if (state.first || !state.path || state.start === null || state.start === 0) return null;
   return state.olderStart ?? state.start;
 }
 
 // Applies a `feed --before` answer. Returns how many rows went on top (0 for none).
+/**
+ * @param {import("./chat.js").Feed} state
+ * @param {import("./sidecar.js").Answer} answer
+ * @param {number | null} before
+ */
 export function applyOlder(state, answer, before) {
   if (answer.error) return 0;
   const head = answer.lines.find((l) => l.type === "older");
@@ -52,6 +65,10 @@ export function applyOlder(state, answer, before) {
 
 // Applies one `feed` answer (parsed by sidecar.parseAnswer). Returns the index of the first row that changed,
 // or -1 when nothing changed.
+/**
+ * @param {import("./chat.js").Feed} state
+ * @param {import("./sidecar.js").Answer} answer
+ */
 export function applyFeed(state, answer) {
   if (answer.error) {
     const changed = !state.error || state.error.code !== answer.error.code;
@@ -69,7 +86,9 @@ export function applyFeed(state, answer) {
   state.error = null;
   state.loaded = true;
   let changedAt = -1,
+    /** @type {Record<string, any> | null} */
     splice = null;
+  /** @type {import("./chat.js").ChatRow[]} */
   const rows = [];
   for (const l of answer.lines) {
     if (l.type === "log") {

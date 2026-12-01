@@ -56,7 +56,7 @@ const YELLOW = "#ffd60a"; // a plan or review to look at, as the sidebar's light
 
 /** The ticket in front: the ticket page's, else the run the chat shows (an ended or CLI run's log, or its terminal). */
 export function frontTicket() {
-  const d = /** @type {import("./types.js").Detail | undefined} */ (shared(KEY_DETAIL));
+  const d = /** @type {import("./types.js").Detail | null | undefined} */ (shared(KEY_DETAIL));
   if (d?.identifier) return d.identifier;
   const s = shownScreen();
   if (s !== "chat" && s !== "tab") return null; // "tab": a run shown as its terminal
@@ -239,7 +239,7 @@ export class PaletteView {
             identifier: id,
             project: {
               id:
-                /** @type {import("./types.js").Detail | undefined} */ (shared(KEY_DETAIL))
+                /** @type {import("./types.js").Detail | null | undefined} */ (shared(KEY_DETAIL))
                   ?.project ?? null,
               name: "",
             },

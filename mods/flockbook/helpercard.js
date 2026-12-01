@@ -14,25 +14,41 @@ const REMOTE = new Set([
   "remote_failed",
   "bad_terminal",
 ]);
-export const isRemoteProblem = (err) => REMOTE.has(err?.code);
+/** @typedef {import("./types.js").Theme} Theme */
+/** @typedef {{ machine: string, path: string, bytes: number, target: string, sha256: string, source?: string }} Install */
+/** @typedef {{ code?: string, message?: string, install?: Install, remote?: { sidecar?: string } }} RemoteError */
+/** @typedef {(cx: any) => unknown} Refresh */
+/** @param {{ code?: string } | null | undefined} err */
+export const isRemoteProblem = (err) => REMOTE.has(/** @type {string} */ (err?.code));
+/** @param {number} bytes */
 export const mb = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
 
 export class HelperUI {
   constructor() {
+    /** @type {Map<string, { step: string, message?: string }>} */
     this.state = new Map(); // machine → { step: "busy" | "failed" | "cancelled", message }
+    /** @type {{ machine: string, step: string, message?: string } | null} */
     this.removing = null; // { machine, step: "busy" | "failed" | "done", message }
+    /** @type {string | null} */
     this.asked = null; // the KEY_REMOVE value last drawn
   }
 
   // KEY_REMOVE is set by the tab menu (another copy of this mod). True when the view must redraw.
   changed() {
-    const m = shared(KEY_REMOVE) ?? null;
+    const m = /** @type {string | null} */ (shared(KEY_REMOVE) ?? null);
     if (m === this.asked) return false;
     this.asked = m;
     if (m) this.removing = null;
     return true;
   }
 
+  /**
+   * @param {Theme} t
+   * @param {string} id
+   * @param {string} label
+   * @param {string} kind
+   * @param {(cx: import("gpui-kit").Context) => void} action
+   */
   button(t, id, label, kind, action) {
     const primary = kind === "primary",
       danger = kind === "danger";
@@ -59,20 +75,27 @@ export class HelperUI {
       .child(label);
   }
 
+  /** @param {Theme} t */
   box(t) {
     return v_flex().w_full().max_w(620).p(16).gap(10).rounded(14).bg(t.raised);
   }
 
   // The words (and the install card) for a remote error. `refresh(cx)` polls the chat again.
+  /**
+   * @param {Theme} t
+   * @param {RemoteError} err
+   * @param {string | null | undefined} at
+   * @param {Refresh} refresh
+   */
   problem(t, err, at, refresh) {
     const machine = err.install?.machine ?? at ?? "that machine";
-    const small = (text) =>
+    const small = (/** @type {string | undefined} */ text) =>
       div()
         .max_w(560)
         .text_size(11.5)
         .text_color(t.dim)
         .child(text || "");
-    const wrap = (...kids) =>
+    const wrap = (/** @type {import("gpui-kit").Element[]} */ ...kids) =>
       v_flex()
         .size_full()
         .items_center()
@@ -80,7 +103,8 @@ export class HelperUI {
         .gap(8)
         .px(32)
         .children(kids.filter(Boolean));
-    const say = (text) => div().text_size(13.5).text_color(t.foreground).child(text);
+    const say = (/** @type {string} */ text) =>
+      div().text_size(13.5).text_color(t.foreground).child(text);
     switch (err.code) {
       case "remote_helper_unsupported":
         return wrap(
@@ -115,7 +139,7 @@ export class HelperUI {
           cx.notify();
         }),
       );
-    const row = (k, v) =>
+    const row = (/** @type {string} */ k, /** @type {string} */ v) =>
       h_flex()
         .gap(10)
         .items_start()
@@ -187,6 +211,11 @@ export class HelperUI {
     return wrap(card);
   }
 
+  /**
+   * @param {import("gpui-kit").Context} cx
+   * @param {Install} i
+   * @param {Refresh} refresh
+   */
   install(cx, i, refresh) {
     this.state.set(i.machine, { step: "busy" });
     cx.notify();
@@ -207,6 +236,10 @@ export class HelperUI {
   }
 
   // The remove card, when the tab menu asked for it; else null.
+  /**
+   * @param {Theme} t
+   * @param {Refresh} refresh
+   */
   removeCard(t, refresh) {
     const m = this.asked;
     const r = this.removing;
@@ -230,7 +263,7 @@ export class HelperUI {
               }),
             ),
         );
-    const machine = m ?? r.machine;
+    const machine = m ?? /** @type {NonNullable<typeof r>} */ (r).machine;
     card
       .child(
         div()
@@ -250,7 +283,12 @@ export class HelperUI {
     if (r?.step === "busy")
       return card.child(div().text_size(12).text_color(t.muted).child(`Removing from ${machine}…`));
     if (r?.step === "failed")
-      card.child(div().text_size(12).text_color(t.blocked).child(r.message));
+      card.child(
+        div()
+          .text_size(12)
+          .text_color(t.blocked)
+          .child(/** @type {string} */ (r.message)),
+      );
     return card.child(
       h_flex()
         .gap(8)
@@ -271,6 +309,11 @@ export class HelperUI {
     );
   }
 
+  /**
+   * @param {import("gpui-kit").Context} cx
+   * @param {string} machine
+   * @param {Refresh} refresh
+   */
   remove(cx, machine, refresh) {
     this.removing = { machine, step: "busy" };
     cx.notify();

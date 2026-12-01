@@ -20,8 +20,9 @@
 /** What shared("bakers.tickets") holds: one load.
  *  @typedef {{ at: number, me?: { uuid: string | null }, scope?: string, rows: Row[], error: string | null }} TicketData */
 
-/** What shared("bakers.detail") holds: the ticket page's ticket (bk/data.js openDetail).
- *  @typedef {{ identifier: string, project: string | null, tab: string, at: number }} Detail */
+/** What shared("bakers.detail") holds while the ticket page shows a ticket (bk/data.js openDetail; `note`: why its run has no
+ *  chat; state.js leaveDetail sets the value to null, so a read is `Detail | null | undefined`).
+ *  @typedef {{ identifier: string, project: string | null, tab: string, at: number, note?: string }} Detail */
 
 /** Herdr's theme colors, as gpui-kit's style methods take them (state.js tokens()).
  *  @typedef {Record<string, import("gpui-kit").Color>} Theme */

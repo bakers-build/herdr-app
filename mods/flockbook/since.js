@@ -5,10 +5,18 @@ import { v_flex, h_flex } from "gpui-base";
 import { icon } from "./state.js";
 import { facts } from "./glance.js";
 
+/** @typedef {import("./types.js").Theme} Theme */
+/** @typedef {import("./glance.js").Glance} Glance */
+/** @typedef {import("./glance.js").Seen} Seen */
+/** @typedef {{ address: string, from: number, back: number }} Away */
+/** @typedef {{ away: string, messages: number, words: number, facts: string, said: { id: string, at: string, text: string } | null }} Left */
+/** @typedef {{ state?: string, needs?: string | null } | null} Summary */
+
 // A shorter absence shows no card.
 export const AWAY_MS = 5 * 60000;
 
 // "47 minutes", "3 hours", "2 days".
+/** @param {number} ms */
 export function span(ms) {
   const m = Math.max(1, Math.round(ms / 60000));
   if (m < 60) return `${m} ${m === 1 ? "minute" : "minutes"}`;
@@ -19,6 +27,7 @@ export function span(ms) {
 }
 
 // Words in a text: runs of letters between spaces, and each CJK character as one.
+/** @param {unknown} text */
 export function words(text) {
   const s = String(text ?? "");
   const cjk = s.match(/[぀-ヿ㐀-鿿가-힯]/g)?.length ?? 0;
@@ -30,6 +39,7 @@ export function words(text) {
 }
 
 // "about 1,900": two digits kept, so it does not read as an exact count.
+/** @param {number} n */
 export function about(n) {
   if (n < 100) return String(Math.round(n / 10) * 10 || n);
   const p = 10 ** (String(Math.round(n)).length - 2);
@@ -37,6 +47,7 @@ export function about(n) {
 }
 
 // "14:02" on this computer's clock.
+/** @param {number} ms */
 export function clock(ms) {
   const d = new Date(ms);
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -44,12 +55,24 @@ export function clock(ms) {
 
 // The owner came back to this chat. `seen`: the mark from before (glance.js seenFor), `g`: the agent's
 // glance line now, `now`: ms. Null when the chat was on screen less than AWAY_MS ago, or nothing came.
+/**
+ * @param {string} address
+ * @param {Seen | null | undefined} seen
+ * @param {Glance | null | undefined} g
+ * @param {number} now
+ */
 export function arrive(address, seen, g, now) {
   if (!seen?.at || !g?.id || seen.id === g.id || now - seen.at < AWAY_MS) return null;
   return { address, from: seen.at, back: now };
 }
 
 // What the card says. `rows`: the chat's rows; `away`: from `arrive`.
+/**
+ * @param {import("./chat.js").ChatRow[] | null | undefined} rows
+ * @param {Away} away
+ * @param {Glance | null | undefined} g
+ * @returns {Left}
+ */
 export function sinceLeft(rows, away, g) {
   const came = (rows ?? []).filter(
     (r) => r.k === "assistant" && r.ts > away.from && r.ts <= away.back,
@@ -72,6 +95,7 @@ export function sinceLeft(rows, away, g) {
 }
 
 // The line of counts: "You were away 47 minutes · 6 new messages · about 1,900 words".
+/** @param {Left} s */
 export function countLine(s) {
   const out = [`You were away ${s.away}`];
   if (s.messages)
@@ -85,8 +109,19 @@ export function countLine(s) {
 
 // The card. `summary`: { state, needs } from a model, when Summaries is on and one came (else null).
 // `onJump(id)`: scroll the chat to the owner's message. `onHide`: take the card away.
+/**
+ * @param {Theme} t
+ * @param {Left} s
+ * @param {Summary | undefined} summary
+ * @param {(id: string, cx: import("gpui-kit").Context) => void} onJump
+ * @param {(cx: import("gpui-kit").Context) => void} onHide
+ */
 export function sinceCard(t, s, summary, onJump, onHide) {
-  const small = (text, color = t.muted) => div().text_size(12.5).text_color(color).child(text);
+  const small = (/** @type {string} */ text, color = t.muted) =>
+    div().text_size(12.5).text_color(color).child(text);
+  // Read only inside the `when(Boolean(...))` branches below, where they are set.
+  const sum = /** @type {{ state: string, needs?: string | null }} */ (summary);
+  const said = /** @type {NonNullable<Left["said"]>} */ (s.said);
   return v_flex()
     .id("since-card")
     .w_full()
@@ -136,11 +171,9 @@ export function sinceCard(t, s, summary, onJump, onHide) {
               .text_color(t.dim)
               .child("Summary · written by a model, may be wrong"),
           )
-          .child(div().text_size(13).text_color(t.foreground).child(summary.state))
-          .when(Boolean(summary.needs), (el) =>
-            el.child(
-              div().text_size(13).text_color(t.foreground).child(`Needs you: ${summary.needs}`),
-            ),
+          .child(div().text_size(13).text_color(t.foreground).child(sum.state))
+          .when(Boolean(sum.needs), (el) =>
+            el.child(div().text_size(13).text_color(t.foreground).child(`Needs you: ${sum.needs}`)),
           ),
       ),
     )
@@ -163,7 +196,7 @@ export function sinceCard(t, s, summary, onJump, onHide) {
               .truncate()
               .text_size(12.5)
               .text_color(t.muted)
-              .child(`You said${s.said.at ? ` at ${s.said.at}` : ""}: ${s.said.text}`),
+              .child(`You said${said.at ? ` at ${said.at}` : ""}: ${said.text}`),
           )
           .child(
             div()
@@ -179,7 +212,7 @@ export function sinceCard(t, s, summary, onJump, onHide) {
               .border_color(t.border)
               .text_color(t.foreground)
               .hover((st) => st.bg(t.hover))
-              .on_click((_e, cx) => onJump(s.said.id, cx))
+              .on_click((_e, cx) => onJump(said.id, cx))
               .child("Jump to that message"),
           ),
       ),
