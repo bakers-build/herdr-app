@@ -1,5 +1,6 @@
-# bun test --coverage (bun run test) writes coverage/lcov.info for the floor check,
-# scripts/check/coverage.ts. The test helpers and fixtures do not count.
+# bun run test runs bun test twice: this file's root is herdr-app's tests/ (lcov in coverage/), then
+# the Bakery mods' tests-bakery/ is run by path with its own preload and report (coverage/bakery/).
+# scripts/check/coverage.ts sums both reports for the floor. The test helpers and fixtures do not count.
 [test]
 root = "tests"
 coverageReporter = ["text", "lcov"]

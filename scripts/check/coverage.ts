@@ -1,6 +1,7 @@
 // Fails when the mods' and scripts' coverage falls below a fixed floor. Bun's own
 // coverageThreshold applies to every file on its own, so it cannot hold a floor for the
-// whole repo; this reads the lcov report `bun test --coverage` writes (see bunfig.toml).
+// whole repo; this sums the lcov reports of the two `bun test --coverage` runs of
+// `bun run test` (tests/ and tests-bakery/, see bunfig.toml and package.json).
 //   bun scripts/check/coverage.ts   → exit 1 and the measures below the floor on stderr
 
 import { existsSync, readFileSync } from "node:fs";

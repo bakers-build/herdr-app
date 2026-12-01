@@ -6,7 +6,7 @@ ticket's state next to the agent terminals, so a developer does not switch to th
 ## Status
 
 The layout with the Tickets list (frame R2-4) and the right panel as the selected ticket's work
-area are built as one mod, `bakers`. The panel shows the whole ticket (header, state,
+area are built as one mod, `bakers`; the `bakery` layout (see below) is a second UI beside it. The panel shows the whole ticket (header, state,
 description, comments, agent, properties, activity) and, below it, the live run of
 that ticket with its terminal, 50/50 and resizable. A ticket never opens as a tab. Herdr places
 the mod in several blocks, tabs and overlays; each copy gets a route (`ticket.list`,
@@ -62,7 +62,46 @@ It never overwrites a key you already use; it prints the ones it kept. An open H
 and started again, as under *Update*. Run it outside a sandbox: if it cannot reach Herdr's
 socket, it stops before writing anything.
 
+## Bakery layout
+
+A second Herdr layout, `bakery`, next to the `bakers` one; `mods/bakers` and its layout stay as
+they are. It is a fork of [Flockbook](https://github.com/minchenlee/flockbook) v0.15.1 (MIT,
+Minchen Lee; the licence stays in `mods/bakery/LICENSE`) with the bakers parts added: projects and
+tickets in the sidebar, the ticket page, the cmd-K palette and a run shown as chat or terminal.
+It is three mods: `bakery` (the layout's views), `bakers-ask` (the Asks screen: agents and tickets
+that wait for you) and `bakers-switcher` (the ticket switcher, Ctrl+Tab or cmd-shift-K).
+
+`bun run install:herdr` installs it together with the bakers mod: the three mods, `layouts/bakery.json`,
+the five themes and the keys of `layouts/bakery.keys.json` (the `layout:bakery` and
+`mod:bakers-switcher` sections; a key you already use is kept and reported). Switch with
+`herdr-app do layout.switch --name bakery` or Herdr's layout key, cmd-shift-L. A layout or theme file
+you changed since the last install is kept and reported; `<app home>/bakers-install.json` records
+what the installer wrote. The release ZIP carries all of it, so the steps under *Releases* install
+the Bakery too.
+
+| Key (in the `bakery` layout) | What it does |
+|---|---|
+| cmd-K | The palette: the tickets that need you, the ticket in front and its actions, going places |
+| cmd-shift-I, cmd-shift-O, cmd-shift-N | The palette on Needs you, Go to ticket, New ticket |
+| cmd-shift-A | Asks |
+| cmd-shift-T | Overview: every tab of every space as a card |
+| cmd-B | The sidebar |
+| cmd-shift-R | Resources |
+| cmd-shift-, | Bakery settings (also the sidebar row); cmd-, stays Herdr's own settings |
+
+The chat of a run reads its agents through the Rust helper `flockbook-modfeed`. The installer
+downloads the pinned release `v0.15.1` from github.com/minchenlee/flockbook for the three targets
+(macOS universal, Linux x86_64 and arm64 musl), checks each against the SHA-256 in
+`types/flockbook-helper.json` and only then, before it quits Herdr, writes anything. The host's
+binary lands in `<app home>/flockbook/bin`, the others in `<app home>/flockbook/remote/<target>` for
+other machines. A failed download or a checksum that does not match stops the install;
+`--no-helper` skips the helper. To update it, commit the new version and checksums to the pin file.
+The helper's folder and the Bakery's `config.json` live in `<app home>/flockbook/`, where the helper
+reads them.
+
 ## Keys
+
+The keys below are the bakers layout's.
 
 | Key | What it does |
 |---|---|
@@ -142,8 +181,12 @@ bun run check   # every check below, as CI runs them; or `just check`
   the real Herdr window with the mod against the seeded server, every home in a temp directory.
   Without a herdr-core on `PATH` it downloads the pinned one on Linux (`types/herdr-version.json`).
   On macOS it opens a real, isolated Herdr window. `KEEP=1` keeps it all for a look.
-- `bun run test`: `bun test --coverage`, then a repo-wide floor (lines 92 %, functions 90 %) that
-  also fails on a source file no test loads. To run one file, use `bun test <file>`.
+- `bun run test`: two runs of `bun test --coverage`, then a repo-wide floor (lines 92 %, functions
+  90 %) over both reports that also fails on a source file no test loads. The first run is
+  herdr-app's `tests/`, the second the Bakery mods' `tests-bakery/` (with its own preload): the
+  two suites stub the same modules with `mock.module` and the stubs leak inside one process. To run
+  one file, use `bun test <file>`, or `bun test --preload ./tests-bakery/setup.mjs ./tests-bakery/<file>` for the
+  second suite.
 
 `bun run format` rewrites files to the house style. Which Herdr conventions this follows, and
 where and why it deviates, is in [docs/conventions.md](docs/conventions.md).
