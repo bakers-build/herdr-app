@@ -5,7 +5,7 @@
 import { div } from "gpui-kit";
 import { v_flex, h_flex, Textarea, TextareaState } from "gpui-base";
 import { shared, setShared, agents, hc, run as herdrRun } from "herdr";
-import { openTerminal, KEY_TERM, shownScreen } from "./state.js";
+import { openTerminal, KEY_TERM, shownScreen, activeTab } from "./state.js";
 import * as sidecar from "./sidecar.js";
 import { read, keys, sendText, isCli } from "./bk/prompt-io.js";
 import { parseScreen } from "./bk/prompt-parse.js";
@@ -16,30 +16,60 @@ export const CARD_MS = 1500;
 // helper's exact check refuses every key; shorter than the picker, the question is "not on screen".
 const MIN_COLS = 80,
   MIN_ROWS = 30;
+// Per terminal, the size the last widen left: a pane under 80x30 gives the same size again, and must not flash
+// the terminal on every answer.
+/** @type {Map<string, { cols: number, rows: number }>} */
+const widened = new Map();
+/** @param {{ cols: number, rows: number } | null | undefined} a @param {{ cols: number, rows: number } | null | undefined} b */
+const sameSize = (a, b) => a?.cols === b?.cols && a?.rows === b?.rows;
 /** @param {import("gpui-kit").Context} cx @param {string} address */
 async function widen(cx, address) {
   if (isCli(address) || shownScreen() !== "chat") return;
-  // "120x40", or null when hc fails or gives no size: a failure never blocks the answer.
+  // The tab and screen this answer started on: what `tab` shows, and what the user may have left during the wait.
+  const tab = activeTab()?.id;
+  const owns = () => shownScreen() === "chat" && activeTab()?.id === tab;
+  /** @returns {Promise<{ cols: number, rows: number } | null>} null when hc fails or gives no size: a failure never blocks the answer */
   const size = async () => {
     try {
-      const g = JSON.parse((await hc(["get", address, "--json"])).stdout);
-      return g.cols > 0 && g.rows > 0 ? `${g.cols}x${g.rows}` : null;
+      const { cols, rows } = JSON.parse((await hc(["get", address, "--json"])).stdout);
+      return cols > 0 && rows > 0 ? { cols, rows } : null;
     } catch {
       return null;
     }
   };
-  const was = await size();
-  const [c, r] = String(was).split("x").map(Number);
-  if (!was || (c >= MIN_COLS && r >= MIN_ROWS)) return;
-  // The tab's own terminal for a moment (not showScreen: the stored screen stays "chat"): Herdr gives it the
-  // pane's size, and it keeps it behind the chat.
-  herdrRun("layout.select", { stack: "screen", child: "tab" });
-  for (let i = 0; i < 20; i++) {
-    const now = await size();
-    if (now && now !== was) break;
-    await new Promise((res) => cx.timer.after(50, () => res(undefined)));
+  /** @param {number} ms */
+  const sleep = (ms) => new Promise((res) => cx.timer.after(ms, () => res(undefined)));
+  let over = false;
+  // The size the widen left, set once the tab shows.
+  let last = /** @type {{ cols: number, rows: number } | null} */ (null);
+  const body = async () => {
+    const was = await size();
+    const fine = !was || (was.cols >= MIN_COLS && was.rows >= MIN_ROWS);
+    if (fine || sameSize(widened.get(address), was) || over || !owns()) return;
+    last = was;
+    // The tab's own terminal for a moment (not showScreen: the stored screen stays "chat"): Herdr gives it the
+    // pane's size, and it keeps it behind the chat.
+    herdrRun("layout.select", { stack: "screen", child: "tab" });
+    while (!over && owns()) {
+      const now = await size();
+      if (now && !sameSize(now, was)) {
+        last = now;
+        return;
+      }
+      await sleep(50);
+    }
+  };
+  try {
+    // One bound for the whole widen, the size reads included: then the answer goes on.
+    await Promise.race([body().catch(() => {}), sleep(1000)]);
+  } finally {
+    over = true;
+    // Only while the view is still this answer's: a ticket or the Terminal view opened meanwhile stays.
+    if (last && owns()) {
+      widened.set(address, last);
+      herdrRun("layout.select", { stack: "screen", child: "chat" });
+    }
   }
-  herdrRun("layout.select", { stack: "screen", child: "chat" });
 }
 // What herdr-core types key by key into a picker (hc keys::typeable): an own answer with any other character
 // (ä, ß, ?, !, :) it refuses, "characters Herdr cannot type yet".
