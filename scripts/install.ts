@@ -1,15 +1,21 @@
 // Installs the bakers mod into Herdr: syncs mods/bakers into the
 // Herdr home ($HERDR_APP_HOME, else ~/.config/herdr-app), removing files the repo dropped,
 // writes layouts/bakers.json from layouts/main.json (or --from <name>) and merges the bakers
-// keys into keys.json without overwriting a binding the developer already has. When Herdr is
+// keys into keys.json without overwriting a binding the developer already has. It brings the
+// bakery too: the mods bakery, bakers-ask and bakers-switcher, layouts/bakery.json, the five
+// themes, the bakery keys sections and the pinned helper flockbook-modfeed (downloaded and
+// checked before anything is written; --no-helper skips it). A layout or theme the person
+// changed since the last install (bakers-install.json keeps what was written) is kept and
+// reported; the prototype's own flockbook mod, layout and keys are never touched. When Herdr is
 // open it is quit first and started again last: a running window writes its in-memory layout
 // back over the file, and each copied file hot-reloads the mod, stranding its script tasks.
 // Idempotent; --dry-run writes nothing and quits nothing.
-//   bun run install:herdr [--dry-run] [--from <layout>]
+//   bun run install:herdr [--dry-run] [--no-helper] [--from <layout>]
 import { cp, mkdir, readdir, readFile, rm, rmdir, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { installHelper, PINS, type Pins, prepareHelper } from "./flockbook-helper";
 import { bakersLayout, mergeKeys } from "./layout.js";
 
 /** Runs `herdr-app <args>` for the Herdr home; `detach` starts it without waiting. */
@@ -27,7 +33,22 @@ type Options = {
   platform?: NodeJS.Platform;
   pollMs?: number;
   timeoutMs?: number;
+  /** Install the pinned flockbook-modfeed; default true. */
+  helper?: boolean;
+  fetch?: typeof fetch;
+  arch?: string;
+  pins?: Pins;
 };
+
+const MODS = ["bakers", "bakery", "bakers-ask", "bakers-switcher"];
+const THEMES = [
+  "bakers-midnight",
+  "flockbook",
+  "flockbook-light",
+  "flockbook-mac",
+  "flockbook-mac-light",
+];
+const sha = (text: string) => new Bun.CryptoHasher("sha256").update(text).digest("hex");
 
 /**
  * The real herdr-app, aimed at `home`'s window; a missing binary means no Herdr. A call that
@@ -166,20 +187,26 @@ export async function install(options: Options = {}) {
     platform: options.platform ?? process.platform,
     pollMs: options.pollMs ?? 200,
     timeoutMs: options.timeoutMs ?? 15_000,
+    helper: options.helper ?? true,
+    fetch: options.fetch ?? fetch,
+    arch: options.arch ?? process.arch,
+    pins: options.pins ?? PINS,
   };
   // fileURLToPath, not .pathname: an unpacked release may sit in a path with spaces.
   const repo = fileURLToPath(new URL("..", import.meta.url));
   const { version } = JSON.parse(await readFile(join(repo, "mods", "bakers", "mod.json"), "utf8"));
   o.log(`${o.dryRun ? "would install" : "installing"} bakers ${version}`);
 
+  // Download and check the helper first: a failure here changes nothing and quits nothing.
+  const helper = o.helper ? await prepareHelper(o) : undefined;
   const running = await herdrRunning(o);
   if (!running || o.dryRun) {
     if (running) o.log("would quit Herdr, install and start it again");
-    return installFiles(o, repo, String(version));
+    return installFiles(o, repo, String(version), helper);
   }
   await quitHerdr(o);
   try {
-    return await installFiles(o, repo, String(version));
+    return await installFiles(o, repo, String(version), helper);
   } finally {
     const start = await o.herdr([], { detach: true });
     o.log(
@@ -190,9 +217,40 @@ export async function install(options: Options = {}) {
   }
 }
 
-async function installFiles(o: Required<Options>, repo: string, version: string) {
+/**
+ * Copies a file the person may edit: written when absent or still as the last install left it,
+ * otherwise kept and reported. `sums` holds the SHA-256 of what the last install wrote.
+ */
+async function place(
+  rel: string,
+  text: string,
+  sums: Record<string, string>,
+  kept: string[],
+  o: Required<Options>,
+  written: string[],
+) {
+  const path = join(o.home, rel);
+  const before = await read(path);
+  const want = sha(text);
+  if (before !== null && sha(before) !== want && sha(before) !== sums[rel]) {
+    kept.push(rel);
+    o.log(`kept your ${rel}: it changed since the last install`);
+    return;
+  }
+  sums[rel] = want;
+  if (!o.dryRun) await mkdir(dirname(path), { recursive: true });
+  await update(path, before, text, o, written);
+}
+
+async function installFiles(
+  o: Required<Options>,
+  repo: string,
+  version: string,
+  helper?: Awaited<ReturnType<typeof prepareHelper>>,
+) {
   const written: string[] = [];
-  for (const mod of ["bakers"]) {
+  const kept: string[] = [];
+  for (const mod of MODS) {
     const to = join(o.home, "mods", mod);
     await syncMod(mod, join(repo, "mods", mod), to, o);
     if (!o.dryRun) written.push(to);
@@ -205,14 +263,26 @@ async function installFiles(o: Required<Options>, repo: string, version: string)
   const layout = `${JSON.stringify(bakersLayout(JSON.parse(source)), null, 2)}\n`;
   await update(target, await read(target), layout, o, written);
 
+  const manifestPath = join(o.home, "bakers-install.json");
+  const manifestBefore = await read(manifestPath);
+  const sums: Record<string, string> = manifestBefore ? JSON.parse(manifestBefore) : {};
+  for (const rel of ["layouts/bakery.json", ...THEMES.map((t) => `themes/${t}.json`)])
+    await place(rel, await readFile(join(repo, rel), "utf8"), sums, kept, o, written);
+  if (!o.dryRun)
+    await update(manifestPath, manifestBefore, `${JSON.stringify(sums, null, 2)}\n`, o, written);
+
   const keysPath = join(o.home, "keys.json");
   const keysBefore = await read(keysPath);
-  const { keys, conflicts } = mergeKeys(keysBefore ? JSON.parse(keysBefore) : {});
+  const bakeryKeys = JSON.parse(await readFile(join(repo, "layouts", "bakery.keys.json"), "utf8"));
+  const { keys, conflicts } = mergeKeys(keysBefore ? JSON.parse(keysBefore) : {}, bakeryKeys);
   for (const c of conflicts) o.log(`kept your key: ${c}`);
   const keysText = `${JSON.stringify(keys, null, 2)}\n`;
   if (keysBefore === null || JSON.stringify(JSON.parse(keysBefore)) !== JSON.stringify(keys))
     await update(keysPath, keysBefore, keysText, o, written);
 
+  if (helper) await installHelper(o.home, { ...o, prepared: helper });
+
+  if (!o.dryRun) o.log('the bakery layout: layout.switch {"name": "bakery"} (cmd-shift-L)');
   o.log(
     `${
       o.dryRun
@@ -220,14 +290,18 @@ async function installFiles(o: Required<Options>, repo: string, version: string)
         : 'done: switch with layout.switch {"name": "bakers"} (cmd-shift-L)'
     } (bakers ${version})`,
   );
-  return { written, conflicts, version };
+  return { written, conflicts, kept, version };
 }
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const at = args.indexOf("--from");
   try {
-    await install({ dryRun: args.includes("--dry-run"), from: at >= 0 ? args[at + 1] : undefined });
+    await install({
+      dryRun: args.includes("--dry-run"),
+      helper: !args.includes("--no-helper"),
+      from: at >= 0 ? args[at + 1] : undefined,
+    });
   } catch (e) {
     console.error(`install:herdr: ${e instanceof Error ? e.message : e}`);
     process.exit(1);

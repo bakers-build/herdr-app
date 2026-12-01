@@ -34,6 +34,25 @@ function ids(node: any, out: string[] = []) {
   return out;
 }
 
+const TARGETS = [
+  "universal-apple-darwin",
+  "x86_64-unknown-linux-musl",
+  "aarch64-unknown-linux-musl",
+];
+const pins = {
+  repo: "o/r",
+  version: "1.2.3",
+  assets: Object.fromEntries(
+    TARGETS.map((t) => [t, new Bun.CryptoHasher("sha256").update(`binary ${t}`).digest("hex")]),
+  ),
+};
+/** The helper's release assets served from memory; no network in tests. */
+const fakeFetch = (async (url: string) => {
+  const t = TARGETS.find((x) => String(url).endsWith(`flockbook-modfeed-${x}`));
+  return t ? new Response(`binary ${t}`) : new Response("", { status: 404 });
+}) as unknown as typeof fetch;
+const fake = { fetch: fakeFetch, pins, arch: "arm64" };
+
 let home = "";
 afterEach(async () => {
   if (home) await rm(home, { recursive: true, force: true });
@@ -199,6 +218,7 @@ test("install copies the mods, writes the bakers layout and merges keys; --dry-r
   );
   const lines: string[] = [];
   const dry = await install({
+    ...fake,
     home,
     herdr: fakeHerdr().run,
     dryRun: true,
@@ -211,6 +231,7 @@ test("install copies the mods, writes the bakers layout and merges keys; --dry-r
   expect(dry.conflicts).toEqual(["cmd-shift-o is pane.split:right, not bakers.goto"]);
   lines.length = 0;
   const done = await install({
+    ...fake,
     home,
     herdr: fakeHerdr().run,
     dryRun: false,
@@ -230,7 +251,13 @@ test("install copies the mods, writes the bakers layout and merges keys; --dry-r
   expect(
     await readFile(join(home, "mods", "bakers", "shell", "view", "tabs.js"), "utf8"),
   ).toContain("bakers tab bar");
-  const again = await install({ home, herdr: fakeHerdr().run, dryRun: false, log: () => {} });
+  const again = await install({
+    ...fake,
+    home,
+    herdr: fakeHerdr().run,
+    dryRun: false,
+    log: () => {},
+  });
   expect(again.written.filter((p: string) => !p.includes("/mods/"))).toEqual([]);
 });
 
@@ -290,6 +317,7 @@ test("install removes stale mod files and keeps the files Herdr generates", asyn
 
   const lines: string[] = [];
   const dry = await install({
+    ...fake,
     home,
     herdr: fakeHerdr().run,
     dryRun: true,
@@ -299,7 +327,7 @@ test("install removes stale mod files and keeps the files Herdr generates", asyn
   expect(lines).toContain("would remove mods/bakers/shell/view/sidebar.js");
   expect(await exists(join(mod, "shell", "view", "sidebar.js"))).toBe(true);
 
-  await install({ home, herdr: fakeHerdr().run, log: () => {} });
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: () => {} });
   expect(await exists(join(mod, "shell", "view", "sidebar.js"))).toBe(false);
   expect(await exists(join(mod, "ticket", "controller"))).toBe(false);
   const repo = await files(fileURLToPath(new URL("../mods/bakers", import.meta.url)));
@@ -319,7 +347,14 @@ test("install into a running Herdr quits it, installs, then starts it again", as
       );
     return herdr.run(args, opts);
   };
-  await install({ home, herdr: run, pollMs: 1, platform: "darwin", log: (l) => lines.push(l) });
+  await install({
+    ...fake,
+    home,
+    herdr: run,
+    pollMs: 1,
+    platform: "darwin",
+    log: (l) => lines.push(l),
+  });
   expect(herdr.calls).toEqual([
     { args: ["status"], detach: false },
     { args: ["do", "app.quit"], detach: false },
@@ -336,7 +371,7 @@ test("an install that fails after the quit still starts Herdr again", async () =
   home = await mkdtemp(join(tmpdir(), "herdr-home-"));
   const herdr = fakeHerdr(1);
   await expect(
-    install({ home, herdr: herdr.run, pollMs: 1, platform: "darwin", log: () => {} }),
+    install({ ...fake, home, herdr: herdr.run, pollMs: 1, platform: "darwin", log: () => {} }),
   ).rejects.toThrow("no layouts/main.json");
   expect(herdr.calls[1]).toEqual({ args: ["do", "app.quit"], detach: false });
   expect(herdr.calls.at(-1)).toEqual({ args: [], detach: true });
@@ -348,7 +383,7 @@ test("a start that fails says so instead of claiming Herdr started", async () =>
   const run = async (args: string[], opts: { detach?: boolean } = {}) =>
     opts.detach ? { code: 127, out: "herdr-app: not found" } : herdr.run(args, opts);
   const lines: string[] = [];
-  await install({ home, herdr: run, pollMs: 1, log: (l) => lines.push(l) });
+  await install({ ...fake, home, herdr: run, pollMs: 1, log: (l) => lines.push(l) });
   expect(lines).not.toContain("started Herdr again");
   expect(lines).toContain("could not start Herdr (herdr-app: not found): run herdr-app");
 });
@@ -360,7 +395,7 @@ test("a mod folder the installer cannot read stops the install", async () => {
   await writeFile(join(locked, "x.js"), "// stale\n");
   await chmod(locked, 0o000);
   try {
-    await expect(install({ home, herdr: fakeHerdr().run, log: () => {} })).rejects.toThrow(
+    await expect(install({ ...fake, home, herdr: fakeHerdr().run, log: () => {} })).rejects.toThrow(
       "EACCES",
     );
   } finally {
@@ -379,7 +414,7 @@ test("a herdr-app call that does not return is killed and counts as not answerin
 test("on Linux a running Herdr is quit with window.close", async () => {
   await freshHome();
   const herdr = fakeHerdr(1);
-  await install({ home, herdr: herdr.run, pollMs: 1, platform: "linux", log: () => {} });
+  await install({ ...fake, home, herdr: herdr.run, pollMs: 1, platform: "linux", log: () => {} });
   expect(herdr.calls[1]).toEqual({ args: ["do", "window.close"], detach: false });
 });
 
@@ -387,7 +422,7 @@ test("a Herdr that does not quit stops the install before anything is written", 
   await freshHome();
   const herdr = fakeHerdr(1000);
   await expect(
-    install({ home, herdr: herdr.run, pollMs: 1, timeoutMs: 20, log: () => {} }),
+    install({ ...fake, home, herdr: herdr.run, pollMs: 1, timeoutMs: 20, log: () => {} }),
   ).rejects.toThrow("Herdr did not quit; quit it and run again");
   expect(await exists(join(home, "mods"))).toBe(false);
   expect(await exists(join(home, "layouts", "bakers.json"))).toBe(false);
@@ -396,9 +431,9 @@ test("a Herdr that does not quit stops the install before anything is written", 
 test("an install that cannot reach Herdr stops before anything is written", async () => {
   await freshHome();
   const out = "herdr-app: no Herdr window at x.sock: Operation not permitted (os error 1)";
-  await expect(install({ home, herdr: fakeHerdr(0, out).run, log: () => {} })).rejects.toThrow(
-    `cannot reach Herdr (${out}): run the installer outside a sandbox`,
-  );
+  await expect(
+    install({ ...fake, home, herdr: fakeHerdr(0, out).run, log: () => {} }),
+  ).rejects.toThrow(`cannot reach Herdr (${out}): run the installer outside a sandbox`);
   expect(await exists(join(home, "mods"))).toBe(false);
   expect(await exists(join(home, "layouts", "bakers.json"))).toBe(false);
 });
@@ -407,7 +442,7 @@ test("with Herdr not running the installer only asks for its status", async () =
   await freshHome();
   const herdr = fakeHerdr(0);
   const lines: string[] = [];
-  await install({ home, herdr: herdr.run, log: (l) => lines.push(l) });
+  await install({ ...fake, home, herdr: herdr.run, log: (l) => lines.push(l) });
   expect(herdr.calls).toEqual([{ args: ["status"], detach: false }]);
   expect(await exists(join(home, "mods", "bakers", "main.js"))).toBe(true);
   expect(await exists(join(home, "layouts", "bakers.json"))).toBe(true);
@@ -419,9 +454,198 @@ test("a dry run into a running Herdr neither quits nor starts it and writes noth
   await freshHome();
   const herdr = fakeHerdr(5);
   const lines: string[] = [];
-  const dry = await install({ home, herdr: herdr.run, dryRun: true, log: (l) => lines.push(l) });
+  const dry = await install({
+    ...fake,
+    home,
+    herdr: herdr.run,
+    dryRun: true,
+    log: (l) => lines.push(l),
+  });
   expect(herdr.calls).toEqual([{ args: ["status"], detach: false }]);
   expect(dry.written).toEqual([]);
   expect(lines).toContain("would quit Herdr, install and start it again");
   expect(await exists(join(home, "mods"))).toBe(false);
+});
+
+const BAKERY_THEMES = [
+  "bakers-midnight",
+  "flockbook",
+  "flockbook-light",
+  "flockbook-mac",
+  "flockbook-mac-light",
+];
+const repoFile = (p: string) => readFile(new URL(`../${p}`, import.meta.url), "utf8");
+
+test("a dry run lists the three mods, the layout, the five themes, the merged keys and the helper", async () => {
+  await freshHome();
+  const lines: string[] = [];
+  const dry = await install({
+    ...fake,
+    home,
+    herdr: fakeHerdr().run,
+    dryRun: true,
+    log: (l) => lines.push(l),
+  });
+  for (const mod of ["bakery", "bakers-ask", "bakers-switcher"])
+    expect(lines).toContain(`would copy mods/${mod} to ${join(home, "mods", mod)}`);
+  expect(lines).toContain(`would write ${join(home, "layouts", "bakery.json")}`);
+  for (const t of BAKERY_THEMES)
+    expect(lines).toContain(`would write ${join(home, "themes", `${t}.json`)}`);
+  expect(lines).toContain(`would write ${join(home, "keys.json")}`);
+  expect(lines).toContain(
+    `would install flockbook-modfeed 1.2.3 (universal-apple-darwin) into ${join(home, "flockbook")}`,
+  );
+  expect(dry.written).toEqual([]);
+  expect(await exists(join(home, "themes"))).toBe(false);
+  expect(await exists(join(home, "flockbook"))).toBe(false);
+  expect(await exists(join(home, "bakers-install.json"))).toBe(false);
+});
+
+test("install brings the bakery mods, layout, themes, keys and the helper", async () => {
+  await freshHome();
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: () => {} });
+  for (const mod of ["bakery", "bakers-ask", "bakers-switcher"])
+    expect(await exists(join(home, "mods", mod, "main.js"))).toBe(true);
+  expect(await readFile(join(home, "layouts", "bakery.json"), "utf8")).toBe(
+    await repoFile("layouts/bakery.json"),
+  );
+  for (const t of BAKERY_THEMES)
+    expect(await readFile(join(home, "themes", `${t}.json`), "utf8")).toBe(
+      await repoFile(`themes/${t}.json`),
+    );
+  const keys = JSON.parse(await readFile(join(home, "keys.json"), "utf8"));
+  const bakery = JSON.parse(await repoFile("layouts/bakery.keys.json"));
+  expect(keys["layout:bakery"]).toEqual(bakery["layout:bakery"]);
+  expect(keys["mod:bakers-switcher"]).toEqual(bakery["mod:bakers-switcher"]);
+  expect(keys.global["cmd-k"]).toBe("bakers.actions");
+  expect(await exists(join(home, "flockbook", "bin", "flockbook-modfeed"))).toBe(true);
+  expect(await exists(join(home, "flockbook", "install.json"))).toBe(false);
+  const again = await install({ ...fake, home, herdr: fakeHerdr().run, log: () => {} });
+  expect(again.written.filter((p: string) => !p.includes("/mods/"))).toEqual([]);
+});
+
+test("a cmd-k the person binds in layout:bakery stays and is reported; their other sections stay", async () => {
+  await freshHome();
+  await writeFile(
+    join(home, "keys.json"),
+    JSON.stringify({
+      "layout:bakery": { "cmd-k": "my.palette" },
+      "layout:flockbook": { "cmd-k": "flockbook.actions" },
+    }),
+  );
+  const lines: string[] = [];
+  const done = await install({
+    ...fake,
+    home,
+    herdr: fakeHerdr().run,
+    log: (l) => lines.push(l),
+  });
+  const keys = JSON.parse(await readFile(join(home, "keys.json"), "utf8"));
+  expect(keys["layout:bakery"]["cmd-k"]).toBe("my.palette");
+  expect(keys["layout:bakery"]["cmd-t"]).toBe("tab.new");
+  expect(keys["layout:flockbook"]).toEqual({ "cmd-k": "flockbook.actions" });
+  expect(done.conflicts).toContain("layout:bakery cmd-k is my.palette, not bakery.actions");
+  expect(lines).toContain("kept your key: layout:bakery cmd-k is my.palette, not bakery.actions");
+});
+
+test("a theme or layout the person changed since the last install is kept and reported", async () => {
+  await freshHome();
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: () => {} });
+  const theme = join(home, "themes", "flockbook.json");
+  const layout = join(home, "layouts", "bakery.json");
+  await writeFile(theme, '{"mine":true}\n');
+  await writeFile(layout, '{"mine":true}\n');
+  const lines: string[] = [];
+  const done = await install({
+    ...fake,
+    home,
+    herdr: fakeHerdr().run,
+    log: (l) => lines.push(l),
+  });
+  expect(await readFile(theme, "utf8")).toBe('{"mine":true}\n');
+  expect(await readFile(layout, "utf8")).toBe('{"mine":true}\n');
+  expect(done.kept).toEqual(["layouts/bakery.json", "themes/flockbook.json"]);
+  expect(lines).toContain("kept your themes/flockbook.json: it changed since the last install");
+  // The themes the person left alone are still brought up to date.
+  expect(await readFile(join(home, "themes", "flockbook-mac.json"), "utf8")).toBe(
+    await repoFile("themes/flockbook-mac.json"),
+  );
+});
+
+test("a theme the person already had before the first install is kept", async () => {
+  await freshHome();
+  await mkdir(join(home, "themes"), { recursive: true });
+  await writeFile(join(home, "themes", "flockbook.json"), '{"mine":true}\n');
+  const done = await install({ ...fake, home, herdr: fakeHerdr().run, log: () => {} });
+  expect(done.kept).toEqual(["themes/flockbook.json"]);
+  expect(await readFile(join(home, "themes", "flockbook.json"), "utf8")).toBe('{"mine":true}\n');
+});
+
+test("a theme the person did not touch follows the repo's new version", async () => {
+  await freshHome();
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: () => {} });
+  const manifest = join(home, "bakers-install.json");
+  const sums = JSON.parse(await readFile(manifest, "utf8"));
+  // The last install left an older version of the theme: the file still is that version.
+  const old = "{}\n";
+  await writeFile(join(home, "themes", "flockbook.json"), old);
+  sums["themes/flockbook.json"] = new Bun.CryptoHasher("sha256").update(old).digest("hex");
+  await writeFile(manifest, JSON.stringify(sums));
+  const done = await install({ ...fake, home, herdr: fakeHerdr().run, log: () => {} });
+  expect(done.kept).toEqual([]);
+  expect(await readFile(join(home, "themes", "flockbook.json"), "utf8")).toBe(
+    await repoFile("themes/flockbook.json"),
+  );
+});
+
+test("the prototype's flockbook mod, layout and keys section are left alone", async () => {
+  await freshHome();
+  await mkdir(join(home, "mods", "flockbook"), { recursive: true });
+  await writeFile(join(home, "mods", "flockbook", "main.js"), "// old prototype\n");
+  await writeFile(join(home, "layouts", "flockbook.json"), '{"old":true}\n');
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: () => {} });
+  expect(await readFile(join(home, "mods", "flockbook", "main.js"), "utf8")).toBe(
+    "// old prototype\n",
+  );
+  expect(await readFile(join(home, "layouts", "flockbook.json"), "utf8")).toBe('{"old":true}\n');
+});
+
+test("a helper that fails its check stops the install before Herdr is quit or a file written", async () => {
+  await freshHome();
+  const herdr = fakeHerdr(5);
+  const tampered = (async () => new Response("tampered")) as unknown as typeof fetch;
+  await expect(
+    install({ ...fake, fetch: tampered, home, herdr: herdr.run, log: () => {} }),
+  ).rejects.toThrow("does not match its SHA-256");
+  expect(herdr.calls.some((c) => c.args[0] === "do")).toBe(false);
+  expect(await exists(join(home, "mods"))).toBe(false);
+  expect(await exists(join(home, "themes"))).toBe(false);
+});
+
+test("a platform without a helper build stops the install, --no-helper skips the helper", async () => {
+  await freshHome();
+  await expect(
+    install({
+      ...fake,
+      platform: "win32",
+      arch: "x64",
+      home,
+      herdr: fakeHerdr().run,
+      log: () => {},
+    }),
+  ).rejects.toThrow("flockbook-modfeed has no build for win32 x64");
+  expect(await exists(join(home, "mods"))).toBe(false);
+  const never = (async () => {
+    throw new Error("downloaded");
+  }) as unknown as typeof fetch;
+  await install({
+    ...fake,
+    fetch: never,
+    helper: false,
+    home,
+    herdr: fakeHerdr().run,
+    log: () => {},
+  });
+  expect(await exists(join(home, "flockbook"))).toBe(false);
+  expect(await exists(join(home, "themes", "flockbook.json"))).toBe(true);
 });

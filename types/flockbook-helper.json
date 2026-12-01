@@ -1,0 +1,9 @@
+{
+  "repo": "minchenlee/flockbook",
+  "version": "0.15.1",
+  "assets": {
+    "universal-apple-darwin": "ce8a5043c1a7b323cb9edd21bfebb6990cb80104ef07a15d9c8faad1d9256a00",
+    "x86_64-unknown-linux-musl": "c3b6580d043c24558f16a0a73eb58cefe72a48344db2cd66761a40343595cc8d",
+    "aarch64-unknown-linux-musl": "7443025a0a4c333d91b1e7c6fab2b2f8e6b699247d4eedf252e49b37ee6cacde"
+  }
+}

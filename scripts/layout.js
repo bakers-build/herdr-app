@@ -138,22 +138,26 @@ export function bakersLayout(main) {
 }
 
 /**
- * Adds the bakers keys to keys.json's global section; an existing different binding is
+ * Adds the bakers keys to keys.json's global section, and `extra` (sections such as
+ * "layout:bakery" mapped to their bindings) to their own; an existing different binding is
  * reported, never overwritten.
  * @param {any} keys
+ * @param {Record<string, Record<string, string>>} [extra]
  * @returns {{ keys: any, conflicts: string[] }}
  */
-export function mergeKeys(keys) {
+export function mergeKeys(keys, extra = {}) {
   const out = structuredClone(keys ?? {});
-  out.global = out.global ?? {};
   const conflicts = [];
-  for (const [k, action] of Object.entries(BAKERS_KEYS)) {
-    const have = out.global[k];
-    if (have === undefined) out.global[k] = action;
-    else if (JSON.stringify(have) !== JSON.stringify(action))
-      conflicts.push(
-        `${k} is ${typeof have === "string" ? have : JSON.stringify(have)}, not ${action}`,
-      );
+  for (const [section, add] of Object.entries({ global: BAKERS_KEYS, ...extra })) {
+    out[section] = out[section] ?? {};
+    for (const [k, action] of Object.entries(add)) {
+      const have = out[section][k];
+      if (have === undefined) out[section][k] = action;
+      else if (JSON.stringify(have) !== JSON.stringify(action))
+        conflicts.push(
+          `${section === "global" ? "" : `${section} `}${k} is ${typeof have === "string" ? have : JSON.stringify(have)}, not ${action}`,
+        );
+    }
   }
   return { keys: out, conflicts };
 }
