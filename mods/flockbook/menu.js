@@ -23,6 +23,7 @@ const ROW_H = 28,
 // Item: { label, cmd?, args?, act?, danger?, sep? }. `sep`: a line above it.
 // `at`: where to open; "pointer" by default. A view in an overlay window passes the press's own
 // position, as Herdr's pointer is not updated while the pointer is over an overlay.
+/** @param {any[]} items @param {"pointer" | { x: number, y: number }} [at] */
 export function openMenu(items, at = "pointer") {
   const list = items.filter(Boolean);
   if (!list.length) return null;
@@ -69,6 +70,8 @@ export function act(item) {
 }
 
 // The items for a tab pill or an Overview card.
+/** @param {import("herdr").TabInfo} tab
+ *  @param {{ agent?: import("herdr").AgentInfo | null, spaceId?: string | null, list?: import("herdr").TabInfo[] }} [opts] */
 export function tabItems(tab, { agent = null, spaceId = null, list = [] } = {}) {
   const i = list.findIndex((x) => x.id === tab.id);
   const machine = machineOf(agent?.address);

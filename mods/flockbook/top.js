@@ -3,7 +3,6 @@
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import {
-  theme,
   layout,
   window,
   settings,
@@ -16,7 +15,7 @@ import {
 } from "herdr";
 import { openMenu, tabItems } from "./menu.js";
 import { togglePalette, openPalette, closePalette } from "./palette.js";
-import { canSwitchView, setTabView } from "./state.js";
+import { canSwitchView, setTabView, tokens } from "./state.js";
 import {
   spaceAgents,
   spaceTabs,
@@ -47,6 +46,7 @@ import { toggleResources, pollResources, KEY_ON, KEY_WIN_W } from "./resources.j
 
 // The status mark at the start of a tab: a spinner while working, a check when done, a dot when it
 // waits for you, an empty ring otherwise (idle, or no agent).
+/** @param {string | null | undefined} status @param {import("./types.js").Theme} t */
 export function statusMark(status, t) {
   if (status === "working")
     return svg(icon("spinner")).size(13).flex_none().text_color(t.working).spin(SPIN_MS);
@@ -59,10 +59,10 @@ const SYNC_MS = 300;
 
 // Room left of the bar for the macOS window buttons (no title bar), else a plain margin.
 export function lightsRoom() {
-  const root = layout(),
+  const root = /** @type {{ traffic_lights?: number[] } | null | undefined} */ (layout()),
     w = window();
   return w?.platform === "macos" && w.titlebar === "none" && !w.fullscreen && root?.traffic_lights
-    ? (root.traffic_lights[0] + 60) / (settings().zoom ?? 1)
+    ? (root.traffic_lights[0] + 60) / /** @type {number} */ (settings().zoom ?? 1)
     : 12;
 }
 
@@ -75,13 +75,14 @@ export { dropPlace };
 const KEY_CMD = "flockbook.command"; // the last key command and when, so two copies don't both act
 
 // Keys bound to "flockbook.<command>" in keys.json.
+/** @param {string} c */
 export function command(c) {
   const tabs = spaceTabs(),
     tab = activeTab(),
     i = tabs.findIndex((x) => x.id === tab?.id);
   // ⌃`: flips Chat and Terminal (as ⌘K's "Show as terminal") where a tab has one agent, else the agent's terminal window.
   if (c === "terminal") {
-    const tab = activeTab();
+    const tab = /** @type {import("herdr").TabInfo} */ (activeTab());
     if (canSwitchView(tab)) return setTabView(tab, screenFor(tab) === "tab" ? "chat" : "terminal");
     return openTerminal(currentTerminal());
   }
@@ -100,7 +101,11 @@ export function command(c) {
   if (c === "text-smaller" || c === "text-larger" || c === "text-default") return stepTextSize(c);
   if ((c === "move-left" || c === "move-right") && i >= 0) {
     const to = i + (c === "move-left" ? -1 : 1);
-    if (to >= 0 && to < tabs.length) run("tab.move", { id: tab.id, index: tabs[to].index });
+    if (to >= 0 && to < tabs.length)
+      run("tab.move", {
+        id: /** @type {import("herdr").TabInfo} */ (tab).id,
+        index: tabs[to].index,
+      });
   }
 }
 
@@ -108,6 +113,8 @@ export function command(c) {
 // commands only where `commands` (the top bar, always in the layout). Every copy got each key: a toggle (⌃`, cmd-K)
 // ran in two copies, one late, past KEY_CMD's window, and flipped back (2026-12-01). KEY_CMD stays for a copy that
 // starts twice.
+/** @typedef {{ seen?: string | null }} Owner */
+/** @param {import("gpui-kit").Context | null | undefined} cx @param {Owner} owner @param {boolean} [commands] */
 export function startTop(cx, owner, commands = true) {
   owner.seen = undefined;
   cx?.timer?.every(SYNC_MS, () => syncScreen(owner));
@@ -115,7 +122,7 @@ export function startTop(cx, owner, commands = true) {
     cx?.spawn?.(async (cx) => {
       for (;;) {
         const c = await nextCommand();
-        const last = shared(KEY_CMD),
+        const last = /** @type {{ c: string, at: number } | undefined} */ (shared(KEY_CMD)),
           at = Date.now();
         if (last && last.c === c && at - last.at < 150) continue;
         setShared(KEY_CMD, { c, at });
@@ -129,6 +136,7 @@ export function startTop(cx, owner, commands = true) {
   });
   // The settings file, read again each minute (someone may edit it), and the update check (pollUpdate
   // asks the helper at most once an hour).
+  /** @param {import("gpui-kit").AsyncContext} cx */
   const settings = async (cx) => {
     await loadConfig();
     await pollUpdate();
@@ -144,6 +152,7 @@ export function startTop(cx, owner, commands = true) {
 // Keeps the screen right for the shown tab: the chat for an agent, the tab's terminals for a
 // shell. It acts only when the tab changes or an agent starts or stops in it, so a choice
 // made by hand (Needs you, the tab's terminals) stays until then.
+/** @param {Owner} owner */
 export function syncScreen(owner) {
   const tab = activeTab();
   const now = tab ? `${tab.id}:${screenFor(tab)}` : null;
@@ -157,6 +166,7 @@ export function syncScreen(owner) {
 // The bar: the sidebar button, the tab capsule, the tools capsule. `over`: drawn over a screen's
 // content, so only the capsules and buttons have a background and the rest shows what scrolls
 // under it.
+/** @param {import("./types.js").Theme} t @param {boolean} [over] */
 export function topBar(t, over = false) {
   setAgentOrder(spaceAgents().map((a) => a.address));
   const tabs = spaceTabs();
@@ -165,11 +175,13 @@ export function topBar(t, over = false) {
   // While the sidebar is hidden, the sidebar button sits right of the window buttons; while it
   // shows, the button is in the sidebar (side.js) and the bar starts at its edge.
   const left = side ? 12 : lightsRoom();
+  /** @param {unknown} _e @param {import("gpui-kit").Context} cx */
   const stop = (_e, cx) => cx.stop_propagation();
+  /** @param {string} id @param {import("gpui-kit").Element} child @param {() => unknown} action @param {number} [size] @param {string | null} [tip] */
   const button = (id, child, action, size = 28, tip = null) =>
     div()
       .id(id)
-      .when(Boolean(tip), (el) => el.tooltip(tip))
+      .when(Boolean(tip), (el) => el.tooltip(/** @type {string} */ (tip)))
       .size(size)
       .flex_none()
       .flex()
@@ -181,11 +193,13 @@ export function topBar(t, over = false) {
       .on_mouse_down("left", stop)
       .on_click(action)
       .child(child);
+  /** @param {string} id */
   const capsule = (id) => h_flex().id(id).h(38).px(4).gap(2).items_center().flex_none();
 
   const dragging = drag.shown;
   const lineOn = dragging && dropPlace(tabs, dragging) >= 0 ? dragging.target : null;
 
+  /** @param {import("herdr").TabInfo} tab */
   const pill = (tab) => {
     const on = tab.active;
     const line = lineOn?.id === tab.id ? lineOn : null;
@@ -394,20 +408,27 @@ export function topBar(t, over = false) {
 }
 
 // Puts the bar over a screen's content (absolute, at the top).
+/** @param {import("./types.js").Theme} t */
 export const overBar = (t) =>
   div().id("over-bar").absolute().top(0).left(0).right(0).h(BAR_H).child(topBar(t, true));
 
 export class TopView {
+  /** @type {string | null | undefined} */
+  seen;
+
+  /** @param {import("gpui-kit").Context} cx */
   constructor(cx) {
     startTop(cx, this);
   }
   sync() {
     syncScreen(this);
   }
+  /** @param {string} c */
   command(c) {
     command(c);
   }
+  /** @param {import("gpui-kit").Context} _cx */
   render(_cx) {
-    return topBar(theme());
+    return topBar(tokens());
   }
 }

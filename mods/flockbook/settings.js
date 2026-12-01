@@ -6,7 +6,7 @@
 // sections, then the choices; Enter or Space picks one. Also the update line, which the sidebar shows too.
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, Input, InputState } from "gpui-base";
-import { theme, props, closeOverlay, shared, setShared } from "herdr";
+import { props, closeOverlay, shared, setShared } from "herdr";
 import * as sidecar from "./sidecar.js";
 import { setScope } from "./bk/data.js";
 import {
@@ -18,7 +18,7 @@ import {
   updateShown,
   dismissUpdate,
 } from "./config.js";
-import { icon, settingsClosed } from "./state.js";
+import { icon, settingsClosed, tokens } from "./state.js";
 import {
   pollPhone,
   phoneTick,
@@ -33,6 +33,12 @@ import {
 
 const PHONE = { title: "Phone page", about: "Read your agents on your phone, through Tailscale." };
 
+/** One setting of a few choices: `choices` are [value, label, slug]; `notes`: a line for the chosen one.
+ *  @typedef {{ key: string, title: string, choices: [unknown, string, string][], about: string, notes?: Record<string, string> }} Setting */
+/** A model the helper lists. @typedef {{ id: string, note?: string }} Model */
+/** The helper's count of the summary runs of a time. @typedef {{ runs: number, failed?: number, sent: number, got: number }} Usage */
+
+/** @type {Setting[]} */
 export const SETTINGS = [
   {
     key: "bakers_scope",
@@ -144,11 +150,13 @@ const MODEL = {
   title: "Model",
   about: "Pick one from the list, or type a name.",
 };
+/** @type {Record<string, string>} */
 const MODEL_EMPTY = {
   claude: "claude-haiku-5-5",
   codex: "the model Codex uses by default",
   pi: "the model pi uses by default",
 };
+/** @type {Record<string, string>} */
 const MODEL_SOURCE = {
   "built-in":
     "Claude Code has no command that lists its models. This is a short list kept in Flockbook; you can type another name.",
@@ -157,6 +165,7 @@ const MODEL_SOURCE = {
 };
 // "Today: 42 runs of a model, about 96,000 characters sent and 5,100 back.\nLast 7 days: 210 runs, …" from the
 // helper's count, a line for each time; "" when there is none. Characters, not tokens: the programs do not all say their tokens.
+/** @param {number} n */
 const about = (n) =>
   (n >= 10000
     ? Math.round(n / 1000) * 1000
@@ -164,8 +173,10 @@ const about = (n) =>
       ? Math.round(n / 100) * 100
       : n
   ).toLocaleString("en-US");
+/** @param {{ today?: Usage, week?: Usage } | null | undefined} u */
 export function usageText(u) {
   if (!u?.today || !u?.week) return "";
+  /** @param {Usage} x */
   const part = (x) =>
     `${x.runs} ${x.runs === 1 ? "run" : "runs"} of a model${x.failed ? ` (${x.failed} failed)` : ""}, about ${about(x.sent)} characters sent and ${about(x.got)} back`;
   if (!u.week.runs) return "No model ran for a summary in the last 7 days.";
@@ -176,6 +187,7 @@ const KEY_MODELS = "flockbook.summary.models"; // { [program]: { models: [{ id, 
 const MODELS_SHOWN = 8;
 // The models to show for what the field holds: all of them while it holds the saved name (or nothing), else those
 // with the typed text in their name.
+/** @param {Model[]} models @param {unknown} typed @param {unknown} saved */
 export function modelMatches(models, typed, saved) {
   const q = String(typed ?? "")
     .trim()
@@ -186,6 +198,7 @@ export function modelMatches(models, typed, saved) {
 }
 
 // The sidebar's sections; `parts`: [heading, setting keys] in order.
+/** @type {{ id: string, label: string, icon: string, parts?: [string, string[]][] }[]} */
 export const SECTIONS = [
   { id: "bakers", label: "Bakers", icon: "grid", parts: [["TICKETS", ["bakers_scope"]]] },
   {
@@ -208,10 +221,12 @@ export const SECTIONS = [
   { id: "updates", label: "Updates", icon: "refresh", parts: [["UPDATES", ["check_updates"]]] },
 ];
 
+/** @param {{ key?: string } | null | undefined} e */
 const picks = (e) => e?.key === "enter" || e?.key === "space" || e?.key === " ";
 
 // "Flockbook X is out" with Copy (the one-line install) and Not now. Null when there is nothing to say.
 // `full`: the command is written out too (the settings dialog; the sidebar is narrow).
+/** @param {import("./types.js").Theme} t @returns {import("./phone.js").Controls["small"]} */
 const smallButton = (t) => (id, label, act) =>
   div()
     .id(id)
@@ -230,12 +245,14 @@ const smallButton = (t) => (id, label, act) =>
     .on_click((_e, cx) => act(cx))
     .child(label);
 
+/** @param {import("./types.js").Theme} t @param {{ copied?: string | null }} owner @param {boolean} [full] */
 export function updateLine(t, owner, full = false) {
   const u = updateShown();
   if (!u) return null;
   const small = smallButton(t);
+  /** @param {import("gpui-kit").Context} cx */
   const copy = (cx) => {
-    cx.write_to_clipboard?.(u.command);
+    cx.write_to_clipboard?.(/** @type {string} */ (u.command));
     owner.copied = u.latest;
     cx.notify?.();
   };
@@ -257,7 +274,7 @@ export function updateLine(t, owner, full = false) {
           .text_size(11.5)
           .font_family("Menlo")
           .text_color(t.muted)
-          .child(u.command),
+          .child(/** @type {string} */ (u.command)),
       ),
     )
     .child(
@@ -279,12 +296,15 @@ export function updateLine(t, owner, full = false) {
 }
 
 export class SettingsView {
+  /** @param {import("gpui-kit").Context} cx */
   constructor(cx) {
+    /** @type {string | null} */
     this.copied = null;
     this.section = "bakers";
     this.overlay = props()?.overlay ?? null;
     // The Phone page's login: saved on Enter or when the field loses the keys.
     this.login = InputState.new({ placeholder: "Default: this machine's Tailscale login" });
+    /** @param {unknown} _e @param {import("gpui-kit").Context} cx */
     const save = (_e, cx) => {
       const v = this.login.value().trim();
       if (v === phoneUser()) return;
@@ -297,6 +317,7 @@ export class SettingsView {
     this.login.on("blur", save);
     // The summary's model: saved the same way.
     this.model = InputState.new({ placeholder: "Default" });
+    /** @param {unknown} _e @param {import("gpui-kit").Context} cx */
     const saveModel = (_e, cx) => this.pickModel(this.model.value(), cx);
     this.model.on("submit", saveModel);
     this.model.on("blur", saveModel);
@@ -323,6 +344,7 @@ export class SettingsView {
     );
   }
 
+  /** @param {import("gpui-kit").Context} _cx */
   close(_cx) {
     settingsClosed(this.overlay);
   }
@@ -335,11 +357,12 @@ export class SettingsView {
   }
 
   // Another program: the model named for the one before is not its model, so the field is emptied.
+  /** @param {string} key @param {unknown} value @param {import("gpui-kit").Context} cx */
   choose(key, value, cx) {
     cx.spawn(async (cx) => {
       const other = key === "summary_by" && value !== setting("summary_by");
       await setSetting(key, value);
-      if (key === "bakers_scope") setScope(value);
+      if (key === "bakers_scope") setScope(/** @type {string} */ (value));
       if (other && setting("summary_model")) {
         await setSetting("summary_model", "");
         this.model.set_value("");
@@ -352,6 +375,7 @@ export class SettingsView {
     });
   }
 
+  /** @param {unknown} name @param {import("gpui-kit").Context} cx */
   pickModel(name, cx) {
     const v = String(name ?? "").trim();
     if (this.model.value() !== v) this.model.set_value(v);
@@ -367,6 +391,7 @@ export class SettingsView {
 
   // Asks the helper how many times a model ran for a summary, today and in the last 7 days. An older helper
   // without the command: no line.
+  /** @param {import("gpui-kit").Context | undefined} cx */
   async loadUsage(cx) {
     if (setting("summaries") !== "on" || !(await sidecar.hasCommand("summary-usage"))) return;
     const day = new Date();
@@ -379,9 +404,15 @@ export class SettingsView {
 
   // Asks the helper for the chosen program's models, once per program while the app runs. An older helper
   // without the command: the field alone.
+  /** @param {import("gpui-kit").Context | undefined} cx */
   async loadModels(cx) {
     const by = setting("summary_by");
-    if (setting("summaries") !== "on" || by === "own" || shared(KEY_MODELS)?.[by]?.models) return;
+    if (
+      setting("summaries") !== "on" ||
+      by === "own" ||
+      /** @type {Record<string, any> | undefined} */ (shared(KEY_MODELS))?.[by]?.models
+    )
+      return;
     if (!(await sidecar.hasCommand("summary-models"))) return;
     const r = await sidecar.summaryModels(by);
     const l = r.error ? null : r.lines.find((x) => x.type === "models");
@@ -392,8 +423,9 @@ export class SettingsView {
     cx?.notify?.();
   }
 
+  /** @param {import("gpui-kit").Context} cx */
   render(cx) {
-    const t = theme();
+    const t = tokens();
     const close = div()
       .id("settings-close")
       .size(28)
@@ -425,7 +457,9 @@ export class SettingsView {
 
   // The sections, as Herdr's Settings: the title, a row a section with its icon (the chosen one filled), and
   // where the settings are saved at the bottom.
+  /** @param {import("./types.js").Theme} t */
   nav(t) {
+    /** @param {string} id @param {import("gpui-kit").Context | undefined} cx */
     const go = (id, cx) => {
       this.section = id;
       cx?.notify?.();
@@ -481,10 +515,12 @@ export class SettingsView {
       );
   }
 
+  /** @param {import("./types.js").Theme} t @param {import("gpui-kit").Context} _cx */
   content(t, _cx) {
     const bad = configBad();
     let stop = SECTIONS.length;
     // The choices: `current` is the chosen value, `pick(value, cx)` acts, `off`: nothing can be picked.
+    /** @param {string} key @param {[unknown, string, string][]} choices @param {(v: any, cx: import("gpui-kit").Context) => unknown} pick @param {unknown} [current] @param {boolean} [off] */
     const seg = (key, choices, pick, current = setting(key), off = bad) =>
       h_flex()
         .flex_none()
@@ -523,8 +559,10 @@ export class SettingsView {
               .child(label);
           }),
         );
+    /** @param {string} text */
     const heading = (text) => div().pt(18).pb(2).text_size(11.5).text_color(t.muted).child(text);
     // `line`: each "\n" starts a new line of its own.
+    /** @param {string} title @param {unknown} line */
     const about = (title, line) =>
       v_flex()
         .flex_1()
@@ -542,6 +580,7 @@ export class SettingsView {
                 .child(l),
             ),
         );
+    /** @param {Setting} s */
     const row = (s) =>
       h_flex()
         .id(`set-${s.key}`)
@@ -553,8 +592,10 @@ export class SettingsView {
         .border_color(t.border)
         .child(about(s.title, s.about))
         .child(seg(s.key, s.choices, (v, cx) => this.choose(s.key, v, cx)));
+    /** @param {string} text */
     const note = (text) => div().text_size(12).text_color(t.muted).child(text);
     // A row with a wide control: the title and its line, then the control under them, then `under`.
+    /** @param {string} key @param {string} title @param {string} line @param {import("gpui-kit").Element} control @param {import("gpui-kit").Element[]} [under] */
     const stacked = (key, title, line, control, under = []) =>
       v_flex()
         .id(`set-${key}`)
@@ -566,22 +607,24 @@ export class SettingsView {
         .child(about(title, line))
         .child(h_flex().w_full().child(control))
         .children(under);
+    /** @param {Setting} s */
     const byRow = (s) =>
       stacked(
         s.key,
         s.title,
         s.about,
         seg(s.key, s.choices, (v, cx) => this.choose(s.key, v, cx)),
-        [note(s.notes[setting(s.key)])],
+        [note(/** @type {Record<string, string>} */ (s.notes)[setting(s.key)])],
       );
     // The model: the field, and under it the program's models (those that match what is typed). A click picks one.
     const modelRow = () => {
       const by = setting("summary_by"),
         saved = setting("summary_model"),
-        got = shared(KEY_MODELS)?.[by];
+        got = /** @type {Record<string, any> | undefined} */ (shared(KEY_MODELS))?.[by];
       const all = got?.models ?? [],
         hits = modelMatches(all, this.model.value(), saved),
         shown = hits.slice(0, MODELS_SHOWN);
+      /** @param {string} id @param {string} name @param {string} text @param {boolean} on */
       const pick = (id, name, text, on) =>
         h_flex()
           .id(id)
@@ -626,6 +669,7 @@ export class SettingsView {
         .border_color(t.border)
         .text_size(12)
         .child(this.modelInput());
+      /** @type {import("gpui-kit").Element[]} */
       const under = [];
       if (all.length) {
         under.push(
@@ -657,17 +701,24 @@ export class SettingsView {
       return stacked(MODEL.key, MODEL.title, MODEL.about, field, under);
     };
     // The rows under Summaries show only while it is on; each agent's own program runs its default model.
+    /** @param {string} k */
     const shows = (k) =>
       (k !== "summary_by" && k !== MODEL.key) ||
       (setting("summaries") === "on" && (k !== MODEL.key || setting("summary_by") !== "own"));
+    /** @param {string} k */
     const rowFor = (k) => {
       if (k === MODEL.key) return modelRow();
-      const s = SETTINGS.find((x) => x.key === k);
+      const s = /** @type {Setting} */ (SETTINGS.find((x) => x.key === k));
       if (s.notes) return byRow(s);
       return k === "summaries" && setting(k) === "on"
         ? row({
             ...s,
-            about: [SUMMARY_SENT, usageText(shared(KEY_USAGE))].filter(Boolean).join("\n"),
+            about: [
+              SUMMARY_SENT,
+              usageText(/** @type {{ today?: Usage, week?: Usage } | null} */ (shared(KEY_USAGE))),
+            ]
+              .filter(Boolean)
+              .join("\n"),
           })
         : row(s);
     };
@@ -728,7 +779,7 @@ export class SettingsView {
       body.child(
         div()
           .pt(16)
-          .child(updateLine(t, this, true)),
+          .child(/** @type {import("gpui-kit").Element} */ (updateLine(t, this, true))),
       );
     return v_flex()
       .id("settings-root")

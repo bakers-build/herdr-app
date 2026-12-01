@@ -4,8 +4,8 @@
 // sidebar's Ticket and Run buttons, from Tickets and from the switcher.
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { theme, shared, setShared, terminals, exec, settings } from "herdr";
-import { KEY_DETAIL, leaveDetail, shownScreen, currentTerminal, icon } from "./state.js";
+import { shared, setShared, terminals, exec, settings } from "herdr";
+import { KEY_DETAIL, leaveDetail, shownScreen, currentTerminal, icon, tokens } from "./state.js";
 import { rows as ticketRows, findRow, openDetail, KEY_TICKET, why, light } from "./bk/data.js";
 import { mono, lightMark, segmented, YELLOW } from "./bk/ui.js";
 import { mdSections, acsOf, acShort } from "./bk/ticketdoc.js";
@@ -14,6 +14,11 @@ import { markdownView } from "./mdblocks.js";
 import { READ_W } from "./estimate.js";
 import { textScale } from "./config.js";
 
+/** A ticket as bakers' API gives it, and a comment of it: JSON, so their fields are read as they come.
+ *  @typedef {Record<string, any>} Ticket */
+/** What the page keeps of a ticket: one load (or the load in progress, or its error).
+ *  @typedef {{ loading?: number, at?: number, ticket?: Ticket | null, summary?: Ticket | null, qualification?: Ticket | null, error?: string }} Doc */
+
 const HEAL_GRACE_MS = 1500; // a screen just switched: the tab under it may not have followed yet
 // The reading column, centered by the layout; its width in layout units for Markdown (on_size_change
 // reports the zoomed size).
@@ -21,22 +26,28 @@ const zoom = () => {
   const z = Number(settings?.()?.zoom);
   return z > 0 ? z : 1;
 };
+/** @param {number} paneW */
 const colW = (paneW) => Math.max(240, Math.min(READ_W, paneW / zoom() - 48));
+/** @param {import("gpui-kit").Element} child */
 const column = (child) =>
   h_flex().w_full().px(24).justify_center().child(child.w_full().max_w(READ_W));
 
 // The ticket and bakers' own summary of it, shared by the head and the page: { [identifier]:
 // { loading: ms } | { at, ticket, summary, qualification } | { at, error } }.
 const KEY_DOC = "bakers.ticket.doc";
-const docOf = (id) => shared(KEY_DOC)?.[id] ?? null;
+/** @param {string} id @returns {Doc | null} */
+const docOf = (id) =>
+  /** @type {Record<string, Doc> | undefined} */ (shared(KEY_DOC))?.[id] ?? null;
+/** @param {string} id @param {Doc} v */
 const setDoc = (id, v) => setShared(KEY_DOC, { ...(shared(KEY_DOC) ?? {}), [id]: v });
 
 /** Reads the ticket and its newest summary and qualification comments, at most every half minute. */
+/** @param {import("gpui-kit").Context} cx @param {string | null | undefined} id */
 function loadDoc(cx, id) {
   if (!id) return;
   const d = docOf(id);
   if (d?.loading && Date.now() - d.loading < 20000) return;
-  if (d && !d.loading && Date.now() - d.at < 30000) return;
+  if (d && !d.loading && Date.now() - /** @type {number} */ (d.at) < 30000) return;
   setDoc(id, { ...(d ?? {}), loading: Date.now() });
   cx.spawn(async (cx2) => {
     try {
@@ -49,6 +60,7 @@ function loadDoc(cx, id) {
         }),
       ]);
       const list = c?.comments ?? [];
+      /** @param {string} type */
       const last = (type) => [...list].reverse().find((x) => x.type === type) ?? null;
       setDoc(id, {
         at: Date.now(),
@@ -56,7 +68,7 @@ function loadDoc(cx, id) {
         summary: last("summary"),
         qualification: last("qualification"),
       });
-    } catch (e) {
+    } catch (/** @type {any} */ e) {
       setDoc(id, { at: Date.now(), error: String(e?.message ?? e) });
     }
     cx2.notify();
@@ -64,13 +76,17 @@ function loadDoc(cx, id) {
 }
 
 // The row of the open detail page: the loaded one, else what the detail state knows.
+/** @param {import("./types.js").Detail} d @returns {import("./types.js").Row} */
 const detailRow = (d) =>
-  findRow(d.identifier) ?? {
+  findRow(d.identifier) ??
+  /** @type {import("./types.js").Row} */ ({
     identifier: d.identifier,
     project: { id: d.project, name: "" },
-    labels: [],
-  };
+    labels: /** @type {string[]} */ ([]),
+  });
+/** @param {string | null} project */
 const asksIn = (project) => ticketRows({ project }).filter((r) => why(r)).length;
+/** @param {number | null | undefined} ms */
 const ago = (ms) => {
   if (!ms) return "";
   const m = Math.floor((Date.now() - ms) / 60000);
@@ -82,17 +98,20 @@ const ago = (ms) => {
         ? `${Math.floor(m / 60)}h`
         : `${Math.floor(m / 1440)}d`;
 };
+/** @param {string} b */
 const shortBranch = (b) => (b && b.length > 38 ? `${b.slice(0, 24)}…${b.slice(-12)}` : b);
 
 export class TicketHead {
+  /** @param {import("gpui-kit").Context} cx */
   constructor(cx) {
     this.width = 900;
+    /** @type {string | null} */
     this.screen = null;
     this.since = 0;
     this.copied = 0;
     cx?.timer?.every?.(400, (cx2) => {
       this.heal();
-      const d = shared(KEY_DETAIL);
+      const d = /** @type {import("./types.js").Detail | undefined} */ (shared(KEY_DETAIL));
       if (d) loadDoc(cx2, d.identifier);
       cx2.notify();
     });
@@ -100,7 +119,7 @@ export class TicketHead {
 
   // The page goes once something else shows: another screen, or the chat moved to another agent.
   heal() {
-    const d = shared(KEY_DETAIL);
+    const d = /** @type {import("./types.js").Detail | undefined} */ (shared(KEY_DETAIL));
     if (!d) return;
     const s = shownScreen();
     if (s !== this.screen) {
@@ -113,7 +132,9 @@ export class TicketHead {
     if (s === "asks" && d.tab !== "ask") return leaveDetail();
     if ((s !== "chat" && s !== "tab") || Date.now() - this.since < HEAL_GRACE_MS) return;
     if (d.tab !== "run") return leaveDetail();
-    const log = s === "chat" ? shared("bakers.chat.log") : null;
+    const log = /** @type {{ identifier?: string } | null} */ (
+      s === "chat" ? shared("bakers.chat.log") : null
+    );
     if (log) {
       if (log.identifier !== d.identifier) leaveDetail();
       return;
@@ -126,45 +147,50 @@ export class TicketHead {
   }
 
   // The properties under the title: the state as a capsule, then quiet values (their names in tooltips).
+  /** @param {import("./types.js").Row} r @param {Ticket | null} tk @param {import("./types.js").Theme} t */
   properties(r, tk, t) {
     const state = r.state ?? tk?.state;
     const branch = r.branch ?? tk?.branch_name;
     const type = tk?.type ?? r.type;
     const assignee = tk?.assignee?.name ?? r.assignee;
+    /** @param {string} id @param {string} tip @param {string} text */
     const value = (id, tip, text) =>
       div().id(`tp-${id}`).flex_none().text_size(12.5).text_color(t.muted).tooltip(tip).child(text);
-    const parts = [
-      type ? value("type", "Type", type) : null,
-      tk?.recipe ? value("recipe", "Recipe", tk.recipe) : null,
-      assignee ? value("assignee", "Assignee", assignee) : null,
-      branch
-        ? h_flex()
-            .id("tp-branch")
-            .flex_none()
-            .min_w(0)
-            .gap(4)
-            .items_center()
-            .cursor_pointer()
-            .tooltip(
-              Date.now() - this.copied < 2000 ? "Copied" : `Branch ${branch} · click to copy`,
-            )
-            .hover((s) => s.opacity(0.75))
-            .on_click((_e, cx) => {
-              cx.write_to_clipboard?.(branch);
-              this.copied = Date.now();
-              cx.notify();
-            })
-            .child(svg(icon("branch")).size(12).text_color(t.muted))
-            .child(
-              div()
-                .font_family("Menlo")
-                .text_size(12)
-                .text_color(t.muted)
-                .child(shortBranch(branch)),
-            )
-        : null,
-      r.changed ? value("changed", "Last changed", ago(r.changed)) : null,
-    ].filter(Boolean);
+    const parts = /** @type {import("gpui-kit").Element[]} */ (
+      [
+        type ? value("type", "Type", type) : null,
+        tk?.recipe ? value("recipe", "Recipe", tk.recipe) : null,
+        assignee ? value("assignee", "Assignee", assignee) : null,
+        branch
+          ? h_flex()
+              .id("tp-branch")
+              .flex_none()
+              .min_w(0)
+              .gap(4)
+              .items_center()
+              .cursor_pointer()
+              .tooltip(
+                Date.now() - this.copied < 2000 ? "Copied" : `Branch ${branch} · click to copy`,
+              )
+              .hover((s) => s.opacity(0.75))
+              .on_click((_e, cx) => {
+                cx.write_to_clipboard?.(branch);
+                this.copied = Date.now();
+                cx.notify();
+              })
+              .child(svg(icon("branch")).size(12).text_color(t.muted))
+              .child(
+                div()
+                  .font_family("Menlo")
+                  .text_size(12)
+                  .text_color(t.muted)
+                  .child(shortBranch(branch)),
+              )
+          : null,
+        r.changed ? value("changed", "Last changed", ago(r.changed)) : null,
+      ].filter(Boolean)
+    );
+    /** @param {number} i */
     const dot = (i) =>
       div().id(`tp-dot-${i}`).flex_none().text_size(12.5).text_color(t.dim).child("·");
     return h_flex()
@@ -192,9 +218,10 @@ export class TicketHead {
       .children(parts.flatMap((p, i) => (i ? [dot(i), p] : [p])));
   }
 
+  /** @param {import("gpui-kit").Context} _cx */
   render(_cx) {
-    const t = theme();
-    const d = shared(KEY_DETAIL);
+    const t = tokens();
+    const d = /** @type {import("./types.js").Detail | undefined} */ (shared(KEY_DETAIL));
     const root = v_flex()
       .id("ticket-head")
       .size_full()
@@ -271,6 +298,7 @@ export class TicketHead {
 }
 
 // What the ticket waits for, in words, with the one action for it: [text, button, tab] or null.
+/** @param {import("./types.js").Row | null | undefined} r @returns {[string, string, string] | null} */
 function nextStep(r) {
   if (!r) return null;
   if (r.terminal?.status === "blocked") return ["The agent asks you something.", "Answer", "ask"];
@@ -286,17 +314,25 @@ function nextStep(r) {
 const NOTHING = /^(none|n\/a|-|keine)\.?$/i;
 
 export class TicketView {
+  /** @param {import("gpui-kit").Context} cx */
   constructor(cx) {
     this.width = 900;
+    /** @type {Set<string>} */
     this.acOpen = new Set(); // "<identifier>:<AC id>" shown in full
+    /** @type {Map<string, boolean>} */
     this.descOpen = new Map(); // identifier -> the description shows (default: only without a summary)
-    cx?.timer?.after?.(50, (cx2) => loadDoc(cx2, shared(KEY_TICKET)));
-    cx?.timer?.every?.(3000, (cx2) => loadDoc(cx2, shared(KEY_TICKET)));
+    cx?.timer?.after?.(50, (cx2) =>
+      loadDoc(cx2, /** @type {string | null | undefined} */ (shared(KEY_TICKET))),
+    );
+    cx?.timer?.every?.(3000, (cx2) =>
+      loadDoc(cx2, /** @type {string | null | undefined} */ (shared(KEY_TICKET))),
+    );
   }
 
+  /** @param {import("gpui-kit").Context} _cx */
   render(_cx) {
-    const t = theme();
-    const id = shared(KEY_TICKET);
+    const t = tokens();
+    const id = /** @type {string | null | undefined} */ (shared(KEY_TICKET));
     const root = v_flex()
       .id("ticket-page")
       .size_full()
@@ -318,8 +354,12 @@ export class TicketView {
     const r = findRow(id);
     const doc = docOf(id);
     const tk = doc?.ticket ?? null;
-    const sum = doc?.summary ? mdSections(doc.summary.body) : {};
-    const qual = doc?.qualification ? mdSections(doc.qualification.body) : {};
+    const sum = /** @type {Record<string, string>} */ (
+      doc?.summary ? mdSections(doc.summary.body) : {}
+    );
+    const qual = /** @type {Record<string, string>} */ (
+      doc?.qualification ? mdSections(doc.qualification.body) : {}
+    );
     const qualAcs = acsOf(doc?.qualification?.body ?? "");
     const acs = qualAcs.length ? qualAcs : acsOf(doc?.summary?.body ?? "");
     const outcome = sum.outcome || qual.outcome || "";
@@ -327,7 +367,9 @@ export class TicketView {
     const next = nextStep(r);
     const nextAction = (sum["next action"] || "").replace(/`/g, "");
     const descOpen = this.descOpen.get(id) ?? (!doc?.summary && !doc?.qualification);
+    /** @param {string} text */
     const dim = (text) => div().text_size(12.5).text_color(t.muted).child(text);
+    /** @param {string} text @param {number | null} [n] */
     const heading = (text, n = null) =>
       h_flex()
         .pt(8)
@@ -337,6 +379,7 @@ export class TicketView {
         .when(n != null, (el) =>
           el.child(div().text_size(11.5).text_color(t.muted).child(String(n))),
         );
+    /** @param {string} key @param {string} text @param {number} [width] */
     const md = (key, text, width = w) => markdownView(key, text, t, width, textScale());
 
     const body = v_flex().gap(12).pt(16).pb(48);
@@ -386,8 +429,13 @@ export class TicketView {
                 .text_color(t.background)
                 .cursor_pointer()
                 .hover((s) => s.opacity(0.9))
-                .on_click(() => openDetail(r, next[2]))
-                .child(next[1]),
+                .on_click(() =>
+                  openDetail(
+                    /** @type {import("./types.js").Row} */ (r),
+                    /** @type {[string, string, string]} */ (next)[2],
+                  ),
+                )
+                .child(/** @type {[string, string, string]} */ (next)[1]),
             ),
           ),
       );
@@ -501,7 +549,7 @@ export class TicketView {
               .cursor_pointer()
               .hover((s) => s.bg(t.hover).text_color(t.foreground))
               .on_click(() => {
-                exec("open", [tk.url]).catch(() => null);
+                exec("open", [/** @type {Ticket} */ (tk).url]).catch(() => null);
               })
               .child("Open in bakers…"),
           ),

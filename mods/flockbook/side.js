@@ -2,7 +2,7 @@
 // Flockbook (its own settings) and Settings.
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { theme, spaces, run, openOverlay, closeOverlay, props, shared, setShared } from "herdr";
+import { spaces, run, openOverlay, closeOverlay, props, shared, setShared } from "herdr";
 import { KEY_SIDE_W } from "./resources.js";
 import { openMenu, spaceItems } from "./menu.js";
 import {
@@ -20,6 +20,7 @@ import {
   PEEK_W,
   PEEK_GAP,
   SPRING,
+  tokens,
 } from "./state.js";
 import { statusMark, lightsRoom, BAR_H } from "./top.js";
 import { updateLine } from "./settings.js";
@@ -44,6 +45,7 @@ const KEY_OPEN_PROJECTS = "bakers.side.open"; // project ids unfolded in the Pro
 const drag = dragger("y");
 
 // Status marks for a space's tabs: all of them up to 5, else the first 3 and "+N".
+/** @param {import("herdr").TabInfo[]} tabs */
 export function tabMarks(tabs) {
   const live = tabs.filter((t) => t.status);
   if (live.length <= 5) return { shown: live, more: 0 };
@@ -51,6 +53,7 @@ export function tabMarks(tabs) {
 }
 
 // Two letters for the monogram: the first letters of the first two words, else the first two letters.
+/** @param {string | null | undefined} name */
 export function monogram(name) {
   const words = String(name || "?")
     .split(/[\s\-_/.]+/)
@@ -60,7 +63,11 @@ export function monogram(name) {
 }
 
 export class SideView {
+  /** What updateLine copied (settings.js). @type {string | null | undefined} */
+  copied;
+
   // `peek`: this copy is the panel that floats over the content (a popup opened at the left edge).
+  /** @param {import("gpui-kit").Context} cx */
   constructor(cx) {
     this.peek = props()?.peek === true ? (props().overlay ?? null) : null;
     this.floating = props()?.peek === true;
@@ -77,16 +84,18 @@ export class SideView {
   // Projects -> every open ticket on my conductors, in Flockbook's workspace style: one row per project
   // (a status mark per ticket with a run or a wait, the ticket count), its tickets folded under it, two
   // lines each: title and light, then the identifier with the Ticket and Run buttons.
+  /** @param {import("./types.js").Theme} t @param {(e: unknown, cx: import("gpui-kit").Context) => void} stop */
   projects(t, stop) {
     const all = ticketRows({ project: null });
+    /** @type {Map<string | null, { id: string | null, name: string, rows: import("./types.js").Row[] }>} */
     const by = new Map();
     for (const r of all) {
       const g = by.get(r.project.id) ?? { id: r.project.id, name: r.project.name, rows: [] };
       g.rows.push(r);
       by.set(r.project.id, g);
     }
-    const open = new Set(shared(KEY_OPEN_PROJECTS) ?? []);
-    const d = shared(KEY_DETAIL);
+    const open = new Set(/** @type {(string | null)[]} */ (shared(KEY_OPEN_PROJECTS) ?? []));
+    const d = /** @type {import("./types.js").Detail | undefined} */ (shared(KEY_DETAIL));
     const groups = [...by.values()].sort((a, b) => a.name.localeCompare(b.name));
     if (!groups.length)
       return [
@@ -113,7 +122,7 @@ export class SideView {
         .hover((s) => s.bg(isOpen ? t.selected : t.hover))
         .on_mouse_down("left", stop)
         .on_click((_e, cx) => {
-          const o = new Set(shared(KEY_OPEN_PROJECTS) ?? []);
+          const o = new Set(/** @type {(string | null)[]} */ (shared(KEY_OPEN_PROJECTS) ?? []));
           if (o.has(g.id)) o.delete(g.id);
           else o.add(g.id);
           setShared(KEY_OPEN_PROJECTS, [...o]);
@@ -160,6 +169,7 @@ export class SideView {
             )
             .child(div().pl(2).text_size(11).text_color(t.dim).child(String(g.rows.length))),
         );
+      /** @param {import("./types.js").Row} r */
       const ticket = (r) => {
         const sel = d?.identifier === r.identifier;
         return v_flex()
@@ -207,12 +217,12 @@ export class SideView {
               )
               .child(
                 outline(`tkb-${r.identifier}`, "Ticket", t, () => openDetail(r, "ticket"), {
-                  on: sel && d.tab === "ticket",
+                  on: sel && /** @type {import("./types.js").Detail} */ (d).tab === "ticket",
                 }),
               )
               .child(
                 outline(`rnb-${r.identifier}`, "Run", t, () => openDetail(r, "run"), {
-                  on: sel && d.tab === "run",
+                  on: sel && /** @type {import("./types.js").Detail} */ (d).tab === "run",
                   off: !(r.run || r.terminal || r.cli),
                 }),
               ),
@@ -232,15 +242,19 @@ export class SideView {
     }
   }
 
+  /** @param {import("gpui-kit").Context} _cx */
   close(_cx) {
     const id = props()?.overlay ?? this.peek;
     if (this.floating && id) peekClosed(id);
   }
 
+  /** @param {import("gpui-kit").Context} _cx */
   render(_cx) {
-    const t = theme();
+    const t = tokens();
+    /** @param {unknown} _e @param {import("gpui-kit").Context} cx */
     const stop = (_e, cx) => cx.stop_propagation();
     const screen = shownScreen();
+    /** @param {string} id @param {string} iconName @param {string} label @param {() => unknown} action @param {import("gpui-kit").Element | null} [extra] @param {boolean} [on] */
     const row = (id, iconName, label, action, extra, on = false) =>
       h_flex()
         .id(id)
@@ -263,7 +277,7 @@ export class SideView {
             .child(svg(icon(iconName)).size(15).text_color(t.muted)),
         )
         .child(div().flex_1().min_w(0).truncate().child(label))
-        .when(Boolean(extra), (el) => el.child(extra));
+        .when(Boolean(extra), (el) => el.child(/** @type {import("gpui-kit").Element} */ (extra)));
 
     const update = updateLine(t, this);
     // Drawn in the open sidebar (docked or floating): seen, so the top bar's dot goes (once per version).
@@ -292,6 +306,7 @@ export class SideView {
     const list = spaces();
     const dragging = drag.shown;
     const lineOn = dragging && dropPlace(list, dragging) >= 0 ? dragging.target : null;
+    /** @param {import("herdr").SpaceInfo} s */
     const space = (s) => {
       const { shown, more } = tabMarks(s.tabs ?? []);
       const line = lineOn?.id === s.id ? lineOn : null;
@@ -534,7 +549,13 @@ export class SideView {
           .overflow_y_scrollbar()
           .children(this.projects(t, stop)),
       )
-      .when(Boolean(update), (el) => el.child(div().pb(4).child(update)))
+      .when(Boolean(update), (el) =>
+        el.child(
+          div()
+            .pb(4)
+            .child(/** @type {import("gpui-kit").Element} */ (update)),
+        ),
+      )
       .child(row("side-flockbook", "sliders", "Bakers settings", () => showSettings(), null, false))
       .child(row("side-settings", "gear", "Settings", () => run("app.settings")));
   }

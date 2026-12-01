@@ -7,7 +7,6 @@
 import { div } from "gpui-kit";
 import { v_flex, h_flex, Input, InputState } from "gpui-base";
 import {
-  theme,
   props,
   shared,
   setShared,
@@ -33,7 +32,17 @@ import {
   setTabView,
   screenFor,
   KEY_DETAIL,
+  tokens,
 } from "./state.js";
+
+/** @typedef {import("./types.js").Row} Row */
+/** One row of the palette: a ticket's action, a ticket, a page to go to. `off`: why it cannot run now.
+ *  @typedef {{ id: string, label: string, tag?: string, hint?: string | null, keys?: string, off?: string | null,
+ *    page?: string, ticket?: string, dot?: string, run?: (cx: import("gpui-kit").Context) => unknown }} Item */
+/** @typedef {{ title: string | null, items: Item[] }} Section */
+/** A page of the stack: the field, the selected row (`at`), the first line shown (`off`).
+ *  @typedef {{ page: string, input: import("gpui-base").InputState, at: number, off?: number, ticket: string | null }} Page */
+/** @typedef {Item | false | null | ""} MaybeItem */
 
 export const KEY_PALETTE = "flockbook.palette"; // the open palette's overlay id
 export const KEY_SWITCHER = "bakers-switcher.overlay"; // the ticket switcher's: one of the two at a time
@@ -42,15 +51,18 @@ const W = 560,
   H = 760,
   ROW_H = 30,
   NEEDS = 6; // NEEDS: the most tickets the Needs you section lists
+/** @type {import("gpui-kit").Color} */
 const YELLOW = "#ffd60a"; // a plan or review to look at, as the sidebar's light
 
 /** The ticket in front: the ticket page's, else the run the chat shows (an ended or CLI run's log, or its terminal). */
 export function frontTicket() {
-  const d = shared(KEY_DETAIL);
+  const d = /** @type {import("./types.js").Detail | undefined} */ (shared(KEY_DETAIL));
   if (d?.identifier) return d.identifier;
   const s = shownScreen();
   if (s !== "chat" && s !== "tab") return null; // "tab": a run shown as its terminal
-  const log = s === "chat" ? shared("bakers.chat.log") : null;
+  const log = /** @type {{ identifier?: string } | null} */ (
+    s === "chat" ? shared("bakers.chat.log") : null
+  );
   if (log?.identifier) return log.identifier;
   const address = currentTerminal()?.address ?? null;
   return (terminals() ?? []).find((x) => x.address === address)?.labels?.["bakers.ticket"] ?? null;
@@ -58,7 +70,7 @@ export function frontTicket() {
 
 /** Closes the palette when it is open; true if it was. */
 export function closePalette() {
-  const open = shared(KEY_PALETTE);
+  const open = /** @type {string | null | undefined} */ (shared(KEY_PALETTE));
   if (!open) return false;
   setShared(KEY_PALETTE, null);
   closeOverlay(open);
@@ -73,9 +85,10 @@ export function togglePalette() {
 }
 
 /** The palette, on its first page or on `page` ("needs", "tickets", "new": ⌘⇧I, ⌘⇧O, ⌘⇧N; Backspace goes to the first). */
+/** @param {string | null} [page] */
 export function openPalette(page = null) {
   closePalette();
-  const sw = shared(KEY_SWITCHER);
+  const sw = /** @type {string | null | undefined} */ (shared(KEY_SWITCHER));
   if (sw) {
     setShared(KEY_SWITCHER, null);
     closeOverlay(sw);
@@ -93,29 +106,34 @@ export function openPalette(page = null) {
 }
 
 /** A bakers write, its outcome as a notification, then the lists again. */
+/** @param {string} done @param {() => Promise<unknown>} fn */
 async function write(done, fn) {
   try {
     await fn();
     notify({ title: done, level: "success", timeout: 4000 });
-  } catch (e) {
+  } catch (/** @type {any} */ e) {
     notify({ title: `Failed: ${done}`, body: String(e?.message ?? e), level: "error" });
   }
   refresh(true).catch(() => null);
 }
 
+/** @returns {Row[]} */
 const allTickets = () => {
+  /** @type {Set<string>} */
   const seen = new Set();
   return [...rows({ project: null }), ...rows({ project: null, which: "all" })].filter(
     (r) => !seen.has(r.identifier) && seen.add(r.identifier),
   );
 };
 // The ticket of a tab's run: its agent's terminal label.
+/** @param {import("herdr").TabInfo | null} tab */
 const tabTicket = (tab) => {
   const a = (tab && agents().find((x) => x.tab === tab.id)) ?? null;
   return a
     ? ((terminals() ?? []).find((x) => x.address === a.address)?.labels?.["bakers.ticket"] ?? null)
     : null;
 };
+/** @param {string} q @param {unknown[]} texts */
 const matches = (q, ...texts) =>
   !q ||
   texts.some((s) =>
@@ -123,6 +141,7 @@ const matches = (q, ...texts) =>
       .toLowerCase()
       .includes(q),
   );
+/** @type {Record<string, string>} */
 const PLACEHOLDER = {
   needs: "Filter the tickets that need you…",
   ticket: "Filter its actions…",
@@ -135,9 +154,14 @@ const PLACEHOLDER = {
 };
 
 export class PaletteView {
+  /** @type {number | undefined} */
+  fit;
+
+  /** @param {import("gpui-kit").Context} cx */
   constructor(cx) {
     this.ticket = props()?.ticket ?? null;
     this.handle = cx?.focus_handle?.();
+    /** @type {Page[]} */
     this.stack = [];
     this.closed = false;
     this.mounted = false;
@@ -155,6 +179,7 @@ export class PaletteView {
     });
   }
 
+  /** @returns {Page} */
   top() {
     return this.stack[this.stack.length - 1];
   }
@@ -163,6 +188,7 @@ export class PaletteView {
   }
 
   // A page; `ticket`: the ticket its actions act on (a page opened from one keeps it).
+  /** @param {string} page @param {string | null} [ticket] */
   push(page, ticket = this.top()?.ticket ?? null) {
     const input = InputState.new({ placeholder: PLACEHOLDER[page] });
     // at -1: the first item that can run, found when drawn.
@@ -204,29 +230,38 @@ export class PaletteView {
     closeOverlay(props()?.overlay);
   }
 
+  /** @returns {Row | null} */
   row() {
     const id = this.top().ticket;
     return id
-      ? (findRow(id) ?? {
-          identifier: id,
-          project: { id: shared(KEY_DETAIL)?.project ?? null, name: "" },
-          labels: [],
-        })
+      ? (findRow(id) ??
+          /** @type {Row} */ ({
+            identifier: id,
+            project: {
+              id:
+                /** @type {import("./types.js").Detail | undefined} */ (shared(KEY_DETAIL))
+                  ?.project ?? null,
+              name: "",
+            },
+            labels: /** @type {string[]} */ ([]),
+          }))
       : null;
   }
 
   // A ticket's actions. `off`: why it cannot run now (shown dim, Enter does nothing). `front`: the ticket in front;
   // while its run shows, "Show run" becomes "Show run as terminal" (or as chat).
+  /** @param {Row} r @param {boolean} [front] @returns {Item[]} */
   ticketItems(r, front = false) {
     const id = r.identifier,
       w = why(r),
       canRun = Boolean(r.run || r.terminal || r.cli);
-    const tab = activeTab(),
+    const tab = /** @type {import("herdr").TabInfo} */ (activeTab()),
       s = shownScreen();
     const inRun =
       front && (s === "chat" || s === "tab") && canSwitchView(tab) && tabTicket(tab) === id;
     const asTerm = inRun && screenFor(tab) === "tab";
-    return [
+    /** @type {MaybeItem[]} */
+    const items = [
       { id: "t-ticket", label: "Show ticket", run: () => openDetail(r, "ticket") },
       inRun
         ? {
@@ -276,7 +311,7 @@ export class PaletteView {
         id: "t-branch",
         label: "Copy branch",
         hint: r.branch,
-        run: (cx) => cx.write_to_clipboard(r.branch),
+        run: (cx) => cx.write_to_clipboard(/** @type {string} */ (r.branch)),
       },
       {
         id: "t-web",
@@ -286,11 +321,13 @@ export class PaletteView {
             .then((tk) => tk?.url && exec("open", [tk.url]))
             .catch(() => null),
       },
-    ].filter(Boolean);
+    ];
+    return /** @type {Item[]} */ (items.filter(Boolean));
   }
 
   // The tickets that wait for you, as the Tickets page's Needs you. An agent at a dialog is answered in its run's
   // chat (the chat's answer card, for a herdr CLI run too); a question, plan or review in the ticket's Ask tab.
+  /** @param {boolean} [all] @returns {Item[]} */
   needItems(all = false) {
     return rows({ project: null })
       .filter((r) => why(r))
@@ -310,6 +347,7 @@ export class PaletteView {
       }));
   }
 
+  /** @param {Row} r @returns {Item} */
   ticketRow(r) {
     return {
       id: `k-${r.identifier}`,
@@ -322,16 +360,20 @@ export class PaletteView {
   }
 
   // The page's sections: [{ title, items }]; an item { id, label, tag?, hint?, keys?, off?, page? | run? }.
+  /** @returns {Section[]} */
   sections() {
     const p = this.top(),
       q = p.input.value().trim().toLowerCase();
     const r = this.row(),
       id = r?.identifier;
+    /** @param {Item[]} items */
     const keep = (items) => items.filter((x) => matches(q, x.label, x.tag, x.hint));
-    if (p.page === "ticket")
+    if (p.page === "ticket") {
+      const row = /** @type {Row} */ (r);
       return [
-        { title: `${id}${r.title ? ` · ${r.title}` : ""}`, items: keep(this.ticketItems(r)) },
+        { title: `${id}${row.title ? ` · ${row.title}` : ""}`, items: keep(this.ticketItems(row)) },
       ];
+    }
     if (p.page === "needs") {
       const items = keep(this.needItems(true));
       return [{ title: `Needs you · ${items.length}`, items }];
@@ -355,7 +397,7 @@ export class PaletteView {
             STATES.map((s) => ({
               id: `s-${s}`,
               label: s.charAt(0).toUpperCase() + s.slice(1),
-              off: s === r.state ? "current" : null,
+              off: s === /** @type {Row} */ (r).state ? "current" : null,
               run: () =>
                 write(`${id} → ${s}`, () =>
                   call("tool_api__bakers_ticket_transition", { ticket: id, state: s }),
@@ -373,7 +415,7 @@ export class PaletteView {
             {
               id: "f-go",
               label: `Freeze ${id}`,
-              hint: r.run ? "Its run is cancelled" : null,
+              hint: /** @type {Row} */ (r).run ? "Its run is cancelled" : null,
               run: () =>
                 write(`${id} frozen`, () =>
                   call("tool_api__bakers_ticket_update", { ticket: id, frozen: true }),
@@ -417,7 +459,8 @@ export class PaletteView {
                 : title
                   ? null
                   : "Type a title",
-              run: () => this.create(title, proj),
+              run: () =>
+                this.create(title, /** @type {{ id: string | null, name: string }} */ (proj)),
             },
           ],
         },
@@ -464,12 +507,13 @@ export class PaletteView {
   newProject() {
     const r = this.row();
     if (r?.project?.id) return r.project;
-    const pid = shared("flockbook.tickets.project");
+    const pid = /** @type {string | null | undefined} */ (shared("flockbook.tickets.project"));
     return pid
       ? (allTickets().find((x) => x.project?.id === pid)?.project ?? { id: pid, name: "" })
       : null;
   }
 
+  /** @param {string} title @param {{ id: string | null, name: string }} proj */
   create(title, proj) {
     void write(`New ticket: ${title}`, async () => {
       const t = await call("tool_api__bakers_ticket_create", {
@@ -478,7 +522,16 @@ export class PaletteView {
         project: proj.id,
       });
       const ident = t?.identifier ?? t?.ticket?.identifier;
-      if (ident) openDetail({ identifier: ident, title, project: proj, labels: [] }, "ticket");
+      if (ident)
+        openDetail(
+          /** @type {Row} */ ({
+            identifier: ident,
+            title,
+            project: proj,
+            labels: /** @type {string[]} */ ([]),
+          }),
+          "ticket",
+        );
     });
   }
 
@@ -487,6 +540,7 @@ export class PaletteView {
   }
 
   // The next item that can run (an off one is only shown).
+  /** @param {number} by */
   move(by) {
     const list = this.items(),
       p = this.top();
@@ -499,6 +553,7 @@ export class PaletteView {
     }
   }
 
+  /** @param {import("gpui-kit").Context} cx */
   choose(cx) {
     const it = this.items()[this.top().at];
     if (!it || it.off) return;
@@ -507,11 +562,12 @@ export class PaletteView {
       return;
     }
     this.dismiss();
-    it.run(cx);
+    /** @type {NonNullable<Item["run"]>} */ (it.run)(cx);
   }
 
+  /** @param {import("gpui-kit").Context} _cx */
   render(_cx) {
-    const t = theme(),
+    const t = tokens(),
       p = this.top(),
       secs = this.sections(),
       back = this.stack.length > 1;
@@ -521,6 +577,7 @@ export class PaletteView {
         secs.flatMap((s) => s.items).findIndex((x) => !x.off),
       );
     // The lines (headings and items) and the window of those that fit, which keeps the selection in view.
+    /** @type {{ head?: string, it?: Item, i?: number }[]} */
     const lines = [];
     let n = 0;
     for (const s of secs) {
@@ -539,6 +596,7 @@ export class PaletteView {
     p.off = Math.max(0, off);
     const shown = lines.slice(p.off, p.off + fit);
 
+    /** @param {{ head?: string, it?: Item, i?: number }} l */
     const line = (l) => {
       if (l.head)
         return div()
@@ -553,7 +611,7 @@ export class PaletteView {
           .text_color(t.muted)
           .truncate()
           .child(l.head);
-      const it = l.it,
+      const it = /** @type {Item} */ (l.it),
         on = l.i === p.at,
         dot = it.dot === "blocked" ? t.blocked : it.dot ? YELLOW : null;
       return h_flex()
@@ -567,11 +625,19 @@ export class PaletteView {
         .when(on, (el) => el.bg(t.selected))
         .when(!it.off, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)))
         .on_click((_e, cx) => {
-          p.at = l.i;
+          p.at = /** @type {number} */ (l.i);
           this.choose(cx);
           cx.notify();
         })
-        .when(Boolean(dot), (el) => el.child(div().size(8).flex_none().rounded(4).bg(dot)))
+        .when(Boolean(dot), (el) =>
+          el.child(
+            div()
+              .size(8)
+              .flex_none()
+              .rounded(4)
+              .bg(/** @type {import("gpui-kit").Color} */ (dot)),
+          ),
+        )
         .when(Boolean(it.tag), (el) =>
           el.child(
             div()
@@ -580,7 +646,7 @@ export class PaletteView {
               .font_family("Menlo")
               .text_size(11.5)
               .text_color(t.muted)
-              .child(it.tag),
+              .child(/** @type {string} */ (it.tag)),
           ),
         )
         .child(
@@ -599,12 +665,17 @@ export class PaletteView {
               .truncate()
               .text_size(11.5)
               .text_color(dot ?? t.dim)
-              .child(it.off || it.hint),
+              .child(/** @type {string} */ (it.off || it.hint)),
           ),
         )
         .when(Boolean(it.keys), (el) =>
           el.child(
-            div().flex_none().font_family("Menlo").text_size(11).text_color(t.muted).child(it.keys),
+            div()
+              .flex_none()
+              .font_family("Menlo")
+              .text_size(11)
+              .text_color(t.muted)
+              .child(/** @type {string} */ (it.keys)),
           ),
         );
     };
@@ -631,7 +702,10 @@ export class PaletteView {
       })
       .on_key_down((e, cx) => {
         if (e.key === "escape") this.dismiss();
-        else if (e.key === "k" && (e.modifiers?.platform || e.modifiers?.command)) {
+        else if (
+          e.key === "k" &&
+          (e.modifiers?.platform || /** @type {Record<string, any>} */ (e.modifiers)?.command)
+        ) {
           if (!this.openActions()) return;
         } else if (e.key === "down") this.move(1);
         else if (e.key === "up") this.move(-1);

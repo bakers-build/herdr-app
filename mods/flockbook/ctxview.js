@@ -3,9 +3,11 @@
 // split by category and the categories with tokens and share.
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { theme, props, closeOverlay, setShared } from "herdr";
+import { props, closeOverlay, setShared } from "herdr";
+import { tokens } from "./state.js";
 import { contextReport, cwdOf, modelName } from "./bk/context.js";
 
+/** @type {Record<string, import("gpui-kit").Color | null>} */
 const COLORS = {
   "System prompt": "#0a84ff",
   "System tools": "#ffd60a",
@@ -20,29 +22,40 @@ const COLORS = {
   "Autocompact buffer": "#ffd60a",
   "Free space": null,
 };
+/** @param {string} name @param {import("./types.js").Theme} t */
 const colorOf = (name, t) => (COLORS[name] === undefined ? t.muted : COLORS[name]);
 
+/** What contextReport gives (bk/context.js): the numbers, or only an `error` line.
+ *  @typedef {{ error?: string, model: string | null, used: number, window: number, usedText: string,
+ *    windowText: string, pct: number, categories: { name: string, tokens: number, tokensText: string, pct: number }[] }} Report */
+/** @typedef {Report["categories"][number]} Category */
+
 export class ContextView {
+  /** @param {import("gpui-kit").Context} cx */
   constructor(cx) {
     this.path = props()?.path ?? null;
+    /** @type {Report | null} */
     this.rep = null;
     cx.spawn(async (cx) => {
       try {
         const cwd = await cwdOf(this.path);
-        this.rep = (await contextReport(this.path, cwd)) ?? {
-          error: "This agent's session was not found.",
-        };
+        this.rep = /** @type {Report} */ (
+          (await contextReport(this.path, cwd)) ?? {
+            error: "This agent's session was not found.",
+          }
+        );
         if (this.rep && !this.rep.error)
           setShared(`bakers.ctx.window.${this.path}`, this.rep.window);
-      } catch (e) {
-        this.rep = { error: String(e?.message ?? e) };
+      } catch (/** @type {any} */ e) {
+        this.rep = /** @type {Report} */ ({ error: String(e?.message ?? e) });
       }
       cx.notify();
     });
   }
 
+  /** @param {import("gpui-kit").Context} _cx */
   render(_cx) {
-    const t = theme();
+    const t = tokens();
     const r = this.rep;
     const close = () => closeOverlay(props()?.overlay);
     const head = h_flex()
@@ -74,11 +87,12 @@ export class ContextView {
     const free = r.categories.find((c) => /free space/i.test(c.name));
     const used = r.categories.filter((c) => !/autocompact|free space/i.test(c.name));
     const left = free ? free.tokensText : "";
+    /** @param {Category} c */
     const seg = (c) =>
       div()
         .h(8)
         .w(`${Math.max(0.6, c.pct)}%`)
-        .bg(colorOf(c.name, t));
+        .bg(/** @type {import("gpui-kit").Color} */ (colorOf(c.name, t)));
     const bar = h_flex()
       .w_full()
       .h(8)
@@ -91,12 +105,13 @@ export class ContextView {
         el.child(
           div()
             .h(8)
-            .w(`${buffer.pct}%`)
-            .bg(COLORS["Autocompact buffer"])
+            .w(`${/** @type {Category} */ (buffer).pct}%`)
+            .bg(/** @type {import("gpui-kit").Color} */ (COLORS["Autocompact buffer"]))
             .border_l(2)
             .border_color(t.background),
         ),
       );
+    /** @param {Category} c */
     const row = (c) =>
       h_flex()
         .h(26)
@@ -110,7 +125,9 @@ export class ContextView {
             .size(9)
             .rounded(2)
             .flex_none()
-            .when(colorOf(c.name, t) != null, (el) => el.bg(colorOf(c.name, t)))
+            .when(colorOf(c.name, t) != null, (el) =>
+              el.bg(/** @type {import("gpui-kit").Color} */ (colorOf(c.name, t))),
+            )
             .when(colorOf(c.name, t) == null, (el) => el.border(1).border_color(t.muted)),
         )
         .child(div().flex_1().text_size(12.5).text_color(t.foreground).child(c.name))

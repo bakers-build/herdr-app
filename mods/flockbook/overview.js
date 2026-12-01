@@ -1,8 +1,8 @@
 // The "overview" view: every tab of every space as a card, grouped by status or by space.
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { theme, spaces, shared, setShared } from "herdr";
-import { watchEdge, noteWindowHeight } from "./state.js";
+import { spaces, shared, setShared } from "herdr";
+import { watchEdge, noteWindowHeight, tokens } from "./state.js";
 import { startTop, BAR_H } from "./top.js";
 import {
   rows as ticketRows,
@@ -22,6 +22,7 @@ import { lightMark, labelChip, mono, segmented } from "./bk/ui.js";
 export const KEY_GROUP = "flockbook.overview.group"; // "status" | "space"
 const MAX_W = 1220;
 
+/** @param {number} hour */
 export function greeting(hour) {
   return hour < 5
     ? "Good evening"
@@ -33,6 +34,7 @@ export function greeting(hour) {
 }
 
 // "now", "13m", "5h", "2d" since `ms`; "" when unknown.
+/** @param {number | null | undefined} ms @param {number} [now] */
 export function ago(ms, now = Date.now()) {
   if (!ms) return "";
   const m = Math.floor((now - ms) / 60000);
@@ -49,6 +51,7 @@ export function allTabs() {
   );
 }
 
+/** @type {[string, (st: string | null | undefined) => boolean][]} */
 const STATUS_GROUPS = [
   ["Needs you", (st) => st === "blocked"],
   ["Working", (st) => st === "working"],
@@ -57,12 +60,15 @@ const STATUS_GROUPS = [
 ];
 
 // The sections to show: [{ title, items }], empty ones left out.
+/** @typedef {{ space: import("herdr").SpaceInfo, tab: import("herdr").TabInfo }} TabItem */
+/** @param {TabItem[]} items @param {string} by */
 export function groups(items, by) {
   if (by === "space") {
+    /** @type {Map<string, { title: string, items: TabItem[] }>} */
     const out = new Map();
     for (const it of items) {
       if (!out.has(it.space.id)) out.set(it.space.id, { title: it.space.name, items: [] });
-      out.get(it.space.id).items.push(it);
+      /** @type {{ items: TabItem[] }} */ (out.get(it.space.id)).items.push(it);
     }
     return [...out.values()];
   }
@@ -78,6 +84,7 @@ export function groups(items, by) {
 
 export const KEY_PICK = "bakers.needs.pick"; // the ticket the Needs you screen shows first
 
+/** @type {[string, (r: import("./types.js").Row) => boolean][]} */
 const SECTIONS = [
   ["Needs you", (r) => Boolean(why(r))],
   ["Running", (r) => !why(r) && Boolean(r.run || r.terminal || r.cli)],
@@ -85,23 +92,31 @@ const SECTIONS = [
 ];
 
 export class OverviewView {
+  /** @param {import("gpui-kit").Context} cx */
   constructor(cx) {
     this.width = 900;
+    /** @type {import("./top.js").Owner} */
     this.top = {};
     startTop(cx, this.top, false); // the top bar takes the key commands
     startData(cx);
     // All tickets: its own set, kept warm in the background (every minute) so switching to it shows
     // data at once; while it shows, every 20 s.
     cx?.timer?.every?.(5000, (cx2) => {
-      if (scope() === "all" || !data("all") || Date.now() - data("all").at > 60000)
+      if (
+        scope() === "all" ||
+        !data("all") ||
+        Date.now() - /** @type {{ at: number }} */ (data("all")).at > 60000
+      )
         cx2.spawn(() => refresh(false, "all"));
     });
     cx?.spawn?.(() => refresh(false, "all"));
     cx?.timer?.every?.(30000, (cx) => cx.notify());
   }
 
+  /** @param {import("./types.js").Theme} t */
   projectChips(t) {
-    const cur = shared(KEY_PROJECT) ?? null;
+    const cur = /** @type {string | null} */ (shared(KEY_PROJECT) ?? null);
+    /** @param {string | null} id @param {string} label @param {number} [count] */
     const chip = (id, label, count) =>
       h_flex()
         .id(`pf-${id ?? "all"}`)
@@ -137,6 +152,7 @@ export class OverviewView {
       .children(ps.map((p) => chip(p.id, p.name, p.count)));
   }
 
+  /** @param {import("./types.js").Row} r @param {import("./types.js").Theme} t */
   row(r, t) {
     const w = why(r);
     return h_flex()
@@ -207,12 +223,14 @@ export class OverviewView {
       .child(div().w(34).flex_none().text_size(11.5).text_color(t.dim).child(ago(r.changed)));
   }
 
+  /** @param {import("gpui-kit").Context} _cx */
   render(_cx) {
-    const t = theme();
+    const t = tokens();
     const d = data(scope());
     const list = ticketRows({ which: scope() });
     const needs = list.filter((r) => why(r)).length;
     const running = list.filter((r) => r.run || r.terminal).length;
+    /** @param {string} title @param {number} n */
     const head = (title, n) =>
       h_flex()
         .mt(6)
@@ -241,7 +259,10 @@ export class OverviewView {
       .when(!shared(KEY_PROJECT), (el) => el.child(div().w(90).flex_none().child("PROJECT")))
       .child(div().w(80).flex_none().child("STATE"))
       .child(div().w(34).flex_none().child("AGE"));
-    const sections = SECTIONS.map(([title, test]) => [title, list.filter(test)])
+    const sections = SECTIONS.map(
+      ([title, test]) =>
+        /** @type {[string, import("./types.js").Row[]]} */ ([title, list.filter(test)]),
+    )
       .filter(([, items]) => items.length)
       .map(([title, items]) =>
         v_flex()
@@ -312,7 +333,7 @@ export class OverviewView {
             .border_color(t.blocked)
             .text_size(12.5)
             .text_color(t.blocked)
-            .child(`bakers: ${d.error}`),
+            .child(`bakers: ${/** @type {{ error: string | null }} */ (d).error}`),
         ),
       )
       .child(cols)

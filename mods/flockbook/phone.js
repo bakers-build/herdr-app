@@ -13,11 +13,25 @@ export const KEY_PHONE = "flockbook.phone"; // { line, error, at }: the helper's
 const GUIDE = "https://github.com/minchenlee/flockbook/blob/main/xplat/flockbook-modfeed/SERVE.md";
 const FRESH_MS = 10_000;
 
-const phone = () => shared(KEY_PHONE) ?? null;
+/** The helper's phone line (docs/protocol.md): a JSON line, so its fields are read as they come.
+ *  @typedef {Record<string, any>} PhoneLine */
+/** @typedef {{ line: PhoneLine | null, error: string | null, at: number }} PhoneState */
+/** What the settings screen gives the body: its Off/On control, its small button, its heading.
+ *  @typedef {{
+ *    seg: (key: string, choices: [unknown, string, string][], pick: (v: any, cx: import("gpui-kit").Context) => unknown) => import("gpui-kit").Element,
+ *    small: (id: string, label: string, act: (cx: import("gpui-kit").Context) => unknown) => import("gpui-kit").Element,
+ *    heading: (text: string) => import("gpui-kit").Element,
+ *  }} Controls */
+/** The screen that shows the body: what it copied, and the login field it keeps.
+ *  @typedef {{ copied: string | null, loginInput: () => import("gpui-kit").Element }} PhoneOwner */
+
+/** @returns {PhoneState | null} */
+const phone = () => /** @type {PhoneState | null | undefined} */ (shared(KEY_PHONE)) ?? null;
 // On: the service file is the settings' own (running, stopped or failed).
 export const phoneOn = () =>
   ["running", "stopped", "error"].includes(phone()?.line?.service?.state);
 
+/** @param {string} what */
 async function ask(what) {
   const r = await sidecar.phone(what);
   const line = r.lines.find((l) => l.type === "phone") ?? phone()?.line ?? null;
@@ -26,6 +40,7 @@ async function ask(what) {
 }
 
 // The helper's picture: on the screen's start (unless just asked) and every 10 s while it shows.
+/** @param {boolean} [force] */
 export async function pollPhone(force = true) {
   const p = phone();
   if (!force && p && Date.now() - p.at < FRESH_MS) return p;
@@ -38,9 +53,11 @@ export const phoneWaitsForServe = () =>
 export const PHONE_TICK_MS = 3_000;
 export const phoneTick = () => pollPhone(phoneWaitsForServe());
 
+/** @param {boolean} on */
 export const setPhone = (on) => ask(on ? "on" : "off");
 
 // A login or Read-only change: saved, and while on the service is written again with it.
+/** @param {string} key @param {unknown} value */
 export async function setPhoneOption(key, value) {
   if (!(await setSetting(key, value))) return false;
   await ask(phoneOn() ? "on" : "status");
@@ -50,6 +67,7 @@ export async function setPhoneOption(key, value) {
 // svg() reads a path under the app root, which is the app home (the icons are "mods/flockbook/…"), not an
 // absolute one. The helper writes the QR in <app home>/flockbook (the mod passes --home): the path from there.
 // Null when it is not under the app home.
+/** @param {unknown} path */
 export function appRel(path) {
   const root = `${appHome().replace(/\/+$/, "")}/`;
   return typeof path === "string" && path.startsWith(root) && path.length > root.length
@@ -58,6 +76,7 @@ export function appRel(path) {
 }
 
 // What the status line says, and whether it is a problem.
+/** @param {PhoneState | null} p @returns {[string, boolean]} */
 function stateText(p) {
   const l = p?.line,
     s = l?.service;
@@ -81,6 +100,7 @@ export function phoneBlocked() {
   return !l?.tailscale || l?.service?.state === "by-hand" || configBad();
 }
 
+/** @param {boolean} want @param {import("gpui-kit").Context} cx */
 export function phoneChoose(want, cx) {
   if (phoneBlocked() || want === phoneOn()) return;
   cx.spawn(async (cx) => {
@@ -91,7 +111,8 @@ export function phoneChoose(want, cx) {
 
 // The login in config.json; empty: the one Tailscale says.
 export function phoneUser() {
-  const v = shared(KEY_CONFIG)?.file?.phone_user;
+  const v = /** @type {import("./config.js").ConfigState | undefined} */ (shared(KEY_CONFIG))?.file
+    ?.phone_user;
   return typeof v === "string" ? v : "";
 }
 
@@ -101,6 +122,7 @@ const GET_TAILSCALE = "https://tailscale.com/download";
 // (four steps, each done, the one to do now, or later and dim) and OPTIONS (the login and Read-only).
 // `seg(key, choices, pick)`: the screen's two-choice control; `small(id, label, act)`: its small button;
 // `heading(text)`: its UPPERCASE heading; `owner.loginInput()`: the login field the screen keeps.
+/** @param {import("./types.js").Theme} t @param {PhoneOwner} owner @param {Controls} controls */
 export function phoneBody(t, owner, { seg, small, heading }) {
   const p = phone(),
     l = p?.line;
@@ -109,16 +131,21 @@ export function phoneBody(t, owner, { seg, small, heading }) {
   const running = l?.service?.state === "running";
   const user = l?.user ?? ts?.login ?? "";
   const [said, bad] = stateText(p);
+  /** @param {string} id @param {string} text */
   const mono = (id, text) =>
     div().id(id).text_size(11.5).font_family("Menlo").text_color(t.foreground).child(text);
+  /** @param {string} id @param {string} text @param {string} [label] */
   const copy = (id, text, label = "Copy") =>
     small(id, owner.copied === text ? "Copied" : label, (cx) => {
       cx.write_to_clipboard?.(text);
       owner.copied = text;
       cx.notify?.();
     });
+  /** @param {string} text */
   const note = (text) => div().text_size(12).text_color(t.muted).child(text);
+  /** @param {string} text */
   const line = (text) => div().text_size(12.5).text_color(t.foreground).child(text);
+  /** @param {string} id @param {string} text @param {string} [label] */
   const withCopy = (id, text, label) =>
     h_flex()
       .gap(6)
@@ -152,6 +179,7 @@ export function phoneBody(t, owner, { seg, small, heading }) {
   }
 
   // One step: a round mark (a check when done, its number otherwise), the title, and what it says.
+  /** @param {number} n @param {string} title @param {string} state @param {(import("gpui-kit").Element | null)[]} lines */
   const step = (n, title, state, ...lines) => {
     const mark = div()
       .id(`phone-step-${n}-${state}`)
@@ -185,7 +213,9 @@ export function phoneBody(t, owner, { seg, small, heading }) {
               .text_color(state === "later" ? t.dim : t.foreground)
               .child(title),
           )
-          .when(state !== "later", (el) => el.children(lines.filter(Boolean))),
+          .when(state !== "later", (el) =>
+            el.children(/** @type {import("gpui-kit").Element[]} */ (lines.filter(Boolean))),
+          ),
       );
   };
   const s1 = ts ? "done" : "now";
@@ -277,7 +307,7 @@ export function phoneBody(t, owner, { seg, small, heading }) {
             .w_full()
             .gap(16)
             .items_center()
-            .when(Boolean(appRel(l.qr)), (el) =>
+            .when(Boolean(appRel(/** @type {PhoneLine} */ (l).qr)), (el) =>
               el.child(
                 div()
                   .id("phone-qr")
@@ -285,10 +315,14 @@ export function phoneBody(t, owner, { seg, small, heading }) {
                   .p(8)
                   .rounded(8)
                   .bg("#ffffff")
-                  .child(svg(appRel(l.qr)).size(140).text_color("#000000")),
+                  .child(
+                    svg(/** @type {string} */ (appRel(/** @type {PhoneLine} */ (l).qr)))
+                      .size(140)
+                      .text_color("#000000"),
+                  ),
               ),
             )
-            .child(withCopy("phone-url", l.serve.url))
+            .child(withCopy("phone-url", /** @type {PhoneLine} */ (l).serve.url))
         : null,
       note(
         `Can't open it? Turn Tailscale on in the phone, and check that it is signed in as ${user}.`,
