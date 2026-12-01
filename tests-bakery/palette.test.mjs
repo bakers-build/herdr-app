@@ -255,13 +255,15 @@ test("Freeze asks first and freezes; a frozen ticket offers Unfreeze at once", a
   v.push("freeze");
   assert.equal(item(v, "f-go").hint, "Its run is cancelled");
   await item(v, "f-go").run();
-  assert.deepEqual(calls[0], ["ticket_update", { ticket: "HA-2", frozen: true }]);
+  // A view polls ticket_search in the background, so only the writes are compared.
+  const writes = () => calls.filter((c) => c[0] === "ticket_update");
+  assert.deepEqual(writes()[0], ["ticket_update", { ticket: "HA-2", frozen: true }]);
   assert.equal(log.notify[0].title, "HA-2 frozen");
   fake.shared["bakers.tickets"] = { rows: [row("HA-1", { frozen: true })] };
   const frozen = view("HA-1");
   assert.equal(item(frozen, "t-freeze").label, "Unfreeze");
   await item(frozen, "t-freeze").run();
-  assert.deepEqual(calls[1], ["ticket_update", { ticket: "HA-1", frozen: false }]);
+  assert.deepEqual(writes()[1], ["ticket_update", { ticket: "HA-1", frozen: false }]);
 });
 
 test("Cancel run needs a reason before it can be chosen, then sends it", async () => {
