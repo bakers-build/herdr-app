@@ -309,7 +309,6 @@ export class Composer {
         cx.notify();
       }
       if (this.slashClosed !== null && v !== this.slashClosed) this.slashClosed = null;
-      // @ts-expect-error `pick` is also the attach method below: this assignment shadows it (see the report)
       this.pick = 0;
       this.top = 0;
       this.wheel = 0;
@@ -321,7 +320,6 @@ export class Composer {
     this.cmdsBusy = false;
     /** @type {import("herdr").AgentInfo | null} */
     this.agent = null; // the agent the box is for (its kind decides the list)
-    // @ts-expect-error `pick` is also the attach method below
     this.pick = 0; // the chosen match of the list
     this.top = 0; // the first shown match
     this.wheel = 0; // wheel pixels not yet a whole row
@@ -422,7 +420,6 @@ export class Composer {
       items = matchArgs(argItems(cmd.args), query);
     }
     if (!items.length) return null;
-    // @ts-expect-error `pick` is also the attach method: the list's row number shadows it (see the report)
     const pick = Math.min(this.pick, items.length - 1);
     return { kind, query, items, pick, top: windowTop(this.top, pick, items.length), cmd };
   }
@@ -434,7 +431,6 @@ export class Composer {
       s.kind === "arg" ? `/${/** @type {Cmd} */ (s.cmd).name} ${item.name}` : `/${item.name} `,
     );
     this.empty = false;
-    // @ts-expect-error see the `pick` note above
     this.pick = 0;
     this.top = 0;
     this.wheel = 0;
@@ -446,13 +442,10 @@ export class Composer {
   slashKey(what, cx) {
     const s = this.slash();
     if (!s) return;
-    // @ts-expect-error see the `pick` note above
     if (what === "up") this.pick = Math.max(0, s.pick - 1);
-    // @ts-expect-error see the `pick` note above
     else if (what === "down") this.pick = Math.min(s.items.length - 1, s.pick + 1);
     else if (what === "complete") return this.complete(s, s.items[s.pick], cx);
     else if (what === "close") this.slashClosed = this.input.value();
-    // @ts-expect-error see the `pick` note above
     this.top = windowTop(s.top, this.pick, s.items.length);
     cx.notify();
   }
@@ -468,7 +461,6 @@ export class Composer {
     if (!rows) return;
     this.wheel -= rows * ROW_PX;
     this.top = Math.max(0, Math.min(s.items.length - SLASH_ROWS, s.top + rows));
-    // @ts-expect-error see the `pick` note above
     this.pick = Math.max(this.top, Math.min(this.top + SLASH_ROWS - 1, s.pick));
     cx.notify();
   }
@@ -542,7 +534,7 @@ export class Composer {
   }
 
   /** @param {import("gpui-kit").Context} cx */
-  async pick(cx) {
+  async attach(cx) {
     const r = await chooseFiles();
     if (r.error) this.note = { text: r.error, bad: true };
     this.addFiles(r.files, cx);
@@ -955,7 +947,7 @@ export class Composer {
                     .rounded(15)
                     .text_color(t.muted)
                     .hover((x) => x.bg(t.hover).text_color(t.foreground))
-                    .on_click((_e, cx) => cx.spawn((cx) => this.pick(cx)))
+                    .on_click((_e, cx) => cx.spawn((cx) => this.attach(cx)))
                     .child(svg(icon("plus")).size(15)),
                 ),
               )

@@ -641,6 +641,23 @@ test("typing / in a Claude Code chat shows its commands above the box, filtered 
   assert.equal(byId(r.view(), "slash-keys")._a.key_context, "FlockbookSlash");
 });
 
+test('the + button opens the file dialog and attaches what was chosen, also after the "/" list moved its pick', async () => {
+  const r = slashRig();
+  await r.type("/");
+  const slashExec = fake.exec;
+  fake.exec = (cmd, args, opts) =>
+    cmd === "osascript"
+      ? { code: 0, stdout: "/tmp/a.txt\n", stderr: "" }
+      : slashExec(cmd, args, opts);
+  const before = log.exec.length;
+  byId(r.view(), "attach")._h.on_click(null, r.cx);
+  await r.cx.settle();
+  assert.match(textOf(byId(r.view(), "file-0")), /a\.txt/);
+  const dialogs = log.exec.slice(before).filter(([cmd]) => cmd === "osascript");
+  assert.equal(dialogs.length, 1);
+  assert.ok(dialogs[0][1].some((a) => a.includes("choose file")));
+});
+
 test("up and down choose (stopping at the ends), Tab completes the full name and a space; Esc closes until the text changes", async () => {
   const r = slashRig();
   await r.type("/c");
