@@ -20,6 +20,10 @@ const PLANNED = ["ask", "chat", "phone", "resources"];
 const UNREGISTERED: string[] = [];
 // A bakers tool name, plain or with the CLI's prefix; a setting such as "bakers_scope" is not one.
 const WRITE = /"(?:tool_api__)?bakers_[a-z]+_[a-z_]+"/;
+// A tool name built in parts: a string that ends, or interpolates, right after "bakers_" or
+// "bakers_<entity>_", as in "bakers_ticket_" + verb.
+const COMPOSED = /["'`](?:tool_api__)?bakers_(?:[a-z]+_)?(?:["'`]|\$\{)/;
+const writes = (src: string) => WRITE.test(src) || COMPOSED.test(src);
 const PUBLIC = ["model.js", "state.js", "store.js", "presenter", "list"];
 
 // The generic part is the framework; every other top-level folder is a domain module.
@@ -123,7 +127,7 @@ test("reads only in repository.js (JSON:API), writes only in commands.js (bakers
     const src = await readFile(f, "utf8");
     if (/from "[^"]*core\/api\.js"/.test(src) && !/\/repository\.js$/.test(r))
       bad.push(`${r} reads`);
-    if ((/from "[^"]*core\/cli\.js"/.test(src) || WRITE.test(src)) && !/\/commands\.js$/.test(r))
+    if ((/from "[^"]*core\/cli\.js"/.test(src) || writes(src)) && !/\/commands\.js$/.test(r))
       bad.push(`${r} writes`);
   }
   expect(bad).toEqual([]);
@@ -133,6 +137,11 @@ test("a bakers tool name outside commands.js is a write; the setting bakers_scop
   expect(WRITE.test('"tool_api__bakers_ticket_update"')).toBe(true);
   expect(WRITE.test('"bakers_comment_create"')).toBe(true);
   expect(WRITE.test('"bakers_scope"')).toBe(false);
+  expect(writes('exec("bakers", ["tools", "bakers_ticket_" + "update"])')).toBe(true);
+  expect(writes('"bakers_" + entity + "_update"')).toBe(true);
+  expect(writes("`tool_api__bakers_ticket_${verb}`")).toBe(true);
+  expect(writes('"bakers_scope"')).toBe(false);
+  expect(writes('setting("bakers_scope", "all")')).toBe(false);
 });
 
 /** What breaks the route rule: a module outside `unregistered` without register.js or a route, a
@@ -174,10 +183,23 @@ test("every route is menu, dialog or named after a domain module", async () => {
   const mods = (await readdir(ROOT, { withFileTypes: true }))
     .filter((e) => e.isDirectory() && !FRAMEWORK.includes(e.name))
     .map((e) => e.name);
-  const bad = all("route")
-    .map((r: any) => r.id as string)
-    .filter((id) => id !== "menu" && id !== "dialog" && !mods.some((m) => id.startsWith(`${m}.`)));
-  expect(bad).toEqual([]);
+  // The reset also drops a route a register.js defines while it loads, outside register(): every
+  // route declared in a register.js, the framework's included, meets the rule too.
+  const ids: string[] = all("route").map((r: any) => r.id as string);
+  const computed: string[] = [];
+  for (const f of await files(ROOT)) {
+    if (!f.endsWith("/register.js")) continue;
+    for (const m of (await readFile(f, "utf8")).matchAll(
+      /define\(\s*"route"\s*,\s*("([^"]*)"|[^,)]*)/g,
+    ))
+      if (m[2] === undefined)
+        computed.push(`${rel(f)} defines a route with a computed name: ${m[1]}`);
+      else ids.push(m[2]);
+  }
+  const bad = [...new Set(ids)].filter(
+    (id) => id !== "menu" && id !== "dialog" && !mods.some((m) => id.startsWith(`${m}.`)),
+  );
+  expect([...computed, ...bad]).toEqual([]);
 });
 
 test("only core/router.js opens a bakers overlay", async () => {
