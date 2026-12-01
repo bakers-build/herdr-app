@@ -1,5 +1,5 @@
 // Drag a workspace row in the sidebar up or down to change the order (space.move), like a tab in the top bar.
-import { test, beforeEach } from "node:test";
+import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { fake, log, reset } from "./stub/herdr.mjs";
 import { byId } from "./stub/ui.mjs";
@@ -10,6 +10,7 @@ import { SideView } from "../mods/flockbook/side.js";
 beforeEach(() => {
   reset();
   fake.props = undefined;
+  fake.shared["bakers.side.spaces"] = true;   // the Spaces list is folded by default
   fake.spaces = [space("sp1", { index: 1, name: "app" }), space("sp2", { index: 2, name: "api", active: false }),
     space("sp3", { index: 3, name: "docs", active: false }), space("sp4", { index: 4, name: "web", active: false })];
 });
@@ -24,6 +25,9 @@ const press = (el, id, dy = 10) => row(el, id)._h.on_mouse_down(at(id, dy), cx()
 const move = (el, id, dy) => row(el, id)._h.on_mouse_move(at(id, dy), cx());
 const release = (el, id, dy) => byId(el, "spaces")._h.on_mouse_up(at(id, dy), cx());
 const render = () => new SideView(fakeCx()).render(fakeCx());
+
+// The drag lives at module level in side.js: a test that ends mid-drag must not leak it into the next test or file.
+afterEach(() => byId(render(), "spaces")._h.on_hover(false, cx()));
 
 test("drag a workspace down: the line shows below the row under the pointer, release moves it there once", () => {
   let el = render();

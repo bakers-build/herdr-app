@@ -54,7 +54,7 @@ const press = (el) => el._h.on_click({}, fakeCx());
 
 test("no config.json: every setting is its default, and nothing is written", async () => {
   await loadConfig();
-  assert.deepEqual(DEFAULTS, { check_updates: true, status_row: "show", remote_helper: "ask", phone_read_only: false, text_size: "default", summaries: "off", summary_by: "own", summary_model: "" });
+  assert.deepEqual(DEFAULTS, { check_updates: true, status_row: "show", remote_helper: "ask", phone_read_only: false, text_size: "default", summaries: "off", summary_by: "own", summary_model: "", bakers_scope: "mine", voice_provider: "wispr", voice_auto: "off" });
   for (const [k, v] of Object.entries(DEFAULTS)) assert.equal(setting(k), v, k);
   assert.equal(configBad(), false);
   assert.equal(log.writes.length, 0, "opening Flockbook never creates the file");
@@ -80,11 +80,11 @@ test("a config.json that is not JSON: defaults, a warning, and the file is left 
   assert.equal(file, "{ check_updates: false", "a file the person broke is theirs to fix");
 });
 
-test("text size: three choices under Chat; Large writes the file and scales the chat to 18 px", async () => {
+test("text size: three choices under Chat (General); Large writes the file and scales the chat to 18 px", async () => {
   file = JSON.stringify({ mine: 1 });
   await loadConfig();
   assert.equal(textScale(), 1, "the default is 16 px");
-  const v = new SettingsView(fakeCx());
+  const v = new SettingsView(fakeCx()); v.section = "general";   // the dialog opens on Bakers
   let el = v.render(fakeCx());
   for (const x of ["small", "default", "large"]) assert.ok(opt(el, "text_size", x), x);
   assert.equal(opt(el, "text_size", "default")._a.bg, "#selected");
@@ -113,7 +113,7 @@ test("text size keys: ⌥⌘- and ⌥⌘= step through Small, Default, Large wit
 test("a change keeps the other keys and every view sees it at once", async () => {
   file = JSON.stringify({ mine: 1 });
   await loadConfig();
-  const v = new SettingsView(fakeCx());
+  const v = new SettingsView(fakeCx()); v.section = "general";   // the dialog opens on Bakers
   let el = v.render(fakeCx());
   assert.equal(opt(el, "status_row", "show")._a.bg, "#selected");
   press(opt(el, "status_row", "hide"));
@@ -157,30 +157,34 @@ test("the screen: three settings, each with its two choices, reachable with the 
 
 // Laid out as Herdr's own Settings: sections in a sidebar on the left, the chosen one filled; on the right
 // UPPERCASE headings, and rows with the title and one line about it on the left, the control on the right.
-const NAV = [["general", "General"], ["phone", "Phone page"], ["updates", "Updates"]];
+const NAV = [["bakers", "Bakers"], ["voice", "Voice"], ["general", "General"], ["phone", "Phone page"], ["updates", "Updates"]];
 const nodes = (el) => { const all = []; (function walk(n) { if (!n || typeof n !== "object") return; all.push(n); (n.kids ?? []).forEach(walk); })(el); return all; };
 
-test("settings layout: a sidebar with General, Phone page and Updates; General is chosen first", async () => {
+test("settings layout: a sidebar with Bakers, Voice, General, Phone page and Updates; Bakers is chosen first", async () => {
   await loadConfig();
   const el = new SettingsView(fakeCx()).render(fakeCx());
   const side = byId(el, "set-nav");
   assert.ok(side, "a sidebar");
-  assert.match(textOf(side), /^Flockbook/);
+  assert.match(textOf(side), /^Bakers/);
   const stops = [];
   for (const [id, label] of NAV) {
     const r = byId(side, `set-nav-${id}`);
     assert.ok(r, id);
     assert.match(textOf(r), new RegExp(label));
     assert.ok(nodes(r).some((n) => n.tag === "svg"), `${id} has an icon`);
-    assert.equal(r._a.bg, id === "general" ? "#selected" : undefined, `${id}: only the chosen row is filled`);
+    assert.equal(r._a.bg, id === "bakers" ? "#selected" : undefined, `${id}: only the chosen row is filled`);
     assert.equal(typeof r._a.tab_index, "number"); stops.push(r._a.tab_index);
   }
-  assert.deepEqual(stops, [1, 2, 3], "the sidebar comes first with Tab");
+  assert.deepEqual(stops, [1, 2, 3, 4, 5], "the sidebar comes first with Tab");
   const pane = byId(el, "settings-root");
-  assert.ok(byId(pane, "set-status_row") && byId(pane, "set-remote_helper"));
-  assert.equal(byId(pane, "set-phone"), null);
-  assert.equal(byId(pane, "set-check_updates"), null);
-  for (const h of ["CHAT", "OTHER MACHINES"]) assert.ok(nodes(pane).some((n) => n.kids?.[0] === h), `heading ${h}`);
+  assert.ok(byId(pane, "set-bakers_scope"), "the Bakers section shows what Tickets lists");
+  assert.ok(nodes(pane).some((n) => n.kids?.[0] === "TICKETS"), "heading TICKETS");
+  for (const k of ["status_row", "remote_helper", "phone", "check_updates", "voice_provider"]) assert.equal(byId(pane, `set-${k}`), null, `${k} is in another section`);
+  // General holds the chat, summary and other-machines settings.
+  const gen = new SettingsView(fakeCx()); gen.section = "general";
+  const general = byId(gen.render(fakeCx()), "settings-root");
+  assert.ok(byId(general, "set-status_row") && byId(general, "set-remote_helper"));
+  for (const h of ["CHAT", "OTHER MACHINES"]) assert.ok(nodes(general).some((n) => n.kids?.[0] === h), `heading ${h}`);
 });
 
 test("settings layout: a click, Enter or Space on a section shows it; every setting is in one section", async () => {
@@ -196,7 +200,7 @@ test("settings layout: a click, Enter or Space on a section shows it; every sett
     assert.equal(byId(el, `set-nav-${id}`)._a.bg, "#selected");
     for (const key of [...SETTINGS.map((s) => s.key), "summary_model", "phone"]) if (byId(byId(el, "settings-root"), `set-${key}`)) (where[key] ??= []).push(id);
   }
-  assert.deepEqual(where, { text_size: ["general"], status_row: ["general"], summaries: ["general"], remote_helper: ["general"], phone: ["phone"], check_updates: ["updates"] });
+  assert.deepEqual(where, { bakers_scope: ["bakers"], voice_provider: ["voice"], voice_auto: ["voice"], text_size: ["general"], status_row: ["general"], summaries: ["general"], remote_helper: ["general"], phone: ["phone"], check_updates: ["updates"] });
 });
 
 test("settings layout: a row is the title and its line on the left, the control on the right", async () => {
@@ -301,7 +305,8 @@ test("update line: nothing for current, offline or an old helper; off asks nothi
   // Off: no call to the helper.
   reset(); fake.readText = () => JSON.stringify({ check_updates: false }); fake.exec = () => jl(header("update-check"), update("newer"), end());
   await loadConfig(); await pollUpdate();
-  assert.equal(log.exec.length, 0);
+  // (A view drawn above may start its own bakers loads: only the helper's update-check counts.)
+  assert.equal(log.exec.filter(([, a]) => a[0] === "update-check").length, 0);
   assert.equal(updateShown(), null);
 });
 
@@ -322,14 +327,14 @@ test("update-check is asked at most once an hour by the mod (the helper keeps it
   assert.equal(log.exec.filter(([, a]) => a[0] === "update-check").length, 2);
 });
 
-test("status row: Show by default, Hide leaves out the chips above the reply box", async () => {
+test("status row: Show by default, Hide leaves out the context strip above the reply box", async () => {
   const status = { type: "status", tags: [{ kind: "model", text: "Opus 5.5" }] };
   const c = new Composer(fakeCx());
   c.status.set("t1", status);
   await loadConfig();
-  assert.ok(byId(c.render(fake.agents[0], t), "tags"));
+  assert.ok(byId(c.render(fake.agents[0], t), "ctx-strip"));
   await setSetting("status_row", "hide");
-  assert.equal(byId(c.render(fake.agents[0], t), "tags"), null);
+  assert.equal(byId(c.render(fake.agents[0], t), "ctx-strip"), null);
   assert.ok(byId(c.render(fake.agents[0], t), "box"), "the reply box stays");
 });
 

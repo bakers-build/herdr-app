@@ -61,17 +61,27 @@ test("the screen follows the shown tab when it changes (keys, new tab), not othe
   assert.deepEqual(log.run.at(-1), ["layout.select", { stack: "screen", child: "chat" }], "an agent started in the shell tab");
 });
 
-test("key commands: move the tab, open the terminal, Needs you", () => {
+test("key commands: move the tab, flip chat and terminal (a window for a split tab), Asks and Tickets", () => {
   const top = new TopView(fakeCx());
   top.command("move-right");
   assert.deepEqual(log.run.at(-1), ["tab.move", { id: "tb-t1", index: 2 }]);
   log.run = [];
   top.command("move-left");
   assert.deepEqual(log.run, [], "the first tab cannot move left");
+  // A tab with one agent: the key flips between its chat and its terminal.
+  top.command("terminal");
+  assert.deepEqual(log.run.at(-1), ["layout.select", { stack: "screen", child: "tab" }]);
+  top.command("terminal");
+  assert.deepEqual(log.run.at(-1), ["layout.select", { stack: "screen", child: "chat" }]);
+  assert.equal(log.overlays.length, 0, "no window for a one-agent tab");
+  // A split tab cannot flip: the agent's terminal opens in a window.
+  fake.spaces[0].tabs[0].panes = 2;
   top.command("terminal");
   assert.deepEqual(log.overlays.at(-1).layout.children[1].content, { terminal: "t1" });
-  top.command("needs");
-  assert.deepEqual(log.run.at(-1), ["layout.select", { stack: "screen", child: "needs" }]);
+  top.command("asks");
+  assert.deepEqual(log.run.at(-1), ["layout.select", { stack: "screen", child: "asks" }]);
+  top.command("overview");
+  assert.deepEqual(log.run.at(-1), ["layout.select", { stack: "screen", child: "overview" }]);
 });
 
 test("the sidebar button shows and hides the sidebar; with it open the button lives in the sidebar", async () => {

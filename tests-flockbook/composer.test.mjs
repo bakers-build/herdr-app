@@ -52,12 +52,14 @@ test("tags: the sidecar's, then folder, branch and agent name", () => {
   assert.deepEqual(tagsFor(fake.agents[1], null).map((t) => t.kind), ["agent"]);
 });
 
-test("status is read for the shown agent and drawn as tags", async () => {
+test("status is read for the shown agent: model, folder and cost sit in the box, no tag row", async () => {
   const cx = fakeCx(); const c = new Composer(cx);
   c.box(fake.agents[0]);
   await c.pollStatus(cx);
   const el = c.render(fake.agents[0], new Proxy({}, { get: (_t, k) => `#${k}` }));
-  assert.match(textOf(byId(el, "tags")), /Opus 5\.5.*ctx 84%.*feat\/login.*api/);
+  assert.match(textOf(byId(el, "pick-model")), /Opus 5\.5/);
+  assert.match(textOf(el), /app.*\$0\.42 est\./);
+  assert.equal(byId(el, "tags"), null, "the old status tags row is gone");
   assert.deepEqual(log.exec[0][1].slice(0, 3), ["status", "--terminal", "t1"]);
 });
 
@@ -571,13 +573,4 @@ test("/model lists full ids with their labels; a part completes; the note's exam
   r.b.input._h.submit({}, r.cx); await r.cx.settle();
   assert.equal(sent.at(-1)[sent.at(-1).indexOf("--text") + 1], "/model claude-opus-5-5");
   assert.equal(screenNote(LABELED, [], "/model"), "/model opens a menu in the terminal. Add a value, like /model claude-opus-5-5.");
-});
-
-
-test("the status tags row scrolls sideways with no scrollbar", async () => {
-  const cx = fakeCx(); const c = new Composer(cx);
-  c.box(fake.agents[0]);
-  await c.pollStatus(cx);
-  const row = byId(c.render(fake.agents[0], new Proxy({}, { get: (_t, k) => `#${k}` })), "tags");
-  assert.ok("overflow_x_scroll" in row._a && !("overflow_x_scrollbar" in row._a));
 });

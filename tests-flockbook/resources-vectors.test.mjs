@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import * as R from "../mods/flockbook/resources.js";
 
 // The shared Resources vectors (Tests/Fixtures/resources/vectors.json): the Mac app puts a row in the same group.
-const v = JSON.parse(readFileSync(new URL("../../Tests/Fixtures/resources/vectors.json", import.meta.url), "utf8"));
+const v = JSON.parse(readFileSync(new URL("./fixtures/flockbook-swift-tests/Fixtures/resources/vectors.json", import.meta.url), "utf8"));
 
 test("each kind and target goes to the group the shared vectors give", () => {
   assert.ok(v.groups.length > 10);

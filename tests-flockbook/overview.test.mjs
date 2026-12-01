@@ -4,7 +4,7 @@ import { fake, log, reset } from "./stub/herdr.mjs";
 import { textOf, byId } from "./stub/ui.mjs";
 import { fakeCx } from "./fake-cx.mjs";
 import { agent, space } from "./fixtures.mjs";
-import { OverviewView, groups, allTabs, ago, greeting, KEY_GROUP } from "../mods/flockbook/overview.js";
+import { OverviewView, groups, allTabs, ago, greeting } from "../mods/flockbook/overview.js";
 
 const tab = (id, index, extra = {}) => ({ id, index, name: String(index), named: false, active: false, status: null, panes: 1, zoomed: false, settled: false, settled_at: null, changed_at: null, working_since: null, ...extra });
 
@@ -26,15 +26,32 @@ test("grouped by status: needs you, working, done, then resting; or by space", (
   assert.deepEqual(groups(allTabs(), "space").map((g) => [g.title, g.items.length]), [["app", 2], ["docs", 2]]);
 });
 
-test("header counts, cards, and a click opens that tab in its space", () => {
+const tk = (identifier, extra = {}) => ({ identifier, title: `Title ${identifier}`, state: "working", project: { id: "p1", name: "App" }, labels: [], changed: null, ...extra });
+
+test("the Tickets screen: header counts, rows in sections (Needs you, Running, Open), a click opens that ticket", () => {
+  fake.shared["bakers.tickets"] = { at: Date.now(), rows: [
+    tk("HA-1"), tk("HA-2", { attention: "plan_ready" }), tk("HA-3", { run: { number: 3, state: "running" } })] };
   const v = new OverviewView(fakeCx());
   const el = v.render(fakeCx());
-  assert.match(textOf(el), /4 tabs · 1 working · 1 need you/);
-  assert.match(textOf(byId(el, "ov-tb-t1")), /api/);
-  byId(el, "ov-tb-t3")._h.on_click({}, fakeCx());
-  assert.deepEqual(log.run, [["space.select", { id: "sp2" }], ["tab.select", { id: "tb-t3" }], ["layout.select", { stack: "screen", child: "chat" }]]);
-  byId(el, "group-space")._h.on_click({}, fakeCx());
-  assert.equal(fake.shared[KEY_GROUP], "space");
+  assert.match(textOf(el), /Tickets 3 tickets · 1 need you · 1 running/);
+  const text = textOf(el);
+  assert.ok(text.indexOf("NEEDS YOU") < text.indexOf("RUNNING") && text.indexOf("RUNNING") < text.indexOf("OPEN"), "sections in that order");
+  assert.match(textOf(byId(el, "tk-HA-2")), /HA-2.*Title HA-2/);
+  byId(el, "tk-HA-2")._h.on_click({}, fakeCx());
+  assert.equal(fake.shared["bakers.detail"].identifier, "HA-2");
+  assert.equal(fake.shared["bakers.detail"].tab, "ticket");
+});
+
+test("the Tickets screen before any load says so; the project chips filter the rows", () => {
+  assert.match(textOf(new OverviewView(fakeCx()).render(fakeCx())), /0 tickets · 0 need you · 0 running.*Loading tickets…/);
+  fake.shared["bakers.tickets"] = { at: Date.now(), rows: [tk("HA-1"), tk("OT-1", { project: { id: "p2", name: "Other" } })] };
+  const v = new OverviewView(fakeCx());
+  let el = v.render(fakeCx());
+  assert.ok(byId(el, "tk-HA-1") && byId(el, "tk-OT-1"));
+  byId(el, "pf-p2")._h.on_click({}, fakeCx());
+  el = v.render(fakeCx());
+  assert.equal(byId(el, "tk-HA-1"), null);
+  assert.ok(byId(el, "tk-OT-1"));
 });
 
 test("ago and greeting", () => {

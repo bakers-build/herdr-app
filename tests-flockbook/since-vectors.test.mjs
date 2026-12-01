@@ -9,7 +9,7 @@ import { span, words, about, arrive, countLine, AWAY_MS } from "../mods/flockboo
 import { facts, SUMMARY_BATCH } from "../mods/flockbook/glance.js";
 import { SETTINGS, usageText } from "../mods/flockbook/settings.js";
 
-const v = JSON.parse(readFileSync(fileURLToPath(new URL("../../Tests/HerdrKitTests/Fixtures/since-vectors.json", import.meta.url)), "utf8"));
+const v = JSON.parse(readFileSync(fileURLToPath(new URL("./fixtures/flockbook-swift-tests/HerdrKitTests/Fixtures/since-vectors.json", import.meta.url)), "utf8"));
 
 test("since vectors: the counts' words and the 5-minute mark", () => {
   assert.equal(AWAY_MS, v.away_ms);

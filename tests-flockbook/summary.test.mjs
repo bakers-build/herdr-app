@@ -43,7 +43,7 @@ test("summaries: off by default; the setting says what is sent and where", () =>
   assert.equal(setting("summary_by"), "own");
   assert.match(by.notes.own, /A turn goes only where that conversation already goes/);
   assert.match(by.notes.codex, /The turns of other agents go to Codex's provider too/);
-  const v = new SettingsView(fakeCx());
+  const v = new SettingsView(fakeCx()); v.section = "general";   // the dialog opens on Bakers
   const el = v.render(fakeCx());
   assert.match(textOf(byId(el, "set-summaries")), /Summaries/);
   assert.equal(byId(el, "set-summaries-off")._a.bg, "#selected");
@@ -177,7 +177,7 @@ test("settings: the chosen program's models are listed under the field; a click 
   fake.readText = (p) => (p.endsWith("/flockbook/config.json") ? file : null);
   fake.writeText = (p, text) => { if (p.endsWith("/flockbook/config.json")) file = text; return null; };
   const cx = fakeCx();
-  const v = new SettingsView(cx);
+  const v = new SettingsView(cx); v.section = "general";   // the dialog opens on Bakers
   await cx.settle();
   let el = v.render(fakeCx());
   assert.equal(byId(el, "set-summary_by-pi")._a.bg, "#selected");
@@ -222,7 +222,7 @@ test("settings: with Summaries on, a line says how often a model ran and how muc
   let file = JSON.stringify({ summaries: "on" });
   fake.readText = (p) => (p.endsWith("/flockbook/config.json") ? file : null);
   const cx = fakeCx();
-  const v = new SettingsView(cx);
+  const v = new SettingsView(cx); v.section = "general";   // the dialog opens on Bakers
   await cx.settle();
   assert.match(textOf(byId(v.render(fakeCx()), "set-summaries")), /stays on the card\. Today: 42 runs of a model \(1 failed\), about 96,000 characters sent and 5,100 back\. Last 7 days: 210 runs of a model, about 512,000 characters sent and 1 back\./);
   const asked = log.exec.find((e) => e[1][0] === "summary-usage")[1];
@@ -232,7 +232,7 @@ test("settings: with Summaries on, a line says how often a model ran and how muc
   fake.exec = helper([], {}, ["version", "glance", "summary"]);
   fake.readText = (p) => (p.endsWith("/flockbook/config.json") ? file : null);
   const c2 = fakeCx();
-  const v2 = new SettingsView(c2);
+  const v2 = new SettingsView(c2); v2.section = "general";   // the dialog opens on Bakers
   await c2.settle();
   assert.match(textOf(byId(v2.render(fakeCx()), "set-summaries")), /stays on the card\. Off On$/);
   assert.equal(log.exec.some((e) => e[1][0] === "summary-usage"), false);

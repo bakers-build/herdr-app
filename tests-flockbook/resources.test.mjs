@@ -311,16 +311,19 @@ test("the chat scrolls to the row once, for its own agent", () => {
   assert.deepEqual(calls.filter((c) => c[0] === "scroll_to_item"), [], "another agent's row");
 });
 
-test("the bar: a Resources button with a badge, only with a helper that has the command", () => {
-  let el = new TopView(fakeCx()).render(fakeCx());
-  assert.equal(byId(el, "resources"), null, "an older helper: no button");
+test("the bar has no Resources button or badge; the key (⌘⇧R) opens the window only with a helper that has the command", () => {
+  command("resources");
+  assert.equal(log.overlays.length, 0, "an older helper: the key does nothing");
   fake.shared[R.KEY_ON] = true;
   R.putData({ terminal: "t1", cursor: "c", items: [{ ...res("a", "link", 50) }, { ...res("b", "link", 40) }], at: 1 });
   fake.shared[R.seenKey("t1")] = 45;
-  el = new TopView(fakeCx()).render(fakeCx());
-  assert.ok(byId(el, "resources"));
-  assert.equal(textOf(byId(el, "resources-badge")), "1");
-  assert.ok(byId(el, "resources")._a.tooltip.includes("⌘⇧R"));
+  const el = new TopView(fakeCx()).render(fakeCx());
+  assert.equal(byId(el, "resources"), null, "no button in the bar, newer items or not");
+  assert.equal(byId(el, "resources-badge"), null);
+  fake.shared[R.KEY_WIN_W] = 1400; fake.shared["flockbook.window.height"] = 900;
+  command("resources");
+  assert.equal(log.overlays.length, 1, "the key opens the window");
+  assert.equal(R.panelOpen(), true);
 });
 
 // Where the reading column and the window are, in window px: a window `winW` wide with a sidebar `side` px wide
@@ -570,16 +573,22 @@ test("the window open or closed: the rendered chat is the same, and the input ke
   // The input's own sizes: INPUT_GUESS is about this input. A change here (more padding, a taller row) must
   // measure the input again and check INPUT_GUESS.
   assert.deepEqual(geo(byId((await chatTree()).root, "composer-size")), [
-    "composer-size/composer px=16 pt=6 pb=14 gap=6",
-    "composer-size/composer/tags gap=5 max_w=800",
-    "composer-size/composer/tags/h px=8 h=22 gap=4 border=1",
-    "composer-size/composer/tags/h/div max_w=220",
-    "composer-size/composer/box px=12 pt=10 pb=8 gap=6 border=1 max_w=800",
+    "composer-size/composer px=16 pt=18 pb=14 gap=6",
+    "composer-size/composer/ctx-strip h=18 max_w=800",
+    "composer-size/composer/box px=18 pt=14 pb=10 gap=10 border=1 max_w=800",
     "composer-size/composer/box/h gap=8",
-    "composer-size/composer/box/h/attach size=28",
+    "composer-size/composer/box/h/pick-model px=12 h=32 gap=6 border=1",
+    "composer-size/composer/box/h/pick-model/h gap=6",
+    "composer-size/composer/box/h/pick-model/h/svg size=11",
+    "composer-size/composer/box/h/pick-effort px=12 h=32 gap=6 border=1",
+    "composer-size/composer/box/h/pick-effort/h gap=6",
+    "composer-size/composer/box/h/pick-effort/h/svg size=11",
+    "composer-size/composer/box/h/attach size=30",
     "composer-size/composer/box/h/attach/svg size=15",
-    "composer-size/composer/box/h/send size=28",
-    "composer-size/composer/box/h/send/svg size=14",
+    "composer-size/composer/box/h/mic size=30",
+    "composer-size/composer/box/h/mic/svg size=14",
+    "composer-size/composer/box/h/send size=38",
+    "composer-size/composer/box/h/send/svg size=15",
   ]);
 });
 

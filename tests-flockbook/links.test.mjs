@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { linkHref, linkedMarkdown, markdownView } from "../mods/flockbook/mdblocks.js";
 
 // The cases the helper and the mod share (xplat/flockbook-modfeed/tests/md_links.rs checks the helper's side).
-const CASES = JSON.parse(readFileSync(new URL("../../Tests/Fixtures/resources/md-links.json", import.meta.url), "utf8"));
+const CASES = JSON.parse(readFileSync(new URL("./fixtures/flockbook-swift-tests/Fixtures/resources/md-links.json", import.meta.url), "utf8"));
 
 const u16 = (s) => s.length;   // JS strings count UTF-16 units, as the helper's offsets do
 // A link the helper judged plain text in the block at `block` (0: the text is one block).

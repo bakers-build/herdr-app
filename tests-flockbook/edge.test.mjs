@@ -97,6 +97,7 @@ test("a right-click in the panel opens the menu at the press, not at Herdr's las
   const { SideView } = await import("../mods/flockbook/side.js");
   const { byId } = await import("./stub/ui.mjs");
   reset(); fake.shared["flockbook.sidebar"] = false;
+  fake.shared["bakers.side.spaces"] = true;   // the Spaces list is folded by default
   fake.spaces = [{ id: "s1", name: "one", tabs: [] }];
   fake.props = { view: "side", peek: true, overlay: "o9" };
   const el = new SideView(fakeCx()).render(fakeCx());
