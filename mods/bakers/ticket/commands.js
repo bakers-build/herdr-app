@@ -6,7 +6,7 @@ import { refresh } from "./store.js";
 
 /** A new comment of a type (comments are create-only). @param {string} ticket @param {string} type @param {string} body */
 export const publish = (ticket, type, body) =>
-  call("bakers_comment_publish", { ticket, type, body });
+  call("bakers_comment_create", { ticket, type, body });
 /** @param {string} ticket @param {string} body */
 export const comment = (ticket, body) => publish(ticket, "comment", body);
 /** Replaces the description whole (no revision check in the API). @param {string} ticket @param {string} description */

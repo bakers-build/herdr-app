@@ -274,7 +274,7 @@ test("A with a question shows and focuses the run; nothing is sent", async () =>
   env.calls.length = 0;
   key(copy.render(), "a");
   expect(runs().filter(([c]) => c === "pane.focus")).toEqual([["pane.focus", { terminal: "t7" }]]);
-  expect(tools().filter(([t]) => t === "bakers_comment_publish")).toEqual([]);
+  expect(tools().filter(([t]) => t === "bakers_comment_create")).toEqual([]);
 });
 
 test("A with a question and no live run does nothing", async () => {

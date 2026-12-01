@@ -3,7 +3,7 @@ import { activeSpace, backend, resetMod } from "../fixtures/shop";
 import { click, cx, env, find, fireTimers, flush, key, load, mount, reset } from "../harness";
 
 const writeTools = {
-  bakers_comment_publish: { id: "c9" },
+  bakers_comment_create: { id: "c9" },
   bakers_ticket_transition: {},
   bakers_ticket_update: {},
   bakers_run_cancel: {},

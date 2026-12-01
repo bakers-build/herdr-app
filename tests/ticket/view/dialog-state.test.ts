@@ -18,7 +18,7 @@ const { stateItems } = await import("../../../mods/bakers/ticket/operations/stat
 
 const writes = () => tools().filter(([t]) => !/_(read|list|search)$/.test(t));
 const writeTools = {
-  bakers_comment_publish: { id: "c9" },
+  bakers_comment_create: { id: "c9" },
   bakers_ticket_transition: {},
   bakers_ticket_update: {},
   bakers_run_cancel: {},
@@ -113,7 +113,7 @@ test("confirming posts the comment, then the transition; an empty comment is not
   await flush();
   expect(writes()).toEqual([
     [
-      "bakers_comment_publish",
+      "bakers_comment_create",
       { ticket: "SHOP-56", type: "comment", body: "Plan approved. Keep the cache at 1 h." },
     ],
     ["bakers_ticket_transition", { ticket: "SHOP-56", state: "working" }],

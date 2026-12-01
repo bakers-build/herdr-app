@@ -20,7 +20,7 @@ beforeEach(() => {
   resetMod();
   activeSpace();
   backend({
-    bakers_comment_publish: {},
+    bakers_comment_create: {},
     bakers_ticket_update: {},
     bakers_ticket_transition: {},
     bakers_run_cancel: {},
@@ -38,7 +38,7 @@ async function send(def: any, values: Record<string, any>) {
 async function failingOnce(tool: string, rest: Record<string, any> = {}) {
   let failures = 1;
   backend({
-    bakers_comment_publish: {},
+    bakers_comment_create: {},
     bakers_run_cancel: {},
     ...rest,
     [tool]: () => (failures-- > 0 ? new Error("Not allowed") : {}),
@@ -79,7 +79,7 @@ test("state form: texts of frame 4 and comment then transition", async () => {
   });
   await send(def, { comment: "Go." });
   expect(writes()).toEqual([
-    ["bakers_comment_publish", { ticket: "SHOP-41", type: "comment", body: "Go." }],
+    ["bakers_comment_create", { ticket: "SHOP-41", type: "comment", body: "Go." }],
     ["bakers_ticket_transition", { ticket: "SHOP-41", state: "working" }],
   ]);
   expect(consequence("SHOP-56", "plan", "done", null)).toBe(

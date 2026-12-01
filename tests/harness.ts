@@ -4,6 +4,7 @@
 // each command, overlay, notification, exec and shared write in `env.calls`.
 // Pattern from Herdr's scripts/picker.test.ts (v0.1.15), extended to ES-module imports.
 import { mock } from "bun:test";
+import { SERVER_TOOLS } from "./fixtures/bakers-tools";
 
 export type Call = { fn: string; args: unknown[] };
 
@@ -704,8 +705,14 @@ export const TOKEN = {
 
 type Reply = unknown | Error | ((args: any) => unknown);
 
-/** Answers `bakers tools <tool> --data <json>` as the CLI does: ["message", "<json>"]. */
+/**
+ * Answers `bakers tools <tool> --data <json>` as the CLI does: ["message", "<json>"]. A reply for a
+ * tool the server does not define throws, so a mock cannot hide a wrong tool name.
+ */
 export function cli(replies: Record<string, Reply>) {
+  for (const tool of Object.keys(replies))
+    if (!SERVER_TOOLS.includes(tool.replace(/^tool_api__/, "")))
+      throw new Error(`cli(): ${tool} is not a bakers server tool`);
   env.exec = async (_cmd, argv) => {
     if (argv[0] === "auth" && argv[1] === "token")
       return { code: 0, stdout: JSON.stringify(TOKEN), stderr: "" };

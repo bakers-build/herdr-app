@@ -7,19 +7,19 @@ const rules: any = await import("../../mods/bakers/ticket/rules.js");
 
 beforeEach(reset);
 
-test("publish posts a comment of the given type", async () => {
-  cli({ bakers_comment_publish: { id: "c9" } });
+test("publish posts through bakers_comment_create, the server's comment tool", async () => {
+  cli({ bakers_comment_create: { id: "c9" } });
   await commands.publish("SHOP-41", "acceptance", "AC1 holds.");
   expect(tools()).toEqual([
-    ["bakers_comment_publish", { ticket: "SHOP-41", type: "acceptance", body: "AC1 holds." }],
+    ["bakers_comment_create", { ticket: "SHOP-41", type: "acceptance", body: "AC1 holds." }],
   ]);
 });
 
 test("comment is a publish of type comment", async () => {
-  cli({ bakers_comment_publish: { id: "c9" } });
+  cli({ bakers_comment_create: { id: "c9" } });
   await commands.comment("SHOP-41", "Hello");
   expect(tools()).toEqual([
-    ["bakers_comment_publish", { ticket: "SHOP-41", type: "comment", body: "Hello" }],
+    ["bakers_comment_create", { ticket: "SHOP-41", type: "comment", body: "Hello" }],
   ]);
 });
 
