@@ -339,6 +339,25 @@ export class Cards {
     return this.act(cx, address, (c) => sidecar.approve(address, c.request, allow));
   }
 
+  // A reply typed in the chat's own box while a question waits: that question's own answer, as if typed in the
+  // card. True when sent that way; a note when a question waits but the reply cannot be its answer; false: none.
+  /** @param {import("gpui-kit").Context} cx @param {string | null | undefined} address @param {string} text
+   *  @returns {boolean | string} */
+  answerWith(cx, address, text) {
+    const e = this.byAgent.get(address),
+      c = e?.card;
+    if (!address || !e || !c || c.kind !== "question" || e.sending) return false;
+    /** @type {unknown[]} */
+    const qs = c.question?.questions ?? [];
+    if (qs.length !== 1 || c.blocked || c.unread > 0)
+      return "The agent waits for its questions in the card above: answer them there.";
+    e.picks.set(0, new Set());
+    e.others.set(0, text);
+    if (this.address === address) this.others[0]?.set_value(text);
+    cx.spawn((cx) => this.answer(cx, address));
+    return true;
+  }
+
   /** @param {import("gpui-kit").Context} cx @param {string} address */
   answer(cx, address) {
     const e = this.entry(address);

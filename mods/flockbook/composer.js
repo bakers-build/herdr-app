@@ -277,6 +277,9 @@ export class Composer {
   slashClosed;
   /** @type {Map<string, any> | undefined} address → the context bar's numbers */
   contexts;
+  /** Set by the chat: true when the reply answered a waiting question, a note when it cannot, else false.
+   *  @type {((text: string, cx: import("gpui-kit").Context) => boolean | string) | undefined} */
+  onReply;
 
   // One input box, made here: herdr-app does not let a view make input state while it draws.
   // Each agent's unsent text and files are kept in `drafts` and swapped in when the agent changes.
@@ -552,6 +555,20 @@ export class Composer {
     );
     if (!text.trim() && !this.files.length) {
       this.setText("");
+      return;
+    }
+    // A question waits (its card above the box): the reply is its own answer; the box itself would hit the picker.
+    const took = this.files.length ? false : this.onReply?.(text, cx);
+    if (took === true) {
+      this.setText("");
+      this.note = null;
+      cx.notify();
+      return;
+    }
+    if (typeof took === "string") {
+      this.setText(text);
+      this.note = { text: took, bad: true };
+      cx.notify();
       return;
     }
     // A screen command alone ("/model", "/status"): not sent; the text stays for a value to be added.

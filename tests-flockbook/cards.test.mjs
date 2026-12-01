@@ -944,3 +944,30 @@ test("the own-answer row lets keys through, and the card reads 1-9 only while it
   assert.equal(c.byAgent.get("t1").picks.get(0)?.has(0), true);
   assert.equal(stopped, 1);
 });
+
+const oneQuestion = {
+  ...question,
+  question: { ...question.question, questions: [question.question.questions[0]] },
+};
+
+test("answerWith: no card is false; one waiting question takes the text as its own answer; two send the note", async () => {
+  const cx = fakeCx();
+  const c = new Cards(cx);
+  assert.equal(c.answerWith(cx, "t1", "hi"), false, "no card");
+  cardNow = oneQuestion;
+  await c.poll(cx, "t1", true);
+  assert.equal(c.answerWith(cx, "t1", "Purple"), true);
+  await cx.settle();
+  assert.equal(acts.length, 1);
+  assert.deepEqual(JSON.parse(acts[0][acts[0].indexOf("--answers") + 1]), [
+    { picks: [], other: "Purple" },
+  ]);
+  assert.equal(c.card("t1"), null, "the card went");
+  cardNow = question;
+  await c.poll(cx, "t1", true, true);
+  assert.equal(
+    c.answerWith(cx, "t1", "Purple"),
+    "The agent waits for its questions in the card above: answer them there.",
+  );
+  assert.equal(acts.length, 1, "nothing sent");
+});

@@ -177,6 +177,8 @@ export class ChatView {
     this.busy = false;
     this.lastPoll = 0;
     this.composer = new Composer(cx);
+    // A reply while a question waits answers the question (cards.js answerWith).
+    this.composer.onReply = (text, cx) => this.cards.answerWith(cx, this.address, text);
     // Settings › Voice › Dictate when an agent needs you: the shown agent stops working and waits.
     /** @type {string | null} */
     this.voiceWas = null;

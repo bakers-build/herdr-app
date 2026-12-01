@@ -994,3 +994,34 @@ test("/model lists full ids with their labels; a part completes; the note's exam
     "/model opens a menu in the terminal. Add a value, like /model claude-opus-5-5.",
   );
 });
+
+test("a reply while a question waits: onReply answers it, so the box empties and nothing goes to send", async () => {
+  const cx = fakeCx();
+  const c = new Composer(cx);
+  const b = c.box(fake.agents[0]);
+  const got = [];
+  c.onReply = (text) => {
+    got.push(text);
+    return true;
+  };
+  b.input.set_value("Purple\n");
+  b.input._h.submit({}, cx);
+  await cx.settle();
+  assert.deepEqual(got, ["Purple"]);
+  assert.equal(b.input.value(), "");
+  assert.equal(c.note, null);
+  assert.deepEqual(sent, [], "no send");
+  c.onReply = () => "Answer them in the card.";
+  b.input.set_value("a\nb\n");
+  b.input._h.submit({}, cx);
+  await cx.settle();
+  assert.equal(b.input.value(), "a\nb", "the text stays");
+  assert.deepEqual(c.note, { text: "Answer them in the card.", bad: true });
+  assert.deepEqual(sent, []);
+});
+
+test("the chat wires the composer's reply to its cards", () => {
+  const v = new ChatView(fakeCx());
+  v.address = "t1";
+  assert.equal(v.composer.onReply("hi", fakeCx()), false, "no question waits");
+});
