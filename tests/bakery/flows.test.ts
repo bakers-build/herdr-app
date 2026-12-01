@@ -427,6 +427,25 @@ const FLOWS: Flow[] = [
   },
   { name: "chat card approve", scene: "chat", steps: [{ click: "chat-card-allow" }], needs: [] },
   {
+    // Herdr sizes a hidden terminal only while shown: a stale 47x35 one gets the tab for a moment, then the chat.
+    name: "chat card approve on a terminal too small",
+    scene: "chat",
+    steps: [{ click: "chat-card-allow" }],
+    needs: [],
+    setup: () => {
+      const hc0 = env.hc;
+      env.hc = ((args: string[]) => {
+        if (args[0] !== "get") return hc0(args);
+        const shown = env.calls.some(
+          (c) =>
+            c.fn === "run" && c.args[0] === "layout.select" && (c.args[1] as any)?.child === "tab",
+        );
+        const [cols, rows] = shown ? [123, 32] : [47, 35];
+        return { code: 0, stdout: JSON.stringify({ cols, rows }), stderr: "" };
+      }) as typeof env.hc;
+    },
+  },
+  {
     name: "chat composer opens the context dialog",
     scene: "chat",
     steps: [{ click: "ctx-strip" }],

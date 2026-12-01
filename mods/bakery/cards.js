@@ -4,13 +4,43 @@
 // walks the picker's tabs (`card --all`).
 import { div } from "gpui-kit";
 import { v_flex, h_flex, Textarea, TextareaState } from "gpui-base";
-import { shared, setShared, agents } from "herdr";
-import { openTerminal, KEY_TERM } from "./state.js";
+import { shared, setShared, agents, hc, run as herdrRun } from "herdr";
+import { openTerminal, KEY_TERM, shownScreen } from "./state.js";
 import * as sidecar from "./sidecar.js";
-import { read, keys, sendText } from "./bk/prompt-io.js";
+import { read, keys, sendText, isCli } from "./bk/prompt-io.js";
 import { parseScreen } from "./bk/prompt-parse.js";
 
 export const CARD_MS = 1500;
+// Herdr sizes a terminal only while a shown block lays it out: behind the chat, the run's terminal keeps a stale
+// size (bakers' 80x24 start, or whatever sized it last). Narrower than Claude's widest key line (60 columns) the
+// helper's exact check refuses every key; shorter than the picker, the question is "not on screen".
+const MIN_COLS = 80,
+  MIN_ROWS = 30;
+/** @param {import("gpui-kit").Context} cx @param {string} address */
+async function widen(cx, address) {
+  if (isCli(address) || shownScreen() !== "chat") return;
+  // "120x40", or null when hc fails or gives no size: a failure never blocks the answer.
+  const size = async () => {
+    try {
+      const g = JSON.parse((await hc(["get", address, "--json"])).stdout);
+      return g.cols > 0 && g.rows > 0 ? `${g.cols}x${g.rows}` : null;
+    } catch {
+      return null;
+    }
+  };
+  const was = await size();
+  const [c, r] = String(was).split("x").map(Number);
+  if (!was || (c >= MIN_COLS && r >= MIN_ROWS)) return;
+  // The tab's own terminal for a moment (not showScreen: the stored screen stays "chat"): Herdr gives it the
+  // pane's size, and it keeps it behind the chat.
+  herdrRun("layout.select", { stack: "screen", child: "tab" });
+  for (let i = 0; i < 20; i++) {
+    const now = await size();
+    if (now && now !== was) break;
+    await new Promise((res) => cx.timer.after(50, () => res(undefined)));
+  }
+  herdrRun("layout.select", { stack: "screen", child: "chat" });
+}
 // What herdr-core types key by key into a picker (hc keys::typeable): an own answer with any other character
 // (ä, ß, ?, !, :) it refuses, "characters Herdr cannot type yet".
 const TYPEABLE = /^[A-Za-z0-9 ',.;/\-=[\]\\`]*$/;
@@ -363,6 +393,7 @@ export class Cards {
     let note = null,
       changedNoMsg = false;
     try {
+      await widen(cx, address);
       const r = await run(e.card);
       const done = r.lines.find((l) => l.type === "done");
       if (r.error) note = r.error.message;

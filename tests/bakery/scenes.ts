@@ -404,7 +404,7 @@ function exec(cmd: string, args: string[]) {
   return { code: 127, stdout: "", stderr: "no exec in tests" };
 }
 
-/** `hc`: t7 waits at its dialog; t9 works. */
+/** `hc`: t7 waits at its dialog; t9 works. Both at a pane's size. */
 function hc(args: string[]) {
   const [c, address] = args;
   if (c === "read")
@@ -420,6 +420,9 @@ function hc(args: string[]) {
         state: "live",
         status: address === "t7" ? "blocked" : "working",
         turn: 0,
+        // A pane's size, as Herdr gives a shown terminal (the chat card's answer needs at least 80x30).
+        cols: 123,
+        rows: 32,
       }),
       stderr: "",
     };
