@@ -304,7 +304,7 @@ export function followRun(owner) {
 }
 
 /** A tab being closed: each live run in it is parked (its pane goes, it keeps running; its ticket's Run tab gives it a
- *  tab again). Gives the parked addresses.
+ *  tab again). Gives the addresses of every live run in the tab, a failed park too.
  *  @param {string} tab */
 export function parkRuns(tab) {
   const runs = (terminals() ?? []).filter(
@@ -313,7 +313,13 @@ export function parkRuns(tab) {
   const parked = (herdrPanes() ?? [])
     .filter((p) => p.tab === tab && runs.some((t) => t.address === p.terminal))
     .map((p) => /** @type {string} */ (p.terminal));
-  for (const terminal of parked) herdrRun("terminal.park", { terminal });
+  for (const terminal of parked) {
+    try {
+      herdrRun("terminal.park", { terminal });
+    } catch {
+      // the run stays in its tab, still running: the caller never closes a pane it gave back
+    }
+  }
   return parked;
 }
 

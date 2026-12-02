@@ -230,14 +230,15 @@ export function showTab(tab) {
 }
 
 // Closes a tab (herdr asks first when it is the space's last tab). Each tab.close hook first takes out of the tab
-// what must outlive it (a running run, parked) and gives back those terminals; a tab left with nothing else goes
-// with them, so only a tab that still holds something else is closed.
+// what must outlive it (a running run, parked) and gives back those terminals. A park finishes in the background, so
+// a tab.close after it could apply first and end the run: then each other pane closes by itself, and the tab goes
+// with its last pane; a terminal whose park fails stays in the tab.
 /** @param {string} id */
 export function closeTab(id) {
   const kept = all("tab.close").flatMap((h) => h.run(id) ?? []);
-  const rest = (panes() ?? []).filter((p) => p.tab === id && !kept.includes(p.terminal));
-  if (kept.length && !rest.length) return;
-  run("tab.close", { id });
+  if (!kept.length) return void run("tab.close", { id });
+  for (const p of panes() ?? [])
+    if (p.tab === id && !kept.includes(p.terminal)) run("pane.close", { pane: p.pane });
 }
 /** @param {{ tab: string }} a */
 export const closeAgent = (a) => closeTab(a.tab);
