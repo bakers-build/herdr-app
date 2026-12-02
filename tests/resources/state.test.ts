@@ -1,6 +1,6 @@
 // resources/state, resources/repository and resources/presenter/groups do what mods/bakery/resources.js does:
-// the same helper asks, the same shared writes and overlays, and the same answers. The window's own cases move
-// with it (resources.panel, Task 15); until then this file defines its route.
+// the same helper asks, the same shared writes and overlays, and the same answers. The window's own cases are in
+// panel.parity.test.ts.
 import { afterEach, expect, test } from "bun:test";
 import { cx, env, flush } from "../harness";
 import { effects } from "../bakery/normalise";
@@ -10,7 +10,6 @@ const legacy: any = await import("../../mods/bakery/resources.js");
 const groups: any = await import("../../mods/bakers/resources/presenter/groups.js");
 const state: any = await import("../../mods/bakers/resources/state.js");
 const helper: any = await import("../../mods/bakers/core/helper.js");
-const { define } = await import("../../mods/bakers/core/registry.js");
 const now = { ...groups, ...state };
 
 afterEach(cleanup);
@@ -126,10 +125,6 @@ for (const [name, run] of CASES)
       helper.forgetCommands();
       state.forgetResources();
       state.forgetCache();
-      define("route", "resources.panel", {
-        view: class {},
-        open: { kind: "window", frame: "none" },
-      });
       const from = env.calls.length;
       const out = await run(m);
       await flush();

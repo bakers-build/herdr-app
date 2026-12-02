@@ -15,9 +15,6 @@ const ROOT = resolve(import.meta.dir, "../mods/bakers");
 const FRAMEWORK = ["core", "form", "list", "ui"];
 // The Bakery's modules that do not exist yet: the framework must not name them either.
 const PLANNED = ["ask", "chat", "phone", "resources"];
-// Modules that exist before their first route: the task that creates one adds it, the task that
-// registers its first route removes it (chat 8 -> 13, ask 9 -> 12, resources 11 -> 15).
-const UNREGISTERED: string[] = ["resources"];
 // A bakers tool name, plain or with the CLI's prefix; a setting such as "bakers_scope" is not one.
 const WRITE = /"(?:tool_api__)?bakers_[a-z]+_[a-z_]+"/;
 // A tool name built in parts: a string that ends, or interpolates, right after "bakers_" or
@@ -149,9 +146,7 @@ test("a bakers tool name outside commands.js is a write; the setting bakers_scop
   expect(writes('setting("bakers_scope", "all")')).toBe(false);
 });
 
-/** What breaks the route rule: a module outside `unregistered` without register.js or a route, a
- *  route not named `<module>.` or not reaching the router, a listed module that has a route. */
-async function routeProblems(unregistered: string[]) {
+test("every module has register.js with a route, each named after its module and reaching the router", async () => {
   const { viewOf } = await import("../mods/bakers/core/router.js");
   const { registerAll } = await import("../mods/bakers/main.js");
   registerAll();
@@ -159,24 +154,13 @@ async function routeProblems(unregistered: string[]) {
   for (const m of MODULES) {
     const src = await readFile(join(ROOT, m, "register.js"), "utf8").catch(() => "");
     const names = [...src.matchAll(/define\("route", "([^"]+)"/g)].map((x) => x[1]);
-    if (unregistered.includes(m)) {
-      if (names.length > 0) bad.push(`${m} has a route: remove it from UNREGISTERED`);
-      continue;
-    }
     if (names.length === 0) bad.push(`${m} has no register.js with a route`);
     for (const name of names) {
       if (!name.startsWith(`${m}.`)) bad.push(`${m}/register.js defines route ${name}`);
       if (typeof viewOf(name) !== "function") bad.push(`${m}: ${name} has no view`);
     }
   }
-  return bad;
-}
-
-test("every module but those in UNREGISTERED has register.js with a route", async () => {
-  expect(await routeProblems(UNREGISTERED)).toEqual([]);
-  expect(await routeProblems(["ticket"])).toContain(
-    "ticket has a route: remove it from UNREGISTERED",
-  );
+  expect(bad).toEqual([]);
 });
 
 test("every route is menu, dialog or named after a domain module", async () => {
