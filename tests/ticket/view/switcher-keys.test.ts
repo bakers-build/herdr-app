@@ -110,6 +110,28 @@ test("Esc and a landing release the keyboard and clear bakers-switcher.overlay",
   expect(env.shared[KEY_SWITCHER]).toBe(null);
 });
 
+test("a switcher left open by a previous run blocks no key: the owner clears it at start", async () => {
+  env.shared[KEY_SWITCHER] = "old"; // Herdr quit with a switcher open; no overlay survives a start
+  await owner();
+  expect(env.shared[KEY_SWITCHER]).toBe(null);
+  await press("switcher");
+  expect(opened()).toHaveLength(1);
+  await press("switcher:open");
+  expect(opened()).toHaveLength(2);
+  await press("switcher:prev");
+  expect(ran("tab.prev")).toEqual([{ fn: "run", args: ["tab.prev"] }]);
+});
+
+test("a switcher whose init throws leaves bakers-switcher.overlay empty", async () => {
+  const c = cx();
+  c.focus_handle = () => {
+    throw new Error("no focus");
+  };
+  env.props = { view: "ticket.switcher", overlay: "sw1" };
+  expect(() => new Bakers().init(env.props, c)).toThrow("no focus");
+  expect(env.shared[KEY_SWITCHER] ?? null).toBe(null);
+});
+
 test("the switcher opens as K, 560 x 460", async () => {
   const K = "dialog"; // Task 18 Step 0: Herdr dims the window behind the legacy mod.open overlay
   const spec = {

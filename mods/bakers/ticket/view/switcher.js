@@ -21,7 +21,7 @@ import { bakery } from "../store.js";
 import { cliAgents } from "../../core/terminal.js";
 import { flockIcon } from "../../ui/theme.js";
 
-// The shared bakers data, as the Bakery mod's types.js has it (mods cannot import each other): the fields read here.
+// The Bakery feed's rows (ticket/store.js bakery): the fields read here.
 /** @typedef {{
  *   identifier: string, title: string, state: string, branch: string | null, changed: number | null,
  *   project: { id: string | null, name: string } | null, attention: string | null,
@@ -152,7 +152,6 @@ export default class Switcher extends View {
       setShared("bakery.palette", null);
       closeOverlay(/** @type {string} */ (pal));
     }
-    setShared(SWITCHER, props()?.overlay ?? null);
     /** @type {import("gpui-kit").FocusHandle} */
     this.handle = cx.focus_handle();
     this.handle.focus();
@@ -173,6 +172,8 @@ export default class Switcher extends View {
         }
       }
     });
+    // Recorded last: an init that throws leaves no overlay id behind to block the switcher keys.
+    setShared(SWITCHER, props()?.overlay ?? null);
   }
 
   // Gives the keyboard back when the switcher goes, however it closes (Esc, a landing, overlay.close).

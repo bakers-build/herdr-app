@@ -39,6 +39,7 @@ import { shared, setShared, run } from "herdr";
 import { loadCli } from "../core/terminal.js";
 import {
   KEY_OPEN_REQUEST,
+  KEY_SWITCHER,
   closePalette,
   focusPending,
   openPalette,
@@ -175,6 +176,12 @@ export function register() {
       cx.spawn(() => loadCli());
       cx.notify();
     },
+  });
+  // No overlay survives a Herdr start: a switcher id found then is stale and would block the switcher keys.
+  define("bakery.task", "ticket.switcher", {
+    every: null,
+    now: true,
+    run: () => setShared(KEY_SWITCHER, null),
   });
   define("bakery.task", "ticket.focus", { every: 300, now: false, run: () => focusPending() });
 }

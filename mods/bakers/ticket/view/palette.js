@@ -35,7 +35,6 @@ import {
   screenFor,
 } from "../../shell/state.js";
 import { tokens } from "../../ui/theme.js";
-import { YELLOW } from "../../ui/components/marks.js";
 
 /** @typedef {import("../model.js").BakeryRow} Row */
 /** One row of the palette: a ticket's action, a ticket, a page to go to. `off`: why it cannot run now.
@@ -49,6 +48,8 @@ import { YELLOW } from "../../ui/components/marks.js";
 const STATES = ["qualification", "plan", "working", "review", "done", "cancelled"];
 const ROW_H = 30,
   NEEDS = 6; // NEEDS: the most tickets the Needs you section lists
+/** @type {import("gpui-kit").Color} */
+const YELLOW = "#ffd60a"; // a plan or review to look at, as the sidebar's light
 
 /** A bakers write, its outcome as a notification, then the lists again. */
 /** @param {string} done @param {() => Promise<unknown>} fn */
