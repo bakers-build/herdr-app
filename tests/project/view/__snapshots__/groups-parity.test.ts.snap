@@ -2467,7 +2467,7 @@ Ready for review"
     },
     {
       "args": [
-        "bakers.chat.log",
+        "bakery.chat.log.rev",
         null,
       ],
       "fn": "setShared",
@@ -4622,7 +4622,7 @@ qualification"
     },
     {
       "args": [
-        "bakers.chat.log",
+        "bakery.chat.log.rev",
         null,
       ],
       "fn": "setShared",

@@ -4,22 +4,19 @@
 // buttons, from Tickets and from the switcher.
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { shared, setShared, exec, settings } from "herdr";
+import { shared, exec, settings } from "herdr";
 import { tokens } from "../../ui/theme.js";
 import { findRow } from "../bakery.js";
-import { KEY_TICKET, openDetail } from "../state.js";
+import { KEY_TICKET, openDetail, docOf, loadDoc } from "../state.js";
 import { light } from "../presenter/bakery.js";
 import { YELLOW } from "../../ui/components/marks.js";
 import { mdSections, acsOf, acShort } from "../presenter/doc.js";
-import { bakeryTicket as readTicket, bakeryComments as comments } from "../repository.js";
 import { markdownView } from "../../ui/markdown/view.js";
 import { READ_W } from "../../core/markdown/measure.js";
 import { textScale } from "../../chat/state.js";
 
 /** A ticket as bakers' API gives it, and a comment of it: JSON, so their fields are read as they come.
  *  @typedef {Record<string, any>} Ticket */
-/** What the page keeps of a ticket: one load (or the load in progress, or its error).
- *  @typedef {{ loading?: number, at?: number, ticket?: Ticket | null, summary?: Ticket | null, qualification?: Ticket | null, error?: string }} Doc */
 
 // The reading column, centered by the layout; its width in layout units for Markdown (on_size_change
 // reports the zoomed size).
@@ -32,44 +29,6 @@ const colW = (paneW) => Math.max(240, Math.min(READ_W, paneW / zoom() - 48));
 /** @param {import("gpui-kit").Element} child */
 export const column = (child) =>
   h_flex().w_full().px(24).justify_center().child(child.w_full().max_w(READ_W));
-
-// The ticket and bakers' own summary of it, shared by the head and the page: { [identifier]:
-// { loading: ms } | { at, ticket, summary, qualification } | { at, error } }.
-const KEY_DOC = "bakers.ticket.doc";
-/** @param {string} id @returns {Doc | null} */
-export const docOf = (id) =>
-  /** @type {Record<string, Doc> | undefined} */ (shared(KEY_DOC))?.[id] ?? null;
-/** @param {string} id @param {Doc} v */
-const setDoc = (id, v) => setShared(KEY_DOC, { ...(shared(KEY_DOC) ?? {}), [id]: v });
-
-/** Reads the ticket and its newest summary and qualification comments, at most every half minute. */
-/** @param {import("gpui-kit").Context} cx @param {string | null | undefined} id */
-export function loadDoc(cx, id) {
-  if (!id) return;
-  const d = docOf(id);
-  if (d?.loading && Date.now() - d.loading < 20000) return;
-  if (d && !d.loading && Date.now() - /** @type {number} */ (d.at) < 30000) return;
-  setDoc(id, { ...(d ?? {}), loading: Date.now() });
-  cx.spawn(async (cx2) => {
-    try {
-      const [ticket, list] = await Promise.all([
-        readTicket(id),
-        comments(id, ["summary", "qualification"], 10),
-      ]);
-      /** @param {string} type */
-      const last = (type) => [...list].reverse().find((x) => x.type === type) ?? null;
-      setDoc(id, {
-        at: Date.now(),
-        ticket,
-        summary: last("summary"),
-        qualification: last("qualification"),
-      });
-    } catch (/** @type {any} */ e) {
-      setDoc(id, { at: Date.now(), error: String(e?.message ?? e) });
-    }
-    cx2.notify();
-  });
-}
 
 // What the ticket waits for, in words, with the one action for it: [text, button, tab] or null.
 /** @param {import("../model.js").BakeryRow | null | undefined} r @returns {[string, string, string] | null} */

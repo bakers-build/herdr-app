@@ -1,6 +1,6 @@
 // ticket/state: the Bakery's ticket navigation: the ticket detail page (Ticket | Run | Ask), a run's terminal
-// shown in its tab, another mod's request to open a ticket, and opening and closing the cmd-K palette and the
-// ticket switcher.
+// shown in its tab, another mod's request to open a ticket, opening and closing the cmd-K palette and the
+// ticket switcher, and the ticket page's documents (in memory).
 import {
   shared,
   setShared,
@@ -18,9 +18,10 @@ import {
   shownScreen,
   currentTerminal,
 } from "../shell/state.js";
-import { KEY_CHAT_LOG, openRunLog } from "../chat/state.js";
+import { chatLog, openRunLog } from "../chat/state.js";
 import { openRoute } from "../core/router.js";
 import { findRow, runTerminalOf } from "./bakery.js";
+import { bakeryTicket as readTicket, bakeryComments as comments } from "./repository.js";
 import { why } from "./presenter/bakery.js";
 
 // The ticket detail page: the ticket-head block (identifier, title, Ticket | Run | Ask) over the
@@ -148,9 +149,7 @@ export function frontTicket() {
   if (d?.identifier) return d.identifier;
   const s = shownScreen();
   if (s !== "chat" && s !== "tab") return null; // "tab": a run shown as its terminal
-  const log = /** @type {{ identifier?: string } | null} */ (
-    s === "chat" ? shared(KEY_CHAT_LOG) : null
-  );
+  const log = s === "chat" ? chatLog() : null;
   if (log?.identifier) return log.identifier;
   const address = currentTerminal()?.address ?? null;
   return (terminals() ?? []).find((x) => x.address === address)?.labels?.["bakers.ticket"] ?? null;
@@ -191,3 +190,53 @@ export function openPalette(page = null) {
 export const openSwitcher = () => openRoute("ticket.switcher");
 /** Whether a ticket switcher is open: a key that would open one moves it instead (its own command loop). */
 export const switcherOpen = () => Boolean(shared(KEY_SWITCHER));
+
+// The ticket and bakers' own summary of it, shared by the head and the page, in memory: { [identifier]:
+// { loading: ms } | { at, ticket, summary, qualification } | { at, error } }. shared(KEY_DOC_REV), when it last
+// changed (ms), redraws every copy.
+export const KEY_DOC_REV = "bakery.ticket.doc.rev";
+/** What the page keeps of a ticket: one load (or the load in progress, or its error); the ticket and its comments
+ *  are JSON as bakers' API gives them.
+ *  @typedef {{ loading?: number, at?: number, ticket?: Record<string, any> | null, summary?: Record<string, any> | null, qualification?: Record<string, any> | null, error?: string }} Doc */
+/** @type {Record<string, Doc> | null} */
+let docs = null;
+export const _resetForTests = () => (docs = null);
+/** @param {Record<string, Doc> | null | undefined} all */
+export const _setDocsForTests = (all) => (docs = all ?? null);
+export const _docsForTests = () => docs;
+/** @param {string} id @returns {Doc | null} */
+export const docOf = (id) => docs?.[id] ?? null;
+/** @param {string} id @param {Doc} v */
+function setDoc(id, v) {
+  docs = { ...(docs ?? {}), [id]: v };
+  setShared(KEY_DOC_REV, Date.now());
+}
+
+/** Reads the ticket and its newest summary and qualification comments, at most every half minute. */
+/** @param {import("gpui-kit").Context} cx @param {string | null | undefined} id */
+export function loadDoc(cx, id) {
+  if (!id) return;
+  const d = docOf(id);
+  if (d?.loading && Date.now() - d.loading < 20000) return;
+  if (d && !d.loading && Date.now() - /** @type {number} */ (d.at) < 30000) return;
+  setDoc(id, { ...(d ?? {}), loading: Date.now() });
+  cx.spawn(async (cx2) => {
+    try {
+      const [ticket, list] = await Promise.all([
+        readTicket(id),
+        comments(id, ["summary", "qualification"], 10),
+      ]);
+      /** @param {string} type */
+      const last = (type) => [...list].reverse().find((x) => x.type === type) ?? null;
+      setDoc(id, {
+        at: Date.now(),
+        ticket,
+        summary: last("summary"),
+        qualification: last("qualification"),
+      });
+    } catch (/** @type {any} */ e) {
+      setDoc(id, { at: Date.now(), error: String(e?.message ?? e) });
+    }
+    cx2.notify();
+  });
+}

@@ -230,15 +230,15 @@ test("refresh loads once, skips while the data is fresh, and loads again when fo
   assert.equal(seen.urls.length, n);
   await d.refresh(true);
   assert.ok(seen.urls.length > n);
-  assert.equal(fake.shared["bakers.tickets.loading.mine"], null);
+  assert.equal(bakery._loadingForTests().mine, null);
 });
 
 test("refresh does nothing while another copy's load is under way", async () => {
   world();
-  fake.shared["bakers.tickets.loading.mine"] = Date.now();
+  bakery._loadingForTests().mine = Date.now();
   await d.refresh(true);
   assert.equal(seen.urls.length, 0);
-  fake.shared["bakers.tickets.loading.mine"] = Date.now() - 60000; // a stranded lock is freed
+  bakery._loadingForTests().mine = Date.now() - 60000; // a stranded lock is freed
   await d.refresh(true);
   assert.ok(seen.urls.length > 0);
 });
@@ -254,7 +254,7 @@ test("a failed load keeps the rows it had and shows the error, and frees the loc
   await d.refresh(true);
   assert.equal(d.data().error, "bakers is down");
   assert.equal(d.data().rows.length, 2);
-  assert.equal(fake.shared["bakers.tickets.loading.mine"], null);
+  assert.equal(bakery._loadingForTests().mine, null);
   seedFeed("mine", null);
   await d.refresh(true);
   assert.deepEqual(d.data().rows, []);

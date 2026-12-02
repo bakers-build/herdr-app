@@ -14,7 +14,16 @@ import {
   mount,
   reset as harnessReset,
 } from "../harness";
-import { agent, reset, res, seedFeed, space, unworld, world } from "../fixtures/bakery";
+import {
+  agent,
+  reset,
+  res,
+  seedChatLog,
+  seedFeed,
+  space,
+  unworld,
+  world,
+} from "../fixtures/bakery";
 
 const router = await import("../../mods/bakers/core/router.js");
 // The module state a scene starts without (base() resets it).
@@ -22,6 +31,7 @@ const coreHelper = await import("../../mods/bakers/core/helper.js");
 const chatGlance = await import("../../mods/bakers/chat/glance.js");
 const resourcesState = await import("../../mods/bakers/resources/state.js");
 const ticketFeed = await import("../../mods/bakers/ticket/bakery.js");
+const shellState = await import("../../mods/bakers/shell/state.js");
 
 export const T0 = Date.UTC(2026, 11, 1, 10);
 const MIN = 60_000;
@@ -430,8 +440,8 @@ function hc(args: string[]) {
   return { code: 0, stdout: "{}", stderr: "" };
 }
 
-/** The world every scene starts from, `which` feed in shared (none for "none"). */
-export function base(which: "mine" | "all" | "error" | "none" = "mine") {
+/** The world every scene starts from, `which` feed in memory (none for "none"). */
+export function base(which: "mine" | "all" | "none" = "mine") {
   reset();
   setSystemTime(new Date(T0));
   coreHelper.forgetCommands();
@@ -492,11 +502,47 @@ export function base(which: "mine" | "all" | "error" | "none" = "mine") {
     selection: null,
   };
   // A load ran just now, so no scene starts another one (its result would replace the fixture).
-  for (const k of ["bakers.tickets.loading.mine", "bakers.tickets.loading.all"]) env.shared[k] = T0;
+  Object.assign(ticketFeed._loadingForTests(), { mine: T0, all: T0 });
   env.shared["bakers.cli.at"] = T0;
-  if (which === "error") seedFeed("mine", FEED_ERROR);
-  else if (which !== "none") seedFeed("mine", FEED_MINE);
+  if (which !== "none") seedFeed("mine", FEED_MINE);
   if (which === "all") seedFeed("all", FEED_ALL);
+}
+
+/** A bakers whose open-tickets lists answer FEED_MINE's rows; every other read as route(). */
+function listsMine(url: string) {
+  if (!url.includes("/bb_ticket/") || /\[value\]=[A-Z]+-\d+/.test(url)) return route(url);
+  return doc(
+    FEED_MINE.rows.map((r) =>
+      res("bb_ticket--bb_ticket", r.uuid, {
+        identifier: r.identifier,
+        title: r.title,
+        state: r.state,
+      }),
+    ),
+  );
+}
+
+/**
+ * A Herdr start (decision 1): the last session's rows are still in shared, memory is empty, and the owner's first
+ * start runs. Its first refresh has not answered ("waits"), fails with ERR as `bakers auth token` exiting 127 does
+ * ("fails"), or loads FEED_MINE's tickets ("loads").
+ */
+export function cold(first: "waits" | "fails" | "loads") {
+  base("none");
+  Object.assign(ticketFeed._loadingForTests(), { mine: null, all: null });
+  env.shared["bakers.tickets"] = FEED_MINE;
+  if (first === "loads") world(listsMine, exec);
+  else {
+    const answer = env.exec;
+    env.exec = ((cmd: string, args: string[], opts: unknown) =>
+      cmd === "bakers" && args[0] === "auth"
+        ? first === "fails"
+          ? { code: 127, stdout: "", stderr: "" }
+          : new Promise(() => {})
+        : answer(cmd, args, opts)) as any;
+  }
+  shellState.startBakery(cx(), {}, false);
+  env.timers = []; // the owner's later rounds are not the scene's
 }
 
 /** Puts back the clock, the harness's fetch and its defaults (a file that never resets sees no Bakery theme). */
@@ -617,14 +663,14 @@ export const SCENES: Scene[] = [
       ]
         .map((e) => JSON.stringify(e))
         .join("\n");
-    env.shared["bakers.chat.log"] = {
+    seedChatLog({
       identifier: "HERDRAPP-43",
       path: LOG_PATH,
       waits: false,
       live: false,
       title: "HERDRAPP-43 · Port the chat · run #9 · ended, its log",
       note: "This run has ended. Its agent cannot take a reply.",
-    };
+    });
   }),
   s("chat-no-helper", "bakery:chat", () => {
     base();
@@ -686,14 +732,14 @@ export const SCENES: Scene[] = [
   s("resources", "bakery:resources", () => base(), { props: { overlay: "o1" } }),
   s("menu-tab", "bakery:menu", () => base(), { props: { items: MENU_TB1, overlay: "o1" } }),
   // The no-rows states: before the first load, and when it failed.
-  s("tickets-loading", "bakery:overview", () => base("none")),
-  s("side-loading", "bakery:side", () => base("none"), { needs: SIDE }),
-  s("switcher-loading", "bakers-switcher:", () => base("none"), { props: { overlay: "o1" } }),
-  s("asks-loading", "bakers-ask:", () => base("none"), { props: { page: true } }),
-  s("tickets-error", "bakery:overview", () => base("error")),
-  s("side-error", "bakery:side", () => base("error"), { needs: SIDE }),
-  s("switcher-error", "bakers-switcher:", () => base("error"), { props: { overlay: "o1" } }),
-  s("asks-error", "bakers-ask:", () => base("error"), { props: { page: true } }),
+  s("tickets-loading", "bakery:overview", () => cold("waits")),
+  s("side-loading", "bakery:side", () => cold("waits"), { needs: SIDE }),
+  s("switcher-loading", "bakers-switcher:", () => cold("waits"), { props: { overlay: "o1" } }),
+  s("asks-loading", "bakers-ask:", () => cold("waits"), { props: { page: true } }),
+  s("tickets-error", "bakery:overview", () => cold("fails")),
+  s("side-error", "bakery:side", () => cold("fails"), { needs: SIDE }),
+  s("switcher-error", "bakers-switcher:", () => cold("fails"), { props: { overlay: "o1" } }),
+  s("asks-error", "bakers-ask:", () => cold("fails"), { props: { page: true } }),
 ];
 
 export const scene = (name: string): Scene => {

@@ -171,6 +171,21 @@ export function register() {
       else if (arg === "" || arg === "open") openSwitcher();
     },
   });
+  // Ticket content an older version kept in shared; it lives in memory now (bakery.js, state.js).
+  define("bakery.task", "ticket.forget", {
+    every: null,
+    now: true,
+    run: () => {
+      for (const k of [
+        "bakers.tickets",
+        "bakers.tickets.all",
+        "bakers.tickets.loading.mine",
+        "bakers.tickets.loading.all",
+        "bakers.ticket.doc",
+      ])
+        if (shared(k) != null) setShared(k, null);
+    },
+  });
   define("bakery.task", "ticket.refresh", {
     every: 5000,
     now: true,

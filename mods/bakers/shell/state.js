@@ -204,7 +204,9 @@ const asTerminal = (tab) =>
   /** @type {Record<string, string> | undefined} */ (shared(KEY_VIEW))?.[tab.id] === "terminal";
 /** @param {import("herdr").TabInfo | null | undefined} tab */
 export const canSwitchView = (tab) =>
-  Boolean(tab && tabAgents(tab.id).length && (tab.panes ?? 1) <= 1 && !shared("bakers.chat.log"));
+  Boolean(
+    tab && tabAgents(tab.id).length && (tab.panes ?? 1) <= 1 && !shared("bakery.chat.log.rev"),
+  );
 /** @param {import("herdr").TabInfo} tab @param {string} view */
 export function setTabView(tab, view) {
   const all = {
@@ -221,7 +223,7 @@ export const screenFor = (tab) =>
 
 /** @param {import("herdr").TabInfo} tab */
 export function showTab(tab) {
-  setShared("bakers.chat.log", null); // the chat shows a live agent again, not an ended run's log
+  setShared("bakery.chat.log.rev", null); // the chat shows a live agent again, not an ended run's log
   setShared(KEY_AGENT, null);
   run("tab.select", { id: tab.id });
   showScreen(screenFor(tab));
@@ -245,7 +247,7 @@ export function agentName(a) {
 
 /** @param {string} address */
 export function showAgent(address) {
-  setShared("bakers.chat.log", null); // the chat shows a live agent again, not an ended run's log
+  setShared("bakery.chat.log.rev", null); // the chat shows a live agent again, not an ended run's log
   setShared(KEY_AGENT, address);
   run("agent.focus", { terminal: address });
   // As its tab's Chat | Terminal switch says.
@@ -276,7 +278,7 @@ export function settingsClosed(id) {
 // Opens a tab of any space: that space, that tab, and its screen.
 /** @param {string} spaceId @param {import("herdr").TabInfo} tab */
 export function openTab(spaceId, tab) {
-  setShared("bakers.chat.log", null); // the chat shows a live agent again, not an ended run's log
+  setShared("bakery.chat.log.rev", null); // the chat shows a live agent again, not an ended run's log
   setShared(KEY_AGENT, null);
   run("space.select", { id: spaceId });
   run("tab.select", { id: tab.id });
@@ -291,7 +293,7 @@ export function needing() {
 // Shows a space's chat. The pick is cleared, so the chat starts at the space's focused or first agent.
 /** @param {string} id */
 export function showSpace(id) {
-  setShared("bakers.chat.log", null); // the chat shows a live agent again, not an ended run's log
+  setShared("bakery.chat.log.rev", null); // the chat shows a live agent again, not an ended run's log
   setShared(KEY_AGENT, null);
   run("space.select", { id });
   showScreen("chat");

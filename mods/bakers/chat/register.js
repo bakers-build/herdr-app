@@ -11,7 +11,7 @@ import {
   setTabView,
 } from "../shell/state.js";
 import { send } from "./commands.js";
-import { openTerminal, stepTextSize } from "./state.js";
+import { forgetChatLog, openTerminal, stepTextSize } from "./state.js";
 import { ChatView } from "./view/chat.js";
 import { ContextView } from "./view/context.js";
 import { SummarySettings } from "./view/summary-settings.js";
@@ -40,6 +40,7 @@ export function register() {
       return openTerminal(currentTerminal());
     },
   });
+  define("bakery.task", "chat.forget", { every: null, now: true, run: forgetChatLog });
   for (const c of ["text-smaller", "text-larger", "text-default"])
     define("bakery.command", c, { run: () => stepTextSize(c) });
   define("action", "chat.terminal", {

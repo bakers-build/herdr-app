@@ -178,21 +178,26 @@ test("unworld restores the harness's fetch", async () => {
   expect(harness.env.calls).toContainEqual({ fn: "fetch", args: ["https://x.test/", "GET"] });
 });
 
-test("seedFeed, seedChatLog and seedDoc write the shared keys the legacy code reads", () => {
+test("seedFeed, seedChatLog and seedDoc fill the memory the code reads, and only the log's revision is shared", () => {
   seedFeed("mine", { rows: [1] });
   seedFeed("all", { rows: [2] });
   seedChatLog({ id: "c" });
   seedDoc({ id: "d" });
-  expect(fake.shared["bakers.tickets"]).toEqual({ rows: [1] });
-  expect(fake.shared["bakers.tickets.all"]).toEqual({ rows: [2] });
-  expect(fake.shared["bakers.chat.log"]).toEqual({ id: "c" });
-  expect(fake.shared["bakers.ticket.doc"]).toEqual({ id: "d" });
+  expect(Object.keys(fake.shared)).toEqual(["bakery.chat.log.rev"]);
   expect(feedOf("mine")).toEqual({ rows: [1] });
   expect(feedOf("all")).toEqual({ rows: [2] });
   expect(chatLogOf()).toEqual({ id: "c" });
   expect(docOf()).toEqual({ id: "d" });
   seedFeed("mine", undefined);
-  expect("bakers.tickets" in fake.shared).toBe(false);
+  seedChatLog(null);
+  expect(feedOf("mine")).toBe(null);
+  expect(chatLogOf()).toBe(null);
+  expect(fake.shared["bakery.chat.log.rev"]).toBe(null);
+  // reset() empties the memory, as a Herdr start does.
+  seedFeed("all", { rows: [2] });
+  seedDoc({ id: "d" });
+  reset();
+  expect([feedOf("all"), docOf()]).toEqual([null, null]);
 });
 
 // The harness serves gpui-kit and gpui-base from fakes, so a name imported from the wrong module passes

@@ -838,7 +838,7 @@ exports[`head tab Run with a live terminal 1`] = `
   },
   {
     "args": [
-      "bakers.chat.log",
+      "bakery.chat.log.rev",
       null,
     ],
     "fn": "setShared",
@@ -911,15 +911,8 @@ exports[`head tab Run with a herdr CLI run log 1`] = `
   },
   {
     "args": [
-      "bakers.chat.log",
-      {
-        "identifier": "HERDRAPP-42",
-        "live": true,
-        "note": "HERDRAPP-42 runs in the herdr CLI (w1-2): Plan ready. Answer it under Ask.",
-        "path": "/home/test/.cache/bakers/agent-homes/claude/x/projects/-w-herdrapp-42/cd34.jsonl",
-        "title": "HERDRAPP-42 · Plan the release · herdr CLI w1-2, read from its log",
-        "waits": true,
-      },
+      "bakery.chat.log.rev",
+      1796119200000,
     ],
     "fn": "setShared",
   },
@@ -1112,7 +1105,7 @@ exports[`palette Enter on a Needs you row 1`] = `
   },
   {
     "args": [
-      "bakers.chat.log",
+      "bakery.chat.log.rev",
       null,
     ],
     "fn": "setShared",
@@ -7302,7 +7295,7 @@ exports[`top tab click 1`] = `
 [
   {
     "args": [
-      "bakers.chat.log",
+      "bakery.chat.log.rev",
       null,
     ],
     "fn": "setShared",
@@ -7565,7 +7558,7 @@ exports[`sidebar a project ticket's Run button 1`] = `
   },
   {
     "args": [
-      "bakers.chat.log",
+      "bakery.chat.log.rev",
       null,
     ],
     "fn": "setShared",

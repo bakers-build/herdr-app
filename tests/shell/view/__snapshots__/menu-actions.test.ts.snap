@@ -104,7 +104,7 @@ exports[`menu act open-agent does what menu.js did 1`] = `
 [
   {
     "args": [
-      "bakers.chat.log",
+      "bakery.chat.log.rev",
       null,
     ],
     "fn": "setShared",
@@ -149,7 +149,7 @@ exports[`menu act open-tab does what menu.js did 1`] = `
 [
   {
     "args": [
-      "bakers.chat.log",
+      "bakery.chat.log.rev",
       null,
     ],
     "fn": "setShared",

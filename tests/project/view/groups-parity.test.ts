@@ -32,6 +32,7 @@ for (const name of ["side", "side-peek", "side-loading", "side-error"])
   test(`project.groups draws and does what the ${name} scene's Projects part did`, async () => {
     const now = await play(name, async () => {
       scene(name).setup();
+      await flush(); // a cold scene's first refresh answers (side-error: it fails)
       const view = mount(GroupsView, { view: "project.groups" });
       return () => view.render(cx());
     });

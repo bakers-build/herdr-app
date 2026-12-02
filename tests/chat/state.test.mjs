@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fake, log, chatLogOf, useBakery } from "../fixtures/bakery.ts";
 
-const { openRunLog, KEY_CHAT_LOG, textScale } = await import("../../mods/bakers/chat/state.js");
+const { openRunLog, KEY_CHAT_LOG_REV, textScale } = await import("../../mods/bakers/chat/state.js");
 
 useBakery();
 
@@ -28,7 +28,12 @@ test("a found log becomes the chat's log, its words as bk/data.js wrote them", a
     title: "APP-1 · Fix it · run #4 · ended, its log",
     note: "APP-1: Ready for review. The run has ended; its agent cannot take a reply.",
   });
-  assert.equal(KEY_CHAT_LOG, "bakers.chat.log");
+  assert.equal(KEY_CHAT_LOG_REV, "bakery.chat.log.rev");
+  // Only the revision is shared: the time the log was set.
+  assert.deepEqual(
+    log.shared.map(([k, v]) => [k, typeof v]),
+    [[KEY_CHAT_LOG_REV, "number"]],
+  );
   await openRunLog(row({ run: null, cli: { pane: "p1", status: "idle", cwd: "/w/feat/x" } }), null);
   assert.deepEqual(chatLogOf(), {
     identifier: "APP-1",

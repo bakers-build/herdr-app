@@ -140,12 +140,12 @@ describe.skipIf(!HOME)("the Bakery layout in the real Herdr window", () => {
 
   test("loads the tickets through the bakers mod", async () => {
     run("bakers.overview");
-    // error: null is the explicit success; a failed load writes its message.
-    for (const key of ["bakers.tickets", "bakers.tickets.all"])
+    // The rows stay in memory; shared holds each scope's revision, and a failed load publishes error: true.
+    for (const which of ["mine", "all"])
       await waitFor(
-        async () => ((shared(key) as any)?.error === null ? true : null),
+        async () => ((shared("bakery.tickets.rev") as any)?.[which]?.error === false ? true : null),
         60_000,
-        `${key}.error to be null in shared.json`,
+        `bakery.tickets.rev.${which}.error to be false in shared.json`,
       );
     const open = await openTickets();
     const id = [...open.keys()][0];

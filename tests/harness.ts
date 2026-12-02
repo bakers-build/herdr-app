@@ -491,13 +491,20 @@ mock.module("herdr", () => ({
 };
 
 // A test that imports a module directly still finds every registration: reset() empties the
-// registry and registers again, as main.js does when Herdr loads a copy of the mod.
+// registry and registers again, as main.js does when Herdr loads a copy of the mod. It also empties
+// the Bakery's ticket content in memory (the feed, the ticket documents, the chat's log), as a Herdr start does.
 {
   const registry = await import("../mods/bakers/core/registry.js");
   const main = await import("../mods/bakers/main.js");
+  const memory = await Promise.all(
+    ["ticket/bakery.js", "ticket/state.js", "chat/state.js"].map(
+      (f) => import(`../mods/bakers/${f}`),
+    ),
+  );
   refill = () => {
     registry._resetForTests();
     main.registerAll();
+    for (const m of memory) m._resetForTests();
   };
 }
 

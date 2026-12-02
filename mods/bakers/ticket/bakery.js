@@ -1,32 +1,51 @@
 // ticket/bakery: the bakers tickets the Bakery shows: the open tickets on my conductors (scope "mine")
 // or every open ticket I can read (scope "all"), each with project, labels, attention, its active
-// run and the run's live terminal. One load for every copy of every mod: the result goes to
-// shared(KEY) (the Ask mod reads it too), and a lock in shared() spaces the loads.
+// run and the run's live terminal. One load at a time for every copy: the rows stay in memory (created on first
+// use), and shared(KEY_REV) holds each scope's revision (when, whether it failed, how many rows), so every copy
+// redraws after a load.
 import { shared, setShared, terminals } from "herdr";
 import { me, bakeryTickets, bakeryRuns, bakeryComments } from "./repository.js";
 import { bakeryRow, bakeryRun } from "./model.js";
 import { rank, cliOf } from "./presenter/bakery.js";
 import { setting } from "../shell/store.js";
 
-export const KEY = "bakers.tickets";
+export const KEY_REV = "bakery.tickets.rev"; // { mine: Rev | null, all: Rev | null }
 export const KEY_SCOPE = "bakers.scope"; // "mine" (default) | "all"
 // Not "bakers.project": the bakers mod keeps its own current project there (cmd-K palette).
 export const KEY_PROJECT = "bakery.tickets.project"; // a project uuid, or null for every project
-const KEY_LOCK = "bakers.tickets.loading"; // when the load under way started (ms)
 const EVERY_MS = 20000;
-const STALE_LOCK_MS = 15000; // a load stranded by a mod reload frees the lock after this
+const STALE_LOCK_MS = 15000; // a load stranded by a closed copy frees the lock after this
+
+/** A scope's revision: when its last load or failure landed, whether it failed, and its row count.
+ *  @typedef {{ at: number, error: boolean, count: number }} Rev */
+/** @typedef {import("./model.js").BakeryData} BakeryData */
+/** @type {{ mine: BakeryData | null, all: BakeryData | null, loading: Record<string, number | null> } | null} */
+let mem = null;
+const memory = () => (mem ??= { mine: null, all: null, loading: {} });
+/** @param {string} which */
+const scopeOf = (which) => (which === "all" ? "all" : "mine");
+export const _resetForTests = () => (mem = null);
+/** @param {string} which @param {BakeryData | null | undefined} d */
+export const _setForTests = (which, d) => (memory()[scopeOf(which)] = d ?? null);
+/** When each scope's load under way started (ms), null when none is. */
+export const _loadingForTests = () => memory().loading;
+
+/** Keeps a scope's result and publishes the revisions. @param {string} which @param {BakeryData} d */
+function put(which, d) {
+  const m = memory();
+  m[scopeOf(which)] = d;
+  /** @param {BakeryData | null} x @returns {Rev | null} */
+  const rev = (x) => x && { at: x.at, error: Boolean(x.error), count: x.rows.length };
+  setShared(KEY_REV, { mine: rev(m.mine), all: rev(m.all) });
+}
 
 export const scope = () =>
   (shared(KEY_SCOPE) ?? setting("bakers_scope")) === "all" ? "all" : "mine";
-// Two sets: "mine" (KEY) feeds the sidebar, Needs you, the switcher and the Ask mod, always; "all"
-// (KEY_ALL) only the Tickets list while its scope is All tickets.
-export const KEY_ALL = "bakers.tickets.all";
-/** @param {string} which */
-const keyOf = (which) => (which === "all" ? KEY_ALL : KEY);
+// Two sets: "mine" feeds the sidebar, Needs you, the switcher and the Asks, always; "all" only the Tickets list
+// while its scope is All tickets.
 /** @param {string} [which]
- *  @returns {import("./model.js").BakeryData | null} */
-export const data = (which = "mine") =>
-  /** @type {import("./model.js").BakeryData | null} */ (shared(keyOf(which)) ?? null);
+ *  @returns {BakeryData | null} */
+export const data = (which = "mine") => memory()[scopeOf(which)];
 
 /** @type {string | null} */
 let meCache = null;
@@ -48,7 +67,7 @@ export function runTerminalOf(identifier) {
     : null;
 }
 
-/** One load, written to shared(KEY). @param {string} [which] */
+/** One load, kept in memory. @param {string} [which] */
 export async function load(which = "mine") {
   const mine = which === "mine";
   const uid = await whoAmI();
@@ -67,28 +86,40 @@ export async function load(which = "mine") {
     if (id && !runOf.has(id)) runOf.set(id, bakeryRun(r));
   }
   const rows = tickets.map((t) => bakeryRow(t, runOf.get(t.identifier)));
-  setShared(keyOf(which), { at: Date.now(), me: { uuid: uid }, scope: which, rows, error: null });
+  put(
+    which,
+    /** @type {BakeryData} */ ({
+      at: Date.now(),
+      me: { uuid: uid },
+      scope: which,
+      rows,
+      error: null,
+    }),
+  );
 }
 
 /** Loads now unless a load is under way (another copy's included). @param {boolean} [force] @param {string} [which] */
 export async function refresh(force = false, which = "mine") {
-  const lockKey = `${KEY_LOCK}.${which}`;
-  const lock = /** @type {number | undefined} */ (shared(lockKey));
+  const loading = memory().loading;
+  const lock = loading[which];
   if (lock && Date.now() - lock < STALE_LOCK_MS) return;
   const d = data(which);
   if (!force && d && Date.now() - d.at < EVERY_MS) return;
-  setShared(lockKey, Date.now());
+  loading[which] = Date.now();
   try {
     await load(which);
   } catch (/** @type {any} */ e) {
     const prev = data(which);
-    setShared(keyOf(which), {
-      ...(prev ?? { rows: [] }),
-      at: Date.now(),
-      error: String(e?.message ?? e),
-    });
+    put(
+      which,
+      /** @type {BakeryData} */ ({
+        ...(prev ?? { rows: [] }),
+        at: Date.now(),
+        error: String(e?.message ?? e),
+      }),
+    );
   } finally {
-    setShared(lockKey, null);
+    loading[which] = null;
   }
 }
 

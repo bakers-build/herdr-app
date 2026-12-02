@@ -5,6 +5,10 @@ import { env, reset as harnessReset } from "../harness";
 
 // Loaded once the harness has mocked "herdr".
 const coreApi = await import("../../mods/bakers/core/api.js");
+// The ticket content's memory: a seed may be any shape, as the shared keys took before Task 22.
+const ticketFeed: any = await import("../../mods/bakers/ticket/bakery.js");
+const ticketState: any = await import("../../mods/bakers/ticket/state.js");
+const chatState: any = await import("../../mods/bakers/chat/state.js");
 
 export { lastList, made, scrolls as calls } from "../harness";
 export const fake: any = env;
@@ -199,19 +203,18 @@ export function unworld() {
   coreApi._resetForTests();
 }
 
-// The ticket content keys: the only way a copied test seeds or reads them (Task 22 changes only these).
-const FEED = { mine: "bakers.tickets", all: "bakers.tickets.all" };
-
+// The ticket content, in memory since Task 22: the only way a copied test seeds or reads it. The chat log's seed
+// also sets its shared revision, the flag the shell reads.
 export function seedFeed(which: "mine" | "all", data: unknown) {
-  if (data === undefined) delete env.shared[FEED[which]];
-  else env.shared[FEED[which]] = data;
+  ticketFeed._setForTests(which, data);
 }
 export function seedChatLog(record: unknown) {
-  env.shared["bakers.chat.log"] = record;
+  chatState._setForTests(record);
+  env.shared["bakery.chat.log.rev"] = record ? Date.now() : null;
 }
 export function seedDoc(doc: unknown) {
-  env.shared["bakers.ticket.doc"] = doc;
+  ticketState._setDocsForTests(doc);
 }
-export const feedOf = (which: "mine" | "all") => env.shared[FEED[which]];
-export const chatLogOf = () => env.shared["bakers.chat.log"];
-export const docOf = () => env.shared["bakers.ticket.doc"];
+export const feedOf = (which: "mine" | "all") => ticketFeed.data(which);
+export const chatLogOf = () => chatState.chatLog();
+export const docOf = () => ticketState._docsForTests();

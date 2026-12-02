@@ -342,15 +342,16 @@ test("rank, light, why and runLine equal bk/data's for every fixture row", () =>
 
 const FEED_NOW = Date.parse("2026-12-01T12:00:00Z");
 
-/** What a refresh of the feed writes to shared, and the requests it sends. */
-async function refreshing(feed: any, which: string, before: (s: any) => void, route = server) {
+/** What a refresh of the feed writes to shared (its revision; the rows stay in memory), the requests it sends, and
+ *  the feed it keeps. `before` sets up the store, after the reset that empties it. */
+async function refreshing(feed: any, which: string, before: () => void, route = server) {
   reset();
   setSystemTime(new Date(FEED_NOW));
   const seen = route();
-  before(fake.shared);
+  before();
   feed._resetMeForTests();
   await feed.refresh(true, which);
-  return { requests: seen.map((s: any) => s.url), shared: [...log.shared] };
+  return { requests: seen.map((s: any) => s.url), shared: [...log.shared], feed: feed.data(which) };
 }
 const tokenRefused = () => world(() => refusedRoute(401, "The token is not valid."));
 /** An independent copy of a successful "mine" feed, to seed a refresh with its own prior rows. */
@@ -367,41 +368,55 @@ const noTickets = () =>
 
 test("refresh writes the same shared feed as bk/data.js", async () => {
   const prior = await priorFeed();
-  const CASES: [string, string, (s: any) => void, (() => any)?][] = [
+  const CASES: [string, string, () => void, (() => any)?][] = [
     ["mine", "mine", () => {}],
     ["all", "all", () => {}],
     ["an empty mine reads no runs", "mine", () => {}, noTickets],
-    ["a held lock", "mine", (s) => (s["bakers.tickets.loading.mine"] = FEED_NOW - 1000)],
+    ["a held lock", "mine", () => (bakery._loadingForTests().mine = FEED_NOW - 1000)],
     ["a refused token", "mine", () => {}, tokenRefused],
     [
       "a refused token keeps the prior rows",
       "mine",
-      (s) => (s["bakers.tickets"] = structuredClone(prior)),
+      () => bakery._setForTests("mine", structuredClone(prior)),
       tokenRefused,
     ],
   ];
   const recorded: any[] = [];
   const requests: any[] = [];
+  const feeds: any[] = [];
   for (const [name, which, before, route] of CASES) {
     const now = await refreshing(bakery, which, before, route);
     if (name.startsWith("an empty mine"))
       expect(now.requests.filter((u: string) => u.includes("/bb_run/"))).toEqual([]);
     recorded.push({ name, shared: now.shared });
     requests.push({ name, requests: now.requests });
+    feeds.push({ name, feed: now.feed });
   }
   const at = (name: string) => recorded.find((r) => r.name === name).shared;
+  const feedAt = (name: string) => feeds.find((r) => r.name === name).feed;
   expect(at("a held lock")).toEqual([]);
-  expect(at("an empty mine reads no runs")[1]).toEqual([
-    "bakers.tickets",
-    { at: FEED_NOW, me: { uuid: "me1" }, scope: "mine", rows: [], error: null },
+  expect(at("an empty mine reads no runs")).toEqual([
+    ["bakery.tickets.rev", { mine: { at: FEED_NOW, error: false, count: 0 }, all: null }],
   ]);
-  expect(at("a refused token")[1][1].error).toContain("The token is not valid.");
-  expect(at("a refused token keeps the prior rows")[1][1].rows).toEqual(prior.rows);
+  expect(feedAt("an empty mine reads no runs")).toEqual({
+    at: FEED_NOW,
+    me: { uuid: "me1" },
+    scope: "mine",
+    rows: [],
+    error: null,
+  });
+  expect(feedAt("a refused token").error).toContain("The token is not valid.");
+  expect(at("a refused token")).toEqual([
+    ["bakery.tickets.rev", { mine: { at: FEED_NOW, error: true, count: 0 }, all: null }],
+  ]);
+  expect(feedAt("a refused token keeps the prior rows").rows).toEqual(prior.rows);
   // The seeded case has its own snapshot, so the five cases' snapshot stays as it was.
   const seeded = recorded.pop();
   expect(recorded).toMatchSnapshot();
   expect(seeded).toMatchSnapshot("a refused token keeps the prior rows");
   expect(requests).toMatchSnapshot("the requests");
+  // What the shared feed held before Task 22, now in memory.
+  expect(feeds).toMatchSnapshot("the feeds");
 });
 
 test("a failed refresh keeps the last rows and sets the error", async () => {
@@ -412,16 +427,17 @@ test("a failed refresh keeps the last rows and sets the error", async () => {
     const out = await refreshing(
       feed,
       "mine",
-      (s) => (s["bakers.tickets"] = structuredClone(prior)),
+      () => bakery._setForTests("mine", structuredClone(prior)),
       tokenRefused,
     );
-    return { ...out, data: feed.data(), rows: feed.rows({ project: null }) };
+    const { requests, shared } = out;
+    return { requests, shared, data: feed.data(), rows: feed.rows({ project: null }) };
   };
   const now = await failing(bakery);
   expect(now.data.rows).toEqual(prior.rows);
   expect(now.rows.map((r: any) => r.identifier)).toEqual(prior.rows.map((r: any) => r.identifier));
   expect(now.data.error).toContain("The token is not valid.");
-  expect(fake.shared["bakers.tickets.loading.mine"]).toBe(null);
+  expect(bakery._loadingForTests().mine).toBe(null);
   expect(now).toMatchSnapshot();
 });
 

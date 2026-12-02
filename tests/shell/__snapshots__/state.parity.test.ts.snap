@@ -109,7 +109,7 @@ exports[`showTab, openTab, showSpace, showAgent as state.js 1`] = `
   "effects": [
     {
       "args": [
-        "bakers.chat.log",
+        "bakery.chat.log.rev",
         null,
       ],
       "fn": "setShared",
@@ -149,7 +149,7 @@ exports[`showTab, openTab, showSpace, showAgent as state.js 1`] = `
     },
     {
       "args": [
-        "bakers.chat.log",
+        "bakery.chat.log.rev",
         null,
       ],
       "fn": "setShared",
@@ -198,7 +198,7 @@ exports[`showTab, openTab, showSpace, showAgent as state.js 1`] = `
     },
     {
       "args": [
-        "bakers.chat.log",
+        "bakery.chat.log.rev",
         null,
       ],
       "fn": "setShared",
@@ -238,7 +238,7 @@ exports[`showTab, openTab, showSpace, showAgent as state.js 1`] = `
     },
     {
       "args": [
-        "bakers.chat.log",
+        "bakery.chat.log.rev",
         null,
       ],
       "fn": "setShared",

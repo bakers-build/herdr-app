@@ -12,7 +12,8 @@ import { isCli, read, probe, keys, sendText } from "../../core/terminal.js";
 import { perform } from "../../core/actions.js";
 import { SPIN_MS } from "../../ui/motion.js";
 import { bakery } from "../../ticket/store.js";
-import { KEY_DETAIL } from "../../ticket/state.js";
+import { KEY_DETAIL, KEY_FOCUS, KEY_OPEN_REQUEST } from "../../ticket/state.js";
+import { KEY_AGENT, KEY_SCREEN } from "../../shell/state.js";
 import { readState, update, stillAsking, liveTerminal, age } from "../state.js";
 import {
   midPath,
@@ -309,13 +310,13 @@ export default class Asks extends View {
     if (a) {
       if (a.space) run("space.select", { id: a.space });
       run("tab.select", { id: a.tab });
-      setShared("bakery.agent", address);
+      setShared(KEY_AGENT, address);
       run("agent.focus", { terminal: address });
-      setShared("bakery.screen", "chat");
+      setShared(KEY_SCREEN, "chat");
       run("layout.select", { stack: "screen", child: "chat" });
     } else {
       run("terminal.keep", { terminal: address });
-      setShared("bakers.pendingFocus", { address, at: Date.now() });
+      setShared(KEY_FOCUS, { address, at: Date.now() });
     }
     return true;
   }
@@ -606,7 +607,7 @@ export default class Asks extends View {
   /** @param {string} id
    *  @param {string} [tab] */
   openTicket(id, tab = "ticket") {
-    setShared("bakers.open.request", tab === "ticket" ? id : `${id}#${tab}`);
+    setShared(KEY_OPEN_REQUEST, tab === "ticket" ? id : `${id}#${tab}`);
   }
 
   /** @param {Ask} ask

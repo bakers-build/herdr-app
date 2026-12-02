@@ -6,7 +6,30 @@ import { agentName } from "../shell/state.js";
 import { CHOICES, setting, setSetting } from "../shell/store.js";
 import { findLog } from "./repository.js";
 
-export const KEY_CHAT_LOG = "bakers.chat.log";
+// The log stays in memory; shared(KEY_CHAT_LOG_REV), when it was set (ms), tells every copy that the chat shows one,
+// and the shell clears it (null) to show a live agent again.
+export const KEY_CHAT_LOG_REV = "bakery.chat.log.rev";
+/** @typedef {import("./model.js").LogTarget} LogTarget */
+/** @type {LogTarget | null} */
+let log = null;
+export const _resetForTests = () => (log = null);
+/** @param {LogTarget | null | undefined} record */
+export const _setForTests = (record) => (log = record ?? null);
+/** The log the chat shows, else null (a cleared revision drops it). */
+export function chatLog() {
+  if (shared(KEY_CHAT_LOG_REV) == null) log = null;
+  return log;
+}
+/** @param {LogTarget | null} record */
+export function setChatLog(record) {
+  log = record;
+  setShared(KEY_CHAT_LOG_REV, record ? Date.now() : null);
+}
+/** At the owner's start: drops the log an older version kept in shared, and a revision whose log memory lost. */
+export function forgetChatLog() {
+  if (shared("bakers.chat.log") != null) setShared("bakers.chat.log", null);
+  if (!log && shared(KEY_CHAT_LOG_REV) != null) setShared(KEY_CHAT_LOG_REV, null);
+}
 
 // The chat's text size (text_size) over the default 16 px: messages, code boxes and tables follow it.
 /** @type {Record<string, number>} */
@@ -41,7 +64,7 @@ export async function openRunLog(r, waits) {
   if (!path) return false;
   const w = waits;
   const live = Boolean(r.cli); // a herdr CLI run: alive, but not a terminal of this app
-  setShared(KEY_CHAT_LOG, {
+  setChatLog({
     identifier: r.identifier,
     path,
     waits: Boolean(w),

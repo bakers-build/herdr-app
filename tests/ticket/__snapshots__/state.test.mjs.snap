@@ -28,15 +28,8 @@ exports[`a found log opens the chat with that log 1`] = `
       "APP-1",
     ],
     [
-      "bakers.chat.log",
-      {
-        "identifier": "APP-1",
-        "live": false,
-        "note": "APP-1: Ready for review. The run has ended; its agent cannot take a reply.",
-        "path": "/h/s.jsonl",
-        "title": "APP-1 · Fix it · run #4 · ended, its log",
-        "waits": true,
-      },
+      "bakery.chat.log.rev",
+      1796119200000,
     ],
     [
       "bakery.screen",
@@ -74,15 +67,8 @@ exports[`a found log opens the chat with that log 2`] = `
       "APP-1",
     ],
     [
-      "bakers.chat.log",
-      {
-        "identifier": "APP-1",
-        "live": true,
-        "note": "APP-1 runs in the herdr CLI (p1): Agent waits for you (herdr CLI). Answer it under Ask.",
-        "path": "/h/s.jsonl",
-        "title": "APP-1 · T APP-1 · herdr CLI p1, read from its log",
-        "waits": true,
-      },
+      "bakery.chat.log.rev",
+      1796119200000,
     ],
     [
       "bakery.screen",

@@ -48,7 +48,7 @@ import { toggleVoice, isListening } from "../voice.js";
 import { readChatRows } from "../repository.js";
 import { bakery } from "../../ticket/store.js";
 import { CliAsk } from "./cli-ask.js";
-import { KEY_CHAT_LOG, textScale } from "../state.js";
+import { chatLog, textScale } from "../state.js";
 
 /** @typedef {import("../model.js").LogTarget} LogTarget */
 /** @typedef {import("../model.js").ChatRow} ChatRow */
@@ -56,7 +56,7 @@ import { KEY_CHAT_LOG, textScale } from "../state.js";
 /** @typedef {import("../model.js").PendingJump} PendingJump */
 
 const logTarget = () => {
-  const l = /** @type {LogTarget | null | undefined} */ (shared(KEY_CHAT_LOG));
+  const l = chatLog();
   return l?.path ? l : null;
 };
 import { setting } from "../../shell/store.js";

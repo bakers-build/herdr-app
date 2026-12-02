@@ -70,8 +70,7 @@ export function snapshot(tree: El): unknown {
 }
 
 const EFFECTS = ["run", "setShared", "openOverlay", "closeOverlay", "notify"];
-const quiet = (key: unknown) =>
-  key === "bakery.command" || /\.at$/.test(String(key)) || /\.loading\./.test(String(key));
+const quiet = (key: unknown) => key === "bakery.command" || /\.at$/.test(String(key));
 // What reaches an agent: the helper's writes, and keys or text sent to its terminal.
 const HELPER_WRITES = ["send", "approve", "answer"];
 const toAgent = (c: Call) => {

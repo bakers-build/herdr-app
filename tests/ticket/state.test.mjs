@@ -320,7 +320,12 @@ async function runTab(openDetail, r) {
   log.run.length = 0;
   openDetail(r, "run");
   await new Promise((res) => setTimeout(res, 10));
-  return { shared: log.shared.map(([k, v]) => [k, v]), screens: screens(), log: chatLogOf() };
+  // No log is undefined, as the shared key that held it read before Task 22 (the snapshot's words).
+  return {
+    shared: log.shared.map(([k, v]) => [k, v]),
+    screens: screens(),
+    log: chatLogOf() ?? undefined,
+  };
 }
 /** The Run tab click on ticket/state.js. */
 async function both(r) {
@@ -334,7 +339,8 @@ test("a found log opens the chat with that log", async () => {
     cmd === "sh" && args[1].startsWith("ls -t") ? ok("/h/s.jsonl\n") : ok("");
   for (const r of [ended, cliRun]) {
     const now = await both(r);
-    assert.deepEqual(now.log, now.shared.find(([k]) => k === "bakers.chat.log")[1]);
+    // The log stays in memory; shared holds its revision, the time it was set.
+    assert.deepEqual(now.shared.find(([k]) => k === "bakery.chat.log.rev")[1], T0);
     assert.equal(now.log.path, "/h/s.jsonl");
     assert.equal(fake.shared["bakery.screen"], "chat");
     assert.deepEqual(now.screens, ["chat"]);
@@ -350,7 +356,7 @@ test('no log falls back to the ticket tab with the note "No run of this ticket l
     "No run of this ticket left a log on this computer.",
   );
   assert.equal(fake.shared["bakery.screen"], "ticket");
-  assert.equal(chatLogOf(), undefined);
+  assert.equal(chatLogOf(), null);
   assert.deepEqual(now.screens, ["ticket"]);
 });
 
@@ -362,7 +368,7 @@ test("a failed lookup shows the ticket tab without a note", async () => {
   assert.equal(fake.shared["bakers.detail"].tab, "run");
   assert.equal(fake.shared["bakers.detail"].note, undefined);
   assert.equal(fake.shared["bakery.screen"], "ticket");
-  assert.equal(chatLogOf(), undefined);
+  assert.equal(chatLogOf(), null);
   assert.deepEqual(now.screens, ["ticket"]);
 });
 

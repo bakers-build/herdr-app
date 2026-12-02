@@ -4,12 +4,12 @@
 // delivery as the Ask mod's agent cards: it checks first that the same dialog is still on the screen.
 import { div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { shared, exec } from "herdr";
+import { exec } from "herdr";
 import { read, probe, keys, sendText, screenMsg } from "../../core/terminal.js";
 import { parseScreen, midPath } from "../../ask/model.js";
 import { cliOf } from "../../ticket/presenter/bakery.js";
 import { bakery } from "../../ticket/store.js";
-import { KEY_CHAT_LOG } from "../state.js";
+import { chatLog } from "../state.js";
 
 /** @param {unknown} s */
 const one = (s) =>
@@ -37,9 +37,7 @@ export class CliAsk {
 
   // The chat's log is a live herdr CLI run whose agent waits at a dialog: its address, else null.
   target() {
-    const lt = /** @type {import("../model.js").LogTarget | null | undefined} */ (
-      shared(KEY_CHAT_LOG)
-    );
+    const lt = chatLog();
     if (!lt?.live) return null;
     const r = bakery.findRow(/** @type {string} */ (lt.identifier));
     const a = r ? cliOf(r) : null;

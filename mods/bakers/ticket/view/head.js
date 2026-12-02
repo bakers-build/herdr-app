@@ -7,10 +7,11 @@ import { shared, terminals } from "herdr";
 import { shownScreen, currentTerminal } from "../../shell/state.js";
 import { flockIcon, tokens } from "../../ui/theme.js";
 import { rows as ticketRows, findRow } from "../bakery.js";
-import { KEY_DETAIL, leaveDetail, openDetail } from "../state.js";
+import { KEY_DETAIL, leaveDetail, openDetail, docOf, loadDoc } from "../state.js";
+import { chatLog } from "../../chat/state.js";
 import { why, light } from "../presenter/bakery.js";
 import { mono, lightMark, segmented } from "../../ui/components/marks.js";
-import { column, docOf, loadDoc } from "./page.js";
+import { column } from "./page.js";
 
 /** @typedef {import("./page.js").Ticket} Ticket */
 
@@ -75,9 +76,7 @@ export class TicketHead {
     if (s === "asks" && d.tab !== "ask") return leaveDetail();
     if ((s !== "chat" && s !== "tab") || Date.now() - this.since < HEAL_GRACE_MS) return;
     if (d.tab !== "run") return leaveDetail();
-    const log = /** @type {{ identifier?: string } | null} */ (
-      s === "chat" ? shared("bakers.chat.log") : null
-    );
+    const log = s === "chat" ? chatLog() : null;
     if (log) {
       if (log.identifier !== d.identifier) leaveDetail();
       return;
