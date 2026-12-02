@@ -1,5 +1,5 @@
-// chat/register: what the chat module contributes to the registry: the terminal and text size key commands, and
-// the menu actions that reach an agent.
+// chat/register: what the chat module contributes to the registry: the context dialog, the terminal and text size
+// key commands, and the menu actions that reach an agent.
 import { agents, setShared } from "herdr";
 import { define } from "../core/registry.js";
 import {
@@ -11,8 +11,14 @@ import {
 } from "../shell/state.js";
 import { send } from "./commands.js";
 import { openTerminal, stepTextSize } from "./state.js";
+import { ContextView } from "./view/context.js";
 
 export function register() {
+  // The composer's context strip opens it: openRoute("chat.context", { path }).
+  define("route", "chat.context", {
+    view: ContextView,
+    open: { kind: "dialog", width: 520, height: 0.72 },
+  });
   // ⌃`: flips Chat and Terminal (as ⌘K's "Show as terminal") where a tab has one agent, else the agent's terminal
   // window. It keeps an open overlay (the palette) open.
   define("bakery.command", "terminal", {

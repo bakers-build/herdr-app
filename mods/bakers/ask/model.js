@@ -8,6 +8,9 @@
 /** A choice the dialog offers: its number, text and the line under it.
  *  @typedef {{ n: number, label: string, detail: string }} Option */
 
+/** What parseScreen reads from a pane's screen.
+ *  @typedef {{ options: Option[], cursor: number | null, context: string, question: string }} Screen */
+
 /** What parseReport reads from a status report.
  *  @typedef {{ kind: string, question: string, options: Option[], recommended: number | null, source: string }} Report */
 
