@@ -16,7 +16,8 @@ import {
 } from "../fixtures/bakery";
 
 const { get } = await import("../../mods/bakers/core/registry.js");
-const { showScreen, showTab, showAgent } = await import("../../mods/bakers/shell/state.js");
+const { activeTab, currentAgent, openTab, showAgent, showScreen, showSpace, showTab, startBakery } =
+  await import("../../mods/bakers/shell/state.js");
 const { openDetail } = await import("../../mods/bakers/ticket/state.js");
 const { props } = await import("herdr");
 const { TicketHead } = await import("../../mods/bakers/ticket/view/head.js");
@@ -510,4 +511,110 @@ test("the follow takes over from the Run tab showing the ended run's log when He
     expect([sf, fake.shared["bakers.follow"] ?? null]).toEqual([sf, null]);
   }
   shellFirst = false;
+});
+
+// Herdr applies the select back only after the person went elsewhere and one shell tick passed: still not their pick.
+test("a select back Herdr applies late moves nothing on Tickets, Asks or a ticket page", () => {
+  const places: Record<string, () => void> = {
+    Tickets: () => showScreen("overview"),
+    Asks: () => showScreen("asks"),
+    "a ticket page": () => openDetail(row("APP-2") as any, "ticket"),
+  };
+  for (const sf of [false, true])
+    for (const [place, go] of Object.entries(places)) {
+      const at = `${place}${sf ? ", shell first" : ""}`;
+      shellFirst = sf;
+      start("chat");
+      runStarts();
+      tick(); // the shell selects tb-t1 back
+      expect([at, selects()]).toEqual([at, ["tb-t1"]]);
+      go();
+      const there = [screen(), detail()?.identifier ?? null];
+      tick(); // Herdr has not applied the select yet
+      applySelect(); // now it has
+      log.run.length = 0;
+      tick();
+      tick();
+      expect([at, screen(), detail()?.identifier ?? null]).toEqual([at, ...there]);
+      expect([at, log.run.filter(([n]: any) => n === "layout.select")]).toEqual([at, []]);
+      expect([at, fake.shared["bakery.tab.back"] ?? null]).toEqual([at, null]);
+    }
+  shellFirst = false;
+});
+
+test("a select back never sticks: the person's pick, a restart and a select Herdr never applies end it", () => {
+  const realNow = Date.now;
+  const herdr = () => fake.spaces[0].tabs.find((t: any) => t.active).id;
+  const settled = (at: string, id: string, agentId: string | null) => {
+    expect([at, herdr(), activeTab()?.id, currentAgent()?.address ?? null]).toEqual([
+      at,
+      id,
+      id,
+      agentId,
+    ]);
+    expect([at, fake.shared["bakery.tab.back"] ?? null]).toEqual([at, null]);
+  };
+  const picks: Record<string, () => void> = {
+    "B's pill": () => showTab(tab("tb-t2", true) as any),
+    "B's agent": () => showAgent("t2"),
+    "B's tab in its space": () => openTab("sp1", tab("tb-t2", true) as any),
+  };
+  try {
+    for (const [name, pick] of Object.entries(picks)) {
+      // The select back applied, then the person picks B before the next tick.
+      start("chat");
+      runStarts();
+      tick();
+      applySelect();
+      pick();
+      fake.spaces = tabs(["tb-t1", "tbo", "tb-t2"], "tb-t2"); // Herdr applies the pick
+      tick();
+      tick();
+      settled(`${name}, after the select back`, "tb-t2", "t2");
+      expect([name, screen()]).toEqual([name, "chat"]);
+      // The select back never applies; the person picks B.
+      start("chat");
+      runStarts();
+      tick();
+      tick();
+      log.run.length = 0;
+      pick();
+      tick();
+      tick();
+      settled(`${name}, select back not applied`, "tb-t2", "t2");
+      expect([name, selects().filter((id: string) => id !== "tb-t2")]).toEqual([name, []]);
+    }
+    // showSpace is the person's pick too: it ends the select back.
+    start("chat");
+    runStarts();
+    tick();
+    showSpace("sp1");
+    expect(fake.shared["bakery.tab.back"] ?? null).toBeNull();
+    // The Bakery restarts inside the window.
+    start("chat");
+    runStarts();
+    tick();
+    startBakery(null, owner, false);
+    expect(fake.shared["bakery.tab.back"] ?? null).toBeNull();
+    // Herdr never applies the select back: after 2 s the shell gives up and leaves the screen where it is.
+    start("chat");
+    let clock = 0;
+    Date.now = () => realNow() + clock;
+    runStarts();
+    tick();
+    expect(activeTab()?.id).toBe("tb-t1");
+    clock = 1900;
+    tick();
+    expect(selects()).toEqual(["tb-t1", "tb-t1"]);
+    expect(activeTab()?.id).toBe("tb-t1");
+    clock = 2000;
+    expect(activeTab()?.id).toBe("tb-t2"); // never longer than the 2 s
+    log.run.length = 0;
+    for (let i = 0; i < 5; i++) tick();
+    expect(selects()).toEqual([]);
+    expect(screen()).toBe("chat");
+    settled("given up", "tb-t2", "t2");
+  } finally {
+    Date.now = realNow;
+  }
 });

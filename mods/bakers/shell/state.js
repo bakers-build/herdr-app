@@ -141,13 +141,23 @@ export function spaceTabs() {
 }
 // Herdr's active tab, as Herdr has it.
 const herdrTab = () => activeSpace()?.tabs?.find((t) => t.active) ?? null;
-// The tab the shell selects back while Herdr has not applied it yet (syncScreen): { id, from: the tab Herdr made active }.
+// The tab the shell selects back while Herdr has not applied it yet (syncScreen): { id, from: the tab Herdr made
+// active, at }. It counts only while Herdr is still on `from`, for at most 2 s; then the shell gives up.
 const KEY_BACK = "bakery.tab.back";
+// Ends a select back (the person's pick, a restart, syncScreen taking a tab in).
+const endBack = () => void (shared(KEY_BACK) && setShared(KEY_BACK, null));
+/** @returns {{ id: string, from: string, at: number } | null} */
+function selectingBack() {
+  const back = /** @type {{ id: string, from: string, at: number } | null | undefined} */ (
+    shared(KEY_BACK)
+  );
+  return back && herdrTab()?.id === back.from && Date.now() - back.at < 2000 ? back : null;
+}
 // The shown tab: Herdr's active one, or, while the shell selects the person's tab back, that tab.
 export function activeTab() {
   const t = herdrTab();
-  const back = /** @type {{ id: string, from: string } | null | undefined} */ (shared(KEY_BACK));
-  if (!back || t?.id !== back.from) return t;
+  const back = selectingBack();
+  if (!back) return t;
   return (spaces() ?? []).flatMap((s) => s.tabs ?? []).find((x) => x.id === back.id) ?? t;
 }
 /** @param {string} id */
@@ -239,7 +249,10 @@ export const screenFor = (tab) =>
 // undone (syncScreen). { tab?, terminal?, at }; the key ends in ".at" as it changes with the time.
 const KEY_ASKED = "bakery.tab.asked.at";
 /** @param {{ tab?: string | null, terminal?: string }} target */
-const asked = (target) => setShared(KEY_ASKED, { ...target, at: Date.now() });
+const asked = (target) => {
+  endBack();
+  setShared(KEY_ASKED, { ...target, at: Date.now() });
+};
 /** @param {string} id */
 function askedFor(id) {
   const m = /** @type {{ tab?: string, terminal?: string, at: number } | null | undefined} */ (
@@ -332,6 +345,7 @@ export function needing() {
 export function showSpace(id) {
   setShared("bakery.chat.log.rev", null); // the chat shows a live agent again, not an ended run's log
   setShared(KEY_AGENT, null);
+  endBack();
   run("space.select", { id });
   showScreen(chatOn() ? "chat" : "tab");
 }
@@ -383,6 +397,7 @@ export function startBakery(cx, owner, commands) {
   owner.seen = undefined;
   owner.chat = undefined;
   owner.tabs = undefined;
+  endBack();
   // The layout starts on the chat: with the chat off, the terminal at once, not after the first shell.screen tick.
   if (cx && !chatOn() && shownScreen() === "chat") syncScreen(owner);
   for (const task of all("bakery.task")) {
@@ -415,14 +430,36 @@ export function startBakery(cx, owner, commands) {
 /** @param {Owner} owner */
 export function syncScreen(owner) {
   const tab = herdrTab();
-  const back = /** @type {{ from: string } | null | undefined} */ (shared(KEY_BACK));
-  if (back && back.from !== tab?.id) setShared(KEY_BACK, null);
   const now = tab ? `${tab.id}:${screenFor(tab)}` : null;
+  const known = owner.tabs;
+  const ids = (spaces() ?? []).flatMap((s) => (s.tabs ?? []).map((t) => t.id));
+  const back = /** @type {{ id: string, from: string, at: number } | null | undefined} */ (
+    shared(KEY_BACK)
+  );
+  // A select back Herdr has not applied, on any screen: nothing is taken in, so Herdr's late arrival at the person's
+  // tab moves nothing. After 2 s the shell gives up: it takes the tab in and leaves the screen as it is. Herdr applying
+  // it, the person's tab closing or the tab no longer an unasked run's (the person's pick) end it as well.
+  if (
+    back &&
+    tab?.id === back.from &&
+    ids.includes(back.id) &&
+    all("tab.unasked").some((h) => h.run(tab.id))
+  ) {
+    if (Date.now() - back.at < 2000) {
+      const sp = (spaces() ?? []).find((s) => (s.tabs ?? []).some((t) => t.id === back.id));
+      if (sp && !sp.active) run("space.select", { id: sp.id });
+      return void run("tab.select", { id: back.id });
+    }
+    endBack();
+    owner.tabs = ids;
+    owner.seen = now;
+    return;
+  }
+  endBack();
   const chat = chatOn();
   const flipped = owner.chat !== undefined && owner.chat !== chat;
   owner.chat = chat;
-  const known = owner.tabs;
-  owner.tabs = (spaces() ?? []).flatMap((s) => (s.tabs ?? []).map((t) => t.id));
+  owner.tabs = ids;
   // The chat switched off while it shows: the tab's terminal, or the Tickets screen for a run's log. Not while
   // the chat screen asks before a helper goes (the tab menu's Remove helper): it shows only that card then.
   if (!chat && shownScreen() === "chat" && !shared(KEY_REMOVE)) {
@@ -448,7 +485,7 @@ export function syncScreen(owner) {
   if (onTab && unasked && there && tab && prev) {
     // Not taken in until Herdr has selected the person's tab again, so a late select is not read as their pick.
     owner.tabs = known;
-    setShared(KEY_BACK, { id: prev, from: tab.id });
+    setShared(KEY_BACK, { id: prev, from: tab.id, at: Date.now() });
     const sp = (spaces() ?? []).find((s) => (s.tabs ?? []).some((t) => t.id === prev));
     if (sp && !sp.active) run("space.select", { id: sp.id });
     return void run("tab.select", { id: prev });
