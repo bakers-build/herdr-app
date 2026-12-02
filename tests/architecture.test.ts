@@ -17,7 +17,7 @@ const FRAMEWORK = ["core", "form", "list", "ui"];
 const PLANNED = ["ask", "chat", "phone", "resources"];
 // Modules that exist before their first route: the task that creates one adds it, the task that
 // registers its first route removes it (chat 8 -> 13, ask 9 -> 12, resources 11 -> 15).
-const UNREGISTERED: string[] = ["chat", "ask"];
+const UNREGISTERED: string[] = ["chat"];
 // A bakers tool name, plain or with the CLI's prefix; a setting such as "bakers_scope" is not one.
 const WRITE = /"(?:tool_api__)?bakers_[a-z]+_[a-z_]+"/;
 // A tool name built in parts: a string that ends, or interpolates, right after "bakers_" or
