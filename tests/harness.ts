@@ -449,7 +449,10 @@ mock.module("herdr", () => ({
   exec: (cmd: string, args: string[], opts?: unknown) => {
     env.calls.push({ fn: "exec", args: [cmd, args] });
     log.exec.push([cmd, args, opts]);
-    return settled(() => env.exec(cmd, args, opts));
+    // No exec at all (a legacy test's `fake.exec = null`): nothing runs, as the legacy stub answered.
+    return settled(() =>
+      env.exec ? env.exec(cmd, args, opts) : { code: 127, stdout: "", stderr: "no exec in tests" },
+    );
   },
   writeTextFile: record("writeTextFile", (p: string, text: string, expected: string | null) => {
     log.writes.push([p, text, expected]);

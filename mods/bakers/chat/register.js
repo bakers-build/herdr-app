@@ -1,5 +1,6 @@
-// chat/register: what the chat module contributes to the registry: the context dialog, the terminal and text size
-// key commands, and the menu actions that reach an agent.
+// chat/register: what the chat module contributes to the registry: the chat screen, the terminal window's bar,
+// the top bar's terminal button, the context dialog, the terminal and text size key commands, and the menu
+// actions that reach an agent.
 import { agents, setShared } from "herdr";
 import { define } from "../core/registry.js";
 import {
@@ -11,9 +12,16 @@ import {
 } from "../shell/state.js";
 import { send } from "./commands.js";
 import { openTerminal, stepTextSize } from "./state.js";
+import { ChatView } from "./view/chat.js";
 import { ContextView } from "./view/context.js";
+import { TermBar } from "./view/termbar.js";
+import { TerminalButton } from "./view/terminal-button.js";
 
 export function register() {
+  define("route", "chat.screen", { view: ChatView }); // the chat block
+  define("route", "chat.termbar", { view: TermBar }); // the terminal window's bar (openTerminal's layout)
+  define("route", "chat.terminal-button", { view: TerminalButton });
+  define("top.tool", "chat.terminal-button", { order: 0, route: "chat.terminal-button" });
   // The composer's context strip opens it: openRoute("chat.context", { path }).
   define("route", "chat.context", {
     view: ContextView,

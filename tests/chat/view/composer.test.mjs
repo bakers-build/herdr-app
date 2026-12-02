@@ -1,7 +1,4 @@
-// Copied from tests-bakery/composer.test.mjs (plan map M5). Its 13 cases that draw the chat (ChatView, pasteRig)
-// come with the chat view (Task 14): the input's height in shared(), the composer in the chat and a drop, the +
-// file dialog per platform, the seven paste cases, the feed polled again on a new conversation, what the feed showed,
-// the reply wired to the cards.
+// Copied from tests-bakery/composer.test.mjs (plan map M5).
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -29,6 +26,8 @@ const {
   matchArgs,
 } = await import("../../../mods/bakers/chat/view/composer.js");
 const { forgetCommands } = await import("../../../mods/bakers/core/helper.js");
+const { ChatView } = await import("../../../mods/bakers/chat/view/chat.js");
+const { props } = await import("herdr");
 
 useBakery();
 
@@ -209,6 +208,197 @@ test("each agent keeps its own draft", () => {
   assert.equal(c.box(fake.agents[0]).input.value(), "for api");
 });
 
+test("the chat keeps its input's height in shared(), for the Resources window's bottom", async () => {
+  fake.exec = (_cmd, args) =>
+    args[0] === "feed"
+      ? jl(
+          header("feed"),
+          { type: "log", agent: "claude", path: "/l.jsonl", start: 0, size: 1, cursor: "c" },
+          { type: "splice", at: 0, count: 1 },
+          { type: "row", id: "u1", k: "user", text: "hi" },
+          end,
+        )
+      : jl(header(args[0]), end);
+  const cx = fakeCx();
+  const v = new ChatView();
+  v.init(props(), cx);
+  await cx.settle();
+  const find = (el) =>
+    (el?.kids ?? []).some((k) => k?._a?.id === "composer")
+      ? el
+      : (el?.kids ?? []).map(find).find(Boolean);
+  const wrap = find(v.render(cx));
+  assert.ok(wrap?._h.on_size_change, "the input's box is measured");
+  wrap._h.on_size_change({ width: 800, height: 151.6 });
+  assert.equal(fake.shared["bakery.input.height"], 152);
+});
+
+test("the chat shows the composer, and a drop on it attaches files", async () => {
+  fake.exec = (_cmd, args) =>
+    args[0] === "feed"
+      ? jl(
+          header("feed"),
+          { type: "log", agent: "claude", path: "/l.jsonl", start: 0, size: 1, cursor: "c" },
+          { type: "splice", at: 0, count: 1 },
+          { type: "row", id: "u1", k: "user", text: "hi" },
+          end,
+        )
+      : jl(header(args[0]), end);
+  const cx = fakeCx();
+  const v = new ChatView();
+  v.init(props(), cx);
+  await cx.settle();
+  let el = v.render(cx);
+  assert.ok(byId(el, "composer"));
+  el._h.on_drop({ paths: ["/tmp/shot.png"] }, cx);
+  el = v.render(cx);
+  assert.match(textOf(byId(el, "file-0")), /shot\.png/);
+});
+
+test("the + file dialog (osascript) shows on macOS only; drop still attaches on Linux", async () => {
+  fake.exec = (_cmd, args) =>
+    args[0] === "feed"
+      ? jl(
+          header("feed"),
+          { type: "log", agent: "claude", path: "/l.jsonl", start: 0, size: 1, cursor: "c" },
+          { type: "splice", at: 0, count: 1 },
+          { type: "row", id: "u1", k: "user", text: "hi" },
+          end,
+        )
+      : jl(header(args[0]), end);
+  const cx = fakeCx();
+  const v = new ChatView();
+  v.init(props(), cx);
+  await cx.settle();
+  assert.ok(byId(v.render(cx), "attach"));
+  const was = fake.window.platform;
+  fake.window.platform = "linux";
+  try {
+    const el = v.render(cx);
+    assert.ok(!byId(el, "attach"));
+    el._h.on_drop({ paths: ["/tmp/shot.png"] }, cx);
+    assert.match(textOf(byId(v.render(cx), "file-0")), /shot\.png/);
+  } finally {
+    fake.window.platform = was;
+  }
+});
+
+// ⌘V in the box: the box's own paste runs before any key handler, so the mod binds the chord under its own
+// key context and asks the sidecar first: files, else plain text (the box types it), else an image.
+const PASTE_DIR = "/home/test/.config/herdr-app/flockbook/paste";
+function pasteRig(answer) {
+  const asked = [];
+  fake.exec = (_cmd, args) => {
+    if (args[0] === "paste-image") {
+      asked.push(args);
+      return answer
+        ? jl(header("paste-image"), ...answer, end)
+        : { code: 1, stdout: "", stderr: "boom" };
+    }
+    return jl(header(args[0]), end);
+  };
+  const cx = fakeCx();
+  const v = new ChatView();
+  v.init(props(), cx);
+  const typed = [];
+  v.composer.input.replace = (x) => typed.push(x);
+  const press = async (clip) => {
+    cx.read_from_clipboard = () => clip;
+    const el = byId(v.render(cx), "composer");
+    el._h.on_action(null, cx);
+    await cx.settle();
+    // An element stub answers every property, `then` too, so it goes back wrapped (or `await` never ends).
+    return { el: byId(v.render(cx), "composer") };
+  };
+  return { asked, cx, v, typed, press };
+}
+const chips = (el) =>
+  [0, 1, 2]
+    .map((i) => byId(el, `file-${i}`))
+    .filter(Boolean)
+    .map((c) => textOf(c).replace(/\s*×$/, ""));
+
+test("paste: the mod binds ⌘V (Ctrl+V on Linux) for its own box only, once", async () => {
+  const cx = fakeCx();
+  const bound = [];
+  cx.bind_keys = (b) => {
+    bound.push(...b);
+    return b.length;
+  };
+  const v = new ChatView();
+  v.init(props(), cx);
+  await cx.settle();
+  new ChatView().init(props(), cx);
+  assert.deepEqual(
+    bound.filter((b) => b.action === "bakery_paste"),
+    [{ keystroke: "secondary-v", action: "bakery_paste", context: "BakeryComposer > Input" }],
+  );
+  // The "/" list's keys, once, under the context its wrapper has only while the list shows.
+  assert.deepEqual(
+    bound.filter((x) => x.action.startsWith("bakery_slash")).map((x) => [x.keystroke, x.context]),
+    [
+      ["up", "BakerySlash > Input"],
+      ["down", "BakerySlash > Input"],
+      ["tab", "BakerySlash > Input"],
+      ["escape", "BakerySlash > Input"],
+    ],
+  );
+  const el = byId(v.render(cx), "composer");
+  assert.equal(el._a.key_context, "BakeryComposer");
+  assert.equal(typeof el._h.on_action, "function");
+});
+
+test("paste: a screenshot (image, no text) is attached, nothing typed", async () => {
+  const r = pasteRig([{ type: "image", path: `${PASTE_DIR}/paste-1.png` }]);
+  const { el } = await r.press(undefined);
+  assert.deepEqual(r.asked[0].slice(0, 3), ["paste-image", "--dir", PASTE_DIR]);
+  assert.deepEqual(chips(el), ["paste-1.png"]);
+  assert.deepEqual(r.typed, []);
+});
+
+test("paste: Finder files are attached, not their names typed", async () => {
+  const r = pasteRig([
+    { type: "files", paths: ["/home/you/Shot 1.png", "/home/you/notes.txt"] },
+    { type: "image", path: null },
+  ]);
+  const { el } = await r.press("Shot 1.png\rnotes.txt");
+  assert.deepEqual(chips(el), ["Shot 1.png", "notes.txt"]);
+  assert.deepEqual(r.typed, []);
+});
+
+test("paste: a browser's Copy Image (image and HTML, no plain text) is attached", async () => {
+  const r = pasteRig([{ type: "image", path: `${PASTE_DIR}/paste-2.png` }]);
+  const { el } = await r.press(undefined);
+  assert.equal(chips(el).length, 1);
+  assert.deepEqual(r.typed, []);
+});
+
+test("paste: plain text (alone, or with a picture of spreadsheet cells) is typed at the cursor; a missing sidecar still pastes text", async () => {
+  const r = pasteRig([{ type: "image", path: null }]);
+  let { el } = await r.press("hello");
+  assert.deepEqual(r.typed, ["hello"]);
+  assert.equal(chips(el).length, 0);
+  const broken = pasteRig(null);
+  ({ el } = await broken.press("still text"));
+  assert.deepEqual(broken.typed, ["still text"]);
+  assert.ok(!byId(el, "send-note"), "no error for a text paste");
+});
+
+test("paste: nothing to paste and a broken sidecar says why", async () => {
+  const r = pasteRig(null);
+  const { el } = await r.press(undefined);
+  assert.match(textOf(byId(el, "send-note")), /sidecar/);
+  assert.deepEqual(r.typed, []);
+});
+
+test("paste: when the box's own paste finds no text (no binding), the image is still attached", async () => {
+  const r = pasteRig([{ type: "image", path: `${PASTE_DIR}/paste-3.png` }]);
+  r.v.render(r.cx);
+  r.v.composer.input._h.paste_other({}, r.cx);
+  await r.cx.settle();
+  assert.equal(chips(byId(r.v.render(r.cx), "composer")).length, 1);
+});
+
 test("Shift+Enter leaves the new line to the box and sends nothing; Enter sends", async () => {
   // The box puts the new line in itself (at the cursor, over a selection) and then reports a submit with
   // shift. The handler must not add a second one.
@@ -341,6 +531,31 @@ test("after /clear the send says the agent started a new conversation, and the c
   b.input.set_value("third");
   await c.submit(cx);
   assert.deepEqual(moved, ["t1"]);
+});
+
+test("the chat polls its feed again when the composer reports a new conversation", async () => {
+  let feeds = 0;
+  fake.exec = (_cmd, args) => {
+    if (args[0] === "feed") feeds++;
+    return jl(header(args[0]), end);
+  };
+  const cx = fakeCx();
+  const v = new ChatView();
+  v.init(props(), cx);
+  await cx.settle();
+  const before = feeds;
+  v.composer.onNewConversation?.("t1", cx);
+  await cx.settle();
+  assert.ok(feeds > before, `feed asked again (${before} → ${feeds})`);
+});
+
+test("the chat gives the composer what its feed showed", async () => {
+  const cx = fakeCx();
+  const v = new ChatView();
+  v.init(props(), cx);
+  await cx.settle();
+  v.feeds.set("t9", { agent: "codex", path: "/l/x.jsonl" });
+  assert.deepEqual(v.composer.seen("t9"), { agent: "codex", path: "/l/x.jsonl" });
 });
 
 // "/" commands (Claude Code only): the list above the box while the text is "/" and a name, no space.
@@ -820,4 +1035,11 @@ test("a reply while a question waits: onReply answers it, so the box empties and
   assert.equal(b.input.value(), "a\nb", "the text stays");
   assert.deepEqual(c.note, { text: "Answer them in the card.", bad: true });
   assert.deepEqual(sent, []);
+});
+
+test("the chat wires the composer's reply to its cards", () => {
+  const v = new ChatView();
+  v.init(props(), fakeCx());
+  v.address = "t1";
+  assert.equal(v.composer.onReply("hi", fakeCx()), false, "no question waits");
 });

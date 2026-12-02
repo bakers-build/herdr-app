@@ -160,7 +160,8 @@ describe("top", () => {
 
   // Issue #11, item 5: an agent that stopped reporting its status (hc lists it as zsh) leaves a tab with no agent.
   // The Terminal button and ctrl-` then open the tab's focused terminal, else its first one.
-  // The ctrl-` half only: the button half clicks TopView (Task 19), and the termbar props wait for chat.termbar (Task 14).
+  // The ctrl-` half only: the button half clicks TopView (Task 19). The bar's view is the route chat.termbar (legacy
+  // "termbar").
   test("a tab with no agent: ctrl-` opens its focused terminal, else its first", () => {
     fake.spaces[0].tabs.forEach((x) => {
       x.active = x.id === "tb-sh";
@@ -216,6 +217,11 @@ describe("top", () => {
       { terminal: "s1" },
       "none focused: the first terminal pane",
     );
+    assert.deepEqual(log.overlays.at(-1).layout.children[0].content.props, {
+      view: "chat.termbar",
+      terminal: "s1",
+      name: "zsh",
+    });
   });
 });
 

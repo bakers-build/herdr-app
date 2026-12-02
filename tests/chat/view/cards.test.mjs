@@ -1,5 +1,4 @@
-// Copied from tests-bakery/cards.test.mjs (plan map M5), with bug fix B1's card-time flip cases. Its case "no view
-// makes input state while it draws" draws the chat (ChatView): it comes with the chat view (Task 14).
+// Copied from tests-bakery/cards.test.mjs (plan map M5), with bug fix B1's card-time flip cases.
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -257,6 +256,45 @@ test("not wanted: the card is dropped and card is not read", async () => {
   await c.poll(cx, "t1", false);
   assert.equal(c.card("t1"), null);
   assert.equal(log.exec.length, before);
+});
+
+test("no view makes input state while it draws (herdr-app refuses it)", async () => {
+  const { made } = await import("../../fixtures/bakery.ts");
+  const { ChatView } = await import("../../../mods/bakers/chat/view/chat.js");
+  const { props } = await import("herdr");
+  cardNow = { ...question };
+  fake.exec = (_c, args) =>
+    args[0] === "card"
+      ? jl(header("card"), cardNow, end)
+      : args[0] === "feed"
+        ? jl(
+            header("feed"),
+            {
+              type: "log",
+              agent: "claude",
+              path: "/l",
+              start: 0,
+              size: 1,
+              cursor: "c",
+            },
+            { type: "splice", at: 0, count: 1 },
+            { type: "row", id: "u1", k: "user", text: "hi" },
+            end,
+          )
+        : jl(header(args[0]), end);
+  fake.agents = [agent("t1", "blocked"), agent("t2", "blocked")];
+  const cx = fakeCx();
+  const chat = new ChatView();
+  chat.init(props(), cx);
+  await chat.tick(cx);
+  await cx.settle();
+  const before = made.textarea;
+  chat.render(cx);
+  fake.shared["bakery.agent"] = "t2";
+  await chat.tick(cx);
+  await cx.settle();
+  chat.render(cx);
+  assert.equal(made.textarea, before);
 });
 
 test("a question with unread ones never reads the others without a click", async () => {

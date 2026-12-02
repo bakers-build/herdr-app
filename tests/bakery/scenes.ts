@@ -21,6 +21,11 @@ const glance = await import("../../mods/bakery/glance.js");
 const resources = await import("../../mods/bakery/resources.js");
 const data = await import("../../mods/bakery/bk/data.js");
 const router = await import("../../mods/bakers/core/router.js");
+// The new side's module state that the legacy one above has too (base() resets both).
+const coreHelper = await import("../../mods/bakers/core/helper.js");
+const chatGlance = await import("../../mods/bakers/chat/glance.js");
+const resourcesState = await import("../../mods/bakers/resources/state.js");
+const ticketFeed = await import("../../mods/bakers/ticket/bakery.js");
 
 export const T0 = Date.UTC(2026, 11, 1, 10);
 const MIN = 60_000;
@@ -438,6 +443,11 @@ export function base(which: "mine" | "all" | "error" | "none" = "mine") {
   resources.forgetResources();
   resources.forgetCache();
   data._resetMeForTests();
+  coreHelper.forgetCommands();
+  chatGlance.forgetGlance();
+  resourcesState.forgetResources();
+  resourcesState.forgetCache();
+  ticketFeed._resetMeForTests();
   tool = done;
   for (const k of Object.keys(runLogs)) delete runLogs[k];
   world(route, exec);
