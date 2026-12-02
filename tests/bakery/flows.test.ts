@@ -37,7 +37,7 @@ type Step =
   | { mouse: [string, string, unknown?] }
   /** Text typed into the first input under the element. */
   | { type: [string, string] }
-  /** Herdr delivering a key command to the view (the switcher's `next`, `prev`). */
+  /** Herdr delivering a key command to the view (the switcher's `next`, `prev`; the new side's NEW_DELIVER). */
   | { deliver: string }
   /** The screen as a person sees it now, kept in the flow's record under this name. */
   | { look: string }
@@ -83,7 +83,13 @@ const FLOWS: Flow[] = [
   {
     ...cmd("terminal", ["terminal", "chat.termbar"], () => {
       env.spaces = spaces("tb3");
-      env.focused = { ...env.focused, tab: "tb3", pane: "p3", terminal: "t3", agent: null };
+      env.focused = {
+        ...env.focused,
+        tab: "tb3",
+        pane: "p3",
+        terminal: "t3",
+        agent: null,
+      };
       env.agents = env.agents.map((a) => ({ ...a, focused: false }));
       env.panes = env.panes.map((p) => ({ ...p, focused: p.pane === "p3" }));
     }),
@@ -99,7 +105,10 @@ const FLOWS: Flow[] = [
   cmd("sidebar", ["sidebar"]),
   cmd("overview", ["overview"]),
   cmd("settings", ["settings", "shell.settings"]),
-  { ...cmd("resources", ["resources", "resources.panel"]), name: "command resources while off" },
+  {
+    ...cmd("resources", ["resources", "resources.panel"]),
+    name: "command resources while off",
+  },
   {
     ...cmd("resources", ["resources", "resources.panel"], () => {
       env.shared["bakery.res.on"] = true;
@@ -113,7 +122,11 @@ const FLOWS: Flow[] = [
       // The settings file as the top bar read it.
       const text = '{\n  "text_size": "large"\n}\n';
       env.files[`${env.appHome}/flockbook/config.json`] = text;
-      env.shared["bakery.config"] = { file: { text_size: "large" }, bad: false, text };
+      env.shared["bakery.config"] = {
+        file: { text_size: "large" },
+        bad: false,
+        text,
+      };
     }),
     name: "command text-default from Large",
   },
@@ -151,9 +164,24 @@ const FLOWS: Flow[] = [
   },
 
   // Tickets.
-  { name: "Tickets row click", scene: "tickets", steps: [{ click: "tk-HERDRAPP-42" }], needs: [] },
-  { name: "Tickets scope All", scene: "tickets", steps: [{ click: "seg-all" }], needs: [] },
-  { name: "Tickets project chip", scene: "tickets", steps: [{ click: "pf-p-app" }], needs: [] },
+  {
+    name: "Tickets row click",
+    scene: "tickets",
+    steps: [{ click: "tk-HERDRAPP-42" }],
+    needs: [],
+  },
+  {
+    name: "Tickets scope All",
+    scene: "tickets",
+    steps: [{ click: "seg-all" }],
+    needs: [],
+  },
+  {
+    name: "Tickets project chip",
+    scene: "tickets",
+    steps: [{ click: "pf-p-app" }],
+    needs: [],
+  },
 
   // The ticket head's tabs.
   {
@@ -183,11 +211,21 @@ const FLOWS: Flow[] = [
     setup: () => {
       detail("ticket", { identifier: "HERDRAPP-42" });
       patch("HERDRAPP-42", {
-        run: { number: 8, state: "running", started: T0 - 30 * MIN, agent: null },
+        run: {
+          number: 8,
+          state: "running",
+          started: T0 - 30 * MIN,
+          agent: null,
+        },
       });
     },
   },
-  { name: "head tab Ask", scene: "head-ticket", steps: [{ click: "detail-ask" }], needs: [] },
+  {
+    name: "head tab Ask",
+    scene: "head-ticket",
+    steps: [{ click: "detail-ask" }],
+    needs: [],
+  },
 
   // The cmd-K palette.
   {
@@ -290,7 +328,12 @@ const FLOWS: Flow[] = [
     ],
     needs: [],
   },
-  { name: "switcher Esc", scene: "switcher", steps: [{ key: ["switcher", "escape"] }], needs: [] },
+  {
+    name: "switcher Esc",
+    scene: "switcher",
+    steps: [{ key: ["switcher", "escape"] }],
+    needs: [],
+  },
   {
     name: "switcher Enter on a CLI run",
     scene: "switcher",
@@ -312,8 +355,18 @@ const FLOWS: Flow[] = [
   },
 
   // The top bar.
-  { name: "top tab click", scene: "top", steps: [{ click: "tab-tb2" }], needs: [] },
-  { name: "top tab close", scene: "top", steps: [{ click: "close-tb1" }], needs: [] },
+  {
+    name: "top tab click",
+    scene: "top",
+    steps: [{ click: "tab-tb2" }],
+    needs: [],
+  },
+  {
+    name: "top tab close",
+    scene: "top",
+    steps: [{ click: "close-tb1" }],
+    needs: [],
+  },
   {
     name: "top Tickets button opens the switcher",
     scene: "top",
@@ -335,7 +388,11 @@ const FLOWS: Flow[] = [
         mouse: [
           "tab-tb3",
           "on_mouse_move",
-          { position: { x: 300, y: 20 }, local_position: { x: 50, y: 10 }, bounds: { width: 60 } },
+          {
+            position: { x: 300, y: 20 },
+            local_position: { x: 50, y: 10 },
+            bounds: { width: 60 },
+          },
         ],
       },
       { mouse: ["tabs", "on_mouse_up", { position: { x: 300, y: 20 } }] },
@@ -349,20 +406,36 @@ const FLOWS: Flow[] = [
     scene: "side",
     steps: [
       { click: "spaces-fold" },
-      { mouse: ["space-sp1", "on_mouse_down", { position: { x: 20, y: 100 } }] },
+      {
+        mouse: ["space-sp1", "on_mouse_down", { position: { x: 20, y: 100 } }],
+      },
       {
         mouse: [
           "space-sp2",
           "on_mouse_move",
-          { position: { x: 20, y: 160 }, local_position: { x: 20, y: 20 }, bounds: { height: 30 } },
+          {
+            position: { x: 20, y: 160 },
+            local_position: { x: 20, y: 20 },
+            bounds: { height: 30 },
+          },
         ],
       },
       { mouse: ["spaces", "on_mouse_up", { position: { x: 20, y: 160 } }] },
     ],
     needs: [],
   },
-  { name: "sidebar Asks", scene: "side", steps: [{ click: "side-asks" }], needs: [] },
-  { name: "sidebar Tickets", scene: "side", steps: [{ click: "side-overview" }], needs: [] },
+  {
+    name: "sidebar Asks",
+    scene: "side",
+    steps: [{ click: "side-asks" }],
+    needs: [],
+  },
+  {
+    name: "sidebar Tickets",
+    scene: "side",
+    steps: [{ click: "side-overview" }],
+    needs: [],
+  },
   {
     name: "sidebar a project ticket's Run button",
     scene: "side",
@@ -403,7 +476,9 @@ const FLOWS: Flow[] = [
           ? {
               code: 1,
               stdout: "",
-              stderr: JSON.stringify({ error: { message: "Ticket is locked." } }),
+              stderr: JSON.stringify({
+                error: { message: "Ticket is locked." },
+              }),
             }
           : undefined,
       ),
@@ -429,7 +504,12 @@ const FLOWS: Flow[] = [
     steps: [{ type: ["box", "Run them again"] }, { click: "send" }],
     needs: [],
   },
-  { name: "chat card approve", scene: "chat", steps: [{ click: "chat-card-allow" }], needs: [] },
+  {
+    name: "chat card approve",
+    scene: "chat",
+    steps: [{ click: "chat-card-allow" }],
+    needs: [],
+  },
   {
     // Herdr sizes a hidden terminal only while shown: the card's poll gives a stale 47x35 one the tab for a moment,
     // then the chat (while the scene comes up). The click then sends the approve alone, with no select.
@@ -464,7 +544,10 @@ const FLOWS: Flow[] = [
       env.exec = ((cmd: string, args: string[], opts: unknown) =>
         Promise.resolve(exec0(cmd, args, opts)).then((r) =>
           cmd.endsWith("/flockbook/bin/flockbook-modfeed") && args[0] === "approve"
-            ? { ...r, stdout: r.stdout.replace('"result":"sent"', '"result":"screen_changed"') }
+            ? {
+                ...r,
+                stdout: r.stdout.replace('"result":"sent"', '"result":"screen_changed"'),
+              }
             : r,
         )) as typeof env.exec;
       env.hc = ((args: string[]) => {
@@ -567,6 +650,12 @@ function field(el: any): any {
 }
 
 type Side = "legacy" | "new";
+// The legacy switcher's own keys (keys.json mod:bakers-switcher) are the Bakery's layout keys on the new side:
+// Ctrl+Tab bakers.switcher, Ctrl+Shift+Tab bakers.switcher:prev (plan map M3).
+const NEW_DELIVER: Record<string, string> = {
+  next: "switcher",
+  prev: "switcher:prev",
+};
 
 /** Clicks the row labelled `label` in the menu the last openOverlay opened, drawn by that side's menu view. */
 function pickMenu(label: string, side: Side) {
@@ -575,7 +664,10 @@ function pickMenu(label: string, side: Side) {
   const i = (props.items ?? []).findIndex((x) => x.label === label);
   if (i < 0) throw new Error(`no menu row ${label}`);
   const props0 = env.props;
-  const view = mount((side === "legacy" ? legacyMenu : menu).MenuView, { ...props, overlay: "o1" });
+  const view = mount((side === "legacy" ? legacyMenu : menu).MenuView, {
+    ...props,
+    overlay: "o1",
+  });
   findId(view.render(cx()), `menu-${i}`)._h.on_click({ click_count: 1, modifiers: {} }, cx());
   env.props = props0; // the flow's own view reads its props again
 }
@@ -586,7 +678,8 @@ async function step(s: Step, view: any, side: Side) {
     else await (await import(SHELL_STATE.href)).dispatch(s.command);
     return;
   }
-  if ("deliver" in s) return deliver(s.deliver);
+  if ("deliver" in s)
+    return deliver(side === "legacy" ? s.deliver : (NEW_DELIVER[s.deliver] ?? s.deliver));
   if ("menu" in s) return pickMenu(s.menu, side);
   const v = Object.values(s)[0];
   const id = Array.isArray(v) ? v[0] : v;

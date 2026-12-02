@@ -1,8 +1,10 @@
 // ticket/state: the Bakery's ticket navigation: the ticket detail page (Ticket | Run | Ask), a run's terminal
-// shown in its tab, and another mod's request to open a ticket.
+// shown in its tab, another mod's request to open a ticket, and opening and closing the cmd-K palette and the
+// ticket switcher.
 import {
   shared,
   setShared,
+  closeOverlay,
   terminals,
   agents as herdrAgents,
   panes as herdrPanes,
@@ -17,6 +19,7 @@ import {
   currentTerminal,
 } from "../shell/state.js";
 import { KEY_CHAT_LOG, openRunLog } from "../chat/state.js";
+import { openRoute } from "../core/router.js";
 import { findRow, runTerminalOf } from "./bakery.js";
 import { why } from "./presenter/bakery.js";
 
@@ -152,3 +155,39 @@ export function frontTicket() {
   const address = currentTerminal()?.address ?? null;
   return (terminals() ?? []).find((x) => x.address === address)?.labels?.["bakers.ticket"] ?? null;
 }
+
+export const KEY_PALETTE = "bakery.palette"; // the open palette's overlay id
+export const KEY_SWITCHER = "bakers-switcher.overlay"; // the ticket switcher's: one of the two at a time
+
+/** Closes the palette when it is open; true if it was. */
+export function closePalette() {
+  const open = /** @type {string | null | undefined} */ (shared(KEY_PALETTE));
+  if (!open) return false;
+  setShared(KEY_PALETTE, null);
+  closeOverlay(open);
+  return true;
+}
+
+/** cmd-K: opens the palette. While it is open, ⌘K is the palette's own (the selected ticket's actions). An open
+ *  ticket switcher closes first. */
+export function togglePalette() {
+  if (shared(KEY_PALETTE)) return;
+  openPalette();
+}
+
+/** The palette, on its first page or on `page` ("needs", "tickets", "new": ⌘⇧I, ⌘⇧O, ⌘⇧N; Backspace goes to the first). */
+/** @param {string | null} [page] */
+export function openPalette(page = null) {
+  closePalette();
+  const sw = /** @type {string | null | undefined} */ (shared(KEY_SWITCHER));
+  if (sw) {
+    setShared(KEY_SWITCHER, null);
+    closeOverlay(sw);
+  }
+  setShared(KEY_PALETTE, openRoute("ticket.palette", { ticket: frontTicket(), page }));
+}
+
+/** The ticket switcher (Ctrl+Tab, ⌘⇧K, the top bar's Tickets button); it records its own overlay once open. */
+export const openSwitcher = () => openRoute("ticket.switcher");
+/** Whether a ticket switcher is open: a key that would open one moves it instead (its own command loop). */
+export const switcherOpen = () => Boolean(shared(KEY_SWITCHER));

@@ -11,6 +11,9 @@ import RunHeader from "./view/run.js";
 import { OverviewView } from "./view/overview.js";
 import { TicketView } from "./view/page.js";
 import { TicketHead } from "./view/head.js";
+import { PaletteView } from "./view/palette.js";
+import Switcher from "./view/switcher.js";
+import { SwitcherButton } from "./view/switcher-button.js";
 import * as commands from "./view/commands.js";
 import { windowTask } from "./window.js";
 import { showAgent, syncRun } from "./terminal.js";
@@ -32,9 +35,17 @@ import needsMe from "./list/needs-me.js";
 import open from "./list/open.js";
 import { setFilter } from "./filter.js";
 import { bakery, refresh } from "./store.js";
-import { shared, setShared } from "herdr";
+import { shared, setShared, run } from "herdr";
 import { loadCli } from "../core/terminal.js";
-import { KEY_OPEN_REQUEST, focusPending } from "./state.js";
+import {
+  KEY_OPEN_REQUEST,
+  closePalette,
+  focusPending,
+  openPalette,
+  openSwitcher,
+  switcherOpen,
+  togglePalette,
+} from "./state.js";
 
 /**
  * The tab bar decoration of the kind ticket: "Tickets <n>" on the home tab while tickets need you.
@@ -62,6 +73,17 @@ export function register() {
   define("route", "ticket.overview", { view: OverviewView }); // the Bakery's Tickets screen
   define("route", "ticket.page", { view: TicketView }); // the Bakery's ticket page, under ticket.head
   define("route", "ticket.head", { view: TicketHead }); // the ticket page's head block
+  // The Bakery's cmd-K palette and ticket switcher, dialogs Herdr centres (and dims behind).
+  define("route", "ticket.palette", {
+    view: PaletteView,
+    open: { kind: "dialog", width: 560, height: 760 },
+  });
+  define("route", "ticket.switcher", {
+    view: Switcher,
+    open: { kind: "dialog", width: 560, height: 460 },
+  });
+  define("route", "ticket.switcher-button", { view: SwitcherButton });
+  define("top.tool", "ticket.switcher-button", { order: 1, route: "ticket.switcher-button" });
   // window, cmd-K: centred by Herdr (mods get no window size). A window does not take the
   // keyboard, so Esc reaches the palette only once its field has it: on the first layout, after
   // 600 ms (ui/keyboard.js), on a press inside; a press outside closes it. Esc goes back a page (Herdr closes a dialog or popup
@@ -124,6 +146,26 @@ export function register() {
   define("bakery.command", "open", {
     arg: true,
     run: (/** @type {string} */ arg) => setShared(KEY_OPEN_REQUEST, arg),
+  });
+  // cmd-K: the palette (or, while it is open, the palette's own: the selected ticket's actions); ⌘⇧I, ⌘⇧O, ⌘⇧N:
+  // the palette on Needs you, the ticket search, a new ticket ("pal:needs"). Every other command closes it first.
+  define("bakery.command", "actions", { keep: true, run: () => togglePalette() });
+  define("bakery.command", "pal", {
+    arg: true,
+    keep: true,
+    run: (/** @type {string} */ arg) => openPalette(arg),
+  });
+  define("bakery.dismiss", "ticket.palette", { run: () => closePalette() });
+  // Ctrl+Tab ("switcher"), Ctrl+Shift+Tab ("switcher:prev"), ⌘⇧K ("switcher:open"): with no switcher open they
+  // open one (Ctrl+Shift+Tab goes to the previous tab instead); an open switcher moves through its own loop.
+  define("bakery.command", "switcher", {
+    arg: "optional",
+    keep: true,
+    run: (/** @type {string} */ arg) => {
+      if (switcherOpen()) return;
+      if (arg === "prev") run("tab.prev");
+      else if (arg === "" || arg === "open") openSwitcher();
+    },
   });
   define("bakery.task", "ticket.refresh", {
     every: 5000,

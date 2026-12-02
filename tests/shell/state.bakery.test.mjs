@@ -8,6 +8,7 @@ import {
   agent,
   space,
   seedChatLog,
+  seedFeed,
   useBakery,
   byId,
   fakeCx,
@@ -59,6 +60,51 @@ describe("viewswitch", () => {
     seedChatLog({ identifier: "HA-1" });
     assert.equal(canSwitchView(tb), false);
   });
+
+  test("⌘K in a run: Show run becomes Show run as terminal, then as chat; elsewhere it stays Show run", async () => {
+    const { PaletteView } = await import("../../mods/bakers/ticket/view/palette.js");
+    const { fakeCx } = await import("../fixtures/bakery.ts");
+    const { props } = await import("herdr");
+    const tb = fake.spaces[0].tabs[0];
+    fake.terminals = [{ address: "t1", state: "live", labels: { "bakers.ticket": "HA-1" } }];
+    seedFeed("mine", {
+      rows: [
+        {
+          identifier: "HA-1",
+          title: "One",
+          state: "working",
+          project: { id: "p1", name: "x" },
+          labels: [],
+          run: { number: 1, state: "running" },
+        },
+      ],
+    });
+    fake.shared["bakery.screen"] = "chat";
+    const items = () => {
+      fake.props = { view: "palette", overlay: "o1", ticket: "HA-1" };
+      const cx = fakeCx();
+      cx.focus_handle = () => ({ release() {} });
+      const v = new PaletteView();
+      v.init(props(), cx);
+      return v.items().filter((x) => x.id === "t-view" || x.id === "t-run");
+    };
+    assert.deepEqual(
+      items().map((x) => x.label),
+      ["Show run as terminal"],
+    );
+    items()[0].run();
+    assert.equal(screenFor(tb), "tab");
+    assert.deepEqual(
+      items().map((x) => x.label),
+      ["Show run as chat"],
+    );
+    fake.shared["bakery.screen"] = "ticket";
+    assert.deepEqual(
+      items().map((x) => x.label),
+      ["Show run"],
+      "on the ticket page",
+    );
+  });
 });
 
 describe("top", () => {
@@ -82,7 +128,12 @@ describe("top", () => {
     fake.spaces = [
       space("sp1", {
         tabs: [
-          tab("tb-t1", 1, { active: true, status: "working", name: "api", named: true }),
+          tab("tb-t1", 1, {
+            active: true,
+            status: "working",
+            name: "api",
+            named: true,
+          }),
           tab("tb-t2", 2, { status: "done" }),
           tab("tb-t3", 3, { status: "blocked" }),
           tab("tb-sh", 4),
@@ -95,7 +146,13 @@ describe("top", () => {
       agent("t2", "done"),
       agent("t3", "blocked", {
         codex: true,
-        program: { key: "codex", name: "Codex", icon: "icons/codex.svg", tint: true, agent: true },
+        program: {
+          key: "codex",
+          name: "Codex",
+          icon: "icons/codex.svg",
+          tint: true,
+          agent: true,
+        },
       }),
       agent("t9", "idle", { space: "sp2" }),
     ];
@@ -161,7 +218,9 @@ describe("top", () => {
     // A split tab cannot flip: the agent's terminal opens in a window.
     fake.spaces[0].tabs[0].panes = 2;
     top.command("terminal");
-    assert.deepEqual(log.overlays.at(-1).layout.children[1].content, { terminal: "t1" });
+    assert.deepEqual(log.overlays.at(-1).layout.children[1].content, {
+      terminal: "t1",
+    });
     top.command("asks");
     assert.deepEqual(log.run.at(-1), ["layout.select", { stack: "screen", child: "asks" }]);
     top.command("overview");

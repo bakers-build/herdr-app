@@ -207,7 +207,9 @@ export const canSwitchView = (tab) =>
   Boolean(tab && tabAgents(tab.id).length && (tab.panes ?? 1) <= 1 && !shared("bakers.chat.log"));
 /** @param {import("herdr").TabInfo} tab @param {string} view */
 export function setTabView(tab, view) {
-  const all = { .../** @type {Record<string, string>} */ (shared(KEY_VIEW) ?? {}) };
+  const all = {
+    .../** @type {Record<string, string>} */ (shared(KEY_VIEW) ?? {}),
+  };
   if (view === "terminal") all[tab.id] = "terminal";
   else delete all[tab.id];
   setShared(KEY_VIEW, all);
@@ -322,12 +324,13 @@ const KEY_CMD = "bakery.command"; // the last key command and when, so two copie
 /** A key command (keys.json "bakers.<command>[:arg]"): every bakery.dismiss first (it closes an overlay the
  *  command replaces), unless the command is registered with `keep`; then the command's run with the arg.
  *  As legacy, a name matches exactly: "<command>:arg" reaches only a command registered with `arg`
- *  ("open:<id>", "pal:<page>"), and such a command needs the ":". Gives what the run gave, as top.js command did.
+ *  ("open:<id>", "pal:<page>"), and such a command needs the ":"; `arg: "optional"` takes both forms
+ *  ("switcher", "switcher:prev"), the plain one with the arg "". Gives what the run gave, as top.js command did.
  *  @param {string} c */
 export async function dispatch(c) {
   const [name, ...rest] = String(c).split(":");
   let cmd = get("bakery.command", name);
-  if (Boolean(cmd?.arg) !== rest.length > 0) cmd = null;
+  if (cmd?.arg !== "optional" && Boolean(cmd?.arg) !== rest.length > 0) cmd = null;
   if (!cmd?.keep) for (const d of all("bakery.dismiss")) d.run();
   return await cmd?.run(rest.join(":"));
 }
