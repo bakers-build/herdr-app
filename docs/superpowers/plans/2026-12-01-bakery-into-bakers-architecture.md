@@ -170,7 +170,8 @@ task's own text now states its ruling.
 - **The floating terminal stays a mixed layout overlay,** opened through a generic `core/router.js`
   `openLayout()`, so only the router opens a bakers overlay.
 - **Copied tests keep `node:test`, `node:assert/strict` and `.test.mjs`;** only imports and view construction
-  change, so their assertions stay byte-identical apart from write tool names (the M5 rule).
+  change, so their assertions stay byte-identical apart from write tool names and assertions that only name a
+  route (the M5 rule).
   `tests/fixtures/bakery.ts` gives them their old vocabulary (`fake`, `log`, `byId`, `textOf`) over the common
   harness.
 - **Parity:** every test that compares the new code with the legacy code also records a snapshot of the new side;
@@ -225,10 +226,11 @@ Every `bakery.<cmd>` becomes `bakers.<cmd>`. `ctrl-tab` `mod.open:bakers-switche
 `bakers.switcher:open`. The section `mod:bakers-switcher` leaves the repo file. All other bindings stay.
 
 Installed `keys.json` (Task 20, `migrateBakeryKeys`, before `mergeKeys`): in `layout:bakery` and the key
-sections of migrated clones, a binding equal to its chord's legacy default becomes this table's binding; then
-every remaining binding in any section except the prototype's (`layout:flockbook`, `mod:flockbook`) and
-`mod:bakers-switcher` keeps its chord and is retargeted: `bakery.<rest>` → `bakers.<rest>`,
-`mod.open:bakers-switcher` → `bakers.switcher:open`. `mod:bakers-switcher` has no equivalent scope (the switcher
+sections of every layout that mounts the Bakery shell (`shell.top`), a binding equal to its chord's legacy
+default becomes this table's binding; then every remaining binding in any section except the prototype's
+(`layout:flockbook`, `mod:flockbook`) and `mod:bakers-switcher` keeps its chord and is retargeted:
+`bakery.<rest>` → `bakers.<rest>`, `mod.open:bakers-switcher` → `bakers.switcher:open`. `mod:bakers-switcher`
+has no equivalent scope (the switcher
 is a route of the bakers mod, and there is no `mod:bakers` section); it stays until its mod retires (Task 21),
 which removes it when it equals the legacy defaults and else keeps and reports it.
 
@@ -319,9 +321,10 @@ its render cases stay in `tests-bakery/` until Task 21) · fixtures
 A copied test changes only: import paths, `new X(cx)` → `const x = new X(); x.init(props(), cx)`, reads of
 moved shared data through the new accessor, seeds and reads of the ticket content keys (`bakers.tickets`,
 `bakers.tickets.all`, `bakers.chat.log`, `bakers.ticket.doc`) through `seedFeed`, `seedChatLog`, `seedDoc` and `feedOf`,
-`chatLogOf`, `docOf` (Task 1; Task 22 changes only those helpers), and in write assertions the tool name `tool_api__bakers_<x>` →
-`bakers_<x>` (correction 7; payload, order and error text stay). It is split by the functions it imports when its
-file splits.
+`chatLogOf`, `docOf` (Task 1; Task 22 changes only those helpers), in write assertions the tool name `tool_api__bakers_<x>` →
+`bakers_<x>` (correction 7; payload, order and error text stay), and assertions that only name a route:
+`mod: "bakery"` → `"bakers"`, a legacy view name → its M1 route, a menu item's `act` → its action id (as Tasks
+14-16 and 19 did). It is split by the functions it imports when its file splits.
 
 ## Global Constraints
 
@@ -1486,21 +1489,23 @@ Depends on: 19
     with `content.mod` in `bakery`, `bakers-ask`, `bakers-switcher` and a `BAKERY_ROUTES` entry for
     `<mod>:<props.view ?? "">` gets `{ ...content, mod: "bakers", props: { ...props, view: route } }`; other
     keys go to `unknown`.
-  - `migrateBakeryKeys(keys, bakerySections: string[]): { keys, changed: string[] }` (correction 19): pure,
-    idempotent, runs before `mergeKeys`. (1) In each section of `bakerySections` (`layout:bakery` and
-    `layout:<name>` of every layout file this install migrated), a binding equal to
+  - `migrateBakeryKeys(keys, bakerySections: string[]): { keys, changed: { section, chord, from, to }[] }`
+    (correction 19): pure, idempotent, runs before `mergeKeys`. (1) In each section of `bakerySections`
+    (`layout:bakery` and `layout:<name>` of every layout that mounts the Bakery shell, the route `shell.top`
+    (`mountsBakeryShell`), after this install, migrated now or before), a binding equal to
     `LEGACY_BAKERY_KEYS["layout:bakery"][chord]` becomes M3's binding for that chord (so a clone's
     `ctrl-shift-tab: tab.prev` becomes `bakers.switcher:prev`, while `layout:main`'s stays `tab.prev`). (2) In
     every section except `layout:flockbook`, `mod:flockbook` and `mod:bakers-switcher` (M3), a remaining
     `bakery.<rest>` → `bakers.<rest>` and `mod.open:bakers-switcher` → `bakers.switcher:open`. Chords never
-    change. `changed` holds `<section> <chord>: <from> → <to>` per binding.
+    change. `changed` holds one `{ section, chord, from, to }` per binding.
   - `mergeKeys(keys, extra?)`: unchanged; after `migrateBakeryKeys` an untouched default equals M3, so only a
     binding the person changed is a conflict.
 - `scripts/install.ts`: layouts first: `layouts/bakery.json` kept as customised is migrated in place (its sha is
   not recorded, so the next install still keeps it), and so is every other `<home>/layouts/*.json` but
   `flockbook.json` (the prototype's, never touched) with a block of any of the three mods; logs `migrated your
   layouts/<name>.json: <n> blocks use the bakers mod`, dry run `would migrate …`; unknown views are reported.
-  Then keys: `migrateBakeryKeys(installed, ["layout:bakery", ...migrated sections])`, each change logged
+  Then keys: `migrateBakeryKeys(installed, ["layout:bakery", ...the sections of the layouts that mount the Bakery
+  shell])`, each change logged
   `migrated your key: <section> <chord> <from> → <to>`, with " (the switcher opens only in a Bakery layout now)"
   for a `mod.open:bakers-switcher` retargeted outside `bakerySections`; then `mergeKeys(…, repo keys)` as
   today. `mod:bakers-switcher` in `keys.json` and the installed legacy mods stay (Task 21).

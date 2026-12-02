@@ -71,15 +71,15 @@ filters its rows; the button prefixes the workspace when there are several.
     `…/bb_project/bb_project/p1?include=group_id,group_id.workspace_id`, result with workspace.
   - New `project: a project without a workspace has workspace null`: projects
     `[{ id: "p9", name: "loose", key: "L", workspace: null }]`, shared `p9` → `workspace: null`.
-  - Contract: new test `listProjects: each project carries its workspace uuid and name` —
+  - Contract: new test `listProjects: each project carries its workspace uuid and name` -
     `(await projects.listProjects()).map(asProject)` every `workspace.uuid` and `workspace.name` are
     non-empty strings.
 
-- [ ] **Step 2: Run** `bun test tests/project/state.test.ts` — Expected: the changed tests FAIL (URL lacks include, no `workspace`).
+- [ ] **Step 2: Run** `bun test tests/project/state.test.ts` - Expected: the changed tests FAIL (URL lacks include, no `workspace`).
 
 - [ ] **Step 3: Implement** the include in `repository.js` (`search(..., { sort: "name", include: ["group_id", "group_id.workspace_id"], limit: 50, all: true })`, `read(..., uuid, [same])`) and `asProject` in `model.js`; fixture as above. Adjust any other test whose exact project object or URL now differs (grep `asProject`, `bb_project/bb_project`).
 
-- [ ] **Step 4: Run** `bun test` — Expected: PASS.
+- [ ] **Step 4: Run** `bun test` - Expected: PASS.
 
 - [ ] **Step 5: Commit** `feat(project): projects carry their workspace`
 
@@ -92,14 +92,14 @@ filters its rows; the button prefixes the workspace when there are several.
 **Interfaces:**
 - Consumes: `Project`, `Workspace` from Task 1.
 - Produces (exports of `state.js`):
-  - `workspaceChoices(): Workspace[]` — distinct workspaces of `projectChoices()`, by name, plus
+  - `workspaceChoices(): Workspace[]` - distinct workspaces of `projectChoices()`, by name, plus
     `OTHER = { uuid: "none", name: "Other" }` (exported) last when a choice has `workspace: null`.
-  - `shownWorkspace(): Workspace | null` — spec decision 7: shared `bakers.workspace` if among
+  - `shownWorkspace(): Workspace | null` - spec decision 7: shared `bakers.workspace` if among
     `workspaceChoices()`; else `currentProject()?.workspace` (or `OTHER` when the current project's
     workspace is null and `OTHER` is offered); else `workspaceChoices()[0] ?? null`.
-  - `chooseWorkspace(uuid: string): void` — `setShared("bakers.workspace", uuid)`.
-  - `projectsOf(ws: Workspace | null): Project[]` — choices whose `workspace?.uuid ?? "none"` equals `ws?.uuid`; all choices when `ws` is null.
-  - `adoptProject(p: Project): Project` — today's `chooseProject` body (sets `project`, shares
+  - `chooseWorkspace(uuid: string): void` - `setShared("bakers.workspace", uuid)`.
+  - `projectsOf(ws: Workspace | null): Project[]` - choices whose `workspace?.uuid ?? "none"` equals `ws?.uuid`; all choices when `ws` is null.
+  - `adoptProject(p: Project): Project` - today's `chooseProject` body (sets `project`, shares
     `bakers.project`); every call inside `resolve()` uses it, so resolving never touches `bakers.workspace`.
   - `chooseProject(p)` = `adoptProject(p)` plus: workspace = `p.workspace` if the key is present,
     else the matching choice's `workspace`; when a value is found share `ws?.uuid ?? "none"`, when the
@@ -116,11 +116,11 @@ filters its rows; the button prefixes the workspace when there are several.
   - `workspace: projects without a workspace form Other` → add `{ id: "p9", name: "loose", workspace: null }` → last of `workspaceChoices()` is `{ uuid: "none", name: "Other" }`, `projectsOf(it)` `["p9"]`.
   - `workspace: resolving the shared project keeps a clicked workspace` → shared project `"p1"`, shared workspace `"w0"`, `ensureChoices()` → `env.shared["bakers.workspace"]` still `"w0"`, `shownWorkspace().uuid` `"w0"`.
 
-- [ ] **Step 2: Run** `bun test tests/project/state.test.ts` — Expected: FAIL (`shownWorkspace` not a function).
+- [ ] **Step 2: Run** `bun test tests/project/state.test.ts` - Expected: FAIL (`shownWorkspace` not a function).
 
 - [ ] **Step 3: Implement** the exports above in `state.js`; update the file's header comment (shared state now carries the project and the shown workspace).
 
-- [ ] **Step 4: Run** `bun test` — Expected: PASS.
+- [ ] **Step 4: Run** `bun test` - Expected: PASS.
 
 - [ ] **Step 5: Commit** `feat(project): the shown workspace follows the current project`
 
@@ -136,14 +136,14 @@ filters its rows; the button prefixes the workspace when there are several.
 
 **Interfaces:**
 - Consumes: Task 2 exports.
-- Produces: `workspaceSegments(workspaces: Workspace[], shown: string | null): { key: string, label: string, current: boolean }[]` in `presenter/picker.js`; element ids `workspace-switch` (the row) and `ws-<uuid>` (segments; `ws-none` for Other) — tests rely on them; picker rows keep `pick-<project uuid>`.
+- Produces: `workspaceSegments(workspaces: Workspace[], shown: string | null): { key: string, label: string, current: boolean }[]` in `presenter/picker.js`; element ids `workspace-switch` (the row) and `ws-<uuid>` (segments; `ws-none` for Other) - tests rely on them; picker rows keep `pick-<project uuid>`.
 - Picker: `items()` uses `projectsOf(shownWorkspace())`; `top(t)` returns null when
   `workspaceChoices().length < 2`, else an `h_flex().flex_wrap()` of segments (selected: `t.selected`
   bg, semibold; click → `chooseWorkspace(uuid)`, `this.at = 0`, `cx.notify()`); `onKey`: `left`/`right`
   cycle `workspaceChoices()` from `shownWorkspace()` and set `this.at = 0`, return true; with fewer
   than 2 workspaces return false.
 - Button: when `workspaceChoices().length > 1` and `currentProject()?.workspace`, children are a
-  muted `"<ws name> / "` then the project name (texts `["acme / ", "acme-shop"]` or similar — keep the
+  muted `"<ws name> / "` then the project name (texts `["acme / ", "acme-shop"]` or similar - keep the
   test exact to what is drawn).
 
 - [ ] **Step 1: Write failing tests** in `tests/project/picker.test.ts` (fixture `TWO` gains
@@ -157,11 +157,11 @@ filters its rows; the button prefixes the workspace when there are several.
   - `with two workspaces the button names the workspace` (AC4) → button texts contain `"acme"` and `"acme-shop"` in that order.
   - Existing tests: `a fresh picker copy lists every project…` becomes one workspace (`ONE`) or asserts per workspace; keep the Esc test.
 
-- [ ] **Step 2: Run** `bun test tests/project/picker.test.ts` — Expected: FAIL (no `workspace-switch`).
+- [ ] **Step 2: Run** `bun test tests/project/picker.test.ts` - Expected: FAIL (no `workspace-switch`).
 
 - [ ] **Step 3: Implement** `onKey` in `menu.js`, `workspaceSegments`, the picker's `top`/`items`/`onKey`, the button prefix; add `bakers.workspace` to `docs/architecture.md`.
 
-- [ ] **Step 4: Run** `bun run lint && bun run format:check && bun run typecheck && bun run hygiene && bun run test` — Expected: all pass, coverage floor met. (`bun run herdr-types` fails locally for the known version mismatch; record it.)
+- [ ] **Step 4: Run** `bun run lint && bun run format:check && bun run typecheck && bun run hygiene && bun run test` - Expected: all pass, coverage floor met. (`bun run herdr-types` fails locally for the known version mismatch; record it.)
 
 - [ ] **Step 5: Commit** `feat(project): choose the workspace in the project picker`
 

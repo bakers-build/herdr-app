@@ -1,9 +1,9 @@
 // The bakers mod's architecture (docs/architecture.md):
-//   framework  core/ form/ list/ — logic: technique, form handling, list engine;
-//              ui/ — drawing: components, form drawing, theme, icons; knows no module
-//   modules    ticket/ project/ shell/ — each with model, repository (reads), commands
-//              (writes), store, state, presenter/, list/, form/, operations/, view/,
-//              register.js (the module's routes and contributions)
+//   framework  core/ form/ list/ - logic: technique, form handling, list engine;
+//              ui/ - drawing: components, form drawing, theme, icons; knows no module
+//   modules    ticket/ project/ shell/ ask/ chat/ resources/ phone/ - each with model,
+//              repository (reads), commands (writes), store, state, presenter/, list/, form/,
+//              operations/, view/, register.js (the module's routes and contributions)
 // Module logic draws nothing; views compose and draw; modules meet through each other's
 // public parts (model, state, store, presenter, list) and through route names.
 import { expect, test } from "bun:test";

@@ -174,7 +174,7 @@ have. Usage: `bun run release:package <version>`, which prints the ZIP path.
   5. Create the release environment (`branch: main`; `base_url`: the repo's releases page, which is
      not checked) for deployment tickets.
 
-## Deployment tickets (AC6) — `WORKFLOW.md`
+## Deployment tickets (AC6) - `WORKFLOW.md`
 
 A section that each `bb-phase-*` heading applies to tickets of type `deployment`. It records the
 herdr-app replacements for `deploy-and-release`:
