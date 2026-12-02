@@ -1119,4 +1119,8 @@ test("a dry run over a legacy home writes nothing and says what it would migrate
   expect(lines).toContain("would migrate your layouts/bakery.json: 7 blocks use the bakers mod");
   expect(lines).toContain("would migrate your layouts/mine.json: 2 blocks use the bakers mod");
   expect(lines).toContain(`would write ${join(home, "keys.json")}`);
+  expect(lines).toContain(
+    "would migrate your key: layout:bakery ctrl-tab mod.open:bakers-switcher → bakers.switcher",
+  );
+  expect(lines.some((l) => l.startsWith("migrated your key"))).toBe(false);
 });

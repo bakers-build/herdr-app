@@ -340,7 +340,7 @@ async function installFiles(
   for (const { section, chord, from, to } of migrated.changed) {
     const outside = !sections.includes(section) && from === "mod.open:bakers-switcher";
     o.log(
-      `migrated your key: ${section} ${chord} ${from} → ${to}${outside ? " (the switcher opens only in a Bakery layout now)" : ""}`,
+      `${o.dryRun ? "would migrate" : "migrated"} your key: ${section} ${chord} ${from} → ${to}${outside ? " (the switcher opens only in a Bakery layout now)" : ""}`,
     );
   }
   const { keys, conflicts } = mergeKeys(migrated.keys, bakeryKeys);
