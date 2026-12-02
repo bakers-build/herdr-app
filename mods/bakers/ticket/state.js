@@ -355,6 +355,10 @@ export const _resetForTests = () => {
 /** @param {Record<string, Doc> | null | undefined} all */
 export const _setDocsForTests = (all) => (docs = all ?? null);
 export const _docsForTests = () => docs;
+/** At the owner's start: a revision whose documents memory lost goes; a fresh one stays. */
+export function forgetDocs() {
+  if (!docs && shared(KEY_DOC_REV) != null) setShared(KEY_DOC_REV, null);
+}
 /** @param {string} id @returns {Doc | null} */
 export const docOf = (id) => docs?.[id] ?? null;
 /** @param {string} id @param {Doc} v */

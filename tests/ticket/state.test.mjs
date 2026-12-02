@@ -320,12 +320,7 @@ async function runTab(openDetail, r) {
   log.run.length = 0;
   openDetail(r, "run");
   await new Promise((res) => setTimeout(res, 10));
-  // No log is undefined, as the shared key that held it read before Task 22 (the snapshot's words).
-  return {
-    shared: log.shared.map(([k, v]) => [k, v]),
-    screens: screens(),
-    log: chatLogOf() ?? undefined,
-  };
+  return { shared: log.shared.map(([k, v]) => [k, v]), screens: screens(), log: chatLogOf() };
 }
 /** The Run tab click on ticket/state.js. */
 async function both(r) {
@@ -356,7 +351,7 @@ test('no log falls back to the ticket tab with the note "No run of this ticket l
     "No run of this ticket left a log on this computer.",
   );
   assert.equal(fake.shared["bakery.screen"], "ticket");
-  assert.equal(chatLogOf(), null);
+  assert.equal(chatLogOf(), undefined);
   assert.deepEqual(now.screens, ["ticket"]);
 });
 
@@ -368,7 +363,7 @@ test("a failed lookup shows the ticket tab without a note", async () => {
   assert.equal(fake.shared["bakers.detail"].tab, "run");
   assert.equal(fake.shared["bakers.detail"].note, undefined);
   assert.equal(fake.shared["bakery.screen"], "ticket");
-  assert.equal(chatLogOf(), null);
+  assert.equal(chatLogOf(), undefined);
   assert.deepEqual(now.screens, ["ticket"]);
 });
 

@@ -39,6 +39,11 @@ function put(which, d) {
   setShared(KEY_REV, { mine: rev(m.mine), all: rev(m.all) });
 }
 
+/** At the owner's start: a revision whose rows memory lost (a Herdr start, a mod reload) goes; a fresh one stays. */
+export function forgetRev() {
+  if (!mem?.mine && !mem?.all && shared(KEY_REV) != null) setShared(KEY_REV, null);
+}
+
 export const scope = () =>
   (shared(KEY_SCOPE) ?? setting("bakers_scope")) === "all" ? "all" : "mine";
 // Two sets: "mine" feeds the sidebar, Needs you, the switcher and the Asks, always; "all" only the Tickets list

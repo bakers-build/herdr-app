@@ -5,21 +5,26 @@ import { viewOf } from "../../core/router.js";
 
 /**
  * Makes the view a route names and starts it. `ready` is what its init returned. A route
- * that is not registered gives null, so one wrong name cannot stop the rest of the shell.
+ * that is not registered, or a view whose init throws, gives null, so one wrong name or
+ * broken contribution cannot stop the rest of the shell (the runtime owner included).
  * @param {string} route @param {import("gpui-kit").AsyncContext} cx
  * @returns {{ c: any, ready: unknown } | null}
  */
 export function launch(route, cx) {
   const C = viewOf(route);
   if (!C) return null;
-  const c = new C({ view: route });
-  return { c, ready: c.init?.({ view: route }, cx) };
+  try {
+    const c = new C({ view: route });
+    return { c, ready: c.init?.({ view: route }, cx) };
+  } catch {
+    return null;
+  }
 }
 
 /** Redraws once every started view has finished its init. @param {{ ready: unknown }[]} started @param {import("gpui-kit").AsyncContext} cx */
 export function settle(started, cx) {
   cx.spawn(async (cx) => {
-    await Promise.all(started.map((s) => s.ready));
+    await Promise.allSettled(started.map((s) => s.ready));
     cx.notify();
   });
 }

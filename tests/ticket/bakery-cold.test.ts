@@ -2,9 +2,19 @@
 // the window's shared values hold only revisions, and within a session a failed refresh keeps the rows.
 import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { cx, env, flush, load, mount } from "../harness";
-import { refused, seedChatLog, world } from "../fixtures/bakery";
+import { refused, seedChatLog, seedDoc, seedFeed, world } from "../fixtures/bakery";
 import { snapshot } from "../bakery/normalise";
-import { FEED_ALL, FEED_MINE, T0, base, cleanup, cold, renderRoute, scene } from "../bakery/scenes";
+import {
+  ERR,
+  FEED_ALL,
+  FEED_MINE,
+  T0,
+  base,
+  cleanup,
+  cold,
+  renderRoute,
+  scene,
+} from "../bakery/scenes";
 
 const { bakery } = await import("../../mods/bakers/ticket/store.js");
 const { get } = await import("../../mods/bakers/core/registry.js");
@@ -42,11 +52,7 @@ test("persisted rows and a failed first refresh: no row survives the start", asy
     expect(sharedTitles()).toEqual([]);
     expect(rev().mine).toEqual({ at: T0, error: true, count: 0 });
   }
-  expect(bakery.data()).toEqual({
-    rows: [],
-    at: T0,
-    error: "bakers offline: the bakers CLI was not found",
-  });
+  expect(bakery.data()).toEqual({ rows: [], at: T0, error: ERR });
   // Tried again every 20 s, as long as it fails.
   expect(await refreshAt(T0 + 19_000)).toBe(0);
   expect(await refreshAt(T0 + 20_000)).toBe(1);
@@ -180,4 +186,22 @@ test("bakers.open:<id> while the first load runs opens that ticket once the load
   focus();
   expect(env.shared["bakers.open.request"]).toBe(null);
   expect(env.shared["bakers.detail"] ?? null).toBe(null);
+});
+
+test("revisions left by a start whose memory is gone are cleared at the next start", () => {
+  base("none");
+  const REV = { mine: { at: T0, error: false, count: 5 }, all: null };
+  env.shared["bakery.tickets.rev"] = REV;
+  env.shared["bakery.ticket.doc.rev"] = T0;
+  shell.startBakery(cx(), {}, false);
+  expect(env.shared["bakery.tickets.rev"]).toBe(null);
+  expect(env.shared["bakery.ticket.doc.rev"]).toBe(null);
+  // Revisions whose memory holds rows and documents stay.
+  seedFeed("mine", FEED_MINE);
+  seedDoc({ "HERDRAPP-41": { at: T0 } });
+  env.shared["bakery.tickets.rev"] = REV;
+  env.shared["bakery.ticket.doc.rev"] = T0;
+  shell.startBakery(cx(), {}, false);
+  expect(env.shared["bakery.tickets.rev"]).toEqual(REV);
+  expect(env.shared["bakery.ticket.doc.rev"]).toBe(T0);
 });

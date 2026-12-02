@@ -38,11 +38,15 @@ import { setFilter } from "./filter.js";
 import { bakery, refresh } from "./store.js";
 import { shared, setShared, run } from "herdr";
 import { loadCli } from "../core/terminal.js";
+import { KEY_TERM } from "../chat/state.js";
+import { KEY_PEEK, KEY_SETTINGS } from "../shell/state.js";
 import {
   KEY_OPEN_REQUEST,
+  KEY_PALETTE,
   KEY_SWITCHER,
   closePalette,
   focusPending,
+  forgetDocs,
   followRun,
   openPalette,
   openSwitcher,
@@ -172,7 +176,8 @@ export function register() {
       else if (arg === "" || arg === "open") openSwitcher();
     },
   });
-  // Ticket content an older version kept in shared; it lives in memory now (bakery.js, state.js).
+  // Ticket content an older version kept in shared; it lives in memory now (bakery.js, state.js). Its revisions go
+  // when memory is empty, so a revision never names rows or documents this start does not hold.
   define("bakery.task", "ticket.forget", {
     every: null,
     now: true,
@@ -185,6 +190,8 @@ export function register() {
         "bakers.ticket.doc",
       ])
         if (shared(k) != null) setShared(k, null);
+      bakery.forgetRev();
+      forgetDocs();
     },
   });
   define("bakery.task", "ticket.refresh", {
@@ -196,11 +203,16 @@ export function register() {
       cx.notify();
     },
   });
-  // No overlay survives a Herdr start: a switcher id found then is stale and would block the switcher keys.
-  define("bakery.task", "ticket.switcher", {
+  // No overlay survives a Herdr start: an overlay id found then is stale and would block its keys (the switcher's,
+  // cmd-K, ctrl-`, the sidebar's edge peek, the settings).
+  define("bakery.task", "ticket.overlays", {
     every: null,
     now: true,
-    run: () => setShared(KEY_SWITCHER, null),
+    run: () => {
+      setShared(KEY_SWITCHER, null);
+      for (const k of [KEY_PALETTE, KEY_TERM, KEY_PEEK, KEY_SETTINGS])
+        if (shared(k) != null) setShared(k, null);
+    },
   });
   // Every 300 ms: a pending run focus, and following the run in front to its ticket's next run.
   define("bakery.task", "ticket.focus", {

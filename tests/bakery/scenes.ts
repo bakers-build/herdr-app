@@ -102,7 +102,6 @@ export const FEED_ALL = feed("all", [
   row("SHOP-13", "Someone else's ticket", "working", SHOP, { changed: T0 - 7 * MIN }),
 ]);
 export const ERR = "bakers offline: the bakers CLI was not found";
-export const FEED_ERROR = { rows: [], at: T0, error: ERR };
 
 // --- herdr: spaces, tabs, agents, terminals ---
 

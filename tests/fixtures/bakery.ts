@@ -216,5 +216,5 @@ export function seedDoc(doc: unknown) {
   ticketState._setDocsForTests(doc);
 }
 export const feedOf = (which: "mine" | "all") => ticketFeed.data(which);
-export const chatLogOf = () => chatState.chatLog();
+export const chatLogOf = () => chatState.chatLog() ?? undefined; // no log reads undefined, as the legacy key did
 export const docOf = () => ticketState._docsForTests();

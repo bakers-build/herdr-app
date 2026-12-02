@@ -170,3 +170,59 @@ test("shell.top starts what legacy top.js started, in its order, after clearing 
   expect(now[0]).toEqual({ fn: "setShared", args: ["bakers-switcher.overlay", null] });
   expect(now).toMatchSnapshot();
 });
+
+test("a toolbar button whose init throws costs the runtime owner nothing", async () => {
+  const { load, mount } = await import("../harness");
+  const Bakers = await load("bakers/main.js");
+  const button = registry.get("route", "chat.terminal-button");
+  registry.define("route", "chat.terminal-button", {
+    ...button,
+    view: class {
+      init() {
+        throw new Error("a broken button");
+      }
+      render() {
+        return [];
+      }
+    },
+  });
+  try {
+    mount(Bakers, { view: "shell.top" });
+    await flush();
+    const every = registry
+      .all("bakery.task")
+      .filter((t: any) => t.every !== null)
+      .map((t: any) => t.every);
+    expect(env.timers.filter((t) => t.every).map((t) => t.ms)).toEqual(
+      expect.arrayContaining(every),
+    );
+    const from = env.calls.length;
+    deliver("terminal");
+    await flush();
+    expect(selects().slice(-1)).toEqual([{ stack: "screen", child: "tab" }]);
+    expect(env.calls.length).toBeGreaterThan(from);
+  } finally {
+    registry.define("route", "chat.terminal-button", button);
+  }
+});
+
+test("no overlay id survives a start: each one left over is cleared, and cmd-K opens the palette", async () => {
+  const OVERLAYS = [
+    "bakery.palette",
+    "bakery.terminal",
+    "bakery.sidebar.peek",
+    "bakery.settings",
+    "bakers-switcher.overlay",
+  ];
+  for (const k of OVERLAYS) env.shared[k] = "old";
+  startBakery(cx("top"), {}, true);
+  for (const k of OVERLAYS) expect([k, shared(k)]).toEqual([k, null]);
+  await flush();
+  deliver("actions");
+  await flush();
+  expect(
+    env.calls.some(
+      (c) => c.fn === "openOverlay" && (c.args[0] as any)?.props?.view === "ticket.palette",
+    ),
+  ).toBe(true);
+});

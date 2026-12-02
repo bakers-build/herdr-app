@@ -191,7 +191,7 @@ test("seedFeed, seedChatLog and seedDoc fill the memory the code reads, and only
   seedFeed("mine", undefined);
   seedChatLog(null);
   expect(feedOf("mine")).toBe(null);
-  expect(chatLogOf()).toBe(null);
+  expect(chatLogOf()).toBeUndefined();
   expect(fake.shared["bakery.chat.log.rev"]).toBe(null);
   // reset() empties the memory, as a Herdr start does.
   seedFeed("all", { rows: [2] });
