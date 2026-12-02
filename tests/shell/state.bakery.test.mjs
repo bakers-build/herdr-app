@@ -17,7 +17,14 @@ import {
 const { screenFor, setTabView, canSwitchView, syncScreen, machineOf, dispatch } = await import(
   "../../mods/bakers/shell/state.js"
 );
-const { TerminalButton } = await import("../../mods/bakers/chat/view/terminal-button.js");
+const { props } = await import("herdr");
+// The top bar's view (the route shell.top), made as Herdr makes it: init(props(), cx).
+const { TopView: ShellTop } = await import("../../mods/bakers/shell/view/top.js");
+const shellTop = () => {
+  const v = new ShellTop();
+  v.init(props(), fakeCx());
+  return v;
+};
 // top.js command: the key commands go through dispatch now.
 const command = dispatch;
 
@@ -229,8 +236,8 @@ describe("top", () => {
 
   // Issue #11, item 5: an agent that stopped reporting its status (hc lists it as zsh) leaves a tab with no agent.
   // The Terminal button and ctrl-` then open the tab's focused terminal, else its first one.
-  // The button half clicks the route chat.terminal-button, which draws the top bar's Terminal button until Task 19
-  // moves it into shell.top (and re-points this case). The bar's view is the route chat.termbar (legacy "termbar").
+  // The button half clicks the Terminal button inside the top bar (shell.top); the key half goes through dispatch.
+  // The bar's view is the route chat.termbar (legacy "termbar").
   test("a tab with no agent: Terminal and ctrl-` open its focused terminal, else its first", () => {
     fake.spaces[0].tabs.forEach((x) => {
       x.active = x.id === "tb-sh";
@@ -271,7 +278,7 @@ describe("top", () => {
       { ...pane("p-x", "t1", true), tab: "tb-t1" },
     ];
     const top = new TopView();
-    const el = new TerminalButton().render(fakeCx());
+    const el = shellTop().render(fakeCx());
     assert.ok(byId(el, "terminal"), "the button shows");
     byId(el, "terminal")._h.on_click({}, fakeCx());
     assert.deepEqual(

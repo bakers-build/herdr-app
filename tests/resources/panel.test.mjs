@@ -28,8 +28,8 @@ const R = {
 const { forgetCommands } = await import("../../mods/bakers/core/helper.js");
 // top.js command: the key commands go through dispatch now.
 const { dispatch: command } = await import("../../mods/bakers/shell/state.js");
-// The top bar is ported in Task 19 (shell.top): until then its legacy view draws the bar.
-const { TopView } = await import("../../mods/bakery/top.js");
+// The top bar: the route shell.top.
+const { TopView } = await import("../../mods/bakers/shell/view/top.js");
 const { ChatView } = await import("../../mods/bakers/chat/view/chat.js");
 
 // new X(cx) of the legacy views: init(props(), cx) now.
@@ -536,7 +536,7 @@ test("the bar has no Resources button or badge; the key (⌘⇧R) opens the wind
     at: 1,
   });
   fake.shared[R.seenKey("t1")] = 45;
-  const el = new TopView(fakeCx()).render(fakeCx());
+  const el = make(TopView, fakeCx()).render(fakeCx());
   assert.equal(byId(el, "resources"), null, "no button in the bar, newer items or not");
   assert.equal(byId(el, "resources-badge"), null);
   fake.shared[R.KEY_WIN_W] = 1400;

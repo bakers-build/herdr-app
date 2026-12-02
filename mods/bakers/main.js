@@ -29,9 +29,10 @@ export function registerAll() {
   registerTicket();
   registerAsk();
   registerChat();
-  registerResources();
   registerPhone();
   registerShell();
+  // Last, so shell.top starts the Resources poll after the shell's tasks, as legacy top.js did.
+  registerResources();
 }
 
 registerAll();

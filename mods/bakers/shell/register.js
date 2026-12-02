@@ -18,6 +18,8 @@ import {
 import { loadConfig, pollUpdate } from "./store.js";
 import { MenuView } from "./view/menu.js";
 import { SettingsView } from "./view/settings.js";
+import { SideView } from "./view/side.js";
+import { TopView } from "./view/top.js";
 import Rail from "./view/rail.js";
 import Status from "./view/status.js";
 import Tabs from "./view/tabs.js";
@@ -69,6 +71,8 @@ export function register() {
     enabled: () => panelOn("changes"),
   });
   // The Bakery's frame (shell.top, the runtime owner, starts the tasks and runs the commands).
+  define("route", "shell.top", { view: TopView }); // block top
+  define("route", "shell.side", { view: SideView }); // block side; peekAtEdge opens it as a window
   define("route", "shell.menu", { view: MenuView, open: { kind: "popup", width: 220 } });
   define("route", "shell.settings", {
     view: SettingsView,

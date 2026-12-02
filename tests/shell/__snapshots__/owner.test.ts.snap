@@ -1,0 +1,82 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`shell.top starts what legacy top.js started, in its order, after clearing a stale switcher 1`] = `
+[
+  {
+    "args": [
+      "bakers-switcher.overlay",
+      null,
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "bakery.sidebar",
+      false,
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "bakery.config",
+      {
+        "bad": false,
+        "file": {},
+        "text": null,
+      },
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "bakery.update",
+      null,
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "bakery.res.on",
+      true,
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "bakery.res.seen.t7",
+      1796118000000,
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "bakery.res.data",
+      {
+        "at": 1796119200000,
+        "count": 2,
+        "cursor": "rc1",
+        "terminal": "t7",
+        "v": 1,
+      },
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "bakery.screen",
+      "chat",
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "layout.select",
+      {
+        "child": "chat",
+        "stack": "screen",
+      },
+    ],
+    "fn": "run",
+  },
+]
+`;

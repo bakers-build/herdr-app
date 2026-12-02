@@ -120,3 +120,58 @@ test("startBakery runs each bakery.task now when it says so, then on its interva
   for (const t of env.timers) t.fn(cx("top"));
   expect(seen).toEqual(["now", "once", "now", "later"]);
 });
+
+test("shell.top is the runtime owner: its init clears a stale switcher, starts the tasks and runs a key once", async () => {
+  const { load, mount } = await import("../harness");
+  const Bakers = await load("bakers/main.js");
+  env.shared["bakers-switcher.overlay"] = "old";
+  mount(Bakers, { view: "shell.top" });
+  mount(Bakers, { view: "shell.side" });
+  await flush();
+  expect(shared("bakers-switcher.overlay")).toBeNull();
+  // Every bakery.task with an interval has its timer.
+  const every = registry
+    .all("bakery.task")
+    .filter((t: any) => t.every !== null)
+    .map((t: any) => t.every);
+  expect(env.timers.filter((t) => t.every).map((t) => t.ms)).toEqual(expect.arrayContaining(every));
+  const from = env.calls.length;
+  deliver("terminal");
+  await flush();
+  expect(
+    env.calls
+      .slice(from)
+      .filter((c) => c.fn === "run" && c.args[0] === "layout.select")
+      .map((c) => c.args[1]),
+  ).toEqual([{ stack: "screen", child: "tab" }]);
+});
+
+test("only shell.top calls startBakery", async () => {
+  const { readdir, readFile } = await import("node:fs/promises");
+  const root = new URL("../../mods/bakers/", import.meta.url).pathname;
+  const files = (await readdir(root, { recursive: true })).filter((f) => f.endsWith(".js"));
+  const callers: string[] = [];
+  for (const f of files)
+    if (
+      /\bstartBakery\(/.test(
+        (await readFile(root + f, "utf8")).replace(/export function startBakery\(/, ""),
+      )
+    )
+      callers.push(f);
+  expect(callers).toEqual(["shell/view/top.js"]);
+});
+
+test("shell.top starts what legacy top.js started, in its order, after clearing a stale switcher", async () => {
+  const { mountLegacy, mountRoute, scene } = await import("../bakery/scenes");
+  const { effects } = await import("../bakery/normalise");
+  await mountLegacy(scene("top"));
+  const legacy = effects(env.calls);
+  cleanup();
+  await mountRoute(scene("top"));
+  const now = effects(env.calls);
+  expect(now).toEqual([
+    { fn: "setShared", args: ["bakers-switcher.overlay", null] }, // Task 18: the owner clears it once
+    ...legacy,
+  ]);
+  expect(now).toMatchSnapshot();
+});

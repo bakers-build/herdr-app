@@ -37,6 +37,12 @@ test("each contribution route names a module and has a scene that draws it", () 
   expect(CONTRIBUTIONS.filter((r) => !host(r))).toEqual([]);
 });
 
+test("every route of BAKERY_ROUTES is registered", async () => {
+  await load("bakers/main.js");
+  expect(Object.values(BAKERY_ROUTES).filter((r) => viewOf(r) === null)).toEqual([]);
+  expect(CONTRIBUTIONS.filter((r) => viewOf(r) === null)).toEqual([]);
+});
+
 test("every registered Bakery route mounts through Bakers.init", async () => {
   const Bakers = await load("bakers/main.js");
   const routes: [string, Scene | undefined][] = [

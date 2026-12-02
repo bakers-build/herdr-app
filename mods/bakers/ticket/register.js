@@ -14,6 +14,7 @@ import { TicketHead } from "./view/head.js";
 import { PaletteView } from "./view/palette.js";
 import Switcher from "./view/switcher.js";
 import { SwitcherButton } from "./view/switcher-button.js";
+import { TicketsItem } from "./view/side-item.js";
 import * as commands from "./view/commands.js";
 import { windowTask } from "./window.js";
 import { showAgent, syncRun } from "./terminal.js";
@@ -85,6 +86,8 @@ export function register() {
   });
   define("route", "ticket.switcher-button", { view: SwitcherButton });
   define("top.tool", "ticket.switcher-button", { order: 1, route: "ticket.switcher-button" });
+  define("route", "ticket.side-item", { view: TicketsItem }); // the Bakery sidebar's Tickets row
+  define("side.item", "ticket.side-item", { order: 1, route: "ticket.side-item" });
   // window, cmd-K: centred by Herdr (mods get no window size). A window does not take the
   // keyboard, so Esc reaches the palette only once its field has it: on the first layout, after
   // 600 ms (ui/keyboard.js), on a press inside; a press outside closes it. Esc goes back a page (Herdr closes a dialog or popup

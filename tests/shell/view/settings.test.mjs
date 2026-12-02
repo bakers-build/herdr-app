@@ -1,7 +1,7 @@
 // Bakery settings (<appHome>/flockbook/config.json), the Bakery settings dialog (the route shell.settings), and the
 // update line. Copied from tests-bakery/settings.test.mjs and the settings cases of tests-bakery/summary.test.mjs and
-// tests-bakery/since-vectors.test.mjs (plan map M5). The cases that draw the sidebar or the top bar (SideView,
-// TopView) wait for Task 19.
+// tests-bakery/since-vectors.test.mjs (plan map M5). The sidebar and the top bar are the routes shell.side and
+// shell.top.
 import { test, beforeEach, describe } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -19,16 +19,28 @@ import {
 } from "../../fixtures/bakery.ts";
 
 const { props } = await import("herdr");
-const { setting, loadConfig, setSetting, configBad, pollUpdate, DEFAULTS, KEY_CONFIG } =
-  await import("../../../mods/bakers/shell/store.js");
+const {
+  setting,
+  loadConfig,
+  setSetting,
+  configBad,
+  pollUpdate,
+  updateShown,
+  DEFAULTS,
+  KEY_CONFIG,
+} = await import("../../../mods/bakers/shell/store.js");
 const { textScale } = await import("../../../mods/bakers/chat/state.js");
 const { SettingsView, SETTINGS } = await import("../../../mods/bakers/shell/view/settings.js");
+const { SideView } = await import("../../../mods/bakers/shell/view/side.js");
+const { TopView } = await import("../../../mods/bakers/shell/view/top.js");
 const { usageText } = await import("../../../mods/bakers/chat/view/summary-settings.js");
 const { Composer } = await import("../../../mods/bakers/chat/view/composer.js");
 const { ChatView } = await import("../../../mods/bakers/chat/view/chat.js");
 // top.js command: the key commands go through dispatch now.
 const {
   dispatch: command,
+  toggleSidebar,
+  peekAtEdge,
   KEY_SCREEN,
   shownScreen,
 } = await import("../../../mods/bakers/shell/state.js");
@@ -349,6 +361,7 @@ test("settings layout: a row is the title and its line on the left, the control 
 
 // The Bakery settings: a dialog over the window, as Herdr's own Settings (dimmed behind it; Esc or a
 // click beside it closes it). Not a screen of the stack.
+const settingsDialogs = () => log.overlays.filter((o) => o.props?.view === "shell.settings");
 function assertDialog(o) {
   assert.equal(o.mod, "bakers");
   assert.equal(o.kind, "dialog", "centered, dims the window, Esc and a click beside it close it");
@@ -356,9 +369,123 @@ function assertDialog(o) {
   assert.ok(!o.modal, "a click beside it closes it");
 }
 
+test("the sidebar has a Bakery settings row above Settings; it and the key command open the settings dialog", () => {
+  const el = make(SideView, fakeCx()).render(fakeCx());
+  const ids = el.kids.map((k) => k?._a?.id);
+  const at = ids.indexOf("side-bakery");
+  assert.ok(at > 0 && at < ids.indexOf("side-settings"), ids.join(","));
+  press(byId(el, "side-bakery"));
+  assert.equal(settingsDialogs().length, 1);
+  assertDialog(settingsDialogs()[0]);
+  assert.ok(
+    !log.run.some(([n, a]) => n === "layout.select" && a?.child === "settings"),
+    "the screen behind stays",
+  );
+  // Open: the key command replaces it, so there is never a second one.
+  command("settings");
+  assert.equal(settingsDialogs().length, 2);
+  assert.deepEqual(log.closed, ["o1"]);
+});
+
+test("the settings dialog: a close button; once closed (Esc, a click beside it, the button) it opens again", () => {
+  press(byId(make(SideView, fakeCx()).render(fakeCx()), "side-bakery"));
+  fake.props = { view: "settings", overlay: "o1" };
+  const v = settingsView(fakeCx());
+  const el = v.render(fakeCx());
+  assert.equal(byId(el, "over-bar"), null, "no top bar in the dialog");
+  press(byId(el, "settings-close"));
+  assert.deepEqual(log.closed, ["o1"]);
+  v.close(fakeCx());
+  command("settings");
+  assert.equal(settingsDialogs().length, 2);
+  assert.deepEqual(log.closed, ["o1"], "nothing open to replace");
+  // Esc or a click beside it: Herdr closes it and the view's close runs; the next opens fresh.
+  settingsView(fakeCx()).close(fakeCx());
+  press(byId(make(SideView, fakeCx()).render(fakeCx()), "side-bakery"));
+  assert.equal(settingsDialogs().length, 3);
+  assert.deepEqual(log.closed, ["o1"]);
+});
+
 test("a screen saved as the old settings screen shows the chat", () => {
   fake.shared[KEY_SCREEN] = "settings";
   assert.equal(shownScreen(), "chat");
+});
+
+test("update line: a newer release shows one line in the sidebar, Copy puts the one-line install on the clipboard", async () => {
+  await loadConfig();
+  await pollUpdate();
+  assert.equal(updateShown()?.latest, "0.9.0");
+  const el = make(SideView, fakeCx()).render(fakeCx());
+  const line = byId(el, "update-line");
+  assert.match(textOf(line), /Flockbook 0\.9\.0 is out/);
+  assert.match(textOf(byId(line, "update-copy")), /^Copy install command$/);
+  assert.match(textOf(byId(line, "update-dismiss")), /^Not now$/);
+  let copied = null;
+  const cx = {
+    ...fakeCx(),
+    write_to_clipboard: (s) => {
+      copied = s;
+    },
+  };
+  byId(line, "update-copy")._h.on_click({}, cx);
+  assert.equal(copied, ONE_LINE);
+  // The settings dialog shows the command itself too.
+  const sv = settingsView(fakeCx());
+  sv.section = "updates";
+  assert.match(textOf(sv.render(fakeCx())), /install\.sh \| sh/);
+});
+
+test("update line: Not now hides it for that version (the helper remembers)", async () => {
+  await loadConfig();
+  await pollUpdate();
+  const el = make(SideView, fakeCx()).render(fakeCx());
+  byId(el, "update-dismiss")._h.on_click({}, fakeCx());
+  await new Promise((r) => setTimeout(r, 5));
+  assert.ok(
+    log.exec.some(
+      ([, a]) => a[0] === "update-check" && a.includes("--dismiss") && a.includes("0.9.0"),
+    ),
+  );
+  assert.equal(updateShown(), null);
+  assert.equal(byId(make(SideView, fakeCx()).render(fakeCx()), "update-line"), null);
+});
+
+test("update line: nothing for current, offline or an old helper; off asks nothing at all", async () => {
+  for (const a of [update("current", "0.8.0"), update("error", null), update("unknown", null)]) {
+    reset();
+    fake.readText = () => null;
+    fake.exec = () => jl(header("update-check"), a, end());
+    await loadConfig();
+    await pollUpdate();
+    assert.equal(updateShown(), null, a.state);
+    assert.equal(byId(make(SideView, fakeCx()).render(fakeCx()), "update-line"), null, a.state);
+  }
+  // A helper that has no update-check (usage error): nothing either.
+  reset();
+  fake.readText = () => null;
+  fake.exec = () =>
+    jl(header("x"), { type: "error", code: "usage", message: "commands: …" }, end(false));
+  await loadConfig();
+  await pollUpdate();
+  assert.equal(updateShown(), null);
+  // Off: no call to the helper.
+  reset();
+  fake.readText = () => JSON.stringify({ check_updates: false });
+  fake.exec = () => jl(header("update-check"), update("newer"), end());
+  await loadConfig();
+  await pollUpdate();
+  // (A view drawn above may start its own bakers loads: only the helper's update-check counts.)
+  assert.equal(log.exec.filter(([, a]) => a[0] === "update-check").length, 0);
+  assert.equal(updateShown(), null);
+});
+
+test("update line: turning updates off hides the line at once", async () => {
+  await loadConfig();
+  await pollUpdate();
+  assert.ok(updateShown());
+  await setSetting("check_updates", false);
+  assert.equal(updateShown(), null);
+  assert.equal(byId(make(SideView, fakeCx()).render(fakeCx()), "update-line"), null);
 });
 
 test("update-check is asked at most once an hour by the mod (the helper keeps it to once a day)", async () => {
@@ -439,10 +566,44 @@ test("helper on other machines, Never: the tab menu has no Remove helper", async
   assertDialog(log.overlays.at(-1));
 });
 
+test("sidebar hidden: a small dot on the top bar's sidebar button, until the sidebar opens or Not now", async () => {
+  const dot = () => byId(byId(make(TopView, fakeCx()).render(fakeCx()), "sidebar"), "update-dot");
+  await loadConfig();
+  fake.shared["bakery.sidebar"] = false;
+  assert.equal(dot(), null, "nothing out yet");
+  await pollUpdate();
+  assert.ok(dot(), "a newer release, sidebar hidden");
+  toggleSidebar();
+  toggleSidebar(); // opened, then hidden again: seen
+  assert.equal(dot(), null);
+  // A newer one again: the dot is back; the floating sidebar counts as opening it too.
+  fake.shared["bakery.update"] = update("newer", "0.10.0");
+  assert.ok(dot());
+  peekAtEdge({ position: { x: 1, y: 300 } });
+  assert.equal(dot(), null);
+  // Not now hides it as well.
+  fake.shared["bakery.update"] = update("newer", "0.11.0");
+  fake.shared["bakery.sidebar.peek"] = null;
+  assert.ok(dot());
+  const el = make(SideView, fakeCx()).render(fakeCx());
+  byId(el, "update-dismiss")._h.on_click({}, fakeCx());
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(dot(), null);
+});
+
 test("the words: Status row names cost; Never says how to remove a helper", () => {
   const about = Object.fromEntries(SETTINGS.map((s) => [s.key, s.about]));
   assert.match(about.status_row, /model, context, cost, folder and branch/);
   assert.match(about.remote_helper, /To remove a helper that is already there, choose Ask first\./);
+});
+
+test("a release that comes out while the sidebar is open gets no dot when it is hidden later", async () => {
+  await loadConfig();
+  fake.shared["bakery.sidebar"] = true;
+  await pollUpdate();
+  make(SideView, fakeCx()).render(fakeCx());
+  fake.shared["bakery.sidebar"] = false;
+  assert.equal(byId(byId(make(TopView, fakeCx()).render(fakeCx()), "sidebar"), "update-dot"), null);
 });
 
 describe("summary.test.mjs: the settings cases", () => {

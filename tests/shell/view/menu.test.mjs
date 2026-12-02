@@ -1,10 +1,14 @@
-// Right-click menus: a tab's and a workspace's items, and a menu row's own action. The menu cases (the pill's
-// right-click case draws the top bar: Task 19).
+// Right-click menus: a tab's and a workspace's items, a pill's right-click in the top bar (shell.top), and a menu
+// row's own action. The menu cases.
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { fake, agent, space, useBakery } from "../../fixtures/bakery.ts";
+import { fake, log, byId, fakeCx, agent, space, useBakery } from "../../fixtures/bakery.ts";
 
-const { tabItems, spaceItems, act } = await import("../../../mods/bakers/shell/view/menu.js");
+const { props } = await import("herdr");
+const { tabItems, spaceItems, act, MenuView } = await import(
+  "../../../mods/bakers/shell/view/menu.js"
+);
+const { TopView } = await import("../../../mods/bakers/shell/view/top.js");
 const { screenFor } = await import("../../../mods/bakers/shell/state.js");
 
 useBakery();
@@ -51,6 +55,32 @@ test("a tab's menu: rename, move, terminal, panes, splits, put away, close; ends
     "Rename…",
     "Close workspace…",
   ]);
+});
+
+test("right-click on a pill opens the menu at the pointer; a menu row runs its command and closes", () => {
+  const top = new TopView();
+  top.init(props(), fakeCx());
+  const el = top.render(fakeCx());
+  let stopped = false;
+  byId(el, "tab-tb2")._h.on_mouse_down_right?.(
+    {},
+    {
+      stop_propagation: () => {
+        stopped = true;
+      },
+    },
+  );
+  const o = log.overlays.at(-1);
+  assert.ok(stopped);
+  assert.equal(o.kind, "popup");
+  assert.equal(o.at, "pointer");
+  assert.equal(o.props.view, "shell.menu");
+  fake.props = { view: "menu", items: o.props.items, overlay: "o1" };
+  const m = new MenuView(fakeCx()).render(fakeCx());
+  const i = o.props.items.findIndex((x) => x.label === "Close tab");
+  byId(m, `menu-${i}`)._h.on_click({}, fakeCx());
+  assert.deepEqual(log.closed, ["o1"]);
+  assert.deepEqual(log.run.at(-1), ["tab.close", { id: "tb2" }]);
 });
 
 test("a split tab shows its panes; one pane with an agent shows the chat", () => {
