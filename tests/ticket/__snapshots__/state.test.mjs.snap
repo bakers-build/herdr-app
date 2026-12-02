@@ -1,0 +1,145 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`a found log opens the chat with that log 1`] = `
+{
+  "log": {
+    "identifier": "APP-1",
+    "live": false,
+    "note": "APP-1: Ready for review. The run has ended; its agent cannot take a reply.",
+    "path": "/h/s.jsonl",
+    "title": "APP-1 · Fix it · run #4 · ended, its log",
+    "waits": true,
+  },
+  "screens": [
+    "chat",
+  ],
+  "shared": [
+    [
+      "bakers.detail",
+      {
+        "at": 1796119200000,
+        "identifier": "APP-1",
+        "project": "pr1",
+        "tab": "run",
+      },
+    ],
+    [
+      "bakers.ticket.open",
+      "APP-1",
+    ],
+    [
+      "bakery.chat.log.rev",
+      1796119200000,
+    ],
+    [
+      "bakery.screen",
+      "chat",
+    ],
+  ],
+}
+`;
+
+exports[`a found log opens the chat with that log 2`] = `
+{
+  "log": {
+    "identifier": "APP-1",
+    "live": true,
+    "note": "APP-1 runs in the herdr CLI (p1): Agent waits for you (herdr CLI). Answer it under Ask.",
+    "path": "/h/s.jsonl",
+    "title": "APP-1 · T APP-1 · herdr CLI p1, read from its log",
+    "waits": true,
+  },
+  "screens": [
+    "chat",
+  ],
+  "shared": [
+    [
+      "bakers.detail",
+      {
+        "at": 1796119200000,
+        "identifier": "APP-1",
+        "project": "pr1",
+        "tab": "run",
+      },
+    ],
+    [
+      "bakers.ticket.open",
+      "APP-1",
+    ],
+    [
+      "bakery.chat.log.rev",
+      1796119200000,
+    ],
+    [
+      "bakery.screen",
+      "chat",
+    ],
+  ],
+}
+`;
+
+exports[`no log falls back to the ticket tab with the note "No run of this ticket left a log on this computer." 1`] = `
+{
+  "log": undefined,
+  "screens": [
+    "ticket",
+  ],
+  "shared": [
+    [
+      "bakers.detail",
+      {
+        "at": 1796119200000,
+        "identifier": "APP-1",
+        "project": "pr1",
+        "tab": "run",
+      },
+    ],
+    [
+      "bakers.ticket.open",
+      "APP-1",
+    ],
+    [
+      "bakers.detail",
+      {
+        "at": 1796119200000,
+        "identifier": "APP-1",
+        "note": "No run of this ticket left a log on this computer.",
+        "project": "pr1",
+        "tab": "ticket",
+      },
+    ],
+    [
+      "bakery.screen",
+      "ticket",
+    ],
+  ],
+}
+`;
+
+exports[`a failed lookup shows the ticket tab without a note 1`] = `
+{
+  "log": undefined,
+  "screens": [
+    "ticket",
+  ],
+  "shared": [
+    [
+      "bakers.detail",
+      {
+        "at": 1796119200000,
+        "identifier": "APP-1",
+        "project": "pr1",
+        "tab": "run",
+      },
+    ],
+    [
+      "bakers.ticket.open",
+      "APP-1",
+    ],
+    [
+      "bakery.screen",
+      "ticket",
+    ],
+  ],
+}
+`;

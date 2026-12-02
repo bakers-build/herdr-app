@@ -1,5 +1,6 @@
 // The bakers mod's entry point evaluated as Herdr would: real source, stubbed globals.
 import { beforeEach, expect, test } from "bun:test";
+import { BAKERY_ROUTES } from "../scripts/layout.js";
 import { load, mount, reset, texts } from "./harness";
 
 const { all, get, _resetForTests } = await import("../mods/bakers/core/registry.js");
@@ -7,9 +8,23 @@ const { registerAll } = await import("../mods/bakers/main.js");
 
 beforeEach(reset);
 
+// The Bakery's routes and its contribution routes (plan map M1): tests/bakery/routes.test.ts covers them.
+const BAKERY = new Set([
+  ...Object.values(BAKERY_ROUTES),
+  "phone.section",
+  "chat.summary-settings",
+  "project.groups",
+  "chat.terminal-button",
+  "ticket.switcher-button",
+  "ask.side-item",
+  "ticket.side-item",
+]);
+
 test("bakers routes each placement to its view by props().view", async () => {
   const Bakers = await load("bakers/main.js");
-  const names = all("route").map((d: any) => d.id);
+  const names = all("route")
+    .map((d: any) => d.id)
+    .filter((id: string) => !BAKERY.has(id));
   expect([...names].sort()).toEqual([
     "dialog",
     "menu",

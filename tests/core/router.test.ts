@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "bun:test";
 import { env, reset } from "../harness";
 
 const registry: any = await import("../../mods/bakers/core/registry.js");
-const { openRoute, viewOf } = await import("../../mods/bakers/core/router.js");
+const { openLayout, openRoute, viewOf } = await import("../../mods/bakers/core/router.js");
 
 beforeEach(() => {
   reset();
@@ -48,4 +48,47 @@ test("openRoute: extra wins over open; a route without open sends only mod and p
 test("openRoute for an unknown route opens nothing and returns null", () => {
   expect(openRoute("no.such.route")).toBeNull();
   expect(env.calls.filter((c: any) => c.fn === "openOverlay")).toEqual([]);
+});
+
+test("openLayout turns route blocks into bakers blocks and keeps terminal blocks", () => {
+  const id = openLayout(
+    {
+      type: "column",
+      radius: 16,
+      children: [
+        {
+          type: "block",
+          size: { px: 42 },
+          content: { route: "x.bar", params: { terminal: "t7" } },
+        },
+        { type: "row", children: [{ type: "block", content: { route: "x.plain" } }] },
+        { type: "block", content: { terminal: "t7" } },
+      ],
+    },
+    { kind: "window", key: "k", width: 0.7 },
+  );
+  expect(id).toBe("overlay-1");
+  expect(env.calls.filter((c: any) => c.fn === "openOverlay").map((c: any) => c.args[0])).toEqual([
+    {
+      layout: {
+        type: "column",
+        radius: 16,
+        children: [
+          {
+            type: "block",
+            size: { px: 42 },
+            content: { mod: "bakers", props: { view: "x.bar", terminal: "t7" } },
+          },
+          {
+            type: "row",
+            children: [{ type: "block", content: { mod: "bakers", props: { view: "x.plain" } } }],
+          },
+          { type: "block", content: { terminal: "t7" } },
+        ],
+      },
+      kind: "window",
+      key: "k",
+      width: 0.7,
+    },
+  ]);
 });

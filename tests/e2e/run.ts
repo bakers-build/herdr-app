@@ -154,7 +154,7 @@ if (import.meta.main) {
       30_000,
       "Herdr's layouts/main.json",
     );
-    await install({ home: env.HERDR_APP_HOME, log: (l) => step(l) });
+    await install({ home: env.HERDR_APP_HOME, helper: false, log: (l) => step(l) });
     // A fresh herdr-core has no space; tabs need one.
     for (const args of [
       ["do", "space.new", JSON.stringify({ name: "e2e", folder: tmp })],

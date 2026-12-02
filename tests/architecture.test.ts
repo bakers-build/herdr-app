@@ -1,9 +1,9 @@
 // The bakers mod's architecture (docs/architecture.md):
-//   framework  core/ form/ list/ — logic: technique, form handling, list engine;
-//              ui/ — drawing: components, form drawing, theme, icons; knows no module
-//   modules    ticket/ project/ shell/ — each with model, repository (reads), commands
-//              (writes), store, state, presenter/, list/, form/, operations/, view/,
-//              register.js (the module's routes and contributions)
+//   framework  core/ form/ list/ - logic: technique, form handling, list engine;
+//              ui/ - drawing: components, form drawing, theme, icons; knows no module
+//   modules    ticket/ project/ shell/ ask/ chat/ resources/ phone/ - each with model,
+//              repository (reads), commands (writes), store, state, presenter/, list/, form/,
+//              operations/, view/, register.js (the module's routes and contributions)
 // Module logic draws nothing; views compose and draw; modules meet through each other's
 // public parts (model, state, store, presenter, list) and through route names.
 import { expect, test } from "bun:test";
@@ -13,8 +13,23 @@ import "./harness";
 
 const ROOT = resolve(import.meta.dir, "../mods/bakers");
 const FRAMEWORK = ["core", "form", "list", "ui"];
-const MODULES = ["ticket", "project", "shell"];
+// A bakers tool name, plain or with the CLI's prefix; a setting such as "bakers_scope" is not one.
+const WRITE = /"(?:tool_api__)?bakers_[a-z]+_[a-z_]+"/;
+// A tool name built in parts: a string that ends, or interpolates, right after "bakers_" or
+// "bakers_<entity>_", as in "bakers_ticket_" + verb.
+const COMPOSED = /["'`](?:tool_api__)?bakers_(?:[a-z]+_)?(?:["'`]|\$\{)/;
+const writes = (src: string) => WRITE.test(src) || COMPOSED.test(src);
 const PUBLIC = ["model.js", "state.js", "store.js", "presenter", "list"];
+
+// The generic part is the framework; every other top-level folder is a domain module.
+async function domain() {
+  const tops = await readdir(ROOT, { withFileTypes: true });
+  return tops
+    .filter((e) => e.isDirectory() && !e.name.startsWith(".") && !FRAMEWORK.includes(e.name))
+    .map((e) => e.name)
+    .sort();
+}
+const MODULES = await domain();
 
 async function files(dir: string): Promise<string[]> {
   const out: string[] = [];
@@ -49,12 +64,17 @@ const show = (bad: { from: string; to: string }[]) =>
 test("the mod is main.js, the framework and the modules", async () => {
   const tops = (await readdir(ROOT)).filter((n) => !n.startsWith(".")).sort();
   expect(tops).toEqual([
+    "LICENSE-flockbook",
+    "ask",
+    "chat",
     "core",
     "form",
     "list",
     "main.js",
     "mod.json",
+    "phone",
     "project",
+    "resources",
     "shell",
     "ticket",
     "ui",
@@ -107,21 +127,33 @@ test("reads only in repository.js (JSON:API), writes only in commands.js (bakers
     const src = await readFile(f, "utf8");
     if (/from "[^"]*core\/api\.js"/.test(src) && !/\/repository\.js$/.test(r))
       bad.push(`${r} reads`);
-    if (/from "[^"]*core\/cli\.js"|"bakers_/.test(src) && !/\/commands\.js$/.test(r))
+    if ((/from "[^"]*core\/cli\.js"/.test(src) || writes(src)) && !/\/commands\.js$/.test(r))
       bad.push(`${r} writes`);
   }
   expect(bad).toEqual([]);
 });
 
-test("every route is named after its module and reaches the router", async () => {
+test("a bakers tool name outside commands.js is a write; the setting bakers_scope is not", () => {
+  expect(WRITE.test('"tool_api__bakers_ticket_update"')).toBe(true);
+  expect(WRITE.test('"bakers_comment_create"')).toBe(true);
+  expect(WRITE.test('"bakers_scope"')).toBe(false);
+  expect(writes('exec("bakers", ["tools", "bakers_ticket_" + "update"])')).toBe(true);
+  expect(writes('"bakers_" + entity + "_update"')).toBe(true);
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: source text of a template literal under test
+  expect(writes("`tool_api__bakers_ticket_${verb}`")).toBe(true);
+  expect(writes('"bakers_scope"')).toBe(false);
+  expect(writes('setting("bakers_scope", "all")')).toBe(false);
+});
+
+test("every module has register.js with a route, each named after its module and reaching the router", async () => {
   const { viewOf } = await import("../mods/bakers/core/router.js");
   const { registerAll } = await import("../mods/bakers/main.js");
   registerAll();
   const bad: string[] = [];
   for (const m of MODULES) {
-    const src = await readFile(join(ROOT, m, "register.js"), "utf8");
+    const src = await readFile(join(ROOT, m, "register.js"), "utf8").catch(() => "");
     const names = [...src.matchAll(/define\("route", "([^"]+)"/g)].map((x) => x[1]);
-    expect(names.length).toBeGreaterThan(0);
+    if (names.length === 0) bad.push(`${m} has no register.js with a route`);
     for (const name of names) {
       if (!name.startsWith(`${m}.`)) bad.push(`${m}/register.js defines route ${name}`);
       if (typeof viewOf(name) !== "function") bad.push(`${m}: ${name} has no view`);
@@ -131,16 +163,31 @@ test("every route is named after its module and reaches the router", async () =>
 });
 
 test("every route is menu, dialog or named after a domain module", async () => {
-  const { all } = await import("../mods/bakers/core/registry.js");
+  const { all, _resetForTests } = await import("../mods/bakers/core/registry.js");
   const { registerAll } = await import("../mods/bakers/main.js");
+  // only the mod's own routes: another file's test routes may still be registered
+  _resetForTests();
   registerAll();
   const mods = (await readdir(ROOT, { withFileTypes: true }))
     .filter((e) => e.isDirectory() && !FRAMEWORK.includes(e.name))
     .map((e) => e.name);
-  const bad = all("route")
-    .map((r: any) => r.id as string)
-    .filter((id) => id !== "menu" && id !== "dialog" && !mods.some((m) => id.startsWith(`${m}.`)));
-  expect(bad).toEqual([]);
+  // The reset also drops a route a register.js defines while it loads, outside register(): every
+  // route declared in a register.js, the framework's included, meets the rule too.
+  const ids: string[] = all("route").map((r: any) => r.id as string);
+  const computed: string[] = [];
+  for (const f of await files(ROOT)) {
+    if (!f.endsWith("/register.js")) continue;
+    for (const m of (await readFile(f, "utf8")).matchAll(
+      /define\(\s*"route"\s*,\s*("([^"]*)"|[^,)]*)/g,
+    ))
+      if (m[2] === undefined)
+        computed.push(`${rel(f)} defines a route with a computed name: ${m[1]}`);
+      else ids.push(m[2]);
+  }
+  const bad = [...new Set(ids)].filter(
+    (id) => id !== "menu" && id !== "dialog" && !mods.some((m) => id.startsWith(`${m}.`)),
+  );
+  expect([...computed, ...bad]).toEqual([]);
 });
 
 test("only core/router.js opens a bakers overlay", async () => {
@@ -166,16 +213,7 @@ test("no routes.js exists: routes are defined in register.js", async () => {
   expect((await files(ROOT)).filter((f) => f.endsWith("/routes.js")).map(rel)).toEqual([]);
 });
 
-// The generic part is the framework; every other top-level folder is a domain module.
-async function domain() {
-  const tops = await readdir(ROOT, { withFileTypes: true });
-  return tops
-    .filter((e) => e.isDirectory() && !e.name.startsWith(".") && !FRAMEWORK.includes(e.name))
-    .map((e) => e.name)
-    .sort();
-}
-
-test("the framework names no module, not even in strings or comments", async () => {
+test("the framework names no module", async () => {
   const names = await domain();
   const bad: string[] = [];
   for (const f of await files(ROOT)) {
@@ -229,6 +267,6 @@ test("one registry: no other define/register exports, define( only in register.j
   expect(bad).toEqual([]);
 });
 
-test("there is one mod", async () => {
+test("there is one mod: bakers", async () => {
   expect(await readdir(resolve(import.meta.dir, "../mods"))).toEqual(["bakers"]);
 });

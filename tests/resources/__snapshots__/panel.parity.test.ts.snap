@@ -1,0 +1,104 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`a wider window reopens it in place, with its dots and groups, as resources.js 1`] = `
+[
+  {
+    "args": [
+      "bakery.res.frame",
+      {
+        "at": {
+          "x": 1104,
+          "y": 60,
+        },
+        "drawer": false,
+        "height": 568,
+        "right": 296,
+        "width": 284,
+      },
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      {
+        "at": {
+          "x": 1104,
+          "y": 60,
+        },
+        "frame": "none",
+        "height": 568,
+        "kind": "window",
+        "mod": "bakers",
+        "props": {
+          "drawer": false,
+          "expanded": [],
+          "focus": false,
+          "refit": true,
+          "seenAtOpen": null,
+          "view": "resources.panel",
+        },
+        "width": 284,
+      },
+    ],
+    "fn": "openOverlay",
+  },
+  {
+    "args": [
+      "bakery.res.open",
+      "o1",
+    ],
+    "fn": "setShared",
+  },
+]
+`;
+
+exports[`a row's Show in chat jumps to the chat, as resources.js 1`] = `
+[
+  {
+    "args": [
+      "bakery.res.jump",
+      {
+        "at": 1796119200000,
+        "row": "a1",
+        "terminal": "t7",
+      },
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "bakery.screen",
+      "chat",
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "layout.select",
+      {
+        "child": "chat",
+        "stack": "screen",
+      },
+    ],
+    "fn": "run",
+  },
+]
+`;
+
+exports[`Esc closes it, as resources.js 1`] = `
+[
+  {
+    "args": [
+      "bakery.res.open",
+      null,
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "o1",
+    ],
+    "fn": "closeOverlay",
+  },
+]
+`;

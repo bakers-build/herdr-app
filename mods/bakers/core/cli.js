@@ -86,5 +86,7 @@ export async function run(argv, label) {
  * Calls one bakers tool (the writes) and returns its parsed result.
  * @param {string} tool
  * @param {Record<string, unknown>} [args]
+ * @param {string} [what] what failed, for the error (default: the tool)
  */
-export const call = (tool, args = {}) => run(["tools", tool, "--data", JSON.stringify(args)], tool);
+export const call = (tool, args = {}, what = tool) =>
+  run(["tools", tool, "--data", JSON.stringify(args)], what);

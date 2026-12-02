@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
-import { activeSpace, backend, list as shop, resetMod } from "../../fixtures/shop";
+import { activeSpace, backend, list as shop, NOW, resetMod } from "../../fixtures/shop";
 import {
   click,
   cx,
@@ -23,6 +23,8 @@ const actions: any = await import("../../../mods/bakers/core/actions.js");
 beforeEach(() => {
   reset();
   resetMod();
+  // The fixture's times are minutes before NOW (its load): "35m" holds however long the run took.
+  setSystemTime(new Date(NOW));
 });
 
 afterEach(() => setSystemTime());

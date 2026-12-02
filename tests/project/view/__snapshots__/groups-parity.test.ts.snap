@@ -1,0 +1,4905 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`project.groups draws and does what the side scene's Projects part did 1`] = `
+{
+  "fold": [
+    {
+      "args": [
+        "bakers.side.open",
+        [
+          "p-shop",
+        ],
+      ],
+      "fn": "setShared",
+    },
+  ],
+  "look": [
+    {
+      "arg": undefined,
+      "calls": {
+        "items_center": [
+          [],
+        ],
+        "mb": [
+          [
+            6,
+          ],
+        ],
+        "mt": [
+          [
+            20,
+          ],
+        ],
+        "px": [
+          [
+            10,
+          ],
+        ],
+      },
+      "kind": "h_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_1": [
+              [],
+            ],
+            "font_semibold": [
+              [],
+            ],
+            "text_color": [
+              [
+                "#muted",
+              ],
+            ],
+            "text_size": [
+              [
+                11.5,
+              ],
+            ],
+          },
+          "kind": "div",
+          "nodes": [
+            "Projects",
+          ],
+        },
+      ],
+    },
+    {
+      "arg": undefined,
+      "calls": {
+        "flex_1": [
+          [],
+        ],
+        "gap": [
+          [
+            2,
+          ],
+        ],
+        "id": [
+          [
+            "projects",
+          ],
+        ],
+        "min_h": [
+          [
+            0,
+          ],
+        ],
+        "overflow_y_scrollbar": [
+          [],
+        ],
+      },
+      "kind": "v_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "bg": [
+              [
+                "#chrome",
+              ],
+            ],
+            "gap": [
+              [
+                10,
+              ],
+            ],
+            "h": [
+              [
+                36,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "proj-p-app",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_mouse_down:left": [
+              [
+                "left",
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "bg": [
+                  [
+                    "#raised",
+                  ],
+                ],
+                "border": [
+                  [
+                    1,
+                  ],
+                ],
+                "border_color": [
+                  [
+                    "#border",
+                  ],
+                ],
+                "flex": [
+                  [],
+                ],
+                "flex_none": [
+                  [],
+                ],
+                "font_semibold": [
+                  [],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "justify_center": [
+                  [],
+                ],
+                "rounded": [
+                  [
+                    6,
+                  ],
+                ],
+                "size": [
+                  [
+                    22,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "#muted",
+                  ],
+                ],
+                "text_size": [
+                  [
+                    10.5,
+                  ],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "HA",
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "flex_1": [
+                  [],
+                ],
+                "min_w": [
+                  [
+                    0,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "#foreground",
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "herdr-app",
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "flex_none": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    4,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "bg": [
+                      [
+                        "#blocked",
+                      ],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "m": [
+                      [
+                        2,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        5,
+                      ],
+                    ],
+                    "size": [
+                      [
+                        9,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "bg": [
+                      [
+                        "#ffd60a",
+                      ],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "m": [
+                      [
+                        2,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        5,
+                      ],
+                    ],
+                    "size": [
+                      [
+                        9,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [],
+                },
+                {
+                  "arg": "mods/bakers/ui/icons/flockbook/spinner.svg",
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "size": [
+                      [
+                        13,
+                      ],
+                    ],
+                    "spin": [
+                      [
+                        900,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#working",
+                      ],
+                    ],
+                  },
+                  "kind": "svg",
+                  "nodes": [],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "pl": [
+                      [
+                        2,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "4",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "gap": [
+              [
+                3,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "tk-HERDRAPP-41",
+              ],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_mouse_down:left": [
+              [
+                "left",
+                "[fn]",
+              ],
+            ],
+            "pl": [
+              [
+                42,
+              ],
+            ],
+            "pr": [
+              [
+                8,
+              ],
+            ],
+            "py": [
+              [
+                5,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tooltip": [
+              [
+                
+"HERDRAPP-41 · Answer the CI question
+Agent waits for you
+Question"
+,
+              ],
+            ],
+          },
+          "kind": "v_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    8,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        12.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Answer the CI question",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "bg": [
+                      [
+                        "#blocked",
+                      ],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "m": [
+                      [
+                        2,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        5,
+                      ],
+                    ],
+                    "size": [
+                      [
+                        9,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    5,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "font_family": [
+                      [
+                        "Menlo",
+                      ],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        10.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "HERDRAPP-41",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#border",
+                      ],
+                    ],
+                    "cursor_pointer": [
+                      [],
+                    ],
+                    "flex": [
+                      [],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "h": [
+                      [
+                        20,
+                      ],
+                    ],
+                    "hover": [
+                      [
+                        {
+                          "style": {
+                            "bg": [
+                              [
+                                "#hover",
+                              ],
+                            ],
+                            "text_color": [
+                              [
+                                "#foreground",
+                              ],
+                            ],
+                          },
+                        },
+                      ],
+                    ],
+                    "id": [
+                      [
+                        "tkb-HERDRAPP-41",
+                      ],
+                    ],
+                    "items_center": [
+                      [],
+                    ],
+                    "on_click": [
+                      [
+                        "[fn]",
+                      ],
+                    ],
+                    "on_mouse_down:left": [
+                      [
+                        "left",
+                        "[fn]",
+                      ],
+                    ],
+                    "px": [
+                      [
+                        7,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        6,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Ticket",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#border",
+                      ],
+                    ],
+                    "cursor_pointer": [
+                      [],
+                    ],
+                    "flex": [
+                      [],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "h": [
+                      [
+                        20,
+                      ],
+                    ],
+                    "hover": [
+                      [
+                        {
+                          "style": {
+                            "bg": [
+                              [
+                                "#hover",
+                              ],
+                            ],
+                            "text_color": [
+                              [
+                                "#foreground",
+                              ],
+                            ],
+                          },
+                        },
+                      ],
+                    ],
+                    "id": [
+                      [
+                        "rnb-HERDRAPP-41",
+                      ],
+                    ],
+                    "items_center": [
+                      [],
+                    ],
+                    "on_click": [
+                      [
+                        "[fn]",
+                      ],
+                    ],
+                    "on_mouse_down:left": [
+                      [
+                        "left",
+                        "[fn]",
+                      ],
+                    ],
+                    "px": [
+                      [
+                        7,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        6,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Run",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "gap": [
+              [
+                3,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "tk-HERDRAPP-42",
+              ],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_mouse_down:left": [
+              [
+                "left",
+                "[fn]",
+              ],
+            ],
+            "pl": [
+              [
+                42,
+              ],
+            ],
+            "pr": [
+              [
+                8,
+              ],
+            ],
+            "py": [
+              [
+                5,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tooltip": [
+              [
+                
+"HERDRAPP-42 · Plan the release
+Plan ready"
+,
+              ],
+            ],
+          },
+          "kind": "v_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    8,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        12.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Plan the release",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "bg": [
+                      [
+                        "#ffd60a",
+                      ],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "m": [
+                      [
+                        2,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        5,
+                      ],
+                    ],
+                    "size": [
+                      [
+                        9,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    5,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "font_family": [
+                      [
+                        "Menlo",
+                      ],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        10.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "HERDRAPP-42",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#border",
+                      ],
+                    ],
+                    "cursor_pointer": [
+                      [],
+                    ],
+                    "flex": [
+                      [],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "h": [
+                      [
+                        20,
+                      ],
+                    ],
+                    "hover": [
+                      [
+                        {
+                          "style": {
+                            "bg": [
+                              [
+                                "#hover",
+                              ],
+                            ],
+                            "text_color": [
+                              [
+                                "#foreground",
+                              ],
+                            ],
+                          },
+                        },
+                      ],
+                    ],
+                    "id": [
+                      [
+                        "tkb-HERDRAPP-42",
+                      ],
+                    ],
+                    "items_center": [
+                      [],
+                    ],
+                    "on_click": [
+                      [
+                        "[fn]",
+                      ],
+                    ],
+                    "on_mouse_down:left": [
+                      [
+                        "left",
+                        "[fn]",
+                      ],
+                    ],
+                    "px": [
+                      [
+                        7,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        6,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Ticket",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#border",
+                      ],
+                    ],
+                    "flex": [
+                      [],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "h": [
+                      [
+                        20,
+                      ],
+                    ],
+                    "id": [
+                      [
+                        "rnb-HERDRAPP-42",
+                      ],
+                    ],
+                    "items_center": [
+                      [],
+                    ],
+                    "opacity": [
+                      [
+                        0.45,
+                      ],
+                    ],
+                    "px": [
+                      [
+                        7,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        6,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Run",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "gap": [
+              [
+                3,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "tk-HERDRAPP-43",
+              ],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_mouse_down:left": [
+              [
+                "left",
+                "[fn]",
+              ],
+            ],
+            "pl": [
+              [
+                42,
+              ],
+            ],
+            "pr": [
+              [
+                8,
+              ],
+            ],
+            "py": [
+              [
+                5,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tooltip": [
+              [
+                
+"HERDRAPP-43 · Port the chat
+working · working · 10m"
+,
+              ],
+            ],
+          },
+          "kind": "v_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    8,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        12.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Port the chat",
+                  ],
+                },
+                {
+                  "arg": "mods/bakers/ui/icons/flockbook/spinner.svg",
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "size": [
+                      [
+                        13,
+                      ],
+                    ],
+                    "spin": [
+                      [
+                        900,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#working",
+                      ],
+                    ],
+                  },
+                  "kind": "svg",
+                  "nodes": [],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    5,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "font_family": [
+                      [
+                        "Menlo",
+                      ],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        10.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "HERDRAPP-43",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#border",
+                      ],
+                    ],
+                    "cursor_pointer": [
+                      [],
+                    ],
+                    "flex": [
+                      [],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "h": [
+                      [
+                        20,
+                      ],
+                    ],
+                    "hover": [
+                      [
+                        {
+                          "style": {
+                            "bg": [
+                              [
+                                "#hover",
+                              ],
+                            ],
+                            "text_color": [
+                              [
+                                "#foreground",
+                              ],
+                            ],
+                          },
+                        },
+                      ],
+                    ],
+                    "id": [
+                      [
+                        "tkb-HERDRAPP-43",
+                      ],
+                    ],
+                    "items_center": [
+                      [],
+                    ],
+                    "on_click": [
+                      [
+                        "[fn]",
+                      ],
+                    ],
+                    "on_mouse_down:left": [
+                      [
+                        "left",
+                        "[fn]",
+                      ],
+                    ],
+                    "px": [
+                      [
+                        7,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        6,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Ticket",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#border",
+                      ],
+                    ],
+                    "cursor_pointer": [
+                      [],
+                    ],
+                    "flex": [
+                      [],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "h": [
+                      [
+                        20,
+                      ],
+                    ],
+                    "hover": [
+                      [
+                        {
+                          "style": {
+                            "bg": [
+                              [
+                                "#hover",
+                              ],
+                            ],
+                            "text_color": [
+                              [
+                                "#foreground",
+                              ],
+                            ],
+                          },
+                        },
+                      ],
+                    ],
+                    "id": [
+                      [
+                        "rnb-HERDRAPP-43",
+                      ],
+                    ],
+                    "items_center": [
+                      [],
+                    ],
+                    "on_click": [
+                      [
+                        "[fn]",
+                      ],
+                    ],
+                    "on_mouse_down:left": [
+                      [
+                        "left",
+                        "[fn]",
+                      ],
+                    ],
+                    "px": [
+                      [
+                        7,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        6,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Run",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "gap": [
+              [
+                3,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "tk-HERDRAPP-44",
+              ],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_mouse_down:left": [
+              [
+                "left",
+                "[fn]",
+              ],
+            ],
+            "pl": [
+              [
+                42,
+              ],
+            ],
+            "pr": [
+              [
+                8,
+              ],
+            ],
+            "py": [
+              [
+                5,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tooltip": [
+              [
+                
+"HERDRAPP-44 · Tidy the README
+qualification"
+,
+              ],
+            ],
+          },
+          "kind": "v_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    8,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        12.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Tidy the README",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "border": [
+                      [
+                        1.3,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "m": [
+                      [
+                        0.5,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        6,
+                      ],
+                    ],
+                    "size": [
+                      [
+                        12,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    5,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "font_family": [
+                      [
+                        "Menlo",
+                      ],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        10.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "HERDRAPP-44",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#border",
+                      ],
+                    ],
+                    "cursor_pointer": [
+                      [],
+                    ],
+                    "flex": [
+                      [],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "h": [
+                      [
+                        20,
+                      ],
+                    ],
+                    "hover": [
+                      [
+                        {
+                          "style": {
+                            "bg": [
+                              [
+                                "#hover",
+                              ],
+                            ],
+                            "text_color": [
+                              [
+                                "#foreground",
+                              ],
+                            ],
+                          },
+                        },
+                      ],
+                    ],
+                    "id": [
+                      [
+                        "tkb-HERDRAPP-44",
+                      ],
+                    ],
+                    "items_center": [
+                      [],
+                    ],
+                    "on_click": [
+                      [
+                        "[fn]",
+                      ],
+                    ],
+                    "on_mouse_down:left": [
+                      [
+                        "left",
+                        "[fn]",
+                      ],
+                    ],
+                    "px": [
+                      [
+                        7,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        6,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Ticket",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#border",
+                      ],
+                    ],
+                    "flex": [
+                      [],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "h": [
+                      [
+                        20,
+                      ],
+                    ],
+                    "id": [
+                      [
+                        "rnb-HERDRAPP-44",
+                      ],
+                    ],
+                    "items_center": [
+                      [],
+                    ],
+                    "opacity": [
+                      [
+                        0.45,
+                      ],
+                    ],
+                    "px": [
+                      [
+                        7,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        6,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Run",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "bg": [
+              [
+                "#chrome",
+              ],
+            ],
+            "gap": [
+              [
+                10,
+              ],
+            ],
+            "h": [
+              [
+                36,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "proj-p-shop",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "mt": [
+              [
+                6,
+              ],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_mouse_down:left": [
+              [
+                "left",
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "bg": [
+                  [
+                    "#raised",
+                  ],
+                ],
+                "border": [
+                  [
+                    1,
+                  ],
+                ],
+                "border_color": [
+                  [
+                    "#border",
+                  ],
+                ],
+                "flex": [
+                  [],
+                ],
+                "flex_none": [
+                  [],
+                ],
+                "font_semibold": [
+                  [],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "justify_center": [
+                  [],
+                ],
+                "rounded": [
+                  [
+                    6,
+                  ],
+                ],
+                "size": [
+                  [
+                    22,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "#muted",
+                  ],
+                ],
+                "text_size": [
+                  [
+                    10.5,
+                  ],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "SH",
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "flex_1": [
+                  [],
+                ],
+                "min_w": [
+                  [
+                    0,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "#foreground",
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "shop",
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "flex_none": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    4,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "bg": [
+                      [
+                        "#ffd60a",
+                      ],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "m": [
+                      [
+                        2,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        5,
+                      ],
+                    ],
+                    "size": [
+                      [
+                        9,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "pl": [
+                      [
+                        2,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "1",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "gap": [
+              [
+                3,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "tk-SHOP-12",
+              ],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_mouse_down:left": [
+              [
+                "left",
+                "[fn]",
+              ],
+            ],
+            "pl": [
+              [
+                42,
+              ],
+            ],
+            "pr": [
+              [
+                8,
+              ],
+            ],
+            "py": [
+              [
+                5,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tooltip": [
+              [
+                
+"SHOP-12 · Review checkout
+Ready for review"
+,
+              ],
+            ],
+          },
+          "kind": "v_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    8,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        12.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Review checkout",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "bg": [
+                      [
+                        "#ffd60a",
+                      ],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "m": [
+                      [
+                        2,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        5,
+                      ],
+                    ],
+                    "size": [
+                      [
+                        9,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    5,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "font_family": [
+                      [
+                        "Menlo",
+                      ],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        10.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "SHOP-12",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#border",
+                      ],
+                    ],
+                    "cursor_pointer": [
+                      [],
+                    ],
+                    "flex": [
+                      [],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "h": [
+                      [
+                        20,
+                      ],
+                    ],
+                    "hover": [
+                      [
+                        {
+                          "style": {
+                            "bg": [
+                              [
+                                "#hover",
+                              ],
+                            ],
+                            "text_color": [
+                              [
+                                "#foreground",
+                              ],
+                            ],
+                          },
+                        },
+                      ],
+                    ],
+                    "id": [
+                      [
+                        "tkb-SHOP-12",
+                      ],
+                    ],
+                    "items_center": [
+                      [],
+                    ],
+                    "on_click": [
+                      [
+                        "[fn]",
+                      ],
+                    ],
+                    "on_mouse_down:left": [
+                      [
+                        "left",
+                        "[fn]",
+                      ],
+                    ],
+                    "px": [
+                      [
+                        7,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        6,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Ticket",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#border",
+                      ],
+                    ],
+                    "flex": [
+                      [],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "h": [
+                      [
+                        20,
+                      ],
+                    ],
+                    "id": [
+                      [
+                        "rnb-SHOP-12",
+                      ],
+                    ],
+                    "items_center": [
+                      [],
+                    ],
+                    "opacity": [
+                      [
+                        0.45,
+                      ],
+                    ],
+                    "px": [
+                      [
+                        7,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        6,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Run",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  "name": "side",
+  "open": [
+    "p-shop",
+  ],
+  "run": [
+    {
+      "args": [
+        "bakers.detail",
+        {
+          "at": 1796119200000,
+          "identifier": "HERDRAPP-43",
+          "project": "p-app",
+          "tab": "run",
+        },
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "bakers.ticket.open",
+        "HERDRAPP-43",
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "layout.show",
+        {
+          "id": "ticket-head",
+        },
+      ],
+      "fn": "run",
+    },
+    {
+      "args": [
+        "space.select",
+        {
+          "id": "sp1",
+        },
+      ],
+      "fn": "run",
+    },
+    {
+      "args": [
+        "tab.select",
+        {
+          "id": "tb2",
+        },
+      ],
+      "fn": "run",
+    },
+    {
+      "args": [
+        "bakery.chat.log.rev",
+        null,
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "bakery.agent",
+        "t9",
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "agent.focus",
+        {
+          "terminal": "t9",
+        },
+      ],
+      "fn": "run",
+    },
+    {
+      "args": [
+        "bakery.screen",
+        "chat",
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "layout.select",
+        {
+          "child": "chat",
+          "stack": "screen",
+        },
+      ],
+      "fn": "run",
+    },
+  ],
+}
+`;
+
+exports[`project.groups draws and does what the side-peek scene's Projects part did 1`] = `
+{
+  "fold": [
+    {
+      "args": [
+        "bakers.side.open",
+        [],
+      ],
+      "fn": "setShared",
+    },
+  ],
+  "look": [
+    {
+      "arg": undefined,
+      "calls": {
+        "items_center": [
+          [],
+        ],
+        "mb": [
+          [
+            6,
+          ],
+        ],
+        "mt": [
+          [
+            20,
+          ],
+        ],
+        "px": [
+          [
+            10,
+          ],
+        ],
+      },
+      "kind": "h_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_1": [
+              [],
+            ],
+            "font_semibold": [
+              [],
+            ],
+            "text_color": [
+              [
+                "#muted",
+              ],
+            ],
+            "text_size": [
+              [
+                11.5,
+              ],
+            ],
+          },
+          "kind": "div",
+          "nodes": [
+            "Projects",
+          ],
+        },
+      ],
+    },
+    {
+      "arg": undefined,
+      "calls": {
+        "flex_1": [
+          [],
+        ],
+        "gap": [
+          [
+            2,
+          ],
+        ],
+        "id": [
+          [
+            "projects",
+          ],
+        ],
+        "min_h": [
+          [
+            0,
+          ],
+        ],
+        "overflow_y_scrollbar": [
+          [],
+        ],
+      },
+      "kind": "v_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "bg": [
+              [
+                "#chrome",
+              ],
+            ],
+            "gap": [
+              [
+                10,
+              ],
+            ],
+            "h": [
+              [
+                36,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "proj-p-app",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_mouse_down:left": [
+              [
+                "left",
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "bg": [
+                  [
+                    "#raised",
+                  ],
+                ],
+                "border": [
+                  [
+                    1,
+                  ],
+                ],
+                "border_color": [
+                  [
+                    "#border",
+                  ],
+                ],
+                "flex": [
+                  [],
+                ],
+                "flex_none": [
+                  [],
+                ],
+                "font_semibold": [
+                  [],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "justify_center": [
+                  [],
+                ],
+                "rounded": [
+                  [
+                    6,
+                  ],
+                ],
+                "size": [
+                  [
+                    22,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "#muted",
+                  ],
+                ],
+                "text_size": [
+                  [
+                    10.5,
+                  ],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "HA",
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "flex_1": [
+                  [],
+                ],
+                "min_w": [
+                  [
+                    0,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "#foreground",
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "herdr-app",
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "flex_none": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    4,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "bg": [
+                      [
+                        "#blocked",
+                      ],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "m": [
+                      [
+                        2,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        5,
+                      ],
+                    ],
+                    "size": [
+                      [
+                        9,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "bg": [
+                      [
+                        "#ffd60a",
+                      ],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "m": [
+                      [
+                        2,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        5,
+                      ],
+                    ],
+                    "size": [
+                      [
+                        9,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [],
+                },
+                {
+                  "arg": "mods/bakers/ui/icons/flockbook/spinner.svg",
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "size": [
+                      [
+                        13,
+                      ],
+                    ],
+                    "spin": [
+                      [
+                        900,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#working",
+                      ],
+                    ],
+                  },
+                  "kind": "svg",
+                  "nodes": [],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "pl": [
+                      [
+                        2,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "4",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "gap": [
+              [
+                3,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "tk-HERDRAPP-41",
+              ],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_mouse_down:left": [
+              [
+                "left",
+                "[fn]",
+              ],
+            ],
+            "pl": [
+              [
+                42,
+              ],
+            ],
+            "pr": [
+              [
+                8,
+              ],
+            ],
+            "py": [
+              [
+                5,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tooltip": [
+              [
+                
+"HERDRAPP-41 · Answer the CI question
+Agent waits for you
+Question"
+,
+              ],
+            ],
+          },
+          "kind": "v_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    8,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        12.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Answer the CI question",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "bg": [
+                      [
+                        "#blocked",
+                      ],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "m": [
+                      [
+                        2,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        5,
+                      ],
+                    ],
+                    "size": [
+                      [
+                        9,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    5,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "font_family": [
+                      [
+                        "Menlo",
+                      ],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        10.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "HERDRAPP-41",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#border",
+                      ],
+                    ],
+                    "cursor_pointer": [
+                      [],
+                    ],
+                    "flex": [
+                      [],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "h": [
+                      [
+                        20,
+                      ],
+                    ],
+                    "hover": [
+                      [
+                        {
+                          "style": {
+                            "bg": [
+                              [
+                                "#hover",
+                              ],
+                            ],
+                            "text_color": [
+                              [
+                                "#foreground",
+                              ],
+                            ],
+                          },
+                        },
+                      ],
+                    ],
+                    "id": [
+                      [
+                        "tkb-HERDRAPP-41",
+                      ],
+                    ],
+                    "items_center": [
+                      [],
+                    ],
+                    "on_click": [
+                      [
+                        "[fn]",
+                      ],
+                    ],
+                    "on_mouse_down:left": [
+                      [
+                        "left",
+                        "[fn]",
+                      ],
+                    ],
+                    "px": [
+                      [
+                        7,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        6,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Ticket",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#border",
+                      ],
+                    ],
+                    "cursor_pointer": [
+                      [],
+                    ],
+                    "flex": [
+                      [],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "h": [
+                      [
+                        20,
+                      ],
+                    ],
+                    "hover": [
+                      [
+                        {
+                          "style": {
+                            "bg": [
+                              [
+                                "#hover",
+                              ],
+                            ],
+                            "text_color": [
+                              [
+                                "#foreground",
+                              ],
+                            ],
+                          },
+                        },
+                      ],
+                    ],
+                    "id": [
+                      [
+                        "rnb-HERDRAPP-41",
+                      ],
+                    ],
+                    "items_center": [
+                      [],
+                    ],
+                    "on_click": [
+                      [
+                        "[fn]",
+                      ],
+                    ],
+                    "on_mouse_down:left": [
+                      [
+                        "left",
+                        "[fn]",
+                      ],
+                    ],
+                    "px": [
+                      [
+                        7,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        6,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Run",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "gap": [
+              [
+                3,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "tk-HERDRAPP-42",
+              ],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_mouse_down:left": [
+              [
+                "left",
+                "[fn]",
+              ],
+            ],
+            "pl": [
+              [
+                42,
+              ],
+            ],
+            "pr": [
+              [
+                8,
+              ],
+            ],
+            "py": [
+              [
+                5,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tooltip": [
+              [
+                
+"HERDRAPP-42 · Plan the release
+Plan ready"
+,
+              ],
+            ],
+          },
+          "kind": "v_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    8,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#foreground",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        12.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Plan the release",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "bg": [
+                      [
+                        "#ffd60a",
+                      ],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "m": [
+                      [
+                        2,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        5,
+                      ],
+                    ],
+                    "size": [
+                      [
+                        9,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    5,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "font_family": [
+                      [
+                        "Menlo",
+                      ],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        10.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "HERDRAPP-42",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#border",
+                      ],
+                    ],
+                    "cursor_pointer": [
+                      [],
+                    ],
+                    "flex": [
+                      [],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "h": [
+                      [
+                        20,
+                      ],
+                    ],
+                    "hover": [
+                      [
+                        {
+                          "style": {
+                            "bg": [
+                              [
+                                "#hover",
+                              ],
+                            ],
+                            "text_color": [
+                              [
+                                "#foreground",
+                              ],
+                            ],
+                          },
+                        },
+                      ],
+                    ],
+                    "id": [
+                      [
+                        "tkb-HERDRAPP-42",
+                      ],
+                    ],
+                    "items_center": [
+                      [],
+                    ],
+                    "on_click": [
+                      [
+                        "[fn]",
+                      ],
+                    ],
+                    "on_mouse_down:left": [
+                      [
+                        "left",
+                        "[fn]",
+                      ],
+                    ],
+                    "px": [
+                      [
+                        7,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        6,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Ticket",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#border",
+                      ],
+                    ],
+                    "flex": [
+                      [],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "h": [
+                      [
+                        20,
+                      ],
+                    ],
+                    "id": [
+                      [
+                        "rnb-HERDRAPP-42",
+                      ],
+                    ],
+                    "items_center": [
+                      [],
+                    ],
+                    "opacity": [
+                      [
+                        0.45,
+                      ],
+                    ],
+                    "px": [
+                      [
+                        7,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        6,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Run",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "gap": [
+              [
+                3,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "tk-HERDRAPP-43",
+              ],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_mouse_down:left": [
+              [
+                "left",
+                "[fn]",
+              ],
+            ],
+            "pl": [
+              [
+                42,
+              ],
+            ],
+            "pr": [
+              [
+                8,
+              ],
+            ],
+            "py": [
+              [
+                5,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tooltip": [
+              [
+                
+"HERDRAPP-43 · Port the chat
+working · working · 10m"
+,
+              ],
+            ],
+          },
+          "kind": "v_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    8,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        12.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Port the chat",
+                  ],
+                },
+                {
+                  "arg": "mods/bakers/ui/icons/flockbook/spinner.svg",
+                  "calls": {
+                    "flex_none": [
+                      [],
+                    ],
+                    "size": [
+                      [
+                        13,
+                      ],
+                    ],
+                    "spin": [
+                      [
+                        900,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#working",
+                      ],
+                    ],
+                  },
+                  "kind": "svg",
+                  "nodes": [],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    5,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "font_family": [
+                      [
+                        "Menlo",
+                      ],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        10.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "HERDRAPP-43",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#border",
+                      ],
+                    ],
+                    "cursor_pointer": [
+                      [],
+                    ],
+                    "flex": [
+                      [],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "h": [
+                      [
+                        20,
+                      ],
+                    ],
+                    "hover": [
+                      [
+                        {
+                          "style": {
+                            "bg": [
+                              [
+                                "#hover",
+                              ],
+                            ],
+                            "text_color": [
+                              [
+                                "#foreground",
+                              ],
+                            ],
+                          },
+                        },
+                      ],
+                    ],
+                    "id": [
+                      [
+                        "tkb-HERDRAPP-43",
+                      ],
+                    ],
+                    "items_center": [
+                      [],
+                    ],
+                    "on_click": [
+                      [
+                        "[fn]",
+                      ],
+                    ],
+                    "on_mouse_down:left": [
+                      [
+                        "left",
+                        "[fn]",
+                      ],
+                    ],
+                    "px": [
+                      [
+                        7,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        6,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Ticket",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#border",
+                      ],
+                    ],
+                    "cursor_pointer": [
+                      [],
+                    ],
+                    "flex": [
+                      [],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "h": [
+                      [
+                        20,
+                      ],
+                    ],
+                    "hover": [
+                      [
+                        {
+                          "style": {
+                            "bg": [
+                              [
+                                "#hover",
+                              ],
+                            ],
+                            "text_color": [
+                              [
+                                "#foreground",
+                              ],
+                            ],
+                          },
+                        },
+                      ],
+                    ],
+                    "id": [
+                      [
+                        "rnb-HERDRAPP-43",
+                      ],
+                    ],
+                    "items_center": [
+                      [],
+                    ],
+                    "on_click": [
+                      [
+                        "[fn]",
+                      ],
+                    ],
+                    "on_mouse_down:left": [
+                      [
+                        "left",
+                        "[fn]",
+                      ],
+                    ],
+                    "px": [
+                      [
+                        7,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        6,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Run",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "gap": [
+              [
+                3,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "tk-HERDRAPP-44",
+              ],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_mouse_down:left": [
+              [
+                "left",
+                "[fn]",
+              ],
+            ],
+            "pl": [
+              [
+                42,
+              ],
+            ],
+            "pr": [
+              [
+                8,
+              ],
+            ],
+            "py": [
+              [
+                5,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tooltip": [
+              [
+                
+"HERDRAPP-44 · Tidy the README
+qualification"
+,
+              ],
+            ],
+          },
+          "kind": "v_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    8,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        12.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Tidy the README",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "border": [
+                      [
+                        1.3,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "m": [
+                      [
+                        0.5,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        6,
+                      ],
+                    ],
+                    "size": [
+                      [
+                        12,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    5,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "flex_1": [
+                      [],
+                    ],
+                    "font_family": [
+                      [
+                        "Menlo",
+                      ],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        10.5,
+                      ],
+                    ],
+                    "truncate": [
+                      [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "HERDRAPP-44",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#border",
+                      ],
+                    ],
+                    "cursor_pointer": [
+                      [],
+                    ],
+                    "flex": [
+                      [],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "h": [
+                      [
+                        20,
+                      ],
+                    ],
+                    "hover": [
+                      [
+                        {
+                          "style": {
+                            "bg": [
+                              [
+                                "#hover",
+                              ],
+                            ],
+                            "text_color": [
+                              [
+                                "#foreground",
+                              ],
+                            ],
+                          },
+                        },
+                      ],
+                    ],
+                    "id": [
+                      [
+                        "tkb-HERDRAPP-44",
+                      ],
+                    ],
+                    "items_center": [
+                      [],
+                    ],
+                    "on_click": [
+                      [
+                        "[fn]",
+                      ],
+                    ],
+                    "on_mouse_down:left": [
+                      [
+                        "left",
+                        "[fn]",
+                      ],
+                    ],
+                    "px": [
+                      [
+                        7,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        6,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#muted",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Ticket",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#border",
+                      ],
+                    ],
+                    "flex": [
+                      [],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "h": [
+                      [
+                        20,
+                      ],
+                    ],
+                    "id": [
+                      [
+                        "rnb-HERDRAPP-44",
+                      ],
+                    ],
+                    "items_center": [
+                      [],
+                    ],
+                    "opacity": [
+                      [
+                        0.45,
+                      ],
+                    ],
+                    "px": [
+                      [
+                        7,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        6,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Run",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "bg": [
+              [
+                "#chrome",
+              ],
+            ],
+            "gap": [
+              [
+                10,
+              ],
+            ],
+            "h": [
+              [
+                36,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "proj-p-shop",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "mt": [
+              [
+                6,
+              ],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_mouse_down:left": [
+              [
+                "left",
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "bg": [
+                  [
+                    "#raised",
+                  ],
+                ],
+                "border": [
+                  [
+                    1,
+                  ],
+                ],
+                "border_color": [
+                  [
+                    "#border",
+                  ],
+                ],
+                "flex": [
+                  [],
+                ],
+                "flex_none": [
+                  [],
+                ],
+                "font_semibold": [
+                  [],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "justify_center": [
+                  [],
+                ],
+                "rounded": [
+                  [
+                    6,
+                  ],
+                ],
+                "size": [
+                  [
+                    22,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "#muted",
+                  ],
+                ],
+                "text_size": [
+                  [
+                    10.5,
+                  ],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "SH",
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "flex_1": [
+                  [],
+                ],
+                "min_w": [
+                  [
+                    0,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "#muted",
+                  ],
+                ],
+                "text_size": [
+                  [
+                    13,
+                  ],
+                ],
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "shop",
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "flex_none": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    4,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "bg": [
+                      [
+                        "#ffd60a",
+                      ],
+                    ],
+                    "flex_none": [
+                      [],
+                    ],
+                    "m": [
+                      [
+                        2,
+                      ],
+                    ],
+                    "rounded": [
+                      [
+                        5,
+                      ],
+                    ],
+                    "size": [
+                      [
+                        9,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "pl": [
+                      [
+                        2,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "#dim",
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        11,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "1",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  "name": "side-peek",
+  "open": [],
+  "run": [
+    {
+      "args": [
+        "bakers.detail",
+        {
+          "at": 1796119200000,
+          "identifier": "HERDRAPP-43",
+          "project": "p-app",
+          "tab": "run",
+        },
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "bakers.ticket.open",
+        "HERDRAPP-43",
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "layout.show",
+        {
+          "id": "ticket-head",
+        },
+      ],
+      "fn": "run",
+    },
+    {
+      "args": [
+        "space.select",
+        {
+          "id": "sp1",
+        },
+      ],
+      "fn": "run",
+    },
+    {
+      "args": [
+        "tab.select",
+        {
+          "id": "tb2",
+        },
+      ],
+      "fn": "run",
+    },
+    {
+      "args": [
+        "bakery.chat.log.rev",
+        null,
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "bakery.agent",
+        "t9",
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "agent.focus",
+        {
+          "terminal": "t9",
+        },
+      ],
+      "fn": "run",
+    },
+    {
+      "args": [
+        "bakery.screen",
+        "chat",
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "layout.select",
+        {
+          "child": "chat",
+          "stack": "screen",
+        },
+      ],
+      "fn": "run",
+    },
+  ],
+}
+`;
+
+exports[`project.groups draws and does what the side-loading scene's Projects part did 1`] = `
+{
+  "fold": null,
+  "look": [
+    {
+      "arg": undefined,
+      "calls": {
+        "items_center": [
+          [],
+        ],
+        "mb": [
+          [
+            6,
+          ],
+        ],
+        "mt": [
+          [
+            20,
+          ],
+        ],
+        "px": [
+          [
+            10,
+          ],
+        ],
+      },
+      "kind": "h_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_1": [
+              [],
+            ],
+            "font_semibold": [
+              [],
+            ],
+            "text_color": [
+              [
+                "#muted",
+              ],
+            ],
+            "text_size": [
+              [
+                11.5,
+              ],
+            ],
+          },
+          "kind": "div",
+          "nodes": [
+            "Projects",
+          ],
+        },
+      ],
+    },
+    {
+      "arg": undefined,
+      "calls": {
+        "flex_1": [
+          [],
+        ],
+        "gap": [
+          [
+            2,
+          ],
+        ],
+        "id": [
+          [
+            "projects",
+          ],
+        ],
+        "min_h": [
+          [
+            0,
+          ],
+        ],
+        "overflow_y_scrollbar": [
+          [],
+        ],
+      },
+      "kind": "v_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "py": [
+              [
+                6,
+              ],
+            ],
+            "text_color": [
+              [
+                "#dim",
+              ],
+            ],
+            "text_size": [
+              [
+                12,
+              ],
+            ],
+          },
+          "kind": "div",
+          "nodes": [
+            "Loading tickets…",
+          ],
+        },
+      ],
+    },
+  ],
+  "name": "side-loading",
+  "open": undefined,
+  "run": null,
+}
+`;
+
+exports[`project.groups draws and does what the side-error scene's Projects part did 1`] = `
+{
+  "fold": null,
+  "look": [
+    {
+      "arg": undefined,
+      "calls": {
+        "items_center": [
+          [],
+        ],
+        "mb": [
+          [
+            6,
+          ],
+        ],
+        "mt": [
+          [
+            20,
+          ],
+        ],
+        "px": [
+          [
+            10,
+          ],
+        ],
+      },
+      "kind": "h_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_1": [
+              [],
+            ],
+            "font_semibold": [
+              [],
+            ],
+            "text_color": [
+              [
+                "#muted",
+              ],
+            ],
+            "text_size": [
+              [
+                11.5,
+              ],
+            ],
+          },
+          "kind": "div",
+          "nodes": [
+            "Projects",
+          ],
+        },
+      ],
+    },
+    {
+      "arg": undefined,
+      "calls": {
+        "flex_1": [
+          [],
+        ],
+        "gap": [
+          [
+            2,
+          ],
+        ],
+        "id": [
+          [
+            "projects",
+          ],
+        ],
+        "min_h": [
+          [
+            0,
+          ],
+        ],
+        "overflow_y_scrollbar": [
+          [],
+        ],
+      },
+      "kind": "v_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "py": [
+              [
+                6,
+              ],
+            ],
+            "text_color": [
+              [
+                "#dim",
+              ],
+            ],
+            "text_size": [
+              [
+                12,
+              ],
+            ],
+          },
+          "kind": "div",
+          "nodes": [
+            "No open tickets on your conductors.",
+          ],
+        },
+      ],
+    },
+  ],
+  "name": "side-error",
+  "open": undefined,
+  "run": null,
+}
+`;

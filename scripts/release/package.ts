@@ -1,14 +1,24 @@
 // Builds the release ZIP: dist/herdr-bakers-<version>.zip with one top folder
-// herdr-bakers-<version>/ holding mods/bakers (mod.json stamped with the version), the
-// installer (scripts/install.ts, scripts/layout.js) and README.md. The repo's mod.json keeps
-// its dev version, so a release never needs a bump commit.
+// herdr-bakers-<version>/ holding mods/bakers (mod.json stamped with the version), layouts/,
+// themes/, the helper's pins, the installer (scripts/install.ts, scripts/layout.js,
+// scripts/flockbook-helper.ts) and README.md. The repo's mod.json keeps its dev version, so a
+// release never needs a bump commit.
 //   bun run release:package <version>
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const FILES = ["mods/bakers", "scripts/install.ts", "scripts/layout.js", "README.md"];
+const FILES = [
+  "mods/bakers",
+  "layouts",
+  "themes",
+  "types/flockbook-helper.json",
+  "scripts/install.ts",
+  "scripts/layout.js",
+  "scripts/flockbook-helper.ts",
+  "README.md",
+];
 
 export async function buildPackage(opts: {
   root: string;

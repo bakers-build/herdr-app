@@ -53,7 +53,7 @@ Acceptance criteria (from the ticket, unchanged):
 
 ## Design, part by part
 
-### AC1 — strict type check
+### AC1 - strict type check
 
 - `jsconfig.json`: remove `strictNullChecks: false` and `noImplicitAny: false` (so `strict`
   governs both).
@@ -63,7 +63,7 @@ Acceptance criteria (from the ticket, unchanged):
 - `docs/conventions.md`: the "Implicit any" row becomes Adopted, the "Type check" row loses
   `strictNullChecks: false`.
 
-### AC2 — Biome rules
+### AC2 - Biome rules
 
 In `biome.json`, on top of `recommended`, as `error`:
 
@@ -73,7 +73,7 @@ In `biome.json`, on top of `recommended`, as `error`:
 
 Fix the code the rules report. A deliberate fire-and-forget call is written `void promise`.
 
-### AC3 — workflow lint and repo hygiene
+### AC3 - workflow lint and repo hygiene
 
 - **actionlint:** a CI step runs a pinned `actionlint` release (download with checksum, or the
   pinned `rhysd/actionlint` image by digest) over `.github/workflows/`. Locally:
@@ -84,7 +84,7 @@ Fix the code the rules report. A deliberate fire-and-forget call is written `voi
   `mods/*/*.d.ts`, `coverage/`, `*.log`. The list lives in the script with a test proving each
   pattern fails and a clean tree passes.
 
-### AC4 — coverage floor
+### AC4 - coverage floor
 
 - `bunfig.toml` with `[test] coverageThreshold` (lines and functions); `bun run test` keeps fast
   output, `bun run test:coverage` runs `bun test --coverage` and is what CI runs.
@@ -92,7 +92,7 @@ Fix the code the rules report. A deliberate fire-and-forget call is written `voi
   as a fixed number in `bunfig.toml`.
 - Contract tests do not count toward it (they live outside `bun test`'s default run).
 
-### AC5 — contract test against the real bakers server
+### AC5 - contract test against the real bakers server
 
 - **One source in the repo, used by CI and by the provision profile:**
   - `tests/contract/compose.yml`: the `ghcr.io/bakers-build/bakers-build` image pinned by
@@ -121,7 +121,7 @@ Fix the code the rules report. A deliberate fire-and-forget call is written `voi
   the up command and its JSON output, the port to expose, the down command and the variables the
   test reads.
 
-### AC6 — real `gpui-kit.d.ts` and version check
+### AC6 - real `gpui-kit.d.ts` and version check
 
 - `package.json` gets `"herdr": { "version": "0.1.15" }`, the one place the Herdr version is
   pinned.
@@ -136,7 +136,7 @@ Fix the code the rules report. A deliberate fire-and-forget call is written `voi
   version is outdated; it tells that types and pin disagree.
 - Removing the shim may surface new type errors in mods; they are fixed as part of AC1.
 
-### AC7 — `herdr-app check` in CI
+### AC7 - `herdr-app check` in CI
 
 - On the Mac conductor, find out whether `herdr-app check` validates mods headless and where a
   pinned Herdr `v0.1.15` binary can be downloaded in CI (Linux server build or a macOS release).
@@ -145,7 +145,7 @@ Fix the code the rules report. A deliberate fire-and-forget call is written `voi
 - If not: `docs/conventions.md` records the answer (what was tried, why it cannot run) and the
   ticket says so. Either outcome satisfies AC7.
 
-### AC8 — all green
+### AC8 - all green
 
 - `bun run check` = lint, format check, type check, hygiene, tests with coverage.
 - CI job `test` runs the same steps plus actionlint; `contract` and (if possible) `herdr-check`

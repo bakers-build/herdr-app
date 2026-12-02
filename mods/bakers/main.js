@@ -5,15 +5,19 @@
 //
 //   core/ form/ list/ ui/           the framework: technique, form handling, list engine,
 //                                   generic drawing; knows no module
-//   ticket/ project/ shell/         the modules: model, repository, commands, store, state,
-//                                   presenters, lists, forms, operations, views, routes,
+//   ticket/ project/ shell/ ask/    the modules: model, repository, commands, store, state,
+//   chat/ resources/ phone/         presenters, lists, forms, operations, views, routes,
 //                                   register.js (what the module adds to the registry)
 //
 // docs/architecture.md describes the layers; tests/architecture.test.ts keeps them apart.
 import { div, View } from "gpui-kit";
 import { props } from "herdr";
 import { viewOf } from "./core/router.js";
+import { register as registerAsk } from "./ask/register.js";
+import { register as registerChat } from "./chat/register.js";
+import { register as registerPhone } from "./phone/register.js";
 import { register as registerProject } from "./project/register.js";
+import { register as registerResources } from "./resources/register.js";
 import { register as registerShell } from "./shell/register.js";
 import { register as registerTicket } from "./ticket/register.js";
 import { register as registerUi } from "./ui/register.js";
@@ -23,7 +27,12 @@ export function registerAll() {
   registerUi();
   registerProject();
   registerTicket();
+  registerAsk();
+  registerChat();
+  registerPhone();
   registerShell();
+  // Last, so shell.top starts the Resources poll after the shell's tasks, as legacy top.js did.
+  registerResources();
 }
 
 registerAll();

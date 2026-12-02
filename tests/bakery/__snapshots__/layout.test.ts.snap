@@ -1,0 +1,108 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`the Bakery layout's geometry 1`] = `
+{
+  "children": [
+    {
+      "background": "chrome",
+      "children": [
+        {
+          "content": "<content>",
+          "id": "side",
+          "type": "block",
+        },
+      ],
+      "divider": {
+        "color": "border",
+        "width": 1,
+      },
+      "hidden": true,
+      "id": "sidebar",
+      "max": 320,
+      "min": 220,
+      "size": {
+        "px": 250,
+      },
+      "type": "column",
+    },
+    {
+      "children": [
+        {
+          "content": "<content>",
+          "id": "top",
+          "size": {
+            "px": 56,
+          },
+          "type": "block",
+          "window_drag": true,
+        },
+        {
+          "content": "<content>",
+          "hidden": true,
+          "id": "ticket-head",
+          "size": {
+            "px": 100,
+          },
+          "type": "block",
+        },
+        {
+          "active": "chat",
+          "children": [
+            {
+              "content": "<content>",
+              "id": "chat",
+              "type": "block",
+            },
+            {
+              "content": "<content>",
+              "id": "overview",
+              "type": "block",
+            },
+            {
+              "content": "<content>",
+              "id": "ticket",
+              "type": "block",
+            },
+            {
+              "content": "<content>",
+              "id": "asks",
+              "type": "block",
+            },
+            {
+              "children": [
+                {
+                  "content": "<content>",
+                  "id": "tab-panes",
+                  "padding": 8,
+                  "type": "block",
+                },
+              ],
+              "id": "tab",
+              "type": "column",
+            },
+          ],
+          "id": "screen",
+          "type": "stack",
+        },
+      ],
+      "id": "work",
+      "resizable": false,
+      "size": {
+        "weight": 1,
+      },
+      "type": "column",
+    },
+  ],
+  "id": "root",
+  "theme": {
+    "dark": "flockbook-mac",
+    "light": "flockbook-mac-light",
+  },
+  "titlebar": "none",
+  "traffic_lights": [
+    18,
+    22,
+  ],
+  "type": "row",
+}
+`;

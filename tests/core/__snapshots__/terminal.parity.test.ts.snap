@@ -1,0 +1,65 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`loadCli publishes the agents, asks at most every 4 s, and publishes nothing without the CLI 1`] = `
+{
+  "agents": [
+    {
+      "cwd": "/w/trees/feat-x",
+      "pane": "w1:p2",
+      "status": "blocked",
+    },
+    {
+      "cwd": "",
+      "pane": "w1:p3",
+      "status": "idle",
+    },
+  ],
+  "exec": [
+    [
+      "herdr",
+      [
+        "agent",
+        "list",
+      ],
+      {
+        "timeout": 8000,
+      },
+    ],
+    [
+      "herdr",
+      [
+        "agent",
+        "list",
+      ],
+      {
+        "timeout": 8000,
+      },
+    ],
+  ],
+  "shared": [
+    [
+      "bakers.cli.at",
+      1796115600000,
+    ],
+    [
+      "bakers.cli",
+      [
+        {
+          "cwd": "/w/trees/feat-x",
+          "pane": "w1:p2",
+          "status": "blocked",
+        },
+        {
+          "cwd": "",
+          "pane": "w1:p3",
+          "status": "idle",
+        },
+      ],
+    ],
+    [
+      "bakers.cli.at",
+      1796115604000,
+    ],
+  ],
+}
+`;

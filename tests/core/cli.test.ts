@@ -58,3 +58,17 @@ test("call passes a 30 s timeout to exec", async () => {
   await api.call("bakers_ticket_read", { ticket: "X-1" });
   expect(seen).toEqual({ timeout: 30000 });
 });
+
+test("what names a failed call", async () => {
+  env.exec = async () => ({ code: 0, stdout: "not json", stderr: "" });
+  const named: any = await api
+    .call("bakers_ticket_transition", { ticket: "X-1" }, "approve plan")
+    .catch((e: any) => e);
+  expect(named.message).toBe("bakers returned unreadable output for approve plan");
+  expect(named.tool).toBe("approve plan");
+  const plain: any = await api
+    .call("bakers_ticket_transition", { ticket: "X-1" })
+    .catch((e: any) => e);
+  expect(plain.message).toBe("bakers returned unreadable output for bakers_ticket_transition");
+  expect(plain.tool).toBe("bakers_ticket_transition");
+});

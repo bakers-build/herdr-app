@@ -1,20 +1,51 @@
 // Fails when the mods' and scripts' coverage falls below a fixed floor. Bun's own
 // coverageThreshold applies to every file on its own, so it cannot hold a floor for the
-// whole repo; this reads the lcov report `bun test --coverage` writes (see bunfig.toml).
+// whole repo; this sums the lcov report of `bun run test`'s `bun test --coverage` run (tests/,
+// see bunfig.toml and package.json).
 //   bun scripts/check/coverage.ts   → exit 1 and the measures below the floor on stderr
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 /** The measured baseline (HERDRAPP-4: lines 92.76 %, functions 90.23 %), rounded down to a whole percent. Raise it, never lower it. */
 export const FLOOR = { lines: 0.92, functions: 0.9 };
 
 export type Coverage = { lines: number; functions: number };
 
+// A file with several records counts its lines once (hit when any record hits them), its functions as the
+// record with the most (lcov from Bun has only the FNF/FNH counts, no names).
 export function totals(lcov: string): Coverage {
-  const sum = (key: string) =>
-    [...lcov.matchAll(new RegExp(`^${key}:(\\d+)$`, "gm"))].reduce((n, m) => n + Number(m[1]), 0);
-  const ratio = (hit: number, found: number) => (found === 0 ? 1 : hit / found);
-  return { lines: ratio(sum("LH"), sum("LF")), functions: ratio(sum("FNH"), sum("FNF")) };
+  const files = new Map<string, { lines: Map<string, boolean>; fnf: number; fnh: number }>();
+  for (const rec of lcov.split("end_of_record")) {
+    const sf = /^SF:(.+)$/m.exec(rec)?.[1];
+    if (!sf) continue;
+    const f = files.get(sf) ?? { lines: new Map(), fnf: 0, fnh: 0 };
+    for (const [, line, n] of rec.matchAll(/^DA:(\d+),(\d+)/gm))
+      f.lines.set(line, f.lines.get(line) === true || Number(n) > 0);
+    const count = (key: string) => Number(new RegExp(`^${key}:(\\d+)$`, "m").exec(rec)?.[1] ?? 0);
+    f.fnf = Math.max(f.fnf, count("FNF"));
+    f.fnh = Math.max(f.fnh, count("FNH"));
+    files.set(sf, f);
+  }
+  let found = 0,
+    hit = 0,
+    fnf = 0,
+    fnh = 0;
+  for (const f of files.values()) {
+    found += f.lines.size;
+    hit += [...f.lines.values()].filter(Boolean).length;
+    fnf += f.fnf;
+    fnh += f.fnh;
+  }
+  const ratio = (h: number, n: number) => (n === 0 ? 1 : h / n);
+  return { lines: ratio(hit, found), functions: ratio(fnh, fnf) };
+}
+
+/** The test run's lcov report; a missing one fails the check. */
+export function readReports(dir = "."): string {
+  const file = "coverage/lcov.info";
+  if (!existsSync(join(dir, file))) throw new Error(`missing ${file}`);
+  return readFileSync(join(dir, file), "utf8");
 }
 
 /** Tracked source files missing from the report: no test loads them, so the totals miss them. */
@@ -33,8 +64,7 @@ export function belowFloor(found: Coverage, floor: Coverage): string[] {
 }
 
 if (import.meta.main) {
-  const file = process.argv[2] ?? "coverage/lcov.info";
-  const lcov = readFileSync(file, "utf8");
+  const lcov = readReports();
   const found = totals(lcov);
   const files = Bun.spawnSync(["git", "ls-files", "-z", "mods", "scripts"]).stdout.toString();
   const tracked = files.split("\0").filter((f) => /\.(js|ts)$/.test(f) && !f.endsWith(".d.ts"));

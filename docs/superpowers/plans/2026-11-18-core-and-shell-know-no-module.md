@@ -81,13 +81,13 @@ used below.
 - [ ] **Step 1: Write the tests** on unchanged code. Use the shop fixture (`activeSpace`,
   `backend`, `NOW`, `ticketTab`). Each test mounts a route through `main.js`, waits with `flush()`
   and asserts `expect(serialise(view.render())).toMatchSnapshot()`:
-  - `golden: shell.rail` — needs count 2;
-  - `golden: shell.sidebar` — Needs me selected, project picker available;
-  - `golden: shell.status` — the normal case, plus a second test for `bakers offline`;
-  - `golden: shell.tabs R2-4` — Tickets active, `SHOP-41 working`, preview `SHOP-56 plan`, and
+  - `golden: shell.rail` - needs count 2;
+  - `golden: shell.sidebar` - Needs me selected, project picker available;
+  - `golden: shell.status` - the normal case, plus a second test for `bakers offline`;
+  - `golden: shell.tabs R2-4` - Tickets active, `SHOP-41 working`, preview `SHOP-56 plan`, and
     `SHOP-49 closed`, with `bakers.needs` `{ count: 2, ids: ["SHOP-41","SHOP-56"] }`, a terminal
     tab `tb3` with a program, Files and Changes enabled, and the panel hidden;
-  - `golden: shell.tabs R2-3` — a ticket tab active, the ticket panel shown;
+  - `golden: shell.tabs R2-3` - a ticket tab active, the ticket panel shown;
   - `golden: ticket.list R2-4` and `golden: ticket.view R2-3`.
 
   After the tests, a second block records the Herdr calls of each click and key that the existing

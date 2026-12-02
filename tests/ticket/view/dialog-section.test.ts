@@ -20,7 +20,7 @@ const { define } = await import("../../../mods/bakers/core/registry.js");
 const { openForm } = await import("../../../mods/bakers/ui/form/dialog.js");
 
 const writes = () => tools().filter(([t]) => !/_(read|list|search)$/.test(t));
-const writeTools = { bakers_comment_publish: { id: "c9" }, bakers_ticket_update: {} };
+const writeTools = { bakers_comment_create: { id: "c9" }, bakers_ticket_update: {} };
 
 beforeEach(() => {
   reset();
@@ -156,7 +156,7 @@ test("AC3: cmd-Enter posts a new acceptance comment, trimmed, closes and toasts"
     key(copy.render(), "cmd-enter");
     await flush();
     expect(writes()).toEqual([
-      ["bakers_comment_publish", { ticket: "SHOP-41", type: "acceptance", body: "AC1 newest." }],
+      ["bakers_comment_create", { ticket: "SHOP-41", type: "acceptance", body: "AC1 newest." }],
     ]);
     expect(closed()).toBe(true);
     expect(toasts()).toContain("Acceptance of SHOP-41 saved");
@@ -218,7 +218,7 @@ test("AC6: 3072 bytes of ä save; one byte more is refused with the size", async
   expect(writes()).toEqual([]);
   await typeAndSave(copy, "ä".repeat(1536));
   expect(writes()).toEqual([
-    ["bakers_comment_publish", { ticket: "SHOP-41", type: "summary", body: "ä".repeat(1536) }],
+    ["bakers_comment_create", { ticket: "SHOP-41", type: "summary", body: "ä".repeat(1536) }],
   ]);
   reset();
   resetMod();
@@ -231,7 +231,7 @@ test("AC6: 3072 bytes of ä save; one byte more is refused with the size", async
 
 test("AC7: a failed save keeps the popup, the text and says it was not saved", async () => {
   const copy = await section("summary", {
-    bakers_comment_publish: new Error("Server said no"),
+    bakers_comment_create: new Error("Server said no"),
   });
   await typeAndSave(copy, "My summary");
   const root = copy.render();
@@ -270,7 +270,7 @@ test("AC8: a newer acceptance since opening warns once; the second cmd-Enter sav
     key(copy.render(), "cmd-enter");
     await flush();
     expect(writes()).toEqual([
-      ["bakers_comment_publish", { ticket: "SHOP-41", type: "acceptance", body: "Mine." }],
+      ["bakers_comment_create", { ticket: "SHOP-41", type: "acceptance", body: "Mine." }],
     ]);
   });
 });
@@ -298,7 +298,7 @@ test("AC8: no summary before and none now raises no warning", async () => {
   const copy = await section("summary");
   await typeAndSave(copy, "First summary.");
   expect(writes()).toEqual([
-    ["bakers_comment_publish", { ticket: "SHOP-41", type: "summary", body: "First summary." }],
+    ["bakers_comment_create", { ticket: "SHOP-41", type: "summary", body: "First summary." }],
   ]);
 });
 
@@ -309,7 +309,7 @@ test("two cmd-Enter before the save finishes post once", async () => {
   key(copy.render(), "cmd-enter");
   await flush();
   expect(writes()).toEqual([
-    ["bakers_comment_publish", { ticket: "SHOP-41", type: "summary", body: "Once." }],
+    ["bakers_comment_create", { ticket: "SHOP-41", type: "summary", body: "Once." }],
   ]);
 });
 

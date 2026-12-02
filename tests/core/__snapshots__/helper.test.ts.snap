@@ -1,0 +1,267 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`each answer equals mods/bakery/sidecar.js call's 1`] = `
+{
+  "a full answer": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [
+      {
+        "n": 1,
+        "type": "row",
+      },
+      {
+        "type": "odd",
+      },
+    ],
+  },
+  "an error line inside a full answer": {
+    "end": {
+      "type": "end",
+    },
+    "error": {
+      "code": "x",
+      "message": "no such terminal",
+      "type": "error",
+    },
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "an error line without an end": {
+    "end": null,
+    "error": {
+      "code": "x",
+      "message": "half",
+      "type": "error",
+    },
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "another protocol": {
+    "end": {
+      "type": "end",
+    },
+    "error": {
+      "code": "protocol",
+      "message": "The sidecar speaks protocol 3; this mod needs 1. Update both together.",
+    },
+    "header": {
+      "protocol": 3,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "blank and broken lines are skipped": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [
+      {
+        "type": "row",
+      },
+    ],
+  },
+  "exec throws": {
+    "end": null,
+    "error": {
+      "code": "no-sidecar",
+      "message": "The Flockbook sidecar could not start (Error: spawn failed).",
+    },
+    "header": null,
+    "lines": [],
+  },
+  "exit 127": {
+    "end": null,
+    "error": {
+      "code": "no-sidecar",
+      "message": "The Flockbook sidecar did not answer: exit 127",
+    },
+    "header": null,
+    "lines": [],
+  },
+  "no end, stderr says why": {
+    "end": null,
+    "error": {
+      "code": "sidecar",
+      "message": "The Flockbook sidecar did not answer: broke",
+    },
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "no header, no stderr": {
+    "end": {
+      "type": "end",
+    },
+    "error": {
+      "code": "sidecar",
+      "message": "The Flockbook sidecar did not answer: exit 2",
+    },
+    "header": null,
+    "lines": [],
+  },
+  "nothing at all": {
+    "end": null,
+    "error": {
+      "code": "sidecar",
+      "message": "The Flockbook sidecar did not answer: exit ?",
+    },
+    "header": null,
+    "lines": [],
+  },
+}
+`;
+
+exports[`each answer equals mods/bakery/sidecar.js call's: exec 1`] = `
+{
+  "a full answer": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--x",
+        "--home",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "an error line inside a full answer": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--x",
+        "--home",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "an error line without an end": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--x",
+        "--home",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "another protocol": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--x",
+        "--home",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "blank and broken lines are skipped": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--x",
+        "--home",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "exec throws": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--x",
+        "--home",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "exit 127": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--x",
+        "--home",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "no end, stderr says why": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--x",
+        "--home",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "no header, no stderr": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--x",
+        "--home",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "nothing at all": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--x",
+        "--home",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+}
+`;

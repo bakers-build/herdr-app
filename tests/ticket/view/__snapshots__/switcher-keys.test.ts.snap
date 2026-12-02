@@ -1,0 +1,97 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`ticket.switcher-button is the top bar's Tickets button, and opens the switcher 1`] = `
+{
+  "click": [
+    {
+      "overlay": "ticket.switcher",
+    },
+  ],
+  "look": {
+    "arg": undefined,
+    "calls": {
+      "flex": [
+        [],
+      ],
+      "flex_none": [
+        [],
+      ],
+      "hover": [
+        [
+          {
+            "style": {
+              "bg": [
+                [
+                  "#hover",
+                ],
+              ],
+              "text_color": [
+                [
+                  "#foreground",
+                ],
+              ],
+            },
+          },
+        ],
+      ],
+      "id": [
+        [
+          "bk-tickets",
+        ],
+      ],
+      "items_center": [
+        [],
+      ],
+      "justify_center": [
+        [],
+      ],
+      "on_click": [
+        [
+          "[fn]",
+        ],
+      ],
+      "on_mouse_down:left": [
+        [
+          "left",
+          "[fn]",
+        ],
+      ],
+      "rounded": [
+        [
+          15,
+        ],
+      ],
+      "size": [
+        [
+          30,
+        ],
+      ],
+      "text_color": [
+        [
+          "#muted",
+        ],
+      ],
+      "tooltip": [
+        [
+          "Tickets (⌃Tab, ⌘⇧K)",
+        ],
+      ],
+    },
+    "kind": "div",
+    "nodes": [
+      {
+        "arg": "mods/bakers/ui/icons/flockbook/grid.svg",
+        "calls": {
+          "size": [
+            [
+              15,
+            ],
+          ],
+        },
+        "kind": "svg",
+        "nodes": [],
+      },
+    ],
+  },
+}
+`;

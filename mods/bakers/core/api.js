@@ -1,8 +1,8 @@
 // core/api: reading bakers entities through JSON:API, with the developer's own sign-in.
 // The CLI hands out a short-lived access token (`bakers auth token`, BAKERS-264); the mod
-// keeps it in memory only, sends it with fetch to <base_url>/jsonapi/..., and asks the CLI
-// again after a 401. An older CLI without that command is read through `bakers dropsh`
-// instead, one process per request; both give the same JSON:API document.
+// keeps it in memory only, sends it with fetch to <base_url>/jsonapi/..., and gets a new one
+// from the CLI again after a 401. An older CLI without that command is read through
+// `bakers dropsh` instead, one process per request; both give the same JSON:API document.
 import { BakersError, run } from "./cli.js";
 import { normalize } from "./jsonapi.js";
 

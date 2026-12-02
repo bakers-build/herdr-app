@@ -6,7 +6,7 @@ ticket's state next to the agent terminals, so a developer does not switch to th
 ## Status
 
 The layout with the Tickets list (frame R2-4) and the right panel as the selected ticket's work
-area are built as one mod, `bakers`. The panel shows the whole ticket (header, state,
+area are built as one mod, `bakers`; the `bakery` layout (see below) is a second UI beside it. The panel shows the whole ticket (header, state,
 description, comments, agent, properties, activity) and, below it, the live run of
 that ticket with its terminal, 50/50 and resizable. A ticket never opens as a tab. Herdr places
 the mod in several blocks, tabs and overlays; each copy gets a route (`ticket.list`,
@@ -62,7 +62,111 @@ It never overwrites a key you already use; it prints the ones it kept. An open H
 and started again, as under *Update*. Run it outside a sandbox: if it cannot reach Herdr's
 socket, it stops before writing anything.
 
+## Bakery layout
+
+A second Herdr layout, `bakery`, next to the `bakers` one. It is a fork of
+[Flockbook](https://github.com/minchenlee/flockbook) v0.15.1 (MIT, Minchen Lee; the licence stays in
+`mods/bakers/LICENSE-flockbook`) with the bakers parts added: projects and tickets in the sidebar, the
+ticket page, the cmd-K palette, the Asks screen (agents and tickets that wait for you), the ticket
+switcher (Ctrl+Tab or cmd-shift-K) and a run shown as chat or terminal. The one mod `bakers` draws it:
+each block of `layouts/bakery.json` names one of its routes (`shell.top`, `shell.side`,
+`ticket.overview`, `ticket.head`, `ticket.page`, `chat.screen`, `ask.screen`), and the palette, the
+switcher, the menus, the settings, the Resources window and the terminal window open as routes too
+(see [docs/architecture.md](docs/architecture.md), *The Bakery's routes*).
+
+`bun run install:herdr` installs it together with the bakers layout: `layouts/bakery.json`, the five
+themes and the keys of `layouts/bakery.keys.json` (the `layout:bakery` section; its commands are
+`bakers.*`, as `bakers.actions` on cmd-K; a key you already use is kept and reported). Switch with
+`herdr-app do layout.switch --name bakery` or Herdr's layout key, cmd-shift-L. A layout or theme file
+you changed since the last install is kept and reported; `<app home>/bakers-install.json` records
+what the installer wrote. The release ZIP carries all of it, so the steps under *Releases* install
+the Bakery too.
+
+| Key (in the `bakery` layout) | What it does |
+|---|---|
+| cmd-K | The palette: the tickets that need you, the ticket in front and its actions, going places |
+| cmd-shift-I, cmd-shift-O, cmd-shift-N | The palette on Needs you, Go to ticket, New ticket |
+| cmd-shift-A | Asks (with Asks switched on, see below) |
+| cmd-shift-T | The Tickets screen: open tickets by Needs you, Running, Open |
+| cmd-B | The sidebar |
+| cmd-shift-R | Resources |
+| cmd-shift-, | Bakery settings (also the sidebar row); cmd-, stays Herdr's own settings |
+
+**Experimental: Asks and the chat view.** A run shows its terminal by default. Two switches in Bakery
+settings, Experimental, both off until you turn them on (saved in `config.json` as `experimental_asks` and
+`experimental_chat`, effective at once), add what reads the agents' screens and transcripts with the
+Bakery's own parsing, which can break when an agent changes them:
+
+- **Asks (experimental)**: the Asks screen (its sidebar row, the ticket page's Ask tab and its Answer
+  and Review buttons, cmd-shift-A and the palette's Asks and Answer entries), whose cards answer the
+  agents' questions and approvals. Off, nothing reads an agent's terminal screen for it, and the ticket
+  page's Answer for an agent's dialog opens the run's terminal. Needs you, from the bakers API, stays.
+- **Chat view (experimental)**: a run shown as a chat with question cards, the Chat | Terminal choice
+  (ctrl-`, the palette's "Show run as chat/terminal", the tab menu's Show chat/panes), the Resources
+  window (cmd-shift-R) and an ended run's log on its ticket page's Run tab. Off, a run always shows its
+  terminal, nothing polls the chat, its cards or Resources (an open Resources window closes), and an ended
+  run's Run tab shows the Ticket tab with a note. The
+  tab menu's Remove helper stays: its card then shows alone, before the run's terminal comes back.
+
+Switching one off while its screen shows moves to the run's terminal or the Tickets screen; on any other
+screen a switch moves nothing.
+
+Ticket content lives in memory, never in Herdr's shared state. After a Herdr start the Tickets
+screen, the sidebar and the switcher show their no-rows texts until the first load succeeds, also
+offline or with a refused token; within a session they keep the last rows and show the error. A run
+log shown at quit does not come back after a start, and a ticket page loads its ticket again.
+
+When the run in front (its terminal, its chat or the ticket page's Run tab) ends and its pane closes,
+the Bakery shows the ticket's page and follows to the ticket's next run once the conductor starts it.
+Nothing jumps when you look elsewhere, leave the page or send the run back, and a terminal list
+Herdr drops while it reconnects does not count as the run ending. Closing a tab (cmd-W, the tab's x
+or the menu's "Close tab") never ends a run that still runs: the run is parked and keeps running,
+its ticket's Run tab shows it again, and the rest of the tab closes as before.
+
+**From the Bakery's own mods.** An older install ran the Bakery as three mods: `bakery` (the
+layout's views), `bakers-ask` (Asks) and `bakers-switcher` (the switcher). An install moves what you
+kept to the bakers mod, in place, and says so:
+
+- **Layouts.** A `layouts/bakery.json` you changed, and every other layout file with a block of those
+  mods (a clone of the Bakery; the prototype's `layouts/flockbook.json` is never touched), get the
+  bakers route of each block; sizes and props stay. It logs `migrated your layouts/<name>: <n> blocks
+  use the bakers mod` (a dry run: `would migrate ...`); a block no bakers route draws stays and is
+  named: `kept in your layouts/<name>: <mod>:<view>, no bakers view draws it`.
+- **Keys.** In `layout:bakery` and the section of every layout that mounts the Bakery's top bar, a
+  binding still at its old default becomes the new one. Then, in every section but the prototype's and
+  `mod:bakers-switcher`, a remaining `bakery.<command>` becomes `bakers.<command>` and
+  `mod.open:bakers-switcher` becomes `bakers.switcher:open`, on the same chord.
+  Each change is logged: `migrated your key: <section> <chord> <from> → <to>` (a dry run: `would
+  migrate your key: ...`), with `(the switcher opens only in a Bakery layout now)` for a switcher
+  key outside one. The section `mod:bakers-switcher` goes when it still holds its old defaults;
+  changed, it stays and is named as below.
+- **The retired mods.** `mods/bakery`, `mods/bakers-ask` and `mods/bakers-switcher` are removed:
+  `removed mods/<name>: retired, the bakers mod serves the Bakery` (a dry run: `would remove ...`).
+  Before that, each layout block or key that still names one is logged, as `layouts/<file> block
+  <id> still names the retired mods/<name>` or `keys.json <section> <chord> still names the retired
+  mods/<name>`; Herdr shows such a block as a missing mod.
+
+If you ran the earlier Flockbook-based prototype: the installer never touches its `flockbook` mod,
+`layouts/flockbook.json` or keys (`layout:flockbook`, `mod:flockbook`), but it removes
+`bakers-ask` and `bakers-switcher` also when the old `flockbook` layout or its keys still name them,
+and names each such place, so there Asks and Ctrl+Tab no longer work. Remove the old
+`mods/flockbook` and `layouts/flockbook.json` from the app home once the Bakery runs. View state
+saved under the old keys (sidebar width, chosen project, window size, chat/terminal view) starts at
+its default once.
+
+The chat of a run reads its agents through the Rust helper `flockbook-modfeed`. The installer
+downloads the pinned release `v0.15.1` from github.com/minchenlee/flockbook for the three targets
+(macOS universal, Linux x86_64 and arm64 musl), checks each against the SHA-256 in
+`types/flockbook-helper.json` and only then, before it quits Herdr, writes anything. The host's
+binary lands in `<app home>/flockbook/bin`, and all three in `<app home>/flockbook/remote/<target>`
+for other machines. A failed download or a checksum that does not match stops the install;
+`--no-helper` skips the helper. To update it, commit the new version and checksums to the pin file.
+The helper's folder and the Bakery's `config.json` live in `<app home>/flockbook/`, where the helper
+reads them.
+
 ## Keys
+
+The keys below are the bakers layout's.
 
 | Key | What it does |
 |---|---|
@@ -142,8 +246,9 @@ bun run check   # every check below, as CI runs them; or `just check`
   the real Herdr window with the mod against the seeded server, every home in a temp directory.
   Without a herdr-core on `PATH` it downloads the pinned one on Linux (`types/herdr-version.json`).
   On macOS it opens a real, isolated Herdr window. `KEEP=1` keeps it all for a look.
-- `bun run test`: `bun test --coverage`, then a repo-wide floor (lines 92 %, functions 90 %) that
-  also fails on a source file no test loads. To run one file, use `bun test <file>`.
+- `bun run test`: `bun test --coverage` over `tests/`, then a repo-wide floor (lines 92 %, functions
+  90 %) over its report that also fails on a source file no test loads. To run one file, use
+  `bun test <file>`.
 
 `bun run format` rewrites files to the house style. Which Herdr conventions this follows, and
 where and why it deviates, is in [docs/conventions.md](docs/conventions.md).

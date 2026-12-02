@@ -50,16 +50,16 @@ stubs, Biome, `tsc` on `jsconfig.json`.
 **Interfaces:**
 - Produces:
   - `EXEC = "bakers.exec"`, `OPENED = "bakers.opened"`, `TAB = "bakers.runTab"`
-  - `shells(id: string): any[]` — live terminals with `labels[EXEC] === id`, by `Number(OPENED)`
+  - `shells(id: string): any[]` - live terminals with `labels[EXEC] === id`, by `Number(OPENED)`
     ascending, non-numbers last.
-  - `shownShell(id: string): any | null` — the shell `shared(TAB)[id]` names, if it is in `shells(id)`.
-  - `selectTab(id: string, opened: string | null): void` — sets or deletes the entry, copying the map.
-  - `shellArgs(id: string, run: any, now: number): string[] | null` — null when `run?.cwd` is empty.
-  - `startShell(id: string, run: any): Promise<boolean>` — `hc(shellArgs(...))`; ok: `selectTab(id,
+  - `shownShell(id: string): any | null` - the shell `shared(TAB)[id]` names, if it is in `shells(id)`.
+  - `selectTab(id: string, opened: string | null): void` - sets or deletes the entry, copying the map.
+  - `shellArgs(id: string, run: any, now: number): string[] | null` - null when `run?.cwd` is empty.
+  - `startShell(id: string, run: any): Promise<boolean>` - `hc(shellArgs(...))`; ok: `selectTab(id,
     String(now))`, true; failure: `notify({title: "Execute failed", body: stderr, level: "error"})`, false.
-  - `closeShell(id: string, shell: any): void` — `run("terminal.kill", {terminal: shell.address})`;
+  - `closeShell(id: string, shell: any): void` - `run("terminal.kill", {terminal: shell.address})`;
     clears the entry when it names this shell.
-  - `childId(address: string): string` — `"run-x-" + address.replaceAll("/", "-")`.
+  - `childId(address: string): string` - `"run-x-" + address.replaceAll("/", "-")`.
 
 - [ ] **Step 1: Failing tests** in `tests/ticket/exec.test.ts`:
   `shells lists a ticket's live shells oldest first, never its run or another ticket's`,

@@ -1,0 +1,166 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`chat.terminal-button is the top bar's terminal button, and opens the agent's terminal window 1`] = `
+{
+  "click": [
+    {
+      "args": [
+        {
+          "frame": "none",
+          "height": 0.7,
+          "key": "bakery-terminal",
+          "kind": "window",
+          "layout": {
+            "background": "background",
+            "border": {
+              "color": "border",
+              "width": 1,
+            },
+            "children": [
+              {
+                "content": {
+                  "mod": "bakers",
+                  "props": {
+                    "name": "Claude Code",
+                    "terminal": "t7",
+                    "view": "chat.termbar",
+                  },
+                },
+                "size": {
+                  "px": 42,
+                },
+                "type": "block",
+              },
+              {
+                "content": {
+                  "terminal": "t7",
+                },
+                "type": "block",
+              },
+            ],
+            "radius": 16,
+            "shadow": "lg",
+            "type": "column",
+          },
+          "width": 0.7,
+        },
+      ],
+      "fn": "openOverlay",
+    },
+    {
+      "args": [
+        "bakery.terminal",
+        "o1",
+      ],
+      "fn": "setShared",
+    },
+  ],
+  "look": {
+    "arg": undefined,
+    "calls": {
+      "flex": [
+        [],
+      ],
+      "flex_none": [
+        [],
+      ],
+      "hover": [
+        [
+          {
+            "style": {
+              "bg": [
+                [
+                  "#hover",
+                ],
+              ],
+              "text_color": [
+                [
+                  "#foreground",
+                ],
+              ],
+            },
+          },
+        ],
+      ],
+      "id": [
+        [
+          "terminal",
+        ],
+      ],
+      "items_center": [
+        [],
+      ],
+      "justify_center": [
+        [],
+      ],
+      "on_click": [
+        [
+          "[fn]",
+        ],
+      ],
+      "on_mouse_down:left": [
+        [
+          "left",
+          "[fn]",
+        ],
+      ],
+      "rounded": [
+        [
+          15,
+        ],
+      ],
+      "size": [
+        [
+          30,
+        ],
+      ],
+      "text_color": [
+        [
+          "#muted",
+        ],
+      ],
+      "tooltip": [
+        [
+          "Agent's terminal in a window",
+        ],
+      ],
+    },
+    "kind": "div",
+    "nodes": [
+      {
+        "arg": "mods/bakers/ui/icons/flockbook/terminal.svg",
+        "calls": {
+          "size": [
+            [
+              16,
+            ],
+          ],
+        },
+        "kind": "svg",
+        "nodes": [],
+      },
+    ],
+  },
+}
+`;
+
+exports[`chat.termbar's Close forgets the terminal window and closes it, as termbar.js did 1`] = `
+{
+  "out": [
+    {
+      "args": [
+        "bakery.terminal",
+        null,
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "o1",
+      ],
+      "fn": "closeOverlay",
+    },
+  ],
+  "term": null,
+}
+`;

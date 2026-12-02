@@ -1,5 +1,6 @@
-# bun test --coverage (bun run test) writes coverage/lcov.info for the floor check,
-# scripts/check/coverage.ts. The test helpers and fixtures do not count.
+# bun run test runs bun test over this file's root, tests/ (lcov in coverage/); scripts/check/coverage.ts
+# holds that report to the floor. The test helpers and fixtures do not count.
 [test]
+root = "tests"
 coverageReporter = ["text", "lcov"]
 coveragePathIgnorePatterns = ["tests/**"]

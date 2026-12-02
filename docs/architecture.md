@@ -2,18 +2,19 @@
 
 `mods/bakers` is one Herdr mod. Herdr places it in several blocks, tabs and overlays, and
 gives each copy a **route name** in `props().view`. The router (`main.js`) runs that route's
-**view**. Views belong to **modules** (ticket, project, shell). The modules build
-on a small **framework**: logic (core, form, list) and drawing (ui). The structure follows Drupal: a
-module brings its entity's model, its lists (Views), its view modes, its forms, its
-operations, its views and its routes, and registers them in the framework's registry.
+**view**. Views belong to **modules** (ticket, project, shell, and for the Bakery layout also
+ask, chat, resources, phone). The modules build on a small **framework**: logic (core, form,
+list) and drawing (ui). The structure follows Drupal: a module brings its entity's model, its
+lists (Views), its view modes, its forms, its operations, its views and its routes, and
+registers them in the framework's registry.
 
 ## The rule
 
 **Bottom-up: the generic part never knows a domain module.** The generic part is `core/`,
 `form/`, `list/`, `ui/` and the `shell` frame with its regions. The domain modules are
-`ticket/`, `project/` and any later one. Dependencies point only from a domain module to the
-generic part. The generic part offers extension points, and the modules register into them, as
-Drupal modules fill plugin types, hooks and theme regions.
+`ticket/`, `project/`, `ask/`, `chat/`, `resources/`, `phone/` and any later one. Dependencies
+point only from a domain module to the generic part. The generic part offers extension points,
+and the modules register into them, as Drupal modules fill plugin types, hooks and theme regions.
 
 `tests/architecture.test.ts` keeps the rule: the framework names no module (not even in
 strings or comments), and the shell imports none.
@@ -30,12 +31,21 @@ mods/bakers/
     jsonapi.js                    a JSON:API document as plain entities (includes resolved)
     errors.js                     every failure in one kind: offline, api, invalid, denied,
                                   conflict, failed
-    router.js                     viewOf(route) and openRoute(route, params, extra): the view
-                                  a route names, and a route opened as an overlay
+    router.js                     viewOf(route), openRoute(route, params, extra) and
+                                  openLayout(layout, extra): the view a route names, a route
+                                  opened as an overlay, a layout overlay of route blocks
     registry.js                   the one registry: define(type, id, def), get, all (by order)
     tabs.js                       keyed tabs of registered kinds: by name, preview and pin
     herdr.js                      a terminal's machine, the layout tree (find a node, put a node)
-    actions.js, format.js
+    helper.js                     the pinned helper flockbook-modfeed: one command per exec,
+                                  JSON Lines back
+    terminal.js                   reading and answering an agent's terminal, also a run in the
+                                  herdr CLI
+    timing.js                     render and poll timing for performance checks, off unless a
+                                  test home asks for it
+    markdown/                     Markdown parsed (blocks.js) and measured (measure.js), pure;
+                                  ui/markdown/ draws it
+    actions.js, format.js, fuzzy.js
   form/      framework logic    form handling, once for every form: state, submit (validate,
                                   conflict warning, steps with partial failures), keys
   list/      framework logic    list engine (like Views): run (filters, derived filters, exposed
@@ -43,12 +53,15 @@ mods/bakers/
                                   lookup (findList: a list by key, "id:arg" passes args)
   ui/        framework drawing  generic drawing, knows no entity
     components/                   button, card, chip, dot, pill, text, status-line, pager,
-                                  callout, entry, markdown, menu, state
+                                  callout, entry, markdown, menu, state, icon, square, marks,
+                                  settings (generic settings rows, a switch), side-row
+    markdown/                     view.js: draws what core/markdown/ parsed and measured
+    motion.js                     the spinner speed, the fade and the spring every view shares
     form/                         drawing forms: inputs, the inline form, the dialog frame
     register.js                   the routes menu and dialog, the action form.open
     keyboard.js                   the late keyboard claim of popups, dialogs and the palette
     theme.js                      the wireframe's grays mapped onto Herdr's theme tokens, fonts
-    icons/                        the mod's SVGs
+    icons/                        the mod's SVGs; flockbook/ the Bakery's
 
   ticket/    module
     register.js                   what the module puts in the registry (see below), among it
@@ -62,7 +75,13 @@ mods/bakers/
                                   search, conductors, a list's server query
     commands.js                   writes (bakers tools): comment, edit, transition,
                                   freeze, cancel run, conductor, create, classify, labels
-    store.js                      the window's open tickets in memory, refresh, derived facts
+    store.js                      the window's open tickets in memory, refresh, derived facts;
+                                  exports bakery.js as `bakery`
+    bakery.js                     the Bakery's ticket feed (scope mine or all) in memory, one
+                                  load at a time for every copy
+    state.js                      the Bakery's ticket navigation: the ticket page, a run's
+                                  terminal, the palette and the switcher, following a ticket to
+                                  its next run, the ticket page's document in memory
     filter.js                     the Tickets tab's filter (Needs me, Mine, State, Label,
                                   Type; shared as bakers.filter), applied to the records
     tabs.js                       the selection (bakers.selected): select a ticket into the
@@ -74,7 +93,8 @@ mods/bakers/
     window.js                     the window task: refresh, needs count, toasts; closes leftover
                                   ticket tabs once
     presenter/                    view modes, one ticket → props: full, card, context,
-                                  search, notification, counts; field/agent-line
+                                  search, notification, counts; field/agent-line; the Bakery's
+                                  bakery (rank, light, why, runLine) and doc (the ticket page)
     list/                         list definitions: needs-me, open, closed;
                                   index (lookup, empty text)
     form/                         form definitions: comment, edit, confirm (state, freeze,
@@ -88,14 +108,33 @@ mods/bakers/
                                   area's header), rail, status,
                                   actions (the cmd-K palette, also cmd-shift-O and Move to),
                                   label-picker;
-                                  commands (key commands)
-  project/   module             register.js (routes project.picker, project.button),
-                                  model, repository, state (the window's project),
-                                  presenter/picker, view/ (picker, button)
+                                  commands (key commands); the Bakery's overview (the Tickets
+                                  screen), page and head (the ticket page), palette, switcher,
+                                  switcher-button, side-item
+  project/   module             register.js (routes project.picker, project.button,
+                                  project.groups), model, repository, state (the window's
+                                  project), presenter/picker, view/ (picker, button, groups:
+                                  the Bakery sidebar's Projects)
   shell/     module             the bakers part of Herdr's frame: register.js (routes
                                   shell.rail, shell.tabs, shell.status),
                                   view/ (the three regions and contributions.js, which
-                                  draws what modules contribute); knows no other module
+                                  draws what modules contribute); knows no other module.
+                                  The Bakery's frame: state.js (the runtime owner, screens,
+                                  sidebar, tabs, menus), store.js (Bakery settings), drag.js,
+                                  presenter/side, view/ (top, side, menu, settings; routes
+                                  shell.top, shell.side, shell.menu, shell.settings)
+  ask/       module             the Asks screen: register.js (routes ask.screen,
+                                  ask.side-item), model (what an agent asks), engine (the
+                                  agents that wait at a dialog), state, view/, icons/
+  chat/      module             a run as chat: register.js (routes chat.screen, chat.termbar,
+                                  chat.context, chat.summary-settings, chat.terminal-button),
+                                  model, repository and commands (through the helper), state
+                                  (the run log in memory, the terminal window), glance, voice,
+                                  presenter/, view/
+  resources/ module             the Resources window: register.js (route resources.panel),
+                                  repository, state, presenter/groups, view/panel
+  phone/     module             the Phone page part of the Bakery settings: register.js (route
+                                  phone.section), repository, commands, state, view/section
 ```
 
 ## Registry and extension points
@@ -116,7 +155,7 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `route` | route name (`ticket.list`, `menu`, …) | `{ view, open? }`: the view class and the route's fixed overlay fields | every module, `ui` (`menu`, `dialog`) |
 | `list` | list id (`needs-me`, `open`, `closed`) | the list definition | `ticket` |
 | `form` | form kind (`create`, `state`, …) | `{ build(props) }` | `ticket` |
-| `action` | action name (`ticket.refresh`, `form.open`, …) | `{ run(...args) }` | `ticket`, `project`, `ui` |
+| `action` | action name (`ticket.refresh`, `form.open`, …) | `{ run(...args) }` | `ticket`, `project`, `chat`, `shell`, `ui` |
 | `tab` | kind (`ticket`) | `{ route, props(key), match, home? }`: a keyed tab of the kind; `match` reads the key (group 1) and the rest of the name (group 2), must accept `<key> <word>` (the key alone is tried as `<key> x`), and the kinds must not overlap; `home` is `{ name, route, index }` | `ticket` |
 | `rail.item` | e.g. `ticket` | `{ order, route }` | `ticket` |
 | `header.tool` | e.g. `project.picker` | `{ order, route }`: a button in the Tickets list header | `project` |
@@ -125,6 +164,14 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `command` | a key command's name (`goto`, `new`, `tickets`, `panel`, `open`, `actions`) | `{ label?, run(arg, ctx) }`: `arg` is the text after the name, `ctx = { width, left }` (the status bar width, the x of its left edge); a command with a `label` is listed in the actions palette, in registry order | `ticket` |
 | `tabs.decorate` | e.g. `ticket` | `{ decorate(tab, info) → { label?, dot? } \| null }`: `info = { kind, key, rest, home }` (`kind`, `key` and `rest` are null on a plain tab); `dot` is a theme token | `ticket` |
 | `tabs.panel` | panel child id (`files`, `changes`, `ticket`) | `{ order, label, bordered, enabled?() }` | `shell` (Files, Changes), `ticket` (Ticket) |
+| `bakery.command` | a Bakery key command's name, the text before `:` (`actions`, `pal`, `switcher`, `sidebar`, …) | `{ run(arg), keep?, arg? }`: `keep` does not dismiss overlays first; `arg` (`true`, or `"optional"`) takes `<name>:<arg>` | `shell`, `ticket`, `ask`, `chat`, `resources` |
+| `bakery.task` | `<module>.<name>` (`ticket.refresh`, `shell.screen`, …) | `{ every: number \| null, now: boolean, run(cx, owner) }`: `every: null` runs once | `shell`, `ticket`, `ask`, `chat`, `resources` |
+| `tab.close` | `<module>.<name>` (`ticket.run`) | `{ run(tab) → string[] }`: before the Bakery closes a tab (`shell/state.js` `closeTab`: the x, the menu's "Close tab", `bakers.close-tab`), takes out what must outlive it and gives back those terminals (a live run, parked with `terminal.park`); once a hook kept something the tab gets no `tab.close` (it could apply before the park), each other pane closes with `pane.close` | `ticket` |
+| `tab.unasked` | `<module>.<name>` (`ticket.run`) | `{ run(tab) → boolean }`: whether a new tab Herdr made active on its own is one to undo (a run that started, `terminal.keep`, which the Bakery did not ask for); `shell/state.js` `syncScreen` then selects the person's tab again on a tab's screen (chat, tab), for at most 2 s (while it waits, Herdr's late arrival at the person's tab moves no screen; the person's pick or a restart ends it); Tickets, Asks, a ticket page and a run's log ignore it and move only for the person's own tab action (a pick of a tab that was there, a new tab without a run) | `ticket` |
+| `bakery.dismiss` | `<module>.<name>` (`ticket.palette`) | `{ run() }`: closes an overlay that a non-`keep` command replaces | `ticket` |
+| `top.tool` | e.g. `chat.terminal-button` | `{ order, route }`: a button after "+" in the Bakery top bar's tools capsule | `chat`, `ticket` |
+| `side.item` | e.g. `ask.side-item` | `{ order, route }`: a row after "New tab" in the Bakery sidebar | `ask`, `ticket` |
+| `side.section` | e.g. `project.groups` | `{ order, route }`: a section after the Workspaces list | `project` |
 
 **Who reads what.**
 - The router (`main.js`) reads `route` through `viewOf`. `core/actions.js` (`perform`) reads `action`;
@@ -138,6 +185,12 @@ A type is any string. The registry knows none of them. The types the mod uses:
 - `ticket/view/list.js` draws the `header.tool` contributions the same way.
 - `shell.status` also starts every `window.task` (now and every `every` ms) and runs the key
   commands through `command`.
+- In the Bakery, `shell/view/top.js` draws the `top.tool` contributions and `shell/view/side.js`
+  the `side.item` and `side.section` ones, the same way. The route `shell.top` is the Bakery's
+  runtime owner: `shell/state.js` `startBakery` starts every `bakery.task`, and `dispatch` runs a
+  key command through `bakery.command`, after every `bakery.dismiss` unless the command has `keep`.
+  The types are scoped by layout: the bakers layout reads `command` and `window.task`, the Bakery
+  `bakery.command`, `bakery.task` and `bakery.dismiss`.
 - `shell.tabs` asks every `tabs.decorate` about every tab. The merged result takes the first
   label and the first dot, in registry order. Its panel buttons are the `tabs.panel`
   definitions that are enabled, in order. `syncPanel` gets the ids stored in
@@ -157,9 +210,10 @@ optional and holds the overlay fields the route always has when it is opened as 
 `width`, `height`, `modal`, `frame`, `key`, `keep`. There is no `routes.js`.
 
 Nothing registers as a side effect of an import. `main.js` exports
-`registerAll()`, which calls `ui`, `project`, `ticket` and `shell` in this order, and calls it
-once when it loads, so every copy of the mod has a full registry. The tests call it after a
-registry reset.
+`registerAll()`, which calls `ui`, `project`, `ticket`, `ask`, `chat`, `phone`, `shell` and
+`resources` in this order (`resources` last, so the Bakery's owner starts its poll after the
+shell's tasks), and calls it once when it loads, so every copy of the mod has a full registry.
+The tests call it after a registry reset.
 
 ## Links
 
@@ -176,6 +230,16 @@ A link is data: `{ route, params }`. `params` join the view's props. `open` (in 
 definition) holds the fixed fields of the route; `extra` holds the fields computed per call,
 such as `at`, and wins over `open`. Herdr's own `menu` mod (the tab context menu) and the
 `new-menu` mod keep their own `openOverlay` call.
+
+```js
+openLayout(layout, extra = {})
+  // every block whose content is { route, params? } → { mod: "bakers", props: { view: route, ...params } };
+  // other blocks stay as they are → openOverlay({ layout, ...extra })
+```
+
+`openLayout` is the one overlay that mixes the mod with something else: the Bakery's terminal
+window (`chat/state.js` `openTerminal`) is a layout of the route `chat.termbar` above a terminal
+block. It lives in the router too, so only the router opens a bakers overlay.
 
 ## The routes
 
@@ -195,6 +259,32 @@ such as `at`, and wins over `open`. Herdr's own `menu` mod (the tab context menu
 Herdr stores route names in its open tabs and layouts, so a route is never renamed. A route
 that goes (the old detail tab's) is removed, never reused: the window task closes the tabs left
 with it.
+
+### The Bakery's routes
+
+The Bakery layout's blocks and overlays, each the route that replaced a view of the retired
+Bakery mods (`BAKERY_ROUTES` in `scripts/layout.js`; the installer migrates a layout by it):
+
+| Old view (`<mod>:<view>`) | Route | View under `mods/bakers/` | Fixed `open` |
+|---|---|---|---|
+| `bakery:top` | `shell.top` | `shell/view/top.js` | - (block `top`; the runtime owner) |
+| `bakery:side` | `shell.side` | `shell/view/side.js` | - (block `side`; the peek at the left edge opens it as a window) |
+| `bakery:menu` | `shell.menu` | `shell/view/menu.js` | `{ kind: "popup", width: 220 }` (+ `at`, `height` per call) |
+| `bakery:settings` | `shell.settings` | `shell/view/settings.js` | `{ kind: "dialog", width: 760, height: 0.8 }` |
+| `bakery:chat` | `chat.screen` | `chat/view/chat.js` | - |
+| `bakery:termbar` | `chat.termbar` | `chat/view/termbar.js` | - (a block in `openLayout`) |
+| `bakery:context` | `chat.context` | `chat/view/context.js` | `{ kind: "dialog", width: 520, height: 0.72 }` |
+| `bakery:overview` | `ticket.overview` | `ticket/view/overview.js` | - |
+| `bakery:ticket` | `ticket.page` | `ticket/view/page.js` | - |
+| `bakery:tickethead` | `ticket.head` | `ticket/view/head.js` | - |
+| `bakery:palette` | `ticket.palette` | `ticket/view/palette.js` | `{ kind: "dialog", width: 560, height: 760 }` |
+| `bakers-switcher:` | `ticket.switcher` | `ticket/view/switcher.js` | `{ kind: "dialog", width: 560, height: 460 }` |
+| `bakery:resources` | `resources.panel` | `resources/view/panel.js` | `{ kind: "window", frame: "none" }` (+ `at`, `width`, `height`) |
+| `bakers-ask:` | `ask.screen` | `ask/view/screen.js` | - (layout props keep `page: true`) |
+
+Contribution routes, drawn inside another view: `phone.section` and `chat.summary-settings` (parts
+of `shell.settings`), `project.groups` (`side.section`), `ask.side-item` and `ticket.side-item`
+(`side.item`), `chat.terminal-button` and `ticket.switcher-button` (`top.tool`).
 
 ## The panel and the run
 
@@ -326,14 +416,29 @@ developer's own sign-in:
 moving or cancelling a run and classifying are operations with workflow rules, not field
 updates.
 
+**The Bakery's reads and writes** go the same way. Its ticket reads are `ticket/repository.js`'s
+`bakery*` functions; its writes, and the Asks screen's, are the bakers layout's functions in
+`ticket/commands.js`, one function per write, never a Bakery variant. Each takes an optional last
+`what` that names a failed write in its error (`core/cli.js` `call(tool, args, what)`), except
+`describe`, `edit`, `setConductor`, `classify` and `labels`, which take none, and `WHAT`
+in `ticket/commands.js` keeps each caller's words: the Bakery's (`approve plan`, `answer`,
+`unfreeze` and its `tool_api__bakers_*` names) and the Asks screen's. What the chat, Resources
+and the Phone page read and write goes through the helper (`core/helper.js`), from their own
+`repository.js` and `commands.js`; an agent's terminal through `core/terminal.js`.
+
 ## The rules
 
 `tests/architecture.test.ts` checks, one test each:
 
-1. **The mod is `main.js`, the framework and the modules.** The top level is `core`, `form`,
-   `list`, `main.js`, `mod.json`, `project`, `shell`, `ticket`, `ui`.
+1. **The mod is `main.js`, the framework and the modules.** The top level is
+   `LICENSE-flockbook`, `ask`, `chat`, `core`, `form`, `list`, `main.js`, `mod.json`, `phone`,
+   `project`, `resources`, `shell`, `ticket`, `ui`. The modules are every other top-level folder
+   than the framework's (`MODULES`, read from the directories), so a new module falls under the
+   rules below without a change to the test.
 2. **The framework never imports a module, and its layers point down.** core ← form, list ←
-   ui. The logic (core, form, list) never imports ui.
+   ui. The logic (core, form, list) never imports ui. That is why Markdown lives in two places:
+   `core/markdown/` parses and measures (module logic such as `chat/presenter/estimate.js`
+   measures through it), `ui/markdown/` draws.
 3. **Module logic draws nothing: no gpui, no ui, no views.** Model, rules, repository,
    commands, store, state, presenter, list, form and operations import no gpui, nothing from
    `ui/` and no views. Only `view/` and `register.js` draw or assemble views.
@@ -341,9 +446,12 @@ updates.
    public parts are `model.js`, `state.js`, `store.js`, `presenter/` and `list/`. A view
    reaches another module's view only through route names.
 5. **Reads only in `repository.js` (JSON:API), writes only in `commands.js` (bakers tools).**
+   A write is an import of `core/cli.js` or a bakers tool name: `"bakers_<entity>_<verb>"`,
+   with or without the CLI's `tool_api__` prefix, also built in parts (`"bakers_ticket_" +
+   verb`); a setting such as `"bakers_scope"` is not one. `core/` itself is exempt.
 6. **Every route is named after its module and reaches the router.** Each module's
-   `register.js` defines routes with its own prefix (`ticket.`, `project.`, `shell.`), and
-   `viewOf` finds a view class for each.
+   `register.js` defines routes with its own prefix (`ticket.`, `project.`, `shell.`, `ask.`,
+   `chat.`, `resources.`, `phone.`), and `viewOf` finds a view class for each.
 7. **Every route is `menu`, `dialog` or named after a domain module.**
 8. **Only `core/router.js` opens a bakers overlay.** No other file calls `openOverlay` with
    `mod: "bakers"`; they call `openRoute`.
@@ -353,7 +461,24 @@ updates.
 12. **One registry.** No file other than `core/registry.js` exports `define…` or `register…`,
     except each `register.js` (`register`) and `main.js` (`registerAll`). `define(` is called
     only in `register.js`. `list/registry.js` and `form/registry.js` are gone.
-13. **There is one mod.**
+13. **There is one mod:** `mods/` holds only `bakers`.
+
+## Experiments: Asks and the chat view
+
+Two Bakery settings (`shell/store.js`, the settings dialog's Experimental section, drawn with the generic
+switch of `ui/components/settings.js`) are off by default, because they read the agents' screens and
+transcripts with the mod's own parsing: `experimental_asks` and `experimental_chat`. Each module gates its own
+contributions by reading the setting at the moment it acts, so a switch takes effect at once; the shell reads
+only its own store and names neither module.
+
+| setting | off (the default) |
+|---|---|
+| `experimental_asks` | `ask/state.js` `asksOn()`: the `side.item` `ask.side-item` draws nothing, the `bakery.command`s `asks` and `needs` do nothing, the Asks screen's timers neither run the engine nor load (no agent screen is read); the ticket head (`ticket/view/head.js`) has no Ask tab, the palette no Asks and Answer entries, the ticket page's next step answers an agent's dialog on the Run tab and has no button for what the ticket waits for, and `openDetail(r, "ask")` opens the Ticket tab. The `bakery.task` `ask.gate` (300 ms) leaves the Asks screen for the Tickets screen once Asks are off. Needs you (the bakers API) stays. |
+| `experimental_chat` | `shell/store.js` `chatOn()`, the one reader of the key. `shell/state.js`: `screenFor` gives `"tab"`, `canSwitchView` is false (so the palette has no "Show run as chat/terminal"), `showAgent` and `showSpace` show `"tab"`, and `syncScreen` moves a shown chat to the tab's terminal, or a shown run log to the Tickets screen (a flip on any other screen moves nothing, and a chat screen that asks before a helper goes stays), and `startBakery` selects the terminal at once; the tab menu has no Show chat/panes, but keeps Remove helper, whose card the chat screen then draws alone. An Asks card's Open terminal shows the terminal. `chat/register.js`: ctrl-` (`terminal`) does nothing. The chat view's timers read no feed, poll no cards (so no B1 widen) and no herdr CLI ask. `ticket/state.js` `openDetail(r, "run")` without a live terminal shows the Ticket tab with a note instead of the run's log; the switcher lands on the terminal. Resources follows it: `resources/state.js` `pollResources` reads nothing (so the `resources.poll` task and the window's timer make no helper call), the `resources` command (cmd-shift-R) does nothing, and an open window closes on its next tick (the module contributes no top.tool button). |
+
+The test world (`tests/harness.ts`, which the Bakery fixture resets through) turns both on over the shipped
+defaults (`shippedDefaults`), so the scenes and flows recorded before the switches draw as they did;
+`tests/bakery/experimental.test.mjs` turns them off through `config.json`.
 
 ## Errors
 
@@ -371,13 +496,35 @@ updates.
 ## Where state lives
 
 - **Per window, in memory:** the project (`project/state.js`), the open tickets and the
-  signed-in user (`ticket/store.js`) and the token (`core/api.js`). All are created on first
-  use, never at module top level (Herdr's `AGENTS.md`).
+  signed-in user (`ticket/store.js`) and the token (`core/api.js`); in the Bakery also its ticket
+  feed (`ticket/bakery.js`), the ticket page's ticket and summary (`ticket/state.js`) and the run
+  log the chat shows (`chat/state.js`). All are created on first use, never at module top level
+  (Herdr's `AGENTS.md`).
 - **Shared between copies (`setShared`):** identifiers, counts and flags only
   (`bakers.project`, `bakers.workspace` (the workspace the picker shows), `bakers.filter`,
   `bakers.selected`, `bakers.needs`, `bakers.runHidden`, `bakers.runFocus`, `bakers.panelTicket` (the
   identifier and state of the ticket the panel shows; the E2E test reads it), and core's
   `bakers.preview` for keyed tabs). No other ticket content.
+- **The Bakery's shared keys** keep the names they had in the retired mods; none collides with
+  the bakers layout's. The rule is no ticket content in shared, not no content. Ticket content
+  held in memory has a revision there, so every copy redraws after a change: `bakery.tickets.rev`
+  (per scope: when the last load landed, whether it failed, the row count),
+  `bakery.ticket.doc.rev` and `bakery.chat.log.rev`. Besides: the screen and the navigation
+  (`bakery.screen`, `bakers.detail`, `bakers.ticket.open`, `bakers.open.request`,
+  `bakers.pendingFocus`, and `bakers.follow`: the ticket whose page waits for its next run after
+  the run in front ended), the Tickets list's scope and project (`bakers.scope`,
+  `bakery.tickets.project`), the switcher's recent tickets (`bakers-switcher.recent`, identifiers),
+  overlay ids (`bakery.palette`, `bakers-switcher.overlay`, `bakery.terminal`,
+  `bakery.sidebar.peek`, `bakery.settings`), the last key command (`bakery.command`) and view state
+  such as `bakery.sidebar` and `bakery.sidebar.width`. Some keys hold content that is not ticket
+  content: `bakers-ask.state` (the agents' dialog questions and options), `bakery.res.data` (the
+  Resources window's last change: its agent, cursor and count; the lists stay in memory),
+  `bakery.phone` (the helper's last phone line), `bakers.cli` (the herdr CLI's agents) and
+  `bakery.config` (the settings file's text). Because the rows live in memory only, after a Herdr
+  start the Bakery shows its no-rows texts until the first load; the owner's start-time tasks
+  `ticket.forget` and `chat.forget` clear ticket content an older version left in shared and a
+  revision whose memory is gone, and `ticket.overlays` clears every overlay id a previous run
+  left.
 - **Per copy:** a view's own state, such as the selection, the page, a form's values and
   the open comment folds.
 - **Who loads:** module state is shared by every copy, but a copy's tasks end with it.
@@ -403,6 +550,11 @@ updates.
   `init` (Herdr runs it as the view being set up) or in a timer of its own
   (`ui/form/dialog.js`), never in a continuation that the opener's call may run, so an opener
   that closes (the palette, a menu) cannot release it.
+- **The Bakery's runtime owner:** the route `shell.top` starts every `bakery.task` in its `init`
+  (`shell/state.js` `startBakery`) and is the only Bakery copy that runs the key commands. Every
+  live copy of the mod gets each key, so a toggle (ctrl-`, cmd-K) would otherwise run twice; the
+  same command within 150 ms runs once (`bakery.command` in shared) for an owner that starts twice.
+  The owner's tasks end with it, as any copy's.
 - **Who owns tasks and timers:** a `cx.spawn` or `cx.timer` without `owner` belongs to the view
   whose call is running when it is made (in `init`, the view being set up), and Herdr ends it
   with that view. The test harness follows that rule (`tests/harness.ts`).
@@ -418,7 +570,9 @@ The tests mirror the structure:
 | `tests/list/` | the list engine: filters, derived filters, exposed filter, sort, group, pager, server query |
 | `tests/ui/` | generic drawing |
 | `tests/ticket/` | store, presenters (pure), list definitions, form definitions; `view/` drives each route over stubbed Herdr and a JSON:API test server (`tests/fixtures/jsonapi-server.ts`), pins the frames' copy and px, and ties clicks and keys to Herdr commands and bakers calls |
-| `tests/project/`, `tests/shell/` | the same for those modules |
+| `tests/project/`, `tests/shell/`, `tests/ask/`, `tests/chat/`, `tests/resources/`, `tests/phone/` | the same for those modules; the tests that came from the retired Bakery mods keep `node:test` and `.test.mjs` |
+| `tests/bakery/` | the Bakery as a whole: every screen (`screens.test.ts`) and flow (`flows.test.ts`) against the goldens recorded from the retired mods, the routes (`routes.test.ts`) and the layout and keys (`layout.test.ts`) |
+| `tests/fixtures/bakery.ts` | the old Bakery tests' vocabulary over the common harness (`tests/harness.ts`): `useBakery()` (a reset before each test), `world()`, the seeders `seedFeed`, `seedChatLog`, `seedDoc` and the readers `feedOf`, `chatLogOf`, `docOf` |
 | `tests/architecture.test.ts`, `main.test.ts`, `install.test.ts` | the rules, the router, the layout transform and installer |
 
 ## Outside the mod
@@ -426,5 +580,8 @@ The tests mirror the structure:
 `scripts/install.ts` syncs the mod into the Herdr home (it removes files the repo dropped and keeps
 Herdr's generated `gpui-kit.d.ts` and `jsconfig.json`), writes `layouts/bakers.json` with
 the pure transform `scripts/layout.js` (the blocks carry the shell routes), and merges the
-keys. If `herdr-app status` answers, it quits Herdr first and starts it again last: a running
-window saves its in-memory layout over the file, and every copied file would hot-reload the mod.
+keys. For the Bakery it also places `layouts/bakery.json` and the themes, moves the blocks and
+keys of the retired Bakery mods to the bakers routes and commands (`migrateBakeryLayout`,
+`migrateBakeryKeys`) and removes those mods. If `herdr-app status` answers, it quits Herdr first
+and starts it again last: a running window saves its in-memory layout over the file, and every
+copied file would hot-reload the mod.

@@ -62,7 +62,8 @@ jobs:
       # The vendored Herdr types match types/herdr-version.json.
       - name: Herdr types
         run: bun run herdr-types
-      # bun test --coverage, then the repo-wide floor (scripts/check/coverage.ts).
+      # One bun test run over tests/, then the repo-wide floor over its report
+      # (scripts/check/coverage.ts).
       - name: Test
         run: bun run test
       - name: Save dependency cache

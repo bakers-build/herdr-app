@@ -1,0 +1,634 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`no file: the defaults, and a write against no file 1`] = `
+{
+  "exec": [],
+  "ret": [
+    {
+      "bad": false,
+      "file": {},
+      "text": null,
+    },
+    "show",
+    "",
+    false,
+    true,
+    "hide",
+  ],
+  "shared": [
+    [
+      "bakery.config",
+      {
+        "bad": false,
+        "file": {},
+        "text": null,
+      },
+    ],
+    [
+      "bakery.config",
+      {
+        "bad": false,
+        "file": {
+          "status_row": "hide",
+        },
+        "text": 
+"{
+  "status_row": "hide"
+}
+"
+,
+      },
+    ],
+  ],
+  "writes": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/config.json",
+      
+"{
+  "status_row": "hide"
+}
+"
+,
+      null,
+    ],
+  ],
+}
+`;
+
+exports[`not JSON: the defaults, the file left alone 1`] = `
+{
+  "exec": [],
+  "ret": [
+    {
+      "bad": true,
+      "file": {},
+      "text": "{ oops",
+    },
+    true,
+    "default",
+    false,
+  ],
+  "shared": [
+    [
+      "bakery.config",
+      {
+        "bad": true,
+        "file": {},
+        "text": "{ oops",
+      },
+    ],
+  ],
+  "writes": [],
+}
+`;
+
+exports[`unknown fields are kept on write; a value not among the choices is the default 1`] = `
+{
+  "exec": [],
+  "ret": [
+    {
+      "bad": false,
+      "file": {
+        "future_key": 3,
+        "status_row": "sideways",
+        "summary_model": "  m1  ",
+      },
+      "text": "{"future_key": 3, "status_row": "sideways", "summary_model": "  m1  "}",
+    },
+    "show",
+    "m1",
+    true,
+    "large",
+  ],
+  "shared": [
+    [
+      "bakery.config",
+      {
+        "bad": false,
+        "file": {
+          "future_key": 3,
+          "status_row": "sideways",
+          "summary_model": "  m1  ",
+        },
+        "text": "{"future_key": 3, "status_row": "sideways", "summary_model": "  m1  "}",
+      },
+    ],
+    [
+      "bakery.config",
+      {
+        "bad": false,
+        "file": {
+          "future_key": 3,
+          "status_row": "sideways",
+          "summary_model": "  m1  ",
+          "text_size": "large",
+        },
+        "text": 
+"{
+  "future_key": 3,
+  "status_row": "sideways",
+  "summary_model": "  m1  ",
+  "text_size": "large"
+}
+"
+,
+      },
+    ],
+  ],
+  "writes": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/config.json",
+      
+"{
+  "future_key": 3,
+  "status_row": "sideways",
+  "summary_model": "  m1  ",
+  "text_size": "large"
+}
+"
+,
+      "{"future_key": 3, "status_row": "sideways", "summary_model": "  m1  "}",
+    ],
+  ],
+}
+`;
+
+exports[`a write against a stale snapshot is read again and written once more, two failures give false 1`] = `
+{
+  "exec": [],
+  "ret": [
+    true,
+    false,
+  ],
+  "shared": [
+    [
+      "bakery.config",
+      {
+        "bad": false,
+        "file": {
+          "status_row": "show",
+        },
+        "text": "{"status_row": "show"}",
+      },
+    ],
+    [
+      "bakery.config",
+      {
+        "bad": false,
+        "file": {
+          "added": true,
+          "status_row": "hide",
+        },
+        "text": "{"status_row": "hide", "added": true}",
+      },
+    ],
+    [
+      "bakery.config",
+      {
+        "bad": false,
+        "file": {
+          "added": true,
+          "status_row": "hide",
+          "text_size": "small",
+        },
+        "text": 
+"{
+  "status_row": "hide",
+  "added": true,
+  "text_size": "small"
+}
+"
+,
+      },
+    ],
+    [
+      "bakery.config",
+      {
+        "bad": false,
+        "file": {
+          "added": true,
+          "status_row": "hide",
+        },
+        "text": "{"status_row": "hide", "added": true}",
+      },
+    ],
+  ],
+  "writes": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/config.json",
+      
+"{
+  "status_row": "show",
+  "text_size": "small"
+}
+"
+,
+      "{"status_row": "show"}",
+    ],
+    [
+      "/home/dev/.config/herdr-app/flockbook/config.json",
+      
+"{
+  "status_row": "hide",
+  "added": true,
+  "text_size": "small"
+}
+"
+,
+      "{"status_row": "hide", "added": true}",
+    ],
+    [
+      "/home/dev/.config/herdr-app/flockbook/config.json",
+      
+"{
+  "status_row": "hide",
+  "added": true,
+  "summaries": "on"
+}
+"
+,
+      "{"status_row": "hide", "added": true}",
+    ],
+    [
+      "/home/dev/.config/herdr-app/flockbook/config.json",
+      
+"{
+  "status_row": "hide",
+  "added": true,
+  "summaries": "on"
+}
+"
+,
+      "{"status_row": "hide", "added": true}",
+    ],
+  ],
+}
+`;
+
+exports[`a check_updates change clears bakery.update and bakery.update.at 1`] = `
+{
+  "exec": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "update-check",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "ret": [
+    true,
+    null,
+    true,
+    {
+      "current": "1.0.0",
+      "latest": "2.0.0",
+      "state": "newer",
+      "type": "update",
+    },
+  ],
+  "shared": [
+    [
+      "bakery.config",
+      {
+        "bad": false,
+        "file": {},
+        "text": null,
+      },
+    ],
+    [
+      "bakery.config",
+      {
+        "bad": false,
+        "file": {
+          "check_updates": false,
+        },
+        "text": 
+"{
+  "check_updates": false
+}
+"
+,
+      },
+    ],
+    [
+      "bakery.update.at",
+      null,
+    ],
+    [
+      "bakery.update",
+      null,
+    ],
+    [
+      "bakery.config",
+      {
+        "bad": false,
+        "file": {},
+        "text": null,
+      },
+    ],
+    [
+      "bakery.config",
+      {
+        "bad": false,
+        "file": {
+          "check_updates": true,
+        },
+        "text": 
+"{
+  "check_updates": true
+}
+"
+,
+      },
+    ],
+    [
+      "bakery.update.at",
+      null,
+    ],
+    [
+      "bakery.update",
+      null,
+    ],
+    [
+      "bakery.update.at",
+      1796115600000,
+    ],
+    [
+      "bakery.update",
+      {
+        "current": "1.0.0",
+        "latest": "2.0.0",
+        "state": "newer",
+        "type": "update",
+      },
+    ],
+  ],
+  "writes": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/config.json",
+      
+"{
+  "check_updates": false
+}
+"
+,
+      null,
+    ],
+    [
+      "/home/dev/.config/herdr-app/flockbook/config.json",
+      
+"{
+  "check_updates": true
+}
+"
+,
+      null,
+    ],
+  ],
+}
+`;
+
+exports[`pollUpdate asks at most once an hour 1`] = `
+{
+  "exec": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "update-check",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "ret": [
+    {
+      "current": "1.0.0",
+      "latest": "1.5.0",
+      "state": "newer",
+      "type": "update",
+    },
+    {
+      "current": "1.0.0",
+      "latest": "1.5.0",
+      "state": "newer",
+      "type": "update",
+    },
+    {
+      "current": "1.0.0",
+      "latest": "2.0.0",
+      "state": "newer",
+      "type": "update",
+    },
+    {
+      "current": "1.0.0",
+      "latest": "2.0.0",
+      "state": "newer",
+      "type": "update",
+    },
+  ],
+  "shared": [
+    [
+      "bakery.update.at",
+      1796118600000,
+    ],
+    [
+      "bakery.update",
+      {
+        "current": "1.0.0",
+        "latest": "2.0.0",
+        "state": "newer",
+        "type": "update",
+      },
+    ],
+  ],
+  "writes": [],
+}
+`;
+
+exports[`pollUpdate with check_updates off does not ask and drops the line; a helper error is no line 1`] = `
+{
+  "exec": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "update-check",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "ret": [
+    null,
+    null,
+  ],
+  "shared": [
+    [
+      "bakery.config",
+      {
+        "bad": false,
+        "file": {
+          "check_updates": false,
+        },
+        "text": "{"check_updates": false}",
+      },
+    ],
+    [
+      "bakery.update.at",
+      1796115600000,
+    ],
+    [
+      "bakery.update",
+      null,
+    ],
+    [
+      "bakery.config",
+      {
+        "bad": false,
+        "file": {},
+        "text": "{}",
+      },
+    ],
+    [
+      "bakery.update.at",
+      1796122800000,
+    ],
+    [
+      "bakery.update",
+      null,
+    ],
+  ],
+  "writes": [],
+}
+`;
+
+exports[`dismissed: hidden at once, and the helper is told the version 1`] = `
+{
+  "exec": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "update-check",
+        "--dismiss",
+        "2.0.0",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "ret": [
+    {
+      "current": "1.0.0",
+      "latest": "2.0.0",
+      "state": "newer",
+      "type": "update",
+    },
+    null,
+    false,
+  ],
+  "shared": [
+    [
+      "bakery.update",
+      {
+        "current": "1.0.0",
+        "latest": "2.0.0",
+        "state": "dismissed",
+        "type": "update",
+      },
+    ],
+  ],
+  "writes": [],
+}
+`;
+
+exports[`the dot shows until updateSeen, and comes back for a newer version 1`] = `
+{
+  "exec": [],
+  "ret": [
+    true,
+    false,
+    true,
+  ],
+  "shared": [
+    [
+      "bakery.update.seen",
+      "2.0.0",
+    ],
+  ],
+  "writes": [],
+}
+`;
+
+exports[`remote_helper keeps the literal "ask" 1`] = `
+[
+  {
+    "bakers_scope": "mine",
+    "check_updates": true,
+    "phone_read_only": false,
+    "remote_helper": "ask",
+    "status_row": "show",
+    "summaries": "off",
+    "summary_by": "own",
+    "summary_model": "",
+    "text_size": "default",
+    "voice_auto": "off",
+    "voice_provider": "wispr",
+  },
+  {
+    "bakers_scope": [
+      "mine",
+      "all",
+    ],
+    "check_updates": [
+      true,
+      false,
+    ],
+    "phone_read_only": [
+      false,
+      true,
+    ],
+    "remote_helper": [
+      "ask",
+      "never",
+    ],
+    "status_row": [
+      "show",
+      "hide",
+    ],
+    "summaries": [
+      "off",
+      "on",
+    ],
+    "summary_by": [
+      "own",
+      "claude",
+      "codex",
+      "pi",
+    ],
+    "text_size": [
+      "small",
+      "default",
+      "large",
+    ],
+    "voice_auto": [
+      "off",
+      "on",
+    ],
+    "voice_provider": [
+      "off",
+      "wispr",
+      "superwhisper",
+    ],
+  },
+  {
+    "bad": true,
+    "file": {},
+    "text": "[1]",
+  },
+]
+`;

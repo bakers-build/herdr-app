@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
-import { list, live, read, ticketPanel, resetMod } from "../../fixtures/shop";
+import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
+import { list, live, NOW, read, ticketPanel, resetMod } from "../../fixtures/shop";
 import { bakersLayout } from "../../../scripts/layout.js";
 import {
   click,
@@ -24,7 +24,11 @@ const { findNode }: any = await import("../../../mods/bakers/core/herdr.js");
 beforeEach(() => {
   reset();
   resetMod();
+  // The fixture's times are minutes before NOW (its load): "35m" holds however long the run took.
+  setSystemTime(new Date(NOW));
 });
+
+afterEach(() => setSystemTime());
 
 test("header: identifier, state pill, Frozen, agent line, Edit, Actions and ...", async () => {
   env.terminals = [live("studio-mac/t7")];
@@ -270,7 +274,7 @@ test("A with a question shows and focuses the run; nothing is sent", async () =>
   env.calls.length = 0;
   key(copy.render(), "a");
   expect(runs().filter(([c]) => c === "pane.focus")).toEqual([["pane.focus", { terminal: "t7" }]]);
-  expect(tools().filter(([t]) => t === "bakers_comment_publish")).toEqual([]);
+  expect(tools().filter(([t]) => t === "bakers_comment_create")).toEqual([]);
 });
 
 test("A with a question and no live run does nothing", async () => {

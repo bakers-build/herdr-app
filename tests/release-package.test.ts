@@ -32,11 +32,30 @@ test("package.zip lists the release layout", () => {
     "mods/bakers/ticket/model.js",
     "scripts/install.ts",
     "scripts/layout.js",
+    "scripts/flockbook-helper.ts",
+    "types/flockbook-helper.json",
+    "layouts/bakery.json",
+    "layouts/bakery.keys.json",
+    ...[
+      "bakers-midnight",
+      "flockbook",
+      "flockbook-light",
+      "flockbook-mac",
+      "flockbook-mac-light",
+    ].map((t) => `themes/${t}.json`),
     "README.md",
   ])
     expect(entries).toContain(`herdr-bakers-1.2.3/${path}`);
   expect(entries.every((e) => e.startsWith("herdr-bakers-1.2.3/"))).toBe(true);
   expect(entries.some((e) => /tests\/|node_modules\/|scripts\/release\//.test(e))).toBe(false);
+});
+
+test("the release ZIP holds mods/bakers only", () => {
+  const entries = run(["unzip", "-Z1", zip]).out.split("\n").filter(Boolean);
+  const mods = entries.filter((e) => e.startsWith("herdr-bakers-1.2.3/mods/"));
+  expect(mods.length).toBeGreaterThan(0);
+  // The folder mods/ itself, then only mods/bakers and what it holds.
+  expect(mods.filter((e) => !/^herdr-bakers-1\.2\.3\/mods\/(bakers\/.*)?$/.test(e))).toEqual([]);
 });
 
 test("stamps the version into the packaged mod.json", () => {
@@ -59,14 +78,19 @@ test("installs from an unpacked package in a path with spaces", async () => {
     join(home, "layouts", "main.json"),
     await readFile(join(root, "tests/fixtures/herdr-main.json"), "utf8"),
   );
-  const r = run(["bun", join(where, "herdr-bakers-1.2.3", "scripts", "install.ts")], where, {
-    HERDR_APP_HOME: home,
-  });
+  // --no-helper: the helper's download is covered by the installer tests, not by the network.
+  const r = run(
+    ["bun", join(where, "herdr-bakers-1.2.3", "scripts", "install.ts"), "--no-helper"],
+    where,
+    { HERDR_APP_HOME: home },
+  );
   expect(r.err).toBe("");
   expect(r.code).toBe(0);
   expect(r.out).toContain("installing bakers 1.2.3");
   const installed = JSON.parse(await readFile(join(home, "mods/bakers/mod.json"), "utf8"));
   expect(installed.version).toBe("1.2.3");
+  for (const p of ["mods/bakers/main.js", "layouts/bakery.json", "themes/flockbook.json"])
+    expect(await readFile(join(home, p), "utf8")).toBe(await readFile(join(root, p), "utf8"));
 });
 
 test("the CLI exits 1 without a version", () => {

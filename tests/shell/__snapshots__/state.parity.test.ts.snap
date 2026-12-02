@@ -1,0 +1,360 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`noteWindowHeight as state.js 1`] = `
+{
+  "effects": [
+    {
+      "args": [
+        "bakery.window.height",
+        756,
+      ],
+      "fn": "setShared",
+    },
+  ],
+  "out": [
+    undefined,
+    undefined,
+  ],
+}
+`;
+
+exports[`peekClosed and endPeek as state.js 1`] = `
+{
+  "effects": [
+    {
+      "args": [
+        "bakery.sidebar.peek",
+        null,
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "o4",
+      ],
+      "fn": "closeOverlay",
+    },
+  ],
+  "out": undefined,
+}
+`;
+
+exports[`peekAtEdge away from the edge or with the sidebar shown as state.js 1`] = `
+{
+  "effects": [],
+  "out": undefined,
+}
+`;
+
+exports[`toggleSidebar twice as state.js 1`] = `
+{
+  "effects": [
+    {
+      "args": [
+        "bakery.sidebar",
+        true,
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "layout.show",
+        {
+          "id": "sidebar",
+        },
+      ],
+      "fn": "run",
+    },
+    {
+      "args": [
+        "bakery.sidebar",
+        false,
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "layout.hide",
+        {
+          "id": "sidebar",
+        },
+      ],
+      "fn": "run",
+    },
+  ],
+  "out": [
+    undefined,
+    undefined,
+  ],
+}
+`;
+
+exports[`loadSidebar from the saved layout state as state.js 1`] = `
+{
+  "effects": [
+    {
+      "args": [
+        "bakery.sidebar",
+        true,
+      ],
+      "fn": "setShared",
+    },
+  ],
+  "out": true,
+}
+`;
+
+exports[`showTab, openTab, showSpace, showAgent as state.js 1`] = `
+{
+  "effects": [
+    {
+      "args": [
+        "bakery.chat.log.rev",
+        null,
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "bakery.agent",
+        null,
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "tab.select",
+        {
+          "id": "tb3",
+        },
+      ],
+      "fn": "run",
+    },
+    {
+      "args": [
+        "bakery.screen",
+        "tab",
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "layout.select",
+        {
+          "child": "tab",
+          "stack": "screen",
+        },
+      ],
+      "fn": "run",
+    },
+    {
+      "args": [
+        "bakery.chat.log.rev",
+        null,
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "bakery.agent",
+        null,
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "space.select",
+        {
+          "id": "sp1",
+        },
+      ],
+      "fn": "run",
+    },
+    {
+      "args": [
+        "tab.select",
+        {
+          "id": "tb2",
+        },
+      ],
+      "fn": "run",
+    },
+    {
+      "args": [
+        "bakery.screen",
+        "chat",
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "layout.select",
+        {
+          "child": "chat",
+          "stack": "screen",
+        },
+      ],
+      "fn": "run",
+    },
+    {
+      "args": [
+        "bakery.chat.log.rev",
+        null,
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "bakery.agent",
+        null,
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "space.select",
+        {
+          "id": "sp1",
+        },
+      ],
+      "fn": "run",
+    },
+    {
+      "args": [
+        "bakery.screen",
+        "chat",
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "layout.select",
+        {
+          "child": "chat",
+          "stack": "screen",
+        },
+      ],
+      "fn": "run",
+    },
+    {
+      "args": [
+        "bakery.chat.log.rev",
+        null,
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "bakery.agent",
+        "t9",
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "agent.focus",
+        {
+          "terminal": "t9",
+        },
+      ],
+      "fn": "run",
+    },
+    {
+      "args": [
+        "bakery.screen",
+        "chat",
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "layout.select",
+        {
+          "child": "chat",
+          "stack": "screen",
+        },
+      ],
+      "fn": "run",
+    },
+  ],
+  "out": undefined,
+}
+`;
+
+exports[`closeTab and closeAgent as state.js 1`] = `
+{
+  "effects": [
+    {
+      "args": [
+        "terminal.park",
+        {
+          "terminal": "t9",
+        },
+      ],
+      "fn": "run",
+    },
+    {
+      "args": [
+        "tab.close",
+        {
+          "id": "tb3",
+        },
+      ],
+      "fn": "run",
+    },
+  ],
+  "out": [
+    undefined,
+    undefined,
+  ],
+}
+`;
+
+exports[`settingsClosed as state.js 1`] = `
+{
+  "effects": [
+    {
+      "args": [
+        "bakery.settings",
+        null,
+      ],
+      "fn": "setShared",
+    },
+  ],
+  "out": undefined,
+}
+`;
+
+exports[`the tabs, agents and labels as state.js 1`] = `
+{
+  "effects": [],
+  "out": [
+    "sp1",
+    [
+      "tb1",
+      "tb2",
+      "tb3",
+    ],
+    "tb1",
+    [
+      "t7",
+      "t9",
+    ],
+    [
+      "t9",
+    ],
+    "t7",
+    "t7",
+    [
+      "Claude Code",
+      "Claude Code",
+      "3",
+    ],
+    "",
+    [
+      "t7",
+    ],
+    "chat",
+  ],
+}
+`;

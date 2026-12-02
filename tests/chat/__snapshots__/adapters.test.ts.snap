@@ -1,0 +1,652 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`every helper adapter sends the argv sidecar.js sent 1`] = `
+{
+  "answer": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "answer",
+        "--terminal",
+        "t1",
+        "--request",
+        "r1",
+        "--answers",
+        "[["Yes"],["--home"]]",
+        "--cache",
+        "/home/dev/.config/herdr-app/flockbook/cache.json",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "approve allow": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "approve",
+        "--terminal",
+        "t1",
+        "--request",
+        "r1",
+        "--allow",
+        "--cache",
+        "/home/dev/.config/herdr-app/flockbook/cache.json",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "approve deny": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "approve",
+        "--terminal",
+        "t1",
+        "--request",
+        "r1",
+        "--deny",
+        "--cache",
+        "/home/dev/.config/herdr-app/flockbook/cache.json",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "card": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "card",
+        "--terminal",
+        "t1",
+        "--cache",
+        "/home/dev/.config/herdr-app/flockbook/cache.json",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "card --all with answers and question": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "card",
+        "--terminal",
+        "t1",
+        "--all",
+        "--answers",
+        "[["a"]]",
+        "--question",
+        "{"q":"Which?"}",
+        "--cache",
+        "/home/dev/.config/herdr-app/flockbook/cache.json",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "commands": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "commands",
+        "--terminal",
+        "t1",
+        "--cache",
+        "/home/dev/.config/herdr-app/flockbook/cache.json",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "feed": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--terminal",
+        "t1",
+        "--cache",
+        "/home/dev/.config/herdr-app/flockbook/cache.json",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "feed with a cursor": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--terminal",
+        "t1",
+        "--cache",
+        "/home/dev/.config/herdr-app/flockbook/cache.json",
+        "--cursor",
+        "c9",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "glance": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "glance",
+        "--cache",
+        "/home/dev/.config/herdr-app/flockbook/cache.json",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "installHelper": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "helper",
+        "install",
+        "--machine",
+        "m1",
+        "--sha256",
+        "abc123",
+        "--cache",
+        "/home/dev/.config/herdr-app/flockbook/cache.json",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "older": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--terminal",
+        "t1",
+        "--before",
+        "42",
+        "--path",
+        "/s/log.jsonl",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "pasteImage": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "paste-image",
+        "--dir",
+        "/home/dev/.config/herdr-app/flockbook/paste",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "removeHelper": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "helper",
+        "remove",
+        "--machine",
+        "m1",
+        "--cache",
+        "/home/dev/.config/herdr-app/flockbook/cache.json",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "send": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "send",
+        "--terminal",
+        "t1",
+        "--text",
+        "hello",
+        "--cache",
+        "/home/dev/.config/herdr-app/flockbook/cache.json",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "send with an empty seen": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "send",
+        "--terminal",
+        "t1",
+        "--text",
+        "x",
+        "--cache",
+        "/home/dev/.config/herdr-app/flockbook/cache.json",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "send with files and seen": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "send",
+        "--terminal",
+        "t1",
+        "--text",
+        "look --home",
+        "--file",
+        "/a.png",
+        "--file",
+        "/b.png",
+        "--expect-kind",
+        "claude",
+        "--expect-path",
+        "/s/log.jsonl",
+        "--cache",
+        "/home/dev/.config/herdr-app/flockbook/cache.json",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "status": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "status",
+        "--terminal",
+        "t1",
+        "--cache",
+        "/home/dev/.config/herdr-app/flockbook/cache.json",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "summary": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "summary",
+        "--terminal",
+        "t1",
+        "--cache",
+        "/home/dev/.config/herdr-app/flockbook/cache.json",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "summaryModels": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "summary-models",
+        "--by",
+        "claude",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "summaryUsage": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "summary-usage",
+        "--cache",
+        "/home/dev/.config/herdr-app/flockbook/cache.json",
+        "--since",
+        "1000",
+        "--since",
+        "2000",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+}
+`;
+
+exports[`toggleVoice opens the links bk/voice.js opened, and stops listening when open fails 1`] = `
+{
+  "exec": [
+    [
+      "open",
+      [
+        "-g",
+        "wispr-flow://start-hands-free",
+      ],
+      undefined,
+    ],
+    [
+      "open",
+      [
+        "-g",
+        "wispr-flow://stop-hands-free",
+      ],
+      undefined,
+    ],
+    [
+      "open",
+      [
+        "-g",
+        "wispr-flow://start-hands-free",
+      ],
+      undefined,
+    ],
+    [
+      "open",
+      [
+        "-g",
+        "superwhisper://record",
+      ],
+      undefined,
+    ],
+    [
+      "open",
+      [
+        "-g",
+        "superwhisper://record",
+      ],
+      undefined,
+    ],
+  ],
+  "focused": 2,
+  "seen": [
+    {
+      "name": "Wispr Flow",
+      "start": "wispr-flow://start-hands-free",
+      "stop": "wispr-flow://stop-hands-free",
+    },
+    false,
+    true,
+    true,
+    true,
+    false,
+    true,
+    false,
+    {
+      "name": "Superwhisper",
+      "start": "superwhisper://record",
+      "stop": "superwhisper://record",
+    },
+    true,
+    true,
+    true,
+    false,
+    null,
+    false,
+  ],
+}
+`;
+
+exports[`every helper adapter sends the argv sidecar.js sent: answers 1`] = `
+{
+  "answer": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "approve allow": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "approve deny": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "card": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "card --all with answers and question": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "commands": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "feed": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "feed with a cursor": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "glance": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "installHelper": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "older": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "pasteImage": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "removeHelper": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "send": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "send with an empty seen": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "send with files and seen": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "status": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "summary": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "summaryModels": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "summaryUsage": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+}
+`;
+
+exports[`toggleVoice opens the links bk/voice.js opened, and stops listening when open fails: PROVIDERS 1`] = `
+{
+  "superwhisper": {
+    "name": "Superwhisper",
+    "start": "superwhisper://record",
+    "stop": "superwhisper://record",
+  },
+  "wispr": {
+    "name": "Wispr Flow",
+    "start": "wispr-flow://start-hands-free",
+    "stop": "wispr-flow://stop-hands-free",
+  },
+}
+`;
