@@ -1,7 +1,8 @@
 // ask/state: the panel's record of agent asks in shared("bakers-ask.state"), the terminal helpers, and showAsks
 // (the Asks screen). The record is trimmed from herdr-agent-ask's mods/asks/state.js (no config file, no decisions log).
 import { shared, setShared, terminals, agents } from "herdr";
-import { showScreen } from "../shell/state.js";
+import { showScreen, shownScreen, showOverview } from "../shell/state.js";
+import { setting } from "../shell/store.js";
 import { leaveDetail } from "../ticket/state.js";
 
 /** shared("bakers-ask.state").
@@ -94,8 +95,19 @@ export function age(ms) {
   return h < 24 ? `${h}h` : `${Math.floor(h / 24)}d`;
 }
 
-// The Asks screen from the sidebar: every ask, no ticket head.
+// Asks are an experiment (Bakery settings, Experimental), off by default: they read the agents' terminal screens.
+export const asksOn = () => setting("experimental_asks");
+
+// The Asks screen from the sidebar: every ask, no ticket head. Nothing while Asks are off.
 export function showAsks() {
+  if (!asksOn()) return;
   leaveDetail();
   showScreen("asks");
+}
+
+// Asks switched off while their screen shows (the sidebar's, or a ticket page's Ask tab): the Tickets screen.
+export function leaveAsks() {
+  if (asksOn() || shownScreen() !== "asks") return;
+  leaveDetail();
+  showOverview();
 }

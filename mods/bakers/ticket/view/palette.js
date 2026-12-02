@@ -25,7 +25,7 @@ import * as commands from "../commands.js";
 import { WHAT } from "../commands.js";
 import { bakeryTicket as readTicket } from "../repository.js";
 import { KEY_DETAIL, KEY_PALETTE, leaveDetail, openDetail } from "../state.js";
-import { showAsks } from "../../ask/state.js";
+import { asksOn, showAsks } from "../../ask/state.js";
 import {
   showOverview,
   shownScreen,
@@ -223,7 +223,7 @@ export class PaletteView {
             off: canRun ? null : "No run right now",
             run: () => openDetail(r, "run"),
           },
-      {
+      asksOn() && {
         id: "t-answer",
         label: "Answer",
         hint: w,
@@ -426,7 +426,7 @@ export class PaletteView {
         [
           { id: "g-needs", label: "Needs you…", keys: "⌘⇧I", page: "needs" },
           { id: "g-goto", label: "Go to ticket…", keys: "⌘⇧O", page: "tickets" },
-          { id: "g-asks", label: "Asks", keys: "⌘⇧A", run: () => showAsks() },
+          asksOn() && { id: "g-asks", label: "Asks", keys: "⌘⇧A", run: () => showAsks() },
           {
             id: "g-tickets",
             label: "Tickets",

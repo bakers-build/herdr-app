@@ -10,6 +10,7 @@ import {
   screenFor,
   setTabView,
 } from "../shell/state.js";
+import { setting } from "../shell/store.js";
 import { send } from "./commands.js";
 import { forgetChatLog, openTerminal, stepTextSize } from "./state.js";
 import { ChatView } from "./view/chat.js";
@@ -30,10 +31,11 @@ export function register() {
   });
   define("route", "chat.summary-settings", { view: SummarySettings }); // the settings' WHAT AGENTS DID
   // ⌃`: flips Chat and Terminal (as ⌘K's "Show as terminal") where a tab has one agent, else the agent's terminal
-  // window. It keeps an open overlay (the palette) open.
+  // window. It keeps an open overlay (the palette) open. With the chat view off (an experiment) it does nothing.
   define("bakery.command", "terminal", {
     keep: true,
     run: () => {
+      if (!setting("experimental_chat")) return;
       const tab = /** @type {import("herdr").TabInfo} */ (activeTab());
       if (canSwitchView(tab))
         return setTabView(tab, screenFor(tab) === "tab" ? "chat" : "terminal");

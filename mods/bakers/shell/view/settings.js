@@ -130,6 +130,29 @@ export const SETTINGS = [
       pi: "pi writes for every agent. The turns of other agents go to pi's provider too.",
     },
   },
+  // Experiments, off by default: a switch each (`toggle`).
+  {
+    key: "experimental_asks",
+    title: "Asks (experimental)",
+    choices: [
+      [false, "Off", "off"],
+      [true, "On", "on"],
+    ],
+    toggle: true,
+    about:
+      "Answer the agents' questions and approvals as cards in the Bakery. To do this it reads the agent's terminal screen, which can break when the agent's screen changes.",
+  },
+  {
+    key: "experimental_chat",
+    title: "Chat view (experimental)",
+    choices: [
+      [false, "Off", "off"],
+      [true, "On", "on"],
+    ],
+    toggle: true,
+    about:
+      "Show a run as a chat instead of its terminal, with question cards. To do this it reads the agent's transcript and screen, which can break when the agent changes them.",
+  },
 ];
 
 // The sidebar's sections; `parts`: [heading, setting keys or a route] in order; `route`: the section's view.
@@ -154,6 +177,12 @@ export const SECTIONS = [
   },
   { id: "phone", label: "Phone page", icon: "phone", route: "phone.section" },
   { id: "updates", label: "Updates", icon: "refresh", parts: [["UPDATES", ["check_updates"]]] },
+  {
+    id: "experimental",
+    label: "Experimental",
+    icon: "tool",
+    parts: [["EXPERIMENTAL", ["experimental_asks", "experimental_chat"]]],
+  },
 ];
 // The routes the dialog draws, in the order of the sections.
 const ROUTES = SECTIONS.flatMap((s) => [

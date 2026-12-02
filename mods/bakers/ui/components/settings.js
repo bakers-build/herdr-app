@@ -1,12 +1,12 @@
 // ui/components/settings: the drawing of a settings page laid out as Herdr's own Settings: UPPERCASE headings,
 // a row's title and line on the left and its control on the right, a few choices side by side, a small button.
-// Tab moves through the choices top to bottom; Enter or Space picks one.
+// Tab moves through the choices top to bottom; Enter or Space picks one. A true/false setting may be a switch.
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 
 /** One setting of a few choices: `choices` are [value, label, slug]; `notes`: a line for the chosen one;
- *  `action`: the action run with the value once it is saved.
- *  @typedef {{ key: string, title: string, choices: [unknown, string, string][], about: string, notes?: Record<string, string>, action?: string }} Setting */
+ *  `action`: the action run with the value once it is saved; `toggle`: a true/false setting drawn as a switch.
+ *  @typedef {{ key: string, title: string, choices: [unknown, string, string][], about: string, notes?: Record<string, string>, action?: string, toggle?: boolean }} Setting */
 /** A small button: `act(cx)` runs on a click.
  *  @typedef {(id: string, label: string, act: (cx: import("gpui-kit").Context) => unknown) => import("gpui-kit").Element} Small */
 /** The controls of one drawing of the page (`controls`), with the page's theme, its settings by key and the
@@ -84,6 +84,42 @@ export function controls(t, { value: chosen, bad, first }) {
             .child(label);
         }),
       );
+  // An on/off switch for a true/false setting: the knob at the right and the track filled while on. A click, Enter
+  // or Space flips it; `title` names it for a screen reader.
+  /** @param {string} key @param {string} title @param {(v: boolean, cx: import("gpui-kit").Context) => unknown} pick @param {boolean} [on] @param {boolean} [off] */
+  const toggle = (key, title, pick, on = chosen(key) === true, off = bad) =>
+    div()
+      .id(`set-${key}-switch`)
+      .flex_none()
+      .w(36)
+      .h(20)
+      .px(2)
+      .flex()
+      .items_center()
+      .when(on, (el) => el.justify_end())
+      .rounded(10)
+      .tab_index(next())
+      .role("switch")
+      .accessibility_label(`${title}: ${on ? "on" : "off"}`)
+      .bg(on ? t.solid : t.chrome)
+      .border(1)
+      .border_color(on ? t.solid : t.border)
+      .focus((x) => x.border_color(on ? t.foreground : t.accent)) // the track is the accent's color while on
+      .on_click((_e, cx) => {
+        if (!off) pick(!on, cx);
+      })
+      .on_key_down((e, cx) => {
+        if (picks(e) && !off) {
+          cx.stop_propagation?.();
+          pick(!on, cx);
+        }
+      })
+      .child(
+        div()
+          .size(14)
+          .rounded(7)
+          .bg(on ? t.solid_foreground : off ? t.dim : t.muted),
+      );
   /** @param {string} text */
   const heading = (text) => div().pt(18).pb(2).text_size(11.5).text_color(t.muted).child(text);
   // `line`: each "\n" starts a new line of its own.
@@ -116,7 +152,7 @@ export function controls(t, { value: chosen, bad, first }) {
       .border_b(1)
       .border_color(t.border)
       .child(about(s.title, s.about))
-      .child(seg(s.key, s.choices, pick));
+      .child(s.toggle ? toggle(s.key, s.title, pick) : seg(s.key, s.choices, pick));
   /** @param {string} text */
   const note = (text) => div().text_size(12).text_color(t.muted).child(text);
   // A row with a wide control: the title and its line, then the control under them, then `under`.
@@ -132,5 +168,5 @@ export function controls(t, { value: chosen, bad, first }) {
       .child(about(title, line))
       .child(h_flex().w_full().child(control))
       .children(under);
-  return { seg, heading, about, row, note, stacked, small: smallButton(t), next };
+  return { seg, toggle, heading, about, row, note, stacked, small: smallButton(t), next };
 }

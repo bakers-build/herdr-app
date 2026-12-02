@@ -24,6 +24,8 @@ export function tabItems(tab, { agent = null, spaceId = null, list = [] } = {}) 
   const i = list.findIndex((x) => x.id === tab.id);
   const machine = machineOf(agent?.address);
   const shown = tab.active && !spaceId; // the bar's shown tab: the screen and split items apply
+  // The chat view is an experiment: off, a run shows its terminal and no chat card asks before a helper goes.
+  const chat = setting("experimental_chat");
   return [
     spaceId && !tab.active
       ? { label: "Open", act: "shell.open-tab", args: { space: spaceId, tab: tab.id } }
@@ -43,7 +45,7 @@ export function tabItems(tab, { agent = null, spaceId = null, list = [] } = {}) 
           sep: true,
         }
       : null,
-    shown && agent
+    shown && agent && chat
       ? shownScreen() === "tab"
         ? { label: "Show chat", act: "shell.chat" }
         : { label: "Show panes", act: "shell.panes" }
@@ -51,7 +53,7 @@ export function tabItems(tab, { agent = null, spaceId = null, list = [] } = {}) 
     shown ? { label: "Split right", cmd: "pane.split", args: { direction: "right" } } : null,
     shown ? { label: "Split down", cmd: "pane.split", args: { direction: "down" } } : null,
     // Never: nothing runs there, and nothing is removed from here either; the line says where to change that.
-    machine
+    machine && chat
       ? setting("remote_helper") !== "never"
         ? {
             label: `Remove helper from ${machine}…`,

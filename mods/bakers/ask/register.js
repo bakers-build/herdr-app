@@ -1,7 +1,7 @@
-// ask/register: what the ask module contributes to the registry: the Asks screen, its sidebar row and its key
-// commands.
+// ask/register: what the ask module contributes to the registry: the Asks screen, its sidebar row, its key
+// commands and the task that leaves the Asks screen once Asks are switched off.
 import { define } from "../core/registry.js";
-import { showAsks } from "./state.js";
+import { leaveAsks, showAsks } from "./state.js";
 import Asks from "./view/screen.js";
 import { AsksItem } from "./view/side-item.js";
 
@@ -11,4 +11,5 @@ export function register() {
   define("side.item", "ask.side-item", { order: 0, route: "ask.side-item" });
   define("bakery.command", "asks", { run: () => showAsks() });
   define("bakery.command", "needs", { run: () => showAsks() });
+  define("bakery.task", "ask.gate", { every: 300, now: false, run: () => leaveAsks() });
 }

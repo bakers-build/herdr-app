@@ -14,6 +14,7 @@ import { mdSections, acsOf, acShort } from "../presenter/doc.js";
 import { markdownView } from "../../ui/markdown/view.js";
 import { READ_W } from "../../core/markdown/measure.js";
 import { textScale } from "../../chat/state.js";
+import { asksOn } from "../../ask/state.js";
 
 /** A ticket as bakers' API gives it, and a comment of it: JSON, so their fields are read as they come.
  *  @typedef {Record<string, any>} Ticket */
@@ -30,17 +31,19 @@ const colW = (paneW) => Math.max(240, Math.min(READ_W, paneW / zoom() - 48));
 export const column = (child) =>
   h_flex().w_full().px(24).justify_center().child(child.w_full().max_w(READ_W));
 
-// What the ticket waits for, in words, with the one action for it: [text, button, tab] or null.
+// What the ticket waits for, in words, with the one action for it: [text, button, tab] or null. With Asks off (an
+// experiment) an agent's dialog is answered in its run, and what the ticket waits for has no button ("" tab).
 /** @param {import("../model.js").BakeryRow | null | undefined} r @returns {[string, string, string] | null} */
 function nextStep(r) {
   if (!r) return null;
-  if (r.terminal?.status === "blocked") return ["The agent asks you something.", "Answer", "ask"];
+  const ask = asksOn() ? "ask" : "";
+  if (r.terminal?.status === "blocked")
+    return ["The agent asks you something.", "Answer", ask || "run"];
   if (r.cli?.status === "blocked")
-    return ["The agent asks you something in the herdr CLI.", "Answer", "ask"];
-  if (r.attention === "question") return ["The ticket asks you a question.", "Answer", "ask"];
-  if (r.attention === "plan_ready")
-    return ["A plan waits for your approval.", "Review plan", "ask"];
-  if (r.attention === "review") return ["The ticket is ready for your review.", "Review", "ask"];
+    return ["The agent asks you something in the herdr CLI.", "Answer", ask || "run"];
+  if (r.attention === "question") return ["The ticket asks you a question.", "Answer", ask];
+  if (r.attention === "plan_ready") return ["A plan waits for your approval.", "Review plan", ask];
+  if (r.attention === "review") return ["The ticket is ready for your review.", "Review", ask];
   if (r.run || r.terminal || r.cli) return ["The agent is working on it.", "Open run", "run"];
   return null;
 }
@@ -143,7 +146,7 @@ export class TicketView {
                 el.child(div().text_size(12.5).text_color(t.muted).child(nextAction)),
               ),
           )
-          .when(Boolean(next), (el) =>
+          .when(Boolean(next?.[2]), (el) =>
             el.child(
               div()
                 .id("tk-next")

@@ -186,6 +186,7 @@ export class ChatView {
       const was = this.voiceWas;
       this.voiceWas = st;
       if (
+        setting("experimental_chat") &&
         setting("voice_auto") === "on" &&
         was === "working" &&
         (st === "blocked" || st === "done" || st === "idle") &&
@@ -219,7 +220,8 @@ export class ChatView {
     );
     /** @type {number | null} */
     this.jumped = j?.at && Date.now() - j.at < JUMP_WAIT_MS ? null : (j?.at ?? null);
-    cx.spawn((cx) => this.poll(cx));
+    // The chat view is an experiment (Bakery settings, Experimental): off, it reads nothing, no feed and no cards.
+    if (setting("experimental_chat")) cx.spawn((cx) => this.poll(cx));
     cx.timer.every(CHECK_MS, (cx) => this.tick(cx));
     cx.spawn(async () => {
       if (await loadTiming()) cx.timer.every(1000, () => flush());
@@ -279,6 +281,7 @@ export class ChatView {
 
   /** @param {import("gpui-kit").Context} cx */
   tick(cx) {
+    if (!setting("experimental_chat")) return;
     const lt = logTarget();
     const a = lt ? `log:${lt.path}` : (currentAgent()?.address ?? null);
     if (a !== this.address) {

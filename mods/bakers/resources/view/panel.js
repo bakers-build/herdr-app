@@ -4,6 +4,7 @@ import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { props, shared, setShared, closeOverlay } from "herdr";
 import { currentAgent } from "../../shell/state.js";
+import { setting } from "../../shell/store.js";
 import { flockIcon, tokens } from "../../ui/theme.js";
 import { SPIN_MS } from "../../ui/motion.js";
 import {
@@ -308,8 +309,13 @@ export class ResourcesView {
               .id(`res-acts-${it.id}`)
               .gap(2)
               .flex_none()
-              .child(
-                iconBtn(`res-jump-${it.id}`, ACT_ICONS.jump, "Show in chat", () => jumpTo(it, tk)),
+              // Only with the chat view on (an experiment, Bakery settings).
+              .when(Boolean(setting("experimental_chat")), (a) =>
+                a.child(
+                  iconBtn(`res-jump-${it.id}`, ACT_ICONS.jump, "Show in chat", () =>
+                    jumpTo(it, tk),
+                  ),
+                ),
               )
               // A command's click copies it already.
               .when(it.kind !== "cmd", (a) =>

@@ -86,18 +86,34 @@ the Bakery too.
 |---|---|
 | cmd-K | The palette: the tickets that need you, the ticket in front and its actions, going places |
 | cmd-shift-I, cmd-shift-O, cmd-shift-N | The palette on Needs you, Go to ticket, New ticket |
-| cmd-shift-A | Asks |
+| cmd-shift-A | Asks (with Asks switched on, see below) |
 | cmd-shift-T | The Tickets screen: open tickets by Needs you, Running, Open |
 | cmd-B | The sidebar |
 | cmd-shift-R | Resources |
 | cmd-shift-, | Bakery settings (also the sidebar row); cmd-, stays Herdr's own settings |
+
+**Experimental: Asks and the chat view.** A run shows its terminal by default. Two switches in Bakery
+settings, Experimental, both off until you turn them on (saved in `config.json` as `experimental_asks` and
+`experimental_chat`, effective at once), add what reads the agents' screens and transcripts with the
+Bakery's own parsing, which can break when an agent changes them:
+
+- **Asks (experimental)**: the Asks screen (its sidebar row, the ticket page's Ask tab and its Answer
+  and Review buttons, cmd-shift-A and the palette's Asks and Answer entries), whose cards answer the
+  agents' questions and approvals. Off, nothing reads an agent's terminal screen for it, and the ticket
+  page's Answer for an agent's dialog opens the run's terminal. Needs you, from the bakers API, stays.
+- **Chat view (experimental)**: a run shown as a chat with question cards, the Chat | Terminal choice
+  (ctrl-`, the palette's "Show run as chat/terminal", the tab menu's Show chat/panes), the tab
+  menu's Remove helper, Resources' Show in chat and an ended run's log on its ticket page's Run tab. Off, a run always shows its terminal, nothing polls the
+  chat or its cards, and an ended run's Run tab shows the Ticket tab with a note.
+
+Switching one off while its screen shows moves to the run's terminal or the Tickets screen.
 
 Ticket content lives in memory, never in Herdr's shared state. After a Herdr start the Tickets
 screen, the sidebar and the switcher show their no-rows texts until the first load succeeds, also
 offline or with a refused token; within a session they keep the last rows and show the error. A run
 log shown at quit does not come back after a start, and a ticket page loads its ticket again.
 
-When the run in front (its chat, its terminal or the ticket page's Run tab) ends and its pane closes,
+When the run in front (its terminal, its chat or the ticket page's Run tab) ends and its pane closes,
 the Bakery shows the ticket's page and follows to the ticket's next run once the conductor starts it.
 Nothing jumps when you look elsewhere, leave the page or send the run back, and a terminal list
 Herdr drops while it reconnects does not count as the run ending. Closing a tab (cmd-W, the tab's x

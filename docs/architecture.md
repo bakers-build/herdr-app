@@ -54,7 +54,7 @@ mods/bakers/
   ui/        framework drawing  generic drawing, knows no entity
     components/                   button, card, chip, dot, pill, text, status-line, pager,
                                   callout, entry, markdown, menu, state, icon, square, marks,
-                                  settings (generic settings rows), side-row
+                                  settings (generic settings rows, a switch), side-row
     markdown/                     view.js: draws what core/markdown/ parsed and measured
     motion.js                     the spinner speed, the fade and the spring every view shares
     form/                         drawing forms: inputs, the inline form, the dialog frame
@@ -165,7 +165,7 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `tabs.decorate` | e.g. `ticket` | `{ decorate(tab, info) → { label?, dot? } \| null }`: `info = { kind, key, rest, home }` (`kind`, `key` and `rest` are null on a plain tab); `dot` is a theme token | `ticket` |
 | `tabs.panel` | panel child id (`files`, `changes`, `ticket`) | `{ order, label, bordered, enabled?() }` | `shell` (Files, Changes), `ticket` (Ticket) |
 | `bakery.command` | a Bakery key command's name, the text before `:` (`actions`, `pal`, `switcher`, `sidebar`, …) | `{ run(arg), keep?, arg? }`: `keep` does not dismiss overlays first; `arg` (`true`, or `"optional"`) takes `<name>:<arg>` | `shell`, `ticket`, `ask`, `chat`, `resources` |
-| `bakery.task` | `<module>.<name>` (`ticket.refresh`, `shell.screen`, …) | `{ every: number \| null, now: boolean, run(cx, owner) }`: `every: null` runs once | `shell`, `ticket`, `chat`, `resources` |
+| `bakery.task` | `<module>.<name>` (`ticket.refresh`, `shell.screen`, …) | `{ every: number \| null, now: boolean, run(cx, owner) }`: `every: null` runs once | `shell`, `ticket`, `ask`, `chat`, `resources` |
 | `tab.close` | `<module>.<name>` (`ticket.run`) | `{ run(tab) → string[] }`: before the Bakery closes a tab (`shell/state.js` `closeTab`: the x, the menu's "Close tab", `bakers.close-tab`), takes out what must outlive it and gives back those terminals (a live run, parked with `terminal.park`); once a hook kept something the tab gets no `tab.close` (it could apply before the park), each other pane closes with `pane.close` | `ticket` |
 | `bakery.dismiss` | `<module>.<name>` (`ticket.palette`) | `{ run() }`: closes an overlay that a non-`keep` command replaces | `ticket` |
 | `top.tool` | e.g. `chat.terminal-button` | `{ order, route }`: a button after "+" in the Bakery top bar's tools capsule | `chat`, `ticket` |
@@ -461,6 +461,23 @@ and the Phone page read and write goes through the helper (`core/helper.js`), fr
     except each `register.js` (`register`) and `main.js` (`registerAll`). `define(` is called
     only in `register.js`. `list/registry.js` and `form/registry.js` are gone.
 13. **There is one mod:** `mods/` holds only `bakers`.
+
+## Experiments: Asks and the chat view
+
+Two Bakery settings (`shell/store.js`, the settings dialog's Experimental section, drawn with the generic
+switch of `ui/components/settings.js`) are off by default, because they read the agents' screens and
+transcripts with the mod's own parsing: `experimental_asks` and `experimental_chat`. Each module gates its own
+contributions by reading the setting at the moment it acts, so a switch takes effect at once; the shell reads
+only its own store and names neither module.
+
+| setting | off (the default) |
+|---|---|
+| `experimental_asks` | `ask/state.js` `asksOn()`: the `side.item` `ask.side-item` draws nothing, the `bakery.command`s `asks` and `needs` do nothing, the Asks screen's timers neither run the engine nor load (no agent screen is read); the ticket head (`ticket/view/head.js`) has no Ask tab, the palette no Asks and Answer entries, the ticket page's next step answers an agent's dialog on the Run tab and has no button for what the ticket waits for, and `openDetail(r, "ask")` opens the Ticket tab. The `bakery.task` `ask.gate` (300 ms) leaves the Asks screen for the Tickets screen once Asks are off. Needs you (the bakers API) stays. |
+| `experimental_chat` | `shell/state.js`: `screenFor` gives `"tab"`, `canSwitchView` is false (so the palette has no "Show run as chat/terminal"), `showAgent` and `showSpace` show `"tab"`, and `syncScreen` moves a shown chat to the tab's terminal, or a shown run log to the Tickets screen; the tab menu has no Show chat/panes or Remove helper. `chat/register.js`: ctrl-` (`terminal`) does nothing. The chat view's timers read no feed, poll no cards (so no B1 widen) and no herdr CLI ask. `ticket/state.js` `openDetail(r, "run")` without a live terminal shows the Ticket tab with a note instead of the run's log; the switcher lands on the terminal; Resources has no Show in chat. |
+
+The test world (`tests/harness.ts`, which the Bakery fixture resets through) turns both on over the shipped
+defaults (`shippedDefaults`), so the scenes and flows recorded before the switches draw as they did;
+`tests/bakery/experimental.test.mjs` turns them off through `config.json`.
 
 ## Errors
 

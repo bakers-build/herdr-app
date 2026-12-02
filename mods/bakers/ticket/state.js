@@ -23,6 +23,7 @@ import {
   machineOf,
 } from "../shell/state.js";
 import { chatLog, openRunLog } from "../chat/state.js";
+import { setting } from "../shell/store.js";
 import { openRoute } from "../core/router.js";
 import { data, findRow, runTerminalOf } from "./bakery.js";
 import { bakeryTicket as readTicket, bakeryComments as comments } from "./repository.js";
@@ -133,10 +134,13 @@ export const openTicket = (r) => openDetail(r, "ticket");
 
 /**
  * The ticket detail page on one tab: "ticket" (the ticket itself), "run" (its run's chat: the live
- * terminal, else the run's log), "ask" (the Asks of the ticket's project).
+ * terminal, else the run's log), "ask" (the Asks of the ticket's project). Asks and the chat view are experiments
+ * (Bakery settings, Experimental): with Asks off "ask" is the Ticket tab; with the chat off the Run tab shows the
+ * live run's terminal, and an ended run's page its Ticket tab with a note.
  * @param {import("./model.js").BakeryRow} r @param {string} [tab]
  */
 export function openDetail(r, tab = "ticket") {
+  if (tab === "ask" && !setting("experimental_asks")) tab = "ticket";
   setShared(KEY_DETAIL, {
     identifier: r.identifier,
     project: r.project?.id ?? null,
@@ -148,6 +152,14 @@ export function openDetail(r, tab = "ticket") {
   if (tab === "ticket") return showScreen("ticket");
   if (tab === "ask") return showScreen("asks");
   if (openRun(r)) return;
+  if (!setting("experimental_chat")) {
+    setShared(KEY_DETAIL, {
+      .../** @type {Record<string, unknown>} */ (shared(KEY_DETAIL)),
+      tab: "ticket",
+      note: "No live run here. The run's log shows in the chat view (Bakery settings, Experimental).",
+    });
+    return showScreen("ticket");
+  }
   // No terminal here: the run's log in the chat (an ended run, or one in the herdr CLI).
   openRunLog(r, why(r))
     .then((found) => {

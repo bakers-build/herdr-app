@@ -490,12 +490,21 @@ mock.module("herdr", () => ({
   return env.fetch(url, opts);
 };
 
+// The Bakery settings' defaults as the mod ships them. The test world turns Asks and the chat view on over them
+// (reset() too), so every scene and flow recorded before they became experiments, off by default, draws as it did.
+export const shippedDefaults: Record<string, string | boolean> = {};
+const TEST_WORLD = { experimental_asks: true, experimental_chat: true };
+
 // A test that imports a module directly still finds every registration: reset() empties the
 // registry and registers again, as main.js does when Herdr loads a copy of the mod. It also empties
 // the Bakery's ticket content in memory (the feed, the ticket documents, the chat's log), as a Herdr start does.
 {
   const registry = await import("../mods/bakers/core/registry.js");
   const main = await import("../mods/bakers/main.js");
+  const { DEFAULTS } = await import("../mods/bakers/shell/store.js");
+  Object.assign(shippedDefaults, DEFAULTS);
+  const world = () => Object.assign(DEFAULTS, shippedDefaults, TEST_WORLD);
+  world();
   const memory = await Promise.all(
     ["ticket/bakery.js", "ticket/state.js", "chat/state.js"].map(
       (f) => import(`../mods/bakers/${f}`),
@@ -505,6 +514,7 @@ mock.module("herdr", () => ({
     registry._resetForTests();
     main.registerAll();
     for (const m of memory) m._resetForTests();
+    world();
   };
 }
 

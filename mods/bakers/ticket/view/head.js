@@ -9,6 +9,8 @@ import { flockIcon, tokens } from "../../ui/theme.js";
 import { rows as ticketRows, findRow } from "../bakery.js";
 import { KEY_DETAIL, leaveDetail, openDetail, docOf, loadDoc } from "../state.js";
 import { chatLog } from "../../chat/state.js";
+import { asksOn } from "../../ask/state.js";
+import { setting } from "../../shell/store.js";
 import { why, light } from "../presenter/bakery.js";
 import { mono, lightMark, segmented } from "../../ui/components/marks.js";
 import { column } from "./page.js";
@@ -182,9 +184,20 @@ export class TicketHead {
     // Run only while a run goes on, Ask only while something in the project waits: greyed out otherwise.
     const canRun = Boolean(r.run || r.terminal || r.cli);
     const where = r.project?.name || "";
+    // Ask only while Asks are on (an experiment, Bakery settings).
+    /** @type {[string, string, boolean?, number?][]} */
+    const tabs = [
+      ["ticket", "Ticket"],
+      ["run", "Run", !canRun],
+    ];
+    if (asksOn()) tabs.push(["ask", "Ask", !asks, asks]);
     const tips = {
       ticket: "The ticket in short",
-      run: canRun ? "The run's chat" : "No run right now",
+      run: canRun
+        ? setting("experimental_chat")
+          ? "The run's chat"
+          : "The run's terminal"
+        : "No run right now",
       ask: asks
         ? `${asks} waiting in ${where || "this project"}`
         : `Nothing waits in ${where || "this project"}`,
@@ -220,20 +233,7 @@ export class TicketHead {
               )
               .child(this.properties(r, tk, t)),
           )
-          .child(
-            segmented(
-              t,
-              d.tab,
-              [
-                ["ticket", "Ticket"],
-                ["run", "Run", !canRun],
-                ["ask", "Ask", !asks, asks],
-              ],
-              (k) => openDetail(r, k),
-              "detail",
-              tips,
-            ),
-          ),
+          .child(segmented(t, d.tab, tabs, (k) => openDetail(r, k), "detail", tips)),
       ),
     );
   }

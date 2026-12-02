@@ -24,6 +24,7 @@ exports[`the close button closes the dialog and forgets it, as settings.js 1`] =
     "General",
     "Phone page",
     "Updates",
+    "Experimental",
     "Saved in /home/test/.config/herdr-app/flockbook/config.json. Changes apply at once.",
     "TICKETS",
     "Tickets shows",
@@ -58,6 +59,7 @@ exports[`the update line's Copy, then Not now, as settings.js 1`] = `
     "General",
     "Phone page",
     "Updates",
+    "Experimental",
     "Saved in /home/test/.config/herdr-app/flockbook/config.json. Changes apply at once.",
     "UPDATES",
     "Check for updates",
@@ -78,6 +80,7 @@ exports[`a copied phone address shows Copy again once the update line's Copy ran
     "General",
     "Phone page",
     "Updates",
+    "Experimental",
     "Saved in /home/test/.config/herdr-app/flockbook/config.json. Changes apply at once.",
     "PHONE PAGE",
     "Phone page",
@@ -118,6 +121,7 @@ exports[`the close button closes the dialog and forgets it, as settings.js: the 
       "General",
       "Phone page",
       "Updates",
+      "Experimental",
       "Saved in /home/test/.config/herdr-app/flockbook/config.json. Changes apply at once.",
       "TICKETS",
       "Tickets shows",
@@ -817,6 +821,125 @@ exports[`the close button closes the dialog and forgets it, as settings.js: the 
           {
             "arg": undefined,
             "calls": {
+              "focus": [
+                [
+                  {
+                    "style": {
+                      "border": [
+                        [
+                          1,
+                        ],
+                      ],
+                      "border_color": [
+                        [
+                          "#accent",
+                        ],
+                      ],
+                    },
+                  },
+                ],
+              ],
+              "gap": [
+                [
+                  10,
+                ],
+              ],
+              "h": [
+                [
+                  34,
+                ],
+              ],
+              "hover": [
+                [
+                  {
+                    "style": {
+                      "bg": [
+                        [
+                          "#hover",
+                        ],
+                      ],
+                    },
+                  },
+                ],
+              ],
+              "id": [
+                [
+                  "set-nav-experimental",
+                ],
+              ],
+              "items_center": [
+                [],
+              ],
+              "on_click": [
+                [
+                  "[fn]",
+                ],
+              ],
+              "on_key_down": [
+                [
+                  "[fn]",
+                ],
+              ],
+              "px": [
+                [
+                  10,
+                ],
+              ],
+              "rounded": [
+                [
+                  8,
+                ],
+              ],
+              "tab_index": [
+                [
+                  6,
+                ],
+              ],
+              "text_color": [
+                [
+                  "#muted",
+                ],
+              ],
+              "text_size": [
+                [
+                  13.5,
+                ],
+              ],
+            },
+            "kind": "h_flex",
+            "nodes": [
+              {
+                "arg": "mods/bakers/ui/icons/flockbook/tool.svg",
+                "calls": {
+                  "flex_none": [
+                    [],
+                  ],
+                  "size": [
+                    [
+                      15,
+                    ],
+                  ],
+                },
+                "kind": "svg",
+                "nodes": [],
+              },
+              {
+                "arg": undefined,
+                "calls": {
+                  "truncate": [
+                    [],
+                  ],
+                },
+                "kind": "div",
+                "nodes": [
+                  "Experimental",
+                ],
+              },
+            ],
+          },
+          {
+            "arg": undefined,
+            "calls": {
               "flex_1": [
                 [],
               ],
@@ -1268,7 +1391,7 @@ exports[`the close button closes the dialog and forgets it, as settings.js: the 
                                   ],
                                   "tab_index": [
                                     [
-                                      6,
+                                      7,
                                     ],
                                   ],
                                   "text_color": [
@@ -1364,7 +1487,7 @@ exports[`the close button closes the dialog and forgets it, as settings.js: the 
                                   ],
                                   "tab_index": [
                                     [
-                                      7,
+                                      8,
                                     ],
                                   ],
                                   "text_color": [
@@ -1410,6 +1533,7 @@ exports[`the update line's Copy, then Not now, as settings.js: the screen 1`] = 
       "General",
       "Phone page",
       "Updates",
+      "Experimental",
       "Saved in /home/test/.config/herdr-app/flockbook/config.json. Changes apply at once.",
       "UPDATES",
       "Check for updates",
@@ -1428,6 +1552,7 @@ exports[`the update line's Copy, then Not now, as settings.js: the screen 1`] = 
       "General",
       "Phone page",
       "Updates",
+      "Experimental",
       "Saved in /home/test/.config/herdr-app/flockbook/config.json. Changes apply at once.",
       "UPDATES",
       "Check for updates",
@@ -2127,6 +2252,125 @@ exports[`the update line's Copy, then Not now, as settings.js: the screen 1`] = 
           {
             "arg": undefined,
             "calls": {
+              "focus": [
+                [
+                  {
+                    "style": {
+                      "border": [
+                        [
+                          1,
+                        ],
+                      ],
+                      "border_color": [
+                        [
+                          "#accent",
+                        ],
+                      ],
+                    },
+                  },
+                ],
+              ],
+              "gap": [
+                [
+                  10,
+                ],
+              ],
+              "h": [
+                [
+                  34,
+                ],
+              ],
+              "hover": [
+                [
+                  {
+                    "style": {
+                      "bg": [
+                        [
+                          "#hover",
+                        ],
+                      ],
+                    },
+                  },
+                ],
+              ],
+              "id": [
+                [
+                  "set-nav-experimental",
+                ],
+              ],
+              "items_center": [
+                [],
+              ],
+              "on_click": [
+                [
+                  "[fn]",
+                ],
+              ],
+              "on_key_down": [
+                [
+                  "[fn]",
+                ],
+              ],
+              "px": [
+                [
+                  10,
+                ],
+              ],
+              "rounded": [
+                [
+                  8,
+                ],
+              ],
+              "tab_index": [
+                [
+                  6,
+                ],
+              ],
+              "text_color": [
+                [
+                  "#muted",
+                ],
+              ],
+              "text_size": [
+                [
+                  13.5,
+                ],
+              ],
+            },
+            "kind": "h_flex",
+            "nodes": [
+              {
+                "arg": "mods/bakers/ui/icons/flockbook/tool.svg",
+                "calls": {
+                  "flex_none": [
+                    [],
+                  ],
+                  "size": [
+                    [
+                      15,
+                    ],
+                  ],
+                },
+                "kind": "svg",
+                "nodes": [],
+              },
+              {
+                "arg": undefined,
+                "calls": {
+                  "truncate": [
+                    [],
+                  ],
+                },
+                "kind": "div",
+                "nodes": [
+                  "Experimental",
+                ],
+              },
+            ],
+          },
+          {
+            "arg": undefined,
+            "calls": {
               "flex_1": [
                 [],
               ],
@@ -2578,7 +2822,7 @@ exports[`the update line's Copy, then Not now, as settings.js: the screen 1`] = 
                                   ],
                                   "tab_index": [
                                     [
-                                      6,
+                                      7,
                                     ],
                                   ],
                                   "text_color": [
@@ -2674,7 +2918,7 @@ exports[`the update line's Copy, then Not now, as settings.js: the screen 1`] = 
                                   ],
                                   "tab_index": [
                                     [
-                                      7,
+                                      8,
                                     ],
                                   ],
                                   "text_color": [
@@ -2720,6 +2964,7 @@ exports[`a copied phone address shows Copy again once the update line's Copy ran
       "General",
       "Phone page",
       "Updates",
+      "Experimental",
       "Saved in /home/test/.config/herdr-app/flockbook/config.json. Changes apply at once.",
       "PHONE PAGE",
       "Phone page",
@@ -2754,6 +2999,7 @@ exports[`a copied phone address shows Copy again once the update line's Copy ran
       "General",
       "Phone page",
       "Updates",
+      "Experimental",
       "Saved in /home/test/.config/herdr-app/flockbook/config.json. Changes apply at once.",
       "UPDATES",
       "Check for updates",
@@ -2772,6 +3018,7 @@ exports[`a copied phone address shows Copy again once the update line's Copy ran
       "General",
       "Phone page",
       "Updates",
+      "Experimental",
       "Saved in /home/test/.config/herdr-app/flockbook/config.json. Changes apply at once.",
       "UPDATES",
       "Check for updates",
@@ -2790,6 +3037,7 @@ exports[`a copied phone address shows Copy again once the update line's Copy ran
       "General",
       "Phone page",
       "Updates",
+      "Experimental",
       "Saved in /home/test/.config/herdr-app/flockbook/config.json. Changes apply at once.",
       "PHONE PAGE",
       "Phone page",
@@ -3509,6 +3757,125 @@ exports[`a copied phone address shows Copy again once the update line's Copy ran
           {
             "arg": undefined,
             "calls": {
+              "focus": [
+                [
+                  {
+                    "style": {
+                      "border": [
+                        [
+                          1,
+                        ],
+                      ],
+                      "border_color": [
+                        [
+                          "#accent",
+                        ],
+                      ],
+                    },
+                  },
+                ],
+              ],
+              "gap": [
+                [
+                  10,
+                ],
+              ],
+              "h": [
+                [
+                  34,
+                ],
+              ],
+              "hover": [
+                [
+                  {
+                    "style": {
+                      "bg": [
+                        [
+                          "#hover",
+                        ],
+                      ],
+                    },
+                  },
+                ],
+              ],
+              "id": [
+                [
+                  "set-nav-experimental",
+                ],
+              ],
+              "items_center": [
+                [],
+              ],
+              "on_click": [
+                [
+                  "[fn]",
+                ],
+              ],
+              "on_key_down": [
+                [
+                  "[fn]",
+                ],
+              ],
+              "px": [
+                [
+                  10,
+                ],
+              ],
+              "rounded": [
+                [
+                  8,
+                ],
+              ],
+              "tab_index": [
+                [
+                  6,
+                ],
+              ],
+              "text_color": [
+                [
+                  "#muted",
+                ],
+              ],
+              "text_size": [
+                [
+                  13.5,
+                ],
+              ],
+            },
+            "kind": "h_flex",
+            "nodes": [
+              {
+                "arg": "mods/bakers/ui/icons/flockbook/tool.svg",
+                "calls": {
+                  "flex_none": [
+                    [],
+                  ],
+                  "size": [
+                    [
+                      15,
+                    ],
+                  ],
+                },
+                "kind": "svg",
+                "nodes": [],
+              },
+              {
+                "arg": undefined,
+                "calls": {
+                  "truncate": [
+                    [],
+                  ],
+                },
+                "kind": "div",
+                "nodes": [
+                  "Experimental",
+                ],
+              },
+            ],
+          },
+          {
+            "arg": undefined,
+            "calls": {
               "flex_1": [
                 [],
               ],
@@ -3971,7 +4338,7 @@ exports[`a copied phone address shows Copy again once the update line's Copy ran
                                       ],
                                       "tab_index": [
                                         [
-                                          6,
+                                          7,
                                         ],
                                       ],
                                       "text_color": [
@@ -4070,7 +4437,7 @@ exports[`a copied phone address shows Copy again once the update line's Copy ran
                                       ],
                                       "tab_index": [
                                         [
-                                          7,
+                                          8,
                                         ],
                                       ],
                                       "text_color": [
@@ -5378,7 +5745,7 @@ exports[`a copied phone address shows Copy again once the update line's Copy ran
                                           ],
                                           "tab_index": [
                                             [
-                                              8,
+                                              9,
                                             ],
                                           ],
                                           "text_color": [
@@ -5474,7 +5841,7 @@ exports[`a copied phone address shows Copy again once the update line's Copy ran
                                           ],
                                           "tab_index": [
                                             [
-                                              9,
+                                              10,
                                             ],
                                           ],
                                           "text_color": [

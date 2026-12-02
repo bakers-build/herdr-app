@@ -18,6 +18,7 @@ import {
   agents,
 } from "herdr";
 import { bakery } from "../store.js";
+import { setting } from "../../shell/store.js";
 import { cliAgents } from "../../core/terminal.js";
 import { flockIcon } from "../../ui/theme.js";
 
@@ -134,7 +135,7 @@ function land(x) {
       run("tab.select", { id: a.tab });
       setShared("bakery.agent", x.term.address);
       run("agent.focus", { terminal: x.term.address });
-      showScreen("chat");
+      showScreen(setting("experimental_chat") ? "chat" : "tab"); // the chat view is an experiment
     } else {
       // No tab yet: give it one; focusPending shows its chat once the tab is there.
       run("terminal.keep", { terminal: x.term.address });

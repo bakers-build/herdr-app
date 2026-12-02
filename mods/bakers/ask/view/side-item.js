@@ -7,11 +7,12 @@ import { bakery } from "../../ticket/store.js";
 import { KEY_DETAIL } from "../../ticket/state.js";
 import { tokens } from "../../ui/theme.js";
 import { sideRow } from "../../ui/components/side-row.js";
-import { showAsks } from "../state.js";
+import { asksOn, showAsks } from "../state.js";
 
 export class AsksItem {
   /** @param {import("gpui-kit").Context} _cx */
   render(_cx) {
+    if (!asksOn()) return [];
     const t = tokens();
     const screen = shownScreen();
     const waiting =

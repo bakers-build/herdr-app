@@ -14,7 +14,7 @@ import { SPIN_MS } from "../../ui/motion.js";
 import { bakery } from "../../ticket/store.js";
 import { KEY_DETAIL, KEY_FOCUS, KEY_OPEN_REQUEST } from "../../ticket/state.js";
 import { KEY_AGENT, KEY_SCREEN } from "../../shell/state.js";
-import { readState, update, stillAsking, liveTerminal, age } from "../state.js";
+import { readState, update, stillAsking, liveTerminal, age, asksOn } from "../state.js";
 import {
   midPath,
   wizardOn,
@@ -116,11 +116,14 @@ export default class Asks extends View {
     const loadAll = (/** @type {Context} */ cx) => {
       for (const r of waitingTickets(bakery.data("mine"))) this.load(r, cx);
     };
+    // Asks off (an experiment): no agent screen is read and nothing loads in the background.
     cx.timer.after(50, (cx) => {
+      if (!asksOn()) return;
       loadAll(cx);
       cx.notify();
     });
     cx.timer.every(2000, (cx) => {
+      if (!asksOn()) return;
       this.engine.tick(cx);
       loadAll(cx);
       cx.notify();

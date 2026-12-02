@@ -728,6 +728,25 @@ export const SCENES: Scene[] = [
     props: { overlay: "o1" },
     clicks: ["set-nav-updates"],
   }),
+  // Task 26: Asks and the chat view, a switch each (the test world has both on).
+  s("settings-experimental", "bakery:settings", () => base(), {
+    props: { overlay: "o1" },
+    clicks: ["set-nav-experimental"],
+  }),
+  s(
+    "settings-experimental-off",
+    "bakery:settings",
+    () => {
+      base();
+      // As shipped: both off, as config.json says (text null: the dialog's read of no file keeps it).
+      env.shared["bakery.config"] = {
+        file: { experimental_asks: false, experimental_chat: false },
+        bad: false,
+        text: null,
+      };
+    },
+    { props: { overlay: "o1" }, clicks: ["set-nav-experimental"] },
+  ),
   s("resources", "bakery:resources", () => base(), { props: { overlay: "o1" } }),
   s("menu-tab", "bakery:menu", () => base(), { props: { items: MENU_TB1, overlay: "o1" } }),
   // The no-rows states: before the first load, and when it failed.

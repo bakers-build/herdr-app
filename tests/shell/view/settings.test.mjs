@@ -56,6 +56,8 @@ const sidecar = {
   updateCheck: () => pollUpdate(),
 };
 
+const { shippedDefaults } = await import("../../harness");
+
 useBakery();
 
 // new X(cx) of the legacy views: init(props(), cx) now.
@@ -137,6 +139,9 @@ test("no config.json: every setting is its default, and nothing is written", asy
     bakers_scope: "mine",
     voice_provider: "wispr",
     voice_auto: "off",
+    // Off as shipped (shippedDefaults); the test world turns both on.
+    experimental_asks: true,
+    experimental_chat: true,
   });
   for (const [k, v] of Object.entries(DEFAULTS)) assert.equal(setting(k), v, k);
   assert.equal(configBad(), false);
@@ -251,6 +256,70 @@ test("the screen: three settings, each with its two choices, reachable with the 
   assert.equal(JSON.parse(file).check_updates, false);
 });
 
+// Experimental (Task 26): Asks and the chat view, a switch each, off as shipped.
+test("Experimental: both switches with their lines, off as shipped; a click, Enter and Space flip and save them", async () => {
+  Object.assign(DEFAULTS, shippedDefaults); // as shipped, not the test world
+  file = JSON.stringify({ mine: 1 });
+  await loadConfig();
+  const v = settingsView(fakeCx());
+  v.section = "experimental";
+  const sw = (key) => byId(v.render(fakeCx()), `set-${key}-switch`);
+  const el = v.render(fakeCx());
+  assert.ok(
+    nodes(el).some((n) => n.kids?.[0] === "EXPERIMENTAL"),
+    "the heading",
+  );
+  const text = textOf(byId(el, "settings-root"));
+  assert.match(text, /Asks \(experimental\)/);
+  assert.ok(
+    text.includes(
+      "Answer the agents' questions and approvals as cards in the Bakery. To do this it reads the agent's terminal screen, which can break when the agent's screen changes.",
+    ),
+  );
+  assert.match(text, /Chat view \(experimental\)/);
+  assert.ok(
+    text.includes(
+      "Show a run as a chat instead of its terminal, with question cards. To do this it reads the agent's transcript and screen, which can break when the agent changes them.",
+    ),
+  );
+  for (const key of ["experimental_asks", "experimental_chat"]) {
+    const o = sw(key);
+    assert.equal(setting(key), false, `${key}: off by default`);
+    assert.equal(o._a.role, "switch");
+    assert.match(o._a.accessibility_label, /\(experimental\): off$/);
+    assert.equal(typeof o._a.tab_index, "number", "a tab stop");
+    assert.equal(o._a.bg, "#chrome", "off: the track is empty");
+  }
+  assert.ok(sw("experimental_asks")._a.tab_index < sw("experimental_chat")._a.tab_index);
+  press(sw("experimental_asks"));
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(JSON.parse(file), { mine: 1, experimental_asks: true });
+  assert.equal(sw("experimental_asks")._a.bg, "#solid", "on: the track fills");
+  assert.match(sw("experimental_asks")._a.accessibility_label, /: on$/);
+  const cx = fakeCx();
+  cx.stop_propagation = () => (cx.stopped = true);
+  sw("experimental_chat")._h.on_key_down({ key: "enter", modifiers: {} }, cx);
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(cx.stopped, true);
+  assert.deepEqual(JSON.parse(file), { mine: 1, experimental_asks: true, experimental_chat: true });
+  sw("experimental_chat")._h.on_key_down({ key: "space", modifiers: {} }, fakeCx());
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(JSON.parse(file).experimental_chat, false);
+  sw("experimental_asks")._h.on_key_down({ key: "a", modifiers: {} }, fakeCx());
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(JSON.parse(file).experimental_asks, true, "another key does nothing");
+});
+
+test("Experimental: a config.json that is not JSON leaves the switches as they are", async () => {
+  file = "{ not json";
+  await loadConfig();
+  const v = settingsView(fakeCx());
+  v.section = "experimental";
+  press(byId(v.render(fakeCx()), "set-experimental_asks-switch"));
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(file, "{ not json");
+});
+
 // Laid out as Herdr's own Settings: sections in a sidebar on the left, the chosen one filled; on the right
 // UPPERCASE headings, and rows with the title and one line about it on the left, the control on the right.
 const NAV = [
@@ -259,6 +328,7 @@ const NAV = [
   ["general", "General"],
   ["phone", "Phone page"],
   ["updates", "Updates"],
+  ["experimental", "Experimental"],
 ];
 const nodes = (el) => {
   const all = [];
@@ -270,7 +340,7 @@ const nodes = (el) => {
   return all;
 };
 
-test("settings layout: a sidebar with Bakers, Voice, General, Phone page and Updates; Bakers is chosen first", async () => {
+test("settings layout: a sidebar with Bakers, Voice, General, Phone page, Updates and Experimental; Bakers is chosen first", async () => {
   await loadConfig();
   const el = settingsView(fakeCx()).render(fakeCx());
   const side = byId(el, "set-nav");
@@ -293,7 +363,7 @@ test("settings layout: a sidebar with Bakers, Voice, General, Phone page and Upd
     assert.equal(typeof r._a.tab_index, "number");
     stops.push(r._a.tab_index);
   }
-  assert.deepEqual(stops, [1, 2, 3, 4, 5], "the sidebar comes first with Tab");
+  assert.deepEqual(stops, [1, 2, 3, 4, 5, 6], "the sidebar comes first with Tab");
   const pane = byId(el, "settings-root");
   assert.ok(byId(pane, "set-bakers_scope"), "the Bakers section shows what Tickets lists");
   assert.ok(
@@ -342,6 +412,8 @@ test("settings layout: a click, Enter or Space on a section shows it; every sett
     remote_helper: ["general"],
     phone: ["phone"],
     check_updates: ["updates"],
+    experimental_asks: ["experimental"],
+    experimental_chat: ["experimental"],
   });
 });
 

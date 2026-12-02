@@ -1,9 +1,9 @@
 // Bakery settings: <appHome>/flockbook/config.json, set in the Bakery settings dialog.
 // {"check_updates": true, "status_row": "show", "remote_helper": "ask", "text_size": "default", "summaries": "off",
-// "summary_by": "own", "summary_model": ""}. A missing file or key is the default;
-// the install never creates the file. A file that is not JSON is the defaults too, and is left alone
-// (the screen says so). The helper reads the same file (the mod passes --home) for check_updates and
-// remote_helper. Kept in shared(), so every copy of this mod redraws when one changes it.
+// "summary_by": "own", "summary_model": "", "experimental_asks": false, "experimental_chat": false}. A missing
+// file or key is the default; the install never creates the file. A file that is not JSON is the defaults too,
+// and is left alone (the screen says so). The helper reads the same file (the mod passes --home) for
+// check_updates and remote_helper. Kept in shared(), so every copy of this mod redraws when one changes it.
 import { appHome, readTextFile, writeTextFile, shared, setShared } from "herdr";
 import { call } from "../core/helper.js";
 
@@ -24,6 +24,9 @@ export const DEFAULTS = {
   bakers_scope: "mine",
   voice_provider: "wispr",
   voice_auto: "off",
+  // Experiments, off by default: they read the agents' screens and transcripts with our own parsing.
+  experimental_asks: false,
+  experimental_chat: false,
 };
 /** @type {Record<string, any[]>} */
 export const CHOICES = {
@@ -37,6 +40,8 @@ export const CHOICES = {
   bakers_scope: ["mine", "all"],
   voice_provider: ["off", "wispr", "superwhisper"],
   voice_auto: ["off", "on"],
+  experimental_asks: [false, true],
+  experimental_chat: [false, true],
 };
 // The settings that are a line of text, not one of a few choices.
 const TEXTS = ["summary_model"];

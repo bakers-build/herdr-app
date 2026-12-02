@@ -18,7 +18,7 @@ import {
 } from "herdr";
 import { all, get } from "../core/registry.js";
 import { openRoute } from "../core/router.js";
-import { loadConfig, updateSeen } from "./store.js";
+import { loadConfig, setting, updateSeen } from "./store.js";
 
 /** What the Terminal button opens and agentName() names: an agent, or a tab's terminal pane.
  *  @typedef {Pick<import("herdr").AgentInfo, "address" | "tab" | "program" | "app"> & { tab_name: string | null }} TermTarget */
@@ -194,6 +194,9 @@ export function tabLabel(tab) {
   return a ? agentName(a) : tab.name;
 }
 
+// The chat view is an experiment (Bakery settings, Experimental), off by default: then a run shows its terminal.
+const chatOn = () => setting("experimental_chat");
+
 // The screen for a tab: the chat when an agent runs in it, else the tab's own terminals.
 // The chat for a tab with an agent in one pane; the tab's panes once it is split (or for a shell).
 // Chat or Terminal for a tab with one agent (⌘K in a run: "Show run as terminal"; ⌃`): "terminal" shows its terminal
@@ -205,7 +208,11 @@ const asTerminal = (tab) =>
 /** @param {import("herdr").TabInfo | null | undefined} tab */
 export const canSwitchView = (tab) =>
   Boolean(
-    tab && tabAgents(tab.id).length && (tab.panes ?? 1) <= 1 && !shared("bakery.chat.log.rev"),
+    chatOn() &&
+      tab &&
+      tabAgents(tab.id).length &&
+      (tab.panes ?? 1) <= 1 &&
+      !shared("bakery.chat.log.rev"),
   );
 /** @param {import("herdr").TabInfo} tab @param {string} view */
 export function setTabView(tab, view) {
@@ -219,7 +226,9 @@ export function setTabView(tab, view) {
 }
 /** @param {import("herdr").TabInfo | null | undefined} tab */
 export const screenFor = (tab) =>
-  tab && tabAgents(tab.id).length && (tab.panes ?? 1) <= 1 && !asTerminal(tab) ? "chat" : "tab";
+  chatOn() && tab && tabAgents(tab.id).length && (tab.panes ?? 1) <= 1 && !asTerminal(tab)
+    ? "chat"
+    : "tab";
 
 /** @param {import("herdr").TabInfo} tab */
 export function showTab(tab) {
@@ -258,7 +267,7 @@ export function showAgent(address) {
   run("agent.focus", { terminal: address });
   // As its tab's Chat | Terminal switch says.
   const tab = agents().find((x) => x.address === address)?.tab;
-  showScreen(tab && asTerminal({ id: tab }) ? "tab" : "chat");
+  showScreen(!chatOn() || (tab && asTerminal({ id: tab })) ? "tab" : "chat");
 }
 
 export function showOverview() {
@@ -302,7 +311,7 @@ export function showSpace(id) {
   setShared("bakery.chat.log.rev", null); // the chat shows a live agent again, not an ended run's log
   setShared(KEY_AGENT, null);
   run("space.select", { id });
-  showScreen("chat");
+  showScreen(chatOn() ? "chat" : "tab");
 }
 
 // Right-click menus: a popup with one row per item (shell/view/menu.js).
@@ -377,6 +386,13 @@ export function startBakery(cx, owner, commands) {
 export function syncScreen(owner) {
   const tab = activeTab();
   const now = tab ? `${tab.id}:${screenFor(tab)}` : null;
+  // The chat switched off while it shows: the tab's terminal, or the Tickets screen for a run's log.
+  if (!chatOn() && shownScreen() === "chat") {
+    const log = shared("bakery.chat.log.rev");
+    setShared("bakery.chat.log.rev", null);
+    owner.seen = now;
+    return showScreen(tab && !log ? "tab" : "overview");
+  }
   if (now === owner.seen) return;
   owner.seen = now;
   if (!tab) return;

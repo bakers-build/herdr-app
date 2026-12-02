@@ -572,3 +572,18 @@ test("a tab the person picks while the closed pane arms the watch disarms it: no
     setSystemTime();
   }
 });
+
+test("with the chat view off (Task 26): the run's terminal ends, the page shows, then the next run's terminal", () => {
+  fake.shared["bakery.config"] = { file: { experimental_chat: false }, bad: false, text: "{}" };
+  start("tab");
+  expect(screen()).toBe("tab");
+  close();
+  tick();
+  expect(detail()).toMatchObject({ identifier: "APP-1", tab: "ticket" });
+  expect(screen()).toBe("ticket");
+  next();
+  tick();
+  expect(focusedOn("t2")).toBe(true);
+  expect(screen()).toBe("tab");
+  expect(detail()).toMatchObject({ identifier: "APP-1", tab: "run" });
+});

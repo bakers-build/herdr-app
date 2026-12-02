@@ -39433,6 +39433,125 @@ exports[`settings-bakers 1`] = `
         {
           "arg": undefined,
           "calls": {
+            "focus": [
+              [
+                {
+                  "style": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#accent",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "gap": [
+              [
+                10,
+              ],
+            ],
+            "h": [
+              [
+                34,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "set-nav-experimental",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_key_down": [
+              [
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tab_index": [
+              [
+                6,
+              ],
+            ],
+            "text_color": [
+              [
+                "#muted",
+              ],
+            ],
+            "text_size": [
+              [
+                13.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": "mods/bakers/ui/icons/flockbook/tool.svg",
+              "calls": {
+                "flex_none": [
+                  [],
+                ],
+                "size": [
+                  [
+                    15,
+                  ],
+                ],
+              },
+              "kind": "svg",
+              "nodes": [],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "Experimental",
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
             "flex_1": [
               [],
             ],
@@ -39884,7 +40003,7 @@ exports[`settings-bakers 1`] = `
                                 ],
                                 "tab_index": [
                                   [
-                                    6,
+                                    7,
                                   ],
                                 ],
                                 "text_color": [
@@ -39980,7 +40099,7 @@ exports[`settings-bakers 1`] = `
                                 ],
                                 "tab_index": [
                                   [
-                                    7,
+                                    8,
                                   ],
                                 ],
                                 "text_color": [
@@ -40707,6 +40826,125 @@ exports[`settings-voice 1`] = `
         {
           "arg": undefined,
           "calls": {
+            "focus": [
+              [
+                {
+                  "style": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#accent",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "gap": [
+              [
+                10,
+              ],
+            ],
+            "h": [
+              [
+                34,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "set-nav-experimental",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_key_down": [
+              [
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tab_index": [
+              [
+                6,
+              ],
+            ],
+            "text_color": [
+              [
+                "#muted",
+              ],
+            ],
+            "text_size": [
+              [
+                13.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": "mods/bakers/ui/icons/flockbook/tool.svg",
+              "calls": {
+                "flex_none": [
+                  [],
+                ],
+                "size": [
+                  [
+                    15,
+                  ],
+                ],
+              },
+              "kind": "svg",
+              "nodes": [],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "Experimental",
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
             "flex_1": [
               [],
             ],
@@ -41155,7 +41393,7 @@ exports[`settings-voice 1`] = `
                                 ],
                                 "tab_index": [
                                   [
-                                    6,
+                                    7,
                                   ],
                                 ],
                                 "text_color": [
@@ -41254,7 +41492,7 @@ exports[`settings-voice 1`] = `
                                 ],
                                 "tab_index": [
                                   [
-                                    7,
+                                    8,
                                   ],
                                 ],
                                 "text_color": [
@@ -41350,7 +41588,7 @@ exports[`settings-voice 1`] = `
                                 ],
                                 "tab_index": [
                                   [
-                                    8,
+                                    9,
                                   ],
                                 ],
                                 "text_color": [
@@ -41588,7 +41826,7 @@ exports[`settings-voice 1`] = `
                                 ],
                                 "tab_index": [
                                   [
-                                    9,
+                                    10,
                                   ],
                                 ],
                                 "text_color": [
@@ -41684,7 +41922,7 @@ exports[`settings-voice 1`] = `
                                 ],
                                 "tab_index": [
                                   [
-                                    10,
+                                    11,
                                   ],
                                 ],
                                 "text_color": [
@@ -42411,6 +42649,125 @@ exports[`settings-general 1`] = `
         {
           "arg": undefined,
           "calls": {
+            "focus": [
+              [
+                {
+                  "style": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#accent",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "gap": [
+              [
+                10,
+              ],
+            ],
+            "h": [
+              [
+                34,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "set-nav-experimental",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_key_down": [
+              [
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tab_index": [
+              [
+                6,
+              ],
+            ],
+            "text_color": [
+              [
+                "#muted",
+              ],
+            ],
+            "text_size": [
+              [
+                13.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": "mods/bakers/ui/icons/flockbook/tool.svg",
+              "calls": {
+                "flex_none": [
+                  [],
+                ],
+                "size": [
+                  [
+                    15,
+                  ],
+                ],
+              },
+              "kind": "svg",
+              "nodes": [],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "Experimental",
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
             "flex_1": [
               [],
             ],
@@ -42859,7 +43216,7 @@ exports[`settings-general 1`] = `
                                 ],
                                 "tab_index": [
                                   [
-                                    6,
+                                    7,
                                   ],
                                 ],
                                 "text_color": [
@@ -42958,7 +43315,7 @@ exports[`settings-general 1`] = `
                                 ],
                                 "tab_index": [
                                   [
-                                    7,
+                                    8,
                                   ],
                                 ],
                                 "text_color": [
@@ -43054,7 +43411,7 @@ exports[`settings-general 1`] = `
                                 ],
                                 "tab_index": [
                                   [
-                                    8,
+                                    9,
                                   ],
                                 ],
                                 "text_color": [
@@ -43292,7 +43649,7 @@ exports[`settings-general 1`] = `
                                 ],
                                 "tab_index": [
                                   [
-                                    9,
+                                    10,
                                   ],
                                 ],
                                 "text_color": [
@@ -43388,7 +43745,7 @@ exports[`settings-general 1`] = `
                                 ],
                                 "tab_index": [
                                   [
-                                    10,
+                                    11,
                                   ],
                                 ],
                                 "text_color": [
@@ -43655,7 +44012,7 @@ exports[`settings-general 1`] = `
                                 ],
                                 "tab_index": [
                                   [
-                                    11,
+                                    12,
                                   ],
                                 ],
                                 "text_color": [
@@ -43751,7 +44108,7 @@ exports[`settings-general 1`] = `
                                 ],
                                 "tab_index": [
                                   [
-                                    12,
+                                    13,
                                   ],
                                 ],
                                 "text_color": [
@@ -44018,7 +44375,7 @@ exports[`settings-general 1`] = `
                                 ],
                                 "tab_index": [
                                   [
-                                    13,
+                                    14,
                                   ],
                                 ],
                                 "text_color": [
@@ -44114,7 +44471,7 @@ exports[`settings-general 1`] = `
                                 ],
                                 "tab_index": [
                                   [
-                                    14,
+                                    15,
                                   ],
                                 ],
                                 "text_color": [
@@ -44841,6 +45198,125 @@ exports[`settings-phone 1`] = `
         {
           "arg": undefined,
           "calls": {
+            "focus": [
+              [
+                {
+                  "style": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#accent",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "gap": [
+              [
+                10,
+              ],
+            ],
+            "h": [
+              [
+                34,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "set-nav-experimental",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_key_down": [
+              [
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tab_index": [
+              [
+                6,
+              ],
+            ],
+            "text_color": [
+              [
+                "#muted",
+              ],
+            ],
+            "text_size": [
+              [
+                13.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": "mods/bakers/ui/icons/flockbook/tool.svg",
+              "calls": {
+                "flex_none": [
+                  [],
+                ],
+                "size": [
+                  [
+                    15,
+                  ],
+                ],
+              },
+              "kind": "svg",
+              "nodes": [],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "Experimental",
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
             "flex_1": [
               [],
             ],
@@ -45306,7 +45782,7 @@ exports[`settings-phone 1`] = `
                                     ],
                                     "tab_index": [
                                       [
-                                        6,
+                                        7,
                                       ],
                                     ],
                                     "text_color": [
@@ -45402,7 +45878,7 @@ exports[`settings-phone 1`] = `
                                     ],
                                     "tab_index": [
                                       [
-                                        7,
+                                        8,
                                       ],
                                     ],
                                     "text_color": [
@@ -46434,7 +46910,7 @@ exports[`settings-phone 1`] = `
                                         ],
                                         "tab_index": [
                                           [
-                                            8,
+                                            9,
                                           ],
                                         ],
                                         "text_color": [
@@ -46530,7 +47006,7 @@ exports[`settings-phone 1`] = `
                                         ],
                                         "tab_index": [
                                           [
-                                            9,
+                                            10,
                                           ],
                                         ],
                                         "text_color": [
@@ -47261,6 +47737,125 @@ exports[`settings-updates 1`] = `
         {
           "arg": undefined,
           "calls": {
+            "focus": [
+              [
+                {
+                  "style": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#accent",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "gap": [
+              [
+                10,
+              ],
+            ],
+            "h": [
+              [
+                34,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "set-nav-experimental",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_key_down": [
+              [
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tab_index": [
+              [
+                6,
+              ],
+            ],
+            "text_color": [
+              [
+                "#muted",
+              ],
+            ],
+            "text_size": [
+              [
+                13.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": "mods/bakers/ui/icons/flockbook/tool.svg",
+              "calls": {
+                "flex_none": [
+                  [],
+                ],
+                "size": [
+                  [
+                    15,
+                  ],
+                ],
+              },
+              "kind": "svg",
+              "nodes": [],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "Experimental",
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
             "flex_1": [
               [],
             ],
@@ -47712,7 +48307,7 @@ exports[`settings-updates 1`] = `
                                 ],
                                 "tab_index": [
                                   [
-                                    6,
+                                    7,
                                   ],
                                 ],
                                 "text_color": [
@@ -47808,7 +48403,7 @@ exports[`settings-updates 1`] = `
                                 ],
                                 "tab_index": [
                                   [
-                                    7,
+                                    8,
                                   ],
                                 ],
                                 "text_color": [
@@ -47826,6 +48421,2990 @@ exports[`settings-updates 1`] = `
                               "nodes": [
                                 "Off",
                               ],
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+}
+`;
+
+exports[`settings-experimental 1`] = `
+{
+  "arg": undefined,
+  "calls": {
+    "id": [
+      [
+        "settings-screen",
+      ],
+    ],
+    "items_start": [
+      [],
+    ],
+    "size_full": [
+      [],
+    ],
+  },
+  "kind": "h_flex",
+  "nodes": [
+    {
+      "arg": undefined,
+      "calls": {
+        "border_color": [
+          [
+            "#border",
+          ],
+        ],
+        "border_r": [
+          [
+            1,
+          ],
+        ],
+        "flex_none": [
+          [],
+        ],
+        "gap": [
+          [
+            2,
+          ],
+        ],
+        "h_full": [
+          [],
+        ],
+        "id": [
+          [
+            "set-nav",
+          ],
+        ],
+        "pb": [
+          [
+            14,
+          ],
+        ],
+        "pt": [
+          [
+            18,
+          ],
+        ],
+        "px": [
+          [
+            12,
+          ],
+        ],
+        "w": [
+          [
+            196,
+          ],
+        ],
+      },
+      "kind": "v_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "font_semibold": [
+              [],
+            ],
+            "pb": [
+              [
+                14,
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "text_color": [
+              [
+                "#foreground",
+              ],
+            ],
+            "text_size": [
+              [
+                18,
+              ],
+            ],
+          },
+          "kind": "div",
+          "nodes": [
+            "Bakery",
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "focus": [
+              [
+                {
+                  "style": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#accent",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "gap": [
+              [
+                10,
+              ],
+            ],
+            "h": [
+              [
+                34,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "set-nav-bakers",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_key_down": [
+              [
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tab_index": [
+              [
+                1,
+              ],
+            ],
+            "text_color": [
+              [
+                "#muted",
+              ],
+            ],
+            "text_size": [
+              [
+                13.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": "mods/bakers/ui/icons/flockbook/grid.svg",
+              "calls": {
+                "flex_none": [
+                  [],
+                ],
+                "size": [
+                  [
+                    15,
+                  ],
+                ],
+              },
+              "kind": "svg",
+              "nodes": [],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "Bakers",
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "focus": [
+              [
+                {
+                  "style": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#accent",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "gap": [
+              [
+                10,
+              ],
+            ],
+            "h": [
+              [
+                34,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "set-nav-voice",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_key_down": [
+              [
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tab_index": [
+              [
+                2,
+              ],
+            ],
+            "text_color": [
+              [
+                "#muted",
+              ],
+            ],
+            "text_size": [
+              [
+                13.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": "mods/bakers/ui/icons/flockbook/mic.svg",
+              "calls": {
+                "flex_none": [
+                  [],
+                ],
+                "size": [
+                  [
+                    15,
+                  ],
+                ],
+              },
+              "kind": "svg",
+              "nodes": [],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "Voice",
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "focus": [
+              [
+                {
+                  "style": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#accent",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "gap": [
+              [
+                10,
+              ],
+            ],
+            "h": [
+              [
+                34,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "set-nav-general",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_key_down": [
+              [
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tab_index": [
+              [
+                3,
+              ],
+            ],
+            "text_color": [
+              [
+                "#muted",
+              ],
+            ],
+            "text_size": [
+              [
+                13.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": "mods/bakers/ui/icons/flockbook/sliders.svg",
+              "calls": {
+                "flex_none": [
+                  [],
+                ],
+                "size": [
+                  [
+                    15,
+                  ],
+                ],
+              },
+              "kind": "svg",
+              "nodes": [],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "General",
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "focus": [
+              [
+                {
+                  "style": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#accent",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "gap": [
+              [
+                10,
+              ],
+            ],
+            "h": [
+              [
+                34,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "set-nav-phone",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_key_down": [
+              [
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tab_index": [
+              [
+                4,
+              ],
+            ],
+            "text_color": [
+              [
+                "#muted",
+              ],
+            ],
+            "text_size": [
+              [
+                13.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": "mods/bakers/ui/icons/flockbook/phone.svg",
+              "calls": {
+                "flex_none": [
+                  [],
+                ],
+                "size": [
+                  [
+                    15,
+                  ],
+                ],
+              },
+              "kind": "svg",
+              "nodes": [],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "Phone page",
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "focus": [
+              [
+                {
+                  "style": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#accent",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "gap": [
+              [
+                10,
+              ],
+            ],
+            "h": [
+              [
+                34,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "set-nav-updates",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_key_down": [
+              [
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tab_index": [
+              [
+                5,
+              ],
+            ],
+            "text_color": [
+              [
+                "#muted",
+              ],
+            ],
+            "text_size": [
+              [
+                13.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": "mods/bakers/ui/icons/flockbook/refresh.svg",
+              "calls": {
+                "flex_none": [
+                  [],
+                ],
+                "size": [
+                  [
+                    15,
+                  ],
+                ],
+              },
+              "kind": "svg",
+              "nodes": [],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "Updates",
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "bg": [
+              [
+                "#selected",
+              ],
+            ],
+            "focus": [
+              [
+                {
+                  "style": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#accent",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "gap": [
+              [
+                10,
+              ],
+            ],
+            "h": [
+              [
+                34,
+              ],
+            ],
+            "id": [
+              [
+                "set-nav-experimental",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_key_down": [
+              [
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tab_index": [
+              [
+                6,
+              ],
+            ],
+            "text_color": [
+              [
+                "#foreground",
+              ],
+            ],
+            "text_size": [
+              [
+                13.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": "mods/bakers/ui/icons/flockbook/tool.svg",
+              "calls": {
+                "flex_none": [
+                  [],
+                ],
+                "size": [
+                  [
+                    15,
+                  ],
+                ],
+              },
+              "kind": "svg",
+              "nodes": [],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "Experimental",
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_1": [
+              [],
+            ],
+          },
+          "kind": "div",
+          "nodes": [],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "text_color": [
+              [
+                "#dim",
+              ],
+            ],
+            "text_size": [
+              [
+                11,
+              ],
+            ],
+          },
+          "kind": "div",
+          "nodes": [
+            "Saved in /home/test/.config/herdr-app/flockbook/config.json. Changes apply at once.",
+          ],
+        },
+      ],
+    },
+    {
+      "arg": undefined,
+      "calls": {
+        "flex_1": [
+          [],
+        ],
+        "h_full": [
+          [],
+        ],
+        "min_w": [
+          [
+            0,
+          ],
+        ],
+      },
+      "kind": "v_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_none": [
+              [],
+            ],
+            "justify_end": [
+              [],
+            ],
+            "pt": [
+              [
+                12,
+              ],
+            ],
+            "px": [
+              [
+                16,
+              ],
+            ],
+            "w_full": [
+              [],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "flex": [
+                  [],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                        "text_color": [
+                          [
+                            "#foreground",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "settings-close",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "justify_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "rounded": [
+                  [
+                    6,
+                  ],
+                ],
+                "size": [
+                  [
+                    28,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "#muted",
+                  ],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                {
+                  "arg": "mods/bakers/ui/icons/flockbook/close.svg",
+                  "calls": {
+                    "size": [
+                      [
+                        14,
+                      ],
+                    ],
+                  },
+                  "kind": "svg",
+                  "nodes": [],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_1": [
+              [],
+            ],
+            "min_h": [
+              [
+                0,
+              ],
+            ],
+            "w_full": [
+              [],
+            ],
+          },
+          "kind": "div",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "id": [
+                  [
+                    "settings-root",
+                  ],
+                ],
+                "overflow_y_scrollbar": [
+                  [],
+                ],
+                "pb": [
+                  [
+                    24,
+                  ],
+                ],
+                "px": [
+                  [
+                    32,
+                  ],
+                ],
+                "size_full": [
+                  [],
+                ],
+              },
+              "kind": "v_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "gap": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "w_full": [
+                      [],
+                    ],
+                  },
+                  "kind": "v_flex",
+                  "nodes": [
+                    {
+                      "arg": undefined,
+                      "calls": {
+                        "pb": [
+                          [
+                            2,
+                          ],
+                        ],
+                        "pt": [
+                          [
+                            18,
+                          ],
+                        ],
+                        "text_color": [
+                          [
+                            "#muted",
+                          ],
+                        ],
+                        "text_size": [
+                          [
+                            11.5,
+                          ],
+                        ],
+                      },
+                      "kind": "div",
+                      "nodes": [
+                        "EXPERIMENTAL",
+                      ],
+                    },
+                    {
+                      "arg": undefined,
+                      "calls": {
+                        "border_b": [
+                          [
+                            1,
+                          ],
+                        ],
+                        "border_color": [
+                          [
+                            "#border",
+                          ],
+                        ],
+                        "gap": [
+                          [
+                            24,
+                          ],
+                        ],
+                        "id": [
+                          [
+                            "set-experimental_asks",
+                          ],
+                        ],
+                        "items_center": [
+                          [],
+                        ],
+                        "py": [
+                          [
+                            14,
+                          ],
+                        ],
+                        "w_full": [
+                          [],
+                        ],
+                      },
+                      "kind": "h_flex",
+                      "nodes": [
+                        {
+                          "arg": undefined,
+                          "calls": {
+                            "flex_1": [
+                              [],
+                            ],
+                            "gap": [
+                              [
+                                3,
+                              ],
+                            ],
+                            "min_w": [
+                              [
+                                0,
+                              ],
+                            ],
+                          },
+                          "kind": "v_flex",
+                          "nodes": [
+                            {
+                              "arg": undefined,
+                              "calls": {
+                                "text_color": [
+                                  [
+                                    "#foreground",
+                                  ],
+                                ],
+                                "text_size": [
+                                  [
+                                    13.5,
+                                  ],
+                                ],
+                              },
+                              "kind": "div",
+                              "nodes": [
+                                "Asks (experimental)",
+                              ],
+                            },
+                            {
+                              "arg": undefined,
+                              "calls": {
+                                "text_color": [
+                                  [
+                                    "#muted",
+                                  ],
+                                ],
+                                "text_size": [
+                                  [
+                                    12,
+                                  ],
+                                ],
+                              },
+                              "kind": "div",
+                              "nodes": [
+                                "Answer the agents' questions and approvals as cards in the Bakery. To do this it reads the agent's terminal screen, which can break when the agent's screen changes.",
+                              ],
+                            },
+                          ],
+                        },
+                        {
+                          "arg": undefined,
+                          "calls": {
+                            "accessibility_label": [
+                              [
+                                "Asks (experimental): on",
+                              ],
+                            ],
+                            "bg": [
+                              [
+                                "#solid",
+                              ],
+                            ],
+                            "border": [
+                              [
+                                1,
+                              ],
+                            ],
+                            "border_color": [
+                              [
+                                "#solid",
+                              ],
+                            ],
+                            "flex": [
+                              [],
+                            ],
+                            "flex_none": [
+                              [],
+                            ],
+                            "focus": [
+                              [
+                                {
+                                  "style": {
+                                    "border_color": [
+                                      [
+                                        "#foreground",
+                                      ],
+                                    ],
+                                  },
+                                },
+                              ],
+                            ],
+                            "h": [
+                              [
+                                20,
+                              ],
+                            ],
+                            "id": [
+                              [
+                                "set-experimental_asks-switch",
+                              ],
+                            ],
+                            "items_center": [
+                              [],
+                            ],
+                            "justify_end": [
+                              [],
+                            ],
+                            "on_click": [
+                              [
+                                "[fn]",
+                              ],
+                            ],
+                            "on_key_down": [
+                              [
+                                "[fn]",
+                              ],
+                            ],
+                            "px": [
+                              [
+                                2,
+                              ],
+                            ],
+                            "role": [
+                              [
+                                "switch",
+                              ],
+                            ],
+                            "rounded": [
+                              [
+                                10,
+                              ],
+                            ],
+                            "tab_index": [
+                              [
+                                7,
+                              ],
+                            ],
+                            "w": [
+                              [
+                                36,
+                              ],
+                            ],
+                          },
+                          "kind": "div",
+                          "nodes": [
+                            {
+                              "arg": undefined,
+                              "calls": {
+                                "bg": [
+                                  [
+                                    "#solid_foreground",
+                                  ],
+                                ],
+                                "rounded": [
+                                  [
+                                    7,
+                                  ],
+                                ],
+                                "size": [
+                                  [
+                                    14,
+                                  ],
+                                ],
+                              },
+                              "kind": "div",
+                              "nodes": [],
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                    {
+                      "arg": undefined,
+                      "calls": {
+                        "border_b": [
+                          [
+                            1,
+                          ],
+                        ],
+                        "border_color": [
+                          [
+                            "#border",
+                          ],
+                        ],
+                        "gap": [
+                          [
+                            24,
+                          ],
+                        ],
+                        "id": [
+                          [
+                            "set-experimental_chat",
+                          ],
+                        ],
+                        "items_center": [
+                          [],
+                        ],
+                        "py": [
+                          [
+                            14,
+                          ],
+                        ],
+                        "w_full": [
+                          [],
+                        ],
+                      },
+                      "kind": "h_flex",
+                      "nodes": [
+                        {
+                          "arg": undefined,
+                          "calls": {
+                            "flex_1": [
+                              [],
+                            ],
+                            "gap": [
+                              [
+                                3,
+                              ],
+                            ],
+                            "min_w": [
+                              [
+                                0,
+                              ],
+                            ],
+                          },
+                          "kind": "v_flex",
+                          "nodes": [
+                            {
+                              "arg": undefined,
+                              "calls": {
+                                "text_color": [
+                                  [
+                                    "#foreground",
+                                  ],
+                                ],
+                                "text_size": [
+                                  [
+                                    13.5,
+                                  ],
+                                ],
+                              },
+                              "kind": "div",
+                              "nodes": [
+                                "Chat view (experimental)",
+                              ],
+                            },
+                            {
+                              "arg": undefined,
+                              "calls": {
+                                "text_color": [
+                                  [
+                                    "#muted",
+                                  ],
+                                ],
+                                "text_size": [
+                                  [
+                                    12,
+                                  ],
+                                ],
+                              },
+                              "kind": "div",
+                              "nodes": [
+                                "Show a run as a chat instead of its terminal, with question cards. To do this it reads the agent's transcript and screen, which can break when the agent changes them.",
+                              ],
+                            },
+                          ],
+                        },
+                        {
+                          "arg": undefined,
+                          "calls": {
+                            "accessibility_label": [
+                              [
+                                "Chat view (experimental): on",
+                              ],
+                            ],
+                            "bg": [
+                              [
+                                "#solid",
+                              ],
+                            ],
+                            "border": [
+                              [
+                                1,
+                              ],
+                            ],
+                            "border_color": [
+                              [
+                                "#solid",
+                              ],
+                            ],
+                            "flex": [
+                              [],
+                            ],
+                            "flex_none": [
+                              [],
+                            ],
+                            "focus": [
+                              [
+                                {
+                                  "style": {
+                                    "border_color": [
+                                      [
+                                        "#foreground",
+                                      ],
+                                    ],
+                                  },
+                                },
+                              ],
+                            ],
+                            "h": [
+                              [
+                                20,
+                              ],
+                            ],
+                            "id": [
+                              [
+                                "set-experimental_chat-switch",
+                              ],
+                            ],
+                            "items_center": [
+                              [],
+                            ],
+                            "justify_end": [
+                              [],
+                            ],
+                            "on_click": [
+                              [
+                                "[fn]",
+                              ],
+                            ],
+                            "on_key_down": [
+                              [
+                                "[fn]",
+                              ],
+                            ],
+                            "px": [
+                              [
+                                2,
+                              ],
+                            ],
+                            "role": [
+                              [
+                                "switch",
+                              ],
+                            ],
+                            "rounded": [
+                              [
+                                10,
+                              ],
+                            ],
+                            "tab_index": [
+                              [
+                                8,
+                              ],
+                            ],
+                            "w": [
+                              [
+                                36,
+                              ],
+                            ],
+                          },
+                          "kind": "div",
+                          "nodes": [
+                            {
+                              "arg": undefined,
+                              "calls": {
+                                "bg": [
+                                  [
+                                    "#solid_foreground",
+                                  ],
+                                ],
+                                "rounded": [
+                                  [
+                                    7,
+                                  ],
+                                ],
+                                "size": [
+                                  [
+                                    14,
+                                  ],
+                                ],
+                              },
+                              "kind": "div",
+                              "nodes": [],
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+}
+`;
+
+exports[`settings-experimental-off 1`] = `
+{
+  "arg": undefined,
+  "calls": {
+    "id": [
+      [
+        "settings-screen",
+      ],
+    ],
+    "items_start": [
+      [],
+    ],
+    "size_full": [
+      [],
+    ],
+  },
+  "kind": "h_flex",
+  "nodes": [
+    {
+      "arg": undefined,
+      "calls": {
+        "border_color": [
+          [
+            "#border",
+          ],
+        ],
+        "border_r": [
+          [
+            1,
+          ],
+        ],
+        "flex_none": [
+          [],
+        ],
+        "gap": [
+          [
+            2,
+          ],
+        ],
+        "h_full": [
+          [],
+        ],
+        "id": [
+          [
+            "set-nav",
+          ],
+        ],
+        "pb": [
+          [
+            14,
+          ],
+        ],
+        "pt": [
+          [
+            18,
+          ],
+        ],
+        "px": [
+          [
+            12,
+          ],
+        ],
+        "w": [
+          [
+            196,
+          ],
+        ],
+      },
+      "kind": "v_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "font_semibold": [
+              [],
+            ],
+            "pb": [
+              [
+                14,
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "text_color": [
+              [
+                "#foreground",
+              ],
+            ],
+            "text_size": [
+              [
+                18,
+              ],
+            ],
+          },
+          "kind": "div",
+          "nodes": [
+            "Bakery",
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "focus": [
+              [
+                {
+                  "style": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#accent",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "gap": [
+              [
+                10,
+              ],
+            ],
+            "h": [
+              [
+                34,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "set-nav-bakers",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_key_down": [
+              [
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tab_index": [
+              [
+                1,
+              ],
+            ],
+            "text_color": [
+              [
+                "#muted",
+              ],
+            ],
+            "text_size": [
+              [
+                13.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": "mods/bakers/ui/icons/flockbook/grid.svg",
+              "calls": {
+                "flex_none": [
+                  [],
+                ],
+                "size": [
+                  [
+                    15,
+                  ],
+                ],
+              },
+              "kind": "svg",
+              "nodes": [],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "Bakers",
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "focus": [
+              [
+                {
+                  "style": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#accent",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "gap": [
+              [
+                10,
+              ],
+            ],
+            "h": [
+              [
+                34,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "set-nav-voice",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_key_down": [
+              [
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tab_index": [
+              [
+                2,
+              ],
+            ],
+            "text_color": [
+              [
+                "#muted",
+              ],
+            ],
+            "text_size": [
+              [
+                13.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": "mods/bakers/ui/icons/flockbook/mic.svg",
+              "calls": {
+                "flex_none": [
+                  [],
+                ],
+                "size": [
+                  [
+                    15,
+                  ],
+                ],
+              },
+              "kind": "svg",
+              "nodes": [],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "Voice",
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "focus": [
+              [
+                {
+                  "style": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#accent",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "gap": [
+              [
+                10,
+              ],
+            ],
+            "h": [
+              [
+                34,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "set-nav-general",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_key_down": [
+              [
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tab_index": [
+              [
+                3,
+              ],
+            ],
+            "text_color": [
+              [
+                "#muted",
+              ],
+            ],
+            "text_size": [
+              [
+                13.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": "mods/bakers/ui/icons/flockbook/sliders.svg",
+              "calls": {
+                "flex_none": [
+                  [],
+                ],
+                "size": [
+                  [
+                    15,
+                  ],
+                ],
+              },
+              "kind": "svg",
+              "nodes": [],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "General",
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "focus": [
+              [
+                {
+                  "style": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#accent",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "gap": [
+              [
+                10,
+              ],
+            ],
+            "h": [
+              [
+                34,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "set-nav-phone",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_key_down": [
+              [
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tab_index": [
+              [
+                4,
+              ],
+            ],
+            "text_color": [
+              [
+                "#muted",
+              ],
+            ],
+            "text_size": [
+              [
+                13.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": "mods/bakers/ui/icons/flockbook/phone.svg",
+              "calls": {
+                "flex_none": [
+                  [],
+                ],
+                "size": [
+                  [
+                    15,
+                  ],
+                ],
+              },
+              "kind": "svg",
+              "nodes": [],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "Phone page",
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "focus": [
+              [
+                {
+                  "style": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#accent",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "gap": [
+              [
+                10,
+              ],
+            ],
+            "h": [
+              [
+                34,
+              ],
+            ],
+            "hover": [
+              [
+                {
+                  "style": {
+                    "bg": [
+                      [
+                        "#hover",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "id": [
+              [
+                "set-nav-updates",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_key_down": [
+              [
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tab_index": [
+              [
+                5,
+              ],
+            ],
+            "text_color": [
+              [
+                "#muted",
+              ],
+            ],
+            "text_size": [
+              [
+                13.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": "mods/bakers/ui/icons/flockbook/refresh.svg",
+              "calls": {
+                "flex_none": [
+                  [],
+                ],
+                "size": [
+                  [
+                    15,
+                  ],
+                ],
+              },
+              "kind": "svg",
+              "nodes": [],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "Updates",
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "bg": [
+              [
+                "#selected",
+              ],
+            ],
+            "focus": [
+              [
+                {
+                  "style": {
+                    "border": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "border_color": [
+                      [
+                        "#accent",
+                      ],
+                    ],
+                  },
+                },
+              ],
+            ],
+            "gap": [
+              [
+                10,
+              ],
+            ],
+            "h": [
+              [
+                34,
+              ],
+            ],
+            "id": [
+              [
+                "set-nav-experimental",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_key_down": [
+              [
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "rounded": [
+              [
+                8,
+              ],
+            ],
+            "tab_index": [
+              [
+                6,
+              ],
+            ],
+            "text_color": [
+              [
+                "#foreground",
+              ],
+            ],
+            "text_size": [
+              [
+                13.5,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": "mods/bakers/ui/icons/flockbook/tool.svg",
+              "calls": {
+                "flex_none": [
+                  [],
+                ],
+                "size": [
+                  [
+                    15,
+                  ],
+                ],
+              },
+              "kind": "svg",
+              "nodes": [],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "Experimental",
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_1": [
+              [],
+            ],
+          },
+          "kind": "div",
+          "nodes": [],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "px": [
+              [
+                10,
+              ],
+            ],
+            "text_color": [
+              [
+                "#dim",
+              ],
+            ],
+            "text_size": [
+              [
+                11,
+              ],
+            ],
+          },
+          "kind": "div",
+          "nodes": [
+            "Saved in /home/test/.config/herdr-app/flockbook/config.json. Changes apply at once.",
+          ],
+        },
+      ],
+    },
+    {
+      "arg": undefined,
+      "calls": {
+        "flex_1": [
+          [],
+        ],
+        "h_full": [
+          [],
+        ],
+        "min_w": [
+          [
+            0,
+          ],
+        ],
+      },
+      "kind": "v_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_none": [
+              [],
+            ],
+            "justify_end": [
+              [],
+            ],
+            "pt": [
+              [
+                12,
+              ],
+            ],
+            "px": [
+              [
+                16,
+              ],
+            ],
+            "w_full": [
+              [],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "flex": [
+                  [],
+                ],
+                "hover": [
+                  [
+                    {
+                      "style": {
+                        "bg": [
+                          [
+                            "#hover",
+                          ],
+                        ],
+                        "text_color": [
+                          [
+                            "#foreground",
+                          ],
+                        ],
+                      },
+                    },
+                  ],
+                ],
+                "id": [
+                  [
+                    "settings-close",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "justify_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "rounded": [
+                  [
+                    6,
+                  ],
+                ],
+                "size": [
+                  [
+                    28,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "#muted",
+                  ],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                {
+                  "arg": "mods/bakers/ui/icons/flockbook/close.svg",
+                  "calls": {
+                    "size": [
+                      [
+                        14,
+                      ],
+                    ],
+                  },
+                  "kind": "svg",
+                  "nodes": [],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_1": [
+              [],
+            ],
+            "min_h": [
+              [
+                0,
+              ],
+            ],
+            "w_full": [
+              [],
+            ],
+          },
+          "kind": "div",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "id": [
+                  [
+                    "settings-root",
+                  ],
+                ],
+                "overflow_y_scrollbar": [
+                  [],
+                ],
+                "pb": [
+                  [
+                    24,
+                  ],
+                ],
+                "px": [
+                  [
+                    32,
+                  ],
+                ],
+                "size_full": [
+                  [],
+                ],
+              },
+              "kind": "v_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "gap": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "w_full": [
+                      [],
+                    ],
+                  },
+                  "kind": "v_flex",
+                  "nodes": [
+                    {
+                      "arg": undefined,
+                      "calls": {
+                        "pb": [
+                          [
+                            2,
+                          ],
+                        ],
+                        "pt": [
+                          [
+                            18,
+                          ],
+                        ],
+                        "text_color": [
+                          [
+                            "#muted",
+                          ],
+                        ],
+                        "text_size": [
+                          [
+                            11.5,
+                          ],
+                        ],
+                      },
+                      "kind": "div",
+                      "nodes": [
+                        "EXPERIMENTAL",
+                      ],
+                    },
+                    {
+                      "arg": undefined,
+                      "calls": {
+                        "border_b": [
+                          [
+                            1,
+                          ],
+                        ],
+                        "border_color": [
+                          [
+                            "#border",
+                          ],
+                        ],
+                        "gap": [
+                          [
+                            24,
+                          ],
+                        ],
+                        "id": [
+                          [
+                            "set-experimental_asks",
+                          ],
+                        ],
+                        "items_center": [
+                          [],
+                        ],
+                        "py": [
+                          [
+                            14,
+                          ],
+                        ],
+                        "w_full": [
+                          [],
+                        ],
+                      },
+                      "kind": "h_flex",
+                      "nodes": [
+                        {
+                          "arg": undefined,
+                          "calls": {
+                            "flex_1": [
+                              [],
+                            ],
+                            "gap": [
+                              [
+                                3,
+                              ],
+                            ],
+                            "min_w": [
+                              [
+                                0,
+                              ],
+                            ],
+                          },
+                          "kind": "v_flex",
+                          "nodes": [
+                            {
+                              "arg": undefined,
+                              "calls": {
+                                "text_color": [
+                                  [
+                                    "#foreground",
+                                  ],
+                                ],
+                                "text_size": [
+                                  [
+                                    13.5,
+                                  ],
+                                ],
+                              },
+                              "kind": "div",
+                              "nodes": [
+                                "Asks (experimental)",
+                              ],
+                            },
+                            {
+                              "arg": undefined,
+                              "calls": {
+                                "text_color": [
+                                  [
+                                    "#muted",
+                                  ],
+                                ],
+                                "text_size": [
+                                  [
+                                    12,
+                                  ],
+                                ],
+                              },
+                              "kind": "div",
+                              "nodes": [
+                                "Answer the agents' questions and approvals as cards in the Bakery. To do this it reads the agent's terminal screen, which can break when the agent's screen changes.",
+                              ],
+                            },
+                          ],
+                        },
+                        {
+                          "arg": undefined,
+                          "calls": {
+                            "accessibility_label": [
+                              [
+                                "Asks (experimental): off",
+                              ],
+                            ],
+                            "bg": [
+                              [
+                                "#chrome",
+                              ],
+                            ],
+                            "border": [
+                              [
+                                1,
+                              ],
+                            ],
+                            "border_color": [
+                              [
+                                "#border",
+                              ],
+                            ],
+                            "flex": [
+                              [],
+                            ],
+                            "flex_none": [
+                              [],
+                            ],
+                            "focus": [
+                              [
+                                {
+                                  "style": {
+                                    "border_color": [
+                                      [
+                                        "#accent",
+                                      ],
+                                    ],
+                                  },
+                                },
+                              ],
+                            ],
+                            "h": [
+                              [
+                                20,
+                              ],
+                            ],
+                            "id": [
+                              [
+                                "set-experimental_asks-switch",
+                              ],
+                            ],
+                            "items_center": [
+                              [],
+                            ],
+                            "on_click": [
+                              [
+                                "[fn]",
+                              ],
+                            ],
+                            "on_key_down": [
+                              [
+                                "[fn]",
+                              ],
+                            ],
+                            "px": [
+                              [
+                                2,
+                              ],
+                            ],
+                            "role": [
+                              [
+                                "switch",
+                              ],
+                            ],
+                            "rounded": [
+                              [
+                                10,
+                              ],
+                            ],
+                            "tab_index": [
+                              [
+                                7,
+                              ],
+                            ],
+                            "w": [
+                              [
+                                36,
+                              ],
+                            ],
+                          },
+                          "kind": "div",
+                          "nodes": [
+                            {
+                              "arg": undefined,
+                              "calls": {
+                                "bg": [
+                                  [
+                                    "#muted",
+                                  ],
+                                ],
+                                "rounded": [
+                                  [
+                                    7,
+                                  ],
+                                ],
+                                "size": [
+                                  [
+                                    14,
+                                  ],
+                                ],
+                              },
+                              "kind": "div",
+                              "nodes": [],
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                    {
+                      "arg": undefined,
+                      "calls": {
+                        "border_b": [
+                          [
+                            1,
+                          ],
+                        ],
+                        "border_color": [
+                          [
+                            "#border",
+                          ],
+                        ],
+                        "gap": [
+                          [
+                            24,
+                          ],
+                        ],
+                        "id": [
+                          [
+                            "set-experimental_chat",
+                          ],
+                        ],
+                        "items_center": [
+                          [],
+                        ],
+                        "py": [
+                          [
+                            14,
+                          ],
+                        ],
+                        "w_full": [
+                          [],
+                        ],
+                      },
+                      "kind": "h_flex",
+                      "nodes": [
+                        {
+                          "arg": undefined,
+                          "calls": {
+                            "flex_1": [
+                              [],
+                            ],
+                            "gap": [
+                              [
+                                3,
+                              ],
+                            ],
+                            "min_w": [
+                              [
+                                0,
+                              ],
+                            ],
+                          },
+                          "kind": "v_flex",
+                          "nodes": [
+                            {
+                              "arg": undefined,
+                              "calls": {
+                                "text_color": [
+                                  [
+                                    "#foreground",
+                                  ],
+                                ],
+                                "text_size": [
+                                  [
+                                    13.5,
+                                  ],
+                                ],
+                              },
+                              "kind": "div",
+                              "nodes": [
+                                "Chat view (experimental)",
+                              ],
+                            },
+                            {
+                              "arg": undefined,
+                              "calls": {
+                                "text_color": [
+                                  [
+                                    "#muted",
+                                  ],
+                                ],
+                                "text_size": [
+                                  [
+                                    12,
+                                  ],
+                                ],
+                              },
+                              "kind": "div",
+                              "nodes": [
+                                "Show a run as a chat instead of its terminal, with question cards. To do this it reads the agent's transcript and screen, which can break when the agent changes them.",
+                              ],
+                            },
+                          ],
+                        },
+                        {
+                          "arg": undefined,
+                          "calls": {
+                            "accessibility_label": [
+                              [
+                                "Chat view (experimental): off",
+                              ],
+                            ],
+                            "bg": [
+                              [
+                                "#chrome",
+                              ],
+                            ],
+                            "border": [
+                              [
+                                1,
+                              ],
+                            ],
+                            "border_color": [
+                              [
+                                "#border",
+                              ],
+                            ],
+                            "flex": [
+                              [],
+                            ],
+                            "flex_none": [
+                              [],
+                            ],
+                            "focus": [
+                              [
+                                {
+                                  "style": {
+                                    "border_color": [
+                                      [
+                                        "#accent",
+                                      ],
+                                    ],
+                                  },
+                                },
+                              ],
+                            ],
+                            "h": [
+                              [
+                                20,
+                              ],
+                            ],
+                            "id": [
+                              [
+                                "set-experimental_chat-switch",
+                              ],
+                            ],
+                            "items_center": [
+                              [],
+                            ],
+                            "on_click": [
+                              [
+                                "[fn]",
+                              ],
+                            ],
+                            "on_key_down": [
+                              [
+                                "[fn]",
+                              ],
+                            ],
+                            "px": [
+                              [
+                                2,
+                              ],
+                            ],
+                            "role": [
+                              [
+                                "switch",
+                              ],
+                            ],
+                            "rounded": [
+                              [
+                                10,
+                              ],
+                            ],
+                            "tab_index": [
+                              [
+                                8,
+                              ],
+                            ],
+                            "w": [
+                              [
+                                36,
+                              ],
+                            ],
+                          },
+                          "kind": "div",
+                          "nodes": [
+                            {
+                              "arg": undefined,
+                              "calls": {
+                                "bg": [
+                                  [
+                                    "#muted",
+                                  ],
+                                ],
+                                "rounded": [
+                                  [
+                                    7,
+                                  ],
+                                ],
+                                "size": [
+                                  [
+                                    14,
+                                  ],
+                                ],
+                              },
+                              "kind": "div",
+                              "nodes": [],
                             },
                           ],
                         },
