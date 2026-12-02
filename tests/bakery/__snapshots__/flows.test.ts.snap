@@ -7340,9 +7340,9 @@ exports[`top tab close 1`] = `
 [
   {
     "args": [
-      "tab.close",
+      "terminal.park",
       {
-        "id": "tb1",
+        "terminal": "t7",
       },
     ],
     "fn": "run",
@@ -7409,10 +7409,10 @@ exports[`top tab right-click menu 1`] = `
               "sep": true,
             },
             {
+              "act": "shell.close-tab",
               "args": {
                 "id": "tb2",
               },
-              "cmd": "tab.close",
               "danger": true,
               "label": "Close tab",
             },

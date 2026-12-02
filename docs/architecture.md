@@ -166,6 +166,7 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `tabs.panel` | panel child id (`files`, `changes`, `ticket`) | `{ order, label, bordered, enabled?() }` | `shell` (Files, Changes), `ticket` (Ticket) |
 | `bakery.command` | a Bakery key command's name, the text before `:` (`actions`, `pal`, `switcher`, `sidebar`, …) | `{ run(arg), keep?, arg? }`: `keep` does not dismiss overlays first; `arg` (`true`, or `"optional"`) takes `<name>:<arg>` | `shell`, `ticket`, `ask`, `chat`, `resources` |
 | `bakery.task` | `<module>.<name>` (`ticket.refresh`, `shell.screen`, …) | `{ every: number \| null, now: boolean, run(cx, owner) }`: `every: null` runs once | `shell`, `ticket`, `chat`, `resources` |
+| `tab.close` | `<module>.<name>` (`ticket.run`) | `{ run(tab) → string[] }`: before the Bakery closes a tab (`shell/state.js` `closeTab`: the x, the menu's "Close tab", `bakers.close-tab`), takes out what must outlive it and gives back those terminals (a live run, parked with `terminal.park`); a tab with nothing else left is not closed | `ticket` |
 | `bakery.dismiss` | `<module>.<name>` (`ticket.palette`) | `{ run() }`: closes an overlay that a non-`keep` command replaces | `ticket` |
 | `top.tool` | e.g. `chat.terminal-button` | `{ order, route }`: a button after "+" in the Bakery top bar's tools capsule | `chat`, `ticket` |
 | `side.item` | e.g. `ask.side-item` | `{ order, route }`: a row after "New tab" in the Bakery sidebar | `ask`, `ticket` |

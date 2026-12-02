@@ -66,7 +66,7 @@ export function tabItems(tab, { agent = null, spaceId = null, list = [] } = {}) 
           }
       : null,
     { label: "Put away", cmd: "tab.settle", args: { id: tab.id }, sep: true },
-    { label: "Close tab", cmd: "tab.close", args: { id: tab.id }, danger: true },
+    { label: "Close tab", act: "shell.close-tab", args: { id: tab.id }, danger: true },
   ];
 }
 

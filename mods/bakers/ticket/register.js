@@ -50,6 +50,7 @@ import {
   followRun,
   openPalette,
   openSwitcher,
+  parkRuns,
   switcherOpen,
   togglePalette,
 } from "./state.js";
@@ -165,6 +166,8 @@ export function register() {
     run: (/** @type {string} */ arg) => openPalette(arg),
   });
   define("bakery.dismiss", "ticket.palette", { run: () => closePalette() });
+  // Closing a tab in the Bakery keeps a running run running: it is parked, not ended.
+  define("tab.close", "ticket.run", { run: (/** @type {string} */ tab) => parkRuns(tab) });
   // Ctrl+Tab ("switcher"), Ctrl+Shift+Tab ("switcher:prev"), ⌘⇧K ("switcher:open"): with no switcher open they
   // open one (Ctrl+Shift+Tab goes to the previous tab instead); an open switcher moves through its own loop.
   define("bakery.command", "switcher", {

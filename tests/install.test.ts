@@ -773,6 +773,50 @@ test("an old default key in layout:bakery is replaced; a key the person changed 
   expect(keys["mod:bakers-switcher"]).toBeUndefined();
 });
 
+test("an installed layout:bakery cmd-w tab.close becomes bakers.close-tab; a changed one stays and is reported", async () => {
+  await freshHome();
+  const m3 = JSON.parse(await repoFile("layouts/bakery.keys.json"))["layout:bakery"];
+  // An install from before Task 25: the M3 keys with cmd-w still Herdr's tab.close.
+  await writeFile(
+    join(home, "keys.json"),
+    JSON.stringify({ "layout:bakery": { ...m3, "cmd-w": "tab.close" } }),
+  );
+  const before = await snapshot();
+  const lines: string[] = [];
+  await install({ ...fake, home, herdr: fakeHerdr().run, dryRun: true, log: (l) => lines.push(l) });
+  expect(await snapshot()).toEqual(before);
+  expect(lines).toContain(
+    "would migrate your key: layout:bakery cmd-w tab.close → bakers.close-tab",
+  );
+
+  lines.length = 0;
+  const done = await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) });
+  let keys = JSON.parse(await readFile(join(home, "keys.json"), "utf8"));
+  expect(m3["cmd-w"]).toBe("bakers.close-tab");
+  expect(keys["layout:bakery"]).toEqual(m3);
+  expect(lines).toContain("migrated your key: layout:bakery cmd-w tab.close → bakers.close-tab");
+  expect(done.conflicts).toEqual([]);
+
+  // Idempotent: the next install migrates nothing.
+  lines.length = 0;
+  const after = await snapshot();
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) });
+  expect(lines.filter((l) => l.includes("migrat"))).toEqual([]);
+  expect(await snapshot()).toEqual(after);
+
+  // A cmd-w the person changed stays and is reported.
+  await writeFile(
+    join(home, "keys.json"),
+    JSON.stringify({ "layout:bakery": { ...m3, "cmd-w": "pane.close" } }),
+  );
+  lines.length = 0;
+  const mine = await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) });
+  keys = JSON.parse(await readFile(join(home, "keys.json"), "utf8"));
+  expect(keys["layout:bakery"]["cmd-w"]).toBe("pane.close");
+  expect(mine.conflicts).toEqual(["layout:bakery cmd-w is pane.close, not bakers.close-tab"]);
+  expect(lines).toContain("kept your key: layout:bakery cmd-w is pane.close, not bakers.close-tab");
+});
+
 test("a chord the person bound to a legacy target keeps its chord and gets the new target", async () => {
   await freshHome();
   await writeFile(

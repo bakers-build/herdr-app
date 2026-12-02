@@ -5,6 +5,7 @@ import { define } from "../core/registry.js";
 import {
   KEY_REMOVE,
   activeTab,
+  closeTab,
   loadSidebar,
   openTab,
   showAgent,
@@ -81,6 +82,12 @@ export function register() {
   define("bakery.command", "sidebar", { run: () => toggleSidebar() });
   define("bakery.command", "overview", { run: () => showOverview() });
   define("bakery.command", "settings", { run: () => showSettings() });
+  define("bakery.command", "close-tab", {
+    run: () => {
+      const tab = activeTab();
+      if (tab) closeTab(tab.id);
+    },
+  });
   for (const c of ["move-left", "move-right"])
     define("bakery.command", c, { run: () => moveTab(c) });
   define("bakery.task", "shell.screen", {
@@ -121,4 +128,7 @@ export function register() {
     },
   });
   define("action", "shell.settings", { run: () => showSettings() });
+  define("action", "shell.close-tab", {
+    run: (/** @type {{ id: string }} */ a) => closeTab(a.id),
+  });
 }

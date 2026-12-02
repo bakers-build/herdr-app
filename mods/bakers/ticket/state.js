@@ -303,6 +303,20 @@ export function followRun(owner) {
   if (p?.address === term.address) setShared(KEY_FOCUS, { ...p, follow: f.identifier });
 }
 
+/** A tab being closed: each live run in it is parked (its pane goes, it keeps running; its ticket's Run tab gives it a
+ *  tab again). Gives the parked addresses.
+ *  @param {string} tab */
+export function parkRuns(tab) {
+  const runs = (terminals() ?? []).filter(
+    (t) => t.state === "live" && t.labels?.["bakers.ticket"] != null,
+  );
+  const parked = (herdrPanes() ?? [])
+    .filter((p) => p.tab === tab && runs.some((t) => t.address === p.terminal))
+    .map((p) => /** @type {string} */ (p.terminal));
+  for (const terminal of parked) herdrRun("terminal.park", { terminal });
+  return parked;
+}
+
 export const KEY_PALETTE = "bakery.palette"; // the open palette's overlay id
 export const KEY_SWITCHER = "bakers-switcher.overlay"; // the ticket switcher's: one of the two at a time
 

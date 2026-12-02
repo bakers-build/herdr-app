@@ -286,9 +286,9 @@ exports[`closeTab and closeAgent as state.js 1`] = `
   "effects": [
     {
       "args": [
-        "tab.close",
+        "terminal.park",
         {
-          "id": "tb2",
+          "terminal": "t9",
         },
       ],
       "fn": "run",

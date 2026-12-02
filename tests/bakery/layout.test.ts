@@ -54,7 +54,7 @@ test("the Bakery layout's blocks", () => {
 
 const M3 = {
   "cmd-t": "tab.new",
-  "cmd-w": "tab.close",
+  "cmd-w": "bakers.close-tab",
   "cmd-shift-n": "bakers.pal:new",
   "cmd-1": "tab.select:1",
   "cmd-2": "tab.select:2",

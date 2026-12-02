@@ -578,7 +578,7 @@ const MENU_TB1 = [
   { label: "Split right", cmd: "pane.split", args: { direction: "right" } },
   { label: "Split down", cmd: "pane.split", args: { direction: "down" } },
   { label: "Put away", cmd: "tab.settle", args: { id: "tb1" }, sep: true },
-  { label: "Close tab", cmd: "tab.close", args: { id: "tb1" }, danger: true },
+  { label: "Close tab", act: "shell.close-tab", args: { id: "tb1" }, danger: true },
 ];
 
 const s = (

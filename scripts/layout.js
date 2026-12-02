@@ -85,8 +85,10 @@ export const LEGACY_BAKERY_KEYS = {
   },
 };
 
-/** The switcher's chords in a Bakery layout (plan map M3); every other old default only changes its mod. */
-const SWITCHER_KEYS = /** @type {Record<string, string>} */ ({
+/** The chords in a Bakery layout whose command is new (plan map M3): the switcher's, and cmd-w, which keeps a
+ *  running run running (Task 25); every other old default only changes its mod. */
+const NEW_KEYS = /** @type {Record<string, string>} */ ({
+  "cmd-w": "bakers.close-tab",
   "ctrl-tab": "bakers.switcher",
   "ctrl-shift-tab": "bakers.switcher:prev",
   "cmd-shift-k": "bakers.switcher:open",
@@ -161,7 +163,7 @@ export function migrateBakeryKeys(keys, bakerySections) {
     const bakery = bakerySections.includes(section);
     for (const [chord, from] of Object.entries(bindings)) {
       const to =
-        bakery && from === old[chord] ? (SWITCHER_KEYS[chord] ?? retarget(from)) : retarget(from);
+        bakery && from === old[chord] ? (NEW_KEYS[chord] ?? retarget(from)) : retarget(from);
       if (to === from) continue;
       bindings[chord] = to;
       changed.push({ section, chord, from, to });
