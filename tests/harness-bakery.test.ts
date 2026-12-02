@@ -107,6 +107,13 @@ test("a fake that throws makes exec, hc and writeTextFile reject, as the legacy 
   await expect(calls[2]).rejects.toThrow("write boom");
 });
 
+test("no exec at all (fake.exec = null) answers 127 on exec and hc, as the legacy stub did", async () => {
+  fake.exec = null;
+  const none = { code: 127, stdout: "", stderr: "no exec in tests" };
+  expect(await herdr.exec("x", [])).toEqual(none);
+  expect(await herdr.hc(["y"])).toEqual(none);
+});
+
 test("a fake's promise comes back as it is, with no extra tick", () => {
   const p = Promise.resolve({ code: 0, stdout: "", stderr: "" });
   fake.exec = () => p;

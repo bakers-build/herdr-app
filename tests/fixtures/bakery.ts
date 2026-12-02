@@ -17,6 +17,8 @@ const known = new Set(Object.keys(env));
 // The harness's own fetch stub, which unworld() puts back.
 const harnessFetch = globalThis.fetch;
 
+const none = () => ({ code: 127, stdout: "", stderr: "no exec in tests" });
+
 /** The harness reset, then the legacy stub's defaults. */
 export function reset() {
   harnessReset();
@@ -26,8 +28,9 @@ export function reset() {
     appHome: "/home/test/.config/herdr-app",
     themePrefix: "#",
     overlayId: "o1",
-    exec: async () => ({ code: 127, stdout: "", stderr: "no exec in tests" }),
-    hc: (args: string[]) => env.exec("hc", args),
+    exec: async () => none(),
+    // As the legacy stub's hc went through its exec: no exec at all answers 127 too.
+    hc: (args: string[]) => (env.exec ? env.exec("hc", args) : none()),
   });
 }
 

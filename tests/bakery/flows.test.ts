@@ -2,7 +2,7 @@
 // writes the legacy mods make. A flow's bakers port must make the same (compared once the port is ready).
 import { afterEach, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { cx, deliver, env, flush } from "../harness";
+import { cx, deliver, env, flush, mount } from "../harness";
 import { seedFeed } from "../fixtures/bakery";
 import { effects, snapshot } from "./normalise";
 import {
@@ -23,6 +23,8 @@ import {
 
 const registry = await import("../../mods/bakers/core/registry.js");
 const legacyTop = await import("../../mods/bakery/top.js");
+const legacyMenu = await import("../../mods/bakery/menu.js");
+const menu = await import("../../mods/bakers/shell/view/menu.js");
 const SHELL_STATE = new URL("../../mods/bakers/shell/state.js", import.meta.url);
 
 type Mods = Record<string, boolean>;
@@ -38,7 +40,9 @@ type Step =
   /** Herdr delivering a key command to the view (the switcher's `next`, `prev`). */
   | { deliver: string }
   /** The screen as a person sees it now, kept in the flow's record under this name. */
-  | { look: string };
+  | { look: string }
+  /** The row with this label clicked, in the menu the flow opened last. */
+  | { menu: string };
 type Flow = {
   name: string;
   /** The scene the flow starts on; null for a command: effects only, nothing drawn. */
@@ -483,6 +487,18 @@ const FLOWS: Flow[] = [
     steps: [{ click: "ctx-strip" }],
     needs: ["chat.context"],
   },
+  {
+    name: "chat composer model menu",
+    scene: "chat",
+    steps: [{ click: "pick-model" }, { menu: "Sonnet 5.5" }],
+    needs: [],
+  },
+  {
+    name: "chat composer effort menu",
+    scene: "chat",
+    steps: [{ click: "pick-effort" }, { menu: "Effort: high" }],
+    needs: [],
+  },
 
   // Settings.
   {
@@ -552,6 +568,18 @@ function field(el: any): any {
 
 type Side = "legacy" | "new";
 
+/** Clicks the row labelled `label` in the menu the last openOverlay opened, drawn by that side's menu view. */
+function pickMenu(label: string, side: Side) {
+  const opened = env.calls.filter((c) => c.fn === "openOverlay").at(-1);
+  const props: { items?: { label: string }[] } = (opened?.args[0] as any)?.props ?? {};
+  const i = (props.items ?? []).findIndex((x) => x.label === label);
+  if (i < 0) throw new Error(`no menu row ${label}`);
+  const props0 = env.props;
+  const view = mount((side === "legacy" ? legacyMenu : menu).MenuView, { ...props, overlay: "o1" });
+  findId(view.render(cx()), `menu-${i}`)._h.on_click({ click_count: 1, modifiers: {} }, cx());
+  env.props = props0; // the flow's own view reads its props again
+}
+
 async function step(s: Step, view: any, side: Side) {
   if ("command" in s) {
     if (side === "legacy") legacyTop.command(s.command);
@@ -559,6 +587,7 @@ async function step(s: Step, view: any, side: Side) {
     return;
   }
   if ("deliver" in s) return deliver(s.deliver);
+  if ("menu" in s) return pickMenu(s.menu, side);
   const v = Object.values(s)[0];
   const id = Array.isArray(v) ? v[0] : v;
   const el = findId(view.render(cx()), id);

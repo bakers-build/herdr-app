@@ -2,11 +2,21 @@
 // viewswitch cases, the command cases of top and the machineOf case of remote, each under its legacy file's name.
 import { test, describe, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { fake, log, agent, space, seedChatLog, useBakery } from "../fixtures/bakery.ts";
+import {
+  fake,
+  log,
+  agent,
+  space,
+  seedChatLog,
+  useBakery,
+  byId,
+  fakeCx,
+} from "../fixtures/bakery.ts";
 
 const { screenFor, setTabView, canSwitchView, syncScreen, machineOf, dispatch } = await import(
   "../../mods/bakers/shell/state.js"
 );
+const { TerminalButton } = await import("../../mods/bakers/chat/view/terminal-button.js");
 // top.js command: the key commands go through dispatch now.
 const command = dispatch;
 
@@ -160,9 +170,9 @@ describe("top", () => {
 
   // Issue #11, item 5: an agent that stopped reporting its status (hc lists it as zsh) leaves a tab with no agent.
   // The Terminal button and ctrl-` then open the tab's focused terminal, else its first one.
-  // The ctrl-` half only: the button half clicks TopView (Task 19). The bar's view is the route chat.termbar (legacy
-  // "termbar").
-  test("a tab with no agent: ctrl-` opens its focused terminal, else its first", () => {
+  // The button half clicks the route chat.terminal-button, which draws the top bar's Terminal button until Task 19
+  // moves it into shell.top (and re-points this case). The bar's view is the route chat.termbar (legacy "termbar").
+  test("a tab with no agent: Terminal and ctrl-` open its focused terminal, else its first", () => {
     fake.spaces[0].tabs.forEach((x) => {
       x.active = x.id === "tb-sh";
     });
@@ -202,6 +212,14 @@ describe("top", () => {
       { ...pane("p-x", "t1", true), tab: "tb-t1" },
     ];
     const top = new TopView();
+    const el = new TerminalButton().render(fakeCx());
+    assert.ok(byId(el, "terminal"), "the button shows");
+    byId(el, "terminal")._h.on_click({}, fakeCx());
+    assert.deepEqual(
+      log.overlays.at(-1).layout.children[1].content,
+      { terminal: "s2" },
+      "the button: the focused pane",
+    );
     fake.shared["bakery.terminal"] = null;
     top.command("terminal");
     assert.deepEqual(

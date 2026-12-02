@@ -8167,3 +8167,197 @@ exports[`chat card approve refused after a flip on a small window 1`] = `
   },
 ]
 `;
+
+exports[`chat composer model menu 1`] = `
+[
+  {
+    "args": [
+      {
+        "at": "pointer",
+        "height": 126,
+        "kind": "popup",
+        "mod": "bakers",
+        "props": {
+          "items": [
+            {
+              "act": "chat.agent-cmd",
+              "args": {
+                "address": "t7",
+                "kind": "model",
+                "text": "/model claude-fable-5-1",
+                "value": "claude-fable-5-1",
+              },
+              "label": "Fable 5.1",
+            },
+            {
+              "act": "chat.agent-cmd",
+              "args": {
+                "address": "t7",
+                "kind": "model",
+                "text": "/model claude-opus-5-5",
+                "value": "claude-opus-5-5",
+              },
+              "label": "Opus 5.5",
+            },
+            {
+              "act": "chat.agent-cmd",
+              "args": {
+                "address": "t7",
+                "kind": "model",
+                "text": "/model claude-sonnet-5-5",
+                "value": "claude-sonnet-5-5",
+              },
+              "label": "Sonnet 5.5",
+            },
+            {
+              "act": "chat.agent-cmd",
+              "args": {
+                "address": "t7",
+                "kind": "model",
+                "text": "/model claude-haiku-5-5",
+                "value": "claude-haiku-5-5",
+              },
+              "label": "Haiku 5.5",
+            },
+          ],
+          "view": "shell.menu",
+        },
+        "width": 220,
+      },
+    ],
+    "fn": "openOverlay",
+  },
+  {
+    "args": [
+      "o1",
+    ],
+    "fn": "closeOverlay",
+  },
+  {
+    "args": [
+      "bakers.pick.model.t7",
+      "claude-sonnet-5-5",
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "/home/test/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "send",
+        "--terminal",
+        "t7",
+        "--text",
+        "/model claude-sonnet-5-5",
+        "--cache",
+        "/home/test/.config/herdr-app/flockbook/cache.json",
+        "--home",
+        "/home/test/.config/herdr-app",
+      ],
+    ],
+    "fn": "exec",
+  },
+]
+`;
+
+exports[`chat composer effort menu 1`] = `
+[
+  {
+    "args": [
+      {
+        "at": "pointer",
+        "height": 154,
+        "kind": "popup",
+        "mod": "bakers",
+        "props": {
+          "items": [
+            {
+              "act": "chat.agent-cmd",
+              "args": {
+                "address": "t7",
+                "kind": "effort",
+                "text": "/effort low",
+                "value": "low",
+              },
+              "label": "Effort: low",
+            },
+            {
+              "act": "chat.agent-cmd",
+              "args": {
+                "address": "t7",
+                "kind": "effort",
+                "text": "/effort medium",
+                "value": "medium",
+              },
+              "label": "Effort: medium",
+            },
+            {
+              "act": "chat.agent-cmd",
+              "args": {
+                "address": "t7",
+                "kind": "effort",
+                "text": "/effort high",
+                "value": "high",
+              },
+              "label": "Effort: high",
+            },
+            {
+              "act": "chat.agent-cmd",
+              "args": {
+                "address": "t7",
+                "kind": "effort",
+                "text": "/effort xhigh",
+                "value": "xhigh",
+              },
+              "label": "Effort: xhigh",
+            },
+            {
+              "act": "chat.agent-cmd",
+              "args": {
+                "address": "t7",
+                "kind": "effort",
+                "text": "/effort max",
+                "value": "max",
+              },
+              "label": "Effort: max",
+            },
+          ],
+          "view": "shell.menu",
+        },
+        "width": 220,
+      },
+    ],
+    "fn": "openOverlay",
+  },
+  {
+    "args": [
+      "o1",
+    ],
+    "fn": "closeOverlay",
+  },
+  {
+    "args": [
+      "bakers.pick.effort.t7",
+      "high",
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "/home/test/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "send",
+        "--terminal",
+        "t7",
+        "--text",
+        "/effort high",
+        "--cache",
+        "/home/test/.config/herdr-app/flockbook/cache.json",
+        "--home",
+        "/home/test/.config/herdr-app",
+      ],
+    ],
+    "fn": "exec",
+  },
+]
+`;
