@@ -151,9 +151,13 @@ test("every bakers.<name> in layout:bakery has a bakery.command", async () => {
   expect(targets.length).toBeGreaterThan(0);
   const missing = targets.filter((a) => !get("bakery.command", a.slice(7).split(":")[0]));
   expect(missing).toEqual([]);
-  // Every command named with an argument takes one.
-  for (const a of targets.filter((t) => t.includes(":")))
-    expect(get("bakery.command", a.slice(7).split(":")[0]).arg).toBeTruthy();
+  // As dispatch: a binding with ":arg" names a command that takes one, a binding without names one that
+  // does not need one ("optional" takes both).
+  const wrongArity = targets.filter((a) => {
+    const cmd = get("bakery.command", a.slice(7).split(":")[0]);
+    return cmd.arg !== "optional" && Boolean(cmd.arg) !== a.includes(":");
+  });
+  expect(wrongArity).toEqual([]);
 });
 
 test("the bakers layout's keys are untouched", () => {

@@ -1,5 +1,16 @@
 import { afterEach, expect, test } from "bun:test";
-import { chmod, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  lstat,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -921,8 +932,18 @@ test("migrateBakeryLayout and migrateBakeryKeys are idempotent; unknown views ar
   expect(k1.keys["layout:main"]).toEqual({ "ctrl-shift-tab": "tab.prev", "cmd-j": "bakers.asks" });
   expect(k1.keys.global).toEqual({ "cmd-alt-k": "bakers.switcher:open", "cmd-x": { do: "x" } });
   expect(k1.keys["mod:bakers-switcher"]).toEqual(LEGACY_BAKERY_KEYS["mod:bakers-switcher"]);
-  expect(k1.changed).toContain("layout:mine ctrl-shift-tab: tab.prev → bakers.switcher:prev");
-  expect(k1.changed).toContain("global cmd-alt-k: mod.open:bakers-switcher → bakers.switcher:open");
+  expect(k1.changed).toContainEqual({
+    section: "layout:mine",
+    chord: "ctrl-shift-tab",
+    from: "tab.prev",
+    to: "bakers.switcher:prev",
+  });
+  expect(k1.changed).toContainEqual({
+    section: "global",
+    chord: "cmd-alt-k",
+    from: "mod.open:bakers-switcher",
+    to: "bakers.switcher:open",
+  });
   expect(keys["layout:mine"]["cmd-j"]).toBe("bakery.asks");
   expect(migrateBakeryKeys(k1.keys, ["layout:bakery", "layout:mine"])).toEqual({
     keys: k1.keys,
@@ -937,4 +958,165 @@ test("migrateBakeryLayout and migrateBakeryKeys are idempotent; unknown views ar
   await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) });
   expect(await readFile(join(home, "layouts", "odd.json"), "utf8")).toBe(odd);
   expect(lines).toContain("kept in your layouts/odd.json: bakery:nope, no bakers view draws it");
+});
+
+/** A clone of the Bakery layout before the cut-over: its top bar and an Asks page. */
+const LEGACY_CLONE = {
+  id: "root",
+  type: "column",
+  children: [
+    { id: "bar", type: "block", content: { mod: "bakery", props: { view: "top" } } },
+    { id: "asks", type: "block", content: { mod: "bakers-ask", props: { page: true } } },
+  ],
+};
+
+/** Every file under home with its bytes (a symlink as its target's). */
+async function snapshot(): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (const f of await files(home)) out[f] = await readFile(join(home, f), "latin1");
+  return out;
+}
+
+test("a symlinked layout is migrated through its link: the link stays, its keys move with it", async () => {
+  await freshHome();
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: () => {} });
+  const dots = join(home, "..", `${home.split("/").pop()}-dots`);
+  await mkdir(dots);
+  try {
+    const mine = legacyOf(JSON.parse(await repoFile("layouts/bakery.json")));
+    find(mine, "sidebar").size = { px: 300 };
+    await writeFile(join(dots, "bakery.json"), JSON.stringify(mine));
+    await writeFile(join(dots, "mine.json"), JSON.stringify(LEGACY_CLONE));
+    await rm(join(home, "layouts", "bakery.json"));
+    await symlink(join(dots, "bakery.json"), join(home, "layouts", "bakery.json"));
+    await symlink(join(dots, "mine.json"), join(home, "layouts", "mine.json"));
+    await writeFile(
+      join(home, "keys.json"),
+      JSON.stringify({ ...LEGACY_BAKERY_KEYS, "layout:mine": { "ctrl-shift-tab": "tab.prev" } }),
+    );
+    const lines: string[] = [];
+    await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) });
+
+    expect(lines).toContain("migrated your layouts/bakery.json: 7 blocks use the bakers mod");
+    expect(lines).toContain("migrated your layouts/mine.json: 2 blocks use the bakers mod");
+    for (const name of ["bakery.json", "mine.json"])
+      expect((await lstat(join(home, "layouts", name))).isSymbolicLink()).toBe(true);
+    const want = JSON.parse(await repoFile("layouts/bakery.json"));
+    find(want, "sidebar").size = { px: 300 };
+    expect(JSON.parse(await readFile(join(dots, "bakery.json"), "utf8"))).toEqual(want);
+    expect(JSON.parse(await readFile(join(dots, "mine.json"), "utf8")).children[0].content).toEqual(
+      {
+        mod: "bakers",
+        props: { view: "shell.top" },
+      },
+    );
+    const keys = JSON.parse(await readFile(join(home, "keys.json"), "utf8"));
+    const m3 = JSON.parse(await repoFile("layouts/bakery.keys.json"))["layout:bakery"];
+    expect(keys["layout:bakery"]).toEqual(m3);
+    expect(keys["layout:mine"]).toEqual({ "ctrl-shift-tab": "bakers.switcher:prev" });
+  } finally {
+    await rm(dots, { recursive: true, force: true });
+  }
+});
+
+test("an install that failed before keys.json still gives a clone's keys the Bakery targets on the next run", async () => {
+  await freshHome();
+  await writeFile(join(home, "layouts", "mine.json"), JSON.stringify(LEGACY_CLONE));
+  await writeFile(join(home, "keys.json"), "{ not json");
+  await expect(install({ ...fake, home, herdr: fakeHerdr().run, log: () => {} })).rejects.toThrow();
+  const layout = JSON.parse(await readFile(join(home, "layouts", "mine.json"), "utf8"));
+  expect(layout.children[0].content).toEqual({ mod: "bakers", props: { view: "shell.top" } });
+
+  await writeFile(
+    join(home, "keys.json"),
+    JSON.stringify({
+      "layout:mine": { "ctrl-tab": "mod.open:bakers-switcher", "ctrl-shift-tab": "tab.prev" },
+    }),
+  );
+  const lines: string[] = [];
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) });
+  const keys = JSON.parse(await readFile(join(home, "keys.json"), "utf8"));
+  expect(keys["layout:mine"]).toEqual({
+    "ctrl-tab": "bakers.switcher",
+    "ctrl-shift-tab": "bakers.switcher:prev",
+  });
+  expect(lines).toContain(
+    "migrated your key: layout:mine ctrl-tab mod.open:bakers-switcher → bakers.switcher",
+  );
+});
+
+test("a layout with only an Asks block is migrated, but its keys are not the Bakery's", async () => {
+  await freshHome();
+  const asks = { id: "root", type: "column", children: [LEGACY_CLONE.children[1]] };
+  await writeFile(join(home, "layouts", "asks.json"), JSON.stringify(asks));
+  await writeFile(
+    join(home, "keys.json"),
+    JSON.stringify({
+      "layout:asks": { "ctrl-tab": "mod.open:bakers-switcher", "ctrl-shift-tab": "tab.prev" },
+    }),
+  );
+  const lines: string[] = [];
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) });
+  expect(lines).toContain("migrated your layouts/asks.json: 1 blocks use the bakers mod");
+  const keys = JSON.parse(await readFile(join(home, "keys.json"), "utf8"));
+  expect(keys["layout:asks"]).toEqual({
+    "ctrl-tab": "bakers.switcher:open",
+    "ctrl-shift-tab": "tab.prev",
+  });
+  expect(lines).toContain(
+    "migrated your key: layout:asks ctrl-tab mod.open:bakers-switcher → bakers.switcher:open (the switcher opens only in a Bakery layout now)",
+  );
+});
+
+test("a Bakery layout whose name has a space gets its own key section and no switcher note", async () => {
+  await freshHome();
+  await writeFile(join(home, "layouts", "my bakery.json"), JSON.stringify(LEGACY_CLONE));
+  await writeFile(
+    join(home, "keys.json"),
+    JSON.stringify({ "layout:my bakery": { "cmd-alt-k": "mod.open:bakers-switcher" } }),
+  );
+  const lines: string[] = [];
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) });
+  expect(lines).toContain(
+    "migrated your key: layout:my bakery cmd-alt-k mod.open:bakers-switcher → bakers.switcher:open",
+  );
+});
+
+test("a second install over a legacy home changes nothing and migrates nothing", async () => {
+  await freshHome();
+  await writeFile(join(home, "layouts", "mine.json"), JSON.stringify(LEGACY_CLONE));
+  await writeFile(
+    join(home, "layouts", "bakery.json"),
+    JSON.stringify(legacyOf(JSON.parse(await repoFile("layouts/bakery.json")))),
+  );
+  await writeFile(
+    join(home, "keys.json"),
+    JSON.stringify({ ...LEGACY_BAKERY_KEYS, "layout:mine": { "ctrl-shift-tab": "tab.prev" } }),
+  );
+  const first: string[] = [];
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => first.push(l) });
+  expect(first.filter((l) => l.includes("migrated")).length).toBeGreaterThan(2);
+  const after = await snapshot();
+
+  const lines: string[] = [];
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) });
+  expect(lines.filter((l) => l.includes("migrat"))).toEqual([]);
+  expect(await snapshot()).toEqual(after);
+});
+
+test("a dry run over a legacy home writes nothing and says what it would migrate", async () => {
+  await freshHome();
+  await writeFile(join(home, "layouts", "mine.json"), JSON.stringify(LEGACY_CLONE));
+  await writeFile(
+    join(home, "layouts", "bakery.json"),
+    JSON.stringify(legacyOf(JSON.parse(await repoFile("layouts/bakery.json")))),
+  );
+  await writeFile(join(home, "keys.json"), JSON.stringify(LEGACY_BAKERY_KEYS));
+  const before = await snapshot();
+  const lines: string[] = [];
+  await install({ ...fake, home, herdr: fakeHerdr().run, dryRun: true, log: (l) => lines.push(l) });
+  expect(await snapshot()).toEqual(before);
+  expect(lines).toContain("would migrate your layouts/bakery.json: 7 blocks use the bakers mod");
+  expect(lines).toContain("would migrate your layouts/mine.json: 2 blocks use the bakers mod");
+  expect(lines).toContain(`would write ${join(home, "keys.json")}`);
 });

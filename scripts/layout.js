@@ -134,18 +134,25 @@ export function migrateBakeryLayout(layout) {
   return { layout: out, changed, unknown };
 }
 
+/** True when the layout mounts the Bakery shell (the bakers route shell.top): its keys are the Bakery's.
+ *  @param {any} node @returns {boolean} */
+export function mountsBakeryShell(node) {
+  if (node?.content?.mod === "bakers" && node.content.props?.view === "shell.top") return true;
+  return (node?.children ?? []).some(mountsBakeryShell);
+}
+
 /**
  * Moves keys.json's Bakery bindings to the bakers mod; runs before mergeKeys. In `bakerySections` an old
  * default (LEGACY_BAKERY_KEYS' binding for its chord) becomes plan map M3's; then in every section but
  * KEEP_SECTIONS a remaining legacy target is retargeted. Chords never change. Pure and idempotent;
- * `changed` holds `<section> <chord>: <from> → <to>`.
+ * `changed` holds one `{ section, chord, from, to }` per binding.
  * @param {any} keys
  * @param {string[]} bakerySections
- * @returns {{ keys: any, changed: string[] }}
+ * @returns {{ keys: any, changed: { section: string, chord: string, from: unknown, to: unknown }[] }}
  */
 export function migrateBakeryKeys(keys, bakerySections) {
   const out = structuredClone(keys ?? {});
-  /** @type {string[]} */
+  /** @type {{ section: string, chord: string, from: unknown, to: unknown }[]} */
   const changed = [];
   const old = /** @type {Record<string, string>} */ (LEGACY_BAKERY_KEYS["layout:bakery"]);
   for (const [section, bindings] of Object.entries(out)) {
@@ -156,7 +163,7 @@ export function migrateBakeryKeys(keys, bakerySections) {
         bakery && from === old[chord] ? (SWITCHER_KEYS[chord] ?? retarget(from)) : retarget(from);
       if (to === from) continue;
       bindings[chord] = to;
-      changed.push(`${section} ${chord}: ${from} → ${to}`);
+      changed.push({ section, chord, from, to });
     }
   }
   return { keys: out, changed };
