@@ -24,9 +24,10 @@ export function settle(started, cx) {
   });
 }
 
-/** What a view draws, always as an array. @param {any} c @param {import("gpui-kit").Context} cx */
-export function draw(c, cx) {
-  const out = c.render(cx);
+/** What a view draws, always as an array; `arg` goes to its render (the host's controls, for one).
+ *  @param {any} c @param {import("gpui-kit").Context} cx @param {unknown} [arg] */
+export function draw(c, cx, arg) {
+  const out = c.render(cx, arg);
   return Array.isArray(out) ? out : [out];
 }
 

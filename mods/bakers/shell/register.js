@@ -1,5 +1,5 @@
 // shell/register: what the shell contributes to the registry: its routes, the Files and
-// Changes panel buttons, and the Bakery's frame: its key commands, tasks and menu actions.
+// Changes panel buttons, and the Bakery's frame: its key commands, tasks, menu actions and settings dialog.
 import { run, shared, setShared } from "herdr";
 import { define } from "../core/registry.js";
 import {
@@ -17,6 +17,7 @@ import {
 } from "./state.js";
 import { loadConfig, pollUpdate } from "./store.js";
 import { MenuView } from "./view/menu.js";
+import { SettingsView } from "./view/settings.js";
 import Rail from "./view/rail.js";
 import Status from "./view/status.js";
 import Tabs from "./view/tabs.js";
@@ -69,8 +70,13 @@ export function register() {
   });
   // The Bakery's frame (shell.top, the runtime owner, starts the tasks and runs the commands).
   define("route", "shell.menu", { view: MenuView, open: { kind: "popup", width: 220 } });
+  define("route", "shell.settings", {
+    view: SettingsView,
+    open: { kind: "dialog", width: 760, height: 0.8 },
+  });
   define("bakery.command", "sidebar", { run: () => toggleSidebar() });
   define("bakery.command", "overview", { run: () => showOverview() });
+  define("bakery.command", "settings", { run: () => showSettings() });
   for (const c of ["move-left", "move-right"])
     define("bakery.command", c, { run: () => moveTab(c) });
   define("bakery.task", "shell.screen", {

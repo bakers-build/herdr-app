@@ -117,6 +117,8 @@ export function register() {
   define("action", "ticket.filter", {
     run: (/** @type {Partial<import("./filter.js").Filter>} */ patch) => setFilter(patch),
   });
+  // The Bakery settings' "Tickets shows", once saved.
+  define("action", "ticket.scope", { run: (/** @type {string} */ s) => bakery.setScope(s) });
   // The Bakery's: "open:HERDRAPP-41" (herdr-app do bakers.open:HERDRAPP-41) opens a ticket as a click would; the
   // feed and the herdr CLI's runs every 5 s; another mod's open request and a run terminal's wait every 300 ms.
   define("bakery.command", "open", {

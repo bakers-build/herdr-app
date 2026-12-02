@@ -1,0 +1,109 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`the close button closes the dialog and forgets it, as settings.js 1`] = `
+{
+  "effects": [
+    {
+      "args": [
+        "bakery.settings",
+        null,
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "o1",
+      ],
+      "fn": "closeOverlay",
+    },
+  ],
+  "last": [
+    "Bakery",
+    "Bakers",
+    "Voice",
+    "General",
+    "Phone page",
+    "Updates",
+    "Saved in /home/test/.config/herdr-app/flockbook/config.json. Changes apply at once.",
+    "TICKETS",
+    "Tickets shows",
+    "What the Tickets screen and the switcher (⌃Tab) list when they open: the open tickets on your conductors across every project, or every open ticket you can read.",
+    "My conductors",
+    "All tickets",
+  ],
+}
+`;
+
+exports[`the update line's Copy, then Not now, as settings.js 1`] = `
+{
+  "effects": [
+    {
+      "args": [
+        "bakery.update",
+        {
+          "command": "curl -fsSL https://example.test/install.sh | sh",
+          "current": "0.8.0",
+          "latest": "0.9.0",
+          "state": "dismissed",
+          "type": "update",
+        },
+      ],
+      "fn": "setShared",
+    },
+  ],
+  "last": [
+    "Bakery",
+    "Bakers",
+    "Voice",
+    "General",
+    "Phone page",
+    "Updates",
+    "Saved in /home/test/.config/herdr-app/flockbook/config.json. Changes apply at once.",
+    "UPDATES",
+    "Check for updates",
+    "Once a day, Flockbook asks GitHub (api.github.com) for its latest release and shows a line when a newer one is out.",
+    "On",
+    "Off",
+  ],
+}
+`;
+
+exports[`a copied phone address shows Copy again once the update line's Copy ran, as settings.js 1`] = `
+{
+  "effects": [],
+  "last": [
+    "Bakery",
+    "Bakers",
+    "Voice",
+    "General",
+    "Phone page",
+    "Updates",
+    "Saved in /home/test/.config/herdr-app/flockbook/config.json. Changes apply at once.",
+    "PHONE PAGE",
+    "Phone page",
+    "Read your agents on your phone, through Tailscale.",
+    "Off",
+    "On",
+    "Running",
+    "SET UP",
+    "Tailscale on this computer",
+    "Signed in as me@example.com.",
+    "Phone page on",
+    "It runs in the background, also after Herdr quits, and starts again at login.",
+    "Tailscale Serve set",
+    "4",
+    "Open it on your phone",
+    "On your phone: install Tailscale and sign in as me@example.com. Then scan this code or open the address.",
+    "https://box.tail1.ts.net/",
+    "Copy",
+    "Can't open it? Turn Tailscale on in the phone, and check that it is signed in as me@example.com.",
+    "OPTIONS",
+    "Tailscale login",
+    "Only this account may open the page. Now: me@example.com.",
+    "Read-only",
+    "The page only shows; Approve, Answer and Send are refused.",
+    "Off",
+    "On",
+  ],
+}
+`;

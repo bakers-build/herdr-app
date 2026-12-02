@@ -322,14 +322,14 @@ const KEY_CMD = "bakery.command"; // the last key command and when, so two copie
 /** A key command (keys.json "bakers.<command>[:arg]"): every bakery.dismiss first (it closes an overlay the
  *  command replaces), unless the command is registered with `keep`; then the command's run with the arg.
  *  As legacy, a name matches exactly: "<command>:arg" reaches only a command registered with `arg`
- *  ("open:<id>", "pal:<page>"), and such a command needs the ":".
+ *  ("open:<id>", "pal:<page>"), and such a command needs the ":". Gives what the run gave, as top.js command did.
  *  @param {string} c */
 export async function dispatch(c) {
   const [name, ...rest] = String(c).split(":");
   let cmd = get("bakery.command", name);
   if (Boolean(cmd?.arg) !== rest.length > 0) cmd = null;
   if (!cmd?.keep) for (const d of all("bakery.dismiss")) d.run();
-  await cmd?.run(rest.join(":"));
+  return await cmd?.run(rest.join(":"));
 }
 
 // The route shell.top is the runtime owner: it starts every bakery.task and, with `commands`, is the only copy

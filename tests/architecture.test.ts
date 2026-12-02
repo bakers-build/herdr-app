@@ -74,6 +74,7 @@ test("the mod is main.js, the framework and the modules", async () => {
     "list",
     "main.js",
     "mod.json",
+    "phone",
     "project",
     "resources",
     "shell",
