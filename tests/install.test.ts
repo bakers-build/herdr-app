@@ -2,6 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import {
   chmod,
   lstat,
+  cp,
   mkdir,
   mkdtemp,
   readdir,
@@ -1218,6 +1219,34 @@ test("a dry run removes nothing and says what it would remove", async () => {
   for (const name of RETIRED)
     expect(lines).toContain(`would remove mods/${name}: retired, the bakers mod serves the Bakery`);
   expect(lines.some((l) => l.startsWith("removed mods/"))).toBe(false);
+});
+
+test("a dry run over an older home names the references the real run names", async () => {
+  const legacyBakery = `${JSON.stringify(legacyOf(JSON.parse(await repoFile("layouts/bakery.json"))))}\n`;
+  const older = async () => {
+    await retiredHome();
+    await writeFile(join(home, "layouts", "bakery.json"), legacyBakery);
+    await writeFile(join(home, "layouts", "mine.json"), JSON.stringify(LEGACY_CLONE));
+    await writeFile(join(home, "keys.json"), JSON.stringify(LEGACY_BAKERY_KEYS));
+  };
+  const named = (lines: string[]) => lines.filter((l) => l.includes("still names"));
+  await older();
+  const copy = `${home}-copy`;
+  await cp(home, copy, { recursive: true });
+  try {
+    const before = await snapshot();
+    const dry: string[] = [];
+    await install({ ...fake, home, herdr: fakeHerdr().run, dryRun: true, log: (l) => dry.push(l) });
+    expect(await snapshot()).toEqual(before);
+    const real: string[] = [];
+    await install({ ...fake, home: copy, herdr: fakeHerdr().run, log: (l) => real.push(l) });
+    expect(named(dry)).toEqual(named(real));
+    expect(
+      named(dry).some((l) => l.includes("layouts/bakery.json") || l.includes("mine.json")),
+    ).toBe(false);
+  } finally {
+    await rm(copy, { recursive: true, force: true });
+  }
 });
 
 test("a retired mod linked into the home loses its link, never what it links to", async () => {

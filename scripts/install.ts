@@ -169,6 +169,9 @@ async function read(path: string): Promise<string | null> {
   }
 }
 
+/** What a dry run would have written, per run: later steps read the layouts as the real run leaves them. */
+const planned = new WeakMap<object, Map<string, string>>();
+
 /** Writes text when it differs, refusing when the file changed since it was read. */
 async function update(
   path: string,
@@ -179,6 +182,7 @@ async function update(
 ) {
   if (before === text) return;
   if (o.dryRun) {
+    planned.set(o, (planned.get(o) ?? new Map()).set(path, text));
     o.log(`would write ${path}`);
     return;
   }
@@ -320,7 +324,8 @@ async function references(o: Required<Options>, keys: Record<string, unknown>, n
   for (const e of await readdir(dir, { withFileTypes: true })) {
     if (e.isDirectory() || !e.name.endsWith(".json")) continue;
     try {
-      blocks(JSON.parse((await read(join(dir, e.name))) ?? ""), e.name);
+      const path = join(dir, e.name);
+      blocks(JSON.parse(planned.get(o)?.get(path) ?? (await read(path)) ?? ""), e.name);
     } catch {
       // not JSON: Herdr cannot load it either
     }

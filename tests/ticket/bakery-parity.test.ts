@@ -254,12 +254,14 @@ test("every Bakery and Asks write sends what it sent before", async () => {
 test("every write fails with the words it failed with before", async () => {
   const recorded: any[] = [];
   const calls: any[] = [];
+  const values: any[] = [];
   for (const [name, now] of WRITES)
     for (const [answer, cli] of Object.entries(CLI)) {
       if (answer === "ok") continue;
       const after = await writing(cli, now);
       recorded.push({ name, answer, error: (after.out as any).error ?? null });
       calls.push({ name, answer, calls: after.calls });
+      if (!(after.out as any).error) values.push({ name, answer, value: (after.out as any).value });
     }
   const words = (name: string, answer: string) =>
     recorded.find((r) => r.name === name && r.answer === answer)?.error?.message;
@@ -271,6 +273,8 @@ test("every write fails with the words it failed with before", async () => {
   );
   expect(recorded).toMatchSnapshot();
   expect(calls).toMatchSnapshot("the calls");
+  // The failure cases that do not throw: what the write returns.
+  expect(values).toMatchSnapshot("the values");
 });
 
 // --- rows ---
@@ -328,6 +332,9 @@ test("rank, light, why and runLine equal bk/data's for every fixture row", () =>
     ["rank", "light", "why", "runLine", "turnWaits"].map((f) => presenter[f](r)),
   );
   expect(words.map((w) => w.join(" | "))).toMatchSnapshot();
+  // Typed: JSON tells null, undefined and "" apart, and a number from its string.
+  const typed = (_: string, v: unknown) => (v === undefined ? "<undefined>" : v);
+  expect(words.map((w) => JSON.stringify(w, typed))).toMatchSnapshot("words");
   expect(presenter.ATTENTION_TEXT).toMatchSnapshot("ATTENTION_TEXT");
 });
 
