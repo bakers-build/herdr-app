@@ -327,3 +327,43 @@ test("run raises the CLI's own message, flags an unknown tool, and tells a missi
   fake.exec = () => ok("not json");
   await assert.rejects(run(["x"], "lbl"), /unreadable output for lbl/);
 });
+
+// bakers-ask-io's cli cases that core/cli.js has no case for yet: the BakersError and its 127 code, the
+// message of a failure that is not an unknown tool, and a failure told on stdout.
+
+test("a bakers CLI that cannot be started or is not installed reads as offline", async () => {
+  fake.exec = () => {
+    throw new Error("spawn failed");
+  };
+  await assert.rejects(
+    run(["x"], "tool"),
+    (e) => e instanceof BakersError && e.offline && /spawn failed/.test(e.message),
+  );
+  fake.exec = () => ({ code: 127, stdout: "", stderr: "" });
+  await assert.rejects(
+    run(["x"], "tool"),
+    (e) => e.offline && e.code === 127 && /not found/.test(e.message),
+  );
+});
+
+test("a bakers failure carries the CLI's own message, and a tool this CLI lacks is flagged", async () => {
+  fake.exec = () => ({
+    code: 3,
+    stdout: "",
+    stderr: JSON.stringify({ error: { message: "No such ticket\nInput schema: {}" } }),
+  });
+  await assert.rejects(
+    run(["x"], "tool"),
+    (e) => e.message === "No such ticket" && !e.unknownTool && e.code === 3,
+  );
+  fake.exec = () => ({
+    code: 4,
+    stdout: "",
+    stderr: JSON.stringify({ error: { message: "unknown tool foo" } }),
+  });
+  await assert.rejects(run(["x"], "tool"), (e) => e.unknownTool);
+  fake.exec = () => ({ code: 1, stdout: "plain failure\n", stderr: "" });
+  await assert.rejects(run(["x"], "tool"), (e) => e.message === "plain failure");
+  fake.exec = () => ({ code: 1, stdout: "", stderr: "" });
+  await assert.rejects(run(["x"], "tool"), (e) => e.message === "bakers failed");
+});

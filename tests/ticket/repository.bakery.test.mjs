@@ -5,8 +5,7 @@ import assert from "node:assert/strict";
 import { log, res, unworld, useBakery, world } from "../fixtures/bakery.ts";
 
 const ticketRepo = await import("../../mods/bakers/ticket/repository.js");
-// The parse cases move with ask/model.js (Task 9); until then questionOf comes from the Asks mod.
-const { questionOf } = await import("../../mods/bakers-ask/parse.js");
+const { questionOf } = await import("../../mods/bakers/ask/model.js");
 const repo = {
   me: ticketRepo.me,
   ticket: ticketRepo.bakeryTicket,
