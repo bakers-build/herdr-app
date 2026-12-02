@@ -321,10 +321,13 @@ const KEY_CMD = "bakery.command"; // the last key command and when, so two copie
 
 /** A key command (keys.json "bakers.<command>[:arg]"): every bakery.dismiss first (it closes an overlay the
  *  command replaces), unless the command is registered with `keep`; then the command's run with the arg.
+ *  As legacy, a name matches exactly: "<command>:arg" reaches only a command registered with `arg`
+ *  ("open:<id>", "pal:<page>"), and such a command needs the ":".
  *  @param {string} c */
 export async function dispatch(c) {
   const [name, ...rest] = String(c).split(":");
-  const cmd = get("bakery.command", name);
+  let cmd = get("bakery.command", name);
+  if (Boolean(cmd?.arg) !== rest.length > 0) cmd = null;
   if (!cmd?.keep) for (const d of all("bakery.dismiss")) d.run();
   await cmd?.run(rest.join(":"));
 }
@@ -337,7 +340,8 @@ export async function dispatch(c) {
 export function startBakery(cx, owner, commands) {
   owner.seen = undefined;
   for (const task of all("bakery.task")) {
-    if (task.now) task.run(cx, owner);
+    // Legacy guarded each start-time spawn (cx?.spawn?.), so a null cx starts nothing.
+    if (task.now && cx) task.run(cx, owner);
     if (task.every !== null)
       cx?.timer?.every(task.every, (/** @type {any} */ cx) => task.run(cx, owner));
   }

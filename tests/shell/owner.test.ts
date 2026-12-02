@@ -6,7 +6,7 @@ import { base, cleanup } from "../bakery/scenes";
 
 const registry: any = await import("../../mods/bakers/core/registry.js");
 const { startBakery, dispatch } = await import("../../mods/bakers/shell/state.js");
-const { nextCommand }: any = await import("herdr");
+const { nextCommand, shared }: any = await import("herdr");
 
 beforeEach(() => base());
 afterEach(cleanup);
@@ -71,6 +71,31 @@ test("a non-keep command, an unknown one included, runs the dismissers first, an
   await dispatch("terminal");
   record();
   expect(order).toEqual(["dismiss", "select overview", "dismiss", "select tab"]);
+});
+
+test("with no cx, startBakery skips the start-time task runs, as legacy did", () => {
+  expect(() => startBakery(null, {}, true)).not.toThrow();
+  expect(env.timers).toEqual([]);
+  expect(env.calls.filter((c) => ["exec", "notify"].includes(c.fn))).toEqual([]);
+});
+
+test("a command takes an argument only where legacy split one off (open:<id>), and matches its name exactly", async () => {
+  const order: string[] = [];
+  registry.define("bakery.dismiss", "test.palette", { run: () => order.push("dismiss") });
+  const request = () => shared("bakers.open.request");
+  for (const c of ["open", "terminal:x", "asks:x", "sidebar:x"]) {
+    env.calls = [];
+    order.length = 0;
+    await dispatch(c);
+    // Legacy closed the palette for each, then matched no command.
+    expect(order).toEqual(["dismiss"]);
+    expect(env.calls.filter((x) => ["run", "openOverlay"].includes(x.fn))).toEqual([]);
+    expect(request()).toBeUndefined();
+  }
+  await dispatch("open:");
+  expect(request()).toBe("");
+  await dispatch("open:HERDRAPP-41#run");
+  expect(request()).toBe("HERDRAPP-41#run");
 });
 
 test("startBakery runs each bakery.task now when it says so, then on its interval; every: null once", () => {

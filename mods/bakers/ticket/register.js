@@ -114,6 +114,7 @@ export function register() {
   // The Bakery's: "open:HERDRAPP-41" (herdr-app do bakers.open:HERDRAPP-41) opens a ticket as a click would; the
   // feed and the herdr CLI's runs every 5 s; another mod's open request and a run terminal's wait every 300 ms.
   define("bakery.command", "open", {
+    arg: true,
     run: (/** @type {string} */ arg) => setShared(KEY_OPEN_REQUEST, arg),
   });
   define("bakery.task", "ticket.refresh", {

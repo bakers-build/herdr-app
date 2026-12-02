@@ -157,6 +157,66 @@ describe("top", () => {
     top.command("overview");
     assert.deepEqual(log.run.at(-1), ["layout.select", { stack: "screen", child: "overview" }]);
   });
+
+  // Issue #11, item 5: an agent that stopped reporting its status (hc lists it as zsh) leaves a tab with no agent.
+  // The Terminal button and ctrl-` then open the tab's focused terminal, else its first one.
+  // The ctrl-` half only: the button half clicks TopView (Task 19), and the termbar props wait for chat.termbar (Task 14).
+  test("a tab with no agent: ctrl-` opens its focused terminal, else its first", () => {
+    fake.spaces[0].tabs.forEach((x) => {
+      x.active = x.id === "tb-sh";
+    });
+    const zsh = {
+      key: "zsh",
+      name: "zsh",
+      icon: "icons/zsh.svg",
+      tint: true,
+      agent: false,
+      shell: true,
+    };
+    const pane = (p, terminal, focused) => ({
+      pane: p,
+      terminal,
+      tab: "tb-sh",
+      title: "",
+      cwd: "/w/app",
+      branch: "main",
+      status: null,
+      app: null,
+      program: zsh,
+      focused,
+      zoomed: false,
+      movable: true,
+    });
+    fake.panes = [
+      {
+        pane: "p-m",
+        terminal: null,
+        mod: "bakery",
+        tab: "tb-sh",
+        title: "Bakery",
+        focused: false,
+      },
+      pane("p-s1", "s1", false),
+      pane("p-s2", "s2", true),
+      { ...pane("p-x", "t1", true), tab: "tb-t1" },
+    ];
+    const top = new TopView();
+    fake.shared["bakery.terminal"] = null;
+    top.command("terminal");
+    assert.deepEqual(
+      log.overlays.at(-1).layout.children[1].content,
+      { terminal: "s2" },
+      "ctrl-`: the same terminal",
+    );
+    fake.shared["bakery.terminal"] = null;
+    fake.panes[2].focused = false;
+    top.command("terminal");
+    assert.deepEqual(
+      log.overlays.at(-1).layout.children[1].content,
+      { terminal: "s1" },
+      "none focused: the first terminal pane",
+    );
+  });
 });
 
 describe("remote", () => {

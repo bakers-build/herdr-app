@@ -31,6 +31,10 @@ const focusRun = st.focusRun;
 
 useBakery();
 afterEach(unworld);
+// Every case runs at T0 (the Run tab parity cases need a fixed clock).
+const T0 = Date.UTC(2026, 11, 1, 10);
+beforeEach(() => setSystemTime(new Date(T0)));
+afterEach(() => setSystemTime());
 
 const ok = (stdout = "") => ({ code: 0, stdout, stderr: "" });
 const row = (id, extra = {}) => ({
@@ -206,7 +210,7 @@ test("a run terminal with an agent and a tab opens that tab and its chat", () =>
 test("a run terminal without a tab is kept, then its tab shows once Herdr has it; a stale wait is dropped", () => {
   const cx = fakeCx();
   d.startData(cx);
-  const focus = cx.timers.find((t) => t.ms === 300).f;
+  const focus = () => get("bakery.task", "ticket.focus").run(cx, {});
   d.focusRun("t9");
   assert.deepEqual(runs(), [["terminal.keep", "t9"]]);
   assert.equal(fake.shared["bakers.pendingFocus"].address, "t9");
@@ -228,7 +232,7 @@ test("a run terminal without a tab is kept, then its tab shows once Herdr has it
 test("another mod's request to open a ticket, with or without a tab, opens it once", () => {
   const cx = fakeCx();
   d.startData(cx);
-  const focus = cx.timers.find((t) => t.ms === 300).f;
+  const focus = () => get("bakery.task", "ticket.focus").run(cx, {});
   setRows([row("APP-1")]);
   fake.shared["bakers.open.request"] = "APP-1#ask";
   focus();
@@ -272,12 +276,13 @@ test("starting the data loads at once and again every five seconds", async () =>
   t.run(cx, {});
   await cx.settle();
   assert.ok(bakery.data());
-  const n = seen.length;
+  const n = seen.length,
+    notified = cx.notified;
   feedOf("mine").at = 0;
   t.run(cx, {});
   await cx.settle();
   assert.ok(seen.length > n);
-  assert.ok(cx.notified >= 1);
+  assert.ok(cx.notified > notified, "the repeat run notifies");
 });
 
 test("the open requests and run waits are looked at every 300 ms, not at the start", () => {
@@ -298,7 +303,6 @@ test("the open command asks to open a ticket as another mod would", async () => 
 
 // --- the Run tab without a terminal, compared with bk/data.js ---
 
-const T0 = Date.UTC(2026, 11, 1, 10);
 const ended = row("APP-1", {
   title: "Fix it",
   run: { number: 4 },
@@ -326,9 +330,6 @@ async function both(r) {
   assert.deepEqual(now.shared, old.shared);
   return now;
 }
-
-beforeEach(() => setSystemTime(new Date(T0)));
-afterEach(() => setSystemTime());
 
 test("a found log opens the chat with that log", async () => {
   fake.exec = (cmd, args) =>

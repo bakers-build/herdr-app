@@ -1,5 +1,5 @@
-// ask/state: the panel's record of agent asks in shared("bakers-ask.state"), and the terminal helpers.
-// Trimmed from herdr-agent-ask's mods/asks/state.js (no config file, no decisions log).
+// ask/state: the panel's record of agent asks in shared("bakers-ask.state"), the terminal helpers, and showAsks
+// (the Asks screen). The record is trimmed from herdr-agent-ask's mods/asks/state.js (no config file, no decisions log).
 import { shared, setShared, terminals, agents } from "herdr";
 import { showScreen } from "../shell/state.js";
 import { leaveDetail } from "../ticket/state.js";
