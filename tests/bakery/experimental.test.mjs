@@ -40,6 +40,7 @@ const { ChatView } = await import("../../mods/bakers/chat/view/chat.js");
 const { tabItems, act } = await import("../../mods/bakers/shell/view/menu.js");
 const { all, get } = await import("../../mods/bakers/core/registry.js");
 const { ResourcesView } = await import("../../mods/bakers/resources/view/panel.js");
+const { forgetCommands } = await import("../../mods/bakers/core/helper.js");
 const { KEY_ON, KEY_OPEN, panelOpen, forgetResources, forgetCache } = await import(
   "../../mods/bakers/resources/state.js"
 );
@@ -420,10 +421,26 @@ test("chat off: the tab menu keeps Remove helper; the screen shows only its card
   assert.equal(shownScreen(), "tab");
 });
 
+test("chat on: a failed removal clears the ask as before, so the next ask starts fresh", async () => {
+  switches(true, true);
+  fake.agents = [agent("box/t7", "idle", { tab: "tb1" })];
+  const item = tabItems(fake.spaces[0].tabs[0], { agent: fake.agents[0] })
+    .filter(Boolean)
+    .find((i) => i.label === "Remove helper from box…");
+  act(item);
+  const { v, cx } = make(ChatView);
+  v.tick(cx);
+  fake.exec = () => ({ code: 1, stdout: "", stderr: "timed out" });
+  byId(v.render(cx), "helper-remove")._h.on_click({}, cx);
+  await cx.settle();
+  assert.equal(fake.shared["bakery.helper.remove"] ?? null, null);
+});
+
 // Resources reads the same transcript as the chat view, so it follows the chat switch.
 const resourcesWorld = () => {
   forgetResources();
   forgetCache();
+  forgetCommands(); // the helper's command list is module state another file may have filled
   fake.shared[KEY_ON] = true;
   fake.shared["bakery.window.width"] = 1400;
   fake.shared["bakery.window.height"] = 900;

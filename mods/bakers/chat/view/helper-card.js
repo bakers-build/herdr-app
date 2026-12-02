@@ -6,6 +6,7 @@ import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { shared, setShared } from "herdr";
 import { KEY_REMOVE } from "../../shell/state.js";
+import { chatOn } from "../../shell/store.js";
 import * as commands from "../commands.js";
 
 const REMOTE = new Set([
@@ -320,8 +321,8 @@ export class HelperUI {
     cx.notify();
     return cx.spawn(async (cx) => {
       const r = await commands.removeHelper(machine);
-      // A failure keeps the ask, so its card (and the message) stays on the screen.
-      if (!r.error) {
+      // With the chat off a failure keeps the ask, so its card (and the message) stays on the screen.
+      if (!r.error || chatOn()) {
         setShared(KEY_REMOVE, null);
         this.asked = null;
       }
