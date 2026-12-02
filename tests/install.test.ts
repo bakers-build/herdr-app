@@ -5,7 +5,15 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import "./harness";
 
-const { bakersLayout, mergeKeys, BAKERS_KEYS } = await import("../scripts/layout.js");
+const {
+  bakersLayout,
+  mergeKeys,
+  BAKERS_KEYS,
+  BAKERY_ROUTES,
+  LEGACY_BAKERY_KEYS,
+  migrateBakeryLayout,
+  migrateBakeryKeys,
+} = await import("../scripts/layout.js");
 const { install, herdrApp } = await import("../scripts/install");
 const { hostTarget } = await import("../scripts/flockbook-helper");
 
@@ -518,7 +526,7 @@ test("install brings the bakery mods, layout, themes, keys and the helper", asyn
   const keys = JSON.parse(await readFile(join(home, "keys.json"), "utf8"));
   const bakery = JSON.parse(await repoFile("layouts/bakery.keys.json"));
   expect(keys["layout:bakery"]).toEqual(bakery["layout:bakery"]);
-  expect(keys["mod:bakers-switcher"]).toEqual(bakery["mod:bakers-switcher"]);
+  expect(keys["mod:bakers-switcher"]).toBeUndefined();
   expect(keys.global["cmd-k"]).toBe("bakers.actions");
   expect(await exists(join(home, "flockbook", "bin", "flockbook-modfeed"))).toBe(true);
   expect(await exists(join(home, "flockbook", "install.json"))).toBe(false);
@@ -546,8 +554,8 @@ test("a cmd-k the person binds in layout:bakery stays and is reported; their oth
   expect(keys["layout:bakery"]["cmd-k"]).toBe("my.palette");
   expect(keys["layout:bakery"]["cmd-t"]).toBe("tab.new");
   expect(keys["layout:flockbook"]).toEqual({ "cmd-k": "flockbook.actions" });
-  expect(done.conflicts).toContain("layout:bakery cmd-k is my.palette, not bakery.actions");
-  expect(lines).toContain("kept your key: layout:bakery cmd-k is my.palette, not bakery.actions");
+  expect(done.conflicts).toContain("layout:bakery cmd-k is my.palette, not bakers.actions");
+  expect(lines).toContain("kept your key: layout:bakery cmd-k is my.palette, not bakers.actions");
 });
 
 test("a theme or layout the person changed since the last install is kept and reported", async () => {
@@ -670,4 +678,263 @@ test("a platform without a helper build stops the install, --no-helper skips the
   });
   expect(await exists(join(home, "flockbook"))).toBe(false);
   expect(await exists(join(home, "themes", "flockbook.json"))).toBe(true);
+});
+
+// Task 20: installs move the Bakery's layouts and keys to the bakers mod (Review Focus 1).
+
+/** A layout as it was before the cut-over: each bakers route back to its legacy block. */
+function legacyOf(layout: any): any {
+  const l = structuredClone(layout);
+  const back = new Map(Object.entries(BAKERY_ROUTES).map(([k, r]) => [r, k]));
+  const walk = (n: any) => {
+    const key = n.content?.mod === "bakers" ? back.get(n.content.props?.view) : undefined;
+    if (key) {
+      const [mod, view] = key.split(":");
+      const { view: _, ...props } = n.content.props;
+      n.content = { mod, props: view ? { ...props, view } : props };
+    }
+    for (const c of n.children ?? []) walk(c);
+  };
+  walk(l);
+  return l;
+}
+
+test("a customised layouts/bakery.json is migrated: its blocks use the bakers routes, the person's sizes stay", async () => {
+  await freshHome();
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: () => {} });
+  const path = join(home, "layouts", "bakery.json");
+  const mine = legacyOf(JSON.parse(await repoFile("layouts/bakery.json")));
+  expect(find(mine, "top").content).toEqual({ mod: "bakery", props: { view: "top" } });
+  find(mine, "sidebar").size = { px: 300 };
+  const text = `${JSON.stringify(mine, null, 2)}\n`;
+  await writeFile(path, text);
+
+  const lines: string[] = [];
+  const dry = await install({
+    ...fake,
+    home,
+    herdr: fakeHerdr().run,
+    dryRun: true,
+    log: (l) => lines.push(l),
+  });
+  expect(dry.kept).toEqual(["layouts/bakery.json"]);
+  expect(lines).toContain("would migrate your layouts/bakery.json: 7 blocks use the bakers mod");
+  expect(await readFile(path, "utf8")).toBe(text);
+
+  lines.length = 0;
+  const done = await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) });
+  expect(done.kept).toEqual(["layouts/bakery.json"]);
+  expect(lines).toContain("migrated your layouts/bakery.json: 7 blocks use the bakers mod");
+  const want = JSON.parse(await repoFile("layouts/bakery.json"));
+  find(want, "sidebar").size = { px: 300 };
+  const migrated = await readFile(path, "utf8");
+  expect(JSON.parse(migrated)).toEqual(want);
+
+  // Its sum is not recorded: the next install keeps it again and finds nothing to migrate.
+  lines.length = 0;
+  const again = await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) });
+  expect(again.kept).toEqual(["layouts/bakery.json"]);
+  expect(lines.filter((l) => l.includes("migrate"))).toEqual([]);
+  expect(await readFile(path, "utf8")).toBe(migrated);
+});
+
+test("an old default key in layout:bakery is replaced; a key the person changed stays and is reported", async () => {
+  await freshHome();
+  const old = structuredClone(LEGACY_BAKERY_KEYS);
+  old["layout:bakery"]["cmd-k"] = "my.palette";
+  await writeFile(join(home, "keys.json"), JSON.stringify(old));
+  const lines: string[] = [];
+  const done = await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) });
+  const keys = JSON.parse(await readFile(join(home, "keys.json"), "utf8"));
+  const m3 = JSON.parse(await repoFile("layouts/bakery.keys.json"))["layout:bakery"];
+  expect(keys["layout:bakery"]).toEqual({ ...m3, "cmd-k": "my.palette" });
+  expect(done.conflicts).toEqual(["layout:bakery cmd-k is my.palette, not bakers.actions"]);
+  expect(lines).toContain("kept your key: layout:bakery cmd-k is my.palette, not bakers.actions");
+  expect(lines).toContain(
+    "migrated your key: layout:bakery ctrl-tab mod.open:bakers-switcher → bakers.switcher",
+  );
+  expect(lines).toContain(
+    "migrated your key: layout:bakery ctrl-shift-tab tab.prev → bakers.switcher:prev",
+  );
+  expect(lines).toContain("migrated your key: layout:bakery cmd-b bakery.sidebar → bakers.sidebar");
+  // Its mod retires in Task 21, which removes the section.
+  expect(keys["mod:bakers-switcher"]).toEqual(LEGACY_BAKERY_KEYS["mod:bakers-switcher"]);
+});
+
+test("a chord the person bound to a legacy target keeps its chord and gets the new target", async () => {
+  await freshHome();
+  await writeFile(
+    join(home, "keys.json"),
+    JSON.stringify({
+      "layout:bakery": { "cmd-j": "bakery.overview" },
+      global: { "cmd-alt-k": "mod.open:bakers-switcher" },
+    }),
+  );
+  const lines: string[] = [];
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) });
+  const keys = JSON.parse(await readFile(join(home, "keys.json"), "utf8"));
+  expect(keys["layout:bakery"]["cmd-j"]).toBe("bakers.overview");
+  expect(keys.global["cmd-alt-k"]).toBe("bakers.switcher:open");
+  expect(lines).toContain(
+    "migrated your key: layout:bakery cmd-j bakery.overview → bakers.overview",
+  );
+  expect(lines).toContain(
+    "migrated your key: global cmd-alt-k mod.open:bakers-switcher → bakers.switcher:open (the switcher opens only in a Bakery layout now)",
+  );
+});
+
+test("a clone of the Bakery layout is migrated with its own key section", async () => {
+  await freshHome();
+  const clone = {
+    id: "root",
+    type: "column",
+    children: [
+      {
+        id: "bar",
+        type: "block",
+        size: { px: 61 },
+        content: { mod: "bakery", props: { view: "top" } },
+      },
+      { id: "asks", type: "block", content: { mod: "bakers-ask", props: { page: true } } },
+      { id: "panes", type: "block", content: { tab: "active" } },
+    ],
+  };
+  await writeFile(join(home, "layouts", "mine.json"), JSON.stringify(clone));
+  await writeFile(
+    join(home, "keys.json"),
+    JSON.stringify({
+      "layout:mine": {
+        "ctrl-tab": "mod.open:bakers-switcher",
+        "ctrl-shift-tab": "tab.prev",
+        "cmd-k": "bakery.actions",
+      },
+    }),
+  );
+  const lines: string[] = [];
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) });
+  const layout = JSON.parse(await readFile(join(home, "layouts", "mine.json"), "utf8"));
+  expect(layout.children).toEqual([
+    {
+      id: "bar",
+      type: "block",
+      size: { px: 61 },
+      content: { mod: "bakers", props: { view: "shell.top" } },
+    },
+    {
+      id: "asks",
+      type: "block",
+      content: { mod: "bakers", props: { page: true, view: "ask.screen" } },
+    },
+    { id: "panes", type: "block", content: { tab: "active" } },
+  ]);
+  expect(lines).toContain("migrated your layouts/mine.json: 2 blocks use the bakers mod");
+  const keys = JSON.parse(await readFile(join(home, "keys.json"), "utf8"));
+  expect(keys["layout:mine"]).toEqual({
+    "ctrl-tab": "bakers.switcher",
+    "ctrl-shift-tab": "bakers.switcher:prev",
+    "cmd-k": "bakers.actions",
+  });
+  expect(lines).toContain(
+    "migrated your key: layout:mine ctrl-tab mod.open:bakers-switcher → bakers.switcher",
+  );
+});
+
+test("the prototype's flockbook layout and its key sections are left alone", async () => {
+  await freshHome();
+  const proto = `${JSON.stringify({
+    id: "root",
+    type: "row",
+    children: [{ id: "top", type: "block", content: { mod: "bakery", props: { view: "top" } } }],
+  })}\n`;
+  await writeFile(join(home, "layouts", "flockbook.json"), proto);
+  const sections = {
+    "layout:flockbook": { "cmd-k": "bakery.actions", "ctrl-tab": "mod.open:bakers-switcher" },
+    "mod:flockbook": { "cmd-j": "bakery.overview" },
+  };
+  await writeFile(join(home, "keys.json"), JSON.stringify(sections));
+  const lines: string[] = [];
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) });
+  expect(await readFile(join(home, "layouts", "flockbook.json"), "utf8")).toBe(proto);
+  const keys = JSON.parse(await readFile(join(home, "keys.json"), "utf8"));
+  expect(keys["layout:flockbook"]).toEqual(sections["layout:flockbook"]);
+  expect(keys["mod:flockbook"]).toEqual(sections["mod:flockbook"]);
+  expect(lines.filter((l) => l.includes("flockbook") && l.includes("migrate"))).toEqual([]);
+});
+
+test("layout:main's ctrl-shift-tab tab.prev stays", async () => {
+  await freshHome();
+  await writeFile(
+    join(home, "keys.json"),
+    JSON.stringify({ "layout:main": { "ctrl-shift-tab": "tab.prev" } }),
+  );
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: () => {} });
+  const keys = JSON.parse(await readFile(join(home, "keys.json"), "utf8"));
+  expect(keys["layout:main"]).toEqual({ "ctrl-shift-tab": "tab.prev" });
+  expect(keys["layout:bakery"]["ctrl-shift-tab"]).toBe("bakers.switcher:prev");
+});
+
+test("migrateBakeryLayout and migrateBakeryKeys are idempotent; unknown views are reported", async () => {
+  const legacy = {
+    id: "root",
+    type: "row",
+    children: [
+      {
+        id: "a",
+        type: "block",
+        size: { px: 40 },
+        content: { mod: "bakery", props: { view: "top" } },
+      },
+      { id: "b", type: "block", content: { mod: "bakery", props: { view: "nope" } } },
+      { id: "c", type: "block", content: { mod: "bakers-switcher" } },
+      { id: "d", type: "block", content: { mod: "other", props: { view: "top" } } },
+    ],
+  };
+  const before = structuredClone(legacy);
+  const once = migrateBakeryLayout(legacy);
+  expect(legacy).toEqual(before);
+  expect(once.changed).toBe(2);
+  expect(once.unknown).toEqual(["bakery:nope"]);
+  expect(once.layout.children.map((c: any) => c.content)).toEqual([
+    { mod: "bakers", props: { view: "shell.top" } },
+    { mod: "bakery", props: { view: "nope" } },
+    { mod: "bakers", props: { view: "ticket.switcher" } },
+    { mod: "other", props: { view: "top" } },
+  ]);
+  expect(once.layout.children[0].size).toEqual({ px: 40 });
+  expect(migrateBakeryLayout(once.layout)).toEqual({
+    layout: once.layout,
+    changed: 0,
+    unknown: ["bakery:nope"],
+  });
+
+  const keys = {
+    ...structuredClone(LEGACY_BAKERY_KEYS),
+    "layout:mine": { "ctrl-shift-tab": "tab.prev", "cmd-j": "bakery.asks" },
+    "layout:main": { "ctrl-shift-tab": "tab.prev", "cmd-j": "bakery.asks" },
+    global: { "cmd-alt-k": "mod.open:bakers-switcher", "cmd-x": { do: "x" } },
+  };
+  const k1 = migrateBakeryKeys(keys, ["layout:bakery", "layout:mine"]);
+  expect(k1.keys["layout:mine"]).toEqual({
+    "ctrl-shift-tab": "bakers.switcher:prev",
+    "cmd-j": "bakers.asks",
+  });
+  expect(k1.keys["layout:main"]).toEqual({ "ctrl-shift-tab": "tab.prev", "cmd-j": "bakers.asks" });
+  expect(k1.keys.global).toEqual({ "cmd-alt-k": "bakers.switcher:open", "cmd-x": { do: "x" } });
+  expect(k1.keys["mod:bakers-switcher"]).toEqual(LEGACY_BAKERY_KEYS["mod:bakers-switcher"]);
+  expect(k1.changed).toContain("layout:mine ctrl-shift-tab: tab.prev → bakers.switcher:prev");
+  expect(k1.changed).toContain("global cmd-alt-k: mod.open:bakers-switcher → bakers.switcher:open");
+  expect(keys["layout:mine"]["cmd-j"]).toBe("bakery.asks");
+  expect(migrateBakeryKeys(k1.keys, ["layout:bakery", "layout:mine"])).toEqual({
+    keys: k1.keys,
+    changed: [],
+  });
+
+  // The installer reports a block it cannot move, and leaves its file as it is.
+  await freshHome();
+  const odd = `${JSON.stringify({ id: "root", type: "row", children: [legacy.children[1]] })}\n`;
+  await writeFile(join(home, "layouts", "odd.json"), odd);
+  const lines: string[] = [];
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) });
+  expect(await readFile(join(home, "layouts", "odd.json"), "utf8")).toBe(odd);
+  expect(lines).toContain("kept in your layouts/odd.json: bakery:nope, no bakers view draws it");
 });

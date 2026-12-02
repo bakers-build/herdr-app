@@ -37,6 +37,131 @@ export const BAKERY_ROUTES = {
   "bakers-ask:": "ask.screen",
 };
 
+/** Today's layouts/bakery.keys.json before the cut-over (plan map M3): what an install finds in keys.json. */
+export const LEGACY_BAKERY_KEYS = {
+  "layout:bakery": {
+    "cmd-t": "tab.new",
+    "cmd-w": "tab.close",
+    "cmd-shift-n": "bakery.pal:new",
+    "cmd-1": "tab.select:1",
+    "cmd-2": "tab.select:2",
+    "cmd-3": "tab.select:3",
+    "cmd-4": "tab.select:4",
+    "cmd-5": "tab.select:5",
+    "cmd-6": "tab.select:6",
+    "cmd-7": "tab.select:7",
+    "cmd-8": "tab.select:8",
+    "cmd-9": "tab.select:9",
+    "cmd-shift-[": "tab.prev",
+    "cmd-shift-]": "tab.next",
+    "ctrl-tab": "mod.open:bakers-switcher",
+    "ctrl-shift-tab": "tab.prev",
+    "cmd-alt-up": "space.prev",
+    "cmd-alt-down": "space.next",
+    "cmd-ctrl-shift-left": "bakery.move-left",
+    "cmd-ctrl-shift-right": "bakery.move-right",
+    "ctrl-`": "bakery.terminal",
+    "cmd-shift-r": "bakery.resources",
+    "cmd-b": "bakery.sidebar",
+    "cmd-=": "app.zoom_in",
+    "cmd--": "app.zoom_out",
+    "cmd-0": "app.zoom_reset",
+    "cmd-,": "app.settings",
+    "cmd-shift-,": "bakery.settings",
+    "cmd-/": "app.help",
+    "cmd-alt--": "bakery.text-smaller",
+    "cmd-alt-=": "bakery.text-larger",
+    "cmd-alt-0": "bakery.text-default",
+    "cmd-shift-k": "mod.open:bakers-switcher",
+    "cmd-k": "bakery.actions",
+    "cmd-shift-a": "bakery.asks",
+    "cmd-shift-t": "bakery.overview",
+    "cmd-shift-i": "bakery.pal:needs",
+    "cmd-shift-o": "bakery.pal:tickets",
+  },
+  "mod:bakers-switcher": {
+    "ctrl-tab": "bakers-switcher.next",
+    "ctrl-shift-tab": "bakers-switcher.prev",
+  },
+};
+
+/** The switcher's chords in a Bakery layout (plan map M3); every other old default only changes its mod. */
+const SWITCHER_KEYS = /** @type {Record<string, string>} */ ({
+  "ctrl-tab": "bakers.switcher",
+  "ctrl-shift-tab": "bakers.switcher:prev",
+  "cmd-shift-k": "bakers.switcher:open",
+});
+/** The prototype's sections, and the switcher's own (no bakers equivalent; it retires with its mod). */
+const KEEP_SECTIONS = ["layout:flockbook", "mod:flockbook", "mod:bakers-switcher"];
+const LEGACY_MODS = ["bakery", "bakers-ask", "bakers-switcher"];
+
+/** A legacy command's bakers target; any other binding as it is. @param {unknown} b */
+const retarget = (b) =>
+  typeof b !== "string"
+    ? b
+    : b.startsWith("bakery.")
+      ? `bakers.${b.slice("bakery.".length)}`
+      : b === "mod.open:bakers-switcher"
+        ? "bakers.switcher:open"
+        : b;
+
+/**
+ * Points each block of the legacy Bakery mods at its bakers route (BAKERY_ROUTES), keeping the rest of
+ * the block (sizes, props). Pure and idempotent; `unknown` lists the `<mod>:<view>` with no route.
+ * @param {any} layout
+ * @returns {{ layout: any, changed: number, unknown: string[] }}
+ */
+export function migrateBakeryLayout(layout) {
+  const out = structuredClone(layout);
+  let changed = 0;
+  /** @type {string[]} */
+  const unknown = [];
+  /** @param {any} node */
+  const walk = (node) => {
+    const content = node?.content;
+    if (LEGACY_MODS.includes(content?.mod)) {
+      const props = content.props ?? {};
+      const key = `${content.mod}:${props.view ?? ""}`;
+      const route = BAKERY_ROUTES[key];
+      if (route) {
+        node.content = { ...content, mod: "bakers", props: { ...props, view: route } };
+        changed++;
+      } else unknown.push(key);
+    }
+    for (const c of node?.children ?? []) walk(c);
+  };
+  walk(out);
+  return { layout: out, changed, unknown };
+}
+
+/**
+ * Moves keys.json's Bakery bindings to the bakers mod; runs before mergeKeys. In `bakerySections` an old
+ * default (LEGACY_BAKERY_KEYS' binding for its chord) becomes plan map M3's; then in every section but
+ * KEEP_SECTIONS a remaining legacy target is retargeted. Chords never change. Pure and idempotent;
+ * `changed` holds `<section> <chord>: <from> → <to>`.
+ * @param {any} keys
+ * @param {string[]} bakerySections
+ * @returns {{ keys: any, changed: string[] }}
+ */
+export function migrateBakeryKeys(keys, bakerySections) {
+  const out = structuredClone(keys ?? {});
+  /** @type {string[]} */
+  const changed = [];
+  const old = /** @type {Record<string, string>} */ (LEGACY_BAKERY_KEYS["layout:bakery"]);
+  for (const [section, bindings] of Object.entries(out)) {
+    if (KEEP_SECTIONS.includes(section) || !bindings || typeof bindings !== "object") continue;
+    const bakery = bakerySections.includes(section);
+    for (const [chord, from] of Object.entries(bindings)) {
+      const to =
+        bakery && from === old[chord] ? (SWITCHER_KEYS[chord] ?? retarget(from)) : retarget(from);
+      if (to === from) continue;
+      bindings[chord] = to;
+      changed.push(`${section} ${chord}: ${from} → ${to}`);
+    }
+  }
+  return { keys: out, changed };
+}
+
 /** @param {any} node @param {string} id @returns {any} */
 function find(node, id) {
   if (node?.id === id) return node;

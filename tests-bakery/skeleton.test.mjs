@@ -7,34 +7,6 @@ import { fakeCx } from "./fake-cx.mjs";
 import { fake, reset } from "./stub/herdr.mjs";
 
 const layout = JSON.parse(readFileSync(new URL("../layouts/bakery.json", import.meta.url)));
-function blocks(n, out = []) {
-  if (n.type === "block") out.push(n);
-  (n.children || []).forEach((c) => {
-    blocks(c, out);
-  });
-  return out;
-}
-
-test("every layout block shows the bakery mod with a known view, or the shown tab", () => {
-  const mods = blocks(layout).filter((b) => b.content.mod);
-  // The asks screen is the bakers-ask mod; every other block is a view of the bakery mod.
-  assert.deepEqual(
-    mods.filter((b) => b.content.mod !== "bakery").map((b) => [b.id, b.content.mod]),
-    [["asks", "bakers-ask"]],
-  );
-  const views = mods.filter((b) => b.content.mod === "bakery").map((b) => b.content.props.view);
-  assert.deepEqual(
-    views.sort(),
-    ["chat", "overview", "side", "ticket", "tickethead", "top"],
-    "settings is a dialog, not a block",
-  );
-  assert.deepEqual(
-    blocks(layout)
-      .filter((b) => !b.content.mod)
-      .map((b) => [b.id, b.content.tab]),
-    [["tab-panes", "active"]],
-  );
-});
 
 test("only the top bar moves the window: it sits above the screens, and no screen block has window_drag (#16)", () => {
   // A drag that selects chat text must not move the window. A press stop above the text would keep the window
@@ -52,39 +24,6 @@ test("only the top bar moves the window: it sits above the screens, and no scree
     ["top", "ticket-head", "screen"],
     "the bar and the ticket head are above the screen stack",
   );
-});
-
-test("keys.json binds only commands that exist, in the bakery layout's section only", () => {
-  const keys = JSON.parse(readFileSync(new URL("../layouts/bakery.keys.json", import.meta.url)));
-  // Not mod:bakery: with it, no key worked at all.
-  // The switcher's own section holds the keys that cycle its list while it is open.
-  assert.deepEqual(Object.keys(keys), ["layout:bakery", "mod:bakers-switcher"]);
-  const mine = [
-    "terminal",
-    "actions",
-    "asks",
-    "needs",
-    "move-left",
-    "move-right",
-    "sidebar",
-    "overview",
-    "settings",
-    "resources",
-    "text-smaller",
-    "text-larger",
-    "text-default",
-  ];
-  const pages = ["needs", "tickets", "new"]; // bakery.pal:<page>: the palette on a page
-  for (const [key, action] of Object.entries(keys["layout:bakery"])) {
-    if (!action.startsWith("bakery.")) continue;
-    const c = action.slice("bakery.".length);
-    assert.ok(
-      c.startsWith("pal:") ? pages.includes(c.slice(4)) : mine.includes(c),
-      `${key}: ${action}`,
-    );
-  }
-  for (const [key, action] of Object.entries(keys["mod:bakers-switcher"]))
-    assert.match(action, /^bakers-switcher\.(next|prev)$/, key);
 });
 
 test("each view renders, and an unknown view says so", () => {

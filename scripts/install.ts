@@ -3,12 +3,14 @@
 // writes layouts/bakers.json from layouts/main.json (or --from <name>) and merges the bakers
 // keys into keys.json without overwriting a binding the developer already has. It brings the
 // bakery too: the mods bakery, bakers-ask and bakers-switcher, layouts/bakery.json, the five
-// themes, the bakery keys sections and the pinned helper flockbook-modfeed (downloaded and
+// themes, the bakery keys section and the pinned helper flockbook-modfeed (downloaded and
 // checked before anything is written; --no-helper skips it). A layout or theme the person
 // changed since the last install (bakers-install.json keeps what was written) is kept and
-// reported; the prototype's own flockbook mod, layout and keys are never touched. When Herdr is
-// open it is quit first and started again last: a running window writes its in-memory layout
-// back over the file, and each copied file hot-reloads the mod, stranding its script tasks.
+// reported; a kept Bakery layout, a clone of it and their keys move to the bakers mod in place
+// (scripts/layout.js migrateBakeryLayout, migrateBakeryKeys). The prototype's own flockbook mod,
+// layout and keys are never touched. When Herdr is open it is quit first and started again
+// last: a running window writes its in-memory layout back over the file, and each copied file
+// hot-reloads the mod, stranding its script tasks.
 // Idempotent; --dry-run writes nothing and quits nothing.
 //   bun run install:herdr [--dry-run] [--no-helper] [--from <layout>]
 import { cp, mkdir, readdir, readFile, rm, rmdir, writeFile } from "node:fs/promises";
@@ -16,7 +18,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { installHelper, PINS, type Pins, prepareHelper } from "./flockbook-helper";
-import { bakersLayout, mergeKeys } from "./layout.js";
+import { bakersLayout, mergeKeys, migrateBakeryKeys, migrateBakeryLayout } from "./layout.js";
 
 /** Runs `herdr-app <args>` for the Herdr home; `detach` starts it without waiting. */
 export type Herdr = (
@@ -257,6 +259,41 @@ async function place(
   await update(path, before, text, o, written);
 }
 
+/**
+ * Points the person's Bakery layouts at the bakers mod in place: layouts/bakery.json when the install kept
+ * it as customised (its sum stays unrecorded, so the next install keeps it again), and every other layout
+ * with a block of a legacy Bakery mod; the prototype's flockbook.json is never touched. Returns the key
+ * sections of the Bakery layouts: layout:bakery and layout:<name> of each layout migrated.
+ */
+async function migrateLayouts(o: Required<Options>, keptBakery: boolean, written: string[]) {
+  const sections = ["layout:bakery"];
+  const dir = join(o.home, "layouts");
+  const names = (await readdir(dir, { withFileTypes: true }))
+    .filter((e) => e.isFile() && e.name.endsWith(".json"))
+    .map((e) => e.name)
+    .filter((n) => n !== "flockbook.json" && (n !== "bakery.json" || keptBakery));
+  for (const name of names.sort()) {
+    const path = join(dir, name);
+    const before = await read(path);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(before ?? "");
+    } catch {
+      continue; // not JSON: Herdr cannot load it either, and it stays as it is
+    }
+    const { layout, changed, unknown } = migrateBakeryLayout(parsed);
+    if (unknown.length)
+      o.log(`kept in your layouts/${name}: ${unknown.join(", ")}, no bakers view draws it`);
+    if (!changed) continue;
+    await update(path, before, `${JSON.stringify(layout, null, 2)}\n`, o, written);
+    o.log(
+      `${o.dryRun ? "would migrate" : "migrated"} your layouts/${name}: ${changed} blocks use the bakers mod`,
+    );
+    if (name !== "bakery.json") sections.push(`layout:${name.slice(0, -".json".length)}`);
+  }
+  return sections;
+}
+
 async function installFiles(
   o: Required<Options>,
   repo: string,
@@ -285,11 +322,20 @@ async function installFiles(
     await place(rel, await readFile(join(repo, rel), "utf8"), sums, kept, o, written);
   if (!o.dryRun)
     await update(manifestPath, manifestBefore, `${JSON.stringify(sums, null, 2)}\n`, o, written);
+  const sections = await migrateLayouts(o, kept.includes("layouts/bakery.json"), written);
 
   const keysPath = join(o.home, "keys.json");
   const keysBefore = await read(keysPath);
   const bakeryKeys = JSON.parse(await readFile(join(repo, "layouts", "bakery.keys.json"), "utf8"));
-  const { keys, conflicts } = mergeKeys(keysBefore ? JSON.parse(keysBefore) : {}, bakeryKeys);
+  const migrated = migrateBakeryKeys(keysBefore ? JSON.parse(keysBefore) : {}, sections);
+  for (const c of migrated.changed) {
+    const outside =
+      !sections.includes(c.slice(0, c.indexOf(" "))) && c.includes(": mod.open:bakers-switcher → ");
+    o.log(
+      `migrated your key: ${c.replace(": ", " ")}${outside ? " (the switcher opens only in a Bakery layout now)" : ""}`,
+    );
+  }
+  const { keys, conflicts } = mergeKeys(migrated.keys, bakeryKeys);
   for (const c of conflicts) o.log(`kept your key: ${c}`);
   const keysText = `${JSON.stringify(keys, null, 2)}\n`;
   if (keysBefore === null || JSON.stringify(JSON.parse(keysBefore)) !== JSON.stringify(keys))

@@ -3,6 +3,8 @@
 // a plain `bun test` skips it. Observes no pixels: `herdr-app ls`/`status` and the window's
 // shared.json, which Herdr writes from the mod's shared state.
 import { describe, expect, test } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { herdrCli, layoutName, readShared, statusErrors, tabNames, waitFor } from "./herdr";
 
 const HOME = process.env.BAKERS_E2E_HOME ?? "";
@@ -111,6 +113,73 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
       },
       60_000,
       `bakers.panelTicket in shared.json to be ${JSON.stringify(want)}`,
+    );
+    expect(statusErrors(herdr("status").json)).toEqual([]);
+  });
+});
+
+// After the bakers layout's tests: the same mod, now drawing the Bakery layout's blocks.
+describe.skipIf(!HOME)("the Bakery layout in the real Herdr window", () => {
+  const shared = (key: string) => readShared(HOME)[key];
+
+  test("switches without mod errors", async () => {
+    // Every open ticket, not only those on the signed-in user's conductors (none for this client).
+    mkdirSync(join(HOME, "flockbook"), { recursive: true });
+    writeFileSync(join(HOME, "flockbook", "config.json"), JSON.stringify({ bakers_scope: "all" }));
+    run("layout.switch", { name: "bakery" });
+    const status = await waitFor(
+      async () => {
+        const s = herdr("status").json;
+        return layoutName(s) === "bakery" ? s : null;
+      },
+      30_000,
+      "the bakery layout in herdr-app status",
+    );
+    expect(statusErrors(status)).toEqual([]);
+  });
+
+  test("loads the tickets through the bakers mod", async () => {
+    run("bakers.overview");
+    // error: null is the explicit success; a failed load writes its message.
+    for (const key of ["bakers.tickets", "bakers.tickets.all"])
+      await waitFor(
+        async () => ((shared(key) as any)?.error === null ? true : null),
+        60_000,
+        `${key}.error to be null in shared.json`,
+      );
+    const open = await openTickets();
+    const id = [...open.keys()][0];
+    expect(id).toBeDefined();
+    // Opens only when the seeded ticket's row was loaded (findRow in focusPending).
+    run(`bakers.open:${id}`);
+    await waitFor(
+      async () => (shared("bakers.ticket.open") === id ? true : null),
+      30_000,
+      `bakers.ticket.open in shared.json to be ${id}`,
+    );
+  });
+
+  test("bakers.overview shows the Tickets screen", async () => {
+    run("bakers.overview");
+    await waitFor(
+      async () => (shared("bakery.screen") === "overview" ? true : null),
+      30_000,
+      "bakery.screen in shared.json to be overview",
+    );
+  });
+
+  test("bakers.actions opens the palette and bakers.switcher replaces it", async () => {
+    run("bakers.actions");
+    await waitFor(
+      async () => (shared("bakery.palette") ? true : null),
+      30_000,
+      "bakery.palette in shared.json",
+    );
+    run("bakers.switcher");
+    await waitFor(
+      async () => (shared("bakers-switcher.overlay") && !shared("bakery.palette") ? true : null),
+      30_000,
+      "bakers-switcher.overlay set and bakery.palette null in shared.json",
     );
     expect(statusErrors(herdr("status").json)).toEqual([]);
   });
