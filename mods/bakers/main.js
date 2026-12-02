@@ -13,6 +13,8 @@
 import { div, View } from "gpui-kit";
 import { props } from "herdr";
 import { viewOf } from "./core/router.js";
+import { register as registerAsk } from "./ask/register.js";
+import { register as registerChat } from "./chat/register.js";
 import { register as registerProject } from "./project/register.js";
 import { register as registerShell } from "./shell/register.js";
 import { register as registerTicket } from "./ticket/register.js";
@@ -23,6 +25,8 @@ export function registerAll() {
   registerUi();
   registerProject();
   registerTicket();
+  registerAsk();
+  registerChat();
   registerShell();
 }
 

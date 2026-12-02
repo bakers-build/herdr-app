@@ -24,3 +24,25 @@ export function openRoute(route, params = {}, extra = {}) {
   if (!def) return null;
   return openOverlay({ mod: "bakers", props: { view: route, ...params }, ...def.open, ...extra });
 }
+
+/**
+ * Opens a layout overlay (a floating window of blocks): every block whose `content` is
+ * `{ route, params? }` becomes a block of this mod drawing that route; other blocks (a terminal)
+ * stay as they are. `extra` holds the overlay's own fields (kind, key, width, height, frame).
+ * @param {Record<string, any>} layout @param {Record<string, unknown>} [extra]
+ * @returns {any} the overlay id
+ */
+export function openLayout(layout, extra = {}) {
+  /** @param {Record<string, any>} node @returns {Record<string, any>} */
+  const block = (node) => {
+    const c = node.content;
+    /** @type {Record<string, any>} */
+    const out =
+      typeof c?.route === "string"
+        ? { ...node, content: { mod: "bakers", props: { view: c.route, ...c.params } } }
+        : { ...node };
+    if (Array.isArray(node.children)) out.children = node.children.map(block);
+    return out;
+  };
+  return openOverlay({ layout: block(layout), ...extra });
+}

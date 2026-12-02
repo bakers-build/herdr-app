@@ -28,8 +28,10 @@ import closed from "./list/closed.js";
 import needsMe from "./list/needs-me.js";
 import open from "./list/open.js";
 import { setFilter } from "./filter.js";
-import { refresh } from "./store.js";
-import { shared } from "herdr";
+import { bakery, refresh } from "./store.js";
+import { shared, setShared } from "herdr";
+import { loadCli } from "../core/terminal.js";
+import { KEY_OPEN_REQUEST, focusPending } from "./state.js";
 
 /**
  * The tab bar decoration of the kind ticket: "Tickets <n>" on the home tab while tickets need you.
@@ -109,4 +111,19 @@ export function register() {
   define("action", "ticket.filter", {
     run: (/** @type {Partial<import("./filter.js").Filter>} */ patch) => setFilter(patch),
   });
+  // The Bakery's: "open:HERDRAPP-41" (herdr-app do bakers.open:HERDRAPP-41) opens a ticket as a click would; the
+  // feed and the herdr CLI's runs every 5 s; another mod's open request and a run terminal's wait every 300 ms.
+  define("bakery.command", "open", {
+    run: (/** @type {string} */ arg) => setShared(KEY_OPEN_REQUEST, arg),
+  });
+  define("bakery.task", "ticket.refresh", {
+    every: 5000,
+    now: true,
+    run: (/** @type {import("gpui-kit").Context} */ cx) => {
+      cx.spawn(() => bakery.refresh());
+      cx.spawn(() => loadCli());
+      cx.notify();
+    },
+  });
+  define("bakery.task", "ticket.focus", { every: 300, now: false, run: () => focusPending() });
 }

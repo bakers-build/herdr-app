@@ -1,0 +1,40 @@
+// chat/register: what the chat module contributes to the registry: the terminal and text size key commands, and
+// the menu actions that reach an agent.
+import { agents, setShared } from "herdr";
+import { define } from "../core/registry.js";
+import {
+  activeTab,
+  canSwitchView,
+  currentTerminal,
+  screenFor,
+  setTabView,
+} from "../shell/state.js";
+import { send } from "./commands.js";
+import { openTerminal, stepTextSize } from "./state.js";
+
+export function register() {
+  // ⌃`: flips Chat and Terminal (as ⌘K's "Show as terminal") where a tab has one agent, else the agent's terminal
+  // window. It keeps an open overlay (the palette) open.
+  define("bakery.command", "terminal", {
+    keep: true,
+    run: () => {
+      const tab = /** @type {import("herdr").TabInfo} */ (activeTab());
+      if (canSwitchView(tab))
+        return setTabView(tab, screenFor(tab) === "tab" ? "chat" : "terminal");
+      return openTerminal(currentTerminal());
+    },
+  });
+  for (const c of ["text-smaller", "text-larger", "text-default"])
+    define("bakery.command", c, { run: () => stepTextSize(c) });
+  define("action", "chat.terminal", {
+    run: (/** @type {{ address: string }} */ a) =>
+      openTerminal(agents().find((x) => x.address === a.address) ?? null),
+  });
+  // The reply box's model and effort pickers: Claude Code's own command, typed into the agent.
+  define("action", "chat.agent-cmd", {
+    run: (/** @type {{ kind: string, address: string, value: string, text: string }} */ a) => {
+      setShared(`bakers.pick.${a.kind}.${a.address}`, a.value);
+      return send(a.address, a.text, [], null);
+    },
+  });
+}

@@ -1,6 +1,8 @@
 // ask/state: the panel's record of agent asks in shared("bakers-ask.state"), and the terminal helpers.
 // Trimmed from herdr-agent-ask's mods/asks/state.js (no config file, no decisions log).
 import { shared, setShared, terminals, agents } from "herdr";
+import { showScreen } from "../shell/state.js";
+import { leaveDetail } from "../ticket/state.js";
 
 /** shared("bakers-ask.state").
  *  @typedef {{ schema: number, asks: import("./model.js").Ask[], answered: { id: string, at: number }[] }} State */
@@ -90,4 +92,10 @@ export function age(ms) {
   if (m < 60) return `${m}m`;
   const h = Math.floor(m / 60);
   return h < 24 ? `${h}h` : `${Math.floor(h / 24)}d`;
+}
+
+// The Asks screen from the sidebar: every ask, no ticket head.
+export function showAsks() {
+  leaveDetail();
+  showScreen("asks");
 }
