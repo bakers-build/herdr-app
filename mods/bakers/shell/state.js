@@ -248,8 +248,9 @@ export const screenFor = (tab) =>
 // The tab (or terminal) the Bakery last showed on purpose, and when: that tab, made active by Herdr within 3 s, is not
 // undone (syncScreen). { tab?, terminal?, at }; the key ends in ".at" as it changes with the time.
 const KEY_ASKED = "bakery.tab.asked.at";
-/** @param {{ tab?: string | null, terminal?: string }} target */
-const asked = (target) => {
+/** A tab the person picked on purpose outside showTab/showAgent (the switcher's landing, an Ask's Open terminal).
+ *  @param {{ tab?: string | null, terminal?: string }} target */
+export const asked = (target) => {
   endBack();
   setShared(KEY_ASKED, { ...target, at: Date.now() });
 };

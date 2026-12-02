@@ -13,7 +13,7 @@ import { perform } from "../../core/actions.js";
 import { SPIN_MS } from "../../ui/motion.js";
 import { bakery } from "../../ticket/store.js";
 import { KEY_DETAIL, KEY_FOCUS, KEY_OPEN_REQUEST } from "../../ticket/state.js";
-import { KEY_AGENT, showScreen } from "../../shell/state.js";
+import { KEY_AGENT, asked, showScreen } from "../../shell/state.js";
 import { chatOn } from "../../shell/store.js";
 import { readState, update, stillAsking, liveTerminal, age, asksOn } from "../state.js";
 import {
@@ -312,6 +312,7 @@ export default class Asks extends View {
     // The run's chat (its terminal while the chat is off); a terminal without a tab gets one first (terminal.keep).
     const a = agents().find((x) => x.address === address && x.tab);
     if (a) {
+      asked({ tab: a.tab, terminal: address });
       if (a.space) run("space.select", { id: a.space });
       run("tab.select", { id: a.tab });
       setShared(KEY_AGENT, address);

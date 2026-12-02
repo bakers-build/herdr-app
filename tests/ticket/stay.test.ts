@@ -618,3 +618,29 @@ test("a select back never sticks: the person's pick, a restart and a select Herd
     Date.now = realNow;
   }
 });
+
+test("the switcher's landing and an Asks card's Open terminal on a run whose tab Herdr opened keep that tab", async () => {
+  const { default: Switcher } = await import("../../mods/bakers/ticket/view/switcher.js");
+  const { default: Asks } = await import("../../mods/bakers/ask/view/screen.js");
+  const picks: Record<string, () => void> = {
+    switcher: () => {
+      const s: any = new Switcher();
+      s.items = [{ r: row("APP-2"), term: { address: "t2" } }];
+      s.at = 0;
+      s.go();
+    },
+    asks: () => (new Asks() as any).openTerminal("t2"),
+  };
+  for (const [name, pick] of Object.entries(picks)) {
+    start("chat");
+    runStarts(); // Herdr makes the new run's tab active on its own
+    log.run.length = 0;
+    pick(); // before the shell's next tick the person lands on that run on purpose
+    applySelect();
+    tick();
+    applySelect();
+    tick();
+    expect([name, selects()]).toEqual([name, ["tb-t2"]]);
+    expect([name, screen(), fake.shared["bakery.agent"]]).toEqual([name, "chat", "t2"]);
+  }
+});

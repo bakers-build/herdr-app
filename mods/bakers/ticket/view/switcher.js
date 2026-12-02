@@ -19,6 +19,7 @@ import {
 } from "herdr";
 import { bakery } from "../store.js";
 import { chatOn } from "../../shell/store.js";
+import { asked } from "../../shell/state.js";
 import { cliAgents } from "../../core/terminal.js";
 import { flockIcon } from "../../ui/theme.js";
 
@@ -131,6 +132,7 @@ function land(x) {
   } else if (x.term) {
     const a = agents().find((y) => y.address === /** @type {Term} */ (x.term).address && y.tab);
     if (a) {
+      asked({ tab: a.tab, terminal: x.term.address ?? undefined });
       if (a.space) run("space.select", { id: a.space });
       run("tab.select", { id: a.tab });
       setShared("bakery.agent", x.term.address);
