@@ -8,6 +8,9 @@ import List from "./view/list.js";
 import Rail from "./view/rail.js";
 import Status from "./view/status.js";
 import RunHeader from "./view/run.js";
+import { OverviewView } from "./view/overview.js";
+import { TicketView } from "./view/page.js";
+import { TicketHead } from "./view/head.js";
 import * as commands from "./view/commands.js";
 import { windowTask } from "./window.js";
 import { showAgent, syncRun } from "./terminal.js";
@@ -56,6 +59,9 @@ export function register() {
   define("route", "ticket.run", { view: RunHeader }); // the run header block "run-header" in the panel
   define("route", "ticket.rail", { view: Rail }); // the rail button
   define("route", "ticket.status", { view: Status }); // the status block's item
+  define("route", "ticket.overview", { view: OverviewView }); // the Bakery's Tickets screen
+  define("route", "ticket.page", { view: TicketView }); // the Bakery's ticket page, under ticket.head
+  define("route", "ticket.head", { view: TicketHead }); // the ticket page's head block
   // window, cmd-K: centred by Herdr (mods get no window size). A window does not take the
   // keyboard, so Esc reaches the palette only once its field has it: on the first layout, after
   // 600 ms (ui/keyboard.js), on a press inside; a press outside closes it. Esc goes back a page (Herdr closes a dialog or popup
