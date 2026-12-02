@@ -447,6 +447,37 @@ const FLOWS: Flow[] = [
     },
   },
   {
+    // The card's first flip (while the scene comes up) gives the terminal the small window's 70x27, and the chat
+    // remembers it. The helper refuses the approve anyway: the refusal drops the remembered size, so act's read after
+    // the answer flips the tab and the chat again (the terminal then gives 123x32).
+    name: "chat card approve refused after a flip on a small window",
+    scene: "chat",
+    steps: [{ click: "chat-card-allow" }],
+    needs: [],
+    setup: () => {
+      const exec0 = env.exec,
+        hc0 = env.hc;
+      env.exec = ((cmd: string, args: string[], opts: unknown) =>
+        Promise.resolve(exec0(cmd, args, opts)).then((r) =>
+          cmd.endsWith("/flockbook/bin/flockbook-modfeed") && args[0] === "approve"
+            ? { ...r, stdout: r.stdout.replace('"result":"sent"', '"result":"screen_changed"') }
+            : r,
+        )) as typeof env.exec;
+      env.hc = ((args: string[]) => {
+        if (args[0] !== "get") return hc0(args);
+        const tabs = env.calls.filter(
+          (c) =>
+            c.fn === "run" && c.args[0] === "layout.select" && (c.args[1] as any)?.child === "tab",
+        ).length;
+        const [cols, rows] = [
+          [47, 35],
+          [70, 27],
+        ][tabs] ?? [123, 32];
+        return { code: 0, stdout: JSON.stringify({ cols, rows }), stderr: "" };
+      }) as typeof env.hc;
+    },
+  },
+  {
     name: "chat composer opens the context dialog",
     scene: "chat",
     steps: [{ click: "ctx-strip" }],

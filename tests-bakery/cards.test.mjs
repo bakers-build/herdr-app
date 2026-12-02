@@ -1152,11 +1152,11 @@ const selects = () => log.run.filter(([n]) => n === "layout.select").map(([, a])
 // When the chat was selected again, on the virtual clock.
 const chatAt = () => log.run.find(([n, a]) => n === "layout.select" && a.child === "chat")?.[2];
 let clock = 0;
-// log.run with the clock at each call; `throwOn`: a select of that child throws (the layout is gone).
-const runLog = (throwOn) => {
+// log.run with the clock at each call; `throwOn`: a select of that child throws (the layout is gone), `times` times.
+const runLog = (throwOn, times = Infinity) => {
   const a = [];
   a.push = (x) => {
-    if (x[1]?.child && x[1].child === throwOn) throw new Error("the layout is gone");
+    if (x[1]?.child && x[1].child === throwOn && times-- > 0) throw new Error("the layout is gone");
     return Array.prototype.push.call(a, [...x, clock]);
   };
   return a;
@@ -1215,6 +1215,8 @@ const gate = () => {
   });
   return Object.assign(p, { open: () => open(undefined) });
 };
+const HOME = "/home/test/.config/herdr-app",
+  CACHE = `${HOME}/flockbook/cache.json`;
 // Each test its own terminal: the size a flip confirmed is kept per address.
 let serial = 0;
 const fresh = () => `t1-${++serial}`;
@@ -1241,14 +1243,14 @@ for (const kind of ["approve", "answer"]) {
           JSON.stringify([{ picks: [0] }, { picks: [1] }]),
         ];
   // The card's terminal runs in the shown tab (tb-t1), as when its chat shows; the card's first poll.
-  const start = async (address = fresh(), { settle = true, prep = (_cx) => {} } = {}) => {
+  const start = async (address = fresh(), { settle = true, prep = (_cx, _c) => {} } = {}) => {
     if (!fake.spaces[0]?.tabs?.length)
       fake.spaces = [space("sp1", { tabs: [{ id: "tb-t1", active: true }] })];
     fake.agents = [...fake.agents, agent(address, "blocked", { tab: "tb-t1" })];
     cardNow = card();
     const cx = timedCx();
-    prep(cx);
     const c = new Cards();
+    prep(cx, c);
     await c.poll(cx, address, true);
     if (settle) await turns();
     return { cx, c, address };
@@ -1288,7 +1290,7 @@ for (const kind of ["approve", "answer"]) {
     );
     await act(c, cx, address);
     assert.deepEqual(seen.atWrite, ["tab", "chat"], "no select at the click");
-    assert.deepEqual(acts, [[...sends(address), ...acts[0].slice(sends(address).length)]]);
+    assert.deepEqual(acts, [[...sends(address), "--cache", CACHE, "--home", HOME]]);
     assert.equal(c.card(address), null, "the answer went in");
     await turns();
     assert.deepEqual(selects(), ["tab", "chat"], "nothing after the click");
@@ -1547,10 +1549,13 @@ for (const kind of ["approve", "answer"]) {
         },
       });
       assert.ok(seen.reads > 0, `${what}: the flip ran`);
-      // The select that threw is not in the log. Without a timer the flip still ends; a shown tab gives way to the chat.
-      if (what === "timer")
-        assert.ok(["", "tab,chat"].includes(String(selects())), String(selects()));
-      else assert.deepEqual(selects(), what === "tab" ? ["chat"] : ["tab"], what);
+      // The select that threw is not in the log. A throwing timer rejects the deadline, which ends the flip;
+      // under Bun read 1 and the select come first, so the end of the flip brings the chat back.
+      assert.deepEqual(
+        selects(),
+        { tab: ["chat"], chat: ["tab"], timer: ["tab", "chat"] }[what],
+        what,
+      );
       cardNow = card();
       await c.poll(cx, address, true, true);
       await turns();
@@ -1559,5 +1564,95 @@ for (const kind of ["approve", "answer"]) {
       assert.equal(acts.length, 1, `${what}: the click sent`);
       assert.equal(c.card(address), null, `${what}: the answer went in`);
     }
+  });
+
+  test(`${kind}: a refusal while a flip is in flight is not overwritten: the next poll flips again`, async () => {
+    for (const refused of ["screen_changed", "changed"]) {
+      fresh0();
+      const held = gate();
+      // 47x35 throughout: the flip confirms it, and would keep it.
+      const seen = sized([47, 35], [47, 35], (i) => (i === 1 ? held : null));
+      const { cx, c, address } = await start(fresh(), { settle: false });
+      await micro();
+      fake.result = refused;
+      await act(c, cx, address);
+      fake.result = undefined;
+      assert.equal(acts.length, 1, `${refused}: the click sent`);
+      held.open();
+      await turns();
+      assert.deepEqual(selects(), ["tab", "chat"], `${refused}: the flip ran on`);
+      await again(c, cx, address, seen, [47, 35], [47, 35]);
+      assert.deepEqual(selects(), ["tab", "chat"], `${refused}: the next poll flips again`);
+    }
+  });
+
+  test(`${kind}: a restore that fails is retried on the next poll, while the view is still the flip's`, async () => {
+    for (const away of [false, true]) {
+      fresh0();
+      const lines = [];
+      const log0 = console.log;
+      console.log = (l) => lines.push(l);
+      try {
+        log.run = runLog("chat", 1);
+        sized([47, 35], [120, 40]);
+        const { cx, c, address } = await start();
+        assert.deepEqual(selects(), ["tab"], "the restore threw");
+        assert.ok(
+          lines.some((l) => String(l).startsWith(`[bakery-flip] restore ${address}`)),
+          "a console line tells",
+        );
+        // 120x40 is kept now: the size alone would not flip again.
+        if (away) fake.shared["bakery.screen"] = "ticket";
+        cardNow = card();
+        await c.poll(cx, address, true, true);
+        await turns();
+        assert.deepEqual(selects(), away ? ["tab"] : ["tab", "chat"], `away ${away}`);
+        fake.shared["bakery.screen"] = "chat";
+        await c.poll(cx, address, true, true);
+        await turns();
+        assert.deepEqual(selects(), away ? ["tab"] : ["tab", "chat"], `away ${away}: once`);
+      } finally {
+        console.log = log0;
+      }
+    }
+  });
+
+  test(`${kind}: the card answered while read 1 is pending: no flip`, async () => {
+    fresh0();
+    const held = gate();
+    sized([47, 35], [120, 40], (i) => (i === 1 ? held : null));
+    const { cx, c, address } = await start(fresh(), { settle: false });
+    await micro();
+    await act(c, cx, address);
+    assert.equal(c.card(address), null, "the answer went in");
+    held.open();
+    await turns();
+    assert.deepEqual(selects(), []);
+  });
+
+  test(`${kind}: a key typed in the chat in the last 2 s holds the flip for a later poll`, async () => {
+    fresh0();
+    let held = null;
+    const seen = sized([47, 35], [120, 40], () => held);
+    const { cx, c, address } = await start(fresh(), {
+      prep: (_cx, c) => {
+        c.keyAt = Date.now();
+      },
+    });
+    assert.deepEqual(selects(), [], "a key just now");
+    // A key during read 1: no select either.
+    held = gate();
+    c.keyAt = Date.now() - 2500;
+    await c.poll(cx, address, true, true);
+    await micro();
+    c.keyAt = Date.now();
+    held.open();
+    held = null;
+    await turns();
+    assert.deepEqual(selects(), [], "a key during read 1");
+    // After the pause, the next poll flips.
+    c.keyAt = Date.now() - 2001;
+    await again(c, cx, address, seen, [47, 35], [120, 40]);
+    assert.deepEqual(selects(), ["tab", "chat"], "the poll after the pause");
   });
 }

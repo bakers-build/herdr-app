@@ -502,6 +502,16 @@ test("cmd-alt-up / down switch spaces from the chat; other keys pass", async () 
   assert.equal(spaceKey({ key: "a", modifiers: m({ platform: true, alt: true }) }), null);
 });
 
+test("a key typed in the chat notes its time for the card's flip", async () => {
+  const cx = fakeCx();
+  const v = new ChatView(cx);
+  await cx.settle();
+  assert.equal(v.cards.keyAt, 0);
+  const t0 = Date.now();
+  byId(v.render(cx), "root")._h.on_key_down({ key: "a", modifiers: {} }, cx);
+  assert.ok(v.cards.keyAt >= t0);
+});
+
 test("every chat opens at its newest row: switching back to a read chat, and coming back from another screen", async () => {
   fake.agents = [agent("t1", "idle"), agent("t2", "idle")];
   fake.exec = (_c, args) =>

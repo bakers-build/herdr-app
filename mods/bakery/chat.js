@@ -1001,6 +1001,8 @@ export class ChatView {
         .on_drop((e, cx) => this.composer.addFiles(e?.paths, cx))
         // The chat input keeps ⌘⌥↑/↓ from the app's keys, so the chat switches spaces itself.
         .on_key_down((e, cx) => {
+          // A key typed here holds the card's flip a moment (cards.js TYPED_MS).
+          this.cards.keyAt = Date.now();
           const go = spaceKey(e);
           if (go) {
             cx.stop_propagation?.();

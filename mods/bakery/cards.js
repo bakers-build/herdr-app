@@ -25,21 +25,40 @@ const MIN_COLS = 80,
 const widened = new Map();
 /** The terminals a flip runs for now. @type {Set<string>} */
 const flipping = new Set();
+// Per terminal, a count each refused answer bumps: a flip in flight then remembers no size (it saw the old screen).
+/** @type {Map<string, number>} */
+const refusals = new Map();
+/** @param {string} address */
+const forget = (address) => {
+  widened.delete(address);
+  refusals.set(address, (refusals.get(address) ?? 0) + 1);
+};
+// Per terminal, the tab whose chat a failed restore left hidden: the next poll selects the chat again.
+/** @type {Map<string, string>} */
+const unrestored = new Map();
+// A key in the chat this recently holds a flip: the shown terminal may take the next key, and Enter approves.
+const TYPED_MS = 2000;
+/** @param {string} what @param {string} address @param {unknown} err */
+const trace = (what, address, err) =>
+  // biome-ignore lint/suspicious/noConsole: a flip that fails live looks like the bug itself; a live check reads this
+  console.log(`[bakery-flip] ${what} ${address}: ${err}`);
 // The chat's pane, which the tab's terminal takes when shown: the top bar notes its width, the chat its height.
 const pane = () => `${shared(KEY_WIN_W)}x${shared(KEY_WIN_H)}`;
 /** @param {{ cols: number, rows: number } | null | undefined} a @param {{ cols: number, rows: number } | null | undefined} b */
 const sameSize = (a, b) => a?.cols === b?.cols && a?.rows === b?.rows;
 // Shows the tab's terminal for a moment when the chat shows its card and the terminal is too small. Touches no card
-// state: a click meanwhile goes out as always. Errors reject, for the caller to drop.
-/** @param {import("gpui-kit").Context} cx @param {string} address */
-async function widen(cx, address) {
+// state: a click meanwhile goes out as always. Errors reject, for the caller to trace. `ready`: the card that
+// started the flip still waits, and no key went to the chat in the last TYPED_MS.
+/** @param {import("gpui-kit").Context} cx @param {string} address @param {() => boolean} ready */
+async function widen(cx, address, ready) {
   // The tab the card shows on: `tab` shows it, so it must hold the card's terminal.
   const tab = activeTab()?.id;
   // The view the flip took over: only then the chat comes back (an agent briefly gone from agents() is no reason).
-  const kept = () => !!tab && shownScreen() === "chat" && activeTab()?.id === tab;
-  const owns = () => kept() && agents().find((a) => a.address === address)?.tab === tab;
-  if (isCli(address) || flipping.has(address) || !owns()) return;
+  const ours = () => !!tab && shownScreen() === "chat" && activeTab()?.id === tab;
+  const owns = () => ours() && agents().find((a) => a.address === address)?.tab === tab;
+  if (isCli(address) || flipping.has(address) || !ready() || !owns()) return;
   flipping.add(address);
+  const gen = refusals.get(address);
   /** @returns {Promise<{ cols: number, rows: number } | null>} null when hc fails or gives no size */
   const size = async () => {
     try {
@@ -59,11 +78,18 @@ async function widen(cx, address) {
     const was = await size();
     const fine = !was || (was.cols >= MIN_COLS && was.rows >= MIN_ROWS);
     const known = widened.get(address);
-    if (fine || (known?.pane === pane() && sameSize(known.size, was)) || over || !owns()) return;
+    if (
+      fine ||
+      (known?.pane === pane() && sameSize(known.size, was)) ||
+      over ||
+      !ready() ||
+      !owns()
+    )
+      return;
     shown = true;
     // Not showScreen: the stored screen stays "chat". Herdr gives the terminal the pane's size, and it keeps it.
     herdrRun("layout.select", { stack: "screen", child: "tab" });
-    while (!over && kept()) {
+    while (!over && ours()) {
       const at = pane();
       const now = await size();
       // A pane that changed during the read: its size belongs to neither pane.
@@ -74,15 +100,34 @@ async function widen(cx, address) {
   };
   try {
     // One bound for the whole flip, the size reads included.
-    await Promise.race([body().catch(() => {}), sleep(1000)]);
+    await Promise.race([body().catch((err) => trace("flip", address, err)), sleep(1000)]);
   } finally {
     over = true;
     flipping.delete(address);
-    // A confirmed size is kept even when the user went elsewhere meanwhile.
-    if (seen) widened.set(address, seen);
+    // A confirmed size is remembered even when the user went elsewhere meanwhile, but not past a refused answer.
+    if (seen && refusals.get(address) === gen) widened.set(address, seen);
     // Only while the view is still the flip's: a ticket, the Terminal view or another tab opened meanwhile stays.
-    if (shown && kept()) herdrRun("layout.select", { stack: "screen", child: "chat" });
+    if (shown && tab && ours()) restore(address, tab);
   }
+}
+// Selects the chat again; when that throws, a later poll tries again (`retry`).
+/** @param {string} address @param {string} tab */
+function restore(address, tab) {
+  try {
+    herdrRun("layout.select", { stack: "screen", child: "chat" });
+    unrestored.delete(address);
+  } catch (err) {
+    unrestored.set(address, tab);
+    trace("restore", address, err);
+  }
+}
+// A failed restore, once more: only while the stored screen is still the chat on the flip's tab.
+/** @param {string} address */
+function retry(address) {
+  const tab = unrestored.get(address);
+  if (!tab || flipping.has(address)) return;
+  if (shownScreen() === "chat" && activeTab()?.id === tab) restore(address, tab);
+  else unrestored.delete(address);
 }
 // What herdr-core types key by key into a picker (hc keys::typeable): an own answer with any other character
 // (ä, ß, ?, !, :) it refuses, "characters Herdr cannot type yet".
@@ -211,6 +256,7 @@ export class Cards {
   constructor(cx) {
     this.focus = cx?.focus_handle?.() ?? null;
     this.canFocus = () => true; // the chat says no while you type a reply
+    this.keyAt = 0; // when the chat last took a key: a flip waits TYPED_MS after it
     /** @type {Map<string | null | undefined, CardEntry>} */
     this.byAgent = new Map();
     /** @type {string | null} */
@@ -264,6 +310,7 @@ export class Cards {
   /** @param {import("gpui-kit").Context} cx @param {string | null | undefined} address @param {boolean} want @param {boolean} [force] */
   async poll(cx, address, want, force = false) {
     if (!address) return;
+    retry(address);
     const e = this.entry(address);
     if (!want) {
       if (e.card || e.note) {
@@ -335,7 +382,13 @@ export class Cards {
         cx.notify();
       }
       // Not awaited: the poll and a click never wait on the flip.
-      if (e.card) widen(cx, address).catch(() => {});
+      const req = e.card?.request;
+      if (e.card)
+        widen(
+          cx,
+          address,
+          () => e.card?.request === req && Date.now() - this.keyAt >= TYPED_MS,
+        ).catch((err) => trace("flip", address, err));
     } finally {
       e.busy = false;
     }
@@ -441,7 +494,7 @@ export class Cards {
       const r = await run(e.card);
       const done = r.lines.find((l) => l.type === "done");
       // A refused answer: the kept size may be stale, so the next poll flips again.
-      if (done?.result === "screen_changed" || done?.result === "changed") widened.delete(address);
+      if (done?.result === "screen_changed" || done?.result === "changed") forget(address);
       if (r.error) note = r.error.message;
       else if (done?.result === "sent") e.card = null;
       else if (sidecar.agentChanged(done))

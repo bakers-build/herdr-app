@@ -8124,3 +8124,46 @@ exports[`unreadable CLI output: Asks answer 1`] = `
   },
 ]
 `;
+
+exports[`chat card approve refused after a flip on a small window 1`] = `
+[
+  {
+    "args": [
+      "/home/test/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "approve",
+        "--terminal",
+        "t7",
+        "--request",
+        "toolu_1",
+        "--allow",
+        "--cache",
+        "/home/test/.config/herdr-app/flockbook/cache.json",
+        "--home",
+        "/home/test/.config/herdr-app",
+      ],
+    ],
+    "fn": "exec",
+  },
+  {
+    "args": [
+      "layout.select",
+      {
+        "child": "tab",
+        "stack": "screen",
+      },
+    ],
+    "fn": "run",
+  },
+  {
+    "args": [
+      "layout.select",
+      {
+        "child": "chat",
+        "stack": "screen",
+      },
+    ],
+    "fn": "run",
+  },
+]
+`;
