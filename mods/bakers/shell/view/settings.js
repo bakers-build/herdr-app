@@ -223,12 +223,15 @@ export class SettingsView {
     this.copied = null;
     this.section = "bakers";
     this.overlay = props()?.overlay ?? null;
-    // Once the file is read, each part fills its fields (`loaded`), then goes on with its own loads.
+    // Once the file is read, as settings.js: the parts fill their fields (the login first), the dialog redraws, then
+    // the parts load. The parts are launched below, after this spawn: its first await means `this.views` is set by
+    // the time it is read, and its loadConfig runs before the Phone part's poll, as in legacy.
     cx?.spawn?.(async (cx) => {
       await loadConfig();
-      const more = Object.values(this.views).map((v) => v?.loaded?.(cx));
+      const parts = Object.values(this.views);
+      for (const v of [...parts].reverse()) v?.loaded?.();
       cx.notify();
-      await Promise.all(more);
+      await Promise.all(parts.map((v) => v?.load?.(cx)));
     });
     // The parts other views draw, made with the dialog: their fields (the login, the model) are the dialog's.
     /** @type {Record<string, any>} */

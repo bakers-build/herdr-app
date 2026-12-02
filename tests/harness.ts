@@ -522,6 +522,9 @@ export function closingCopy(): () => void {
   };
 }
 
+/** Spy points for a test that records the order of effects; unset unless a test sets them. */
+export const hooks: { notify?: () => void } = {};
+
 /** A context stub of `owner` (the live copy by default): spawned tasks are kept so tests can await
  *  them with flush(). A task or timer belongs to `opts.owner`'s copy, else to the copy whose call
  *  is live when it is made (Herdr's rule); timer callbacks run as calls of that copy, and nothing
@@ -533,6 +536,7 @@ export function cx(owner: string = live): any {
     stopped: false,
     notify() {
       c.notified++;
+      hooks.notify?.();
     },
     stop_propagation() {
       c.stopped = true;

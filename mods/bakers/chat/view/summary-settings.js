@@ -83,10 +83,14 @@ export class SummarySettings {
     this.model.on("change", (_e, cx) => cx.notify?.());
   }
 
-  // The dialog read the file: the field shows the saved model, then the models and the count are asked.
-  /** @param {import("gpui-kit").Context} cx */
-  async loaded(cx) {
+  // The dialog read the file: the field shows the saved model.
+  loaded() {
     this.model.set_value(setting("summary_model"));
+  }
+
+  // After the dialog redrew: the models and the count are asked.
+  /** @param {import("gpui-kit").Context} cx */
+  async load(cx) {
     await this.loadModels(cx);
     await this.loadUsage(cx);
   }
