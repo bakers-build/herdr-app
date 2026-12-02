@@ -176,11 +176,13 @@ async function syncMod(name: string, from: string, to: string, o: Required<Optio
   o.log(`copied mods/${name} to ${to}`);
 }
 
+// Only a missing file reads as null: an unreadable one would otherwise be replaced unread (the rename needs only the folder).
 async function read(path: string): Promise<string | null> {
   try {
     return await readFile(path, "utf8");
-  } catch {
-    return null;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw e;
   }
 }
 

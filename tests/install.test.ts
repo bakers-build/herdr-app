@@ -1096,6 +1096,21 @@ test("a keys.json that cannot be written leaves every layout as it was", async (
   }
 });
 
+test("a keys.json the person cannot read stops the install and stays as it was", async () => {
+  await legacyHome();
+  const keys = join(home, "keys.json");
+  const before = await readFile(keys, "utf8");
+  await chmod(keys, 0o000);
+  try {
+    await expect(
+      install({ ...fake, home, herdr: fakeHerdr().run, log: () => {} }),
+    ).rejects.toThrow();
+  } finally {
+    await chmod(keys, 0o644);
+  }
+  expect(await readFile(keys, "utf8")).toBe(before);
+});
+
 test("an interrupted write leaves its file as it was and puts back what the run already wrote", async () => {
   await legacyHome();
   // A failing write of mine.json's temporary sibling, after keys.json and the other files are written.
