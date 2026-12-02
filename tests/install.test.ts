@@ -1020,13 +1020,14 @@ test("a symlinked layout is migrated through its link: the link stays, its keys 
   }
 });
 
-test("an install that failed before keys.json still gives a clone's keys the Bakery targets on the next run", async () => {
+test("an install stopped by its keys.json migrates the clone and its keys together on the next run", async () => {
   await freshHome();
   await writeFile(join(home, "layouts", "mine.json"), JSON.stringify(LEGACY_CLONE));
   await writeFile(join(home, "keys.json"), "{ not json");
   await expect(install({ ...fake, home, herdr: fakeHerdr().run, log: () => {} })).rejects.toThrow();
-  const layout = JSON.parse(await readFile(join(home, "layouts", "mine.json"), "utf8"));
-  expect(layout.children[0].content).toEqual({ mod: "bakers", props: { view: "shell.top" } });
+  expect(JSON.parse(await readFile(join(home, "layouts", "mine.json"), "utf8"))).toEqual(
+    LEGACY_CLONE,
+  );
 
   await writeFile(
     join(home, "keys.json"),
@@ -1044,6 +1045,114 @@ test("an install that failed before keys.json still gives a clone's keys the Bak
   expect(lines).toContain(
     "migrated your key: layout:mine ctrl-tab mod.open:bakers-switcher → bakers.switcher",
   );
+});
+
+/** A home an older install left: a clone of the Bakery layout, a customised legacy layouts/bakery.json, legacy keys. */
+async function legacyHome() {
+  await freshHome();
+  await writeFile(join(home, "layouts", "mine.json"), JSON.stringify(LEGACY_CLONE));
+  await writeFile(
+    join(home, "layouts", "bakery.json"),
+    JSON.stringify(legacyOf(JSON.parse(await repoFile("layouts/bakery.json")))),
+  );
+  await writeFile(
+    join(home, "keys.json"),
+    JSON.stringify({ ...LEGACY_BAKERY_KEYS, "layout:mine": { "ctrl-shift-tab": "tab.prev" } }),
+  );
+}
+/** The person's files under home with their bytes: everything but the synced mods. */
+const theirs = async () =>
+  Object.fromEntries(Object.entries(await snapshot()).filter(([f]) => !f.startsWith("mods/")));
+
+test("a keys.json that does not parse stops the install before anything changes; Herdr starts again", async () => {
+  await legacyHome();
+  await writeFile(join(home, "keys.json"), "{ not json");
+  const before = await snapshot();
+  const herdr = fakeHerdr(1);
+  await expect(
+    install({ ...fake, home, herdr: herdr.run, pollMs: 1, log: () => {} }),
+  ).rejects.toThrow("keys.json does not parse");
+  expect(await snapshot()).toEqual(before);
+  expect(herdr.calls.at(-1)).toEqual({ args: [], detach: true });
+});
+
+test("a keys.json that cannot be written leaves every layout as it was", async () => {
+  await legacyHome();
+  const dots = join(home, "..", `${home.split("/").pop()}-dots`);
+  await mkdir(dots);
+  try {
+    await writeFile(join(dots, "keys.json"), await readFile(join(home, "keys.json")));
+    await rm(join(home, "keys.json"));
+    await symlink(join(dots, "keys.json"), join(home, "keys.json"));
+    await chmod(dots, 0o555);
+    const before = await theirs();
+    await expect(
+      install({ ...fake, home, herdr: fakeHerdr().run, log: () => {} }),
+    ).rejects.toThrow();
+    expect(await theirs()).toEqual(before);
+  } finally {
+    await chmod(dots, 0o755);
+    await rm(dots, { recursive: true, force: true });
+  }
+});
+
+test("an interrupted write leaves its file as it was and puts back what the run already wrote", async () => {
+  await legacyHome();
+  // A failing write of mine.json's temporary sibling, after keys.json and the other files are written.
+  await mkdir(join(home, "layouts", ".mine.json.tmp"));
+  const before = await theirs();
+  const lines: string[] = [];
+  await expect(
+    install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) }),
+  ).rejects.toThrow();
+  expect(await theirs()).toEqual(before);
+  expect(lines).toContain(`put back ${join(home, "keys.json")}`);
+  // The next run, with nothing in its way, migrates the layouts and their keys together.
+  await rm(join(home, "layouts", ".mine.json.tmp"), { recursive: true });
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: () => {} });
+  const keys = JSON.parse(await readFile(join(home, "keys.json"), "utf8"));
+  expect(keys["layout:mine"]).toEqual({ "ctrl-shift-tab": "bakers.switcher:prev" });
+  const mine = JSON.parse(await readFile(join(home, "layouts", "mine.json"), "utf8"));
+  expect(mine.children[0].content).toEqual({ mod: "bakers", props: { view: "shell.top" } });
+});
+
+test("a write keeps a symlinked layout's link and every file's mode", async () => {
+  await legacyHome();
+  const dots = join(home, "..", `${home.split("/").pop()}-dots`);
+  await mkdir(dots);
+  try {
+    await writeFile(
+      join(dots, "bakery.json"),
+      await readFile(join(home, "layouts", "bakery.json")),
+    );
+    await chmod(join(dots, "bakery.json"), 0o640);
+    await rm(join(home, "layouts", "bakery.json"));
+    await symlink(join(dots, "bakery.json"), join(home, "layouts", "bakery.json"));
+    await chmod(join(home, "keys.json"), 0o600);
+    await install({ ...fake, home, herdr: fakeHerdr().run, log: () => {} });
+    expect((await lstat(join(home, "layouts", "bakery.json"))).isSymbolicLink()).toBe(true);
+    expect((await stat(join(dots, "bakery.json"))).mode & 0o777).toBe(0o640);
+    expect((await stat(join(home, "keys.json"))).mode & 0o777).toBe(0o600);
+    expect(JSON.parse(await readFile(join(dots, "bakery.json"), "utf8"))).toEqual(
+      JSON.parse(await repoFile("layouts/bakery.json")),
+    );
+    expect(
+      (await readdir(join(home, "layouts")))
+        .filter((n) => n.endsWith(".tmp"))
+        .concat((await readdir(dots)).filter((n) => n.endsWith(".tmp"))),
+    ).toEqual([]);
+  } finally {
+    await rm(dots, { recursive: true, force: true });
+  }
+});
+
+test("a named pipe that ends in .json is not read as a layout", async () => {
+  await freshHome();
+  expect(Bun.spawnSync(["mkfifo", join(home, "layouts", "pipe.json")]).exitCode).toBe(0);
+  await mkdir(join(home, "mods", "bakery"), { recursive: true });
+  const lines: string[] = [];
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) });
+  expect(lines.at(-1)).toEndWith("(bakers 0.0.0-dev)");
 });
 
 test("a layout with only an Asks block is migrated, but its keys are not the Bakery's", async () => {

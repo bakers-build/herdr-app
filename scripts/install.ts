@@ -9,14 +9,29 @@
 // clone of it and their keys move to the bakers mod in place (scripts/layout.js
 // migrateBakeryLayout, migrateBakeryKeys). Then the retired Bakery mods an older install left
 // (RETIRED) are removed, each layout block or key that still names one reported first. The
-// prototype's own flockbook mod, layout and keys are never touched. When Herdr is open it is
+// prototype's own flockbook mod, layout and keys are never touched. keys.json is read before
+// anything changes, and the layouts, themes and keys are written last, keys.json first, each
+// atomically: a failed write puts back what the run already wrote, so layouts and keys stay in step. When Herdr is open it is
 // quit first and started again last: a running window writes its in-memory layout back over
 // the file, and each copied file hot-reloads the mod, stranding its script tasks.
 // Idempotent; --dry-run writes nothing and quits nothing.
 //   bun run install:herdr [--dry-run] [--no-helper] [--from <layout>]
-import { cp, lstat, mkdir, readdir, readFile, rm, rmdir, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  cp,
+  lstat,
+  mkdir,
+  readdir,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  rmdir,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { installHelper, PINS, type Pins, prepareHelper } from "./flockbook-helper";
 import {
@@ -169,27 +184,71 @@ async function read(path: string): Promise<string | null> {
   }
 }
 
-/** What a dry run would have written, per run: later steps read the layouts as the real run leaves them. */
-const planned = new WeakMap<object, Map<string, string>>();
+/** What a run writes, per run: each file's text before the run and the text it gets. Later steps read the files as
+ *  the run leaves them; a real run writes them all at its end (writeAll), a dry run only says so. */
+const planned = new WeakMap<object, Map<string, { before: string | null; text: string }>>();
+function plan(o: Required<Options>) {
+  const p = planned.get(o) ?? new Map();
+  planned.set(o, p);
+  return p;
+}
+/** A file as this run leaves it. */
+async function current(o: Required<Options>, path: string) {
+  return plan(o).get(path)?.text ?? (await read(path));
+}
 
-/** Writes text when it differs, refusing when the file changed since it was read. */
-async function update(
-  path: string,
-  before: string | null,
-  text: string,
-  o: Required<Options>,
-  written: string[],
-) {
+/** Plans text for a file when it differs from `before`, what the run read. */
+function update(path: string, before: string | null, text: string, o: Required<Options>) {
   if (before === text) return;
-  if (o.dryRun) {
-    planned.set(o, (planned.get(o) ?? new Map()).set(path, text));
-    o.log(`would write ${path}`);
-    return;
+  const p = plan(o);
+  p.set(path, { before: p.has(path) ? p.get(path).before : before, text });
+  if (o.dryRun) o.log(`would write ${path}`);
+}
+
+/** Writes text in full to a sibling of the file a path resolves to, with its mode, then renames it over that file: an
+ *  interrupted write leaves the old file whole, and a symlink stays a symlink. */
+async function writeAtomic(path: string, text: string) {
+  const real = await realpath(path).catch(() => path);
+  const mode = await stat(real).then(
+    (s) => s.mode & 0o7777,
+    () => null,
+  );
+  const tmp = join(dirname(real), `.${basename(real)}.tmp`);
+  try {
+    await writeFile(tmp, text);
+    if (mode !== null) await chmod(tmp, mode);
+    await rename(tmp, real);
+  } catch (e) {
+    await rm(tmp, { force: true }).catch(() => {});
+    throw e;
   }
-  if ((await read(path)) !== before) throw new Error(`${path} changed while installing; run again`);
-  await writeFile(path, text);
-  written.push(path);
-  o.log(`wrote ${path}`);
+}
+
+/** Writes what the run planned, keys.json first, refusing a file that changed since it was read; a failed write puts
+ *  back every file this run already wrote, so Herdr starts again on the layouts and keys it had. */
+async function writeAll(o: Required<Options>, written: string[]) {
+  const keysPath = join(o.home, "keys.json");
+  const files = [...plan(o)].sort(([a], [b]) => Number(b === keysPath) - Number(a === keysPath));
+  const done: [string, string | null][] = [];
+  try {
+    for (const [path, { before, text }] of files) {
+      if ((await read(path)) !== before)
+        throw new Error(`${path} changed while installing; run again`);
+      await mkdir(dirname(path), { recursive: true });
+      await writeAtomic(path, text);
+      done.push([path, before]);
+      written.push(path);
+      o.log(`wrote ${path}`);
+    }
+  } catch (e) {
+    for (const [path, before] of done.reverse()) {
+      await (before === null ? rm(path) : writeAtomic(path, before)).then(
+        () => o.log(`put back ${path}`),
+        (err) => o.log(`could not put back ${path} (${err}): restore it by hand`),
+      );
+    }
+    throw e;
+  }
 }
 
 export async function install(options: Options = {}) {
@@ -254,7 +313,6 @@ async function place(
   sums: Record<string, string>,
   kept: string[],
   o: Required<Options>,
-  written: string[],
 ) {
   const path = join(o.home, rel);
   const before = await read(path);
@@ -270,8 +328,7 @@ async function place(
     return;
   }
   sums[rel] = want;
-  if (!o.dryRun) await mkdir(dirname(path), { recursive: true });
-  await update(path, before, text, o, written);
+  update(path, before, text, o);
 }
 
 /**
@@ -281,17 +338,17 @@ async function place(
  * is written through its link. Returns the key sections of the Bakery layouts: layout:bakery and
  * layout:<name> of each layout that mounts the Bakery shell after this run, migrated now or before.
  */
-async function migrateLayouts(o: Required<Options>, keptBakery: boolean, written: string[]) {
+async function migrateLayouts(o: Required<Options>, keptBakery: boolean) {
   const sections = ["layout:bakery"];
   const dir = join(o.home, "layouts");
   const names = (await readdir(dir, { withFileTypes: true }))
-    // Not isFile(): a dotfile tool may link the layout in, and update writes through the link.
-    .filter((e) => !e.isDirectory() && e.name.endsWith(".json"))
+    // A dotfile tool may link the layout in, and the write goes through the link; never a pipe or a socket.
+    .filter((e) => (e.isFile() || e.isSymbolicLink()) && e.name.endsWith(".json"))
     .map((e) => e.name)
     .filter((n) => n !== "flockbook.json" && (n !== "bakery.json" || keptBakery));
   for (const name of names.sort()) {
     const path = join(dir, name);
-    const before = await read(path);
+    const before = await current(o, path);
     let parsed: unknown;
     try {
       parsed = JSON.parse(before ?? "");
@@ -304,7 +361,7 @@ async function migrateLayouts(o: Required<Options>, keptBakery: boolean, written
     if (unknown.length)
       o.log(`kept in your layouts/${name}: ${unknown.join(", ")}, no bakers view draws it`);
     if (!changed) continue;
-    await update(path, before, `${JSON.stringify(layout, null, 2)}\n`, o, written);
+    update(path, before, `${JSON.stringify(layout, null, 2)}\n`, o);
     o.log(
       `${o.dryRun ? "would migrate" : "migrated"} your layouts/${name}: ${changed} blocks use the bakers mod`,
     );
@@ -322,10 +379,9 @@ async function references(o: Required<Options>, keys: Record<string, unknown>, n
     for (const c of node?.children ?? []) blocks(c, file);
   };
   for (const e of await readdir(dir, { withFileTypes: true })) {
-    if (e.isDirectory() || !e.name.endsWith(".json")) continue;
+    if (!(e.isFile() || e.isSymbolicLink()) || !e.name.endsWith(".json")) continue;
     try {
-      const path = join(dir, e.name);
-      blocks(JSON.parse(planned.get(o)?.get(path) ?? (await read(path)) ?? ""), e.name);
+      blocks(JSON.parse((await current(o, join(dir, e.name))) ?? ""), e.name);
     } catch {
       // not JSON: Herdr cannot load it either
     }
@@ -368,6 +424,15 @@ async function installFiles(
 ) {
   const written: string[] = [];
   const kept: string[] = [];
+  // keys.json first: one that does not parse stops the install before anything changes.
+  const keysPath = join(o.home, "keys.json");
+  const keysBefore = await read(keysPath);
+  let keysParsed: Record<string, unknown>;
+  try {
+    keysParsed = keysBefore ? JSON.parse(keysBefore) : {};
+  } catch (e) {
+    throw new Error(`${keysPath} does not parse (${e}): fix it and run again; nothing was changed`);
+  }
   for (const mod of MODS) {
     const to = join(o.home, "mods", mod);
     await syncMod(mod, join(repo, "mods", mod), to, o);
@@ -379,21 +444,18 @@ async function installFiles(
     throw new Error(`no layouts/${o.from}.json in ${o.home}: start Herdr once first`);
   const target = join(o.home, "layouts", "bakers.json");
   const layout = `${JSON.stringify(bakersLayout(JSON.parse(source)), null, 2)}\n`;
-  await update(target, await read(target), layout, o, written);
+  update(target, await read(target), layout, o);
 
   const manifestPath = join(o.home, "bakers-install.json");
   const manifestBefore = await read(manifestPath);
   const sums: Record<string, string> = manifestBefore ? JSON.parse(manifestBefore) : {};
   for (const rel of ["layouts/bakery.json", ...THEMES.map((t) => `themes/${t}.json`)])
-    await place(rel, await readFile(join(repo, rel), "utf8"), sums, kept, o, written);
-  if (!o.dryRun)
-    await update(manifestPath, manifestBefore, `${JSON.stringify(sums, null, 2)}\n`, o, written);
-  const sections = await migrateLayouts(o, kept.includes("layouts/bakery.json"), written);
+    await place(rel, await readFile(join(repo, rel), "utf8"), sums, kept, o);
+  if (!o.dryRun) update(manifestPath, manifestBefore, `${JSON.stringify(sums, null, 2)}\n`, o);
+  const sections = await migrateLayouts(o, kept.includes("layouts/bakery.json"));
 
-  const keysPath = join(o.home, "keys.json");
-  const keysBefore = await read(keysPath);
   const bakeryKeys = JSON.parse(await readFile(join(repo, "layouts", "bakery.keys.json"), "utf8"));
-  const migrated = migrateBakeryKeys(keysBefore ? JSON.parse(keysBefore) : {}, sections);
+  const migrated = migrateBakeryKeys(keysParsed, sections);
   for (const { section, chord, from, to } of migrated.changed) {
     const outside = !sections.includes(section) && from === "mod.open:bakers-switcher";
     o.log(
@@ -406,8 +468,9 @@ async function installFiles(
   if (Bun.deepEquals(keys[SWITCHER_SECTION], LEGACY_BAKERY_KEYS[SWITCHER_SECTION]))
     delete keys[SWITCHER_SECTION];
   const keysText = `${JSON.stringify(keys, null, 2)}\n`;
-  if (keysBefore === null || JSON.stringify(JSON.parse(keysBefore)) !== JSON.stringify(keys))
-    await update(keysPath, keysBefore, keysText, o, written);
+  if (keysBefore === null || JSON.stringify(keysParsed) !== JSON.stringify(keys))
+    update(keysPath, keysBefore, keysText, o);
+  if (!o.dryRun) await writeAll(o, written);
   await retire(o, keys);
 
   if (helper) await installHelper(o.home, { ...o, prepared: helper });
