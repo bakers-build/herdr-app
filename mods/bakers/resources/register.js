@@ -2,6 +2,7 @@
 // command (⌘⇧R) and the poll that keeps the list and its badge current.
 import { shared } from "herdr";
 import { define } from "../core/registry.js";
+import { chatOn } from "../shell/store.js";
 import { KEY_ON, pollResources, toggleResources } from "./state.js";
 import { ResourcesView } from "./view/panel.js";
 
@@ -11,9 +12,9 @@ export function register() {
     view: ResourcesView,
     open: { kind: "window", frame: "none" },
   });
-  // Only with a helper that has the command (older helpers: the key does nothing).
+  // Only with the chat view on and a helper that has the command (otherwise the key does nothing).
   define("bakery.command", "resources", {
-    run: () => (shared(KEY_ON) === true ? toggleResources() : null),
+    run: () => (chatOn() && shared(KEY_ON) === true ? toggleResources() : null),
   });
   // The Resources badge: asked at most every few seconds over all copies (state.js RES_MS).
   define("bakery.task", "resources.poll", {

@@ -74,6 +74,7 @@ export class ResourcesView {
 
   /** @param {import("gpui-kit").Context} cx */
   tick(cx) {
+    if (!chatOn()) return this.closeSelf(); // the chat view went off: Resources goes with it
     const a = currentAgent()?.address ?? null;
     // Another agent: its list from memory at once, then a full read (a doc it named may be there now; a delta from
     // its cursor would not say so when its log did not change).

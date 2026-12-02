@@ -151,7 +151,7 @@ export const SETTINGS = [
     ],
     toggle: true,
     about:
-      "Show a run as a chat instead of its terminal, with question cards. To do this it reads the agent's transcript and screen, which can break when the agent changes them.",
+      "Show a run as a chat instead of its terminal, with question cards, and the Resources window. To do this it reads the agent's transcript and screen, which can break when the agent changes them.",
   },
 ];
 

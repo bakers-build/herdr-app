@@ -38,7 +38,11 @@ const { PaletteView } = await import("../../mods/bakers/ticket/view/palette.js")
 const { openDetail } = await import("../../mods/bakers/ticket/state.js");
 const { ChatView } = await import("../../mods/bakers/chat/view/chat.js");
 const { tabItems, act } = await import("../../mods/bakers/shell/view/menu.js");
-const { all } = await import("../../mods/bakers/core/registry.js");
+const { all, get } = await import("../../mods/bakers/core/registry.js");
+const { ResourcesView } = await import("../../mods/bakers/resources/view/panel.js");
+const { KEY_ON, KEY_OPEN, panelOpen, forgetResources, forgetCache } = await import(
+  "../../mods/bakers/resources/state.js"
+);
 
 useBakery();
 
@@ -414,4 +418,57 @@ test("chat off: the tab menu keeps Remove helper; the screen shows only its card
   byId(v.render(cx), "helper-keep")._h.on_click({}, cx);
   syncScreen(owner);
   assert.equal(shownScreen(), "tab");
+});
+
+// Resources reads the same transcript as the chat view, so it follows the chat switch.
+const resourcesWorld = () => {
+  forgetResources();
+  forgetCache();
+  fake.shared[KEY_ON] = true;
+  fake.shared["bakery.window.width"] = 1400;
+  fake.shared["bakery.window.height"] = 900;
+};
+
+test("chat off: cmd-shift-R does nothing; on, it opens the Resources window", () => {
+  resourcesWorld();
+  dispatch("resources");
+  assert.equal(log.overlays.length, 0);
+  assert.equal(panelOpen(), false);
+  switches(false, true);
+  dispatch("resources");
+  assert.equal(log.overlays.length, 1);
+  assert.equal(panelOpen(), true);
+});
+
+test("chat off: the resources.poll task makes no helper call; on, it asks the helper", async () => {
+  resourcesWorld();
+  let execs = 0;
+  fake.exec = () => {
+    execs++;
+    return { code: 0, stdout: "", stderr: "" };
+  };
+  const task = get("bakery.task", "resources.poll");
+  task.run(fakeCx());
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(execs, 0);
+  switches(false, true);
+  task.run(fakeCx());
+  await new Promise((r) => setTimeout(r, 0));
+  assert.ok(execs > 0, "on: the helper is asked");
+});
+
+test("an open Resources window closes when the chat switch goes off, and stays while it is on", () => {
+  resourcesWorld();
+  switches(false, true);
+  dispatch("resources");
+  assert.equal(panelOpen(), true);
+  const id = fake.shared[KEY_OPEN];
+  fake.props = { view: "resources.panel", overlay: id };
+  const { cx } = make(ResourcesView);
+  for (const tm of cx.timers) tm.f(cx);
+  assert.equal(panelOpen(), true, "on: stays");
+  switches(false, false);
+  for (const tm of cx.timers) tm.f(cx);
+  assert.equal(panelOpen(), false);
+  assert.ok(log.closed.includes(id), "the window was closed");
 });

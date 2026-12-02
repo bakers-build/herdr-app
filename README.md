@@ -102,9 +102,10 @@ Bakery's own parsing, which can break when an agent changes them:
   agents' questions and approvals. Off, nothing reads an agent's terminal screen for it, and the ticket
   page's Answer for an agent's dialog opens the run's terminal. Needs you, from the bakers API, stays.
 - **Chat view (experimental)**: a run shown as a chat with question cards, the Chat | Terminal choice
-  (ctrl-`, the palette's "Show run as chat/terminal", the tab menu's Show chat/panes), Resources' Show
-  in chat and an ended run's log on its ticket page's Run tab. Off, a run always shows its terminal,
-  nothing polls the chat or its cards, and an ended run's Run tab shows the Ticket tab with a note. The
+  (ctrl-`, the palette's "Show run as chat/terminal", the tab menu's Show chat/panes), the Resources
+  window (cmd-shift-R) and an ended run's log on its ticket page's Run tab. Off, a run always shows its
+  terminal, nothing polls the chat, its cards or Resources (an open Resources window closes), and an ended
+  run's Run tab shows the Ticket tab with a note. The
   tab menu's Remove helper stays: its card then shows alone, before the run's terminal comes back.
 
 Switching one off while its screen shows moves to the run's terminal or the Tickets screen; on any other

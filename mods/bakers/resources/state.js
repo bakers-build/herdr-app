@@ -30,6 +30,7 @@ import {
   KEY_WIN_W,
   KEY_SIDE_W,
 } from "../shell/state.js";
+import { chatOn } from "../shell/store.js";
 import { hasCommand } from "../core/helper.js";
 import { openRoute } from "../core/router.js";
 import { GUTTER, columnWidth } from "../core/markdown/measure.js";
@@ -242,6 +243,7 @@ export const forgetCache = () => cache.clear();
 // parts not done goes on from its cursor instead (its answers are all of the list so far, docs looked at again).
 /** @param {import("gpui-kit").Context | null | undefined} cx @param {boolean} [force] @param {boolean} [full] */
 export async function pollResources(cx, force = false, full = false) {
+  if (!chatOn()) return; // Resources is part of the experimental chat view: no helper call, no transcript read
   const address = currentAgent()?.address ?? null;
   if (!address) return;
   if (busy && Date.now() - busyAt < busyMs) {

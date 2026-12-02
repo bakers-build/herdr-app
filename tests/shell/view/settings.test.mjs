@@ -279,7 +279,7 @@ test("Experimental: both switches with their lines, off as shipped; a click, Ent
   assert.match(text, /Chat view \(experimental\)/);
   assert.ok(
     text.includes(
-      "Show a run as a chat instead of its terminal, with question cards. To do this it reads the agent's transcript and screen, which can break when the agent changes them.",
+      "Show a run as a chat instead of its terminal, with question cards, and the Resources window. To do this it reads the agent's transcript and screen, which can break when the agent changes them.",
     ),
   );
   for (const key of ["experimental_asks", "experimental_chat"]) {
