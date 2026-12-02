@@ -1424,6 +1424,41 @@ for (const kind of ["approve", "answer"]) {
     assert.equal(acts.length, 2);
   });
 
+  test(`${kind}: the pane grows while the read after the tab showed is pending: the next answer widens again`, async () => {
+    fake.shared["bakery.window.width"] = 700;
+    fake.shared["bakery.window.height"] = 500;
+    // Read 2 started in the 700x500 pane; it returns 70x27 only after the pane grew to 1400.
+    const seen = sized([47, 35], [70, 27], (i) => {
+      if (i !== 2) return null;
+      fake.shared["bakery.window.width"] = 1400;
+      return Promise.resolve();
+    });
+    const { cx, c, address } = await start();
+    await act(c, cx, address);
+    assert.deepEqual(seen.atWrite, ["tab", "chat"]);
+    await again(c, cx, address, seen, [70, 27], [120, 40]);
+    assert.deepEqual(seen.atWrite, ["tab", "chat"], "70x27 is not the 1400x500 pane's size");
+    assert.equal(acts.length, 2, "both answers went out");
+  });
+
+  test(`${kind}: a remembered size the helper then refuses is forgotten: the next answer widens again`, async () => {
+    for (const refused of ["screen_changed", "changed"]) {
+      acts = [];
+      log.run = [];
+      // 47x35 throughout: confirmed and remembered.
+      const seen = sized([47, 35], [47, 35]);
+      const { cx, c, address } = await start();
+      await act(c, cx, address);
+      fake.result = refused;
+      await again(c, cx, address, seen, [47, 35], [47, 35]);
+      assert.deepEqual(seen.atWrite, [], `${refused}: the remembered size skips the widen`);
+      fake.result = undefined;
+      await again(c, cx, address, seen, [47, 35], [120, 40]);
+      assert.deepEqual(seen.atWrite, ["tab", "chat"], `${refused}: the next answer widens again`);
+      assert.equal(acts.length, 3, `${refused}: every answer was attempted`);
+    }
+  });
+
   test(`${kind}: the card of a tab no longer shown (the t1 chat, then a click on tab t2): no widen, the answer goes out`, async () => {
     const t1 = { id: "tb-t1", active: true, panes: 1 },
       t2 = { id: "tb-t2", active: false, panes: 1 };

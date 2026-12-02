@@ -50,8 +50,8 @@ async function widen(cx, address) {
   const sleep = (ms) => new Promise((res) => cx.timer.after(ms, () => res(undefined)));
   let over = false,
     shown = false;
-  // The size a read after the tab showed gave: only that one is remembered.
-  let seen = /** @type {{ cols: number, rows: number } | null} */ (null);
+  // The size a read after the tab showed gave, with the pane that read started in: only that one is remembered.
+  let seen = /** @type {{ size: { cols: number, rows: number }, pane: string } | null} */ (null);
   const body = async () => {
     const was = await size();
     const fine = !was || (was.cols >= MIN_COLS && was.rows >= MIN_ROWS);
@@ -62,8 +62,10 @@ async function widen(cx, address) {
     // pane's size, and it keeps it behind the chat.
     herdrRun("layout.select", { stack: "screen", child: "tab" });
     while (!over && owns()) {
+      const at = pane();
       const now = await size();
-      if (now && !over) seen = now;
+      // A pane that changed during the read: its size belongs to neither pane.
+      if (now && !over && pane() === at) seen = { size: now, pane: at };
       if (now && !sameSize(now, was)) return;
       await sleep(50);
     }
@@ -75,7 +77,7 @@ async function widen(cx, address) {
     over = true;
     // Only while the view is still this answer's: a ticket or the Terminal view opened meanwhile stays.
     if (shown && owns()) {
-      if (seen) widened.set(address, { size: seen, pane: pane() });
+      if (seen?.pane === pane()) widened.set(address, seen);
       herdrRun("layout.select", { stack: "screen", child: "chat" });
     }
   }
@@ -435,6 +437,8 @@ export class Cards {
       await widen(cx, address).catch(() => {}); // a widen that throws never stops the answer
       const r = await run(e.card);
       const done = r.lines.find((l) => l.type === "done");
+      // A refused answer: the remembered size may be stale, so the next answer widens again.
+      if (done?.result === "screen_changed" || done?.result === "changed") widened.delete(address);
       if (r.error) note = r.error.message;
       else if (done?.result === "sent") e.card = null;
       else if (sidecar.agentChanged(done))
