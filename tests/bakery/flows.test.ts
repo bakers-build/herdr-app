@@ -427,7 +427,8 @@ const FLOWS: Flow[] = [
   },
   { name: "chat card approve", scene: "chat", steps: [{ click: "chat-card-allow" }], needs: [] },
   {
-    // Herdr sizes a hidden terminal only while shown: a stale 47x35 one gets the tab for a moment, then the chat.
+    // Herdr sizes a hidden terminal only while shown: the card's poll gives a stale 47x35 one the tab for a moment,
+    // then the chat (while the scene comes up). The click then sends the approve alone, with no select.
     name: "chat card approve on a terminal too small",
     scene: "chat",
     steps: [{ click: "chat-card-allow" }],

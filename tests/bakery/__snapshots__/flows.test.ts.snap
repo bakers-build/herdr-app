@@ -7962,6 +7962,29 @@ exports[`chat card approve 1`] = `
 ]
 `;
 
+exports[`chat card approve on a terminal too small 1`] = `
+[
+  {
+    "args": [
+      "/home/test/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "approve",
+        "--terminal",
+        "t7",
+        "--request",
+        "toolu_1",
+        "--allow",
+        "--cache",
+        "/home/test/.config/herdr-app/flockbook/cache.json",
+        "--home",
+        "/home/test/.config/herdr-app",
+      ],
+    ],
+    "fn": "exec",
+  },
+]
+`;
+
 exports[`chat composer opens the context dialog 1`] = `
 [
   {
@@ -8095,49 +8118,6 @@ exports[`unreadable CLI output: Asks answer 1`] = `
         "bakers_comment_create",
         "--data",
         "{"ticket":"HERDRAPP-41","type":"comment","body":"1. Runner: a) GitHub-hosted"}",
-      ],
-    ],
-    "fn": "exec",
-  },
-]
-`;
-
-exports[`chat card approve on a terminal too small 1`] = `
-[
-  {
-    "args": [
-      "layout.select",
-      {
-        "child": "tab",
-        "stack": "screen",
-      },
-    ],
-    "fn": "run",
-  },
-  {
-    "args": [
-      "layout.select",
-      {
-        "child": "chat",
-        "stack": "screen",
-      },
-    ],
-    "fn": "run",
-  },
-  {
-    "args": [
-      "/home/test/.config/herdr-app/flockbook/bin/flockbook-modfeed",
-      [
-        "approve",
-        "--terminal",
-        "t7",
-        "--request",
-        "toolu_1",
-        "--allow",
-        "--cache",
-        "/home/test/.config/herdr-app/flockbook/cache.json",
-        "--home",
-        "/home/test/.config/herdr-app",
       ],
     ],
     "fn": "exec",

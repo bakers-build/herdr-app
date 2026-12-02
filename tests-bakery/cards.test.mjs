@@ -4,7 +4,6 @@ import { fake, log, reset } from "./stub/herdr.mjs";
 import { textOf, byId } from "./stub/ui.mjs";
 import { fakeCx } from "./fake-cx.mjs";
 import { agent, space } from "./fixtures.mjs";
-import { showTab } from "../mods/bakery/state.js";
 import {
   Cards,
   wanted,
@@ -1053,7 +1052,6 @@ test("answer: an own answer herdr-core cannot type is pasted; a typeable one goe
   };
   const c = new Cards(cx);
   const calls = [];
-  fake.spaces = [space("sp1", { tabs: [{ id: "tb-t1", active: true }] })]; // t1's chat shows
   const sidecarExec = fake.exec;
   fake.exec = (cmd, args, o) =>
     cmd === "hc"
@@ -1063,10 +1061,9 @@ test("answer: an own answer herdr-core cannot type is pasted; a typeable one goe
   await c.poll(cx, "t1", true);
   c.entry("t1").others.set(0, "Grün, warum?");
   await c.answer(cx, "t1");
-  // `get`: the terminal's size first (widen), a read that sends nothing.
   assert.deepEqual(
     calls.map((a) => a[0]),
-    ["get", "read", "keys", "send"],
+    ["read", "keys", "send"],
   );
   assert.equal(acts.length, 0, "not through the sidecar");
   cardNow = claudeOne;
@@ -1146,16 +1143,27 @@ test("pasteAnswer: the key press comes first, then the 300 ms wait, then the pas
   assert.deepEqual(events, ["keys", "sleep 300", "send"]);
 });
 
-// Herdr sizes a terminal only while it shows: behind the chat, a run's terminal keeps a stale size (47x35), and the
-// helper refuses a wrapped key line. `hc get` gives `before` until the tab was selected, then `after` (null: fails;
-// both may change later through `seen`).
-// `hold(n)` may delay the n-th read (a promise) or let it hang. `seen.atWrite`/`seen.at`: the selects made and the
-// clock when the helper's write went out.
+// Bug B1: behind the chat, a run's terminal keeps a stale size (47x35), and the helper refuses a wrapped key line.
+// While a card waits, its poll shows the run's terminal for a moment so Herdr sizes it (the flip); the click on the
+// card then goes out exactly as before. `hc get` gives `before` until the tab was selected, then `after` (null:
+// fails; a test may change both later). `hold(n)` may delay the n-th read (a promise) or let it hang.
+// `seen.atWrite`: the selects made when the helper's write went out.
 const selects = () => log.run.filter(([n]) => n === "layout.select").map(([, a]) => a.child);
+// When the chat was selected again, on the virtual clock.
+const chatAt = () => log.run.find(([n, a]) => n === "layout.select" && a.child === "chat")?.[2];
 let clock = 0;
+// log.run with the clock at each call; `throwOn`: a select of that child throws (the layout is gone).
+const runLog = (throwOn) => {
+  const a = [];
+  a.push = (x) => {
+    if (x[1]?.child && x[1].child === throwOn) throw new Error("the layout is gone");
+    return Array.prototype.push.call(a, [...x, clock]);
+  };
+  return a;
+};
 function sized(before, after, hold = () => null) {
   const exec0 = fake.exec;
-  const seen = { atWrite: null, at: null, reads: 0, before, after };
+  const seen = { atWrite: null, reads: 0, before, after };
   fake.exec = (cmd, args) => {
     if (cmd === "hc" && args[0] === "get") {
       const reply = () => {
@@ -1167,17 +1175,16 @@ function sized(before, after, hold = () => null) {
       const h = hold(++seen.reads);
       return h ? h.then(reply) : reply();
     }
-    if (args[0] === "approve" || args[0] === "answer") {
-      seen.atWrite = selects();
-      seen.at = clock;
-    }
+    if (args[0] === "approve" || args[0] === "answer") seen.atWrite = selects();
     return exec0(cmd, args);
   };
   return seen;
 }
 // A cx whose timers fire in the order they are due, on a virtual clock (one per registration, each in its own turn).
+let lastCx;
 const timedCx = () => {
   const cx = fakeCx();
+  lastCx = cx;
   const due = [];
   clock = 0;
   cx.timer.after = (ms, f) => {
@@ -1193,238 +1200,241 @@ const timedCx = () => {
   };
   return cx;
 };
-const turns = async (n = 50) => {
+const turns = async (n = 100) => {
   for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0));
 };
-// Each test its own terminal: widen remembers per address the size it produced.
+// Promise jobs only: no timer fires, so a flip waiting on a held read is still in flight.
+const micro = async () => {
+  for (let i = 0; i < 50; i++) await null;
+};
+// A promise the test settles: a read held until then.
+const gate = () => {
+  let open;
+  const p = new Promise((r) => {
+    open = r;
+  });
+  return Object.assign(p, { open: () => open(undefined) });
+};
+// Each test its own terminal: the size a flip confirmed is kept per address.
 let serial = 0;
 const fresh = () => `t1-${++serial}`;
 
 for (const kind of ["approve", "answer"]) {
+  const card = () => (kind === "approve" ? approval : question);
   const act = async (c, cx, address) => {
     if (kind === "approve") return c.approve(cx, address, true);
     c.entry(address).picks.set(0, new Set([0]));
     c.entry(address).picks.set(1, new Set([1]));
     return c.answer(cx, address);
   };
-  // The answered terminal runs in the shown tab (tb-t1), as when its chat shows.
-  const start = async (address = fresh()) => {
+  // What the click sends: that card's request, and for a question its picks.
+  const sends = (address) =>
+    kind === "approve"
+      ? ["approve", "--terminal", address, "--request", "toolu_1", "--allow"]
+      : [
+          "answer",
+          "--terminal",
+          address,
+          "--request",
+          "toolu_q",
+          "--answers",
+          JSON.stringify([{ picks: [0] }, { picks: [1] }]),
+        ];
+  // The card's terminal runs in the shown tab (tb-t1), as when its chat shows; the card's first poll.
+  const start = async (address = fresh(), { settle = true, prep = (_cx) => {} } = {}) => {
     if (!fake.spaces[0]?.tabs?.length)
       fake.spaces = [space("sp1", { tabs: [{ id: "tb-t1", active: true }] })];
     fake.agents = [...fake.agents, agent(address, "blocked", { tab: "tb-t1" })];
-    cardNow = kind === "approve" ? approval : question;
+    cardNow = card();
     const cx = timedCx();
+    prep(cx);
     const c = new Cards();
     await c.poll(cx, address, true);
+    if (settle) await turns();
     return { cx, c, address };
   };
+  // The next poll of the same card, with the terminal at `before` again until the tab shows.
+  const again = async (c, cx, address, seen, before, after) => {
+    log.run = runLog();
+    [seen.before, seen.after] = [before, after];
+    cardNow = card();
+    await c.poll(cx, address, true, true);
+    await turns();
+  };
+  const fresh0 = () => {
+    acts = [];
+    fake.result = undefined;
+    log.run = runLog();
+    fake.shared["bakery.screen"] = "chat";
+  };
 
-  test(`${kind}: a stale size shows the tab until the terminal has a new size, then the chat, then the keys`, async () => {
+  test(`${kind}: a stale size on the card's first poll shows the tab, then the chat; the click then only sends`, async () => {
+    fresh0();
     const seen = sized([47, 35], [120, 40]);
-    const { cx, c, address } = await start();
-    await act(c, cx, address);
-    assert.deepEqual(seen.atWrite, ["tab", "chat"]);
-    assert.equal(acts.length, 1);
-    assert.equal(c.card(address), null, "the answer went in");
+    const { cx, c, address } = await start(fresh(), { settle: false });
+    const e = c.entry(address),
+      was = e.card,
+      picks = e.picks;
+    await turns();
+    assert.deepEqual(selects(), ["tab", "chat"]);
+    assert.ok(chatAt() <= 1000);
+    assert.equal(e.card, was, "the flip leaves the card");
+    assert.equal(e.picks, picks, "and its picks");
+    assert.equal(e.sending, false);
     assert.deepEqual(
       log.shared.filter(([k]) => k === "bakery.screen" || k === "bakery.tab.view"),
       [],
       "the stored screen and view stay",
     );
+    await act(c, cx, address);
+    assert.deepEqual(seen.atWrite, ["tab", "chat"], "no select at the click");
+    assert.deepEqual(acts, [[...sends(address), ...acts[0].slice(sends(address).length)]]);
+    assert.equal(c.card(address), null, "the answer went in");
+    await turns();
+    assert.deepEqual(selects(), ["tab", "chat"], "nothing after the click");
   });
 
   test(`${kind}: a size that is fine (or unknown) selects nothing`, async () => {
     for (const s of [[120, 40], null]) {
-      reset();
-      acts = [];
-      fake.spaces = [space()];
-      fake.agents = [agent("t1", "blocked")];
-      fake.exec = (_c, args) => {
-        if (args[0] === "card") return jl(header("card"), cardNow ?? { type: "card" }, end);
-        acts.push(args);
-        return jl(header(args[0]), { type: "done", result: "sent" }, end);
-      };
+      fresh0();
       const seen = sized(s, [130, 50]);
       const { cx, c, address } = await start();
+      assert.deepEqual(selects(), [], JSON.stringify(s));
       await act(c, cx, address);
       assert.deepEqual(seen.atWrite, []);
       assert.equal(acts.length, 1);
     }
   });
 
-  test(`${kind}: not while the terminal view or a ticket shows, nor for a CLI run`, async () => {
-    for (const [screen, address] of [
-      ["tab", fresh()],
-      ["ticket", fresh()],
-      ["chat", "cli:box/7"],
+  test(`${kind}: not on the Terminal view, a ticket, a CLI run, or a terminal not in the active tab`, async () => {
+    for (const [screen, address, tabs] of [
+      ["tab", fresh(), null],
+      ["ticket", fresh(), null],
+      ["chat", "cli:box/7", null],
+      [
+        "chat",
+        fresh(),
+        [
+          { id: "tb-t1", active: false },
+          { id: "tb-t2", active: true },
+        ],
+      ],
     ]) {
+      fresh0();
       fake.shared["bakery.screen"] = screen;
-      acts = [];
-      log.run = [];
+      if (tabs) fake.spaces = [space("sp1", { tabs })];
       const seen = sized([47, 35], [120, 40]);
       const { cx, c } = await start(address);
+      assert.deepEqual(selects(), [], `${screen} ${address}`);
+      assert.equal(seen.reads, 0, `${screen} ${address}: not even a size read`);
       await act(c, cx, address);
-      assert.deepEqual(seen.atWrite, [], `${screen} ${address}`);
       assert.equal(acts.length, 1);
+      fake.spaces = [];
     }
   });
 
-  test(`${kind}: a size that never changes, or hc failing, shows the chat again within 1 s and still answers`, async () => {
+  test(`${kind}: a size that never changes, or hc failing, shows the chat again within 1 s`, async () => {
     for (const after of [[47, 35], null]) {
-      acts = [];
-      log.run = [];
-      const seen = sized([47, 35], after);
-      const { cx, c, address } = await start();
-      await act(c, cx, address);
-      assert.deepEqual(seen.atWrite, ["tab", "chat"]);
-      assert.ok(seen.at <= 1000, `the chat shows again within 1 s (${seen.at} ms)`);
-      assert.ok(cx.timers.filter((t) => t.ms === 50).length >= 10, "it waited in 50 ms steps");
-      assert.equal(acts.length, 1);
+      fresh0();
+      sized([47, 35], after);
+      await start();
+      assert.deepEqual(selects(), ["tab", "chat"], JSON.stringify(after));
+      assert.ok(chatAt() <= 1000, `the chat shows again within 1 s (${chatAt()} ms)`);
     }
   });
 
-  test(`${kind}: a size read that is slow or never ends: the chat shows again within 1 s and the answer goes out`, async () => {
+  test(`${kind}: a size read that is slow or never ends: the chat shows again within 1 s, a late reply selects nothing`, async () => {
     for (const [what, n] of [
       ["slow", 1],
       ["slow", 2],
       ["hanging", 1],
       ["hanging", 2],
     ]) {
-      acts = [];
-      log.run = [];
-      let cx;
-      const seen = sized([47, 35], [120, 40], (i) =>
+      fresh0();
+      sized([47, 35], [120, 40], (i) =>
         i !== n
           ? null
           : what === "hanging"
             ? new Promise(() => {})
-            : new Promise((r) => cx.timer.after(2000, () => r(undefined))),
+            : new Promise((r) => lastCx.timer.after(2000, () => r(undefined))),
       );
       const s = await start();
-      cx = s.cx;
-      await act(s.c, cx, s.address);
-      assert.equal(acts.length, 1, `${what} read ${n}: the answer went out`);
-      assert.ok(seen.at <= 1000, `${what} read ${n}: within 1 s (${seen.at} ms)`);
-      // The first read held: nothing selected. The second: the tab, then the chat again.
-      assert.deepEqual(seen.atWrite, n === 1 ? [] : ["tab", "chat"], `${what} read ${n}`);
-      await turns();
-      assert.deepEqual(selects(), seen.atWrite, `${what} read ${n}: nothing selected later`);
+      // The first read held: nothing selected. The second: the tab, then the chat again at the deadline.
+      assert.deepEqual(selects(), n === 1 ? [] : ["tab", "chat"], `${what} read ${n}`);
+      if (n === 2) assert.ok(chatAt() <= 1000, `${what} read ${n}: within 1 s (${chatAt()} ms)`);
+      assert.ok(clock >= (what === "slow" ? 2000 : 1000), "the late reply came");
+      await act(s.c, s.cx, s.address);
+      assert.equal(acts.length, 1, `${what} read ${n}: the click sends`);
     }
   });
 
-  test(`${kind}: another tab or screen during the first read: no widen, the answer goes out`, async () => {
-    for (const move of ["tab", "ticket"]) {
-      acts = [];
-      log.run = [];
-      fake.shared["bakery.screen"] = "chat";
+  test(`${kind}: a ticket, the Terminal view or another tab opened during the flip stays; its confirmed size is kept`, async () => {
+    for (const to of ["ticket", "tab", "other tab"]) {
+      fresh0();
       const t1 = { id: "tb-t1", active: true },
         t2 = { id: "tb-t2", active: false };
       fake.spaces = [space("sp1", { tabs: [t1, t2] })];
-      const seen = sized([47, 35], [120, 40], (i) => {
-        if (i !== 1) return null;
-        if (move === "tab") [t1.active, t2.active] = [false, true];
-        else fake.shared["bakery.screen"] = "ticket";
-        return null;
-      });
-      const { cx, c, address } = await start();
-      await act(c, cx, address);
-      assert.deepEqual(seen.atWrite, [], move);
-      assert.equal(acts.length, 1, move);
-    }
-  });
-
-  test(`${kind}: a ticket or the Terminal view opened during the wait stays shown`, async () => {
-    for (const screen of ["ticket", "tab"]) {
-      acts = [];
-      log.run = [];
-      fake.shared["bakery.screen"] = "chat";
-      // showScreen (a ticket; setTabView for the Terminal view) stores the screen and selects it.
-      sized([47, 35], [47, 35], (i) => {
-        if (i === 3) {
-          fake.shared["bakery.screen"] = screen;
-          log.run.push(["layout.select", { stack: "screen", child: screen }]);
+      // Read 2 (after the select) confirms 47x35; during read 3 the user goes elsewhere.
+      const seen = sized([47, 35], [47, 35], (i) => {
+        if (i !== 3) return null;
+        if (to === "other tab") [t1.active, t2.active] = [false, true];
+        else {
+          // showScreen (a ticket; setTabView for the Terminal view) stores the screen and selects it.
+          fake.shared["bakery.screen"] = to;
+          log.run.push(["layout.select", { stack: "screen", child: to }]);
         }
         return null;
       });
       const { cx, c, address } = await start();
-      await act(c, cx, address);
-      assert.deepEqual(selects(), ["tab", screen], `${screen}: not the chat again`);
-      assert.equal(acts.length, 1, screen);
+      assert.deepEqual(
+        selects(),
+        to === "other tab" ? ["tab"] : ["tab", to],
+        `${to}: not the chat again`,
+      );
+      // Back on this chat: the size the flip confirmed is kept, so no second flash.
+      [t1.active, t2.active] = [true, false];
+      fake.shared["bakery.screen"] = "chat";
+      await again(c, cx, address, seen, [47, 35], [47, 35]);
+      assert.deepEqual(selects(), [], `${to}: the confirmed size is kept`);
     }
   });
 
-  test(`${kind}: two answers in a row on a small pane flash the terminal once`, async () => {
-    // The pane itself is 70x27: a widen gives the terminal that size, and the next answer finds it again.
-    const seen = sized([47, 35], [70, 27]);
-    const { cx, c, address } = await start();
-    await act(c, cx, address);
-    assert.deepEqual(seen.atWrite, ["tab", "chat"]);
-    cardNow = kind === "approve" ? approval : question;
-    await c.poll(cx, address, true, true);
-    await act(c, cx, address);
-    assert.equal(acts.length, 2, "both answers went out");
-    assert.deepEqual(selects(), ["tab", "chat"], "the second answer selects nothing");
+  test(`${kind}: the terminal briefly missing from agents() during a read: the chat is still restored`, async () => {
+    fresh0();
+    sized([47, 35], [120, 40], (i) => {
+      if (i === 2) fake.agents = fake.agents.filter((a) => a.tab !== "tb-t1");
+      return null;
+    });
+    await start();
+    assert.deepEqual(selects(), ["tab", "chat"]);
   });
 
-  // The next answer of the same test, with the terminal at `before` again until the tab shows.
-  const again = async (c, cx, address, seen, before, after) => {
-    log.run = [];
-    [seen.before, seen.after] = [before, after];
-    cardNow = kind === "approve" ? approval : question;
-    await c.poll(cx, address, true, true);
-    await act(c, cx, address);
-  };
+  test(`${kind}: two polls on a small pane flash the terminal once`, async () => {
+    fresh0();
+    // The pane itself is 70x27: a flip gives the terminal that size, and the next poll finds it again.
+    const seen = sized([47, 35], [70, 27]);
+    const { cx, c, address } = await start();
+    assert.deepEqual(selects(), ["tab", "chat"]);
+    await again(c, cx, address, seen, [70, 27], [70, 27]);
+    assert.deepEqual(selects(), [], "the second poll selects nothing");
+  });
 
-  test(`${kind}: the pane grows after a widen on a small pane: the next answer widens again`, async () => {
+  test(`${kind}: the pane grows after a flip on a small pane: the next poll flips again`, async () => {
+    fresh0();
     fake.shared["bakery.window.width"] = 700;
     fake.shared["bakery.window.height"] = 500;
     const seen = sized([47, 35], [70, 27]);
     const { cx, c, address } = await start();
-    await act(c, cx, address);
-    assert.deepEqual(seen.atWrite, ["tab", "chat"]);
+    assert.deepEqual(selects(), ["tab", "chat"]);
     // The window grows while the chat shows: the hidden terminal keeps 70x27, the pane now gives it 120x40.
     fake.shared["bakery.window.width"] = 1400;
     fake.shared["bakery.window.height"] = 900;
     await again(c, cx, address, seen, [70, 27], [120, 40]);
-    assert.deepEqual(seen.atWrite, ["tab", "chat"], "the grown pane widens again");
-    assert.equal(acts.length, 2, "both answers went out");
+    assert.deepEqual(selects(), ["tab", "chat"], "the grown pane flips again");
   });
 
-  test(`${kind}: a widen that saw no size after the tab showed remembers none: the next answer widens again`, async () => {
-    for (const [what, after, hold] of [
-      ["the deadline (read 2 hangs)", [120, 40], (i) => (i === 2 ? new Promise(() => {}) : null)],
-      ["hc failing after the tab showed", null, () => null],
-      [
-        "read 2 slower than the deadline",
-        [120, 40],
-        (i, cx) => (i === 2 ? new Promise((r) => cx.timer.after(2000, () => r(undefined))) : null),
-      ],
-    ]) {
-      acts = [];
-      log.run = [];
-      let cx;
-      const seen = sized([47, 35], after, (i) => hold(i, cx));
-      const s = await start();
-      cx = s.cx;
-      await act(s.c, cx, s.address);
-      assert.deepEqual(seen.atWrite, ["tab", "chat"], what);
-      await turns();
-      await again(s.c, cx, s.address, seen, [47, 35], [120, 40]);
-      assert.deepEqual(seen.atWrite, ["tab", "chat"], `${what}: the next answer widens again`);
-      assert.equal(acts.length, 2, `${what}: both answers went out`);
-    }
-    // A size a read after the tab showed confirmed (the pane gives 47x35 itself) is remembered: no second flash.
-    acts = [];
-    log.run = [];
-    const seen = sized([47, 35], [47, 35]);
-    const { cx, c, address } = await start();
-    await act(c, cx, address);
-    await again(c, cx, address, seen, [47, 35], [47, 35]);
-    assert.deepEqual(seen.atWrite, [], "a confirmed size does not flash again");
-    assert.equal(acts.length, 2);
-  });
-
-  test(`${kind}: the pane grows while the read after the tab showed is pending: the next answer widens again`, async () => {
+  test(`${kind}: the pane grows while the read after the select is pending: nothing is kept`, async () => {
+    fresh0();
     fake.shared["bakery.window.width"] = 700;
     fake.shared["bakery.window.height"] = 500;
     // Read 2 started in the 700x500 pane; it returns 70x27 only after the pane grew to 1400.
@@ -1434,66 +1444,119 @@ for (const kind of ["approve", "answer"]) {
       return Promise.resolve();
     });
     const { cx, c, address } = await start();
-    await act(c, cx, address);
-    assert.deepEqual(seen.atWrite, ["tab", "chat"]);
+    assert.deepEqual(selects(), ["tab", "chat"]);
     await again(c, cx, address, seen, [70, 27], [120, 40]);
-    assert.deepEqual(seen.atWrite, ["tab", "chat"], "70x27 is not the 1400x500 pane's size");
-    assert.equal(acts.length, 2, "both answers went out");
+    assert.deepEqual(selects(), ["tab", "chat"], "70x27 is not the 1400x500 pane's size");
   });
 
-  test(`${kind}: a remembered size the helper then refuses is forgotten: the next answer widens again`, async () => {
+  test(`${kind}: a flip that saw no size after the select keeps none: the next poll flips again`, async () => {
+    for (const [what, after, hold] of [
+      ["the deadline (read 2 hangs)", [120, 40], (i) => (i === 2 ? new Promise(() => {}) : null)],
+      ["hc failing after the select", null, () => null],
+      [
+        "read 2 later than the deadline",
+        [120, 40],
+        (i) => (i === 2 ? new Promise((r) => lastCx.timer.after(2000, () => r(undefined))) : null),
+      ],
+    ]) {
+      fresh0();
+      const seen = sized([47, 35], after, hold);
+      const s = await start();
+      assert.deepEqual(selects(), ["tab", "chat"], what);
+      seen.reads = 10; // no more holds
+      await again(s.c, s.cx, s.address, seen, [47, 35], [120, 40]);
+      assert.deepEqual(selects(), ["tab", "chat"], `${what}: the next poll flips again`);
+    }
+    // A size a read after the select confirmed (the pane gives 47x35 itself) is kept: no second flash.
+    fresh0();
+    const seen = sized([47, 35], [47, 35]);
+    const { cx, c, address } = await start();
+    await again(c, cx, address, seen, [47, 35], [47, 35]);
+    assert.deepEqual(selects(), [], "a confirmed size does not flash again");
+  });
+
+  test(`${kind}: a kept size the helper then refuses is dropped: the next poll flips again`, async () => {
     for (const refused of ["screen_changed", "changed"]) {
-      acts = [];
-      log.run = [];
-      // 47x35 throughout: confirmed and remembered.
+      fresh0();
+      // 47x35 throughout: confirmed and kept.
       const seen = sized([47, 35], [47, 35]);
       const { cx, c, address } = await start();
-      await act(c, cx, address);
-      fake.result = refused;
       await again(c, cx, address, seen, [47, 35], [47, 35]);
-      assert.deepEqual(seen.atWrite, [], `${refused}: the remembered size skips the widen`);
+      assert.deepEqual(selects(), [], `${refused}: the kept size skips the flip`);
+      fake.result = refused;
+      [seen.before, seen.after] = [
+        [47, 35],
+        [120, 40],
+      ];
+      await act(c, cx, address);
+      assert.deepEqual(seen.atWrite, [], `${refused}: no select at the click`);
+      assert.equal(acts.length, 1, `${refused}: the click sent`);
+      // act's own read after the answer is the next poll.
+      await turns();
+      assert.deepEqual(selects(), ["tab", "chat"], `${refused}: the next poll flips again`);
       fake.result = undefined;
-      await again(c, cx, address, seen, [47, 35], [120, 40]);
-      assert.deepEqual(seen.atWrite, ["tab", "chat"], `${refused}: the next answer widens again`);
-      assert.equal(acts.length, 3, `${refused}: every answer was attempted`);
     }
   });
 
-  test(`${kind}: the card of a tab no longer shown (the t1 chat, then a click on tab t2): no widen, the answer goes out`, async () => {
-    const t1 = { id: "tb-t1", active: true, panes: 1 },
-      t2 = { id: "tb-t2", active: false, panes: 1 };
-    fake.spaces = [space("sp1", { tabs: [t1, t2] })];
-    fake.agents = [agent("t2", "working", { tab: "tb-t2" })];
-    fake.shared["bakery.screen"] = "chat";
-    const seen = sized([47, 35], [120, 40]);
-    const { cx, c, address } = await start();
-    // The click on tab t2: Herdr shows it, its chat comes up; the t1 card is still drawn until the next poll.
-    showTab(t2);
-    [t1.active, t2.active] = [false, true];
-    log.run = [];
-    await act(c, cx, address);
-    assert.deepEqual(seen.atWrite, [], "the t2 terminal is not flashed for a t1 answer");
-    assert.equal(acts.length, 1, "the answer went out");
-    assert.ok(acts[0].includes(address), "to the t1 terminal");
+  test(`${kind}: a poll that clears or replaces the card during the flip: no throw, nothing sent, one flip`, async () => {
+    for (const next of [null, { ...card(), request: "toolu_2" }]) {
+      fresh0();
+      const held = gate();
+      sized([47, 35], [120, 40], (i) => (i === 2 ? held : null));
+      const { cx, c, address } = await start(fresh(), { settle: false });
+      await micro();
+      assert.deepEqual(selects(), ["tab"], "the flip waits on read 2");
+      cardNow = next;
+      await c.poll(cx, address, true, true);
+      await micro();
+      assert.equal(c.card(address)?.request ?? null, next?.request ?? null);
+      held.open();
+      await turns();
+      assert.deepEqual(selects(), ["tab", "chat"], "one flip, the chat again");
+      assert.equal(acts.length, 0, "nothing sent");
+    }
   });
 
-  test(`${kind}: a widen that throws (the restore, or the timer after a mod reload) still lets the answer go out`, async () => {
-    for (const what of ["restore", "timer"]) {
-      acts = [];
-      log.run = [];
-      sized([47, 35], [120, 40]);
-      const { cx, c, address } = await start();
+  test(`${kind}: a click during the flip sends that card's request and picks, with no select in between`, async () => {
+    fresh0();
+    const held = gate();
+    const seen = sized([47, 35], [120, 40], (i) => (i === 2 ? held : null));
+    const { cx, c, address } = await start(fresh(), { settle: false });
+    await micro();
+    assert.deepEqual(selects(), ["tab"], "the flip waits on read 2");
+    await act(c, cx, address);
+    assert.deepEqual(seen.atWrite, ["tab"], "the click adds no select");
+    assert.equal(acts.length, 1);
+    assert.deepEqual(acts[0].slice(0, sends(address).length), sends(address));
+    held.open();
+    await turns();
+    assert.deepEqual(selects(), ["tab", "chat"]);
+  });
+
+  test(`${kind}: a throw from a select or the timer is caught; polling and clicking go on`, async () => {
+    for (const what of ["tab", "chat", "timer"]) {
+      fresh0();
+      const seen = sized([47, 35], [120, 40]);
+      if (what !== "timer") log.run = runLog(what);
+      const { cx, c, address } = await start(fresh(), {
+        prep: (cx) => {
+          if (what === "timer")
+            cx.timer.after = () => {
+              throw new Error("the mod was reloaded");
+            };
+        },
+      });
+      assert.ok(seen.reads > 0, `${what}: the flip ran`);
+      // The select that threw is not in the log. Without a timer the flip still ends; a shown tab gives way to the chat.
       if (what === "timer")
-        cx.timer.after = () => {
-          throw new Error("the mod was reloaded");
-        };
-      else
-        log.run.push = function (x) {
-          if (x[1]?.child === "chat") throw new Error("the layout is gone");
-          return Array.prototype.push.call(this, x);
-        };
+        assert.ok(["", "tab,chat"].includes(String(selects())), String(selects()));
+      else assert.deepEqual(selects(), what === "tab" ? ["chat"] : ["tab"], what);
+      cardNow = card();
+      await c.poll(cx, address, true, true);
+      await turns();
+      assert.ok(c.card(address), `${what}: the card still shows`);
       await act(c, cx, address);
-      assert.equal(acts.length, 1, `${what}: the answer went out`);
+      assert.equal(acts.length, 1, `${what}: the click sent`);
       assert.equal(c.card(address), null, `${what}: the answer went in`);
     }
   });

@@ -14,30 +14,33 @@ import { parseScreen } from "./bk/prompt-parse.js";
 export const CARD_MS = 1500;
 // Herdr sizes a terminal only while a shown block lays it out: behind the chat, the run's terminal keeps a stale
 // size (bakers' 80x24 start, or whatever sized it last). Narrower than Claude's widest key line (60 columns) the
-// helper's exact check refuses every key; shorter than the picker, the question is "not on screen".
+// helper's exact check refuses every key; shorter than the picker, the question is "not on screen". So while a card
+// waits, its poll shows the run's terminal for a moment (the flip), never the click: a click waiting on the flip
+// raced the card's own polls.
 const MIN_COLS = 80,
   MIN_ROWS = 30;
-// Per terminal, the size a read after the last widen confirmed, and the pane it was in: a pane under 80x30 gives
-// the same size again, and must not flash the terminal on every answer - until the pane changes.
+// Per terminal, the size a read after the last flip confirmed, and the pane it was in: a pane under 80x30 gives
+// the same size again, and must not flash the terminal on every poll - until the pane changes.
 /** @type {Map<string, { size: { cols: number, rows: number }, pane: string }>} */
 const widened = new Map();
+/** The terminals a flip runs for now. @type {Set<string>} */
+const flipping = new Set();
 // The chat's pane, which the tab's terminal takes when shown: the top bar notes its width, the chat its height.
 const pane = () => `${shared(KEY_WIN_W)}x${shared(KEY_WIN_H)}`;
 /** @param {{ cols: number, rows: number } | null | undefined} a @param {{ cols: number, rows: number } | null | undefined} b */
 const sameSize = (a, b) => a?.cols === b?.cols && a?.rows === b?.rows;
+// Shows the tab's terminal for a moment when the chat shows its card and the terminal is too small. Touches no card
+// state: a click meanwhile goes out as always. Errors reject, for the caller to drop.
 /** @param {import("gpui-kit").Context} cx @param {string} address */
 async function widen(cx, address) {
-  if (isCli(address) || shownScreen() !== "chat") return;
-  // The tab this answer started on: `tab` shows it, so it must hold the answered terminal (a card still drawn
-  // after a click on another tab does not), and the user may leave it during the wait.
+  // The tab the card shows on: `tab` shows it, so it must hold the card's terminal.
   const tab = activeTab()?.id;
-  const owns = () =>
-    !!tab &&
-    shownScreen() === "chat" &&
-    activeTab()?.id === tab &&
-    agents().find((a) => a.address === address)?.tab === tab;
-  if (!owns()) return;
-  /** @returns {Promise<{ cols: number, rows: number } | null>} null when hc fails or gives no size: a failure never blocks the answer */
+  // The view the flip took over: only then the chat comes back (an agent briefly gone from agents() is no reason).
+  const kept = () => !!tab && shownScreen() === "chat" && activeTab()?.id === tab;
+  const owns = () => kept() && agents().find((a) => a.address === address)?.tab === tab;
+  if (isCli(address) || flipping.has(address) || !owns()) return;
+  flipping.add(address);
+  /** @returns {Promise<{ cols: number, rows: number } | null>} null when hc fails or gives no size */
   const size = async () => {
     try {
       const { cols, rows } = JSON.parse((await hc(["get", address, "--json"])).stdout);
@@ -50,7 +53,7 @@ async function widen(cx, address) {
   const sleep = (ms) => new Promise((res) => cx.timer.after(ms, () => res(undefined)));
   let over = false,
     shown = false;
-  // The size a read after the tab showed gave, with the pane that read started in: only that one is remembered.
+  // The size a read after the select gave, with the pane that read started in: only that one is kept.
   let seen = /** @type {{ size: { cols: number, rows: number }, pane: string } | null} */ (null);
   const body = async () => {
     const was = await size();
@@ -58,10 +61,9 @@ async function widen(cx, address) {
     const known = widened.get(address);
     if (fine || (known?.pane === pane() && sameSize(known.size, was)) || over || !owns()) return;
     shown = true;
-    // The tab's own terminal for a moment (not showScreen: the stored screen stays "chat"): Herdr gives it the
-    // pane's size, and it keeps it behind the chat.
+    // Not showScreen: the stored screen stays "chat". Herdr gives the terminal the pane's size, and it keeps it.
     herdrRun("layout.select", { stack: "screen", child: "tab" });
-    while (!over && owns()) {
+    while (!over && kept()) {
       const at = pane();
       const now = await size();
       // A pane that changed during the read: its size belongs to neither pane.
@@ -71,15 +73,15 @@ async function widen(cx, address) {
     }
   };
   try {
-    // One bound for the whole widen, the size reads included: then the answer goes on.
+    // One bound for the whole flip, the size reads included.
     await Promise.race([body().catch(() => {}), sleep(1000)]);
   } finally {
     over = true;
-    // Only while the view is still this answer's: a ticket or the Terminal view opened meanwhile stays.
-    if (shown && owns()) {
-      if (seen?.pane === pane()) widened.set(address, seen);
-      herdrRun("layout.select", { stack: "screen", child: "chat" });
-    }
+    flipping.delete(address);
+    // A confirmed size is kept even when the user went elsewhere meanwhile.
+    if (seen) widened.set(address, seen);
+    // Only while the view is still the flip's: a ticket, the Terminal view or another tab opened meanwhile stays.
+    if (shown && kept()) herdrRun("layout.select", { stack: "screen", child: "chat" });
   }
 }
 // What herdr-core types key by key into a picker (hc keys::typeable): an own answer with any other character
@@ -332,6 +334,8 @@ export class Cards {
         e.read = true;
         cx.notify();
       }
+      // Not awaited: the poll and a click never wait on the flip.
+      if (e.card) widen(cx, address).catch(() => {});
     } finally {
       e.busy = false;
     }
@@ -434,10 +438,9 @@ export class Cards {
     let note = null,
       changedNoMsg = false;
     try {
-      await widen(cx, address).catch(() => {}); // a widen that throws never stops the answer
       const r = await run(e.card);
       const done = r.lines.find((l) => l.type === "done");
-      // A refused answer: the remembered size may be stale, so the next answer widens again.
+      // A refused answer: the kept size may be stale, so the next poll flips again.
       if (done?.result === "screen_changed" || done?.result === "changed") widened.delete(address);
       if (r.error) note = r.error.message;
       else if (done?.result === "sent") e.card = null;
