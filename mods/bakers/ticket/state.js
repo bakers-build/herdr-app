@@ -23,7 +23,7 @@ import {
   machineOf,
 } from "../shell/state.js";
 import { chatLog, openRunLog } from "../chat/state.js";
-import { setting } from "../shell/store.js";
+import { setting, chatOn } from "../shell/store.js";
 import { openRoute } from "../core/router.js";
 import { data, findRow, runTerminalOf } from "./bakery.js";
 import { bakeryTicket as readTicket, bakeryComments as comments } from "./repository.js";
@@ -140,6 +140,7 @@ export const openTicket = (r) => openDetail(r, "ticket");
  * @param {import("./model.js").BakeryRow} r @param {string} [tab]
  */
 export function openDetail(r, tab = "ticket") {
+  // Raw, not ask/state.js asksOn(): ask imports this file, so importing it back would make a cycle.
   if (tab === "ask" && !setting("experimental_asks")) tab = "ticket";
   setShared(KEY_DETAIL, {
     identifier: r.identifier,
@@ -152,7 +153,7 @@ export function openDetail(r, tab = "ticket") {
   if (tab === "ticket") return showScreen("ticket");
   if (tab === "ask") return showScreen("asks");
   if (openRun(r)) return;
-  if (!setting("experimental_chat")) {
+  if (!chatOn()) {
     setShared(KEY_DETAIL, {
       .../** @type {Record<string, unknown>} */ (shared(KEY_DETAIL)),
       tab: "ticket",

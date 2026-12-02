@@ -10,7 +10,7 @@ import { rows as ticketRows, findRow } from "../bakery.js";
 import { KEY_DETAIL, leaveDetail, openDetail, docOf, loadDoc } from "../state.js";
 import { chatLog } from "../../chat/state.js";
 import { asksOn } from "../../ask/state.js";
-import { setting } from "../../shell/store.js";
+import { chatOn } from "../../shell/store.js";
 import { why, light } from "../presenter/bakery.js";
 import { mono, lightMark, segmented } from "../../ui/components/marks.js";
 import { column } from "./page.js";
@@ -193,11 +193,7 @@ export class TicketHead {
     if (asksOn()) tabs.push(["ask", "Ask", !asks, asks]);
     const tips = {
       ticket: "The ticket in short",
-      run: canRun
-        ? setting("experimental_chat")
-          ? "The run's chat"
-          : "The run's terminal"
-        : "No run right now",
+      run: canRun ? (chatOn() ? "The run's chat" : "The run's terminal") : "No run right now",
       ask: asks
         ? `${asks} waiting in ${where || "this project"}`
         : `Nothing waits in ${where || "this project"}`,

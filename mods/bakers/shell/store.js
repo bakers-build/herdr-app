@@ -68,6 +68,8 @@ export function setting(key) {
   if (TEXTS.includes(key)) return typeof v === "string" ? v.trim() : DEFAULTS[key];
   return CHOICES[key].includes(v) ? v : DEFAULTS[key];
 }
+// The chat view is an experiment (Bakery settings, Experimental), off by default: then a run shows its terminal.
+export const chatOn = () => Boolean(setting("experimental_chat"));
 export const configBad = () =>
   /** @type {ConfigState | null | undefined} */ (shared(KEY_CONFIG))?.bad === true;
 

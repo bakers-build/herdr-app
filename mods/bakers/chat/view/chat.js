@@ -59,7 +59,7 @@ const logTarget = () => {
   const l = chatLog();
   return l?.path ? l : null;
 };
-import { setting } from "../../shell/store.js";
+import { setting, chatOn } from "../../shell/store.js";
 
 // Herdr's zoom: line heights round in zoomed px (core/markdown/measure.js lineHeight).
 const appZoom = () => {
@@ -186,7 +186,7 @@ export class ChatView {
       const was = this.voiceWas;
       this.voiceWas = st;
       if (
-        setting("experimental_chat") &&
+        chatOn() &&
         setting("voice_auto") === "on" &&
         was === "working" &&
         (st === "blocked" || st === "done" || st === "idle") &&
@@ -209,7 +209,7 @@ export class ChatView {
     /** @type {(cx: import("gpui-kit").Context) => Promise<void>} */
     this.refresh = (cx) => {
       this.lastPoll = 0;
-      return this.poll(cx);
+      return chatOn() ? this.poll(cx) : Promise.resolve();
     };
     this.composer.onNewConversation = (_address, cx) => this.refresh(cx);
     this.cards.canFocus = () => this.composer?.empty !== false;
@@ -221,7 +221,7 @@ export class ChatView {
     /** @type {number | null} */
     this.jumped = j?.at && Date.now() - j.at < JUMP_WAIT_MS ? null : (j?.at ?? null);
     // The chat view is an experiment (Bakery settings, Experimental): off, it reads nothing, no feed and no cards.
-    if (setting("experimental_chat")) cx.spawn((cx) => this.poll(cx));
+    if (chatOn()) cx.spawn((cx) => this.poll(cx));
     cx.timer.every(CHECK_MS, (cx) => this.tick(cx));
     cx.spawn(async () => {
       if (await loadTiming()) cx.timer.every(1000, () => flush());
@@ -281,7 +281,10 @@ export class ChatView {
 
   /** @param {import("gpui-kit").Context} cx */
   tick(cx) {
-    if (!setting("experimental_chat")) return;
+    if (!chatOn()) {
+      if (this.helper.changed()) cx.notify(); // the tab menu's Remove helper still asks here
+      return;
+    }
     const lt = logTarget();
     const a = lt ? `log:${lt.path}` : (currentAgent()?.address ?? null);
     if (a !== this.address) {
@@ -979,6 +982,15 @@ export class ChatView {
   /** @param {import("gpui-kit").Context} cx */
   draw(cx) {
     const t = tokens();
+    // The chat off: this screen shows only to ask before a helper goes (the tab menu's Remove helper).
+    if (!chatOn())
+      return v_flex()
+        .id("root")
+        .size_full()
+        .items_center()
+        .justify_center()
+        .bg(t.background)
+        .child(this.helper.removeCard(t, this.refresh) ?? div());
     const f = this.feed();
     let main;
     if (!f) main = this.center(t, "No agent to show. Start one with +.");

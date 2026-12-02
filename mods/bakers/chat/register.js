@@ -10,7 +10,7 @@ import {
   screenFor,
   setTabView,
 } from "../shell/state.js";
-import { setting } from "../shell/store.js";
+import { chatOn } from "../shell/store.js";
 import { send } from "./commands.js";
 import { forgetChatLog, openTerminal, stepTextSize } from "./state.js";
 import { ChatView } from "./view/chat.js";
@@ -35,7 +35,7 @@ export function register() {
   define("bakery.command", "terminal", {
     keep: true,
     run: () => {
-      if (!setting("experimental_chat")) return;
+      if (!chatOn()) return;
       const tab = /** @type {import("herdr").TabInfo} */ (activeTab());
       if (canSwitchView(tab))
         return setTabView(tab, screenFor(tab) === "tab" ? "chat" : "terminal");

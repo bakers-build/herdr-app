@@ -18,7 +18,7 @@ import {
 } from "herdr";
 import { all, get } from "../core/registry.js";
 import { openRoute } from "../core/router.js";
-import { loadConfig, setting, updateSeen } from "./store.js";
+import { loadConfig, updateSeen, chatOn } from "./store.js";
 
 /** What the Terminal button opens and agentName() names: an agent, or a tab's terminal pane.
  *  @typedef {Pick<import("herdr").AgentInfo, "address" | "tab" | "program" | "app"> & { tab_name: string | null }} TermTarget */
@@ -194,9 +194,6 @@ export function tabLabel(tab) {
   return a ? agentName(a) : tab.name;
 }
 
-// The chat view is an experiment (Bakery settings, Experimental), off by default: then a run shows its terminal.
-const chatOn = () => setting("experimental_chat");
-
 // The screen for a tab: the chat when an agent runs in it, else the tab's own terminals.
 // The chat for a tab with an agent in one pane; the tab's panes once it is split (or for a shell).
 // Chat or Terminal for a tab with one agent (⌘K in a run: "Show run as terminal"; ⌃`): "terminal" shows its terminal
@@ -355,10 +352,13 @@ export async function dispatch(c) {
 // The route shell.top is the runtime owner: it starts every bakery.task and, with `commands`, is the only copy
 // that runs the key commands. Every copy got each key: a toggle (⌃`, cmd-K) ran in two copies, one late, past
 // KEY_CMD's window, and flipped back (2026-12-01). KEY_CMD stays for a copy that starts twice.
-/** @typedef {{ seen?: string | null }} Owner */
+/** @typedef {{ seen?: string | null, chat?: boolean }} Owner */
 /** @param {import("gpui-kit").Context | null | undefined} cx @param {Owner} owner @param {boolean} commands */
 export function startBakery(cx, owner, commands) {
   owner.seen = undefined;
+  owner.chat = undefined;
+  // The layout starts on the chat: with the chat off, the terminal at once, not after the first shell.screen tick.
+  if (cx && !chatOn() && shownScreen() === "chat") syncScreen(owner);
   for (const task of all("bakery.task")) {
     // Legacy guarded each start-time spawn (cx?.spawn?.), so a null cx starts nothing.
     if (task.now && cx) task.run(cx, owner);
@@ -381,21 +381,26 @@ export function startBakery(cx, owner, commands) {
 
 // Keeps the screen right for the shown tab: the chat for an agent, the tab's terminals for a
 // shell. It acts only when the tab changes or an agent starts or stops in it, so a choice
-// made by hand (Needs you, the tab's terminals) stays until then.
+// made by hand (Needs you, the tab's terminals) stays until then. Flipping the chat switch moves only a shown chat.
 /** @param {Owner} owner */
 export function syncScreen(owner) {
   const tab = activeTab();
   const now = tab ? `${tab.id}:${screenFor(tab)}` : null;
-  // The chat switched off while it shows: the tab's terminal, or the Tickets screen for a run's log.
-  if (!chatOn() && shownScreen() === "chat") {
+  const chat = chatOn();
+  const flipped = owner.chat !== undefined && owner.chat !== chat;
+  owner.chat = chat;
+  // The chat switched off while it shows: the tab's terminal, or the Tickets screen for a run's log. Not while
+  // the chat screen asks before a helper goes (the tab menu's Remove helper): it shows only that card then.
+  if (!chat && shownScreen() === "chat" && !shared(KEY_REMOVE)) {
     const log = shared("bakery.chat.log.rev");
     setShared("bakery.chat.log.rev", null);
     owner.seen = now;
     return showScreen(tab && !log ? "tab" : "overview");
   }
   if (now === owner.seen) return;
+  const sameTab = flipped && tab && owner.seen?.startsWith(`${tab.id}:`);
   owner.seen = now;
-  if (!tab) return;
+  if (!tab || sameTab) return;
   // layout() is the file, not the live tree, so the shown screen is unknown: select it outright.
   showScreen(screenFor(tab));
 }

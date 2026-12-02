@@ -13,7 +13,8 @@ import { perform } from "../../core/actions.js";
 import { SPIN_MS } from "../../ui/motion.js";
 import { bakery } from "../../ticket/store.js";
 import { KEY_DETAIL, KEY_FOCUS, KEY_OPEN_REQUEST } from "../../ticket/state.js";
-import { KEY_AGENT, KEY_SCREEN } from "../../shell/state.js";
+import { KEY_AGENT, showScreen } from "../../shell/state.js";
+import { chatOn } from "../../shell/store.js";
 import { readState, update, stillAsking, liveTerminal, age, asksOn } from "../state.js";
 import {
   midPath,
@@ -308,15 +309,14 @@ export default class Asks extends View {
       return true;
     }
     if (!address || !liveTerminal(address)) return false;
-    // The run's chat; a terminal without a tab gets one first (terminal.keep).
+    // The run's chat (its terminal while the chat is off); a terminal without a tab gets one first (terminal.keep).
     const a = agents().find((x) => x.address === address && x.tab);
     if (a) {
       if (a.space) run("space.select", { id: a.space });
       run("tab.select", { id: a.tab });
       setShared(KEY_AGENT, address);
       run("agent.focus", { terminal: address });
-      setShared(KEY_SCREEN, "chat");
-      run("layout.select", { stack: "screen", child: "chat" });
+      showScreen(chatOn() ? "chat" : "tab");
     } else {
       run("terminal.keep", { terminal: address });
       setShared(KEY_FOCUS, { address, at: Date.now() });

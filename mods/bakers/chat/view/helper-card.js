@@ -320,8 +320,11 @@ export class HelperUI {
     cx.notify();
     return cx.spawn(async (cx) => {
       const r = await commands.removeHelper(machine);
-      setShared(KEY_REMOVE, null);
-      this.asked = null;
+      // A failure keeps the ask, so its card (and the message) stays on the screen.
+      if (!r.error) {
+        setShared(KEY_REMOVE, null);
+        this.asked = null;
+      }
       this.removing = r.error
         ? { machine, step: "failed", message: r.error.message }
         : { machine, step: "done" };

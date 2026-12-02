@@ -10,7 +10,7 @@ import { parseScreen, midPath } from "../../ask/model.js";
 import { cliOf } from "../../ticket/presenter/bakery.js";
 import { bakery } from "../../ticket/store.js";
 import { chatLog } from "../state.js";
-import { setting } from "../../shell/store.js";
+import { chatOn } from "../../shell/store.js";
 
 /** @param {unknown} s */
 const one = (s) =>
@@ -47,7 +47,7 @@ export class CliAsk {
 
   /** @param {import("gpui-kit").Context} cx */
   tick(cx) {
-    const addr = setting("experimental_chat") ? this.target() : null;
+    const addr = chatOn() ? this.target() : null;
     if (!addr) {
       if (this.ask && this.state !== "sending") {
         this.ask = null;
