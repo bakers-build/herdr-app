@@ -284,7 +284,10 @@ export function followRun(owner) {
     );
   if (!f) return;
   const t = activeTab();
-  if ((t?.id ?? null) !== f.tab || (t ? tabAgents(t.id).length : null) !== f.agents) {
+  // On the Ticket tab the shell keeps the page whatever Herdr's tabs do: a run's tab Herdr made active as that run
+  // started (this ticket's next one, or another's) neither ends the wait nor needs the page back.
+  const herdrs = s === "ticket" && t && runIn(t.id);
+  if (!herdrs && ((t?.id ?? null) !== f.tab || (t ? tabAgents(t.id).length : null) !== f.agents)) {
     // The tab under the page changed. Herdr's own change (the ended run's tab closed and Herdr selected another, or an
     // agent stopped or started in it) takes the page away through the shell's tab sync, so the page comes back over
     // it, on the tab it was on; the person picking another tab, or anything but the ticket's page, ends the wait.
@@ -314,6 +317,24 @@ export function followRun(owner) {
   // A run still without a tab: the pending focus is the follow's, so leaving the page cancels it (focusPending).
   const p = /** @type {{ address: string } | null | undefined} */ (shared(KEY_FOCUS));
   if (p?.address === term.address) setShared(KEY_FOCUS, { ...p, follow: f.identifier });
+}
+
+/** Whether Herdr tab `tab` shows a run terminal (labelled bakers.ticket). @param {string} tab */
+function runIn(tab) {
+  const runs = (terminals() ?? []).filter((t) => t.labels?.["bakers.ticket"] != null);
+  return (herdrPanes() ?? []).some(
+    (p) => p.tab === tab && runs.some((t) => t.address === p.terminal),
+  );
+}
+
+/** The shell's tab.unasked: a new active tab is Herdr's own pick when it shows a run (terminal.keep made it active as
+ *  the run started) that the Bakery is not waiting to show (a pending focus: the Run button, the switcher). A tab
+ *  without a run (cmd-T, "+") is the person's. @param {string} tab */
+export function unaskedRun(tab) {
+  const p = /** @type {{ address: string } | null | undefined} */ (shared(KEY_FOCUS));
+  return (
+    runIn(tab) && !(herdrPanes() ?? []).some((x) => x.tab === tab && x.terminal === p?.address)
+  );
 }
 
 /** A tab being closed: each live run in it is parked (its pane goes, it keeps running; its ticket's Run tab gives it a

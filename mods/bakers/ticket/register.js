@@ -51,6 +51,7 @@ import {
   openPalette,
   openSwitcher,
   parkRuns,
+  unaskedRun,
   switcherOpen,
   togglePalette,
 } from "./state.js";
@@ -168,6 +169,8 @@ export function register() {
   define("bakery.dismiss", "ticket.palette", { run: () => closePalette() });
   // Closing a tab in the Bakery keeps a running run running: it is parked, not ended.
   define("tab.close", "ticket.run", { run: (/** @type {string} */ tab) => parkRuns(tab) });
+  // A run's tab Herdr makes active on its own as the run starts: the shell selects the person's tab again.
+  define("tab.unasked", "ticket.run", { run: (/** @type {string} */ tab) => unaskedRun(tab) });
   // Ctrl+Tab ("switcher"), Ctrl+Shift+Tab ("switcher:prev"), ⌘⇧K ("switcher:open"): with no switcher open they
   // open one (Ctrl+Shift+Tab goes to the previous tab instead); an open switcher moves through its own loop.
   define("bakery.command", "switcher", {

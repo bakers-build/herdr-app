@@ -371,7 +371,8 @@ test("flipping the chat switch moves no screen but a shown chat: Tickets, a tick
     syncScreen(owner);
     assert.equal(shownScreen(), s, `on on ${s}`);
   }
-  // A tab change after a flip still shows that tab's screen.
+  // A tab change after a flip still shows that tab's screen, from a tab's screen (Asks stay, Task 27).
+  fake.shared["bakery.screen"] = "chat";
   fake.spaces = [space("sp1", { tabs: [tab("tb1", { active: false }), tab("tb2")] })];
   syncScreen(owner);
   assert.equal(shownScreen(), "tab");

@@ -143,15 +143,16 @@ test("a run that ends while the person looks elsewhere moves nothing", () => {
     elsewhere();
     tick();
     const before = detail();
+    const shown = screen();
     close();
-    tick(); // the shell still shows the tab Herdr selected, as it does for any tab change
+    tick(); // the screen stays where the person is (Task 27)
     expect(follow() ?? null).toBe(null);
     expect(detail()).toEqual(before);
-    expect(screen()).not.toBe("ticket");
+    expect(screen()).toBe(shown);
   }
 });
 
-// With the shell's timer first in that tick, its legacy tab sync replaces Tickets anyway: the click is lost either way.
+// The shell keeps Tickets whatever Herdr's tabs do (Task 27), so the follow must not move it either.
 test("the person opens Tickets within the tick the run ends in, the follow's timer first: nothing moves", () => {
   start();
   close();

@@ -227,10 +227,15 @@ export const screenFor = (tab) =>
     ? "chat"
     : "tab";
 
+// When the Bakery last showed a tab on purpose: a run's tab Herdr just made active then is not undone (syncScreen).
+const KEY_ASKED = "bakery.tab.asked.at";
+const asked = () => setShared(KEY_ASKED, Date.now());
+
 /** @param {import("herdr").TabInfo} tab */
 export function showTab(tab) {
   setShared("bakery.chat.log.rev", null); // the chat shows a live agent again, not an ended run's log
   setShared(KEY_AGENT, null);
+  asked();
   run("tab.select", { id: tab.id });
   showScreen(screenFor(tab));
 }
@@ -261,6 +266,7 @@ export function agentName(a) {
 export function showAgent(address) {
   setShared("bakery.chat.log.rev", null); // the chat shows a live agent again, not an ended run's log
   setShared(KEY_AGENT, address);
+  asked();
   run("agent.focus", { terminal: address });
   // As its tab's Chat | Terminal switch says.
   const tab = agents().find((x) => x.address === address)?.tab;
@@ -292,6 +298,7 @@ export function settingsClosed(id) {
 export function openTab(spaceId, tab) {
   setShared("bakery.chat.log.rev", null); // the chat shows a live agent again, not an ended run's log
   setShared(KEY_AGENT, null);
+  asked();
   run("space.select", { id: spaceId });
   run("tab.select", { id: tab.id });
   showScreen(screenFor(tab));
@@ -307,6 +314,7 @@ export function needing() {
 export function showSpace(id) {
   setShared("bakery.chat.log.rev", null); // the chat shows a live agent again, not an ended run's log
   setShared(KEY_AGENT, null);
+  asked();
   run("space.select", { id });
   showScreen(chatOn() ? "chat" : "tab");
 }
@@ -352,11 +360,12 @@ export async function dispatch(c) {
 // The route shell.top is the runtime owner: it starts every bakery.task and, with `commands`, is the only copy
 // that runs the key commands. Every copy got each key: a toggle (⌃`, cmd-K) ran in two copies, one late, past
 // KEY_CMD's window, and flipped back (2026-12-01). KEY_CMD stays for a copy that starts twice.
-/** @typedef {{ seen?: string | null, chat?: boolean }} Owner */
+/** @typedef {{ seen?: string | null, chat?: boolean, tabs?: string[] }} Owner */
 /** @param {import("gpui-kit").Context | null | undefined} cx @param {Owner} owner @param {boolean} commands */
 export function startBakery(cx, owner, commands) {
   owner.seen = undefined;
   owner.chat = undefined;
+  owner.tabs = undefined;
   // The layout starts on the chat: with the chat off, the terminal at once, not after the first shell.screen tick.
   if (cx && !chatOn() && shownScreen() === "chat") syncScreen(owner);
   for (const task of all("bakery.task")) {
@@ -382,6 +391,8 @@ export function startBakery(cx, owner, commands) {
 // Keeps the screen right for the shown tab: the chat for an agent, the tab's terminals for a
 // shell. It acts only when the tab changes or an agent starts or stops in it, so a choice
 // made by hand (Needs you, the tab's terminals) stays until then. Flipping the chat switch moves only a shown chat.
+// Only a tab's screen (chat, tab) follows Herdr: Tickets, Asks and a ticket page stay whatever Herdr's tabs do. A new
+// tab Herdr made active on its own (a tab.unasked hook says so: a run that started) is selected back.
 /** @param {Owner} owner */
 export function syncScreen(owner) {
   const tab = activeTab();
@@ -389,6 +400,8 @@ export function syncScreen(owner) {
   const chat = chatOn();
   const flipped = owner.chat !== undefined && owner.chat !== chat;
   owner.chat = chat;
+  const known = owner.tabs;
+  owner.tabs = (spaces() ?? []).flatMap((s) => (s.tabs ?? []).map((t) => t.id));
   // The chat switched off while it shows: the tab's terminal, or the Tickets screen for a run's log. Not while
   // the chat screen asks before a helper goes (the tab menu's Remove helper): it shows only that card then.
   if (!chat && shownScreen() === "chat" && !shared(KEY_REMOVE)) {
@@ -398,9 +411,29 @@ export function syncScreen(owner) {
     return showScreen(tab && !log ? "tab" : "overview");
   }
   if (now === owner.seen) return;
+  const shown = shownScreen();
+  const onTab = shown === "chat" || shown === "tab";
+  const prev = owner.seen?.slice(0, owner.seen.lastIndexOf(":"));
+  if (
+    onTab &&
+    tab &&
+    prev &&
+    known &&
+    tab.id !== prev &&
+    !known.includes(tab.id) &&
+    owner.tabs.includes(prev) &&
+    Date.now() - Number(shared(KEY_ASKED) ?? 0) >= 3000 &&
+    all("tab.unasked").some((h) => h.run(tab.id))
+  ) {
+    // Not taken in until Herdr has selected the person's tab again, so a late select is not read as their pick.
+    owner.tabs = known;
+    const sp = (spaces() ?? []).find((s) => (s.tabs ?? []).some((t) => t.id === prev));
+    if (sp && !sp.active) run("space.select", { id: sp.id });
+    return void run("tab.select", { id: prev });
+  }
   const sameTab = flipped && tab && owner.seen?.startsWith(`${tab.id}:`);
   owner.seen = now;
-  if (!tab || sameTab) return;
+  if (!tab || sameTab || !onTab) return;
   // layout() is the file, not the live tree, so the shown screen is unknown: select it outright.
   showScreen(screenFor(tab));
 }
