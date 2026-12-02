@@ -517,3 +517,58 @@ test("an agent starting in the tab under the page keeps the person on the Run ta
     shellFirst = false;
   }
 });
+
+test("a person who leaves the page before the next run's tab appears is not pulled back to it", () => {
+  for (const [name, leave] of [
+    ["stays", null],
+    ["Tickets", () => showScreen("overview")],
+    ["another ticket", () => openDetail(row("APP-2") as any, "ticket")],
+    ["another tab", () => showTab(tab("tbo", true) as any)],
+  ] as const) {
+    fake.shared = {};
+    log.run.length = 0;
+    start();
+    close();
+    tick();
+    // The next run starts without a tab: the follow hands it to the pending focus (terminal.keep gives it one).
+    fake.terminals = [...fake.terminals, live("t2")];
+    fake.agents = [...fake.agents, agent("t2", "working", { tab: null })];
+    tick();
+    expect([name, fake.shared["bakers.pendingFocus"]]).toMatchObject([name, { address: "t2" }]);
+    leave?.();
+    tick();
+    fake.agents = fake.agents.map((a: any) => (a.address === "t2" ? agent("t2", "working") : a));
+    tick();
+    expect([name, focusedOn("t2")]).toEqual([name, !leave]);
+    expect([name, fake.shared["bakers.pendingFocus"] ?? null]).toEqual([name, null]);
+  }
+});
+
+test("a tab the person picks while the closed pane arms the watch disarms it: no follow when the terminal stops", () => {
+  const t0 = Date.now();
+  try {
+    for (const sf of [false, true]) {
+      fake.shared = {};
+      log.run.length = 0;
+      shellFirst = sf;
+      setSystemTime(new Date(t0));
+      start();
+      paneGoes(); // Herdr selects tbo
+      tick();
+      setSystemTime(new Date(t0 + 500));
+      // The person picks another agent's tab, tbx.
+      fake.spaces = [space("sp1", { tabs: [tab("tbo"), tab("tbx", true)] })];
+      fake.agents = [...fake.agents, agent("t6", "working", { tab: "tbx" })];
+      fake.panes = [...fake.panes, { terminal: "t6", tab: "tbx" }];
+      fake.terminals = [...fake.terminals, live("t6", {})];
+      tick();
+      setSystemTime(new Date(t0 + 1000));
+      dropTerminal();
+      tick();
+      expect([sf, follow() ?? null, detail() ?? null, screen()]).toEqual([sf, null, null, "chat"]);
+    }
+  } finally {
+    shellFirst = false;
+    setSystemTime();
+  }
+});

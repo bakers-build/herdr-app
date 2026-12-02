@@ -150,3 +150,34 @@ test("every copy redraws after a load", async () => {
     },
   ]);
 });
+
+test("bakers.open:<id> while the first load runs opens that ticket once the load answers", async () => {
+  const focus = () => get("bakery.task", "ticket.focus").run(cx(), {});
+  cold("loads");
+  expect(bakery.data()).toBe(null);
+  await shell.dispatch("open:HERDRAPP-41");
+  focus();
+  expect(env.shared["bakers.open.request"]).toBe("HERDRAPP-41");
+  expect(env.shared["bakers.detail"] ?? null).toBe(null);
+  await flush();
+  focus();
+  expect(env.shared["bakers.detail"]).toMatchObject({ identifier: "HERDRAPP-41", tab: "ticket" });
+  expect(env.shared["bakers.open.request"]).toBe(null);
+  // Once a load has answered, a ticket it does not hold is dropped.
+  await shell.dispatch("open:NOPE-1");
+  focus();
+  expect(env.shared["bakers.open.request"]).toBe(null);
+
+  // A first load that never answers keeps the request 20 s, then drops it.
+  cleanup();
+  cold("waits");
+  await shell.dispatch("open:HERDRAPP-41");
+  focus();
+  setSystemTime(new Date(T0 + 19_900));
+  focus();
+  expect(env.shared["bakers.open.request"]).toBe("HERDRAPP-41");
+  setSystemTime(new Date(T0 + 20_000));
+  focus();
+  expect(env.shared["bakers.open.request"]).toBe(null);
+  expect(env.shared["bakers.detail"] ?? null).toBe(null);
+});

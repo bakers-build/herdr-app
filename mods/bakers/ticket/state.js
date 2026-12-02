@@ -24,7 +24,7 @@ import {
 } from "../shell/state.js";
 import { chatLog, openRunLog } from "../chat/state.js";
 import { openRoute } from "../core/router.js";
-import { findRow, runTerminalOf } from "./bakery.js";
+import { data, findRow, runTerminalOf } from "./bakery.js";
 import { bakeryTicket as readTicket, bakeryComments as comments } from "./repository.js";
 import { why } from "./presenter/bakery.js";
 
@@ -38,7 +38,8 @@ export function leaveDetail() {
 }
 
 // A run terminal without a tab gets one (terminal.keep), which takes a moment: the address waits
-// here until its agent has a tab, then that tab and its chat show (any mod may set it).
+// here until its agent has a tab, then that tab and its chat show (any mod may set it). { address, at, follow? }:
+// `follow`, the ticket whose next run the follow handed over, ends the wait once the person leaves that ticket's page.
 export const KEY_FOCUS = "bakers.pendingFocus";
 
 /** Shows a run terminal's chat, giving it a tab first when it has none. @param {string} address */
@@ -70,19 +71,36 @@ export function focusRun(address) {
 
 // Another mod (the switcher) asks to open a ticket: shared("bakers.open.request") = its identifier.
 export const KEY_OPEN_REQUEST = "bakers.open.request";
+/** The open request waiting for the first load after a start, and since when. @type {{ want: unknown, at: number } | null} */
+let held = null;
+
+/** Whether ticket `id`'s page shows: its Ticket tab, or its Run tab while it shows the run's log or looks it up.
+ *  @param {string} id */
+function onPage(id) {
+  const d = /** @type {import("./model.js").Detail | null | undefined} */ (shared(KEY_DETAIL));
+  const s = shownScreen();
+  return d?.identifier === id && (s === "ticket" || (s === "chat" && chatLog()?.identifier === id));
+}
 
 export function focusPending() {
   const want = shared(KEY_OPEN_REQUEST);
   if (want) {
-    setShared(KEY_OPEN_REQUEST, null);
     // "HERDRAPP-41" opens its ticket page, "HERDRAPP-41#run" (or #ask) that tab of it.
     const [id, tab] = String(want).split("#");
     const r = findRow(id);
-    if (r) openDetail(r, tab || "ticket");
+    if (held?.want !== want) held = { want, at: Date.now() };
+    // Before the first load after a start answers, memory has no row yet: the request waits for it, up to 20 s.
+    if (r || data() || Date.now() - held.at >= 20000) {
+      held = null;
+      setShared(KEY_OPEN_REQUEST, null);
+      if (r) openDetail(r, tab || "ticket");
+    }
   }
-  const p = /** @type {{ address: string, at: number } | null | undefined} */ (shared(KEY_FOCUS));
+  const p = /** @type {{ address: string, at: number, follow?: string } | null | undefined} */ (
+    shared(KEY_FOCUS)
+  );
   if (!p) return;
-  if (Date.now() - p.at > 15000) {
+  if (Date.now() - p.at > 15000 || (p.follow && !onPage(p.follow))) {
     setShared(KEY_FOCUS, null);
     return;
   }
@@ -187,7 +205,7 @@ function showFollowed(owner, row, after, run = false) {
  * Every 300 ms in the runtime owner: watches the run in front (a run terminal labelled bakers.ticket, as its chat,
  * its terminal or the ticket page's Run tab) and, once its terminal stops, shows its ticket's page, then the ticket's
  * next run.
- * @param {import("../shell/state.js").Owner & { front?: { address: string, identifier: string, live: boolean, pane: boolean, armed?: number } | null }} owner
+ * @param {import("../shell/state.js").Owner & { front?: { address: string, identifier: string, live: boolean, pane: boolean, armed?: number, tab?: string | null } | null }} owner
  */
 export function followRun(owner) {
   const was = owner.front ?? null;
@@ -206,12 +224,19 @@ export function followRun(owner) {
   // nothing about the run.
   const reached = (/** @type {string} */ a) =>
     terms.some((x) => machineOf(x.address) === machineOf(a));
+  // While armed, the active tab changing is Herdr's own when the armed tab closed (it selected another), else the
+  // person's pick.
+  const tabNow = activeTab()?.id ?? null;
+  const picked =
+    was?.armed &&
+    tabNow !== was.tab &&
+    (herdrSpaces() ?? []).some((sp) => (sp.tabs ?? []).some((x) => x.id === was.tab));
   // The watched run was in front a tick ago, or its pane closed less than 2 s ago, and the person opened nothing else
-  // since (no other ticket's page). It ended when its terminal stopped (gone or exited). Its pane closing first only
-  // arms the watch for 2 s, since "Send back" (terminal.park) closes the pane and keeps the terminal running.
+  // since (no other ticket's page, no other tab). It ended when its terminal stopped (gone or exited). Its pane closing
+  // first only arms the watch for 2 s, since "Send back" (terminal.park) closes the pane and keeps the terminal running.
   const watched =
     was &&
-    !(was.armed && Date.now() - was.armed >= 2000) &&
+    !(was.armed && (Date.now() - was.armed >= 2000 || picked)) &&
     looking &&
     (!d || d.identifier === was.identifier);
   const row =
@@ -236,7 +261,7 @@ export function followRun(owner) {
           // A list that does not reach the run keeps what the last one said: a run that ends meanwhile still counts.
           live: reached(at) ? live(at) : Boolean(same && was?.live),
           pane: paned(at),
-          ...(was && armed ? { armed: was.armed ?? Date.now() } : {}),
+          ...(was && armed ? { armed: was.armed ?? Date.now(), tab: tabNow } : {}),
         }
       : null;
 
@@ -270,9 +295,12 @@ export function followRun(owner) {
   if (!holds) return setShared(KEY_FOLLOW, null);
   const term = runTerminalOf(f.identifier, f.after);
   const next = term ? findRow(f.identifier) : null;
-  if (!next) return;
+  if (!term || !next) return;
   setShared(KEY_FOLLOW, null);
   openDetail({ ...next, terminal: term }, "run"); // as a click on the run
+  // A run still without a tab: the pending focus is the follow's, so leaving the page cancels it (focusPending).
+  const p = /** @type {{ address: string } | null | undefined} */ (shared(KEY_FOCUS));
+  if (p?.address === term.address) setShared(KEY_FOCUS, { ...p, follow: f.identifier });
 }
 
 export const KEY_PALETTE = "bakery.palette"; // the open palette's overlay id
@@ -320,7 +348,10 @@ export const KEY_DOC_REV = "bakery.ticket.doc.rev";
  *  @typedef {{ loading?: number, at?: number, ticket?: Record<string, any> | null, summary?: Record<string, any> | null, qualification?: Record<string, any> | null, error?: string }} Doc */
 /** @type {Record<string, Doc> | null} */
 let docs = null;
-export const _resetForTests = () => (docs = null);
+export const _resetForTests = () => {
+  docs = null;
+  held = null;
+};
 /** @param {Record<string, Doc> | null | undefined} all */
 export const _setDocsForTests = (all) => (docs = all ?? null);
 export const _docsForTests = () => docs;
