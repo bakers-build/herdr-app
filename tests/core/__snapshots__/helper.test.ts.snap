@@ -130,3 +130,138 @@ exports[`each answer equals mods/bakery/sidecar.js call's 1`] = `
   },
 }
 `;
+
+exports[`each answer equals mods/bakery/sidecar.js call's: exec 1`] = `
+{
+  "a full answer": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--x",
+        "--home",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "an error line inside a full answer": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--x",
+        "--home",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "an error line without an end": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--x",
+        "--home",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "another protocol": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--x",
+        "--home",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "blank and broken lines are skipped": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--x",
+        "--home",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "exec throws": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--x",
+        "--home",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "exit 127": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--x",
+        "--home",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "no end, stderr says why": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--x",
+        "--home",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "no header, no stderr": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--x",
+        "--home",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+  "nothing at all": [
+    [
+      "/home/dev/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "feed",
+        "--x",
+        "--home",
+        "--home",
+        "/home/dev/.config/herdr-app",
+      ],
+      undefined,
+    ],
+  ],
+}
+`;

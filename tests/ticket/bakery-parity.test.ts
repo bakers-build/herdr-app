@@ -1,11 +1,10 @@
-// The Bakery's reads, row rules, ticket feed and the Bakery's and the Asks' writes, now in the ticket module, against
-// the legacy code (bk/repository.js, bk/commands.js, bk/data.js, bakers-ask/{repository,commands}.js):
-// the same requests, the same calls (the tool name only by the CLI's alias), the same error words, the same feed.
-// Each comparison also records the new side, which stays once the legacy side is gone (Task 21).
+// The Bakery's reads, row rules, ticket feed and the Bakery's and the Asks' writes, now in the ticket module, as the
+// legacy code did them (bk/repository.js, bk/commands.js, bk/data.js, bakers-ask/{repository,commands}.js;
+// recorded while it existed): the same requests, the same calls (the tool name only by the CLI's alias), the same
+// error words, the same feed.
 import { afterEach, expect, setSystemTime, test } from "bun:test";
 import {
   fake,
-  feedOf,
   log,
   refused as refusedRoute,
   res,
@@ -20,11 +19,6 @@ const commands: any = await import("../../mods/bakers/ticket/commands.js");
 const model: any = await import("../../mods/bakers/ticket/model.js");
 const presenter: any = await import("../../mods/bakers/ticket/presenter/bakery.js");
 const { bakery }: any = await import("../../mods/bakers/ticket/store.js");
-const bkRepo: any = await import("../../mods/bakery/bk/repository.js");
-const bkCommands: any = await import("../../mods/bakery/bk/commands.js");
-const bkData: any = await import("../../mods/bakery/bk/data.js");
-const askRepo: any = await import("../../mods/bakers-ask/repository.js");
-const askCommands: any = await import("../../mods/bakers-ask/commands.js");
 const { WHAT } = commands;
 
 useBakery();
@@ -165,89 +159,48 @@ const NEW: Record<string, string> = {
 test("every Bakery read sends the request it sent before", async () => {
   const recorded: any[] = [];
   for (const [name, args, comments] of READS) {
-    const legacy = await reading(() => bkRepo[name](...args), comments);
     const now = await reading(() => repo[NEW[name]](...args), comments);
-    expect({ name, args, ...now }).toEqual({ name, args, ...legacy });
     recorded.push({ read: NEW[name], args, ...now });
   }
   expect(typeof repo.me).toBe("function");
   expect(recorded).toMatchSnapshot();
 
-  // The Asks' comments of one type are the same read; only a missing ticket is checked with type and recipe.
-  const asks = await reading(() => askRepo.comments("APP-1", "question", 5));
-  expect(await reading(() => repo.bakeryComments("APP-1", ["question"], 5))).toEqual(asks);
+  // The Asks' comments of one type are the same read; only a missing ticket is checked, now with type and recipe.
+  const asksNow: any[] = [await reading(() => repo.bakeryComments("APP-1", ["question"], 5))];
   for (const id of ["APP-1", "NOPE-1"]) {
-    const legacy = await reading(() => askRepo.comments(id, "question", 5), false);
     const now = await reading(() => repo.bakeryComments(id, ["question"], 5), false);
-    expect(now.out).toEqual(legacy.out);
-    expect(now.requests.slice(0, -1)).toEqual(legacy.requests.slice(0, -1));
-    const [askCheck, check] = [legacy.requests.at(-1), now.requests.at(-1)];
-    for (const u of [askCheck, check]) {
-      expect(u).toContain("/jsonapi/bb_ticket/bb_ticket?");
-      expect(u).toContain(`filter[f0][condition][value]=${id}`);
-    }
-    expect(askCheck).not.toContain("include=");
+    const check = now.requests.at(-1);
+    expect(check).toContain("/jsonapi/bb_ticket/bb_ticket?");
+    expect(check).toContain(`filter[f0][condition][value]=${id}`);
     expect(check).toContain("include=ticket_type,recipe");
+    asksNow.push(now);
   }
+  expect(asksNow).toMatchSnapshot("the Asks' comments");
 });
 
 // --- writes ---
 
 const ID = "APP-1";
-/** [what the legacy function is, its call, the shared call with its caller's WHAT] */
-const WRITES: [string, () => Promise<unknown>, () => Promise<unknown>][] = [
-  [
-    "bk transition",
-    () => bkCommands.transition(ID, "review"),
-    () => commands.transition(ID, "review", WHAT.bakery.transition),
-  ],
-  [
-    "bk approvePlan",
-    () => bkCommands.approvePlan(ID),
-    () => commands.transition(ID, "working", WHAT.bakery.approvePlan),
-  ],
-  [
-    "bk setFrozen true",
-    () => bkCommands.setFrozen(ID, true),
-    () => commands.setFrozen(ID, true, WHAT.bakery.setFrozen),
-  ],
-  [
-    "bk setFrozen false",
-    () => bkCommands.setFrozen(ID, false),
-    () => commands.setFrozen(ID, false, WHAT.bakery.setFrozen),
-  ],
-  [
-    "bk cancelRun",
-    () => bkCommands.cancelRun(ID, "wrong branch"),
-    () => commands.cancelRun(ID, "wrong branch", WHAT.bakery.cancelRun),
-  ],
+/** [the legacy function it replaces, the shared call with its caller's WHAT] */
+const WRITES: [string, () => Promise<unknown>][] = [
+  ["bk transition", () => commands.transition(ID, "review", WHAT.bakery.transition)],
+  ["bk approvePlan", () => commands.transition(ID, "working", WHAT.bakery.approvePlan)],
+  ["bk setFrozen true", () => commands.setFrozen(ID, true, WHAT.bakery.setFrozen)],
+  ["bk setFrozen false", () => commands.setFrozen(ID, false, WHAT.bakery.setFrozen)],
+  ["bk cancelRun", () => commands.cancelRun(ID, "wrong branch", WHAT.bakery.cancelRun)],
   [
     "bk createTicket",
-    () => bkCommands.createTicket("Fix it", "p1"),
     () =>
       commands.create({ title: "Fix it", workflow: "bb_work", project: "p1" }, WHAT.bakery.create),
   ],
   [
     "bk createTicket without a project",
-    () => bkCommands.createTicket("Fix it", null),
     () =>
       commands.create({ title: "Fix it", workflow: "bb_work", project: null }, WHAT.bakery.create),
   ],
-  [
-    "bk answer",
-    () => bkCommands.answer(ID, "1. A: a) one"),
-    () => commands.answer(ID, "1. A: a) one", WHAT.bakery.answer),
-  ],
-  [
-    "asks answer",
-    () => askCommands.answer(ID, "Blue"),
-    () => commands.answer(ID, "Blue", WHAT.asks.answer),
-  ],
-  [
-    "asks approve",
-    () => askCommands.approve(ID),
-    () => commands.transition(ID, "working", WHAT.asks.approvePlan),
-  ],
+  ["bk answer", () => commands.answer(ID, "1. A: a) one", WHAT.bakery.answer)],
+  ["asks answer", () => commands.answer(ID, "Blue", WHAT.asks.answer)],
+  ["asks approve", () => commands.transition(ID, "working", WHAT.asks.approvePlan)],
 ];
 
 const REFUSAL = JSON.stringify({
@@ -290,10 +243,8 @@ async function writing(cli: (n: number) => Reply, write: () => Promise<unknown>)
 
 test("every Bakery and Asks write sends what it sent before", async () => {
   const recorded: any[] = [];
-  for (const [name, legacy, now] of WRITES) {
-    const before = await writing(CLI.ok, legacy);
+  for (const [name, now] of WRITES) {
     const after = await writing(CLI.ok, now);
-    expect({ name, ...after }).toEqual({ name, ...before });
     expect(after.calls.length).toBeGreaterThan(0);
     recorded.push({ name, ...after });
   }
@@ -302,13 +253,13 @@ test("every Bakery and Asks write sends what it sent before", async () => {
 
 test("every write fails with the words it failed with before", async () => {
   const recorded: any[] = [];
-  for (const [name, legacy, now] of WRITES)
+  const calls: any[] = [];
+  for (const [name, now] of WRITES)
     for (const [answer, cli] of Object.entries(CLI)) {
       if (answer === "ok") continue;
-      const before = await writing(cli, legacy);
       const after = await writing(cli, now);
-      expect({ name, answer, ...after }).toEqual({ name, answer, ...before });
       recorded.push({ name, answer, error: (after.out as any).error ?? null });
+      calls.push({ name, answer, calls: after.calls });
     }
   const words = (name: string, answer: string) =>
     recorded.find((r) => r.name === name && r.answer === answer)?.error?.message;
@@ -319,6 +270,7 @@ test("every write fails with the words it failed with before", async () => {
     "bakers returned unreadable output for tool_api__bakers_ticket_transition",
   );
   expect(recorded).toMatchSnapshot();
+  expect(calls).toMatchSnapshot("the calls");
 });
 
 // --- rows ---
@@ -341,14 +293,10 @@ test("bakeryRow maps a ticket as bk/data load did", async () => {
     ["all", null],
   ] as const) {
     server();
-    bkData._resetMeForTests();
-    await bkData.load(which);
-    const legacy = (feedOf(which) as any).rows;
     const rows = joined(
       await repo.bakeryTickets(which === "mine", owner),
       await repo.bakeryRuns(owner),
     );
-    expect(rows).toEqual(legacy);
     recorded.push(rows);
   }
   expect(recorded[0].map((r: any) => r.run?.number ?? null)).toEqual([7, null, null, null]);
@@ -379,18 +327,15 @@ test("rank, light, why and runLine equal bk/data's for every fixture row", () =>
   const words = rows.map((r) =>
     ["rank", "light", "why", "runLine", "turnWaits"].map((f) => presenter[f](r)),
   );
-  expect(words).toEqual(
-    rows.map((r) => ["rank", "light", "why", "runLine", "turnWaits"].map((f) => bkData[f](r))),
-  );
-  expect(presenter.ATTENTION_TEXT).toEqual(bkData.ATTENTION_TEXT);
   expect(words.map((w) => w.join(" | "))).toMatchSnapshot();
+  expect(presenter.ATTENTION_TEXT).toMatchSnapshot("ATTENTION_TEXT");
 });
 
 // --- the feed ---
 
 const FEED_NOW = Date.parse("2026-12-01T12:00:00Z");
 
-/** What a refresh writes to shared (and the requests it sends), the legacy feed's or the new one's. */
+/** What a refresh of the feed writes to shared, and the requests it sends. */
 async function refreshing(feed: any, which: string, before: (s: any) => void, route = server) {
   reset();
   setSystemTime(new Date(FEED_NOW));
@@ -429,13 +374,13 @@ test("refresh writes the same shared feed as bk/data.js", async () => {
     ],
   ];
   const recorded: any[] = [];
+  const requests: any[] = [];
   for (const [name, which, before, route] of CASES) {
-    const legacy = await refreshing(bkData, which, before, route);
     const now = await refreshing(bakery, which, before, route);
-    expect({ name, ...now }).toEqual({ name, ...legacy });
     if (name.startsWith("an empty mine"))
       expect(now.requests.filter((u: string) => u.includes("/bb_run/"))).toEqual([]);
     recorded.push({ name, shared: now.shared });
+    requests.push({ name, requests: now.requests });
   }
   const at = (name: string) => recorded.find((r) => r.name === name).shared;
   expect(at("a held lock")).toEqual([]);
@@ -449,6 +394,7 @@ test("refresh writes the same shared feed as bk/data.js", async () => {
   const seeded = recorded.pop();
   expect(recorded).toMatchSnapshot();
   expect(seeded).toMatchSnapshot("a refused token keeps the prior rows");
+  expect(requests).toMatchSnapshot("the requests");
 });
 
 test("a failed refresh keeps the last rows and sets the error", async () => {
@@ -464,9 +410,7 @@ test("a failed refresh keeps the last rows and sets the error", async () => {
     );
     return { ...out, data: feed.data(), rows: feed.rows({ project: null }) };
   };
-  const legacy = await failing(bkData);
   const now = await failing(bakery);
-  expect(now).toEqual(legacy);
   expect(now.data.rows).toEqual(prior.rows);
   expect(now.rows.map((r: any) => r.identifier)).toEqual(prior.rows.map((r: any) => r.identifier));
   expect(now.data.error).toContain("The token is not valid.");
@@ -480,13 +424,9 @@ test("comments reads the newest 5 by default, as bk/data.js did, and the newest 
     const out = await read();
     return { out, comments: seen.map((s) => s.url).filter((u) => u.includes("/bb_comment/")) };
   };
-  const legacy = await urls(() => bkData.actions.comments("APP-1"));
   const five = await urls(() => bakery.comments("APP-1"));
-  expect(five).toEqual(legacy);
   expect(five.comments[0]).toContain("page[limit]=5");
-  const legacyPlan = await urls(() => bkData.actions.comments("APP-1", "plan"));
   const plan = await urls(() => bakery.comments("APP-1", "plan"));
-  expect(plan).toEqual(legacyPlan);
   const one = await urls(() => bakery.comments("APP-1", "question", 1));
   expect(Object.keys(one.out as object)).toEqual(["comments"]);
   expect(one.comments).toHaveLength(1);

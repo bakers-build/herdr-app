@@ -1,13 +1,12 @@
-// The terminal window's bar (chat.termbar) and the top bar's terminal button (chat.terminal-button), against
-// legacy termbar.js and top.js's button. Each comparison also records the new side.
+// The terminal window's bar (chat.termbar) and the top bar's terminal button (chat.terminal-button), as legacy
+// termbar.js and top.js's button drew and did them (recorded while they existed).
 import { afterEach, expect, test } from "bun:test";
 import { cx, env, flush, mount } from "../../harness";
 import { effects, snapshot } from "../../bakery/normalise";
-import { base, cleanup, findId, renderLegacy, scene } from "../../bakery/scenes";
+import { base, cleanup, findId } from "../../bakery/scenes";
 
 const { TerminalButton } = await import("../../../mods/bakers/chat/view/terminal-button.js");
 const { TermBar } = await import("../../../mods/bakers/chat/view/termbar.js");
-const LegacyTermBar = (await import("../../../mods/bakery/termbar.js")).TermBar;
 
 afterEach(cleanup);
 
@@ -27,13 +26,9 @@ async function click(el) {
 }
 
 test("chat.terminal-button is the top bar's terminal button, and opens the agent's terminal window", async () => {
-  const legacyEl = findId(await renderLegacy(scene("top")), "terminal");
-  const legacy = { look: snapshot(legacyEl), click: await click(legacyEl) };
-  cleanup();
   base();
   const el = mount(TerminalButton, { view: "chat.terminal-button" }).render(cx());
   const now = { look: snapshot(el), click: await click(el) };
-  expect(now).toEqual(legacy);
   expect(now).toMatchSnapshot();
 });
 
@@ -45,10 +40,7 @@ test("chat.termbar's Close forgets the terminal window and closes it, as termbar
     const out = await click(findId(view.render(cx()), "term-close"));
     return { out, term: env.shared["bakery.terminal"] };
   };
-  const legacy = await run(LegacyTermBar);
-  cleanup();
   const now = await run(TermBar);
-  expect(now).toEqual(legacy);
   expect(now.term).toBe(null);
   expect(now).toMatchSnapshot();
 });

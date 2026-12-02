@@ -91,7 +91,8 @@ const SWITCHER_KEYS = /** @type {Record<string, string>} */ ({
   "ctrl-shift-tab": "bakers.switcher:prev",
   "cmd-shift-k": "bakers.switcher:open",
 });
-/** The prototype's sections, and the switcher's own (no bakers equivalent; it retires with its mod). */
+/** The prototype's sections, and the switcher's own (no bakers equivalent; its mod retired: install.ts removes
+ *  it when it holds the old defaults, else names it while it removes the mod). */
 const KEEP_SECTIONS = ["layout:flockbook", "mod:flockbook", "mod:bakers-switcher"];
 const LEGACY_MODS = ["bakery", "bakers-ask", "bakers-switcher"];
 

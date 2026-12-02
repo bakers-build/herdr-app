@@ -1,9 +1,9 @@
-// shell/store: the Bakery's settings and the update check, in parity with mods/bakery/config.js.
+// shell/store: the Bakery's settings and the update check, as mods/bakery/config.js had them (recorded while it
+// existed).
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { env, reset } from "../harness";
 
 const store: any = await import("../../mods/bakers/shell/store.js");
-const legacy: any = await import("../../mods/bakery/config.js");
 
 const T0 = Date.UTC(2026, 11, 1, 9, 0, 0);
 const HOUR = 60 * 60 * 1000;
@@ -25,19 +25,13 @@ afterEach(() => {
   setSystemTime();
 });
 
-/** Runs the same scenario on the legacy config.js and on shell/store.js: same logs, same results. */
+/** Runs a scenario on shell/store.js: its logs and results, as config.js's were. */
 async function parity(setup: () => void, run: (m: any) => Promise<unknown>) {
-  const side = async (m: any) => {
-    reset();
-    setup();
-    const ret = await run(m);
-    const { writes, shared, exec } = env.log;
-    return { ret, writes, shared, exec };
-  };
-  const want = await side(legacy);
-  const got = await side(store);
-  expect(got).toEqual(want);
-  expect(got).toMatchSnapshot();
+  reset();
+  setup();
+  const ret = await run(store);
+  const { writes, shared, exec } = env.log;
+  expect({ ret, writes, shared, exec }).toMatchSnapshot();
 }
 
 test("no file: the defaults, and a write against no file", () =>
@@ -177,7 +171,6 @@ test('remote_helper keeps the literal "ask"', () => {
   expect(store.DEFAULTS.remote_helper).toBe("ask");
   expect(store.CHOICES.remote_helper).toEqual(["ask", "never"]);
   expect(store.setting("remote_helper")).toBe("ask");
-  expect([store.DEFAULTS, store.CHOICES]).toEqual([legacy.DEFAULTS, legacy.CHOICES]);
   expect([store.KEY_CONFIG, store.KEY_UPDATE, store.KEY_UPDATE_AT, store.KEY_UPDATE_SEEN]).toEqual([
     "bakery.config",
     "bakery.update",
@@ -185,7 +178,6 @@ test('remote_helper keeps the literal "ask"', () => {
     "bakery.update.seen",
   ]);
   expect(store.configPath()).toBe(PATH);
-  expect(store.parseConfig("[1]")).toEqual(legacy.parseConfig("[1]"));
   expect([store.DEFAULTS, store.CHOICES, store.parseConfig("[1]")]).toMatchSnapshot();
 });
 

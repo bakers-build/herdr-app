@@ -55,15 +55,16 @@ test("notMeasured names tracked source files the report does not list", () => {
   expect(notMeasured(lcov, ["mods/a.js", "mods/b.js"])).toEqual([]);
 });
 
-test("readReports joins both runs and fails without the prototype's", () => {
+test("readReports reads the one report and fails without it", () => {
   const dir = mkdtempSync(join(tmpdir(), "coverage-"));
   try {
     mkdirSync(join(dir, "coverage/bakery"), { recursive: true });
     writeFileSync(join(dir, "coverage/lcov.info"), record("a", [1, 1]));
+    // A report a second run once wrote is not read.
     writeFileSync(join(dir, "coverage/bakery/lcov.info"), record("b", [1, 0]));
-    expect(totals(readReports(dir)).lines).toBe(0.75);
-    rmSync(join(dir, "coverage/bakery/lcov.info"));
-    expect(() => readReports(dir)).toThrow("missing coverage/bakery/lcov.info");
+    expect(totals(readReports(dir)).lines).toBe(1);
+    rmSync(join(dir, "coverage/lcov.info"));
+    expect(() => readReports(dir)).toThrow("missing coverage/lcov.info");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

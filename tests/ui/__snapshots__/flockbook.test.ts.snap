@@ -1,0 +1,37 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`each Flockbook icon and LICENSE-flockbook keep the Bakery's bytes 1`] = `
+{
+  "LICENSE-flockbook": "59fb4077012e9ff40d6d25396a3c028895472aa630cbbdafb7bdc053a67d7da0",
+  "arrow-down.svg": "6b93acd58ecd5baceab6de68c2deea12be44a62cf719a08ba9f2b40f2d4352d8",
+  "bell.svg": "c9a40392bfb319c47974d665ba2d96b1087fba8cd1d9ef1f85383143a33e49e7",
+  "branch.svg": "5596bcbadcba5c75cfdb8d00f0d7ca14197fba636f21e4cd6b959ce33d07e888",
+  "check.svg": "bba9d0088ef13c9bef39b07e71f6dedf12ddc19b51d906aff64aae0bde3d90cc",
+  "chevron-down.svg": "8ffc705c5a492cb2e9fa615e6e095473095913262ba658ec2847e7fe50701b94",
+  "chevron-right.svg": "1e766c589fe369472084b571208fa8f396411ba1dbf32619e3fcdcad744bf07c",
+  "close.svg": "894ec9f0b55e8fe6fe2ee2521ecdccf43f18eeba6d20669e7b308f6b52abb5fb",
+  "copy.svg": "c0cb43911fe8d31b052079f5f7de40b592b63eb3640b6899bb86d54a42e9a8c3",
+  "doc.svg": "7d5ba1d84312cfff5c026d4d9fcb6451526c698e45dffb84e357157b3026b240",
+  "eye-off.svg": "d8fcd09cfc1449252e2dbb4837eb26aa9798332826c2573a8758adc9d9c1bd76",
+  "file-text.svg": "51c54ca3f958b6d51eb2ff1c248e5c47325ddac0945506009f3ed3a562c9026c",
+  "folder.svg": "18f0743c7689457aca68639d531f41fe645d454c463cbde88f82eb634e80744f",
+  "gear.svg": "539e482bbbe0ded1eec4a6745a655b4049d8b39b1d999c3525c450b190344b43",
+  "globe.svg": "a6f9111fc62fba821bc736d9a6ef6a4af0e5b711292eb2efa54e2b61338f8a2b",
+  "grid.svg": "179e06e9f9384181b2a9fb2cc387abf3d5d9fbf84f90d098fb65d1a9745ee157",
+  "image.svg": "90ff854d309d15ea6426e011ded1b06a7010e15d9ed136d8ba3881723ceaba12",
+  "link.svg": "439d536163d0749e129a96ab07027a79941a6a0d6b7caa141ccb7b2ff581fe5c",
+  "message.svg": "93b3db259c21b4ceb1d184cb492bd4e07ac285aa43382bd944ebaae99f3572a7",
+  "mic.svg": "e3544709604bf40b1f0a07e170819a0798d0ef48b6292e3b4369f90a7ae139e7",
+  "phone.svg": "6b7f9ee686ec225e21022299426fd0da3563ccc486defa0914dbbbad105f3200",
+  "plus.svg": "7b647d716e2a1724f98067323dd8787ecc430ec4637e3c80e35cf81504164a09",
+  "refresh.svg": "6e001228932b0e377827286265d759621df9628df8f4aa802c71b150dc2d1420",
+  "search.svg": "6e220e491960679cb2d7afba0be0e8d3bc1376373aa8b89628f62782db3c020f",
+  "send.svg": "9dae67c4e676a2c410cad4ebc05666b18cbc90c8d00a2eacb03d20bf5fafa940",
+  "sidebar.svg": "a128f4bc7b8a0cbbd15e380d16f5597cd1ffdb6cec2f2ebedeb56d437b591485",
+  "sliders.svg": "992c8370973550fb59f5f5ca4de5b799e54d5f618840d9d39561eaaf871188c1",
+  "spinner.svg": "574730aab373111ce488e551b2eb8fb5d02e188ee7beb8b254a34ceb95ad9360",
+  "split.svg": "e520af44bf7f05fd8b2bd51f4dd6f08df8e6a210b2f40d2e67127835ee3e34e8",
+  "terminal.svg": "2f3e45b89b21c2c2f72fd958289df1a24f4360e41b741e221b85a049fa743613",
+  "tool.svg": "93fcb81a10bc0f853c39d9e27faf3ecab4f4306b3f76eb75b79387288268fe17",
+}
+`;

@@ -1,6 +1,6 @@
 // Today's Bakery as data: one world (tickets, terminals, spaces, the helper, bakers) and the scenes drawn
-// from it, each a legacy view (`<mod>:<view>`, BAKERY_ROUTES' key) with its props. renderLegacy draws a scene
-// with the legacy mods, renderRoute with the bakers route that replaces it (plan map M1).
+// from it, each named by its legacy view (`<mod>:<view>`, BAKERY_ROUTES' key) with its props. renderRoute draws
+// a scene with the bakers route that replaces that view (plan map M1).
 import { setSystemTime } from "bun:test";
 import { readFileSync } from "node:fs";
 import { BAKERY_ROUTES } from "../../scripts/layout.js";
@@ -16,12 +16,8 @@ import {
 } from "../harness";
 import { agent, reset, res, seedFeed, space, unworld, world } from "../fixtures/bakery";
 
-const sidecar = await import("../../mods/bakery/sidecar.js");
-const glance = await import("../../mods/bakery/glance.js");
-const resources = await import("../../mods/bakery/resources.js");
-const data = await import("../../mods/bakery/bk/data.js");
 const router = await import("../../mods/bakers/core/router.js");
-// The new side's module state that the legacy one above has too (base() resets both).
+// The module state a scene starts without (base() resets it).
 const coreHelper = await import("../../mods/bakers/core/helper.js");
 const chatGlance = await import("../../mods/bakers/chat/glance.js");
 const resourcesState = await import("../../mods/bakers/resources/state.js");
@@ -438,11 +434,6 @@ function hc(args: string[]) {
 export function base(which: "mine" | "all" | "error" | "none" = "mine") {
   reset();
   setSystemTime(new Date(T0));
-  sidecar.forgetCommands();
-  glance.forgetGlance();
-  resources.forgetResources();
-  resources.forgetCache();
-  data._resetMeForTests();
   coreHelper.forgetCommands();
   chatGlance.forgetGlance();
   resourcesState.forgetResources();
@@ -711,12 +702,6 @@ export const scene = (name: string): Scene => {
   return found;
 };
 
-const LEGACY: Record<string, string> = {
-  bakery: "bakery/main.js",
-  "bakers-ask": "bakers-ask/main.js",
-  "bakers-switcher": "bakers-switcher/main.js",
-};
-
 /** Clicks `id` in the tree `draw()` gives. */
 function clickIn(draw: () => any, id: string) {
   const el = findId(draw(), id);
@@ -750,17 +735,6 @@ async function draw(View: any, props: Record<string, unknown>, sc: Scene) {
     await flush();
   }
   return { view, tree: view.render(cx()) as El };
-}
-
-/** The scene drawn by today's legacy mods. */
-export async function renderLegacy(sc: Scene): Promise<El> {
-  return (await mountLegacy(sc)).tree;
-}
-export async function mountLegacy(sc: Scene, then?: () => void) {
-  sc.setup();
-  then?.();
-  const [mod, view] = sc.key.split(":");
-  return draw(await load(LEGACY[mod]), { view, ...sc.props }, sc);
 }
 
 /** The scene drawn by the bakers route that replaces it. */

@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { cx, deliver, env, flush, key, mount, tools } from "../../harness";
 import { effects, snapshot } from "../../bakery/normalise";
-import { T0, answerTools, base, cleanup, findId, renderLegacy, scene } from "../../bakery/scenes";
+import { T0, answerTools, base, cleanup, findId } from "../../bakery/scenes";
 
 const { startBakery } = await import("../../../mods/bakers/shell/state.js");
 const { KEY_SWITCHER } = await import("../../../mods/bakers/ticket/state.js");
@@ -158,13 +158,9 @@ async function click(el: any) {
 }
 
 test("ticket.switcher-button is the top bar's Tickets button, and opens the switcher", async () => {
-  const legacyEl = findId(await renderLegacy(scene("top")), "bk-tickets");
-  const legacy = { look: snapshot(legacyEl), click: await click(legacyEl) };
-  cleanup();
   base();
   const el = mount(SwitcherButton, { view: "ticket.switcher-button" }).render(cx());
   const now = { look: snapshot(el), click: await click(el) };
-  expect(now).toEqual(legacy);
   expect(now.click).toEqual([{ overlay: "ticket.switcher" }]);
   expect(now).toMatchSnapshot();
 });

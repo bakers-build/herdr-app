@@ -196,7 +196,7 @@ test("a numbered list that breaks its count starts over, one not starting at 1 i
   });
 });
 
-test("the context is the agent's last sentence since the person's prompt, not a tool call", () => {
+test("the context is the agent's last sentence since the person's prompt, not a tool call (bk)", () => {
   const s = p.parseScreen(
     "❯ do it\n⏺ First I read.\n⏺ Read(a.js)\n⏺ Then I write.\n⏺ Write(a.js)\n",
   );

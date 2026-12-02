@@ -13,8 +13,6 @@ import "./harness";
 
 const ROOT = resolve(import.meta.dir, "../mods/bakers");
 const FRAMEWORK = ["core", "form", "list", "ui"];
-// The Bakery's modules that do not exist yet: the framework must not name them either.
-const PLANNED = ["ask", "chat", "phone", "resources"];
 // A bakers tool name, plain or with the CLI's prefix; a setting such as "bakers_scope" is not one.
 const WRITE = /"(?:tool_api__)?bakers_[a-z]+_[a-z_]+"/;
 // A tool name built in parts: a string that ends, or interpolates, right after "bakers_" or
@@ -215,8 +213,8 @@ test("no routes.js exists: routes are defined in register.js", async () => {
   expect((await files(ROOT)).filter((f) => f.endsWith("/routes.js")).map(rel)).toEqual([]);
 });
 
-test("the framework names no module, not even planned ones", async () => {
-  const names = [...new Set([...(await domain()), ...PLANNED])];
+test("the framework names no module", async () => {
+  const names = await domain();
   const bad: string[] = [];
   for (const f of await files(ROOT)) {
     if (!FRAMEWORK.includes(parts(f)[0])) continue;
@@ -269,11 +267,6 @@ test("one registry: no other define/register exports, define( only in register.j
   expect(bad).toEqual([]);
 });
 
-test("the mods are bakers and the Bakery layout's three", async () => {
-  expect((await readdir(resolve(import.meta.dir, "../mods"))).sort()).toEqual([
-    "bakers",
-    "bakers-ask",
-    "bakers-switcher",
-    "bakery",
-  ]);
+test("there is one mod: bakers", async () => {
+  expect(await readdir(resolve(import.meta.dir, "../mods"))).toEqual(["bakers"]);
 });

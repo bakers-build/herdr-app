@@ -1,7 +1,6 @@
-// The chat's parts (composer, cards, CLI ask, helper card) drawn and used as mods/bakery draws them: the same tree
-// and the same effects as legacy composer.js, cards.js, bk/cliask.js and helpercard.js, over the scenes' world.
-// The chat's own flows (tests/bakery/flows.test.ts "chat ...") run their new side once chat.screen registers
-// (Task 14); until then these cases run the same steps on the parts alone.
+// The chat's parts (composer, cards, CLI ask, helper card) drawn and used as mods/bakery drew them: the same tree
+// and the same effects as legacy composer.js, cards.js, bk/cliask.js and helpercard.js (recorded while they
+// existed), over the scenes' world. The chat's own flows are in tests/bakery/flows.test.ts ("chat ...").
 import { afterEach, expect, test } from "bun:test";
 import { El, cx, env, fireTimers, flush } from "../../harness";
 import { seedChatLog } from "../../fixtures/bakery";
@@ -9,14 +8,6 @@ import { normalise, snapshot } from "../../bakery/normalise";
 import { serialise } from "../../golden";
 import { LOG_PATH, base, cleanup, findId } from "../../bakery/scenes";
 
-const legacy = {
-  composer: await import("../../../mods/bakery/composer.js"),
-  cards: await import("../../../mods/bakery/cards.js"),
-  cliAsk: await import("../../../mods/bakery/bk/cliask.js"),
-  helper: await import("../../../mods/bakery/helpercard.js"),
-  state: await import("../../../mods/bakery/state.js"),
-  sidecar: await import("../../../mods/bakery/sidecar.js"),
-};
 const now = {
   composer: await import("../../../mods/bakers/chat/view/composer.js"),
   cards: await import("../../../mods/bakers/chat/view/cards.js"),
@@ -28,7 +19,7 @@ const now = {
 // The route the composer's context strip opens.
 await import("../../../mods/bakers/main.js");
 
-type Side = typeof legacy | typeof now;
+type Side = typeof now;
 
 // Every exec and hc call (helper reads and writes, keys to a pane), commands, shared writes and overlays.
 const IO = ["exec", "hc", "run", "setShared", "openOverlay", "closeOverlay", "notify"];
@@ -60,13 +51,9 @@ async function record(
   return out;
 }
 
-/** Runs `run` on both sides: the new side equals legacy, and its record is kept. */
+/** Runs `run`: its record equals the one legacy made. */
 async function same(setup: () => void, run: (m: any, look: (el: any) => void) => any) {
-  const old = await record(legacy, setup, run);
-  cleanup();
-  const ported = await record(now, setup, run);
-  expect(ported).toEqual(old);
-  expect(ported).toMatchSnapshot();
+  expect(await record(now, setup, run)).toMatchSnapshot();
 }
 
 const click = async (el: any, id: string) => {

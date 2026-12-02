@@ -1,7 +1,7 @@
 // Fails when the mods' and scripts' coverage falls below a fixed floor. Bun's own
 // coverageThreshold applies to every file on its own, so it cannot hold a floor for the
-// whole repo; this merges the lcov reports of the two `bun test --coverage` runs of
-// `bun run test` (tests/ and tests-bakery/, see bunfig.toml and package.json).
+// whole repo; this sums the lcov report of `bun run test`'s `bun test --coverage` run (tests/,
+// see bunfig.toml and package.json).
 //   bun scripts/check/coverage.ts   → exit 1 and the measures below the floor on stderr
 
 import { existsSync, readFileSync } from "node:fs";
@@ -12,8 +12,8 @@ export const FLOOR = { lines: 0.92, functions: 0.9 };
 
 export type Coverage = { lines: number; functions: number };
 
-// A file both runs load has a record in each report: its lines count once (hit when either run hits them),
-// its functions as the record with the most (lcov from Bun has only the FNF/FNH counts, no names).
+// A file with several records counts its lines once (hit when any record hits them), its functions as the
+// record with the most (lcov from Bun has only the FNF/FNH counts, no names).
 export function totals(lcov: string): Coverage {
   const files = new Map<string, { lines: Map<string, boolean>; fnf: number; fnh: number }>();
   for (const rec of lcov.split("end_of_record")) {
@@ -41,11 +41,11 @@ export function totals(lcov: string): Coverage {
   return { lines: ratio(hit, found), functions: ratio(fnh, fnf) };
 }
 
-/** The lcov reports of both test runs (herdr-app's, then the vendored prototype's) as one text. */
+/** The test run's lcov report; a missing one fails the check. */
 export function readReports(dir = "."): string {
-  const files = ["coverage/lcov.info", "coverage/bakery/lcov.info"];
-  for (const f of files) if (!existsSync(join(dir, f))) throw new Error(`missing ${f}`);
-  return files.map((f) => readFileSync(join(dir, f), "utf8")).join("\n");
+  const file = "coverage/lcov.info";
+  if (!existsSync(join(dir, file))) throw new Error(`missing ${file}`);
+  return readFileSync(join(dir, file), "utf8");
 }
 
 /** Tracked source files missing from the report: no test loads them, so the totals miss them. */

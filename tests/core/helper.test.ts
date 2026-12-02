@@ -1,14 +1,12 @@
-// core/helper: the Flockbook helper's transport, and its parity with the Bakery's sidecar.js.
+// core/helper: the Flockbook helper's transport, as the Bakery's sidecar.js had it (recorded while it existed).
 import { beforeEach, expect, test } from "bun:test";
 import { env, reset } from "../harness";
 
 const helper: any = await import("../../mods/bakers/core/helper.js");
-const legacy: any = await import("../../mods/bakery/sidecar.js");
 
 beforeEach(() => {
   reset();
   helper.forgetCommands();
-  legacy.forgetCommands();
 });
 
 const lines = (...xs: unknown[]) => xs.map((x) => JSON.stringify(x)).join("\n");
@@ -91,16 +89,17 @@ const CASES: Record<string, () => unknown> = {
 
 test("each answer equals mods/bakery/sidecar.js call's", async () => {
   const out: Record<string, unknown> = {};
+  const execs: Record<string, unknown> = {};
   for (const [name, reply] of Object.entries(CASES)) {
     const run = async (m: any) => {
       reset();
       env.exec = reply as any;
       return { answer: await m.call("feed", ["--x", "--home"]), exec: env.log.exec };
     };
-    const want = await run(legacy);
     const got = await run(helper);
-    expect([name, got]).toEqual([name, want]);
     out[name] = got.answer;
+    execs[name] = got.exec;
   }
   expect(out).toMatchSnapshot();
+  expect(execs).toMatchSnapshot("exec");
 });

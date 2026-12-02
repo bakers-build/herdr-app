@@ -24,8 +24,6 @@ const herdr: any = await import("herdr");
 const kit: any = await import("gpui-kit");
 const base: any = await import("gpui-base");
 const coreApi = await import("../mods/bakers/core/api.js");
-const bkApi = await import("../mods/bakery/bk/api.js");
-const askApi = await import("../mods/bakers-ask/api.js");
 
 useBakery();
 afterEach(unworld);
@@ -142,31 +140,26 @@ test("the theme answers token names, with the legacy # prefix after the Bakery r
 
 const route = () => ({ data: { id: "u1", type: "node--ticket", attributes: {} } });
 const auths = () => log.exec.filter((e: any) => e[0] === "bakers" && e[1][0] === "auth").length;
-const readAll = () =>
-  Promise.all([
-    coreApi.read("node", "ticket", "u1"),
-    bkApi.read("node", "ticket", "u1"),
-    askApi.read("node", "ticket", "u1"),
-  ]);
+const readOne = () => coreApi.read("node", "ticket", "u1");
 
-test("world resets all three api caches: a token cached in one test", async () => {
+test("world resets the api cache: a token cached in one test", async () => {
   world(route);
-  await readAll();
-  expect(auths()).toBe(3);
+  await readOne();
+  expect(auths()).toBe(1);
 });
 
-test("world resets all three api caches: is gone in the next", async () => {
+test("world resets the api cache: is gone in the next", async () => {
   world(route);
-  await readAll();
-  expect(auths()).toBe(3);
+  await readOne();
+  expect(auths()).toBe(1);
 });
 
-test("world resets all three api caches within one test", async () => {
+test("world resets the api cache within one test", async () => {
   world(route);
-  await readAll();
+  await readOne();
   world(route);
-  await readAll();
-  expect(auths()).toBe(6);
+  await readOne();
+  expect(auths()).toBe(2);
 });
 
 test("unworld drops the core token world() cached", async () => {

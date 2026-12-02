@@ -178,10 +178,21 @@ test("the bakers layout's keys are untouched", () => {
 });
 
 test("BAKERY_ROUTES covers every legacy view", () => {
-  const src = read("mods/bakery/main.js");
-  const views = /const VIEWS = \{([^}]*)\}/.exec(src)?.[1] ?? "";
-  const names = [...views.matchAll(/^\s*(\w+):/gm)].map((m) => m[1]);
-  expect(names.length).toBeGreaterThan(0);
+  // mods/bakery/main.js VIEWS, as it was before the legacy mods were removed.
+  const names = [
+    "top",
+    "side",
+    "chat",
+    "termbar",
+    "overview",
+    "menu",
+    "settings",
+    "resources",
+    "ticket",
+    "tickethead",
+    "context",
+    "palette",
+  ];
   expect(Object.keys(BAKERY_ROUTES).sort()).toEqual(
     [...names.map((n) => `bakery:${n}`), "bakers-ask:", "bakers-switcher:"].sort(),
   );

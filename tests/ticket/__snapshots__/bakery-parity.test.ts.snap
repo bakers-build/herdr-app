@@ -2940,3 +2940,779 @@ exports[`comments reads the newest 5 by default, as bk/data.js did, and the newe
   },
 }
 `;
+
+exports[`every Bakery read sends the request it sent before: the Asks' comments 1`] = `
+[
+  {
+    "out": {
+      "value": [
+        {
+          "author": "pg",
+          "body": "c1 body",
+          "created": "2026-12-01T09:00:00+00:00",
+          "id": "c1",
+          "type": "question",
+        },
+        {
+          "author": "pg",
+          "body": "c2 body",
+          "created": "2026-12-01T09:00:00+00:00",
+          "id": "c2",
+          "type": "comment",
+        },
+        {
+          "author": "pg",
+          "body": "c3 body",
+          "created": "2026-12-01T10:00:00+00:00",
+          "id": "c3",
+          "type": "summary",
+        },
+      ],
+    },
+    "requests": [
+      "https://b.test/jsonapi/bb_comment/bb_comment?filter[f0][condition][path]=ticket_id.identifier&filter[f0][condition][operator]==&filter[f0][condition][value]=APP-1&filter[f1][condition][path]=bb_comment_type&filter[f1][condition][operator]=IN&filter[f1][condition][value][]=question&sort=-created,-drupal_internal__id&fields[bb_comment--bb_comment]=bb_comment_type,body,created,author_name,drupal_internal__id&page[limit]=5&page[offset]=0",
+    ],
+  },
+  {
+    "out": {
+      "value": [],
+    },
+    "requests": [
+      "https://b.test/jsonapi/bb_comment/bb_comment?filter[f0][condition][path]=ticket_id.identifier&filter[f0][condition][operator]==&filter[f0][condition][value]=APP-1&filter[f1][condition][path]=bb_comment_type&filter[f1][condition][operator]=IN&filter[f1][condition][value][]=question&sort=-created,-drupal_internal__id&fields[bb_comment--bb_comment]=bb_comment_type,body,created,author_name,drupal_internal__id&page[limit]=5&page[offset]=0",
+      "https://b.test/jsonapi/bb_ticket/bb_ticket?filter[f0][condition][path]=identifier&filter[f0][condition][operator]==&filter[f0][condition][value]=APP-1&include=ticket_type,recipe&fields[bb_ticket--bb_ticket]=identifier,title,state,url,description,branch_name,assignee_name,ticket_type,recipe&page[limit]=1&page[offset]=0",
+    ],
+  },
+  {
+    "out": {
+      "error": "Error: Invalid input: Ticket NOPE-1 does not exist or is not readable.",
+    },
+    "requests": [
+      "https://b.test/jsonapi/bb_comment/bb_comment?filter[f0][condition][path]=ticket_id.identifier&filter[f0][condition][operator]==&filter[f0][condition][value]=NOPE-1&filter[f1][condition][path]=bb_comment_type&filter[f1][condition][operator]=IN&filter[f1][condition][value][]=question&sort=-created,-drupal_internal__id&fields[bb_comment--bb_comment]=bb_comment_type,body,created,author_name,drupal_internal__id&page[limit]=5&page[offset]=0",
+      "https://b.test/jsonapi/bb_ticket/bb_ticket?filter[f0][condition][path]=identifier&filter[f0][condition][operator]==&filter[f0][condition][value]=NOPE-1&include=ticket_type,recipe&fields[bb_ticket--bb_ticket]=identifier,title,state,url,description,branch_name,assignee_name,ticket_type,recipe&page[limit]=1&page[offset]=0",
+    ],
+  },
+]
+`;
+
+exports[`every write fails with the words it failed with before: the calls 1`] = `
+[
+  {
+    "answer": "unreadable",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_transition",
+        "--data",
+        "{"ticket":"APP-1","state":"review"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk transition",
+  },
+  {
+    "answer": "refused",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_transition",
+        "--data",
+        "{"ticket":"APP-1","state":"review"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk transition",
+  },
+  {
+    "answer": "missing",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_transition",
+        "--data",
+        "{"ticket":"APP-1","state":"review"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk transition",
+  },
+  {
+    "answer": "refused after the first",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_transition",
+        "--data",
+        "{"ticket":"APP-1","state":"review"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk transition",
+  },
+  {
+    "answer": "unreadable",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_transition",
+        "--data",
+        "{"ticket":"APP-1","state":"working"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk approvePlan",
+  },
+  {
+    "answer": "refused",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_transition",
+        "--data",
+        "{"ticket":"APP-1","state":"working"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk approvePlan",
+  },
+  {
+    "answer": "missing",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_transition",
+        "--data",
+        "{"ticket":"APP-1","state":"working"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk approvePlan",
+  },
+  {
+    "answer": "refused after the first",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_transition",
+        "--data",
+        "{"ticket":"APP-1","state":"working"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk approvePlan",
+  },
+  {
+    "answer": "unreadable",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_update",
+        "--data",
+        "{"ticket":"APP-1","frozen":true}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk setFrozen true",
+  },
+  {
+    "answer": "refused",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_update",
+        "--data",
+        "{"ticket":"APP-1","frozen":true}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk setFrozen true",
+  },
+  {
+    "answer": "missing",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_update",
+        "--data",
+        "{"ticket":"APP-1","frozen":true}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk setFrozen true",
+  },
+  {
+    "answer": "refused after the first",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_update",
+        "--data",
+        "{"ticket":"APP-1","frozen":true}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk setFrozen true",
+  },
+  {
+    "answer": "unreadable",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_update",
+        "--data",
+        "{"ticket":"APP-1","frozen":false}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk setFrozen false",
+  },
+  {
+    "answer": "refused",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_update",
+        "--data",
+        "{"ticket":"APP-1","frozen":false}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk setFrozen false",
+  },
+  {
+    "answer": "missing",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_update",
+        "--data",
+        "{"ticket":"APP-1","frozen":false}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk setFrozen false",
+  },
+  {
+    "answer": "refused after the first",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_update",
+        "--data",
+        "{"ticket":"APP-1","frozen":false}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk setFrozen false",
+  },
+  {
+    "answer": "unreadable",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_run_cancel",
+        "--data",
+        "{"ticket":"APP-1","reason":"wrong branch"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk cancelRun",
+  },
+  {
+    "answer": "refused",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_run_cancel",
+        "--data",
+        "{"ticket":"APP-1","reason":"wrong branch"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk cancelRun",
+  },
+  {
+    "answer": "missing",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_run_cancel",
+        "--data",
+        "{"ticket":"APP-1","reason":"wrong branch"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk cancelRun",
+  },
+  {
+    "answer": "refused after the first",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_run_cancel",
+        "--data",
+        "{"ticket":"APP-1","reason":"wrong branch"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk cancelRun",
+  },
+  {
+    "answer": "unreadable",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_create",
+        "--data",
+        "{"title":"Fix it","workflow":"bb_work","project":"p1"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk createTicket",
+  },
+  {
+    "answer": "refused",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_create",
+        "--data",
+        "{"title":"Fix it","workflow":"bb_work","project":"p1"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk createTicket",
+  },
+  {
+    "answer": "missing",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_create",
+        "--data",
+        "{"title":"Fix it","workflow":"bb_work","project":"p1"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk createTicket",
+  },
+  {
+    "answer": "refused after the first",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_create",
+        "--data",
+        "{"title":"Fix it","workflow":"bb_work","project":"p1"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk createTicket",
+  },
+  {
+    "answer": "unreadable",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_create",
+        "--data",
+        "{"title":"Fix it","workflow":"bb_work","project":null}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk createTicket without a project",
+  },
+  {
+    "answer": "refused",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_create",
+        "--data",
+        "{"title":"Fix it","workflow":"bb_work","project":null}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk createTicket without a project",
+  },
+  {
+    "answer": "missing",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_create",
+        "--data",
+        "{"title":"Fix it","workflow":"bb_work","project":null}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk createTicket without a project",
+  },
+  {
+    "answer": "refused after the first",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_create",
+        "--data",
+        "{"title":"Fix it","workflow":"bb_work","project":null}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk createTicket without a project",
+  },
+  {
+    "answer": "unreadable",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_comment_create",
+        "--data",
+        "{"ticket":"APP-1","type":"comment","body":"1. A: a) one"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk answer",
+  },
+  {
+    "answer": "refused",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_comment_create",
+        "--data",
+        "{"ticket":"APP-1","type":"comment","body":"1. A: a) one"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk answer",
+  },
+  {
+    "answer": "missing",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_comment_create",
+        "--data",
+        "{"ticket":"APP-1","type":"comment","body":"1. A: a) one"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk answer",
+  },
+  {
+    "answer": "refused after the first",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_comment_create",
+        "--data",
+        "{"ticket":"APP-1","type":"comment","body":"1. A: a) one"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_update",
+        "--data",
+        "{"ticket":"APP-1","labels_remove":["Question"],"frozen":false}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "bk answer",
+  },
+  {
+    "answer": "unreadable",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_comment_create",
+        "--data",
+        "{"ticket":"APP-1","type":"comment","body":"Blue"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "asks answer",
+  },
+  {
+    "answer": "refused",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_comment_create",
+        "--data",
+        "{"ticket":"APP-1","type":"comment","body":"Blue"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "asks answer",
+  },
+  {
+    "answer": "missing",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_comment_create",
+        "--data",
+        "{"ticket":"APP-1","type":"comment","body":"Blue"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "asks answer",
+  },
+  {
+    "answer": "refused after the first",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_comment_create",
+        "--data",
+        "{"ticket":"APP-1","type":"comment","body":"Blue"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_update",
+        "--data",
+        "{"ticket":"APP-1","labels_remove":["Question"],"frozen":false}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "asks answer",
+  },
+  {
+    "answer": "unreadable",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_transition",
+        "--data",
+        "{"ticket":"APP-1","state":"working"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "asks approve",
+  },
+  {
+    "answer": "refused",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_transition",
+        "--data",
+        "{"ticket":"APP-1","state":"working"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "asks approve",
+  },
+  {
+    "answer": "missing",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_transition",
+        "--data",
+        "{"ticket":"APP-1","state":"working"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "asks approve",
+  },
+  {
+    "answer": "refused after the first",
+    "calls": [
+      [
+        "bakers",
+        "tools",
+        "bakers_ticket_transition",
+        "--data",
+        "{"ticket":"APP-1","state":"working"}",
+        {
+          "timeout": 30000,
+        },
+      ],
+    ],
+    "name": "asks approve",
+  },
+]
+`;
+
+exports[`rank, light, why and runLine equal bk/data's for every fixture row: ATTENTION_TEXT 1`] = `
+{
+  "plan_ready": "Plan ready",
+  "question": "Asked a question",
+  "review": "Ready for review",
+}
+`;
+
+exports[`refresh writes the same shared feed as bk/data.js: the requests 1`] = `
+[
+  {
+    "name": "mine",
+    "requests": [
+      "https://b.test/jsonapi",
+      "https://b.test/jsonapi/bb_ticket/bb_ticket?filter[f0][condition][path]=closed&filter[f0][condition][operator]==&filter[f0][condition][value]=0&filter[f1][condition][path]=conductor_id.owner_user_id.id&filter[f1][condition][operator]==&filter[f1][condition][value]=me1&sort=-changed&include=project_id,labels,ticket_type&fields[bb_ticket--bb_ticket]=identifier,title,state,labels,frozen,changed,assignee_name,ticket_type,project_id,claim_machine,branch_name,attention&fields[bb_project--bb_project]=name,key&page[limit]=50&page[offset]=0",
+      "https://b.test/jsonapi/bb_run/bb_run?filter[f0][condition][path]=ticket_id.conductor_id.owner_user_id.id&filter[f0][condition][operator]==&filter[f0][condition][value]=me1&filter[f1][condition][path]=closed&filter[f1][condition][operator]==&filter[f1][condition][value]=0&fields[bb_run--bb_run]=state,agent,started_at,drupal_internal__id,ticket_id&page[limit]=50&page[offset]=0",
+    ],
+  },
+  {
+    "name": "all",
+    "requests": [
+      "https://b.test/jsonapi",
+      "https://b.test/jsonapi/bb_ticket/bb_ticket?filter[f0][condition][path]=closed&filter[f0][condition][operator]==&filter[f0][condition][value]=0&sort=-changed&include=project_id,labels,ticket_type&fields[bb_ticket--bb_ticket]=identifier,title,state,labels,frozen,changed,assignee_name,ticket_type,project_id,claim_machine,branch_name,attention&fields[bb_project--bb_project]=name,key&page[limit]=100&page[offset]=0",
+      "https://b.test/jsonapi/bb_run/bb_run?filter[f0][condition][path]=closed&filter[f0][condition][operator]==&filter[f0][condition][value]=0&fields[bb_run--bb_run]=state,agent,started_at,drupal_internal__id,ticket_id&page[limit]=50&page[offset]=0",
+    ],
+  },
+  {
+    "name": "an empty mine reads no runs",
+    "requests": [
+      "https://b.test/jsonapi",
+      "https://b.test/jsonapi/bb_ticket/bb_ticket?filter[f0][condition][path]=closed&filter[f0][condition][operator]==&filter[f0][condition][value]=0&filter[f1][condition][path]=conductor_id.owner_user_id.id&filter[f1][condition][operator]==&filter[f1][condition][value]=me1&sort=-changed&include=project_id,labels,ticket_type&fields[bb_ticket--bb_ticket]=identifier,title,state,labels,frozen,changed,assignee_name,ticket_type,project_id,claim_machine,branch_name,attention&fields[bb_project--bb_project]=name,key&page[limit]=50&page[offset]=0",
+    ],
+  },
+  {
+    "name": "a held lock",
+    "requests": [],
+  },
+  {
+    "name": "a refused token",
+    "requests": [
+      "https://b.test/jsonapi",
+      "https://b.test/jsonapi",
+      "https://b.test/jsonapi/bb_ticket/bb_ticket?filter[f0][condition][path]=closed&filter[f0][condition][operator]==&filter[f0][condition][value]=0&sort=-changed&include=project_id,labels,ticket_type&fields[bb_ticket--bb_ticket]=identifier,title,state,labels,frozen,changed,assignee_name,ticket_type,project_id,claim_machine,branch_name,attention&fields[bb_project--bb_project]=name,key&page[limit]=50&page[offset]=0",
+      "https://b.test/jsonapi/bb_ticket/bb_ticket?filter[f0][condition][path]=closed&filter[f0][condition][operator]==&filter[f0][condition][value]=0&sort=-changed&include=project_id,labels,ticket_type&fields[bb_ticket--bb_ticket]=identifier,title,state,labels,frozen,changed,assignee_name,ticket_type,project_id,claim_machine,branch_name,attention&fields[bb_project--bb_project]=name,key&page[limit]=50&page[offset]=0",
+    ],
+  },
+  {
+    "name": "a refused token keeps the prior rows",
+    "requests": [
+      "https://b.test/jsonapi",
+      "https://b.test/jsonapi",
+      "https://b.test/jsonapi/bb_ticket/bb_ticket?filter[f0][condition][path]=closed&filter[f0][condition][operator]==&filter[f0][condition][value]=0&sort=-changed&include=project_id,labels,ticket_type&fields[bb_ticket--bb_ticket]=identifier,title,state,labels,frozen,changed,assignee_name,ticket_type,project_id,claim_machine,branch_name,attention&fields[bb_project--bb_project]=name,key&page[limit]=50&page[offset]=0",
+      "https://b.test/jsonapi/bb_ticket/bb_ticket?filter[f0][condition][path]=closed&filter[f0][condition][operator]==&filter[f0][condition][value]=0&sort=-changed&include=project_id,labels,ticket_type&fields[bb_ticket--bb_ticket]=identifier,title,state,labels,frozen,changed,assignee_name,ticket_type,project_id,claim_machine,branch_name,attention&fields[bb_project--bb_project]=name,key&page[limit]=50&page[offset]=0",
+    ],
+  },
+]
+`;

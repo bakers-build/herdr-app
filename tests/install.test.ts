@@ -497,7 +497,7 @@ const BAKERY_THEMES = [
 ];
 const repoFile = (p: string) => readFile(new URL(`../${p}`, import.meta.url), "utf8");
 
-test("a dry run lists the three mods, the layout, the five themes, the merged keys and the helper", async () => {
+test("a dry run lists the bakers mod, the layout, the five themes, the merged keys and the helper", async () => {
   await freshHome();
   const lines: string[] = [];
   const dry = await install({
@@ -507,8 +507,9 @@ test("a dry run lists the three mods, the layout, the five themes, the merged ke
     dryRun: true,
     log: (l) => lines.push(l),
   });
-  for (const mod of ["bakery", "bakers-ask", "bakers-switcher"])
-    expect(lines).toContain(`would copy mods/${mod} to ${join(home, "mods", mod)}`);
+  expect(lines.filter((l) => l.startsWith("would copy mods/"))).toEqual([
+    `would copy mods/bakers to ${join(home, "mods", "bakers")}`,
+  ]);
   expect(lines).toContain(`would write ${join(home, "layouts", "bakery.json")}`);
   for (const t of BAKERY_THEMES)
     expect(lines).toContain(`would write ${join(home, "themes", `${t}.json`)}`);
@@ -522,11 +523,10 @@ test("a dry run lists the three mods, the layout, the five themes, the merged ke
   expect(await exists(join(home, "bakers-install.json"))).toBe(false);
 });
 
-test("install brings the bakery mods, layout, themes, keys and the helper", async () => {
+test("install brings the bakery layout, themes, keys and the helper, and only the bakers mod", async () => {
   await freshHome();
   await install({ ...fake, home, herdr: fakeHerdr().run, log: () => {} });
-  for (const mod of ["bakery", "bakers-ask", "bakers-switcher"])
-    expect(await exists(join(home, "mods", mod, "main.js"))).toBe(true);
+  expect(await readdir(join(home, "mods"))).toEqual(["bakers"]);
   expect(await readFile(join(home, "layouts", "bakery.json"), "utf8")).toBe(
     await repoFile("layouts/bakery.json"),
   );
@@ -768,8 +768,8 @@ test("an old default key in layout:bakery is replaced; a key the person changed 
     "migrated your key: layout:bakery ctrl-shift-tab tab.prev → bakers.switcher:prev",
   );
   expect(lines).toContain("migrated your key: layout:bakery cmd-b bakery.sidebar → bakers.sidebar");
-  // Its mod retires in Task 21, which removes the section.
-  expect(keys["mod:bakers-switcher"]).toEqual(LEGACY_BAKERY_KEYS["mod:bakers-switcher"]);
+  // Its mod retired: the section with the old defaults goes.
+  expect(keys["mod:bakers-switcher"]).toBeUndefined();
 });
 
 test("a chord the person bound to a legacy target keeps its chord and gets the new target", async () => {
@@ -1123,4 +1123,117 @@ test("a dry run over a legacy home writes nothing and says what it would migrate
     "would migrate your key: layout:bakery ctrl-tab mod.open:bakers-switcher → bakers.switcher",
   );
   expect(lines.some((l) => l.startsWith("migrated your key"))).toBe(false);
+});
+
+// --- the retired Bakery mods (Task 21) ---
+
+const RETIRED = ["bakery", "bakers-ask", "bakers-switcher"];
+const RETIRED_LINE = (name: string) =>
+  `removed mods/${name}: retired, the bakers mod serves the Bakery`;
+
+/** A home where an older install left the three Bakery mods. */
+async function retiredHome() {
+  await freshHome();
+  for (const name of RETIRED) {
+    await mkdir(join(home, "mods", name, "icons"), { recursive: true });
+    await writeFile(join(home, "mods", name, "main.js"), `// ${name}\n`);
+    await writeFile(join(home, "mods", name, "icons", "x.svg"), "<svg/>\n");
+  }
+}
+
+test("install removes the three retired mods and names what still refers to them", async () => {
+  await retiredHome();
+  await mkdir(join(home, "mods", "flockbook"), { recursive: true });
+  await writeFile(join(home, "mods", "flockbook", "main.js"), "// old prototype\n");
+  const proto = `${JSON.stringify({
+    id: "root",
+    type: "row",
+    children: [
+      { id: "fb", type: "block", content: { mod: "flockbook" } },
+      { id: "asks", type: "block", content: { mod: "bakers-ask", props: { page: true } } },
+    ],
+  })}\n`;
+  await writeFile(join(home, "layouts", "flockbook.json"), proto);
+  const flockKeys = { "ctrl-tab": "mod.open:bakers-switcher", "cmd-k": "flockbook.actions" };
+  await writeFile(join(home, "keys.json"), JSON.stringify({ "layout:flockbook": flockKeys }));
+  const lines: string[] = [];
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) });
+
+  for (const name of RETIRED) {
+    expect(await exists(join(home, "mods", name))).toBe(false);
+    expect(lines).toContain(RETIRED_LINE(name));
+  }
+  const askRef = "layouts/flockbook.json block asks still names the retired mods/bakers-ask";
+  const keyRef = "keys.json layout:flockbook ctrl-tab still names the retired mods/bakers-switcher";
+  expect(lines.filter((l) => l.includes("still names"))).toEqual([askRef, keyRef]);
+  // Each reference is named before its mod goes.
+  expect(lines.indexOf(askRef)).toBeLessThan(lines.indexOf(RETIRED_LINE("bakers-ask")));
+  expect(lines.indexOf(keyRef)).toBeLessThan(lines.indexOf(RETIRED_LINE("bakers-switcher")));
+  // The prototype's files stay as they were.
+  expect(await readFile(join(home, "layouts", "flockbook.json"), "utf8")).toBe(proto);
+  expect(await readFile(join(home, "mods", "flockbook", "main.js"), "utf8")).toBe(
+    "// old prototype\n",
+  );
+  const keys = JSON.parse(await readFile(join(home, "keys.json"), "utf8"));
+  expect(keys["layout:flockbook"]).toEqual(flockKeys);
+  expect(await exists(join(home, "mods", "bakers", "main.js"))).toBe(true);
+
+  // Retired once: the next install has nothing to remove or name.
+  const again: string[] = [];
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => again.push(l) });
+  expect(again.filter((l) => l.includes("retired"))).toEqual([]);
+});
+
+test("the default mod:bakers-switcher section goes; a customised one stays and is named", async () => {
+  await retiredHome();
+  await writeFile(join(home, "keys.json"), JSON.stringify(LEGACY_BAKERY_KEYS));
+  const lines: string[] = [];
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) });
+  let keys = JSON.parse(await readFile(join(home, "keys.json"), "utf8"));
+  expect(keys["mod:bakers-switcher"]).toBeUndefined();
+  expect(lines.filter((l) => l.includes("still names"))).toEqual([]);
+  await rm(home, { recursive: true, force: true });
+
+  await retiredHome();
+  const mine = { "ctrl-tab": "bakers-switcher.next", "ctrl-shift-tab": "tab.prev" };
+  await writeFile(join(home, "keys.json"), JSON.stringify({ "mod:bakers-switcher": mine }));
+  lines.length = 0;
+  await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) });
+  keys = JSON.parse(await readFile(join(home, "keys.json"), "utf8"));
+  expect(keys["mod:bakers-switcher"]).toEqual(mine);
+  expect(lines.filter((l) => l.includes("still names"))).toEqual([
+    "keys.json mod:bakers-switcher ctrl-tab still names the retired mods/bakers-switcher",
+    "keys.json mod:bakers-switcher ctrl-shift-tab still names the retired mods/bakers-switcher",
+  ]);
+  expect(await exists(join(home, "mods", "bakers-switcher"))).toBe(false);
+});
+
+test("a dry run removes nothing and says what it would remove", async () => {
+  await retiredHome();
+  await writeFile(join(home, "keys.json"), JSON.stringify(LEGACY_BAKERY_KEYS));
+  const before = await snapshot();
+  const lines: string[] = [];
+  await install({ ...fake, home, herdr: fakeHerdr().run, dryRun: true, log: (l) => lines.push(l) });
+  expect(await snapshot()).toEqual(before);
+  for (const name of RETIRED)
+    expect(lines).toContain(`would remove mods/${name}: retired, the bakers mod serves the Bakery`);
+  expect(lines.some((l) => l.startsWith("removed mods/"))).toBe(false);
+});
+
+test("a retired mod linked into the home loses its link, never what it links to", async () => {
+  await freshHome();
+  const target = join(home, "..", `${home.split("/").pop()}-checkout`);
+  await mkdir(target);
+  try {
+    await writeFile(join(target, "main.js"), "// a checkout\n");
+    await mkdir(join(home, "mods"), { recursive: true });
+    await symlink(target, join(home, "mods", "bakery"));
+    const lines: string[] = [];
+    await install({ ...fake, home, herdr: fakeHerdr().run, log: (l) => lines.push(l) });
+    expect(lines).toContain(RETIRED_LINE("bakery"));
+    expect(await lstat(join(home, "mods", "bakery")).catch(() => null)).toBe(null);
+    expect(await readFile(join(target, "main.js"), "utf8")).toBe("// a checkout\n");
+  } finally {
+    await rm(target, { recursive: true, force: true });
+  }
 });

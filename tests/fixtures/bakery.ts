@@ -5,8 +5,6 @@ import { env, reset as harnessReset } from "../harness";
 
 // Loaded once the harness has mocked "herdr".
 const coreApi = await import("../../mods/bakers/core/api.js");
-const bakeryApi = await import("../../mods/bakery/bk/api.js");
-const askApi = await import("../../mods/bakers-ask/api.js");
 
 export { lastList, made, scrolls as calls } from "../harness";
 export const fake: any = env;
@@ -177,11 +175,8 @@ export function world(
     stderr: "unexpected",
   }),
 ) {
-  // The legacy readers run in this process too, and bk/api.js keeps a module-level session (Task 21
-  // drops the two legacy resets).
+  // core/api.js keeps a module-level session.
   coreApi._resetForTests();
-  bakeryApi._resetForTests();
-  askApi._resetForTests();
   const seen: { url: string; headers: any }[] = [];
   env.exec = ((cmd: string, args: string[], opts?: unknown) =>
     cmd === "bakers" && args[0] === "auth"

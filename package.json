@@ -7,7 +7,7 @@
     "bun": "1.4.4"
   },
   "scripts": {
-    "test": "bun test --coverage && bun test --coverage --coverage-dir coverage/bakery --preload ./tests-bakery/setup.mjs ./tests-bakery && bun run coverage",
+    "test": "bun test --coverage && bun run coverage",
     "coverage": "bun scripts/check/coverage.ts",
     "typecheck": "tsc -p jsconfig.json",
     "lint": "biome lint .",

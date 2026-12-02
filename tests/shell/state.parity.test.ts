@@ -1,11 +1,10 @@
-// shell/state's frame functions do what mods/bakery/state.js does: the same calls and the same answers. peekAtEdge
-// and showSettings open routes that come later (shell.side: Task 19, shell.settings: Task 16).
+// shell/state's frame functions do what mods/bakery/state.js did: the same calls and the same answers (recorded
+// while it existed). peekAtEdge and showSettings open the routes shell.side and shell.settings.
 import { afterEach, expect, test } from "bun:test";
 import { env, flush } from "../harness";
 import { effects } from "../bakery/normalise";
 import { base, cleanup } from "../bakery/scenes";
 
-const legacy: any = await import("../../mods/bakery/state.js");
 const now: any = await import("../../mods/bakers/shell/state.js");
 
 afterEach(cleanup);
@@ -79,18 +78,11 @@ const CASES: [string, (m: any) => unknown][] = [
 
 for (const [name, run] of CASES)
   test(`${name} as state.js`, async () => {
-    const side = async (m: any) => {
-      base();
-      const from = env.calls.length;
-      const out = await run(m);
-      await flush();
-      return { out, effects: effects(env.calls.slice(from)) };
-    };
-    const old = await side(legacy);
-    cleanup();
-    const got = await side(now);
-    expect(got).toEqual(old);
-    expect(got).toMatchSnapshot();
+    base();
+    const from = env.calls.length;
+    const out = await run(now);
+    await flush();
+    expect({ out, effects: effects(env.calls.slice(from)) }).toMatchSnapshot();
   });
 
 test("watchEdge adds the edge watch; peekAtEdge at the edge opens shell.side as a peek window", async () => {

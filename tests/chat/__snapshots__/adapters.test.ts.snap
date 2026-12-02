@@ -410,3 +410,243 @@ exports[`toggleVoice opens the links bk/voice.js opened, and stops listening whe
   ],
 }
 `;
+
+exports[`every helper adapter sends the argv sidecar.js sent: answers 1`] = `
+{
+  "answer": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "approve allow": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "approve deny": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "card": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "card --all with answers and question": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "commands": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "feed": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "feed with a cursor": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "glance": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "installHelper": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "older": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "pasteImage": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "removeHelper": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "send": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "send with an empty seen": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "send with files and seen": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "status": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "summary": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "summaryModels": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+  "summaryUsage": {
+    "end": {
+      "type": "end",
+    },
+    "error": null,
+    "header": {
+      "protocol": 1,
+      "type": "header",
+    },
+    "lines": [],
+  },
+}
+`;
+
+exports[`toggleVoice opens the links bk/voice.js opened, and stops listening when open fails: PROVIDERS 1`] = `
+{
+  "superwhisper": {
+    "name": "Superwhisper",
+    "start": "superwhisper://record",
+    "stop": "superwhisper://record",
+  },
+  "wispr": {
+    "name": "Wispr Flow",
+    "start": "wispr-flow://start-hands-free",
+    "stop": "wispr-flow://stop-hands-free",
+  },
+}
+`;

@@ -59,11 +59,10 @@ export function lightsRoom() {
 // The tab being dragged (drag.js): one at a time, so every copy of the bar draws from it.
 const drag = dragger("x");
 
-// The bar: the sidebar button, the tab capsule, the tools capsule. `over`: drawn over a screen's
-// content, so only the capsules and buttons have a background and the rest shows what scrolls
-// under it. `contributed`: what the top.tool contributions draw.
-/** @param {import("../../ui/theme.js").Theme} t @param {boolean} [over] @param {import("gpui-kit").Element[]} [contributed] */
-export function topBar(t, over = false, contributed = []) {
+// The bar: the sidebar button, the tab capsule, the tools capsule. `contributed`: what the top.tool
+// contributions draw.
+/** @param {import("../../ui/theme.js").Theme} t @param {import("gpui-kit").Element[]} [contributed] */
+export function topBar(t, contributed = []) {
   setAgentOrder(spaceAgents().map((a) => a.address));
   const tabs = spaceTabs();
   const side = sidebarShown();
@@ -225,8 +224,7 @@ export function topBar(t, over = false, contributed = []) {
     // The terminal and Tickets buttons, and any other top.tool, after "+".
     .children(contributed);
 
-  // The right padding matches the left, so the capsules stay centred. The sidebar button gets a
-  // round backing when drawn over content, like the capsules.
+  // The right padding matches the left, so the capsules stay centred.
   return (
     watchEdge(h_flex().id("top-root").w_full().h(BAR_H).min_w(0))
       // The window's width, for where the Resources window opens (window() has no size).
@@ -238,7 +236,7 @@ export function topBar(t, over = false, contributed = []) {
       .pr(left + (side ? 0 : 36))
       .gap(8)
       .items_center()
-      .when(!over, (el) => el.bg(t.background))
+      .bg(t.background)
       // A newer Flockbook while the sidebar is hidden: a small dot on its button, until it opens or Not now.
       .when(!side, (el) =>
         el.child(
@@ -254,8 +252,7 @@ export function topBar(t, over = false, contributed = []) {
               b.child(
                 div().id("update-dot").absolute().top(4).right(4).size(7).rounded(4).bg(t.accent),
               ),
-            )
-            .when(over, (b) => b.bg(t.chrome).border(1).border_color(t.border)),
+            ),
         ),
       )
       .child(
@@ -303,7 +300,6 @@ export class TopView {
   render(cx) {
     return topBar(
       tokens(),
-      false,
       this.tools.flatMap((c) => draw(c, cx)),
     );
   }

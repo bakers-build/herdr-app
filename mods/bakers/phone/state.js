@@ -54,7 +54,7 @@ export async function setPhoneOption(key, value) {
   return true;
 }
 
-// svg() reads a path under the app root, which is the app home (the icons are "mods/bakery/…"), not an
+// svg() reads a path under the app root, which is the app home (the icons are "mods/bakers/…"), not an
 // absolute one. The helper writes the QR in <app home>/flockbook (the mod passes --home): the path from there.
 // Null when it is not under the app home.
 /** @param {unknown} path */

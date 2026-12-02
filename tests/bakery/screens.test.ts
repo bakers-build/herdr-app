@@ -1,21 +1,22 @@
-// Every Bakery screen as today's legacy mods draw it, rows included: the golden each bakers route must match
-// (compared once the route is registered).
+// Every Bakery screen, rows included, as its bakers route draws it: the golden recorded from the legacy mods
+// before they were removed (Task 2), so the Bakery still looks as it did.
 import { afterEach, expect, test } from "bun:test";
 import { El } from "../harness";
-import { SCENES, cleanup, modernReady, renderLegacy, renderRoute, scene } from "./scenes";
+import { SCENES, cleanup, modernReady, renderRoute, scene } from "./scenes";
 import { snapshot } from "./normalise";
 
 afterEach(cleanup);
 
 for (const s of SCENES)
   test(s.name, async () => {
-    const legacy = snapshot(await renderLegacy(s));
-    expect(legacy).toMatchSnapshot();
-    if (modernReady(s)) expect(snapshot(await renderRoute(s))).toEqual(legacy);
+    const tree = await renderRoute(s);
+    // After the scene's setup, which registers the mod again (another file may have emptied the registry).
+    expect(modernReady(s)).toBe(true);
+    expect(snapshot(tree)).toMatchSnapshot();
   });
 
 test("the chat snapshot holds its fixture rows", async () => {
-  const text = JSON.stringify(snapshot(await renderLegacy(scene("chat"))));
+  const text = JSON.stringify(snapshot(await renderRoute(scene("chat"))));
   for (const t of ["Run the tests", "All 12 pass.", "bun run test"]) expect(text).toContain(t);
   // The table's four cells, each a cell of its own (not a part of another text).
   for (const cell of ["Suite", "Tests", "harness", "12"])

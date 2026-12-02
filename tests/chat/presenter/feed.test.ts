@@ -3,7 +3,6 @@
 import { expect, test } from "bun:test";
 
 const now: any = await import("../../../mods/bakers/chat/presenter/feed.js");
-const legacy: any = await import("../../../mods/bakery/feedstate.js");
 
 const answer = (...lines: any[]) => ({ header: {}, end: {}, error: null, lines });
 const fail = (code: string) => ({
@@ -52,7 +51,5 @@ test("feed.js gives the returns and the state feedstate.js gives, answer by answ
     const f = m.emptyFeed("t1");
     return [structuredClone(f), ...STEPS.map((step) => [step(m, f), structuredClone(f)])];
   };
-  const got = run(now);
-  expect(got).toEqual(run(legacy));
-  expect(got).toMatchSnapshot();
+  expect(run(now)).toMatchSnapshot();
 });

@@ -8,7 +8,6 @@ import { expect } from "bun:test";
 import assert from "node:assert/strict";
 import { markdownHeight, lineHeight } from "../../../mods/bakers/core/markdown/measure.js";
 import { rowHeight, sizes } from "../../../mods/bakers/chat/presenter/estimate.js";
-import * as legacy from "../../../mods/bakery/estimate.js";
 import { TEXTS, ROWS } from "./rowgolden.texts.mjs";
 
 const W = 748;
@@ -65,25 +64,18 @@ test("rowHeight and sizes equal estimate.js's over every rowgolden text at width
     ]),
   ];
   const open = new Set(rows.filter((_r, i) => i % 2).map((r) => r.id));
-  // The new side, kept once the legacy side is gone (Task 21): each row's closed and open height, then sizes.
+  // Each row's closed and open height, then sizes, as estimate.js gave them (recorded while it existed).
   const seen = {};
   for (const width of [360, 760, 1200])
     for (const zoom of [1, 1.25])
       for (const k of [1, 14 / 16]) {
         const at = `${width} ${zoom} ${k}`;
         seen[at] = rows.map((row) => {
-          const hs = [false, true].map((o) => {
-            const h = rowHeight(row, width, o, k, zoom);
-            assert.equal(h, legacy.rowHeight(row, width, o, k, zoom), `${row.id} ${o} ${at}`);
-            return h;
-          });
+          const hs = [false, true].map((o) => rowHeight(row, width, o, k, zoom));
           return `${row.id}: ${hs.join(" ")}`;
         });
-        const now = sizes(rows, width, open, k, zoom);
-        assert.deepEqual(now, legacy.sizes(rows, width, open, k, zoom), at);
-        seen[`sizes ${at}`] = now.join(" ");
+        seen[`sizes ${at}`] = sizes(rows, width, open, k, zoom).join(" ");
       }
   seen.sizes = sizes(rows, 760).join(" ");
-  assert.deepEqual(sizes(rows, 760), legacy.sizes(rows, 760));
   expect(seen).toMatchSnapshot();
 });

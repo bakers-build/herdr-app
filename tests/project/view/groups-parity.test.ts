@@ -1,9 +1,9 @@
-// project.groups against the legacy sidebar's Projects heading and list (side.js), which the side scenes compare
-// only once shell.side draws it (Task 19). Each comparison also records the new side.
+// project.groups as the legacy sidebar's Projects heading and list (side.js) drew and did them (recorded while it
+// existed); the side scenes draw it inside shell.side.
 import { afterEach, expect, test } from "bun:test";
 import { cx, env, flush, mount } from "../../harness";
 import { effects, snapshot } from "../../bakery/normalise";
-import { cleanup, findId, mountLegacy, scene } from "../../bakery/scenes";
+import { cleanup, findId, scene } from "../../bakery/scenes";
 
 const { GroupsView } = await import("../../../mods/bakers/project/view/groups.js");
 
@@ -30,21 +30,10 @@ async function play(name: string, draw: () => Promise<() => any>) {
 
 for (const name of ["side", "side-peek", "side-loading", "side-error"])
   test(`project.groups draws and does what the ${name} scene's Projects part did`, async () => {
-    const sc = scene(name);
-    const legacy = await play(name, async () => {
-      const { view } = await mountLegacy(sc);
-      return () => {
-        const kids = view.render(cx()).nodes;
-        const i = kids.findIndex((k: any) => k.calls?.id?.[0] === "projects");
-        return [kids[i - 1], kids[i]];
-      };
-    });
-    cleanup();
     const now = await play(name, async () => {
-      sc.setup();
+      scene(name).setup();
       const view = mount(GroupsView, { view: "project.groups" });
       return () => view.render(cx());
     });
-    expect(now).toEqual(legacy);
     expect(now).toMatchSnapshot();
   });

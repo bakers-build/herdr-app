@@ -1,12 +1,11 @@
-// resources/state, resources/repository and resources/presenter/groups do what mods/bakery/resources.js does:
-// the same helper asks, the same shared writes and overlays, and the same answers. The window's own cases are in
-// panel.parity.test.ts.
+// resources/state, resources/repository and resources/presenter/groups do what mods/bakery/resources.js did:
+// the same helper asks, the same shared writes and overlays, and the same answers (recorded while it existed).
+// The window's own cases are in panel.parity.test.ts.
 import { afterEach, expect, test } from "bun:test";
 import { cx, env, flush } from "../harness";
 import { effects } from "../bakery/normalise";
 import { base, cleanup } from "../bakery/scenes";
 
-const legacy: any = await import("../../mods/bakery/resources.js");
 const groups: any = await import("../../mods/bakers/resources/presenter/groups.js");
 const state: any = await import("../../mods/bakers/resources/state.js");
 const helper: any = await import("../../mods/bakers/core/helper.js");
@@ -120,21 +119,14 @@ const CASES: [string, (m: any) => unknown][] = [
 
 for (const [name, run] of CASES)
   test(`${name} as resources.js`, async () => {
-    const side = async (m: any) => {
-      base();
-      helper.forgetCommands();
-      state.forgetResources();
-      state.forgetCache();
-      const from = env.calls.length;
-      const out = await run(m);
-      await flush();
-      return { out, effects: effects(env.calls.slice(from)) };
-    };
-    const old = await side(legacy);
-    cleanup();
-    const got = await side(now);
-    expect(got).toEqual(old);
-    expect(got).toMatchSnapshot();
+    base();
+    helper.forgetCommands();
+    state.forgetResources();
+    state.forgetCache();
+    const from = env.calls.length;
+    const out = await run(now);
+    await flush();
+    expect({ out, effects: effects(env.calls.slice(from)) }).toMatchSnapshot();
   });
 
 const item = (id: string, kind: string, target: string, last_ts: number, extra = {}) => ({
@@ -231,9 +223,7 @@ test("the pure parts give the answers resources.js gives", () => {
     m.GROUPS,
     [m.ACT_ICONS, m.OPENS, m.ROW_LIMIT, m.term("hc:t7"), m.seenKey("t"), m.removedKey("t")],
   ];
-  const got = ask(now);
-  expect(got).toEqual(ask(legacy));
-  expect(got).toMatchSnapshot();
+  expect(ask(now)).toMatchSnapshot();
   // The rows' icons (the window draws them, Task 15).
   expect(ITEMS.map(now.iconOf)).toEqual([
     "doc",

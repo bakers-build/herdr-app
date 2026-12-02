@@ -23,7 +23,6 @@ const st = await import("../../mods/bakers/ticket/state.js");
 const { startBakery } = await import("../../mods/bakers/shell/state.js");
 const { bakery } = await import("../../mods/bakers/ticket/store.js");
 const { get } = await import("../../mods/bakers/core/registry.js");
-const legacy = await import("../../mods/bakery/bk/data.js");
 // bk/data.js's navigation, from where it lives now; startData is the ticket module's bakery.task entries, which
 // the Bakery's runtime owner starts (shell/state.js startBakery).
 const d = { ...st, startData: (cx) => startBakery(cx, {}, false) };
@@ -301,7 +300,7 @@ test("the open command asks to open a ticket as another mod would", async () => 
   assert.equal(fake.shared["bakers.open.request"], "HERDRAPP-41#run");
 });
 
-// --- the Run tab without a terminal, compared with bk/data.js ---
+// --- the Run tab without a terminal, as bk/data.js opened it (recorded while it existed) ---
 
 const ended = row("APP-1", {
   title: "Fix it",
@@ -323,11 +322,9 @@ async function runTab(openDetail, r) {
   await new Promise((res) => setTimeout(res, 10));
   return { shared: log.shared.map(([k, v]) => [k, v]), screens: screens(), log: chatLogOf() };
 }
-/** The same Run tab click on bk/data.js and on ticket/state.js. */
+/** The Run tab click on ticket/state.js. */
 async function both(r) {
-  const old = await runTab(legacy.openDetail, r);
   const now = await runTab(st.openDetail, r);
-  assert.deepEqual(now.shared, old.shared);
   expect(now).toMatchSnapshot();
   return now;
 }

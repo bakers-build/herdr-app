@@ -1,11 +1,10 @@
-// A menu row's action: each item's act, now an action id, does what mods/bakery/menu.js act did, and a row's click
-// closes the menu first.
+// A menu row's action: each item's act, now an action id, does what mods/bakery/menu.js act did (recorded while it
+// existed), and a row's click closes the menu first.
 import { afterEach, expect, test } from "bun:test";
 import { cx, env, flush, mount } from "../../harness";
-import { effects, normalise } from "../../bakery/normalise";
+import { effects } from "../../bakery/normalise";
 import { base, cleanup } from "../../bakery/scenes";
 
-const legacy: any = await import("../../../mods/bakery/menu.js");
 const menu: any = await import("../../../mods/bakers/shell/view/menu.js");
 
 afterEach(cleanup);
@@ -36,10 +35,7 @@ async function side(run: () => unknown) {
 
 for (const item of ITEMS)
   test(`menu act ${item.act ?? item.cmd} does what menu.js did`, async () => {
-    const old = await side(() => legacy.act({ label: "x", ...item }));
-    cleanup();
     const now = await side(() => menu.act({ label: "x", ...item, act: item.id }));
-    expect(now).toEqual(old);
     expect(now.length).toBeGreaterThan(0);
     expect(now).toMatchSnapshot();
   });
@@ -82,10 +78,8 @@ test("openMenu opens shell.menu as menu.js opened its menu: at the pointer or a 
   expect(openMenu([null, false])).toBeNull();
   for (const at of [undefined, { x: 3, y: 4 }]) {
     env.log.overlays = [];
-    legacy.openMenu(items, at);
     openMenu(items, at);
-    const [old, now] = env.log.overlays;
-    expect(now).toEqual(normalise(old));
+    const [now] = env.log.overlays;
     expect(now).toMatchSnapshot();
     expect(now).toMatchObject({ kind: "popup", width: 220, height: 6 * 2 + 2 * 28 + 9 + 2 });
   }

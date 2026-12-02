@@ -1,6 +1,6 @@
-// The Bakery settings dialog (shell.settings) does what settings.js's SettingsView did: its close button, its
-// update line (Copy, Not now), a Phone page copy that the update line's Copy replaces. Last, its parts' text
-// fields are the dialog copy's own.
+// The Bakery settings dialog (shell.settings) does what settings.js's SettingsView did (recorded while it existed):
+// its close button, its update line (Copy, Not now), a Phone page copy that the update line's Copy replaces.
+// Last, its parts' text fields are the dialog copy's own.
 import { afterEach, expect, test } from "bun:test";
 import {
   InputStub,
@@ -15,11 +15,10 @@ import {
   texts,
 } from "../../harness";
 import { effects, snapshot } from "../../bakery/normalise";
-import { cleanup, findId, mountLegacy, mountRoute, scene } from "../../bakery/scenes";
+import { cleanup, findId, mountRoute, scene } from "../../bakery/scenes";
 
 afterEach(cleanup);
 
-type Mount = typeof mountLegacy;
 const NEWER = {
   type: "update",
   state: "newer",
@@ -38,8 +37,8 @@ const SERVED = {
 };
 
 /** The dialog on `name` (opened as showSettings records it), then each click by id; the effects and the screen. */
-async function play(m: Mount, name: string, clicks: string[]) {
-  const { view } = await m(scene(name), () => {
+async function play(name: string, clicks: string[]) {
+  const { view } = await mountRoute(scene(name), () => {
     env.shared["bakery.settings"] = "o1";
     env.shared["bakery.update"] = NEWER;
     env.shared["bakery.update.at"] = Date.now();
@@ -86,12 +85,10 @@ const CASES: [string, string, string[], (r: Result) => void][] = [
 
 for (const [name, sc, clicks, check] of CASES)
   test(`${name}, as settings.js`, async () => {
-    const old = await play(mountLegacy, sc, clicks);
-    check(old);
-    cleanup();
-    const got = await play(mountRoute, sc, clicks);
-    expect(got).toEqual(old);
+    const got = await play(sc, clicks);
+    check(got);
     expect({ effects: got.effects, last: got.looks.at(-1) }).toMatchSnapshot();
+    expect({ screen: got.screen, looks: got.looks }).toMatchSnapshot("the screen");
   });
 
 test("the login and model fields belong to the settings dialog's copy", async () => {
@@ -108,7 +105,7 @@ test("the login and model fields belong to the settings dialog's copy", async ()
 
 // What the dialog does once it has read config.json: the login field, the model field, the redraw, then the
 // helper's loads. Recorded in env.calls so that one list holds the order.
-async function afterConfig(m: Mount) {
+async function afterConfig() {
   const set = InputStub.prototype.set_value;
   InputStub.prototype.set_value = function (v: string) {
     env.calls.push({ fn: "set_value", args: [v] });
@@ -116,7 +113,7 @@ async function afterConfig(m: Mount) {
   };
   hooks.notify = () => env.calls.push({ fn: "notify", args: [] });
   try {
-    await m(scene("settings-bakers"), () => {
+    await mountRoute(scene("settings-bakers"), () => {
       env.readText = async () =>
         JSON.stringify({ summaries: "on", summary_model: "the-model", phone_user: "the-login" });
       env.shared["bakery.settings"] = "o1";
@@ -131,12 +128,11 @@ async function afterConfig(m: Mount) {
 }
 
 test("the dialog fills its fields, redraws, then loads, in settings.js's order", async () => {
-  const old = await afterConfig(mountLegacy);
+  const now = await afterConfig();
   // The three steps are in the list, in this order (the phone poll's exec may come before them).
   const at = (name: string, v?: string) =>
-    old.findIndex((c) => c[0] === name && (v === undefined || c[1] === v));
+    now.findIndex((c) => c[0] === name && (v === undefined || c[1] === v));
   expect(at("set_value", "the-login")).toBeLessThan(at("set_value", "the-model"));
   expect(at("set_value", "the-model")).toBeLessThan(at("notify", undefined));
-  cleanup();
-  expect(await afterConfig(mountRoute)).toEqual(old);
+  expect(now).toMatchSnapshot();
 });

@@ -6,8 +6,6 @@ import { env, reset } from "../harness";
 const repo: any = await import("../../mods/bakers/chat/repository.js");
 const commands: any = await import("../../mods/bakers/chat/commands.js");
 const voice: any = await import("../../mods/bakers/chat/voice.js");
-const legacy: any = await import("../../mods/bakery/sidecar.js");
-const legacyVoice: any = await import("../../mods/bakery/bk/voice.js");
 
 beforeEach(reset);
 
@@ -44,6 +42,7 @@ const CASES: [string, any, string, unknown[]][] = [
 
 test("every helper adapter sends the argv sidecar.js sent", async () => {
   const out: Record<string, unknown> = {};
+  const answers: Record<string, unknown> = {};
   for (const [name, m, fn, args] of CASES) {
     const run = async (mod: any) => {
       reset();
@@ -51,12 +50,12 @@ test("every helper adapter sends the argv sidecar.js sent", async () => {
       const answer = await mod[fn](...args);
       return { answer, exec: env.log.exec };
     };
-    const want = await run(legacy);
     const got = await run(m);
-    expect([name, got]).toEqual([name, want]);
     out[name] = got.exec;
+    answers[name] = got.answer;
   }
   expect(out).toMatchSnapshot();
+  expect(answers).toMatchSnapshot("answers");
 });
 
 test("toggleVoice opens the links bk/voice.js opened, and stops listening when open fails", async () => {
@@ -80,9 +79,7 @@ test("toggleVoice opens the links bk/voice.js opened, and stops listening when o
     seen.push(mod.provider(), await mod.toggleVoice(focus));
     return { seen, focused, exec: env.log.exec };
   };
-  const want = await run(legacyVoice);
   const got = await run(voice);
-  expect(got).toEqual(want);
-  expect(voice.PROVIDERS).toEqual(legacyVoice.PROVIDERS);
   expect(got).toMatchSnapshot();
+  expect(voice.PROVIDERS).toMatchSnapshot("PROVIDERS");
 });

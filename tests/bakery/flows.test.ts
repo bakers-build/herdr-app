@@ -1,5 +1,5 @@
-// Every Bakery flow as data, and what it does today: the commands, shared writes, overlays, toasts and bakers
-// writes the legacy mods make. A flow's bakers port must make the same (compared once the port is ready).
+// Every Bakery flow as data, and what it does: the commands, shared writes, overlays, toasts and bakers writes
+// the bakers mod makes, against the record the legacy mods made before they were removed (Task 2).
 import { afterEach, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { cx, deliver, env, flush, mount } from "../harness";
@@ -14,7 +14,6 @@ import {
   detail,
   findId,
   modernReady,
-  mountLegacy,
   mountRoute,
   runLogs,
   scene,
@@ -22,8 +21,6 @@ import {
 } from "./scenes";
 
 const registry = await import("../../mods/bakers/core/registry.js");
-const legacyTop = await import("../../mods/bakery/top.js");
-const legacyMenu = await import("../../mods/bakery/menu.js");
 const menu = await import("../../mods/bakers/shell/view/menu.js");
 const SHELL_STATE = new URL("../../mods/bakers/shell/state.js", import.meta.url);
 
@@ -649,22 +646,21 @@ function field(el: any): any {
   return null;
 }
 
-type Side = "legacy" | "new";
-// The legacy switcher's own keys (keys.json mod:bakers-switcher) are the Bakery's layout keys on the new side:
+// The legacy switcher's own keys (keys.json mod:bakers-switcher) are the Bakery's layout keys now:
 // Ctrl+Tab bakers.switcher, Ctrl+Shift+Tab bakers.switcher:prev (plan map M3).
 const NEW_DELIVER: Record<string, string> = {
   next: "switcher",
   prev: "switcher:prev",
 };
 
-/** Clicks the row labelled `label` in the menu the last openOverlay opened, drawn by that side's menu view. */
-function pickMenu(label: string, side: Side) {
+/** Clicks the row labelled `label` in the menu the last openOverlay opened, drawn by the menu view. */
+function pickMenu(label: string) {
   const opened = env.calls.filter((c) => c.fn === "openOverlay").at(-1);
   const props: { items?: { label: string }[] } = (opened?.args[0] as any)?.props ?? {};
   const i = (props.items ?? []).findIndex((x) => x.label === label);
   if (i < 0) throw new Error(`no menu row ${label}`);
   const props0 = env.props;
-  const view = mount((side === "legacy" ? legacyMenu : menu).MenuView, {
+  const view = mount(menu.MenuView, {
     ...props,
     overlay: "o1",
   });
@@ -672,15 +668,13 @@ function pickMenu(label: string, side: Side) {
   env.props = props0; // the flow's own view reads its props again
 }
 
-async function step(s: Step, view: any, side: Side) {
+async function step(s: Step, view: any) {
   if ("command" in s) {
-    if (side === "legacy") legacyTop.command(s.command);
-    else await (await import(SHELL_STATE.href)).dispatch(s.command);
+    await (await import(SHELL_STATE.href)).dispatch(s.command);
     return;
   }
-  if ("deliver" in s)
-    return deliver(side === "legacy" ? s.deliver : (NEW_DELIVER[s.deliver] ?? s.deliver));
-  if ("menu" in s) return pickMenu(s.menu, side);
+  if ("deliver" in s) return deliver(NEW_DELIVER[s.deliver] ?? s.deliver);
+  if ("menu" in s) return pickMenu(s.menu);
   const v = Object.values(s)[0];
   const id = Array.isArray(v) ? v[0] : v;
   const el = findId(view.render(cx()), id);
@@ -706,15 +700,16 @@ async function step(s: Step, view: any, side: Side) {
   else if ("type" in s) field(el).type(s.type[1]);
 }
 
-/** Runs a flow on one side: its effects from the first step on. */
-async function play(f: Flow, side: Side) {
+/** Runs a flow: its effects from the first step on. */
+async function play(f: Flow) {
   let view: any = null;
-  if (f.scene)
-    view = (await (side === "legacy" ? mountLegacy : mountRoute)(scene(f.scene), f.setup)).view;
+  if (f.scene) view = (await mountRoute(scene(f.scene), f.setup)).view;
   else {
     base();
     f.setup?.();
   }
+  // After the setup, which registers the mod again (another file may have emptied the registry).
+  expect(await modernFlowReady(f)).toBe(true);
   // The effects in order, each look between them where the flow took it.
   const record: unknown[] = [];
   let from = env.calls.length;
@@ -725,7 +720,7 @@ async function play(f: Flow, side: Side) {
       record.push({ look: s.look, screen: snapshot(view.render(cx())) });
       continue;
     }
-    await step(s, view, side);
+    await step(s, view);
     await flush();
   }
   record.push(...effects(env.calls.slice(from)));
@@ -735,8 +730,8 @@ async function play(f: Flow, side: Side) {
   };
 }
 
-/** The new side can run the flow: dispatch exists, and the flow's scene and needs are registered (a need is a
- *  route, a bakery.command or a bakery.dismiss id). */
+/** The flow can run: dispatch exists, and the flow's scene and needs are registered (a need is a route, a
+ *  bakery.command or a bakery.dismiss id). */
 async function modernFlowReady(f: Flow) {
   if (!existsSync(SHELL_STATE) || !(await import(SHELL_STATE.href)).dispatch) return false;
   if (f.scene && !modernReady(scene(f.scene))) return false;
@@ -749,15 +744,9 @@ afterEach(cleanup);
 
 for (const f of FLOWS)
   test(f.name, async () => {
-    const legacy = await play(f, "legacy");
-    expect(legacy.effects).toMatchSnapshot();
-    if (f.shows) expect(legacy.shown).toContain(f.shows);
-    if (await modernFlowReady(f)) {
-      cleanup();
-      const now = await play(f, "new");
-      expect(now.effects).toEqual(legacy.effects);
-      if (f.shows) expect(now.shown).toContain(f.shows);
-    }
+    const now = await play(f);
+    expect(now.effects).toMatchSnapshot();
+    if (f.shows) expect(now.shown).toContain(f.shows);
   });
 
 test("flow names are unique", () => {

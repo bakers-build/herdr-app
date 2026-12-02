@@ -1,9 +1,9 @@
-// core/terminal loadCli: the herdr CLI agents, published as mods/bakery/bk/data.js loadCli publishes them.
+// core/terminal loadCli: the herdr CLI agents, published as mods/bakery/bk/data.js loadCli published them
+// (recorded while it existed).
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { env, reset } from "../harness";
 
 const terminal: any = await import("../../mods/bakers/core/terminal.js");
-const legacy: any = await import("../../mods/bakery/bk/data.js");
 
 const T0 = Date.UTC(2026, 11, 1, 9, 0, 0);
 const LIST = {
@@ -38,8 +38,6 @@ test("loadCli publishes the agents, asks at most every 4 s, and publishes nothin
     const { exec, shared } = env.log;
     return { exec, shared, agents: terminal.cliAgents() };
   };
-  const want = await side(legacy);
   const got = await side(terminal);
-  expect(got).toEqual(want);
   expect(got).toMatchSnapshot();
 });

@@ -2,24 +2,26 @@
 // Herdr home ($HERDR_APP_HOME, else ~/.config/herdr-app), removing files the repo dropped,
 // writes layouts/bakers.json from layouts/main.json (or --from <name>) and merges the bakers
 // keys into keys.json without overwriting a binding the developer already has. It brings the
-// bakery too: the mods bakery, bakers-ask and bakers-switcher, layouts/bakery.json, the five
-// themes, the bakery keys section and the pinned helper flockbook-modfeed (downloaded and
-// checked before anything is written; --no-helper skips it). A layout or theme the person
-// changed since the last install (bakers-install.json keeps what was written) is kept and
-// reported; a kept Bakery layout, a clone of it and their keys move to the bakers mod in place
-// (scripts/layout.js migrateBakeryLayout, migrateBakeryKeys). The prototype's own flockbook mod,
-// layout and keys are never touched. When Herdr is open it is quit first and started again
-// last: a running window writes its in-memory layout back over the file, and each copied file
-// hot-reloads the mod, stranding its script tasks.
+// Bakery too, which the bakers mod draws: layouts/bakery.json, the five themes, the bakery keys
+// section and the pinned helper flockbook-modfeed (downloaded and checked before anything is
+// written; --no-helper skips it). A layout or theme the person changed since the last install
+// (bakers-install.json keeps what was written) is kept and reported; a kept Bakery layout, a
+// clone of it and their keys move to the bakers mod in place (scripts/layout.js
+// migrateBakeryLayout, migrateBakeryKeys). Then the retired Bakery mods an older install left
+// (RETIRED) are removed, each layout block or key that still names one reported first. The
+// prototype's own flockbook mod, layout and keys are never touched. When Herdr is open it is
+// quit first and started again last: a running window writes its in-memory layout back over
+// the file, and each copied file hot-reloads the mod, stranding its script tasks.
 // Idempotent; --dry-run writes nothing and quits nothing.
 //   bun run install:herdr [--dry-run] [--no-helper] [--from <layout>]
-import { cp, mkdir, readdir, readFile, rm, rmdir, writeFile } from "node:fs/promises";
+import { cp, lstat, mkdir, readdir, readFile, rm, rmdir, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { installHelper, PINS, type Pins, prepareHelper } from "./flockbook-helper";
 import {
   bakersLayout,
+  LEGACY_BAKERY_KEYS,
   mergeKeys,
   migrateBakeryKeys,
   migrateBakeryLayout,
@@ -48,7 +50,10 @@ type Options = {
   pins?: Pins;
 };
 
-const MODS = ["bakers", "bakery", "bakers-ask", "bakers-switcher"];
+const MODS = ["bakers"];
+/** The Bakery's own mods before the bakers mod drew it: an install removes what an older one left. */
+const RETIRED = ["bakery", "bakers-ask", "bakers-switcher"];
+const SWITCHER_SECTION = "mod:bakers-switcher";
 const THEMES = [
   "bakers-midnight",
   "flockbook",
@@ -303,6 +308,53 @@ async function migrateLayouts(o: Required<Options>, keptBakery: boolean, written
   return sections;
 }
 
+/** Where `name` is still named: a layout block with `mod: name`, a key in its `mod:` section or bound to it. */
+async function references(o: Required<Options>, keys: Record<string, unknown>, name: string) {
+  const out: string[] = [];
+  const dir = join(o.home, "layouts");
+  type Node = { id?: string; content?: { mod?: unknown }; children?: Node[] } | null;
+  const blocks = (node: Node, file: string) => {
+    if (node?.content?.mod === name) out.push(`layouts/${file} block ${node.id}`);
+    for (const c of node?.children ?? []) blocks(c, file);
+  };
+  for (const e of await readdir(dir, { withFileTypes: true })) {
+    if (e.isDirectory() || !e.name.endsWith(".json")) continue;
+    try {
+      blocks(JSON.parse((await read(join(dir, e.name))) ?? ""), e.name);
+    } catch {
+      // not JSON: Herdr cannot load it either
+    }
+  }
+  for (const [section, bindings] of Object.entries(keys)) {
+    if (!bindings || typeof bindings !== "object") continue;
+    for (const [chord, b] of Object.entries(bindings))
+      if (
+        section === `mod:${name}` ||
+        b === `mod.open:${name}` ||
+        (typeof b === "string" && b.startsWith(`${name}.`))
+      )
+        out.push(`keys.json ${section} ${chord}`);
+  }
+  return out;
+}
+
+/**
+ * Removes each retired mod an older install left, also when a layout or key still names it (Herdr then shows
+ * its missing-mod state): every such reference is named first. A linked mod loses only its link.
+ */
+async function retire(o: Required<Options>, keys: Record<string, unknown>) {
+  for (const name of RETIRED) {
+    const path = join(o.home, "mods", name);
+    if (!(await lstat(path).catch(() => null))) continue;
+    for (const ref of await references(o, keys, name))
+      o.log(`${ref} still names the retired mods/${name}`);
+    if (!o.dryRun) await rm(path, { recursive: true, force: true });
+    o.log(
+      `${o.dryRun ? "would remove" : "removed"} mods/${name}: retired, the bakers mod serves the Bakery`,
+    );
+  }
+}
+
 async function installFiles(
   o: Required<Options>,
   repo: string,
@@ -345,9 +397,13 @@ async function installFiles(
   }
   const { keys, conflicts } = mergeKeys(migrated.keys, bakeryKeys);
   for (const c of conflicts) o.log(`kept your key: ${c}`);
+  // The switcher's own section has no bakers scope (plan map M3): its old defaults go with the mod.
+  if (Bun.deepEquals(keys[SWITCHER_SECTION], LEGACY_BAKERY_KEYS[SWITCHER_SECTION]))
+    delete keys[SWITCHER_SECTION];
   const keysText = `${JSON.stringify(keys, null, 2)}\n`;
   if (keysBefore === null || JSON.stringify(JSON.parse(keysBefore)) !== JSON.stringify(keys))
     await update(keysPath, keysBefore, keysText, o, written);
+  await retire(o, keys);
 
   if (helper) await installHelper(o.home, { ...o, prepared: helper });
 

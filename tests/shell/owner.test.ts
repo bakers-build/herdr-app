@@ -162,16 +162,11 @@ test("only shell.top calls startBakery", async () => {
 });
 
 test("shell.top starts what legacy top.js started, in its order, after clearing a stale switcher", async () => {
-  const { mountLegacy, mountRoute, scene } = await import("../bakery/scenes");
+  const { mountRoute, scene } = await import("../bakery/scenes");
   const { effects } = await import("../bakery/normalise");
-  await mountLegacy(scene("top"));
-  const legacy = effects(env.calls);
-  cleanup();
   await mountRoute(scene("top"));
   const now = effects(env.calls);
-  expect(now).toEqual([
-    { fn: "setShared", args: ["bakers-switcher.overlay", null] }, // Task 18: the owner clears it once
-    ...legacy,
-  ]);
+  // Task 18: the owner clears it once, then top.js's starts follow (the snapshot, recorded while it existed).
+  expect(now[0]).toEqual({ fn: "setShared", args: ["bakers-switcher.overlay", null] });
   expect(now).toMatchSnapshot();
 });
