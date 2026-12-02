@@ -1,7 +1,6 @@
 // Every Bakery flow as data, and what it does: the commands, shared writes, overlays, toasts and bakers writes
 // the bakers mod makes, against the record the legacy mods made before they were removed (Task 2).
 import { afterEach, expect, test } from "bun:test";
-import { existsSync } from "node:fs";
 import { cx, deliver, env, flush, mount } from "../harness";
 import { seedFeed } from "../fixtures/bakery";
 import { effects, snapshot } from "./normalise";
@@ -730,10 +729,9 @@ async function play(f: Flow) {
   };
 }
 
-/** The flow can run: dispatch exists, and the flow's scene and needs are registered (a need is a route, a
- *  bakery.command or a bakery.dismiss id). */
+/** The flow can run: its scene and needs are registered (a need is a route, a bakery.command or a bakery.dismiss
+ *  id). */
 async function modernFlowReady(f: Flow) {
-  if (!existsSync(SHELL_STATE) || !(await import(SHELL_STATE.href)).dispatch) return false;
   if (f.scene && !modernReady(scene(f.scene))) return false;
   return f.needs.every((n) =>
     ["route", "bakery.command", "bakery.dismiss"].some((t) => registry.get(t, n) !== null),

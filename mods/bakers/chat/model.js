@@ -2,7 +2,7 @@
 // and effort levels the reply box's pickers offer (Claude Code's /model and /effort), Claude Code's /context
 // text read as numbers, and a run's Claude Code session log read as chat rows.
 
-/** The run's log shown as the chat (bk/data.js openTicket).
+/** The run's log shown as the chat (chat/state.js openRunLog).
  *  @typedef {{ path: string, live?: boolean, identifier?: string, title?: string, note?: string, waits?: boolean }} LogTarget */
 /** A row of the chat: a JSON line of the sidecar's feed, read as it comes.
  *  @typedef {Record<string, any>} ChatRow */

@@ -3,7 +3,7 @@
 // address is a Herdr app terminal, through hc.
 import { hc, exec, shared, setShared } from "herdr";
 
-/** An agent the herdr CLI lists (the Bakery mod publishes them as shared("bakers.cli")).
+/** An agent the herdr CLI lists (loadCli publishes them as shared("bakers.cli")).
  *  @typedef {{ pane: string, status: string, cwd: string }} CliAgent */
 
 /** A terminal's state as probe reads it.
@@ -16,7 +16,7 @@ const pane = (address) => String(address).slice(4);
 /** @param {string[]} args */
 const herdr = (args) => exec("herdr", args, { timeout: 8000 });
 
-// The Bakery mod publishes the herdr CLI agents: [{ pane, status, cwd }].
+// The herdr CLI agents loadCli publishes: [{ pane, status, cwd }].
 /** @returns {CliAgent[]} */
 export const cliAgents = () => /** @type {CliAgent[] | undefined} */ (shared("bakers.cli")) ?? [];
 /** @param {string} address */

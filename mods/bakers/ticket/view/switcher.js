@@ -125,7 +125,7 @@ function showScreen(child) {
 function land(x) {
   remember(x.r.identifier);
   if (x.term?.cli || !x.term) {
-    // No terminal in this app: the Bakery mod opens it (an ended run's log as its chat).
+    // No terminal in this app: the ticket page opens it (focusPending; an ended run's log as its chat).
     setShared("bakers.open.request", x.r.identifier);
   } else if (x.term) {
     const a = agents().find((y) => y.address === /** @type {Term} */ (x.term).address && y.tab);
@@ -136,7 +136,7 @@ function land(x) {
       run("agent.focus", { terminal: x.term.address });
       showScreen("chat");
     } else {
-      // No tab yet: give it one; the Bakery mod shows its chat once the tab is there.
+      // No tab yet: give it one; focusPending shows its chat once the tab is there.
       run("terminal.keep", { terminal: x.term.address });
       setShared("bakers.pendingFocus", { address: x.term.address, at: Date.now() });
     }

@@ -305,7 +305,7 @@ export default class Asks extends View {
       return true;
     }
     if (!address || !liveTerminal(address)) return false;
-    // The run's chat in the Bakery mod; a terminal without a tab gets one first (terminal.keep).
+    // The run's chat; a terminal without a tab gets one first (terminal.keep).
     const a = agents().find((x) => x.address === address && x.tab);
     if (a) {
       if (a.space) run("space.select", { id: a.space });
@@ -395,7 +395,7 @@ export default class Asks extends View {
     );
   }
 
-  // --- drawing: a page in the Bakery mod's style (the "asks" screen, and the ticket page's Ask tab) ---
+  // --- drawing: a page in the Bakery's style (the "asks" screen, and the ticket page's Ask tab) ---
 
   /** @param {Theme} t
    *  @param {string} text
@@ -603,7 +603,7 @@ export default class Asks extends View {
       );
   }
 
-  // The ticket page of the Bakery mod, on one of its tabs (it reads the request from its timer).
+  // The ticket's page, on one of its tabs (ticket/state.js focusPending reads the request on its timer).
   /** @param {string} id
    *  @param {string} [tab] */
   openTicket(id, tab = "ticket") {

@@ -417,7 +417,8 @@ updates.
 **The Bakery's reads and writes** go the same way. Its ticket reads are `ticket/repository.js`'s
 `bakery*` functions; its writes, and the Asks screen's, are the bakers layout's functions in
 `ticket/commands.js`, one function per write, never a Bakery variant. Each takes an optional last
-`what` that names a failed write in its error (`core/cli.js` `call(tool, args, what)`), and `WHAT`
+`what` that names a failed write in its error (`core/cli.js` `call(tool, args, what)`), except
+`describe`, `edit`, `setConductor`, `classify` and `labels`, which take none, and `WHAT`
 in `ticket/commands.js` keeps each caller's words: the Bakery's (`approve plan`, `answer`,
 `unfreeze` and its `tool_api__bakers_*` names) and the Asks screen's. What the chat, Resources
 and the Phone page read and write goes through the helper (`core/helper.js`), from their own
@@ -486,16 +487,25 @@ and the Phone page read and write goes through the helper (`core/helper.js`), fr
   identifier and state of the ticket the panel shows; the E2E test reads it), and core's
   `bakers.preview` for keyed tabs). No other ticket content.
 - **The Bakery's shared keys** keep the names they had in the retired mods; none collides with
-  the bakers layout's. Content held in memory has a revision there, so every copy redraws after
-  a change: `bakery.tickets.rev` (per scope: when the last load landed, whether it failed, the
-  row count), `bakery.ticket.doc.rev` and `bakery.chat.log.rev`. Besides: the screen and the
-  navigation (`bakery.screen`, `bakers.detail`, `bakers.ticket.open`, `bakers.open.request`,
+  the bakers layout's. The rule is no ticket content in shared, not no content. Ticket content
+  held in memory has a revision there, so every copy redraws after a change: `bakery.tickets.rev`
+  (per scope: when the last load landed, whether it failed, the row count),
+  `bakery.ticket.doc.rev` and `bakery.chat.log.rev`. Besides: the screen and the navigation
+  (`bakery.screen`, `bakers.detail`, `bakers.ticket.open`, `bakers.open.request`,
   `bakers.pendingFocus`, and `bakers.follow`: the ticket whose page waits for its next run after
-  the run in front ended), overlay ids (`bakery.palette`, `bakers-switcher.overlay`), the last key
-  command (`bakery.command`) and view state such as `bakery.sidebar` and `bakery.sidebar.width`.
-  Because the rows live in memory only, after a Herdr start the Bakery shows its no-rows texts
-  until the first load; the owner's start-time tasks `ticket.forget` and `chat.forget` clear
-  ticket content an older version left in shared.
+  the run in front ended), the Tickets list's scope and project (`bakers.scope`,
+  `bakery.tickets.project`), the switcher's recent tickets (`bakers-switcher.recent`, identifiers),
+  overlay ids (`bakery.palette`, `bakers-switcher.overlay`, `bakery.terminal`,
+  `bakery.sidebar.peek`, `bakery.settings`), the last key command (`bakery.command`) and view state
+  such as `bakery.sidebar` and `bakery.sidebar.width`. Some keys hold content that is not ticket
+  content: `bakers-ask.state` (the agents' dialog questions and options), `bakery.res.data` (the
+  Resources window's last change: its agent, cursor and count; the lists stay in memory),
+  `bakery.phone` (the helper's last phone line), `bakers.cli` (the herdr CLI's agents) and
+  `bakery.config` (the settings file's text). Because the rows live in memory only, after a Herdr
+  start the Bakery shows its no-rows texts until the first load; the owner's start-time tasks
+  `ticket.forget` and `chat.forget` clear ticket content an older version left in shared and a
+  revision whose memory is gone, and `ticket.overlays` clears every overlay id a previous run
+  left.
 - **Per copy:** a view's own state, such as the selection, the page, a form's values and
   the open comment folds.
 - **Who loads:** module state is shared by every copy, but a copy's tasks end with it.

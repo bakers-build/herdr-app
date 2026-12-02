@@ -111,7 +111,7 @@ export function toDetail(t) {
   };
 }
 
-// The Bakery's ticket rows (from bakery/types.js and bakers-ask/types.js; bk/data.js load).
+// The Bakery's ticket rows (ticket/bakery.js load).
 
 /** The live terminal of a ticket's run.
  *  @typedef {{ address: string, status: string | null, run: string | null }} RunTerminal */

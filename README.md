@@ -100,7 +100,9 @@ log shown at quit does not come back after a start, and a ticket page loads its 
 When the run in front (its chat, its terminal or the ticket page's Run tab) ends and its pane closes,
 the Bakery shows the ticket's page and follows to the ticket's next run once the conductor starts it.
 Nothing jumps when you look elsewhere, leave the page or send the run back, and a terminal list
-Herdr drops while it reconnects does not count as the run ending.
+Herdr drops while it reconnects does not count as the run ending. Closing a run's tab by hand
+(cmd-W, the tab's x or the menu's "Close tab") stops its run, so it also follows: to the ticket's
+page, then to its next run.
 
 **From the Bakery's own mods.** An older install ran the Bakery as three mods: `bakery` (the
 layout's views), `bakers-ask` (Asks) and `bakers-switcher` (the switcher). An install moves what you

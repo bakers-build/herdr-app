@@ -1,6 +1,4 @@
-// The Bakery's routes and contribution routes (plan map M1) and what a registered one must do.
-// `every registered Bakery route mounts` is scaffolding: it loops over no route until Task 10
-// registers shell.menu.
+// The Bakery's routes and contribution routes (plan map M1) and what each must do.
 import { afterEach, expect, test } from "bun:test";
 import { BAKERY_ROUTES } from "../../scripts/layout.js";
 import { load, mount, texts } from "../harness";
@@ -43,7 +41,7 @@ test("every route of BAKERY_ROUTES is registered", async () => {
   expect(CONTRIBUTIONS.filter((r) => viewOf(r) === null)).toEqual([]);
 });
 
-test("every registered Bakery route mounts through Bakers.init", async () => {
+test("every Bakery route is registered and mounts through Bakers.init", async () => {
   const Bakers = await load("bakers/main.js");
   const routes: [string, Scene | undefined][] = [
     ...Object.entries(BAKERY_ROUTES).map(([key, route]): [string, Scene | undefined] => [
@@ -54,7 +52,7 @@ test("every registered Bakery route mounts through Bakers.init", async () => {
   ];
   for (const [route, sc] of routes) {
     const View = viewOf(route);
-    if (!View) continue;
+    expect([route, Boolean(View)]).toEqual([route, true]);
     expect(View.length).toBe(0);
     sc?.setup();
     const copy = mount(Bakers, { view: route, ...sc?.props });

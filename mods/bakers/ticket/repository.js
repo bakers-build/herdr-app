@@ -310,7 +310,7 @@ export async function listCatalog(project) {
   };
 }
 
-// --- The Bakery's reads (from bk/repository.js): what comes back has the shape the bakers tools
+// --- The Bakery's reads: what comes back has the shape the bakers tools
 // gave before (bakers_ticket_read, bakers_comment_read), so the Bakery's views did not change. ---
 
 const ALL_LIMIT = 100;

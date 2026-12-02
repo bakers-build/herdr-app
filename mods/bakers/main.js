@@ -5,8 +5,8 @@
 //
 //   core/ form/ list/ ui/           the framework: technique, form handling, list engine,
 //                                   generic drawing; knows no module
-//   ticket/ project/ shell/         the modules: model, repository, commands, store, state,
-//                                   presenters, lists, forms, operations, views, routes,
+//   ticket/ project/ shell/ ask/    the modules: model, repository, commands, store, state,
+//   chat/ resources/ phone/         presenters, lists, forms, operations, views, routes,
 //                                   register.js (what the module adds to the registry)
 //
 // docs/architecture.md describes the layers; tests/architecture.test.ts keeps them apart.
