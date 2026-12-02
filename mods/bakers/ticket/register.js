@@ -51,9 +51,9 @@ import {
   openPalette,
   openSwitcher,
   parkRuns,
-  unaskedRun,
   switcherOpen,
   togglePalette,
+  unaskedRun,
 } from "./state.js";
 
 /**

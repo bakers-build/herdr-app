@@ -4,11 +4,22 @@
 // its own is selected back. The person's own picks (Herdr keys, cmd-T) and the Bakery's own (Run, tab pills, the
 // follow's takeover) still show their tab.
 import { expect, test } from "bun:test";
-import { agent, fake, log, seedFeed, space, useBakery } from "../fixtures/bakery";
+import {
+  agent,
+  fake,
+  fakeCx,
+  log,
+  seedChatLog,
+  seedFeed,
+  space,
+  useBakery,
+} from "../fixtures/bakery";
 
 const { get } = await import("../../mods/bakers/core/registry.js");
 const { showScreen, showTab, showAgent } = await import("../../mods/bakers/shell/state.js");
 const { openDetail } = await import("../../mods/bakers/ticket/state.js");
+const { props } = await import("herdr");
+const { TicketHead } = await import("../../mods/bakers/ticket/view/head.js");
 
 useBakery();
 
@@ -25,7 +36,13 @@ const row = (id: string) => ({
   attention: null,
   run: null,
 });
-const tab = (id: string, active = false) => ({ id, name: id, named: true, active, panes: 1 });
+const tab = (id: string, active = false) => ({
+  id,
+  name: id,
+  named: true,
+  active,
+  panes: 1,
+});
 const run = (address: string, ticket: string) => ({
   address,
   state: "live",
@@ -38,7 +55,11 @@ const tabs = (ids: string[], active: string) => [
 
 // Run t1 of APP-1 in tab tb-t1 (active), a shell tab tbo (terminal t5).
 function world(screen: string) {
-  seedFeed("mine", { at: Date.now(), rows: [row("APP-1"), row("APP-2")], error: null });
+  seedFeed("mine", {
+    at: Date.now(),
+    rows: [row("APP-1"), row("APP-2")],
+    error: null,
+  });
   fake.spaces = tabs(["tb-t1", "tbo"], "tb-t1");
   fake.agents = [agent("t1", "working")];
   fake.panes = [
@@ -89,25 +110,38 @@ function start(screenName: string) {
   tick();
 }
 
-const events: Record<string, () => void> = {
-  "a run starts and Herdr makes its new tab active": () => runStarts(),
-  "a background tab closes": () => {
-    fake.panes = fake.panes.filter((p: any) => p.tab !== "tbo");
-    fake.spaces = tabs(["tb-t1"], "tb-t1");
+// Each: what Herdr does; `before`, what was so before the person went to the place.
+const events: Record<string, { before?: () => void; happen: () => void }> = {
+  "a run starts and Herdr makes its new tab active": {
+    happen: () => runStarts(),
   },
-  "the active tab closes and Herdr selects a neighbour": () => {
-    fake.agents = [];
-    fake.panes = fake.panes.filter((p: any) => p.tab !== "tb-t1");
-    fake.terminals = fake.terminals.filter((t: any) => t.address !== "t1");
-    fake.spaces = tabs(["tbo"], "tbo");
+  "a background tab closes": {
+    happen: () => {
+      fake.panes = fake.panes.filter((p: any) => p.tab !== "tbo");
+      fake.spaces = tabs(["tb-t1"], "tb-t1");
+    },
   },
-  "the agent in the active tab stops": () => {
-    fake.agents = [];
+  "the active tab closes and Herdr selects a neighbour": {
+    happen: () => {
+      fake.agents = [];
+      fake.panes = fake.panes.filter((p: any) => p.tab !== "tb-t1");
+      fake.terminals = fake.terminals.filter((t: any) => t.address !== "t1");
+      fake.spaces = tabs(["tbo"], "tbo");
+    },
   },
-  "an agent starts in the active tab": () => {
-    fake.spaces = tabs(["tb-t1", "tbo"], "tbo");
-    tick(); // (the person was on tbo's terminal before Tickets)
-    fake.agents = [...fake.agents, agent("t5", "working", { tab: "tbo" })];
+  "the agent in the active tab stops": {
+    happen: () => {
+      fake.agents = [];
+    },
+  },
+  "an agent starts in the active tab": {
+    before: () => {
+      fake.spaces = tabs(["tb-t1", "tbo"], "tbo"); // the person was on tbo's terminal
+      tick();
+    },
+    happen: () => {
+      fake.agents = [...fake.agents, agent("t5", "working", { tab: "tbo" })];
+    },
   },
 };
 
@@ -120,10 +154,11 @@ test("on Tickets, Asks or a ticket page, panes that start or close move nothing"
   };
   for (const sf of [false, true])
     for (const [place, go] of Object.entries(places))
-      for (const [name, happen] of Object.entries(events)) {
+      for (const [name, { before: was, happen }] of Object.entries(events)) {
         const at = `${place}, ${name}${sf ? ", shell first" : ""}`;
         shellFirst = sf;
         start("chat");
+        was?.();
         go();
         tick();
         const before = { screen: screen(), detail: detail() };
@@ -307,4 +342,172 @@ test("the follow (Task 24): run A ends in its chat, the page shows, then the nex
     null,
   ]);
   expect(focusedOn("t2")).toBe(false);
+});
+
+test("the asked-for mark counts only for the tab the Bakery showed: another run's tab is still selected back", () => {
+  for (const pick of [
+    () => showTab(tab("tbo", true) as any), // a tab pill
+    () => showAgent("t1"), // Needs you, the follow's takeover
+  ]) {
+    start("chat");
+    pick();
+    if (selects().length) applySelect();
+    tick();
+    const shown = screen();
+    log.run.length = 0;
+    const back = activeTabId();
+    runStarts(); // within 3 s of the pick
+    tick();
+    expect(selects()).toEqual([back]);
+    expect(screen()).toBe(shown);
+  }
+});
+const activeTabId = () => fake.spaces[0].tabs.find((t: any) => t.active).id;
+
+test("the person's own tab actions show their tab from Tickets and Asks; Herdr's picks and runs move nothing", () => {
+  const places: Record<string, () => void> = {
+    Tickets: () => showScreen("overview"),
+    Asks: () => showScreen("asks"),
+    "a ticket page": () => openDetail(row("APP-2") as any, "ticket"),
+  };
+  const actions: Record<string, { happen: () => void; shows: string }> = {
+    "cmd-2, Ctrl+Shift+Tab or Herdr's tab UI picks an existing tab": {
+      happen: () => {
+        fake.spaces = tabs(["tb-t1", "tbo"], "tbo");
+      },
+      shows: "tab",
+    },
+    "the sidebar's New tab (cmd-T, the top bar's +): a new shell tab": {
+      happen: () => {
+        fake.panes = [...fake.panes, { terminal: "t9", tab: "tbn" }];
+        fake.terminals = [...fake.terminals, { address: "t9", state: "live", labels: {} }];
+        fake.spaces = tabs(["tb-t1", "tbo", "tbn"], "tbn");
+      },
+      shows: "tab",
+    },
+    "the Bakery's Run on a run without a tab (pending focus)": {
+      happen: () => {
+        fake.shared["bakers.pendingFocus"] = { address: "t2", at: Date.now() };
+        runStarts("t2", "APP-2");
+      },
+      shows: "chat",
+    },
+  };
+  for (const sf of [false, true])
+    for (const [place, go] of Object.entries(places))
+      for (const [name, { happen, shows }] of Object.entries(actions)) {
+        const at = `${place}, ${name}${sf ? ", shell first" : ""}`;
+        shellFirst = sf;
+        start("chat");
+        go();
+        tick();
+        log.run.length = 0;
+        happen();
+        tick();
+        tick();
+        expect([at, screen()]).toEqual([at, shows]);
+        expect([at, selects().filter((id: string) => id === "tb-t1")]).toEqual([at, []]);
+      }
+  shellFirst = false;
+});
+
+test("the ticket page's Run tab keeps its page and head while another run's tab is selected back", () => {
+  const realNow = Date.now;
+  try {
+    for (const sf of [false, true]) {
+      shellFirst = sf;
+      start("chat");
+      fake.shared["bakery.agent"] = "t1";
+      fake.shared["bakers.detail"] = {
+        identifier: "APP-1",
+        project: "pr1",
+        tab: "run",
+        at: 1,
+      };
+      tick();
+      let clock = 0;
+      Date.now = () => realNow() + clock;
+      const head = new TicketHead();
+      head.init(props(), fakeCx());
+      head.heal();
+      clock = 2000; // past the head's grace
+      head.heal();
+      log.run.length = 0;
+      runStarts();
+      tick();
+      expect([sf, selects()]).toEqual([sf, ["tb-t1"]]);
+      head.heal(); // the head's 400 ms check, before Herdr applied the select
+      expect([sf, detail()?.identifier, detail()?.tab, screen()]).toEqual([
+        sf,
+        "APP-1",
+        "run",
+        "chat",
+      ]);
+      applySelect();
+      tick();
+      head.heal();
+      expect([sf, detail()?.identifier, screen(), fake.shared["bakery.agent"]]).toEqual([
+        sf,
+        "APP-1",
+        "chat",
+        "t1",
+      ]);
+      Date.now = realNow;
+    }
+  } finally {
+    Date.now = realNow;
+    shellFirst = false;
+  }
+});
+
+test("the follow takes over from the Run tab showing the ended run's log when Herdr makes the next run's tab active", () => {
+  for (const sf of [false, true]) {
+    shellFirst = sf;
+    start("chat");
+    // A has ended; Herdr selected tbo; the page is on APP-1's Run tab showing A's log.
+    fake.spaces = tabs(["tbo"], "tbo");
+    fake.agents = [];
+    fake.panes = [{ terminal: "t5", tab: "tbo" }];
+    fake.terminals = [{ address: "t5", state: "live", labels: {} }];
+    tick();
+    tick();
+    fake.shared["bakers.detail"] = {
+      identifier: "APP-1",
+      project: "pr1",
+      tab: "run",
+      at: 1,
+    };
+    seedChatLog({ identifier: "APP-1" });
+    fake.shared["bakery.screen"] = "chat";
+    tick();
+    fake.shared["bakers.follow"] = {
+      identifier: "APP-1",
+      after: "t1",
+      at: Date.now(),
+      tab: "tbo",
+      agents: 0,
+    };
+    tick();
+    expect([sf, Boolean(fake.shared["bakers.follow"])]).toEqual([sf, true]);
+    // Another ticket's run starts: the wait holds, the log stays.
+    runStarts("t3", "APP-2");
+    tick();
+    applySelect();
+    tick();
+    expect([sf, Boolean(fake.shared["bakers.follow"]), screen(), detail()?.tab]).toEqual([
+      sf,
+      true,
+      "chat",
+      "run",
+    ]);
+    // APP-1's next run starts; Herdr makes its tab active.
+    log.run.length = 0;
+    runStarts("t2", "APP-1");
+    tick();
+    tick();
+    expect([sf, selects().filter((id: string) => id !== "tb-t2")]).toEqual([sf, []]);
+    expect([sf, focusedOn("t2"), screen(), detail()?.tab]).toEqual([sf, true, "chat", "run"]);
+    expect([sf, fake.shared["bakers.follow"] ?? null]).toEqual([sf, null]);
+  }
+  shellFirst = false;
 });

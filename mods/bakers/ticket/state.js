@@ -284,13 +284,15 @@ export function followRun(owner) {
     );
   if (!f) return;
   const t = activeTab();
-  // On the Ticket tab the shell keeps the page whatever Herdr's tabs do: a run's tab Herdr made active as that run
-  // started (this ticket's next one, or another's) neither ends the wait nor needs the page back.
-  const herdrs = s === "ticket" && t && runIn(t.id);
+  // On the Ticket tab, and on the Run tab showing this ticket's ended run's log, the shell keeps the page when a run
+  // starts: a run's tab Herdr made active as that run started (this ticket's next one, or another's) neither ends the
+  // wait nor needs the page back.
+  const herdrs =
+    (s === "ticket" || (s === "chat" && log?.identifier === f.identifier)) && t && runIn(t.id);
   if (!herdrs && ((t?.id ?? null) !== f.tab || (t ? tabAgents(t.id).length : null) !== f.agents)) {
-    // The tab under the page changed. Herdr's own change (the ended run's tab closed and Herdr selected another, or an
-    // agent stopped or started in it) takes the page away through the shell's tab sync, so the page comes back over
-    // it, on the tab it was on; the person picking another tab, or anything but the ticket's page, ends the wait.
+    // The tab under the page changed: Herdr's own change (the ended run's tab closed and Herdr selected another, or an
+    // agent stopped or started in it) shows the page again, on the tab it was on, over that tab; the person picking
+    // another tab, or anything but the ticket's page, ends the wait.
     const closed = !(herdrSpaces() ?? []).some((sp) => (sp.tabs ?? []).some((x) => x.id === f.tab));
     const page =
       (s === "ticket" || s === "chat" || s === "tab") && (!d || d.identifier === f.identifier);
