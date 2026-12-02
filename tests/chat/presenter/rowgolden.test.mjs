@@ -7,8 +7,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { markdownHeight } from "../../../mods/bakers/core/markdown/measure.js";
 import { rowHeight } from "../../../mods/bakers/chat/presenter/estimate.js";
-import { splitBlocks } from "../../../mods/bakers/core/markdown/blocks.js";
+import "../../harness";
 import { TEXTS, KNOWN_MISMATCH, WIDTHS, ROWS } from "./rowgolden.texts.mjs";
+
+// The splitter the view draws with (ui/markdown/view.js imports gpui, so the harness first).
+const { splitBlocks } = await import("../../../mods/bakers/ui/markdown/view.js");
 
 // markdownHeight at WIDTHS (748, 400).
 const MARKDOWN = {

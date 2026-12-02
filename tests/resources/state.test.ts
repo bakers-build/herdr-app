@@ -137,7 +137,9 @@ for (const [name, run] of CASES)
     };
     const old = await side(legacy);
     cleanup();
-    expect(await side(now)).toEqual(old);
+    const got = await side(now);
+    expect(got).toEqual(old);
+    expect(got).toMatchSnapshot();
   });
 
 const item = (id: string, kind: string, target: string, last_ts: number, extra = {}) => ({
@@ -234,7 +236,9 @@ test("the pure parts give the answers resources.js gives", () => {
     m.GROUPS,
     [m.ACT_ICONS, m.OPENS, m.ROW_LIMIT, m.term("hc:t7"), m.seenKey("t"), m.removedKey("t")],
   ];
-  expect(ask(now)).toEqual(ask(legacy));
+  const got = ask(now);
+  expect(got).toEqual(ask(legacy));
+  expect(got).toMatchSnapshot();
   // The rows' icons (the window draws them, Task 15).
   expect(ITEMS.map(now.iconOf)).toEqual([
     "doc",

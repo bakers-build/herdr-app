@@ -3,7 +3,7 @@
 // of the ticket module; the Run tab without a terminal compared with bk/data.js.
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { setSystemTime } from "bun:test";
+import { expect, setSystemTime } from "bun:test";
 import {
   fake,
   log,
@@ -328,6 +328,7 @@ async function both(r) {
   const old = await runTab(legacy.openDetail, r);
   const now = await runTab(st.openDetail, r);
   assert.deepEqual(now.shared, old.shared);
+  expect(now).toMatchSnapshot();
   return now;
 }
 

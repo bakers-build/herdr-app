@@ -563,3 +563,72 @@ exports[`the dot shows until updateSeen, and comes back for a newer version 1`] 
   "writes": [],
 }
 `;
+
+exports[`remote_helper keeps the literal "ask" 1`] = `
+[
+  {
+    "bakers_scope": "mine",
+    "check_updates": true,
+    "phone_read_only": false,
+    "remote_helper": "ask",
+    "status_row": "show",
+    "summaries": "off",
+    "summary_by": "own",
+    "summary_model": "",
+    "text_size": "default",
+    "voice_auto": "off",
+    "voice_provider": "wispr",
+  },
+  {
+    "bakers_scope": [
+      "mine",
+      "all",
+    ],
+    "check_updates": [
+      true,
+      false,
+    ],
+    "phone_read_only": [
+      false,
+      true,
+    ],
+    "remote_helper": [
+      "ask",
+      "never",
+    ],
+    "status_row": [
+      "show",
+      "hide",
+    ],
+    "summaries": [
+      "off",
+      "on",
+    ],
+    "summary_by": [
+      "own",
+      "claude",
+      "codex",
+      "pi",
+    ],
+    "text_size": [
+      "small",
+      "default",
+      "large",
+    ],
+    "voice_auto": [
+      "off",
+      "on",
+    ],
+    "voice_provider": [
+      "off",
+      "wispr",
+      "superwhisper",
+    ],
+  },
+  {
+    "bad": true,
+    "file": {},
+    "text": "[1]",
+  },
+]
+`;

@@ -1,0 +1,2990 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`pollResources reads the shown agent's list; badgeFor, dataFor, placeNow and emptyText follow it as resources.js 1`] = `
+{
+  "effects": [
+    {
+      "args": [
+        "bakery.res.on",
+        true,
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "bakery.res.seen.t7",
+        1796118000000,
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "bakery.res.data",
+        {
+          "at": 1796119200000,
+          "count": 2,
+          "cursor": "rc1",
+          "terminal": "t7",
+          "v": 1,
+        },
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "bakery.res.removed.t7",
+        [
+          {
+            "id": "r1",
+            "last_ts": 1796118000000,
+          },
+        ],
+      ],
+      "fn": "setShared",
+    },
+  ],
+  "out": [
+    null,
+    0,
+    {
+      "at": 1796119200000,
+      "cursor": "rc1",
+      "items": [
+        {
+          "detail": "github.com",
+          "first_ts": 1796118000000,
+          "id": "r1",
+          "kind": "pr",
+          "last_ts": 1796118000000,
+          "mentions": 1,
+          "row": "a1",
+          "target": "https://github.com/pascal/herdr-app/pull/32",
+          "title": "PR #32",
+        },
+        {
+          "detail": "/w/app",
+          "first_ts": 1796118000000,
+          "id": "r2",
+          "kind": "doc",
+          "last_ts": 1796118000000,
+          "mentions": 1,
+          "row": "a1",
+          "target": "/w/app/README.md",
+          "title": "README.md",
+        },
+      ],
+      "terminal": "t7",
+    },
+    0,
+    [
+      "No resources yet",
+      "Docs, artifacts and links the agent mentions in its replies show up here.",
+    ],
+    2,
+    1,
+    {
+      "at": {
+        "x": 908,
+        "y": 60,
+      },
+      "drawer": false,
+      "height": 478,
+      "right": 332,
+      "width": 320,
+    },
+    {
+      "at": {
+        "x": 908,
+        "y": 60,
+      },
+      "drawer": false,
+      "height": 478,
+      "right": 332,
+      "width": 320,
+    },
+    2,
+    [
+      [
+        "version",
+        "--home",
+        "/home/test/.config/herdr-app",
+      ],
+      [
+        "resources",
+        "--terminal",
+        "t7",
+        "--cache",
+        "/home/test/.config/herdr-app/flockbook/cache.json",
+        "--chunk",
+        "8388608",
+        "--home",
+        "/home/test/.config/herdr-app",
+      ],
+      [
+        "resources",
+        "--terminal",
+        "t7",
+        "--cache",
+        "/home/test/.config/herdr-app/flockbook/cache.json",
+        "--since",
+        "rc1",
+        "--chunk",
+        "8388608",
+        "--home",
+        "/home/test/.config/herdr-app",
+      ],
+      [
+        "resources",
+        "--terminal",
+        "t7",
+        "--cache",
+        "/home/test/.config/herdr-app/flockbook/cache.json",
+        "--chunk",
+        "8388608",
+        "--home",
+        "/home/test/.config/herdr-app",
+      ],
+    ],
+  ],
+}
+`;
+
+exports[`toggleResources opens the window where placeNow puts it, and closes it; one from before a restart is closed as resources.js 1`] = `
+{
+  "effects": [
+    {
+      "args": [
+        "bakery.res.scope",
+        "agent",
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "bakery.res.run",
+        "<run>",
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "bakery.res.frame",
+        {
+          "at": {
+            "x": 668,
+            "y": 60,
+          },
+          "drawer": false,
+          "height": 468,
+          "right": 332,
+          "width": 320,
+        },
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        {
+          "at": {
+            "x": 668,
+            "y": 60,
+          },
+          "frame": "none",
+          "height": 468,
+          "kind": "window",
+          "mod": "bakers",
+          "props": {
+            "drawer": false,
+            "view": "resources.panel",
+          },
+          "width": 320,
+        },
+      ],
+      "fn": "openOverlay",
+    },
+    {
+      "args": [
+        "bakery.res.open",
+        "o1",
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "bakery.res.open",
+        null,
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "o1",
+      ],
+      "fn": "closeOverlay",
+    },
+    {
+      "args": [
+        "o9",
+      ],
+      "fn": "closeOverlay",
+    },
+    {
+      "args": [
+        "bakery.res.scope",
+        "agent",
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "bakery.res.run",
+        "<run>",
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "bakery.res.frame",
+        {
+          "at": {
+            "x": 668,
+            "y": 60,
+          },
+          "drawer": false,
+          "height": 468,
+          "right": 332,
+          "width": 320,
+        },
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        {
+          "at": {
+            "x": 668,
+            "y": 60,
+          },
+          "frame": "none",
+          "height": 468,
+          "kind": "window",
+          "mod": "bakers",
+          "props": {
+            "drawer": false,
+            "view": "resources.panel",
+          },
+          "width": 320,
+        },
+      ],
+      "fn": "openOverlay",
+    },
+    {
+      "args": [
+        "bakery.res.open",
+        "o1",
+      ],
+      "fn": "setShared",
+    },
+  ],
+  "out": [
+    false,
+    null,
+    true,
+    {
+      "at": {
+        "x": 668,
+        "y": 60,
+      },
+      "drawer": false,
+      "height": 468,
+      "right": 332,
+      "width": 320,
+    },
+    false,
+    null,
+    true,
+  ],
+}
+`;
+
+exports[`openItem opens a link, copies a command, opens a file the helper looked at, and says why not as resources.js 1`] = `
+{
+  "effects": [],
+  "out": [
+    [
+      {
+        "why": "Nothing to open.",
+      },
+      [
+        "url",
+        "https://github.com/pascal/herdr-app/pull/32",
+      ],
+      {
+        "url": "https://github.com/pascal/herdr-app/pull/32",
+      },
+      {
+        "why": "Only web addresses open from here.",
+      },
+      [
+        "copy",
+        "bun test",
+      ],
+      {
+        "copy": "bun test",
+      },
+      {
+        "why": "Nothing to copy.",
+      },
+      [
+        "run",
+        "open",
+        [
+          "/real/README.md",
+        ],
+      ],
+      {
+        "args": [
+          "/real/README.md",
+        ],
+        "cmd": "open",
+      },
+      {
+        "why": "Not a doc.",
+      },
+      {
+        "why": "Not a full path.",
+      },
+      {
+        "why": "Bakery does not open this kind of file.",
+      },
+      {
+        "why": "File not found.",
+      },
+      {
+        "why": "This file is on box. Open it there.",
+      },
+      {
+        "args": [
+          "/w/app/README.md",
+        ],
+        "cmd": "xdg-open",
+      },
+    ],
+    [
+      [
+        "version",
+        "--home",
+        "/home/test/.config/herdr-app",
+      ],
+      [
+        "open-check",
+        "--path",
+        "/w/app/README.md",
+        "--home",
+        "/home/test/.config/herdr-app",
+      ],
+      [
+        "open-check",
+        "--path",
+        "/w/app/notes.md",
+        "--home",
+        "/home/test/.config/herdr-app",
+      ],
+    ],
+  ],
+}
+`;
+
+exports[`removeItem, jumpTo and toggleGroup as resources.js 1`] = `
+{
+  "effects": [
+    {
+      "args": [
+        "bakery.res.removed.t7",
+        [
+          {
+            "id": "r1",
+            "last_ts": 5,
+          },
+        ],
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "bakery.res.removed.t7",
+        [
+          {
+            "id": "r1",
+            "last_ts": 9,
+          },
+        ],
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "bakery.res.removed.t7",
+        [
+          {
+            "id": "r1",
+            "last_ts": 9,
+          },
+          {
+            "id": "r2",
+            "last_ts": null,
+          },
+        ],
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "bakery.res.jump",
+        {
+          "at": 1796119200000,
+          "row": "a1",
+          "terminal": "t7",
+        },
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "bakery.screen",
+        "chat",
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "layout.select",
+        {
+          "child": "chat",
+          "stack": "screen",
+        },
+      ],
+      "fn": "run",
+    },
+    {
+      "args": [
+        "bakery.res.collapsed",
+        [
+          "github",
+        ],
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "bakery.res.collapsed",
+        [
+          "github",
+          "links",
+        ],
+      ],
+      "fn": "setShared",
+    },
+    {
+      "args": [
+        "bakery.res.collapsed",
+        [
+          "links",
+        ],
+      ],
+      "fn": "setShared",
+    },
+  ],
+  "out": [
+    [
+      {
+        "id": "r1",
+        "last_ts": 9,
+      },
+      {
+        "id": "r2",
+        "last_ts": null,
+      },
+    ],
+    [
+      "links",
+    ],
+  ],
+}
+`;
+
+exports[`the pure parts give the answers resources.js gives 1`] = `
+[
+  [
+    null,
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "old",
+      "items": [],
+      "terminal": "t1",
+    },
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "missing",
+      "items": [],
+      "terminal": "t1",
+    },
+    null,
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "unreadable",
+      "items": [],
+      "terminal": "t1",
+    },
+    null,
+    null,
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "nolog",
+      "items": [],
+      "terminal": "t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c2",
+      "items": [
+        {
+          "id": "f",
+          "kind": "doc",
+          "last_ts": 50,
+          "target": "/p/a.txt",
+        },
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+        },
+        {
+          "id": "e",
+          "kind": "link",
+          "last_ts": 5,
+          "target": "https://x",
+        },
+        {
+          "id": "h",
+          "kind": "weird",
+          "last_ts": 2,
+          "target": "?",
+        },
+        {
+          "id": "g",
+          "kind": "local",
+          "last_ts": 1,
+          "target": "/p",
+        },
+      ],
+      "terminal": "t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c3",
+      "items": [
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+      ],
+      "terminal": "t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c1",
+      "items": [],
+      "terminal": "t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c9",
+      "items": [],
+      "terminal": "t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c4",
+      "items": [
+        {
+          "id": "f",
+          "kind": "doc",
+          "last_ts": 50,
+          "target": "/p/a.txt",
+        },
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+        },
+        {
+          "id": "e",
+          "kind": "link",
+          "last_ts": 5,
+          "target": "https://x",
+        },
+        {
+          "id": "h",
+          "kind": "weird",
+          "last_ts": 2,
+          "target": "?",
+        },
+        {
+          "id": "g",
+          "kind": "local",
+          "last_ts": 1,
+          "target": "/p",
+        },
+      ],
+      "loading": {
+        "read": 10,
+        "size": 40,
+      },
+      "terminal": "t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c5",
+      "items": [
+        {
+          "id": "f",
+          "kind": "doc",
+          "last_ts": 50,
+          "target": "/p/a.txt",
+        },
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+        },
+        {
+          "id": "e",
+          "kind": "link",
+          "last_ts": 5,
+          "target": "https://x",
+        },
+        {
+          "id": "h",
+          "kind": "weird",
+          "last_ts": 2,
+          "target": "?",
+        },
+        {
+          "id": "g",
+          "kind": "local",
+          "last_ts": 1,
+          "target": "/p",
+        },
+      ],
+      "terminal": "t1",
+    },
+    null,
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "old",
+      "items": [],
+      "terminal": "box/t1",
+    },
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "missing",
+      "items": [],
+      "terminal": "box/t1",
+    },
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "old",
+      "items": [],
+      "terminal": "box/t1",
+    },
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "unreadable",
+      "items": [],
+      "terminal": "box/t1",
+    },
+    null,
+    null,
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "nolog",
+      "items": [],
+      "terminal": "box/t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c2",
+      "items": [
+        {
+          "id": "f",
+          "kind": "doc",
+          "last_ts": 50,
+          "target": "/p/a.txt",
+        },
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+        },
+        {
+          "id": "e",
+          "kind": "link",
+          "last_ts": 5,
+          "target": "https://x",
+        },
+        {
+          "id": "h",
+          "kind": "weird",
+          "last_ts": 2,
+          "target": "?",
+        },
+        {
+          "id": "g",
+          "kind": "local",
+          "last_ts": 1,
+          "target": "/p",
+        },
+      ],
+      "terminal": "box/t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c3",
+      "items": [
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+      ],
+      "terminal": "box/t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c1",
+      "items": [],
+      "terminal": "box/t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c9",
+      "items": [],
+      "terminal": "box/t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c4",
+      "items": [
+        {
+          "id": "f",
+          "kind": "doc",
+          "last_ts": 50,
+          "target": "/p/a.txt",
+        },
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+        },
+        {
+          "id": "e",
+          "kind": "link",
+          "last_ts": 5,
+          "target": "https://x",
+        },
+        {
+          "id": "h",
+          "kind": "weird",
+          "last_ts": 2,
+          "target": "?",
+        },
+        {
+          "id": "g",
+          "kind": "local",
+          "last_ts": 1,
+          "target": "/p",
+        },
+      ],
+      "loading": {
+        "read": 10,
+        "size": 40,
+      },
+      "terminal": "box/t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c5",
+      "items": [
+        {
+          "id": "f",
+          "kind": "doc",
+          "last_ts": 50,
+          "target": "/p/a.txt",
+        },
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+        },
+        {
+          "id": "e",
+          "kind": "link",
+          "last_ts": 5,
+          "target": "https://x",
+        },
+        {
+          "id": "h",
+          "kind": "weird",
+          "last_ts": 2,
+          "target": "?",
+        },
+        {
+          "id": "g",
+          "kind": "local",
+          "last_ts": 1,
+          "target": "/p",
+        },
+      ],
+      "terminal": "box/t1",
+    },
+    null,
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "old",
+      "items": [],
+      "terminal": "t2",
+    },
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "missing",
+      "items": [],
+      "terminal": "t2",
+    },
+    null,
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "unreadable",
+      "items": [],
+      "terminal": "t2",
+    },
+    null,
+    null,
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "nolog",
+      "items": [],
+      "terminal": "t2",
+    },
+    {
+      "at": 7,
+      "cursor": "c2",
+      "items": [
+        {
+          "id": "f",
+          "kind": "doc",
+          "last_ts": 50,
+          "target": "/p/a.txt",
+        },
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+        },
+        {
+          "id": "e",
+          "kind": "link",
+          "last_ts": 5,
+          "target": "https://x",
+        },
+        {
+          "id": "h",
+          "kind": "weird",
+          "last_ts": 2,
+          "target": "?",
+        },
+        {
+          "id": "g",
+          "kind": "local",
+          "last_ts": 1,
+          "target": "/p",
+        },
+      ],
+      "terminal": "t2",
+    },
+    {
+      "at": 7,
+      "cursor": "c3",
+      "items": [
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+      ],
+      "terminal": "t2",
+    },
+    {
+      "at": 7,
+      "cursor": "c1",
+      "items": [],
+      "terminal": "t2",
+    },
+    {
+      "at": 7,
+      "cursor": "c9",
+      "items": [],
+      "terminal": "t2",
+    },
+    {
+      "at": 7,
+      "cursor": "c4",
+      "items": [
+        {
+          "id": "f",
+          "kind": "doc",
+          "last_ts": 50,
+          "target": "/p/a.txt",
+        },
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+        },
+        {
+          "id": "e",
+          "kind": "link",
+          "last_ts": 5,
+          "target": "https://x",
+        },
+        {
+          "id": "h",
+          "kind": "weird",
+          "last_ts": 2,
+          "target": "?",
+        },
+        {
+          "id": "g",
+          "kind": "local",
+          "last_ts": 1,
+          "target": "/p",
+        },
+      ],
+      "loading": {
+        "read": 10,
+        "size": 40,
+      },
+      "terminal": "t2",
+    },
+    {
+      "at": 7,
+      "cursor": "c5",
+      "items": [
+        {
+          "id": "f",
+          "kind": "doc",
+          "last_ts": 50,
+          "target": "/p/a.txt",
+        },
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+        },
+        {
+          "id": "e",
+          "kind": "link",
+          "last_ts": 5,
+          "target": "https://x",
+        },
+        {
+          "id": "h",
+          "kind": "weird",
+          "last_ts": 2,
+          "target": "?",
+        },
+        {
+          "id": "g",
+          "kind": "local",
+          "last_ts": 1,
+          "target": "/p",
+        },
+      ],
+      "terminal": "t2",
+    },
+    {
+      "at": 1,
+      "cursor": "c1",
+      "items": [
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+          "type": "res",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+          "type": "res",
+        },
+      ],
+      "terminal": "t1",
+    },
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "old",
+      "items": [],
+      "terminal": "t1",
+    },
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "missing",
+      "items": [],
+      "terminal": "t1",
+    },
+    {
+      "at": 1,
+      "cursor": "c1",
+      "items": [
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+          "type": "res",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+          "type": "res",
+        },
+      ],
+      "terminal": "t1",
+    },
+    {
+      "at": 1,
+      "cursor": "c1",
+      "items": [
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+          "type": "res",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+          "type": "res",
+        },
+      ],
+      "terminal": "t1",
+    },
+    {
+      "at": 1,
+      "cursor": "c1",
+      "items": [
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+          "type": "res",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+          "type": "res",
+        },
+      ],
+      "terminal": "t1",
+    },
+    {
+      "at": 1,
+      "cursor": "c1",
+      "items": [
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+          "type": "res",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+          "type": "res",
+        },
+      ],
+      "terminal": "t1",
+    },
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "nolog",
+      "items": [],
+      "terminal": "t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c2",
+      "items": [
+        {
+          "id": "f",
+          "kind": "doc",
+          "last_ts": 50,
+          "target": "/p/a.txt",
+        },
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+        },
+        {
+          "id": "e",
+          "kind": "link",
+          "last_ts": 5,
+          "target": "https://x",
+        },
+        {
+          "id": "h",
+          "kind": "weird",
+          "last_ts": 2,
+          "target": "?",
+        },
+        {
+          "id": "g",
+          "kind": "local",
+          "last_ts": 1,
+          "target": "/p",
+        },
+      ],
+      "terminal": "t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c3",
+      "items": [
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+        },
+      ],
+      "terminal": "t1",
+    },
+    {
+      "at": 1,
+      "cursor": "c1",
+      "items": [
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+          "type": "res",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+          "type": "res",
+        },
+      ],
+      "terminal": "t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c9",
+      "items": [
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+          "type": "res",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+          "type": "res",
+        },
+      ],
+      "terminal": "t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c4",
+      "items": [
+        {
+          "id": "f",
+          "kind": "doc",
+          "last_ts": 50,
+          "target": "/p/a.txt",
+        },
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+        },
+        {
+          "id": "e",
+          "kind": "link",
+          "last_ts": 5,
+          "target": "https://x",
+        },
+        {
+          "id": "h",
+          "kind": "weird",
+          "last_ts": 2,
+          "target": "?",
+        },
+        {
+          "id": "g",
+          "kind": "local",
+          "last_ts": 1,
+          "target": "/p",
+        },
+      ],
+      "loading": {
+        "read": 10,
+        "size": 40,
+      },
+      "terminal": "t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c5",
+      "items": [
+        {
+          "id": "f",
+          "kind": "doc",
+          "last_ts": 50,
+          "target": "/p/a.txt",
+        },
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+        },
+        {
+          "id": "e",
+          "kind": "link",
+          "last_ts": 5,
+          "target": "https://x",
+        },
+        {
+          "id": "h",
+          "kind": "weird",
+          "last_ts": 2,
+          "target": "?",
+        },
+        {
+          "id": "g",
+          "kind": "local",
+          "last_ts": 1,
+          "target": "/p",
+        },
+      ],
+      "terminal": "t1",
+    },
+    {
+      "at": 1,
+      "cursor": "c1",
+      "items": [
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+          "type": "res",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+          "type": "res",
+        },
+      ],
+      "terminal": "t1",
+    },
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "old",
+      "items": [],
+      "terminal": "box/t1",
+    },
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "missing",
+      "items": [],
+      "terminal": "box/t1",
+    },
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "old",
+      "items": [],
+      "terminal": "box/t1",
+    },
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "unreadable",
+      "items": [],
+      "terminal": "box/t1",
+    },
+    {
+      "at": 1,
+      "cursor": "c1",
+      "items": [
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+          "type": "res",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+          "type": "res",
+        },
+      ],
+      "terminal": "t1",
+    },
+    {
+      "at": 1,
+      "cursor": "c1",
+      "items": [
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+          "type": "res",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+          "type": "res",
+        },
+      ],
+      "terminal": "t1",
+    },
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "nolog",
+      "items": [],
+      "terminal": "box/t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c2",
+      "items": [
+        {
+          "id": "f",
+          "kind": "doc",
+          "last_ts": 50,
+          "target": "/p/a.txt",
+        },
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+        },
+        {
+          "id": "e",
+          "kind": "link",
+          "last_ts": 5,
+          "target": "https://x",
+        },
+        {
+          "id": "h",
+          "kind": "weird",
+          "last_ts": 2,
+          "target": "?",
+        },
+        {
+          "id": "g",
+          "kind": "local",
+          "last_ts": 1,
+          "target": "/p",
+        },
+      ],
+      "terminal": "box/t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c3",
+      "items": [
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+      ],
+      "terminal": "box/t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c1",
+      "items": [],
+      "terminal": "box/t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c9",
+      "items": [],
+      "terminal": "box/t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c4",
+      "items": [
+        {
+          "id": "f",
+          "kind": "doc",
+          "last_ts": 50,
+          "target": "/p/a.txt",
+        },
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+        },
+        {
+          "id": "e",
+          "kind": "link",
+          "last_ts": 5,
+          "target": "https://x",
+        },
+        {
+          "id": "h",
+          "kind": "weird",
+          "last_ts": 2,
+          "target": "?",
+        },
+        {
+          "id": "g",
+          "kind": "local",
+          "last_ts": 1,
+          "target": "/p",
+        },
+      ],
+      "loading": {
+        "read": 10,
+        "size": 40,
+      },
+      "terminal": "box/t1",
+    },
+    {
+      "at": 7,
+      "cursor": "c5",
+      "items": [
+        {
+          "id": "f",
+          "kind": "doc",
+          "last_ts": 50,
+          "target": "/p/a.txt",
+        },
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+        },
+        {
+          "id": "e",
+          "kind": "link",
+          "last_ts": 5,
+          "target": "https://x",
+        },
+        {
+          "id": "h",
+          "kind": "weird",
+          "last_ts": 2,
+          "target": "?",
+        },
+        {
+          "id": "g",
+          "kind": "local",
+          "last_ts": 1,
+          "target": "/p",
+        },
+      ],
+      "terminal": "box/t1",
+    },
+    {
+      "at": 1,
+      "cursor": "c1",
+      "items": [
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+          "type": "res",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+          "type": "res",
+        },
+      ],
+      "terminal": "t1",
+    },
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "old",
+      "items": [],
+      "terminal": "t2",
+    },
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "missing",
+      "items": [],
+      "terminal": "t2",
+    },
+    {
+      "at": 1,
+      "cursor": "c1",
+      "items": [
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+          "type": "res",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+          "type": "res",
+        },
+      ],
+      "terminal": "t1",
+    },
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "unreadable",
+      "items": [],
+      "terminal": "t2",
+    },
+    {
+      "at": 1,
+      "cursor": "c1",
+      "items": [
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+          "type": "res",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+          "type": "res",
+        },
+      ],
+      "terminal": "t1",
+    },
+    {
+      "at": 1,
+      "cursor": "c1",
+      "items": [
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+          "type": "res",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+          "type": "res",
+        },
+      ],
+      "terminal": "t1",
+    },
+    {
+      "at": 7,
+      "cursor": null,
+      "error": "nolog",
+      "items": [],
+      "terminal": "t2",
+    },
+    {
+      "at": 7,
+      "cursor": "c2",
+      "items": [
+        {
+          "id": "f",
+          "kind": "doc",
+          "last_ts": 50,
+          "target": "/p/a.txt",
+        },
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+        },
+        {
+          "id": "e",
+          "kind": "link",
+          "last_ts": 5,
+          "target": "https://x",
+        },
+        {
+          "id": "h",
+          "kind": "weird",
+          "last_ts": 2,
+          "target": "?",
+        },
+        {
+          "id": "g",
+          "kind": "local",
+          "last_ts": 1,
+          "target": "/p",
+        },
+      ],
+      "terminal": "t2",
+    },
+    {
+      "at": 7,
+      "cursor": "c3",
+      "items": [
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+      ],
+      "terminal": "t2",
+    },
+    {
+      "at": 7,
+      "cursor": "c1",
+      "items": [],
+      "terminal": "t2",
+    },
+    {
+      "at": 7,
+      "cursor": "c9",
+      "items": [],
+      "terminal": "t2",
+    },
+    {
+      "at": 7,
+      "cursor": "c4",
+      "items": [
+        {
+          "id": "f",
+          "kind": "doc",
+          "last_ts": 50,
+          "target": "/p/a.txt",
+        },
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+        },
+        {
+          "id": "e",
+          "kind": "link",
+          "last_ts": 5,
+          "target": "https://x",
+        },
+        {
+          "id": "h",
+          "kind": "weird",
+          "last_ts": 2,
+          "target": "?",
+        },
+        {
+          "id": "g",
+          "kind": "local",
+          "last_ts": 1,
+          "target": "/p",
+        },
+      ],
+      "loading": {
+        "read": 10,
+        "size": 40,
+      },
+      "terminal": "t2",
+    },
+    {
+      "at": 7,
+      "cursor": "c5",
+      "items": [
+        {
+          "id": "f",
+          "kind": "doc",
+          "last_ts": 50,
+          "target": "/p/a.txt",
+        },
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+        },
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+        },
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+        },
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+        },
+        {
+          "id": "e",
+          "kind": "link",
+          "last_ts": 5,
+          "target": "https://x",
+        },
+        {
+          "id": "h",
+          "kind": "weird",
+          "last_ts": 2,
+          "target": "?",
+        },
+        {
+          "id": "g",
+          "kind": "local",
+          "last_ts": 1,
+          "target": "/p",
+        },
+      ],
+      "terminal": "t2",
+    },
+  ],
+  {
+    "at": 1,
+    "cursor": "c1",
+    "items": [
+      {
+        "id": "a",
+        "kind": "doc",
+        "last_ts": 30,
+        "target": "/p/Plan.MD",
+        "type": "res",
+      },
+      {
+        "id": "b",
+        "kind": "doc",
+        "last_ts": 10,
+        "target": "/p/page.html",
+        "type": "res",
+      },
+    ],
+    "loading": {
+      "read": 1,
+      "size": 9,
+    },
+    "terminal": "t1",
+  },
+  {
+    "at": 1,
+    "cursor": "c1",
+    "error": "old",
+    "items": [
+      {
+        "id": "a",
+        "kind": "doc",
+        "last_ts": 30,
+        "target": "/p/Plan.MD",
+        "type": "res",
+      },
+      {
+        "id": "b",
+        "kind": "doc",
+        "last_ts": 10,
+        "target": "/p/page.html",
+        "type": "res",
+      },
+    ],
+    "terminal": "t1",
+  },
+  [
+    [
+      "markdown",
+      "md",
+    ],
+    [
+      "web",
+      "html",
+    ],
+    [
+      "github",
+      "",
+    ],
+    [
+      "commands",
+      "",
+    ],
+    [
+      "links",
+      "",
+    ],
+    [
+      "otherdocs",
+      "txt",
+    ],
+    [
+      "links",
+      "",
+    ],
+    [
+      null,
+      "",
+    ],
+  ],
+  [
+    "",
+    "",
+    "",
+    "png",
+  ],
+  true,
+  false,
+  false,
+  false,
+  50,
+  [
+    {
+      "id": "b",
+      "kind": "doc",
+      "last_ts": 10,
+      "target": "/p/page.html",
+      "type": "res",
+    },
+    {
+      "id": "d",
+      "kind": "cmd",
+      "last_ts": 40,
+      "target": "bun test",
+      "type": "res",
+    },
+    {
+      "id": "e",
+      "kind": "link",
+      "last_ts": 5,
+      "target": "https://x",
+      "type": "res",
+    },
+    {
+      "id": "g",
+      "kind": "local",
+      "last_ts": 1,
+      "target": "/p",
+      "type": "res",
+    },
+    {
+      "id": "h",
+      "kind": "weird",
+      "last_ts": 2,
+      "target": "?",
+      "type": "res",
+    },
+  ],
+  3,
+  0,
+  [
+    {
+      "collapsed": false,
+      "exts": [
+        "md",
+      ],
+      "icon": "doc",
+      "id": "markdown",
+      "items": [
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+          "type": "res",
+        },
+      ],
+      "kinds": [
+        "doc",
+      ],
+      "label": "Markdown",
+      "rest": 0,
+      "shown": [
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+          "type": "res",
+        },
+      ],
+    },
+    {
+      "collapsed": false,
+      "exts": [
+        "html",
+        "htm",
+      ],
+      "icon": "globe",
+      "id": "web",
+      "items": [
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+          "type": "res",
+        },
+      ],
+      "kinds": [
+        "doc",
+      ],
+      "label": "Web pages",
+      "rest": 0,
+      "shown": [
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+          "type": "res",
+        },
+      ],
+    },
+    {
+      "collapsed": false,
+      "icon": "doc",
+      "id": "otherdocs",
+      "items": [
+        {
+          "id": "f",
+          "kind": "doc",
+          "last_ts": 50,
+          "target": "/p/a.txt",
+          "type": "res",
+        },
+      ],
+      "kinds": [
+        "doc",
+      ],
+      "label": "Other docs",
+      "rest": 0,
+      "shown": [
+        {
+          "id": "f",
+          "kind": "doc",
+          "last_ts": 50,
+          "target": "/p/a.txt",
+          "type": "res",
+        },
+      ],
+    },
+    {
+      "collapsed": true,
+      "id": "github",
+      "items": [
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+          "type": "res",
+        },
+      ],
+      "kinds": [
+        "pr",
+        "issue",
+        "ci",
+      ],
+      "label": "PRs & CI",
+      "rest": 0,
+      "shown": [],
+    },
+    {
+      "collapsed": false,
+      "id": "commands",
+      "items": [
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+          "type": "res",
+        },
+      ],
+      "kinds": [
+        "cmd",
+      ],
+      "label": "Commands",
+      "rest": 0,
+      "shown": [
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+          "type": "res",
+        },
+      ],
+    },
+    {
+      "collapsed": false,
+      "id": "links",
+      "items": [
+        {
+          "id": "e",
+          "kind": "link",
+          "last_ts": 5,
+          "target": "https://x",
+          "type": "res",
+        },
+        {
+          "id": "g",
+          "kind": "local",
+          "last_ts": 1,
+          "target": "/p",
+          "type": "res",
+        },
+      ],
+      "kinds": [
+        "link",
+        "local",
+      ],
+      "label": "Links",
+      "rest": 1,
+      "shown": [
+        {
+          "id": "e",
+          "kind": "link",
+          "last_ts": 5,
+          "target": "https://x",
+          "type": "res",
+        },
+      ],
+    },
+  ],
+  [
+    {
+      "collapsed": false,
+      "exts": [
+        "md",
+      ],
+      "icon": "doc",
+      "id": "markdown",
+      "items": [
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+          "type": "res",
+        },
+      ],
+      "kinds": [
+        "doc",
+      ],
+      "label": "Markdown",
+      "rest": 0,
+      "shown": [
+        {
+          "id": "a",
+          "kind": "doc",
+          "last_ts": 30,
+          "target": "/p/Plan.MD",
+          "type": "res",
+        },
+      ],
+    },
+    {
+      "collapsed": false,
+      "exts": [
+        "html",
+        "htm",
+      ],
+      "icon": "globe",
+      "id": "web",
+      "items": [
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+          "type": "res",
+        },
+      ],
+      "kinds": [
+        "doc",
+      ],
+      "label": "Web pages",
+      "rest": 0,
+      "shown": [
+        {
+          "id": "b",
+          "kind": "doc",
+          "last_ts": 10,
+          "target": "/p/page.html",
+          "type": "res",
+        },
+      ],
+    },
+    {
+      "collapsed": false,
+      "icon": "doc",
+      "id": "otherdocs",
+      "items": [
+        {
+          "id": "f",
+          "kind": "doc",
+          "last_ts": 50,
+          "target": "/p/a.txt",
+          "type": "res",
+        },
+      ],
+      "kinds": [
+        "doc",
+      ],
+      "label": "Other docs",
+      "rest": 0,
+      "shown": [
+        {
+          "id": "f",
+          "kind": "doc",
+          "last_ts": 50,
+          "target": "/p/a.txt",
+          "type": "res",
+        },
+      ],
+    },
+    {
+      "collapsed": false,
+      "id": "github",
+      "items": [
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+          "type": "res",
+        },
+      ],
+      "kinds": [
+        "pr",
+        "issue",
+        "ci",
+      ],
+      "label": "PRs & CI",
+      "rest": 0,
+      "shown": [
+        {
+          "id": "c",
+          "kind": "pr",
+          "last_ts": 20,
+          "target": "https://x/pull/1",
+          "type": "res",
+        },
+      ],
+    },
+    {
+      "collapsed": false,
+      "id": "commands",
+      "items": [
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+          "type": "res",
+        },
+      ],
+      "kinds": [
+        "cmd",
+      ],
+      "label": "Commands",
+      "rest": 0,
+      "shown": [
+        {
+          "id": "d",
+          "kind": "cmd",
+          "last_ts": 40,
+          "target": "bun test",
+          "type": "res",
+        },
+      ],
+    },
+    {
+      "collapsed": false,
+      "id": "links",
+      "items": [
+        {
+          "id": "e",
+          "kind": "link",
+          "last_ts": 5,
+          "target": "https://x",
+          "type": "res",
+        },
+        {
+          "id": "g",
+          "kind": "local",
+          "last_ts": 1,
+          "target": "/p",
+          "type": "res",
+        },
+      ],
+      "kinds": [
+        "link",
+        "local",
+      ],
+      "label": "Links",
+      "rest": 0,
+      "shown": [
+        {
+          "id": "e",
+          "kind": "link",
+          "last_ts": 5,
+          "target": "https://x",
+          "type": "res",
+        },
+        {
+          "id": "g",
+          "kind": "local",
+          "last_ts": 1,
+          "target": "/p",
+          "type": "res",
+        },
+      ],
+    },
+  ],
+  [
+    "",
+    "now",
+    "1m",
+    "4m",
+    "3h",
+    "2d",
+  ],
+  [
+    [
+      "No agent here",
+      "Open an agent's tab to see what it pointed you to.",
+    ],
+    [
+      "No agent here",
+      "Open an agent's tab to see what it pointed you to.",
+    ],
+    [
+      "No agent here",
+      "Open an agent's tab to see what it pointed you to.",
+    ],
+    [
+      "No agent here",
+      "Open an agent's tab to see what it pointed you to.",
+    ],
+    [
+      "No agent here",
+      "Open an agent's tab to see what it pointed you to.",
+    ],
+    [
+      "No resources yet",
+      "Docs, artifacts and links the agent mentions in its replies show up here.",
+    ],
+    [
+      "Helper too old",
+      "The Flockbook helper on this machine is too old to list resources. Update it to see them here.",
+    ],
+    [
+      "No helper there",
+      "this machine has no Flockbook helper yet. Install it from the chat to see resources here.",
+    ],
+    [
+      "Can't find this chat's log",
+      "Resources show up here once the agent's conversation has a log.",
+    ],
+    [
+      "Can't read this chat's log",
+      "Bakery could not open the agent's log. It tries again in a moment.",
+    ],
+    [
+      "No resources yet",
+      "Docs, artifacts and links the agent mentions in its replies show up here.",
+    ],
+    [
+      "Helper too old",
+      "The Flockbook helper on box is too old to list resources. Update it to see them here.",
+    ],
+    [
+      "No helper there",
+      "box has no Flockbook helper yet. Install it from the chat to see resources here.",
+    ],
+    [
+      "Can't find this chat's log",
+      "Resources show up here once the agent's conversation has a log.",
+    ],
+    [
+      "Can't read this chat's log",
+      "Bakery could not open the agent's log. It tries again in a moment.",
+    ],
+  ],
+  [
+    "Reading this chat…",
+    "Loading earlier… 75%",
+  ],
+  [
+    "Reading this chat…",
+    "Docs, artifacts and links show up here as they are found.",
+  ],
+  "Loading earlier… 99%",
+  [
+    {
+      "at": {
+        "x": 868,
+        "y": 60,
+      },
+      "drawer": false,
+      "height": 568,
+      "right": 332,
+      "width": 320,
+    },
+    {
+      "at": {
+        "x": 868,
+        "y": 60,
+      },
+      "drawer": false,
+      "height": 568,
+      "right": 332,
+      "width": 320,
+    },
+    {
+      "at": {
+        "x": 380,
+        "y": 0,
+      },
+      "drawer": true,
+      "height": 428,
+      "right": 0,
+      "width": 320,
+    },
+    {
+      "at": {
+        "x": 1068,
+        "y": 60,
+      },
+      "drawer": false,
+      "height": 678,
+      "right": 332,
+      "width": 320,
+    },
+    {
+      "at": {
+        "x": 668,
+        "y": 60,
+      },
+      "drawer": false,
+      "height": 468,
+      "right": 332,
+      "width": 320,
+    },
+    {
+      "at": {
+        "x": 1668,
+        "y": 60,
+      },
+      "drawer": false,
+      "height": 628,
+      "right": 332,
+      "width": 320,
+    },
+  ],
+  [
+    {
+      "composerRight": 784,
+      "inset": 0,
+      "left": 24,
+      "width": 752,
+    },
+    {
+      "composerRight": 484,
+      "inset": 0,
+      "left": 24,
+      "width": 452,
+    },
+    {
+      "composerRight": 784,
+      "inset": 0,
+      "left": 24,
+      "width": 752,
+    },
+    {
+      "composerRight": 1200,
+      "inset": 0,
+      "left": 420,
+      "width": 760,
+    },
+  ],
+  [
+    false,
+    false,
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    true,
+    true,
+    true,
+    false,
+  ],
+  [
+    {
+      "exts": [
+        "md",
+      ],
+      "icon": "doc",
+      "id": "markdown",
+      "kinds": [
+        "doc",
+      ],
+      "label": "Markdown",
+    },
+    {
+      "exts": [
+        "html",
+        "htm",
+      ],
+      "icon": "globe",
+      "id": "web",
+      "kinds": [
+        "doc",
+      ],
+      "label": "Web pages",
+    },
+    {
+      "exts": [
+        "pdf",
+      ],
+      "icon": "file-text",
+      "id": "pdfs",
+      "kinds": [
+        "doc",
+      ],
+      "label": "PDFs",
+    },
+    {
+      "exts": [
+        "png",
+        "svg",
+      ],
+      "icon": "image",
+      "id": "images",
+      "kinds": [
+        "doc",
+      ],
+      "label": "Images",
+    },
+    {
+      "icon": "doc",
+      "id": "otherdocs",
+      "kinds": [
+        "doc",
+      ],
+      "label": "Other docs",
+    },
+    {
+      "id": "artifacts",
+      "kinds": [
+        "artifact",
+      ],
+      "label": "Artifacts",
+    },
+    {
+      "id": "github",
+      "kinds": [
+        "pr",
+        "issue",
+        "ci",
+      ],
+      "label": "PRs & CI",
+    },
+    {
+      "id": "commands",
+      "kinds": [
+        "cmd",
+      ],
+      "label": "Commands",
+    },
+    {
+      "id": "links",
+      "kinds": [
+        "link",
+        "local",
+      ],
+      "label": "Links",
+    },
+  ],
+  [
+    {
+      "copy": "copy",
+      "jump": "message",
+      "remove": "eye-off",
+    },
+    [
+      "md",
+      "html",
+      "htm",
+      "pdf",
+      "png",
+      "svg",
+    ],
+    30,
+    "t7",
+    "bakery.res.seen.t",
+    "bakery.res.removed.t",
+  ],
+]
+`;

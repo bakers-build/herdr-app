@@ -41,6 +41,7 @@ for (const item of ITEMS)
     const now = await side(() => menu.act({ label: "x", ...item, act: item.id }));
     expect(now).toEqual(old);
     expect(now.length).toBeGreaterThan(0);
+    expect(now).toMatchSnapshot();
   });
 
 test("a menu row closes the menu, then runs its item; copy writes the clipboard", () => {
@@ -85,6 +86,7 @@ test("openMenu opens shell.menu as menu.js opened its menu: at the pointer or a 
     openMenu(items, at);
     const [old, now] = env.log.overlays;
     expect(now).toEqual(normalise(old));
+    expect(now).toMatchSnapshot();
     expect(now).toMatchObject({ kind: "popup", width: 220, height: 6 * 2 + 2 * 28 + 9 + 2 });
   }
 });

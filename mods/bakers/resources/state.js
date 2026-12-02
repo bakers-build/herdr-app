@@ -35,7 +35,6 @@ import { openRoute } from "../core/router.js";
 import { GUTTER, columnWidth } from "../core/markdown/measure.js";
 import * as repository from "./repository.js";
 import {
-  KEY_COLLAPSED,
   applyAnswer,
   sameItems,
   newest,
@@ -60,6 +59,7 @@ export const KEY_OPEN = "bakery.res.open";
 export const KEY_RUN = "bakery.res.run";
 export const KEY_SCOPE = "bakery.res.scope";
 export const KEY_JUMP = "bakery.res.jump";
+export const KEY_COLLAPSED = "bakery.res.collapsed";
 /** @param {string} t */
 export const seenKey = (t) => `bakery.res.seen.${t}`;
 /** @param {string} t */
@@ -85,6 +85,15 @@ export const KEY_FRAME = "bakery.res.frame";
 // window opened in this run carries it; after a restart the id left in shared has another one.
 export const RUN = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 export const OPENS = ["md", "html", "htm", "pdf", "png", "svg"];
+
+// Folds the group, or unfolds it (for every agent; kept over a restart).
+/** @param {string} id */
+export function toggleGroup(id) {
+  const now = /** @type {string[]} */ (
+    Array.isArray(shared(KEY_COLLAPSED)) ? shared(KEY_COLLAPSED) : []
+  );
+  setShared(KEY_COLLAPSED, now.includes(id) ? now.filter((x) => x !== id) : [...now, id]);
+}
 
 // What a click does: { copy } for a command (copied, never run); { url } for http(s); { cmd, args } for a file this computer may open (a doc of the
 // kinds above, listed as there, an absolute path, an agent on this computer; openItem asks the helper

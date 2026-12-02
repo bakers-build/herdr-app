@@ -186,6 +186,7 @@ test('remote_helper keeps the literal "ask"', () => {
   ]);
   expect(store.configPath()).toBe(PATH);
   expect(store.parseConfig("[1]")).toEqual(legacy.parseConfig("[1]"));
+  expect([store.DEFAULTS, store.CHOICES, store.parseConfig("[1]")]).toMatchSnapshot();
 });
 
 test("turning check_updates on asks the helper before setSetting returns", async () => {

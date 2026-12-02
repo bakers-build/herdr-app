@@ -88,7 +88,9 @@ for (const [name, run] of CASES)
     };
     const old = await side(legacy);
     cleanup();
-    expect(await side(now)).toEqual(old);
+    const got = await side(now);
+    expect(got).toEqual(old);
+    expect(got).toMatchSnapshot();
   });
 
 test("watchEdge adds the edge watch; peekAtEdge at the edge opens shell.side as a peek window", async () => {

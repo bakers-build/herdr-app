@@ -31,7 +31,6 @@ const gline = (terminal, extra = {}) => ({
 const on = (yes = true) => {
   fake.shared[KEY_CONFIG] = { file: yes ? { summaries: "on" } : {}, bad: false, text: "{}" };
 };
-// A helper with `glance` and `summary`. `answers`: terminal → the helper's line or error for it.
 
 beforeEach(() => {
   forgetGlance();

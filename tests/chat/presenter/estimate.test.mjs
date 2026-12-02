@@ -4,6 +4,7 @@
 // a full-width character 16 px wide, inline code Menlo 8.4 px a character plus 4 px padding each side.
 // The estimate.test.mjs cases that call rowHeight; the rest are in tests/core/markdown/measure.test.mjs.
 import { test } from "node:test";
+import { expect } from "bun:test";
 import assert from "node:assert/strict";
 import { markdownHeight, lineHeight } from "../../../mods/bakers/core/markdown/measure.js";
 import { rowHeight, sizes } from "../../../mods/bakers/chat/presenter/estimate.js";
@@ -64,22 +65,25 @@ test("rowHeight and sizes equal estimate.js's over every rowgolden text at width
     ]),
   ];
   const open = new Set(rows.filter((_r, i) => i % 2).map((r) => r.id));
+  // The new side, kept once the legacy side is gone (Task 21): each row's closed and open height, then sizes.
+  const seen = {};
   for (const width of [360, 760, 1200])
     for (const zoom of [1, 1.25])
       for (const k of [1, 14 / 16]) {
         const at = `${width} ${zoom} ${k}`;
-        for (const row of rows)
-          for (const o of [false, true])
-            assert.equal(
-              rowHeight(row, width, o, k, zoom),
-              legacy.rowHeight(row, width, o, k, zoom),
-              `${row.id} ${o} ${at}`,
-            );
-        assert.deepEqual(
-          sizes(rows, width, open, k, zoom),
-          legacy.sizes(rows, width, open, k, zoom),
-          at,
-        );
+        seen[at] = rows.map((row) => {
+          const hs = [false, true].map((o) => {
+            const h = rowHeight(row, width, o, k, zoom);
+            assert.equal(h, legacy.rowHeight(row, width, o, k, zoom), `${row.id} ${o} ${at}`);
+            return h;
+          });
+          return `${row.id}: ${hs.join(" ")}`;
+        });
+        const now = sizes(rows, width, open, k, zoom);
+        assert.deepEqual(now, legacy.sizes(rows, width, open, k, zoom), at);
+        seen[`sizes ${at}`] = now.join(" ");
       }
+  seen.sizes = sizes(rows, 760).join(" ");
   assert.deepEqual(sizes(rows, 760), legacy.sizes(rows, 760));
+  expect(seen).toMatchSnapshot();
 });

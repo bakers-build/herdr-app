@@ -1,6 +1,5 @@
 // resources/presenter/groups: what the Resources window shows of an agent's list: the groups, which rows are new
 // or taken off, the answer merged into the list, and the empty window's words.
-import { shared, setShared } from "herdr";
 import { machineOf } from "../../shell/state.js";
 
 /** A `res` line of the helper's answer (docs/protocol.md): a JSON line, read as it comes.
@@ -13,7 +12,6 @@ import { machineOf } from "../../shell/state.js";
 /** One agent's list.
  *  @typedef {{ terminal: string, cursor: any, items: Item[], at: number, error?: string, loading?: Loading }} ResData */
 
-export const KEY_COLLAPSED = "bakery.res.collapsed";
 export const ROW_LIMIT = 30; // rows drawn a group before "Show N more"
 
 // A doc's group comes from its file's extension (any case; the helper says kind "doc" for all of them); a doc of
@@ -212,15 +210,6 @@ export function layoutGroups(items, collapsed = [], expanded = [], limit = ROW_L
     const shown = open.has(g.id) ? g.items : g.items.slice(0, limit);
     return { ...g, collapsed: false, shown, rest: g.items.length - shown.length };
   });
-}
-
-// Folds the group, or unfolds it (for every agent; kept over a restart).
-/** @param {string} id */
-export function toggleGroup(id) {
-  const now = /** @type {string[]} */ (
-    Array.isArray(shared(KEY_COLLAPSED)) ? shared(KEY_COLLAPSED) : []
-  );
-  setShared(KEY_COLLAPSED, now.includes(id) ? now.filter((x) => x !== id) : [...now, id]);
 }
 
 // "now", "4m", "3h", "2d".

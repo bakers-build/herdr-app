@@ -1,0 +1,323 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`menu act terminal does what menu.js did 1`] = `
+[
+  {
+    "args": [
+      {
+        "frame": "none",
+        "height": 0.7,
+        "key": "bakery-terminal",
+        "kind": "window",
+        "layout": {
+          "background": "background",
+          "border": {
+            "color": "border",
+            "width": 1,
+          },
+          "children": [
+            {
+              "content": {
+                "mod": "bakers",
+                "props": {
+                  "name": "Claude Code",
+                  "terminal": "t7",
+                  "view": "chat.termbar",
+                },
+              },
+              "size": {
+                "px": 42,
+              },
+              "type": "block",
+            },
+            {
+              "content": {
+                "terminal": "t7",
+              },
+              "type": "block",
+            },
+          ],
+          "radius": 16,
+          "shadow": "lg",
+          "type": "column",
+        },
+        "width": 0.7,
+      },
+    ],
+    "fn": "openOverlay",
+  },
+  {
+    "args": [
+      "bakery.terminal",
+      "o1",
+    ],
+    "fn": "setShared",
+  },
+]
+`;
+
+exports[`menu act panes does what menu.js did 1`] = `
+[
+  {
+    "args": [
+      "bakery.screen",
+      "tab",
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "layout.select",
+      {
+        "child": "tab",
+        "stack": "screen",
+      },
+    ],
+    "fn": "run",
+  },
+]
+`;
+
+exports[`menu act chat does what menu.js did 1`] = `
+[
+  {
+    "args": [
+      "bakery.screen",
+      "chat",
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "layout.select",
+      {
+        "child": "chat",
+        "stack": "screen",
+      },
+    ],
+    "fn": "run",
+  },
+]
+`;
+
+exports[`menu act open-agent does what menu.js did 1`] = `
+[
+  {
+    "args": [
+      "bakers.chat.log",
+      null,
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "bakery.agent",
+      "t9",
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "agent.focus",
+      {
+        "terminal": "t9",
+      },
+    ],
+    "fn": "run",
+  },
+  {
+    "args": [
+      "bakery.screen",
+      "chat",
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "layout.select",
+      {
+        "child": "chat",
+        "stack": "screen",
+      },
+    ],
+    "fn": "run",
+  },
+]
+`;
+
+exports[`menu act open-tab does what menu.js did 1`] = `
+[
+  {
+    "args": [
+      "bakers.chat.log",
+      null,
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "bakery.agent",
+      null,
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "space.select",
+      {
+        "id": "sp1",
+      },
+    ],
+    "fn": "run",
+  },
+  {
+    "args": [
+      "tab.select",
+      {
+        "id": "tb2",
+      },
+    ],
+    "fn": "run",
+  },
+  {
+    "args": [
+      "bakery.screen",
+      "chat",
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "layout.select",
+      {
+        "child": "chat",
+        "stack": "screen",
+      },
+    ],
+    "fn": "run",
+  },
+]
+`;
+
+exports[`menu act remove-helper does what menu.js did 1`] = `
+[
+  {
+    "args": [
+      "bakery.helper.remove",
+      "box",
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "bakery.screen",
+      "chat",
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "layout.select",
+      {
+        "child": "chat",
+        "stack": "screen",
+      },
+    ],
+    "fn": "run",
+  },
+]
+`;
+
+exports[`menu act agent-cmd does what menu.js did 1`] = `
+[
+  {
+    "args": [
+      "bakers.pick.model.t7",
+      "opus",
+    ],
+    "fn": "setShared",
+  },
+  {
+    "args": [
+      "/home/test/.config/herdr-app/flockbook/bin/flockbook-modfeed",
+      [
+        "send",
+        "--terminal",
+        "t7",
+        "--text",
+        "/model opus",
+        "--cache",
+        "/home/test/.config/herdr-app/flockbook/cache.json",
+        "--home",
+        "/home/test/.config/herdr-app",
+      ],
+    ],
+    "fn": "exec",
+  },
+]
+`;
+
+exports[`menu act tab.close does what menu.js did 1`] = `
+[
+  {
+    "args": [
+      "tab.close",
+      {
+        "id": "tb1",
+      },
+    ],
+    "fn": "run",
+  },
+]
+`;
+
+exports[`openMenu opens shell.menu as menu.js opened its menu: at the pointer or a place, as tall as its rows 1`] = `
+{
+  "at": "pointer",
+  "height": 79,
+  "kind": "popup",
+  "mod": "bakers",
+  "props": {
+    "items": [
+      {
+        "cmd": "x",
+        "label": "A",
+      },
+      {
+        "cmd": "y",
+        "label": "B",
+        "sep": true,
+      },
+    ],
+    "view": "shell.menu",
+  },
+  "width": 220,
+}
+`;
+
+exports[`openMenu opens shell.menu as menu.js opened its menu: at the pointer or a place, as tall as its rows 2`] = `
+{
+  "at": {
+    "x": 3,
+    "y": 4,
+  },
+  "height": 79,
+  "kind": "popup",
+  "mod": "bakers",
+  "props": {
+    "items": [
+      {
+        "cmd": "x",
+        "label": "A",
+      },
+      {
+        "cmd": "y",
+        "label": "B",
+        "sep": true,
+      },
+    ],
+    "view": "shell.menu",
+  },
+  "width": 220,
+}
+`;

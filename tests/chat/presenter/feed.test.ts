@@ -52,5 +52,7 @@ test("feed.js gives the returns and the state feedstate.js gives, answer by answ
     const f = m.emptyFeed("t1");
     return [structuredClone(f), ...STEPS.map((step) => [step(m, f), structuredClone(f)])];
   };
-  expect(run(now)).toEqual(run(legacy));
+  const got = run(now);
+  expect(got).toEqual(run(legacy));
+  expect(got).toMatchSnapshot();
 });
