@@ -55,12 +55,13 @@ async function whoAmI() {
   return meCache;
 }
 
-/** The live run terminal of a ticket on this computer or a connected machine, else null.
- *  @param {string} identifier
+/** The live run terminal of a ticket on this computer or a connected machine (other than `except`), else null.
+ *  @param {string} identifier @param {string | null} [except]
  *  @returns {import("./model.js").RunTerminal | null} */
-export function runTerminalOf(identifier) {
+export function runTerminalOf(identifier, except = null) {
   const t = terminals().find(
-    (x) => x?.state === "live" && x?.labels?.["bakers.ticket"] === identifier,
+    (x) =>
+      x?.state === "live" && x?.labels?.["bakers.ticket"] === identifier && x.address !== except,
   );
   return t
     ? { address: t.address, status: t.status ?? null, run: t.labels?.["bakers.run"] ?? null }

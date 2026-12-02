@@ -1,6 +1,6 @@
 // ticket/state: the Bakery's ticket navigation: the ticket detail page (Ticket | Run | Ask), a run's terminal
-// shown in its tab, another mod's request to open a ticket, opening and closing the cmd-K palette and the
-// ticket switcher, and the ticket page's documents (in memory).
+// shown in its tab, another mod's request to open a ticket, following a ticket to its next run, opening and
+// closing the cmd-K palette and the ticket switcher, and the ticket page's documents (in memory).
 import {
   shared,
   setShared,
@@ -17,6 +17,10 @@ import {
   showTab,
   shownScreen,
   currentTerminal,
+  syncScreen,
+  activeTab,
+  tabAgents,
+  machineOf,
 } from "../shell/state.js";
 import { chatLog, openRunLog } from "../chat/state.js";
 import { openRoute } from "../core/router.js";
@@ -153,6 +157,122 @@ export function frontTicket() {
   if (log?.identifier) return log.identifier;
   const address = currentTerminal()?.address ?? null;
   return (terminals() ?? []).find((x) => x.address === address)?.labels?.["bakers.ticket"] ?? null;
+}
+
+// The run in front ended: its ticket's page shows and waits here for the ticket's next run,
+// { identifier, after: the ended run's address, at, tab, agents: the Herdr tab under the page and its agent count },
+// until that run shows or the person leaves the page; the page's Ticket and Run tabs keep the wait, anything else ends it.
+export const KEY_FOLLOW = "bakers.follow";
+
+/** The followed ticket's page over the tab Herdr selected, and the wait for its next run. On the Run tab (a restore
+ *  after Herdr changed the tab under it) the page keeps that tab.
+ *  @param {import("../shell/state.js").Owner} owner @param {import("./model.js").BakeryRow} row @param {string} after
+ *  @param {boolean} [run] */
+function showFollowed(owner, row, after, run = false) {
+  // The shell takes in the tab Herdr selected first, so its next sync does not replace the page.
+  syncScreen(owner);
+  if (!run) openDetail(row, "ticket");
+  else showScreen(chatLog() ? "chat" : "ticket"); // its log, or its lookup still running
+  const t = activeTab();
+  setShared(KEY_FOLLOW, {
+    identifier: row.identifier,
+    after,
+    at: Date.now(),
+    tab: t?.id ?? null,
+    agents: t ? tabAgents(t.id).length : null,
+  });
+}
+
+/**
+ * Every 300 ms in the runtime owner: watches the run in front (a run terminal labelled bakers.ticket, as its chat,
+ * its terminal or the ticket page's Run tab) and, once its terminal stops, shows its ticket's page, then the ticket's
+ * next run.
+ * @param {import("../shell/state.js").Owner & { front?: { address: string, identifier: string, live: boolean, pane: boolean, armed?: number } | null }} owner
+ */
+export function followRun(owner) {
+  const was = owner.front ?? null;
+  const s = shownScreen();
+  const d = /** @type {import("./model.js").Detail | null | undefined} */ (shared(KEY_DETAIL));
+  const log = /** @type {{ identifier?: string } | null | undefined} */ (chatLog());
+  // A run's chat or terminal, not a run log: the person still looks where the run was.
+  const looking = (s === "chat" || s === "tab") && !log;
+  const address = looking ? (currentTerminal()?.address ?? null) : null;
+  const terms = terminals() ?? [];
+  const panes = herdrPanes() ?? [];
+  const live = (/** @type {string} */ a) =>
+    terms.some((x) => x.address === a && x.state === "live");
+  const paned = (/** @type {string} */ a) => panes.some((p) => p.terminal === a);
+  // A terminals list without the run's machine, or an empty panes list (Herdr reconnecting, a machine offline), says
+  // nothing about the run.
+  const reached = (/** @type {string} */ a) =>
+    terms.some((x) => machineOf(x.address) === machineOf(a));
+  // The watched run was in front a tick ago, or its pane closed less than 2 s ago, and the person opened nothing else
+  // since (no other ticket's page). It ended when its terminal stopped (gone or exited). Its pane closing first only
+  // arms the watch for 2 s, since "Send back" (terminal.park) closes the pane and keeps the terminal running.
+  const watched =
+    was &&
+    !(was.armed && Date.now() - was.armed >= 2000) &&
+    looking &&
+    (!d || d.identifier === was.identifier);
+  const row =
+    watched && was.live && reached(was.address) && !live(was.address)
+      ? findRow(was.identifier)
+      : null;
+  if (was && row) {
+    owner.front = null;
+    return showFollowed(owner, row, was.address);
+  }
+  const armed = watched && (was.armed || (was.pane && panes.length > 0 && !paned(was.address)));
+  // The same address stays watched while it is in front, also once Herdr no longer lists the terminal.
+  const label = terms.find((x) => x.address === address)?.labels?.["bakers.ticket"];
+  const same = armed || (address && address === was?.address);
+  const at = was && armed ? was.address : address;
+  const id = same ? was?.identifier : label;
+  owner.front =
+    at && id
+      ? {
+          address: at,
+          identifier: id,
+          // A list that does not reach the run keeps what the last one said: a run that ends meanwhile still counts.
+          live: reached(at) ? live(at) : Boolean(same && was?.live),
+          pane: paned(at),
+          ...(was && armed ? { armed: was.armed ?? Date.now() } : {}),
+        }
+      : null;
+
+  const f =
+    /** @type {{ identifier: string, after: string, tab: string | null, agents: number | null } | null | undefined} */ (
+      shared(KEY_FOLLOW)
+    );
+  if (!f) return;
+  const t = activeTab();
+  if ((t?.id ?? null) !== f.tab || (t ? tabAgents(t.id).length : null) !== f.agents) {
+    // The tab under the page changed. Herdr's own change (the ended run's tab closed and Herdr selected another, or an
+    // agent stopped or started in it) takes the page away through the shell's tab sync, so the page comes back over
+    // it, on the tab it was on; the person picking another tab, or anything but the ticket's page, ends the wait.
+    const closed = !(herdrSpaces() ?? []).some((sp) => (sp.tabs ?? []).some((x) => x.id === f.tab));
+    const page =
+      (s === "ticket" || s === "chat" || s === "tab") && (!d || d.identifier === f.identifier);
+    const again = page && (closed || t?.id === f.tab) ? findRow(f.identifier) : null;
+    if (!again) return setShared(KEY_FOLLOW, null);
+    return showFollowed(owner, again, f.after, d?.tab === "run");
+  }
+  // The wait holds on the ticket's Ticket tab, and on its Run tab while that shows this ticket's run: its log, the
+  // log still being looked up (screen "ticket"), or a run terminal of the ticket.
+  const holds =
+    d?.identifier === f.identifier &&
+    (d.tab === "ticket"
+      ? s === "ticket"
+      : d.tab === "run" &&
+        (s === "ticket" ||
+          (s === "chat" && log?.identifier === f.identifier) ||
+          label === f.identifier));
+  if (!holds) return setShared(KEY_FOLLOW, null);
+  const term = runTerminalOf(f.identifier, f.after);
+  const next = term ? findRow(f.identifier) : null;
+  if (!next) return;
+  setShared(KEY_FOLLOW, null);
+  openDetail({ ...next, terminal: term }, "run"); // as a click on the run
 }
 
 export const KEY_PALETTE = "bakery.palette"; // the open palette's overlay id

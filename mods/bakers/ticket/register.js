@@ -43,6 +43,7 @@ import {
   KEY_SWITCHER,
   closePalette,
   focusPending,
+  followRun,
   openPalette,
   openSwitcher,
   switcherOpen,
@@ -201,5 +202,13 @@ export function register() {
     now: true,
     run: () => setShared(KEY_SWITCHER, null),
   });
-  define("bakery.task", "ticket.focus", { every: 300, now: false, run: () => focusPending() });
+  // Every 300 ms: a pending run focus, and following the run in front to its ticket's next run.
+  define("bakery.task", "ticket.focus", {
+    every: 300,
+    now: false,
+    run: (/** @type {any} */ _cx, /** @type {any} */ owner) => {
+      focusPending();
+      followRun(owner);
+    },
+  });
 }
