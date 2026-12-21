@@ -115,7 +115,9 @@ leaving it saves, Esc cancels; the estimate reads 4 (hours), 4:30 or 8h 30m, the
 http or https URL, and an empty one clears it. Rows are not reached by keyboard: Herdr's panel
 has no focus per row, so a click opens them. Origin opens with Open beside its value; Spent is
 read-only. Before a save the ticket is read again: when the field changed
-meanwhile, nothing is written and the field says so, showing the new value. A closed ticket
+meanwhile, nothing is written and the field says so, showing the new value. This is a read,
+then a write, not one atomic step: a change landing between the two is still overwritten. The
+field's note shows for ten seconds. A closed ticket
 takes only Estimate and Origin, once it is done or cancelled, as the server does; its other
 rows are read-only and say why.
 
