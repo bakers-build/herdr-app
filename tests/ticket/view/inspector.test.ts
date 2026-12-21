@@ -63,13 +63,28 @@ test("the property rows are drawn from the placement's rows, without headings be
   rows.forEach((fields: string[], i: number) => {
     const row = find(root, `prop-row-${i}`);
     expect(row).toBeDefined();
-    const cells = row.nodes.map((n: any) => n.calls.id?.[0]);
+    const cells = row.nodes.flatMap((line: any) => line.nodes.map((n: any) => n.calls.id?.[0]));
     expect(cells).toEqual(fields.map((f) => `prop-${f}`));
   });
   expect(texts(find(root, "properties"))[0]).toBe("PROPERTIES");
   expect(texts(find(root, "properties")).filter((t) => /^[A-Z ]+$/.test(t))).toEqual([
     "PROPERTIES",
   ]);
+});
+
+test("a multi-value property takes a line of its own, full width; single ones share theirs", async () => {
+  const root = (await panel()).render();
+  const lines = (i: number) =>
+    find(root, `prop-row-${i}`).nodes.map((line: any) =>
+      line.nodes.map((n: any) => n.calls.id?.[0]),
+    );
+  expect(lines(0)).toEqual([["prop-assignee_user_id"], ["prop-reviewers"]]);
+  expect(lines(1)).toEqual([["prop-ticket_type", "prop-priority"], ["prop-labels"]]);
+  expect(lines(2)).toEqual([["prop-conductor_id", "prop-recipe"]]);
+  expect(lines(3)).toEqual([["prop-time_estimate", "prop-time_logged"]]);
+  for (const f of ["reviewers", "labels"])
+    expect(find(root, `prop-${f}`).calls.w_full).toBeTruthy();
+  expect(find(root, "prop-ticket_type").calls.w_full).toBeUndefined();
 });
 
 test("each property shows its label and value; empty ones a muted None", async () => {

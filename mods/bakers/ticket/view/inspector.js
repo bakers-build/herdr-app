@@ -172,6 +172,7 @@ const field = (vm, p, content) => {
   const n = note(vm, p.field);
   return v_flex()
     .id(`prop-${p.field}`)
+    .when(Boolean(PICKS[p.field]?.multi), (el) => el.w_full())
     .flex_1()
     .min_w(0)
     .gap(2)
@@ -257,6 +258,21 @@ function inline(panel, vm, p) {
     );
 }
 
+/** A placement row's fields as lines: single-value fields side by side, each multi-value field
+ *  (reviewers, labels: chips that wrap) on a line of its own, full width.
+ *  @param {string[]} fields @returns {string[][]} */
+function lines(fields) {
+  /** @type {string[][]} */
+  const out = [];
+  for (const f of fields) {
+    const last = out.at(-1);
+    if (PICKS[f]?.multi) out.push([f]);
+    else if (last && !PICKS[last[0]]?.multi) last.push(f);
+    else out.push([f]);
+  }
+  return out;
+}
+
 /** The property rows of the placement (fields joined by a space), no headings between them.
  *  @param {any} panel @param {any} vm */
 function properties(panel, vm) {
@@ -267,11 +283,18 @@ function properties(panel, vm) {
     .child(heading("Properties"))
     .children(
       PANEL_PLACEMENT["property-rows"].map((row, i) =>
-        h_flex()
+        v_flex()
           .id(`prop-row-${i}`)
-          .items_start()
-          .gap(12)
-          .children(row.split(" ").map((f) => drawField(panel, vm, byField.get(f)))),
+          .gap(10)
+          .children(
+            lines(row.split(" ")).map((fields, j) =>
+              h_flex()
+                .id(`prop-line-${i}-${j}`)
+                .items_start()
+                .gap(12)
+                .children(fields.map((f) => drawField(panel, vm, byField.get(f)))),
+            ),
+          ),
       ),
     );
 }

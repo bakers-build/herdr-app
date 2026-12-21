@@ -5420,7 +5420,7 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
                       "calls": {
                         "gap": [
                           [
-                            12,
+                            10,
                           ],
                         ],
                         "id": [
@@ -5428,588 +5428,55 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
                             "prop-row-0",
                           ],
                         ],
-                        "items_start": [
-                          [],
-                        ],
                       },
-                      "kind": "h_flex",
+                      "kind": "v_flex",
                       "nodes": [
                         {
                           "arg": undefined,
                           "calls": {
-                            "flex_1": [
-                              [],
-                            ],
                             "gap": [
                               [
-                                2,
+                                12,
                               ],
                             ],
                             "id": [
                               [
-                                "prop-assignee_user_id",
+                                "prop-line-0-0",
                               ],
                             ],
-                            "min_w": [
-                              [
-                                0,
-                              ],
-                            ],
-                          },
-                          "kind": "v_flex",
-                          "nodes": [
-                            {
-                              "arg": undefined,
-                              "calls": {
-                                "text_color": [
-                                  [
-                                    "muted",
-                                  ],
-                                ],
-                                "text_size": [
-                                  [
-                                    11,
-                                  ],
-                                ],
-                              },
-                              "kind": "div",
-                              "nodes": [
-                                "Assignee",
-                              ],
-                            },
-                            {
-                              "arg": undefined,
-                              "calls": {
-                                "cursor_pointer": [
-                                  [],
-                                ],
-                                "id": [
-                                  [
-                                    "value-assignee_user_id",
-                                  ],
-                                ],
-                                "on_click": [
-                                  [
-                                    "[fn]",
-                                  ],
-                                ],
-                                "text_color": [
-                                  [
-                                    "muted",
-                                  ],
-                                ],
-                              },
-                              "kind": "div",
-                              "nodes": [
-                                "None",
-                              ],
-                            },
-                          ],
-                        },
-                        {
-                          "arg": undefined,
-                          "calls": {
-                            "flex_1": [
+                            "items_start": [
                               [],
                             ],
-                            "gap": [
-                              [
-                                2,
-                              ],
-                            ],
-                            "id": [
-                              [
-                                "prop-reviewers",
-                              ],
-                            ],
-                            "min_w": [
-                              [
-                                0,
-                              ],
-                            ],
                           },
-                          "kind": "v_flex",
+                          "kind": "h_flex",
                           "nodes": [
                             {
                               "arg": undefined,
                               "calls": {
-                                "text_color": [
-                                  [
-                                    "muted",
-                                  ],
-                                ],
-                                "text_size": [
-                                  [
-                                    11,
-                                  ],
-                                ],
-                              },
-                              "kind": "div",
-                              "nodes": [
-                                "Reviewers",
-                              ],
-                            },
-                            {
-                              "arg": undefined,
-                              "calls": {
-                                "cursor_pointer": [
-                                  [],
-                                ],
-                                "id": [
-                                  [
-                                    "value-reviewers",
-                                  ],
-                                ],
-                                "on_click": [
-                                  [
-                                    "[fn]",
-                                  ],
-                                ],
-                                "text_color": [
-                                  [
-                                    "muted",
-                                  ],
-                                ],
-                              },
-                              "kind": "div",
-                              "nodes": [
-                                "None",
-                              ],
-                            },
-                          ],
-                        },
-                      ],
-                    },
-                    {
-                      "arg": undefined,
-                      "calls": {
-                        "gap": [
-                          [
-                            12,
-                          ],
-                        ],
-                        "id": [
-                          [
-                            "prop-row-1",
-                          ],
-                        ],
-                        "items_start": [
-                          [],
-                        ],
-                      },
-                      "kind": "h_flex",
-                      "nodes": [
-                        {
-                          "arg": undefined,
-                          "calls": {
-                            "flex_1": [
-                              [],
-                            ],
-                            "gap": [
-                              [
-                                2,
-                              ],
-                            ],
-                            "id": [
-                              [
-                                "prop-ticket_type",
-                              ],
-                            ],
-                            "min_w": [
-                              [
-                                0,
-                              ],
-                            ],
-                          },
-                          "kind": "v_flex",
-                          "nodes": [
-                            {
-                              "arg": undefined,
-                              "calls": {
-                                "text_color": [
-                                  [
-                                    "muted",
-                                  ],
-                                ],
-                                "text_size": [
-                                  [
-                                    11,
-                                  ],
-                                ],
-                              },
-                              "kind": "div",
-                              "nodes": [
-                                "Type",
-                              ],
-                            },
-                            {
-                              "arg": undefined,
-                              "calls": {
-                                "cursor_pointer": [
-                                  [],
-                                ],
-                                "id": [
-                                  [
-                                    "value-ticket_type",
-                                  ],
-                                ],
-                                "on_click": [
-                                  [
-                                    "[fn]",
-                                  ],
-                                ],
-                              },
-                              "kind": "div",
-                              "nodes": [
-                                "bug",
-                              ],
-                            },
-                          ],
-                        },
-                        {
-                          "arg": undefined,
-                          "calls": {
-                            "flex_1": [
-                              [],
-                            ],
-                            "gap": [
-                              [
-                                2,
-                              ],
-                            ],
-                            "id": [
-                              [
-                                "prop-priority",
-                              ],
-                            ],
-                            "min_w": [
-                              [
-                                0,
-                              ],
-                            ],
-                          },
-                          "kind": "v_flex",
-                          "nodes": [
-                            {
-                              "arg": undefined,
-                              "calls": {
-                                "text_color": [
-                                  [
-                                    "muted",
-                                  ],
-                                ],
-                                "text_size": [
-                                  [
-                                    11,
-                                  ],
-                                ],
-                              },
-                              "kind": "div",
-                              "nodes": [
-                                "Priority",
-                              ],
-                            },
-                            {
-                              "arg": undefined,
-                              "calls": {
-                                "cursor_pointer": [
-                                  [],
-                                ],
-                                "id": [
-                                  [
-                                    "value-priority",
-                                  ],
-                                ],
-                                "on_click": [
-                                  [
-                                    "[fn]",
-                                  ],
-                                ],
-                              },
-                              "kind": "div",
-                              "nodes": [
-                                "Medium",
-                              ],
-                            },
-                          ],
-                        },
-                        {
-                          "arg": undefined,
-                          "calls": {
-                            "flex_1": [
-                              [],
-                            ],
-                            "gap": [
-                              [
-                                2,
-                              ],
-                            ],
-                            "id": [
-                              [
-                                "prop-labels",
-                              ],
-                            ],
-                            "min_w": [
-                              [
-                                0,
-                              ],
-                            ],
-                          },
-                          "kind": "v_flex",
-                          "nodes": [
-                            {
-                              "arg": undefined,
-                              "calls": {
-                                "text_color": [
-                                  [
-                                    "muted",
-                                  ],
-                                ],
-                                "text_size": [
-                                  [
-                                    11,
-                                  ],
-                                ],
-                              },
-                              "kind": "div",
-                              "nodes": [
-                                "Labels",
-                              ],
-                            },
-                            {
-                              "arg": undefined,
-                              "calls": {
-                                "flex_wrap": [
+                                "flex_1": [
                                   [],
                                 ],
                                 "gap": [
                                   [
-                                    4,
+                                    2,
                                   ],
                                 ],
                                 "id": [
                                   [
-                                    "value-labels",
+                                    "prop-assignee_user_id",
                                   ],
                                 ],
-                                "mt": [
+                                "min_w": [
                                   [
-                                    2,
+                                    0,
                                   ],
                                 ],
                               },
-                              "kind": "h_flex",
+                              "kind": "v_flex",
                               "nodes": [
                                 {
                                   "arg": undefined,
                                   "calls": {
-                                    "bg": [
-                                      [
-                                        "raised",
-                                      ],
-                                    ],
-                                    "border": [
-                                      [
-                                        1,
-                                      ],
-                                    ],
-                                    "border_color": [
-                                      [
-                                        "border",
-                                      ],
-                                    ],
-                                    "gap": [
-                                      [
-                                        4,
-                                      ],
-                                    ],
-                                    "h": [
-                                      [
-                                        20,
-                                      ],
-                                    ],
-                                    "items_center": [
-                                      [],
-                                    ],
-                                    "px": [
-                                      [
-                                        8,
-                                      ],
-                                    ],
-                                    "rounded": [
-                                      [
-                                        10,
-                                      ],
-                                    ],
-                                    "text_size": [
-                                      [
-                                        11,
-                                      ],
-                                    ],
-                                  },
-                                  "kind": "h_flex",
-                                  "nodes": [
-                                    "Question",
-                                    {
-                                      "arg": undefined,
-                                      "calls": {
-                                        "cursor_pointer": [
-                                          [],
-                                        ],
-                                        "id": [
-                                          [
-                                            "label-x-Question",
-                                          ],
-                                        ],
-                                        "on_click": [
-                                          [
-                                            "[fn]",
-                                          ],
-                                        ],
-                                        "text_color": [
-                                          [
-                                            "muted",
-                                          ],
-                                        ],
-                                      },
-                                      "kind": "div",
-                                      "nodes": [
-                                        "×",
-                                      ],
-                                    },
-                                  ],
-                                },
-                                {
-                                  "arg": undefined,
-                                  "calls": {
-                                    "bg": [
-                                      [
-                                        "raised",
-                                      ],
-                                    ],
-                                    "border": [
-                                      [
-                                        1,
-                                      ],
-                                    ],
-                                    "border_color": [
-                                      [
-                                        "border",
-                                      ],
-                                    ],
-                                    "gap": [
-                                      [
-                                        4,
-                                      ],
-                                    ],
-                                    "h": [
-                                      [
-                                        20,
-                                      ],
-                                    ],
-                                    "items_center": [
-                                      [],
-                                    ],
-                                    "px": [
-                                      [
-                                        8,
-                                      ],
-                                    ],
-                                    "rounded": [
-                                      [
-                                        10,
-                                      ],
-                                    ],
-                                    "text_size": [
-                                      [
-                                        11,
-                                      ],
-                                    ],
-                                  },
-                                  "kind": "h_flex",
-                                  "nodes": [
-                                    "checkout",
-                                    {
-                                      "arg": undefined,
-                                      "calls": {
-                                        "cursor_pointer": [
-                                          [],
-                                        ],
-                                        "id": [
-                                          [
-                                            "label-x-checkout",
-                                          ],
-                                        ],
-                                        "on_click": [
-                                          [
-                                            "[fn]",
-                                          ],
-                                        ],
-                                        "text_color": [
-                                          [
-                                            "muted",
-                                          ],
-                                        ],
-                                      },
-                                      "kind": "div",
-                                      "nodes": [
-                                        "×",
-                                      ],
-                                    },
-                                  ],
-                                },
-                                {
-                                  "arg": undefined,
-                                  "calls": {
-                                    "bg": [
-                                      [
-                                        "surface",
-                                      ],
-                                    ],
-                                    "border": [
-                                      [
-                                        1,
-                                      ],
-                                    ],
-                                    "border_color": [
-                                      [
-                                        "muted",
-                                      ],
-                                    ],
-                                    "border_dashed": [
-                                      [],
-                                    ],
-                                    "cursor_pointer": [
-                                      [],
-                                    ],
-                                    "h": [
-                                      [
-                                        20,
-                                      ],
-                                    ],
-                                    "id": [
-                                      [
-                                        "label-add",
-                                      ],
-                                    ],
-                                    "items_center": [
-                                      [],
-                                    ],
-                                    "on_click": [
-                                      [
-                                        "[fn]",
-                                      ],
-                                    ],
-                                    "px": [
-                                      [
-                                        8,
-                                      ],
-                                    ],
-                                    "rounded": [
-                                      [
-                                        10,
-                                      ],
-                                    ],
                                     "text_color": [
                                       [
                                         "muted",
@@ -6021,9 +5488,132 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
                                       ],
                                     ],
                                   },
-                                  "kind": "h_flex",
+                                  "kind": "div",
                                   "nodes": [
-                                    "+",
+                                    "Assignee",
+                                  ],
+                                },
+                                {
+                                  "arg": undefined,
+                                  "calls": {
+                                    "cursor_pointer": [
+                                      [],
+                                    ],
+                                    "id": [
+                                      [
+                                        "value-assignee_user_id",
+                                      ],
+                                    ],
+                                    "on_click": [
+                                      [
+                                        "[fn]",
+                                      ],
+                                    ],
+                                    "text_color": [
+                                      [
+                                        "muted",
+                                      ],
+                                    ],
+                                  },
+                                  "kind": "div",
+                                  "nodes": [
+                                    "None",
+                                  ],
+                                },
+                              ],
+                            },
+                          ],
+                        },
+                        {
+                          "arg": undefined,
+                          "calls": {
+                            "gap": [
+                              [
+                                12,
+                              ],
+                            ],
+                            "id": [
+                              [
+                                "prop-line-0-1",
+                              ],
+                            ],
+                            "items_start": [
+                              [],
+                            ],
+                          },
+                          "kind": "h_flex",
+                          "nodes": [
+                            {
+                              "arg": undefined,
+                              "calls": {
+                                "flex_1": [
+                                  [],
+                                ],
+                                "gap": [
+                                  [
+                                    2,
+                                  ],
+                                ],
+                                "id": [
+                                  [
+                                    "prop-reviewers",
+                                  ],
+                                ],
+                                "min_w": [
+                                  [
+                                    0,
+                                  ],
+                                ],
+                                "w_full": [
+                                  [],
+                                ],
+                              },
+                              "kind": "v_flex",
+                              "nodes": [
+                                {
+                                  "arg": undefined,
+                                  "calls": {
+                                    "text_color": [
+                                      [
+                                        "muted",
+                                      ],
+                                    ],
+                                    "text_size": [
+                                      [
+                                        11,
+                                      ],
+                                    ],
+                                  },
+                                  "kind": "div",
+                                  "nodes": [
+                                    "Reviewers",
+                                  ],
+                                },
+                                {
+                                  "arg": undefined,
+                                  "calls": {
+                                    "cursor_pointer": [
+                                      [],
+                                    ],
+                                    "id": [
+                                      [
+                                        "value-reviewers",
+                                      ],
+                                    ],
+                                    "on_click": [
+                                      [
+                                        "[fn]",
+                                      ],
+                                    ],
+                                    "text_color": [
+                                      [
+                                        "muted",
+                                      ],
+                                    ],
+                                  },
+                                  "kind": "div",
+                                  "nodes": [
+                                    "None",
                                   ],
                                 },
                               ],
@@ -6037,224 +5627,50 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
                       "calls": {
                         "gap": [
                           [
-                            12,
+                            10,
                           ],
                         ],
                         "id": [
                           [
-                            "prop-row-2",
+                            "prop-row-1",
                           ],
                         ],
-                        "items_start": [
-                          [],
-                        ],
                       },
-                      "kind": "h_flex",
+                      "kind": "v_flex",
                       "nodes": [
                         {
                           "arg": undefined,
                           "calls": {
-                            "flex_1": [
-                              [],
-                            ],
                             "gap": [
                               [
-                                2,
+                                12,
                               ],
                             ],
                             "id": [
                               [
-                                "prop-conductor_id",
+                                "prop-line-1-0",
                               ],
                             ],
-                            "min_w": [
-                              [
-                                0,
-                              ],
+                            "items_start": [
+                              [],
                             ],
                           },
-                          "kind": "v_flex",
+                          "kind": "h_flex",
                           "nodes": [
                             {
                               "arg": undefined,
                               "calls": {
-                                "text_color": [
-                                  [
-                                    "muted",
-                                  ],
-                                ],
-                                "text_size": [
-                                  [
-                                    11,
-                                  ],
-                                ],
-                              },
-                              "kind": "div",
-                              "nodes": [
-                                "Runner",
-                              ],
-                            },
-                            {
-                              "arg": undefined,
-                              "calls": {
-                                "cursor_pointer": [
+                                "flex_1": [
                                   [],
                                 ],
-                                "id": [
-                                  [
-                                    "value-conductor_id",
-                                  ],
-                                ],
-                                "on_click": [
-                                  [
-                                    "[fn]",
-                                  ],
-                                ],
-                              },
-                              "kind": "div",
-                              "nodes": [
-                                "studio-mac conductor",
-                              ],
-                            },
-                          ],
-                        },
-                        {
-                          "arg": undefined,
-                          "calls": {
-                            "flex_1": [
-                              [],
-                            ],
-                            "gap": [
-                              [
-                                2,
-                              ],
-                            ],
-                            "id": [
-                              [
-                                "prop-recipe",
-                              ],
-                            ],
-                            "min_w": [
-                              [
-                                0,
-                              ],
-                            ],
-                          },
-                          "kind": "v_flex",
-                          "nodes": [
-                            {
-                              "arg": undefined,
-                              "calls": {
-                                "text_color": [
-                                  [
-                                    "muted",
-                                  ],
-                                ],
-                                "text_size": [
-                                  [
-                                    11,
-                                  ],
-                                ],
-                              },
-                              "kind": "div",
-                              "nodes": [
-                                "Recipe",
-                              ],
-                            },
-                            {
-                              "arg": undefined,
-                              "calls": {
-                                "cursor_pointer": [
-                                  [],
-                                ],
-                                "id": [
-                                  [
-                                    "value-recipe",
-                                  ],
-                                ],
-                                "on_click": [
-                                  [
-                                    "[fn]",
-                                  ],
-                                ],
-                              },
-                              "kind": "div",
-                              "nodes": [
-                                "matt",
-                              ],
-                            },
-                          ],
-                        },
-                      ],
-                    },
-                    {
-                      "arg": undefined,
-                      "calls": {
-                        "gap": [
-                          [
-                            12,
-                          ],
-                        ],
-                        "id": [
-                          [
-                            "prop-row-3",
-                          ],
-                        ],
-                        "items_start": [
-                          [],
-                        ],
-                      },
-                      "kind": "h_flex",
-                      "nodes": [
-                        {
-                          "arg": undefined,
-                          "calls": {
-                            "flex_1": [
-                              [],
-                            ],
-                            "gap": [
-                              [
-                                2,
-                              ],
-                            ],
-                            "id": [
-                              [
-                                "prop-time_estimate",
-                              ],
-                            ],
-                            "min_w": [
-                              [
-                                0,
-                              ],
-                            ],
-                          },
-                          "kind": "v_flex",
-                          "nodes": [
-                            {
-                              "arg": undefined,
-                              "calls": {
-                                "text_color": [
-                                  [
-                                    "muted",
-                                  ],
-                                ],
-                                "text_size": [
-                                  [
-                                    11,
-                                  ],
-                                ],
-                              },
-                              "kind": "div",
-                              "nodes": [
-                                "Estimate",
-                              ],
-                            },
-                            {
-                              "arg": undefined,
-                              "calls": {
                                 "gap": [
                                   [
-                                    6,
+                                    2,
+                                  ],
+                                ],
+                                "id": [
+                                  [
+                                    "prop-ticket_type",
                                   ],
                                 ],
                                 "min_w": [
@@ -6263,8 +5679,27 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
                                   ],
                                 ],
                               },
-                              "kind": "h_flex",
+                              "kind": "v_flex",
                               "nodes": [
+                                {
+                                  "arg": undefined,
+                                  "calls": {
+                                    "text_color": [
+                                      [
+                                        "muted",
+                                      ],
+                                    ],
+                                    "text_size": [
+                                      [
+                                        11,
+                                      ],
+                                    ],
+                                  },
+                                  "kind": "div",
+                                  "nodes": [
+                                    "Type",
+                                  ],
+                                },
                                 {
                                   "arg": undefined,
                                   "calls": {
@@ -6273,7 +5708,7 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
                                     ],
                                     "id": [
                                       [
-                                        "value-time_estimate",
+                                        "value-ticket_type",
                                       ],
                                     ],
                                     "on_click": [
@@ -6284,7 +5719,74 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
                                   },
                                   "kind": "div",
                                   "nodes": [
-                                    "8h",
+                                    "bug",
+                                  ],
+                                },
+                              ],
+                            },
+                            {
+                              "arg": undefined,
+                              "calls": {
+                                "flex_1": [
+                                  [],
+                                ],
+                                "gap": [
+                                  [
+                                    2,
+                                  ],
+                                ],
+                                "id": [
+                                  [
+                                    "prop-priority",
+                                  ],
+                                ],
+                                "min_w": [
+                                  [
+                                    0,
+                                  ],
+                                ],
+                              },
+                              "kind": "v_flex",
+                              "nodes": [
+                                {
+                                  "arg": undefined,
+                                  "calls": {
+                                    "text_color": [
+                                      [
+                                        "muted",
+                                      ],
+                                    ],
+                                    "text_size": [
+                                      [
+                                        11,
+                                      ],
+                                    ],
+                                  },
+                                  "kind": "div",
+                                  "nodes": [
+                                    "Priority",
+                                  ],
+                                },
+                                {
+                                  "arg": undefined,
+                                  "calls": {
+                                    "cursor_pointer": [
+                                      [],
+                                    ],
+                                    "id": [
+                                      [
+                                        "value-priority",
+                                      ],
+                                    ],
+                                    "on_click": [
+                                      [
+                                        "[fn]",
+                                      ],
+                                    ],
+                                  },
+                                  "kind": "div",
+                                  "nodes": [
+                                    "Medium",
                                   ],
                                 },
                               ],
@@ -6294,63 +5796,681 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
                         {
                           "arg": undefined,
                           "calls": {
-                            "flex_1": [
-                              [],
-                            ],
                             "gap": [
                               [
-                                2,
+                                12,
                               ],
                             ],
                             "id": [
                               [
-                                "prop-time_logged",
+                                "prop-line-1-1",
                               ],
                             ],
-                            "min_w": [
-                              [
-                                0,
-                              ],
+                            "items_start": [
+                              [],
                             ],
                           },
-                          "kind": "v_flex",
+                          "kind": "h_flex",
                           "nodes": [
                             {
                               "arg": undefined,
                               "calls": {
-                                "text_color": [
+                                "flex_1": [
+                                  [],
+                                ],
+                                "gap": [
                                   [
-                                    "muted",
+                                    2,
                                   ],
                                 ],
-                                "text_size": [
+                                "id": [
                                   [
-                                    11,
+                                    "prop-labels",
+                                  ],
+                                ],
+                                "min_w": [
+                                  [
+                                    0,
+                                  ],
+                                ],
+                                "w_full": [
+                                  [],
+                                ],
+                              },
+                              "kind": "v_flex",
+                              "nodes": [
+                                {
+                                  "arg": undefined,
+                                  "calls": {
+                                    "text_color": [
+                                      [
+                                        "muted",
+                                      ],
+                                    ],
+                                    "text_size": [
+                                      [
+                                        11,
+                                      ],
+                                    ],
+                                  },
+                                  "kind": "div",
+                                  "nodes": [
+                                    "Labels",
+                                  ],
+                                },
+                                {
+                                  "arg": undefined,
+                                  "calls": {
+                                    "flex_wrap": [
+                                      [],
+                                    ],
+                                    "gap": [
+                                      [
+                                        4,
+                                      ],
+                                    ],
+                                    "id": [
+                                      [
+                                        "value-labels",
+                                      ],
+                                    ],
+                                    "mt": [
+                                      [
+                                        2,
+                                      ],
+                                    ],
+                                  },
+                                  "kind": "h_flex",
+                                  "nodes": [
+                                    {
+                                      "arg": undefined,
+                                      "calls": {
+                                        "bg": [
+                                          [
+                                            "raised",
+                                          ],
+                                        ],
+                                        "border": [
+                                          [
+                                            1,
+                                          ],
+                                        ],
+                                        "border_color": [
+                                          [
+                                            "border",
+                                          ],
+                                        ],
+                                        "gap": [
+                                          [
+                                            4,
+                                          ],
+                                        ],
+                                        "h": [
+                                          [
+                                            20,
+                                          ],
+                                        ],
+                                        "items_center": [
+                                          [],
+                                        ],
+                                        "px": [
+                                          [
+                                            8,
+                                          ],
+                                        ],
+                                        "rounded": [
+                                          [
+                                            10,
+                                          ],
+                                        ],
+                                        "text_size": [
+                                          [
+                                            11,
+                                          ],
+                                        ],
+                                      },
+                                      "kind": "h_flex",
+                                      "nodes": [
+                                        "Question",
+                                        {
+                                          "arg": undefined,
+                                          "calls": {
+                                            "cursor_pointer": [
+                                              [],
+                                            ],
+                                            "id": [
+                                              [
+                                                "label-x-Question",
+                                              ],
+                                            ],
+                                            "on_click": [
+                                              [
+                                                "[fn]",
+                                              ],
+                                            ],
+                                            "text_color": [
+                                              [
+                                                "muted",
+                                              ],
+                                            ],
+                                          },
+                                          "kind": "div",
+                                          "nodes": [
+                                            "×",
+                                          ],
+                                        },
+                                      ],
+                                    },
+                                    {
+                                      "arg": undefined,
+                                      "calls": {
+                                        "bg": [
+                                          [
+                                            "raised",
+                                          ],
+                                        ],
+                                        "border": [
+                                          [
+                                            1,
+                                          ],
+                                        ],
+                                        "border_color": [
+                                          [
+                                            "border",
+                                          ],
+                                        ],
+                                        "gap": [
+                                          [
+                                            4,
+                                          ],
+                                        ],
+                                        "h": [
+                                          [
+                                            20,
+                                          ],
+                                        ],
+                                        "items_center": [
+                                          [],
+                                        ],
+                                        "px": [
+                                          [
+                                            8,
+                                          ],
+                                        ],
+                                        "rounded": [
+                                          [
+                                            10,
+                                          ],
+                                        ],
+                                        "text_size": [
+                                          [
+                                            11,
+                                          ],
+                                        ],
+                                      },
+                                      "kind": "h_flex",
+                                      "nodes": [
+                                        "checkout",
+                                        {
+                                          "arg": undefined,
+                                          "calls": {
+                                            "cursor_pointer": [
+                                              [],
+                                            ],
+                                            "id": [
+                                              [
+                                                "label-x-checkout",
+                                              ],
+                                            ],
+                                            "on_click": [
+                                              [
+                                                "[fn]",
+                                              ],
+                                            ],
+                                            "text_color": [
+                                              [
+                                                "muted",
+                                              ],
+                                            ],
+                                          },
+                                          "kind": "div",
+                                          "nodes": [
+                                            "×",
+                                          ],
+                                        },
+                                      ],
+                                    },
+                                    {
+                                      "arg": undefined,
+                                      "calls": {
+                                        "bg": [
+                                          [
+                                            "surface",
+                                          ],
+                                        ],
+                                        "border": [
+                                          [
+                                            1,
+                                          ],
+                                        ],
+                                        "border_color": [
+                                          [
+                                            "muted",
+                                          ],
+                                        ],
+                                        "border_dashed": [
+                                          [],
+                                        ],
+                                        "cursor_pointer": [
+                                          [],
+                                        ],
+                                        "h": [
+                                          [
+                                            20,
+                                          ],
+                                        ],
+                                        "id": [
+                                          [
+                                            "label-add",
+                                          ],
+                                        ],
+                                        "items_center": [
+                                          [],
+                                        ],
+                                        "on_click": [
+                                          [
+                                            "[fn]",
+                                          ],
+                                        ],
+                                        "px": [
+                                          [
+                                            8,
+                                          ],
+                                        ],
+                                        "rounded": [
+                                          [
+                                            10,
+                                          ],
+                                        ],
+                                        "text_color": [
+                                          [
+                                            "muted",
+                                          ],
+                                        ],
+                                        "text_size": [
+                                          [
+                                            11,
+                                          ],
+                                        ],
+                                      },
+                                      "kind": "h_flex",
+                                      "nodes": [
+                                        "+",
+                                      ],
+                                    },
+                                  ],
+                                },
+                              ],
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                    {
+                      "arg": undefined,
+                      "calls": {
+                        "gap": [
+                          [
+                            10,
+                          ],
+                        ],
+                        "id": [
+                          [
+                            "prop-row-2",
+                          ],
+                        ],
+                      },
+                      "kind": "v_flex",
+                      "nodes": [
+                        {
+                          "arg": undefined,
+                          "calls": {
+                            "gap": [
+                              [
+                                12,
+                              ],
+                            ],
+                            "id": [
+                              [
+                                "prop-line-2-0",
+                              ],
+                            ],
+                            "items_start": [
+                              [],
+                            ],
+                          },
+                          "kind": "h_flex",
+                          "nodes": [
+                            {
+                              "arg": undefined,
+                              "calls": {
+                                "flex_1": [
+                                  [],
+                                ],
+                                "gap": [
+                                  [
+                                    2,
+                                  ],
+                                ],
+                                "id": [
+                                  [
+                                    "prop-conductor_id",
+                                  ],
+                                ],
+                                "min_w": [
+                                  [
+                                    0,
                                   ],
                                 ],
                               },
-                              "kind": "div",
+                              "kind": "v_flex",
                               "nodes": [
-                                "Spent",
+                                {
+                                  "arg": undefined,
+                                  "calls": {
+                                    "text_color": [
+                                      [
+                                        "muted",
+                                      ],
+                                    ],
+                                    "text_size": [
+                                      [
+                                        11,
+                                      ],
+                                    ],
+                                  },
+                                  "kind": "div",
+                                  "nodes": [
+                                    "Runner",
+                                  ],
+                                },
+                                {
+                                  "arg": undefined,
+                                  "calls": {
+                                    "cursor_pointer": [
+                                      [],
+                                    ],
+                                    "id": [
+                                      [
+                                        "value-conductor_id",
+                                      ],
+                                    ],
+                                    "on_click": [
+                                      [
+                                        "[fn]",
+                                      ],
+                                    ],
+                                  },
+                                  "kind": "div",
+                                  "nodes": [
+                                    "studio-mac conductor",
+                                  ],
+                                },
                               ],
                             },
                             {
                               "arg": undefined,
                               "calls": {
-                                "id": [
+                                "flex_1": [
+                                  [],
+                                ],
+                                "gap": [
                                   [
-                                    "value-time_logged",
+                                    2,
                                   ],
                                 ],
-                                "text_color": [
+                                "id": [
                                   [
-                                    "muted",
+                                    "prop-recipe",
+                                  ],
+                                ],
+                                "min_w": [
+                                  [
+                                    0,
                                   ],
                                 ],
                               },
-                              "kind": "div",
+                              "kind": "v_flex",
                               "nodes": [
-                                "None",
+                                {
+                                  "arg": undefined,
+                                  "calls": {
+                                    "text_color": [
+                                      [
+                                        "muted",
+                                      ],
+                                    ],
+                                    "text_size": [
+                                      [
+                                        11,
+                                      ],
+                                    ],
+                                  },
+                                  "kind": "div",
+                                  "nodes": [
+                                    "Recipe",
+                                  ],
+                                },
+                                {
+                                  "arg": undefined,
+                                  "calls": {
+                                    "cursor_pointer": [
+                                      [],
+                                    ],
+                                    "id": [
+                                      [
+                                        "value-recipe",
+                                      ],
+                                    ],
+                                    "on_click": [
+                                      [
+                                        "[fn]",
+                                      ],
+                                    ],
+                                  },
+                                  "kind": "div",
+                                  "nodes": [
+                                    "matt",
+                                  ],
+                                },
+                              ],
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                    {
+                      "arg": undefined,
+                      "calls": {
+                        "gap": [
+                          [
+                            10,
+                          ],
+                        ],
+                        "id": [
+                          [
+                            "prop-row-3",
+                          ],
+                        ],
+                      },
+                      "kind": "v_flex",
+                      "nodes": [
+                        {
+                          "arg": undefined,
+                          "calls": {
+                            "gap": [
+                              [
+                                12,
+                              ],
+                            ],
+                            "id": [
+                              [
+                                "prop-line-3-0",
+                              ],
+                            ],
+                            "items_start": [
+                              [],
+                            ],
+                          },
+                          "kind": "h_flex",
+                          "nodes": [
+                            {
+                              "arg": undefined,
+                              "calls": {
+                                "flex_1": [
+                                  [],
+                                ],
+                                "gap": [
+                                  [
+                                    2,
+                                  ],
+                                ],
+                                "id": [
+                                  [
+                                    "prop-time_estimate",
+                                  ],
+                                ],
+                                "min_w": [
+                                  [
+                                    0,
+                                  ],
+                                ],
+                              },
+                              "kind": "v_flex",
+                              "nodes": [
+                                {
+                                  "arg": undefined,
+                                  "calls": {
+                                    "text_color": [
+                                      [
+                                        "muted",
+                                      ],
+                                    ],
+                                    "text_size": [
+                                      [
+                                        11,
+                                      ],
+                                    ],
+                                  },
+                                  "kind": "div",
+                                  "nodes": [
+                                    "Estimate",
+                                  ],
+                                },
+                                {
+                                  "arg": undefined,
+                                  "calls": {
+                                    "gap": [
+                                      [
+                                        6,
+                                      ],
+                                    ],
+                                    "min_w": [
+                                      [
+                                        0,
+                                      ],
+                                    ],
+                                  },
+                                  "kind": "h_flex",
+                                  "nodes": [
+                                    {
+                                      "arg": undefined,
+                                      "calls": {
+                                        "cursor_pointer": [
+                                          [],
+                                        ],
+                                        "id": [
+                                          [
+                                            "value-time_estimate",
+                                          ],
+                                        ],
+                                        "on_click": [
+                                          [
+                                            "[fn]",
+                                          ],
+                                        ],
+                                      },
+                                      "kind": "div",
+                                      "nodes": [
+                                        "8h",
+                                      ],
+                                    },
+                                  ],
+                                },
+                              ],
+                            },
+                            {
+                              "arg": undefined,
+                              "calls": {
+                                "flex_1": [
+                                  [],
+                                ],
+                                "gap": [
+                                  [
+                                    2,
+                                  ],
+                                ],
+                                "id": [
+                                  [
+                                    "prop-time_logged",
+                                  ],
+                                ],
+                                "min_w": [
+                                  [
+                                    0,
+                                  ],
+                                ],
+                              },
+                              "kind": "v_flex",
+                              "nodes": [
+                                {
+                                  "arg": undefined,
+                                  "calls": {
+                                    "text_color": [
+                                      [
+                                        "muted",
+                                      ],
+                                    ],
+                                    "text_size": [
+                                      [
+                                        11,
+                                      ],
+                                    ],
+                                  },
+                                  "kind": "div",
+                                  "nodes": [
+                                    "Spent",
+                                  ],
+                                },
+                                {
+                                  "arg": undefined,
+                                  "calls": {
+                                    "id": [
+                                      [
+                                        "value-time_logged",
+                                      ],
+                                    ],
+                                    "text_color": [
+                                      [
+                                        "muted",
+                                      ],
+                                    ],
+                                  },
+                                  "kind": "div",
+                                  "nodes": [
+                                    "None",
+                                  ],
+                                },
                               ],
                             },
                           ],
