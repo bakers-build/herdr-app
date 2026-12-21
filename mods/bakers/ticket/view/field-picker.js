@@ -29,6 +29,8 @@ export default class FieldPicker extends PopupList {
   saving = Promise.resolve();
   /** A single field's save is under way: further picks are ignored until it closes the picker. */
   busy = false;
+  /** A list toggle was refused: the toggles queued after it are not sent. */
+  refused = false;
 
   /** @param {import("gpui-shell").Props | undefined} p @param {import("gpui-kit").AsyncContext} cx */
   init(p, cx) {
@@ -41,6 +43,7 @@ export default class FieldPicker extends PopupList {
     this.note = null;
     this.saving = Promise.resolve();
     this.busy = false;
+    this.refused = false;
     if (this.pick.search) {
       this.typing = true;
       this.input.on("change", (_e, cx) => {
@@ -107,9 +110,14 @@ export default class FieldPicker extends PopupList {
     this.base = next;
     cx.notify();
     this.saving = this.saving.then(async () => {
+      // a toggle refused before: the rest of the queue is dropped, its note stays
+      if (this.refused) return;
       const outcome = await saveField(ticket, this.field, base, change);
       // refused: the panel says why and shows the server's value; this picker's view is stale
-      if (outcome !== "saved") this.close();
+      if (outcome !== "saved") {
+        this.refused = true;
+        this.close();
+      }
     });
     cx.spawn(() => this.saving);
   }

@@ -848,3 +848,24 @@ test("a label's × clicked again while its removal is saved writes once", async 
   ]);
   expect(env.shared["bakers.fieldNote"]).toMatchObject({ field: "labels", text: "Saved" });
 });
+
+test("after a failed toggle the queued toggles are dropped; the field keeps the real error", async () => {
+  const copy = await picker(
+    { field: "reviewers", base: [] },
+    { jsonapi: { users: USERS }, bakers_ticket_update: new Error("Reviewers are locked.") },
+  );
+  const pat = copy.inner.items().find((i: any) => i.label === "Pat Ray");
+  const kim = copy.inner.items().find((i: any) => i.label === "Kim Lee");
+  pat.choose(cx());
+  kim.choose(cx());
+  await flush();
+  expect(sent()).toEqual([
+    ["bakers_ticket_update", { ticket: "SHOP-41", reviewers_add: ["usr-pat"] }],
+  ]);
+  expect(env.shared["bakers.fieldNote"]).toMatchObject({
+    field: "reviewers",
+    text: "Reviewers are locked.",
+    error: true,
+  });
+  expect(closed()).toBe(true);
+});
