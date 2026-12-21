@@ -202,8 +202,8 @@ test("context: the panel's sections", () => {
     cancel: null,
     hint: "R moves, G shows the agent.",
   });
-  const none = { empty: true, locked: false, base: null };
-  const set = { empty: false, locked: false };
+  const none = { empty: true, locked: false, reason: null, base: null };
+  const set = { empty: false, locked: false, reason: null };
   expect(vm.properties).toEqual([
     { field: "assignee_user_id", label: "Assignee", value: "cw", ...set, base: null },
     { field: "reviewers", label: "Reviewers", value: "None", ...none, base: [] },

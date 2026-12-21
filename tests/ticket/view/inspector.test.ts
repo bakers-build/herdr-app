@@ -6,6 +6,7 @@ import {
   click,
   cx,
   env,
+  fetched,
   find,
   fireTimers,
   flush,
@@ -620,4 +621,116 @@ test("Origin: edited in place; a full http(s) URL saves, anything else says so, 
   other.inner.inline.input.submit();
   await flush();
   expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", origin: "" }]]);
+});
+
+// --- Task 16: a change made meanwhile is not overwritten (R10); a closed ticket (AC12) ---------
+
+const CONFLICT_TEXT = "Someone changed this meanwhile. The page shows their value.";
+
+test("a pick on a value changed meanwhile writes nothing, says so at the field and re-reads", async () => {
+  await withRead({ priority: 3 }, async () => {
+    const copy = await picker({ field: "priority", base: 2 });
+    await choose(copy, "High");
+    expect(sent()).toEqual([]);
+    expect(env.shared["bakers.fieldNote"]).toMatchObject({
+      ticket: "SHOP-41",
+      field: "priority",
+      text: CONFLICT_TEXT,
+      error: true,
+    });
+    expect(closed()).toBe(true);
+    expect(fetched().some((u) => u.includes("/bb_ticket/bb_ticket?"))).toBe(true);
+  });
+});
+
+test("a list toggle on a list changed meanwhile writes nothing and closes the picker", async () => {
+  await withRead({ reviewers: ["usr-kim"] }, async () => {
+    const copy = await picker({ field: "reviewers", base: [] }, { jsonapi: { users: USERS } });
+    await choose(copy, "Pat Ray");
+    expect(sent()).toEqual([]);
+    expect(env.shared["bakers.fieldNote"]).toMatchObject({
+      field: "reviewers",
+      text: CONFLICT_TEXT,
+    });
+    expect(closed()).toBe(true);
+  });
+});
+
+test("an estimate changed meanwhile is not overwritten; the panel shows why and the new value", async () => {
+  const copy = await editing("time_estimate");
+  copy.inner.inline.input.type("4");
+  read.u41.time_estimate = 3600;
+  try {
+    copy.inner.inline.input.submit();
+    await flush();
+    expect(sent()).toEqual([]);
+    fireTimers();
+    await flush();
+    const root = copy.render();
+    expect(texts(find(root, "note-time_estimate"))).toEqual([CONFLICT_TEXT]);
+    expect(texts(find(root, "value-time_estimate"))).toEqual(["1h"]);
+  } finally {
+    read.u41.time_estimate = 28800;
+  }
+});
+
+const rules: any = await import("../../../mods/bakers/ticket/rules.js");
+
+test("fieldEditable: open, all; done or cancelled, only Estimate and Origin; closed otherwise, none", () => {
+  const fields = [...PANEL_PLACEMENT.properties, ...PANEL_PLACEMENT.relations].filter(
+    (f: string) => f !== "time_logged",
+  );
+  const editable = (tk: any) => fields.filter((f: string) => rules.fieldEditable(tk, f) === null);
+  expect(editable({ state: "working", closed: false })).toEqual(fields);
+  expect(editable({ state: "done", closed: true })).toEqual(["time_estimate", "origin"]);
+  expect(editable({ state: "cancelled", closed: true })).toEqual(["time_estimate", "origin"]);
+  expect(editable({ state: "working", closed: true })).toEqual([]);
+  expect(rules.fieldEditable({ state: "done", closed: true }, "priority")).toBe(
+    "A closed ticket can no longer be edited.",
+  );
+  expect(rules.CLOSED_FIELD_REASON).toBe("A closed ticket can no longer be edited.");
+});
+
+test("a done ticket: Estimate and Origin edit in place; the other rows are read-only with the reason", async () => {
+  const copy = await panel({}, "SHOP-49");
+  click(find(copy.render(), "relations-toggle"));
+  const root = copy.render();
+  for (const f of [
+    "assignee_user_id",
+    "reviewers",
+    "ticket_type",
+    "priority",
+    "conductor_id",
+    "recipe",
+    "parent_id",
+    "blocked_by",
+  ]) {
+    const v = find(root, `value-${f}`);
+    expect(v.calls.on_click).toBeUndefined();
+    expect(v.calls.tooltip).toEqual(["A closed ticket can no longer be edited."]);
+  }
+  expect(find(root, "label-add")).toBeUndefined();
+  expect(find(root, "value-labels").calls.tooltip).toEqual([
+    "A closed ticket can no longer be edited.",
+  ]);
+  click(find(root, "value-time_estimate"));
+  expect(find(copy.render(), "inline-time_estimate")).toBeDefined();
+  copy.inner.inline.cancel();
+  click(find(copy.render(), "value-origin"));
+  expect(find(copy.render(), "inline-origin")).toBeDefined();
+});
+
+test("a closed ticket in another state edits nothing", async () => {
+  const { list } = await import("../../fixtures/shop");
+  const tickets = list.map((t: any) => (t.id === "u41" ? { ...t, closed: true } : t));
+  const copy = await panel({ jsonapi: { tickets } });
+  const root = copy.render();
+  for (const f of ["priority", "time_estimate"]) {
+    expect(find(root, `value-${f}`).calls.on_click).toBeUndefined();
+    expect(find(root, `value-${f}`).calls.tooltip).toEqual([
+      "A closed ticket can no longer be edited.",
+    ]);
+  }
+  expect(find(root, "label-add")).toBeUndefined();
+  expect(find(root, "label-x-checkout")).toBeUndefined();
 });

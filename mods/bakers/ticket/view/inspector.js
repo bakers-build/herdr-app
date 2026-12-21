@@ -76,9 +76,11 @@ function reviews(panel, vm) {
 function labels(panel, vm, p) {
   const t = tokens();
   return h_flex()
+    .id("value-labels")
     .gap(4)
     .mt(2)
     .flex_wrap()
+    .when(Boolean(p.reason), (el) => el.tooltip(p.reason))
     .children(
       p.value.map((/** @type {string} */ name) =>
         h_flex()
@@ -173,7 +175,8 @@ const field = (vm, p, content) => {
  */
 function drawField(panel, vm, p) {
   if (p.field === "labels") return field(vm, p, labels(panel, vm, p));
-  if (INLINE.includes(p.field)) return field(vm, p, inline(panel, vm, p));
+  if (INLINE.includes(p.field) && !p.reason) return field(vm, p, inline(panel, vm, p));
+  if (p.reason) return field(vm, p, value(p).tooltip(p.reason));
   if (PICKS[p.field])
     return field(
       vm,

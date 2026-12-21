@@ -114,7 +114,10 @@ one. Estimate and Origin are edited in place: a click turns the value into a fie
 leaving it saves, Esc cancels; the estimate reads 4 (hours), 4:30 or 8h 30m, the origin a full
 http or https URL, and an empty one clears it. Rows are not reached by keyboard: Herdr's panel
 has no focus per row, so a click opens them. Origin opens with Open beside its value; Spent is
-read-only.
+read-only. Before a save the ticket is read again: when the field changed
+meanwhile, nothing is written and the field says so, showing the new value. A closed ticket
+takes only Estimate and Origin, once it is done or cancelled, as the server does; its other
+rows are read-only and say why.
 
 Every other difference, one line each (`tests/ticket/placement.test.ts` fails on one that is
 missing here or no longer true):

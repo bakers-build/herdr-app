@@ -15,6 +15,25 @@ export const RECIPES = ["superpowers", "matt", "deploy-and-release", "verify"];
 /** Why a closed ticket offers no change. */
 export const CLOSED_REASON = "A closed ticket cannot be changed any more.";
 
+/** Why an inspector field of a closed ticket offers no change. */
+export const CLOSED_FIELD_REASON = "A closed ticket can no longer be edited.";
+
+/** The fields the server still accepts on a done or cancelled ticket. */
+const EDITABLE_CLOSED = ["time_estimate", "origin"];
+
+/**
+ * Whether the inspector offers a change of the field: null when it does, else why not. An open
+ * ticket: every field; a closed one: only Estimate and Origin, and only once it is done or
+ * cancelled, as the server takes them (bakers_ticket_update).
+ * @param {any} ticket @param {string} field @returns {string | null}
+ */
+export function fieldEditable(ticket, field) {
+  if (!isClosed(ticket)) return null;
+  return CLOSING.includes(ticket?.state) && EDITABLE_CLOSED.includes(field)
+    ? null
+    : CLOSED_FIELD_REASON;
+}
+
 /** @param {any} t */
 export const isClosed = (t) => Boolean(t?.closed) || CLOSING.includes(t?.state);
 

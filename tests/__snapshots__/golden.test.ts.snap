@@ -5787,6 +5787,11 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
                                     4,
                                   ],
                                 ],
+                                "id": [
+                                  [
+                                    "value-labels",
+                                  ],
+                                ],
                                 "mt": [
                                   [
                                     2,

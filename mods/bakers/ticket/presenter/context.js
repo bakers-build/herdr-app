@@ -6,7 +6,7 @@
 import { age, agentName, toMs } from "../../core/format.js";
 import { sectionText } from "../form/section.js";
 import { PANEL_PLACEMENT } from "../placement.js";
-import { activeRun, fieldValue, isClosed } from "../rules.js";
+import { activeRun, fieldEditable, fieldValue, isClosed } from "../rules.js";
 import { agentLine } from "./field/agent-line.js";
 import { comments } from "./full.js";
 
@@ -238,14 +238,21 @@ function propertyOf(tk, field) {
   };
 }
 
+/** A field with whether it can be changed: reason null when it can (rules.js fieldEditable).
+ *  @param {any} tk @param {string} field */
+function editable(tk, field) {
+  const reason = fieldEditable(tk, field);
+  return { ...propertyOf(tk, field), locked: Boolean(reason), reason };
+}
+
 /**
  * The inspector's fields: the property rows and Relations in the placement's order, Code with
  * its summary (only the parts present) and its present rows.
- * @param {any} tk the ticket @param {boolean} locked
+ * @param {any} tk the ticket
  */
-function inspector(tk, locked) {
-  const props = PANEL_PLACEMENT.properties.map((f) => ({ ...propertyOf(tk, f), locked }));
-  const relations = PANEL_PLACEMENT.relations.map((f) => ({ ...propertyOf(tk, f), locked }));
+function inspector(tk) {
+  const props = PANEL_PLACEMENT.properties.map((f) => editable(tk, f));
+  const relations = PANEL_PLACEMENT.relations.map((f) => editable(tk, f));
   const code = [
     { field: "branch_name", label: "Branch", value: tk.branch_name ?? "" },
     { field: "base_branch", label: "Base branch", value: tk.base_branch ?? "" },
@@ -282,8 +289,8 @@ export function context(detail, o) {
       cancel: run ? null : "No run is active",
       hint: "R moves, G shows the agent.",
     },
-    // the server refuses label changes on a closed ticket
-    ...inspector(tk, isClosed(tk)),
+    // a closed ticket takes only estimate and origin (rules.js fieldEditable)
+    ...inspector(tk),
     links: (tk.links ?? []).map((/** @type {any} */ l) => ({
       title: l.title ?? l.uri,
       uri: l.uri,
