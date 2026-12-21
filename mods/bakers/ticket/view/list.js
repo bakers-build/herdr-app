@@ -31,6 +31,8 @@ import {
   publishNeeds,
   ready,
   refresh,
+  refreshRequested,
+  serveRequested,
 } from "../store.js";
 import {
   applyFilter,
@@ -42,7 +44,6 @@ import {
   currentProjects,
   isActive,
   listForFilter,
-  pruneProjects,
 } from "../filter.js";
 import { STATES } from "../rules.js";
 import { card, KEY_HINT } from "../presenter/card.js";
@@ -134,11 +135,10 @@ export default class TicketList {
       this.check(cx);
       cx.notify();
     });
-    // The control's label names the chosen projects; a chosen one no longer readable is dropped.
+    // The control's label names the chosen projects; loading them drops one no longer readable.
     cx.spawn(async (cx) => {
       try {
         await loadChoices();
-        pruneProjects(projectChoices().map((p) => p.uuid));
       } catch {
         // the Projects popup names the failure
       }
@@ -178,6 +178,12 @@ export default class TicketList {
     // Overlays only choose (their tasks end when they close): this long-lived copy loads the
     // tickets when the store has none yet.
     if (needsLoad()) this.follow(cx);
+    // What an overlay asked to read again is read here, in a copy that stays.
+    if (refreshRequested())
+      cx.spawn(async (cx) => {
+        await serveRequested();
+        cx.notify();
+      });
     // The rail and the status count who needs you among the chosen projects.
     const scope = JSON.stringify(projects);
     if (scope !== this.needsFor && getStore().updated !== null) {

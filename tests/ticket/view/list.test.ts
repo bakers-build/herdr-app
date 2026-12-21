@@ -1,16 +1,20 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { activeSpace, backend, list as shop, resetMod } from "../../fixtures/shop";
 import {
+  asCopy,
   click,
+  closingCopy,
   cx,
   env,
   find,
   findText,
   flush,
+  hostCall,
   key,
   load,
   mount,
   reset,
+  retire,
   runs,
   texts,
   fetched,
@@ -217,6 +221,8 @@ test("the ... menu lists Refresh alone and it acts", async () => {
   env.calls.length = 0;
   const [refresh] = spec.props.items;
   await actions.perform(refresh.action);
+  fireTimers(300); // the list's poll reads
+  await flush();
   expect(fetched().some((u) => u.includes("/jsonapi/bb_ticket/bb_ticket?"))).toBe(true);
 });
 
@@ -570,4 +576,99 @@ test("a ticket without a state from another project shows in the list and its fi
   expect(find(root, "row-OTHER-2")).toBeDefined();
   expect(find(root, "row-SHOP-56")).toBeDefined();
   expect(find(root, "filter-state")).toBeDefined();
+});
+
+/** Clicks `id` in an overlay that closes on it; Herdr then ends the overlay's reads. */
+async function clickAndClose(props: any, id: string) {
+  const Bakers = await load("bakers/main.js");
+  const overlay = asCopy("overlay", () => mount(Bakers, { overlay: "overlay-o", ...props }));
+  await flush();
+  const restore = closingCopy();
+  env.calls.length = 0;
+  await hostCall("overlay", () => {
+    click(find(overlay.render(), id));
+  });
+  await flush();
+  retire("overlay");
+  restore();
+}
+
+const ticketReads = () =>
+  fetched().filter((u) => /\/bb_ticket\/bb_ticket\?.*closed/.test(u)).length;
+
+// HERDRAPP-51 review N1: an overlay's refresh must not depend on the overlay's own copy.
+for (const [name, props, id] of [
+  [
+    "the ... Refresh",
+    { view: "menu", items: [{ label: "Refresh", action: ["ticket.refresh"] }] },
+    "pick-0",
+  ],
+  ["a Freeze submit", { view: "dialog", form: "freeze", ticket: "SHOP-41" }, "primary"],
+] as [string, any, string][])
+  test(`${name} reads the tickets in the list's copy and is never offline 31 s later`, async () => {
+    activeSpace();
+    backend({ bakers_ticket_update: {} });
+    await mountWith({});
+    await clickAndClose(props, id);
+    const before = ticketReads();
+    fireTimers(300); // the list's poll
+    await flush();
+    expect(ticketReads()).toBeGreaterThan(before);
+    setSystemTime(new Date(Date.now() + 31_000));
+    fireTimers(300);
+    await flush();
+    const { loadError } = await import("../../../mods/bakers/ticket/store.js");
+    expect(loadError()).toBeNull();
+  });
+
+// HERDRAPP-51 review N2
+test("a chosen project that is gone is dropped once a failed project list answers again", async () => {
+  activeSpace();
+  backend();
+  const serve = env.fetch;
+  env.fetch = async (url: string, o?: any) =>
+    url.includes("/bb_project/bb_project")
+      ? (new Response("down", { status: 500 }) as any)
+      : serve(url, o);
+  env.shared["bakers.projects"] = ["p-gone"];
+  const copy = await mountWith({});
+  env.fetch = serve;
+  click(find(copy.render(), "retry"));
+  await flush();
+  expect(env.shared["bakers.projects"]).toEqual([]);
+  expect(find(copy.render(), "row-SHOP-41")).toBeDefined();
+});
+
+// HERDRAPP-51 review N3
+test("with a failed project list the label catalogs carry its error, not Loading", async () => {
+  activeSpace();
+  backend();
+  const serve = env.fetch;
+  env.fetch = async (url: string, o?: any) =>
+    url.includes("/bb_project/bb_project")
+      ? (new Response("down", { status: 500 }) as any)
+      : serve(url, o);
+  await mountWith({});
+  const { getStore, menuCatalog } = await import("../../../mods/bakers/ticket/store.js");
+  expect(getStore().catalogOfTicket("SHOP-41")?.error).toBeTruthy();
+  expect(menuCatalog([])?.error).toBeTruthy();
+  expect(menuCatalog(["p1"])?.error).toBeTruthy();
+});
+
+// HERDRAPP-51 review N5
+test("a refresh after a hanging user read expired reads the user again", async () => {
+  activeSpace();
+  backend();
+  const serve = env.fetch;
+  env.fetch = (url: string, o?: any) =>
+    url.includes("/user/user") ? new Promise(() => {}) : serve(url, o);
+  const copy = await mountWith({});
+  setSystemTime(new Date(Date.now() + 31_000));
+  fireTimers(300);
+  env.fetch = serve;
+  copy.inner.refresh(cx());
+  await flush();
+  const { getStore } = await import("../../../mods/bakers/ticket/store.js");
+  expect(getStore().user?.uuid).toBe("u-me");
+  expect(getStore().started).toBeNull();
 });

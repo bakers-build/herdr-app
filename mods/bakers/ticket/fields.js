@@ -13,7 +13,7 @@ import { parseEstimate } from "./form/edit.js";
 import { estimateText } from "./presenter/context.js";
 import { listConductors, searchTickets } from "./repository.js";
 import { CLOSING, fieldValue, RECIPES, TYPES } from "./rules.js";
-import { getStore, ready, refresh } from "./store.js";
+import { getStore, ready, requestRefresh } from "./store.js";
 
 /** Why a save was refused because the field changed since it was shown. */
 export const CONFLICT = "Someone changed this meanwhile. The page shows their value.";
@@ -228,12 +228,6 @@ export async function saveField(ticket, field, base, change) {
     outcome = "error";
     publishNote(ticket, field, classify(e)?.message ?? String(e), true);
   }
-  // A failed read again keeps the outcome: the picker still closes, a list's queue goes on, and
-  // the panel says so when it reads the ticket next.
-  try {
-    await refresh();
-  } catch {
-    // the list keeps its last read
-  }
+  requestRefresh();
   return outcome;
 }

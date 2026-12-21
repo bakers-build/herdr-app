@@ -24,7 +24,8 @@ export function windowTask() {
       const store = getStore();
       if (store.updated && Date.now() - store.updated > 1000) await store.refresh();
       publishNeeds();
-      asked = watchNeeds(asked, store);
+      // Until a load answered nobody is known to ask: the first good one only records.
+      if (store.updated) asked = watchNeeds(asked, store);
     },
   };
 }

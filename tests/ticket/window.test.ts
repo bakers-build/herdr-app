@@ -60,3 +60,40 @@ test("the sweep leaves a tab with an agent or a terminal pane, whatever its name
   await flush();
   expect(runs().filter((r) => r[0] === "tab.close")).toEqual([["tab.close", { id: "t5" }]]);
 });
+
+// HERDRAPP-51 review N4
+test("the first good load after a failed one posts no toast for questions already open", async () => {
+  activeSpace();
+  backend();
+  const serve = env.fetch;
+  env.fetch = async () => new Response("down", { status: 500 }) as any;
+  const task = windowTask();
+  await task.run();
+  env.fetch = serve;
+  const { getStore } = await import("../../mods/bakers/ticket/store.js");
+  await getStore().refresh();
+  await task.run();
+  expect(getStore().needs().count).toBeGreaterThan(0);
+  expect(env.calls.filter((c) => c.fn === "notify")).toEqual([]);
+});
+
+// HERDRAPP-51 review N1: without a Tickets list the window serves an overlay's request.
+test("a requested refresh is read once by the window's own task", async () => {
+  activeSpace();
+  backend();
+  const { getStore, ready, requestRefresh } = await import("../../mods/bakers/ticket/store.js");
+  const { get } = await import("../../mods/bakers/core/registry.js");
+  await ready();
+  const reads = () =>
+    env.calls.filter((c) => c.fn === "fetch" && /bb_run\/bb_run/.test(String(c.args[0]))).length;
+  const before = reads();
+  requestRefresh();
+  expect(getStore().started).toBeNull(); // asking starts no read in the asking copy
+  const task = get("window.task", "ticket.requested");
+  expect(task?.every).toBe(1000);
+  await task?.run();
+  const once = reads();
+  expect(once).toBeGreaterThan(before);
+  await task?.run();
+  expect(reads()).toBe(once);
+});

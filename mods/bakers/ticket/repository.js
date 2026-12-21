@@ -73,8 +73,9 @@ export async function listOpen(tabs = []) {
         })
       : [],
   ]);
-  const seen = new Set(open.map((t) => t.id));
-  return [...open, ...tabbed.filter((t) => !seen.has(t.id))].map(toTicket);
+  // A ticket changed between two pages comes on both.
+  const seen = new Set();
+  return [...open, ...tabbed].filter((t) => !seen.has(t.id) && seen.add(t.id)).map(toTicket);
 }
 
 /**

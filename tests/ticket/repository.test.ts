@@ -452,3 +452,17 @@ test("searchTickets with no project chosen searches every readable project", asy
   for (const u of fetched().filter((u) => u.includes("/bb_ticket/bb_ticket?")))
     expect(decodeURIComponent(u)).not.toContain("project_id");
 });
+
+// HERDRAPP-51 review N6: a ticket changed between two pages comes on both.
+test("listOpen keeps a ticket once when two pages hold it", async () => {
+  const serve = env.fetch;
+  env.fetch = async (url: string, o?: any) => {
+    const res = await serve(url, o);
+    if (!url.includes("/bb_ticket/bb_ticket")) return res;
+    const body = await res.json();
+    return new Response(JSON.stringify({ ...body, data: [...body.data, body.data[0]] })) as any;
+  };
+  const ids = (await repository.listOpen()).map((t: any) => t.id);
+  expect(ids.length).toBeGreaterThan(1);
+  expect(new Set(ids).size).toBe(ids.length);
+});

@@ -287,7 +287,11 @@ test("the tickets page searches the server once after 200 ms of quiet", async ()
 
 test("the server search covers the chosen projects with IN", async () => {
   env.shared["bakers.projects"] = ["p1", "p2"];
-  const copy = await palette("SHOP-41", true, {}, { page: "tickets" });
+  const projects = [
+    { id: "p1", name: "acme-shop", key: "ACMESHOP" },
+    { id: "p2", name: "other", key: "OTHER" },
+  ];
+  const copy = await palette("SHOP-41", true, { jsonapi: { projects } }, { page: "tickets" });
   env.calls.length = 0;
   copy.inner.input.type("deliv");
   fireTimers(200);

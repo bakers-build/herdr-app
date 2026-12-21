@@ -108,6 +108,7 @@ test("a label added in the picker re-reads the tickets, so the list and the pane
   copy.inner.items()[1].choose(cx());
   await flush();
   expect(writes()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", labels_add: ["auto"] }]]);
+  await (await import("../../../mods/bakers/ticket/store.js")).serveRequested(); // as the window task does
   expect(fetched().some((u) => u.includes("/bb_ticket/bb_ticket?"))).toBe(true);
   // the panel reloads when the shared refresh time changes (ticket/view/context.js check)
   expect(updated()).not.toBe(before);

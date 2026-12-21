@@ -2,7 +2,7 @@
 // Forms (ticket/form) chain these as steps; menus reach the at-once ones through
 // the action registry (ticket/register.js).
 import { call } from "../core/cli.js";
-import { refresh } from "./store.js";
+import { requestRefresh } from "./store.js";
 
 /** A new comment of a type (comments are create-only). @param {string} ticket @param {string} type @param {string} body */
 export const publish = (ticket, type, body) =>
@@ -39,13 +39,13 @@ export const create = (fields) => call("bakers_ticket_create", fields);
 /** Type or Recipe, saved at once. @param {string} ticket @param {{ type?: string, recipe?: string }} fields */
 export async function classify(ticket, fields) {
   await call("bakers_ticket_classify", { ticket, ...fields });
-  await refresh();
+  requestRefresh();
 }
 
 /** Labels added or removed at once. @param {string} ticket @param {{ labels_add?: string[], labels_remove?: string[] }} fields */
 export async function labels(ticket, fields) {
   await call("bakers_ticket_update", { ticket, ...fields });
-  await refresh();
+  requestRefresh();
 }
 
 /**

@@ -7,7 +7,7 @@
 import { selectTicket, selectedTicket } from "../tabs.js";
 import * as actions from "../commands.js";
 import { currentProjects } from "../filter.js";
-import { getStore, refresh } from "../store.js";
+import { getStore, requestRefresh } from "../store.js";
 import { projectWorkflow, ticketProject } from "../repository.js";
 import { loadChoices, projectChoices } from "../../project/state.js";
 
@@ -95,7 +95,7 @@ function form(fixed, options, preferred) {
     after: async (/** @type {any[]} */ results) => {
       const created = results[0];
       if (created?.identifier) selectTicket(created.identifier);
-      await refresh();
+      requestRefresh();
     },
   };
 }

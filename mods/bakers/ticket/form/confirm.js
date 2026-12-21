@@ -2,7 +2,7 @@
 // says from and to, the consequence in the order it happens, and names the action and what
 // stays; the write happens only after the primary button.
 import * as actions from "../commands.js";
-import { getStore, refresh } from "../store.js";
+import { getStore, requestRefresh } from "../store.js";
 import { CLOSING } from "../rules.js";
 
 /** @typedef {{ branch: string | null, state: string | null }} Facts */
@@ -86,7 +86,7 @@ function stateDef(p, f) {
       { run: () => actions.transition(p.ticket, p.to), failed: "not moved" },
     ],
     success: `${p.ticket} moved to ${p.to}`,
-    after: refresh,
+    after: requestRefresh,
   };
 }
 
@@ -103,7 +103,7 @@ export const freezeForm = (p) => ({
   keepSolid: true,
   steps: [{ run: () => actions.setFrozen(p.ticket, true), failed: "Not frozen" }],
   success: `${p.ticket} frozen`,
-  after: refresh,
+  after: requestRefresh,
 });
 
 /** @param {{ ticket: string }} p */
@@ -119,7 +119,7 @@ export const unfreezeForm = (p) => ({
   keepSolid: true,
   steps: [{ run: () => actions.setFrozen(p.ticket, false), failed: "Not unfrozen" }],
   success: `${p.ticket} unfrozen`,
-  after: refresh,
+  after: requestRefresh,
 });
 
 /** Move to (R3-2): cancel the run, then set the conductor. @param {{ ticket: string, conductor: string, name: string }} p */
@@ -155,7 +155,7 @@ function moveDef(p, f) {
       },
     ],
     success: `${p.ticket} runs on ${p.name}`,
-    after: refresh,
+    after: requestRefresh,
   };
 }
 
@@ -179,7 +179,7 @@ export const cancelForm = (p) => ({
     },
   ],
   success: `Run of ${p.ticket} cancelled`,
-  after: refresh,
+  after: requestRefresh,
 });
 
 /** Restart runs (the web's): ends the active runs, or the newest failed run. @param {{ ticket: string }} p */
@@ -202,5 +202,5 @@ export const restartForm = (p) => ({
     },
   ],
   success: `Runs of ${p.ticket} restarted`,
-  after: refresh,
+  after: requestRefresh,
 });

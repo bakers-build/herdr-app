@@ -124,7 +124,7 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `rail.item` | e.g. `ticket` | `{ order, route }` | `ticket` |
 | `header.tool` | none today | `{ order, route }`: a button in the Tickets list header | none |
 | `status.item` | e.g. `ticket` | `{ order, route }` | `ticket` |
-| `window.task` | `ticket.refresh`, `ticket.run` | `{ every, run() }` | `ticket` |
+| `window.task` | `ticket.refresh`, `ticket.requested`, `ticket.run` | `{ every, run() }` | `ticket` |
 | `command` | a key command's name (`goto`, `new`, `tickets`, `panel`, `open`, `actions`) | `{ label?, run(arg, ctx) }`: `arg` is the text after the name, `ctx = { width, left }` (the status bar width, the x of its left edge); a command with a `label` is listed in the actions palette, in registry order | `ticket` |
 | `tabs.decorate` | e.g. `ticket` | `{ decorate(tab, info) → { label?, dot? } \| null }`: `info = { kind, key, rest, home }` (`kind`, `key` and `rest` are null on a plain tab); `dot` is a theme token | `ticket` |
 | `tabs.panel` | panel child id (`files`, `changes`, `ticket`) | `{ order, label, bordered, enabled?() }` | `shell` (Files, Changes), `ticket` (Ticket) |
@@ -389,7 +389,9 @@ updates.
   Herdr ends a closed overlay's tasks, so a load started there may never answer. Overlays
   (the Projects popup, menus) only choose; the long-lived copies load: the Tickets list loads
   the tickets of every readable project once and filters them by the choice on the client, and
-  the window task refreshes. A load still open after `LOAD_TIMEOUT_MS` ends as an offline
+  the window task refreshes. An overlay that changed something asks for a refresh
+  (`requestRefresh`); the list's poll, or the window task `ticket.requested`, reads it
+  (`serveRequested`). A load still open after `LOAD_TIMEOUT_MS` ends as an offline
   failure (`loadExpired`, read by the list's poll), which releases its waiters and shows with
   Retry; a refresh answering after a newer one is dropped.
 - **Dialogs never wait for the tickets load:** a dialog is a copy of its own, and a load it

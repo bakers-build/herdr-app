@@ -6,10 +6,16 @@
 // workspace, for the menus (narrowed to the chosen projects) and the label picker, in the background:
 // the tickets never wait for them, a failed read is kept as its error, and onCatalog tells when
 // one lands. Loads run in the long-lived copies (the list, the window task): Herdr ends a closed
-// overlay's tasks, so a load started there may never answer.
+// overlay's tasks, so a load started there may never answer; an overlay asks (requestRefresh).
 import { setShared } from "herdr";
 import { selectedTicket } from "./tabs.js";
-import { LOAD_TIMEOUT_MS, loadChoices, projectChoices, workspaceOf } from "../project/state.js";
+import {
+  LOAD_TIMEOUT_MS,
+  loadChoices,
+  projectChoices,
+  projectError,
+  workspaceOf,
+} from "../project/state.js";
 import { currentProjects } from "./filter.js";
 import * as repository from "./repository.js";
 import { named } from "./model.js";
@@ -60,6 +66,10 @@ const NO_CATALOG = () => ({
   error: new Error("The project's workspace could not be read."),
 });
 
+/** The catalog while the projects, which name the workspaces, could not be listed: why it is
+ *  empty; null when their list did not fail. @returns {import("./filter.js").Catalog | null} */
+const unlisted = () => (projectError() ? { ...NO_CATALOG(), error: projectError() } : null);
+
 /**
  * @param {any} api the loaders (listOpen, listRuns, planComments, readTicket; listCatalog when served)
  * @param {{ now?: () => number, tabs?: () => string[], onCatalog?: (workspace: string) => void,
@@ -94,7 +104,8 @@ export function createStore(api, options = {}) {
   /** Reads the signed-in user while there is none. */
   const readUser = () => {
     if (store.user || readingUser) return readingUser;
-    readingUser = (async () => {
+    /** @type {Promise<void>} */
+    const own = Promise.resolve().then(async () => {
       /** @type {any} */
       let user = null;
       try {
@@ -102,12 +113,13 @@ export function createStore(api, options = {}) {
       } catch {
         user = null;
       }
-      readingUser = null;
+      if (readingUser === own) readingUser = null;
       if (!user) return;
       store.user = user;
       for (const fn of listeners) fn(store);
-    })();
-    return readingUser;
+    });
+    readingUser = own;
+    return own;
   };
   /** A workspace's catalog, or its error with no values; null when the api serves none. @param {string} workspace */
   const readCatalog = async (workspace) => {
@@ -210,6 +222,7 @@ export function createStore(api, options = {}) {
     expire(error) {
       if (store.loading) store.error = error;
       store.loading = false;
+      readingUser = null; // a hanging user read holds no later refresh: that one reads anew
       over();
       for (const fn of listeners) fn(store);
     },
@@ -226,7 +239,8 @@ export function createStore(api, options = {}) {
       const project = knownProject(idOrUuid);
       const w = workspaceOf(project);
       if (w) return store.catalogs.get(w) ?? null;
-      return project && noWorkspace(project) ? NO_CATALOG() : null;
+      if (!project) return null;
+      return noWorkspace(project) ? NO_CATALOG() : unlisted();
     },
 
     /** The uuid of the ticket's own project, which its pickers ask about whatever projects are
@@ -347,8 +361,11 @@ export function createStore(api, options = {}) {
 
 /** @type {any} */
 let store = null;
+/** An overlay asked for a refresh that no long-lived copy has begun yet. */
+let requested = false;
 export function _resetForTests() {
   store = null;
+  requested = false;
 }
 
 /** Every readable workspace: its catalog names the terms of any ticket the list or the panel
@@ -422,7 +439,7 @@ export function menuCatalog(projects) {
     ? [...new Set(projects.map(workspaceOf).filter((w) => w !== null))]
     : [...s.catalogs.keys()];
   const none = projects.length > 0 && !list.length && projects.every(noWorkspace);
-  return none ? NO_CATALOG() : s.catalogFor(list);
+  return none ? NO_CATALOG() : (s.catalogFor(list) ?? unlisted());
 }
 
 /** The failure to show: the last refresh's. */
@@ -433,6 +450,22 @@ export const loadError = () => getStore().error;
 export async function refresh() {
   await getStore().refresh();
   publishNeeds();
+}
+
+/** Asks for a refresh, for the overlays (dialogs, menus, pickers) and what they run: a read
+ *  started in their copy may end with it, unanswered, and pass for an offline server. The list's
+ *  poll or the window task reads instead (serveRequested). */
+export function requestRefresh() {
+  requested = true;
+}
+
+export const refreshRequested = () => requested;
+
+/** Reads the tickets once if a refresh was asked for; only for the long-lived copies. */
+export async function serveRequested() {
+  if (!requested) return;
+  requested = false;
+  await refresh();
 }
 
 /** Shares who needs you among the chosen projects' tickets. */

@@ -655,6 +655,7 @@ test("a pick on a value changed meanwhile writes nothing, says so at the field a
       error: true,
     });
     expect(closed()).toBe(true);
+    await (await import("../../../mods/bakers/ticket/store.js")).serveRequested(); // as the window task does
     expect(fetched().some((u) => u.includes("/bb_ticket/bb_ticket?"))).toBe(true);
   });
 });

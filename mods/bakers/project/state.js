@@ -78,6 +78,7 @@ export const workspaceOf = (project) =>
 /**
  * Lists the readable projects into projectChoices(), once per copy of the mod. A failed list
  * keeps its error and is read again on the next call, as is one still open after LOAD_TIMEOUT_MS.
+ * One that answers drops the chosen projects that are no longer readable.
  */
 export function loadChoices() {
   if (!listing || Date.now() - listingStarted >= LOAD_TIMEOUT_MS) {
@@ -85,6 +86,7 @@ export function loadChoices() {
       (all) => {
         if (listing === own) lastError = null;
         choices = all.map(asProject);
+        pruneProjects(choices.map((p) => p.uuid));
         return choices;
       },
       (e) => {

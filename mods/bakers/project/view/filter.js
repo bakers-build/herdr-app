@@ -12,7 +12,6 @@ import {
   loadChoices,
   projectChoices,
   projectError,
-  pruneProjects,
   setProjects,
   toggleProject,
   workspaceGroups,
@@ -29,7 +28,6 @@ export default class ProjectFilter extends PopupList {
     cx.spawn(async (cx) => {
       try {
         await loadChoices();
-        pruneProjects(projectChoices().map((p) => p.uuid));
       } catch {
         // projectError() names it in the rows
       }
