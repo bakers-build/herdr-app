@@ -2,15 +2,13 @@
 // keys and the actions palette read: the web ticket page's actions in its order (Edit, Cancel
 // ticket, Freeze, Restart runs, Copy), then the panel's own (Show agent, Change state, Move to,
 // Cancel run); ticket/placement.js names the order. A reason says why an action cannot run now.
-import { activeRun, isClosed } from "../rules.js";
+import { activeRun, CLOSED_REASON, isClosed } from "../rules.js";
 
 /**
  * @typedef {{ key: "edit" | "cancelTicket" | "freeze" | "restart" | "copy" | "agent" | "state"
  *   | "move" | "cancel", label: string, keys?: string, reason?: string | null, step?: "state",
  *   action?: any[] }} TicketAction
  */
-
-const CLOSED = "A closed ticket cannot be changed any more.";
 
 /**
  * @param {{ ticket: any, runs: any[] }} detail
@@ -20,7 +18,7 @@ const CLOSED = "A closed ticket cannot be changed any more.";
 export function ticketActions(detail, showReason) {
   const tk = detail.ticket;
   const id = tk.identifier;
-  const closed = isClosed(tk) ? CLOSED : null;
+  const closed = isClosed(tk) ? CLOSED_REASON : null;
   return [
     {
       key: "edit",

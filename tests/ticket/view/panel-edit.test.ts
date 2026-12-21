@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from "bun:test";
 import { read, ticketPanel, resetMod } from "../../fixtures/shop";
-import { click, env, find, findText, flush, key, reset, tools } from "../../harness";
+import { click, env, find, findText, flush, key, reset, texts, tools } from "../../harness";
 
 const writes = () => tools().filter(([t]) => !/_(read|list|search)$/.test(t));
 
@@ -86,6 +86,17 @@ test("AC8: E and the header Edit open the Edit... dialog, as the web's e does", 
   click(find(copy.render(), "edit"));
   expect(opened()).toEqual([{ view: "dialog", form: "edit", ticket: "SHOP-41" }]);
   expect(writes()).toEqual([]);
+});
+
+test("AC8: on a closed ticket the header Edit... is disabled with the reason and E opens nothing", async () => {
+  const copy = await ticketPanel("SHOP-49", {});
+  const button = find(copy.render(), "edit");
+  expect(texts(button)).toEqual(["Edit..."]);
+  expect(button.calls.disabled).toEqual([true]);
+  expect(button.calls.tooltip).toEqual(["A closed ticket cannot be changed any more."]);
+  env.calls.length = 0;
+  key(copy.render(), "e");
+  expect(opened()).toEqual([]);
 });
 
 test("AC8: X asks to cancel the ticket, F to freeze it, Y copies its identifier", async () => {

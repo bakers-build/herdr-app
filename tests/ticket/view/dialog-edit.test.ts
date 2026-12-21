@@ -59,6 +59,16 @@ test("Edit... opens with the ticket's estimate, parent, type and recipe, in the 
   expect(find(root, "recipe-matt").calls.font_semibold).toBeDefined();
 });
 
+test("Edit... on a closed ticket says it cannot be changed and writes nothing", async () => {
+  const copy = await open({ view: "dialog", form: "edit", ticket: "SHOP-49" });
+  const root = copy.render();
+  expect(texts(root).join(" ")).toContain("A closed ticket cannot be changed any more.");
+  expect(copy.inner.inputs?.input?.("estimate")).toBeFalsy();
+  key(root, "escape");
+  await flush();
+  expect(writes()).toEqual([]);
+});
+
 test("Edit... writes only what changed: the estimate in seconds and the type", async () => {
   const copy = await edit();
   copy.inner.inputs.input("estimate").type("6h 30m");

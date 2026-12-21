@@ -4119,7 +4119,7 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
                   },
                   "kind": "h_flex",
                   "nodes": [
-                    "Edit",
+                    "Edit...",
                   ],
                 },
                 {

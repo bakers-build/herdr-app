@@ -26,7 +26,7 @@ beforeEach(() => {
   resetMod();
 });
 
-test("header: identifier, state pill, Frozen, agent line, Edit and ... (no Actions button)", async () => {
+test("header: identifier, state pill, Frozen, agent line, Edit... and ... (no Actions button)", async () => {
   env.terminals = [live("studio-mac/t7")];
   const root = (await ticketPanel()).render();
   const head = find(root, "doc-header");
@@ -35,7 +35,7 @@ test("header: identifier, state pill, Frozen, agent line, Edit and ... (no Actio
     "working",
     "Frozen",
     "Claude Code needs you on studio-mac, 35m",
-    "Edit",
+    "Edit...",
     "...",
   ]);
   const id = findText(head, "SHOP-41");

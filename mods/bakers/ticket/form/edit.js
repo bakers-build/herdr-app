@@ -6,7 +6,7 @@
 import * as actions from "../commands.js";
 import { estimateText } from "../presenter/context.js";
 import { readTicket } from "../repository.js";
-import { RECIPES, stamp, TYPES } from "../rules.js";
+import { CLOSED_REASON, isClosed, RECIPES, stamp, TYPES } from "../rules.js";
 import { getStore, refresh } from "../store.js";
 
 /** @param {any} ticket */
@@ -64,9 +64,12 @@ export function parseEstimate(text) {
 /** The choices with the current value, also one the list does not know. @param {string[]} list @param {string | null} v */
 const choices = (list, v) => (!v || list.includes(v) ? list : [...list, v]);
 
-/** @param {{ ticket: string }} p */
-export const ticketEditForm = async (p) =>
-  ticketEditDef(p, (await getStore().ticket(p.ticket)).ticket);
+/** The Edit... dialog; a closed ticket refuses it, as its action says. @param {{ ticket: string }} p */
+export const ticketEditForm = async (p) => {
+  const tk = (await getStore().ticket(p.ticket)).ticket;
+  if (isClosed(tk)) throw new Error(CLOSED_REASON);
+  return ticketEditDef(p, tk);
+};
 
 /** @param {{ ticket: string }} p @param {any} tk */
 export function ticketEditDef(p, tk) {

@@ -6,12 +6,12 @@
 import { utf8Bytes } from "../../core/format.js";
 import * as actions from "../commands.js";
 import { readTicket } from "../repository.js";
-import { isClosed, newest, SECTION_LIMITS } from "../rules.js";
+import { CLOSED_REASON, isClosed, newest, SECTION_LIMITS } from "../rules.js";
 import { getStore, refresh } from "../store.js";
 
 /** @typedef {"description" | "acceptance" | "summary"} Section */
 
-const CLOSED = "A closed ticket cannot be changed any more.";
+const CLOSED = CLOSED_REASON;
 
 /** The section's text and the stamp that changes when someone else saves it. @param {any} ticket @param {any[]} comments @param {Section} section */
 export function sectionText(ticket, comments, section) {

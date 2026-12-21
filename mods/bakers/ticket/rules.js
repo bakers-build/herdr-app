@@ -12,6 +12,9 @@ export const CLOSING = ["done", "cancelled"];
 export const TYPES = ["feature", "bug", "chore", "deployment", "verification"];
 export const RECIPES = ["superpowers", "matt", "deploy-and-release", "verify"];
 
+/** Why a closed ticket offers no change. */
+export const CLOSED_REASON = "A closed ticket cannot be changed any more.";
+
 /** @param {any} t */
 export const isClosed = (t) => Boolean(t?.closed) || CLOSING.includes(t?.state);
 

@@ -278,13 +278,7 @@ export class TicketDocument {
         }),
       )
       .child(div().flex_1())
-      .child(
-        button("edit", "Edit", wait ? null : () => openForm("edit", { ticket: vm.id }), {
-          h: 24,
-          size: 12,
-          disabled: wait,
-        }),
-      )
+      .child(this.editButton(wait))
       .child(
         button("more", "...", wait ? null : () => openMenu(moreItems(this.detail)), {
           h: 24,
@@ -294,6 +288,20 @@ export class TicketDocument {
           .w(24)
           .justify_center(),
       );
+  }
+
+  /** The header's Edit..., the ticket's Edit action: disabled with its reason when it cannot run.
+   *  @param {boolean} wait the detail is the list's row only */
+  editButton(wait) {
+    const op = wait ? null : this.keyAction("e");
+    const reason = op?.reason ?? null;
+    const action = reason ? null : op?.action;
+    return button("edit", "Edit...", action ? (_e, cx) => void perform(action, cx) : null, {
+      h: 24,
+      size: 12,
+      disabled: wait || Boolean(reason),
+      ...(reason ? { reason } : {}),
+    });
   }
 
   /** @param {any} card */
