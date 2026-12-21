@@ -97,14 +97,19 @@ inspector (Reviews, Properties, Code), each in the web's order. The web's placem
 bakers-build `next` 5b8874c1 (`tests/fixtures/web-placement.ts`): herdr-app cannot read
 bakers-build in CI, so a later web redesign passes here until that copy is refreshed. The panel
 is half the work area wide, so the inspector sits below the canvas, not beside it. Herdr has no
-hover and works by keyboard: D moves to the next document tab, as a click on it does.
+hover and works by keyboard: D moves to the next document tab, as a click on it does. The
+Overview and Testing tabs (Testing only while the ticket carries `ready-to-test`) switch with T,
+since Tab moves Herdr's focus. The ticket's actions follow the web's order and keys (E, X, F, Y),
+except Restart runs..., which has no key because R stays Move to...; the panel's own actions
+come after the web's. No comment is edited anywhere: acceptance, summary, documents and the
+testing instruction are read-only; only the description, a field of the ticket, is edited.
 
 Every other difference, one line each (`tests/ticket/placement.test.ts` fails on one that is
 missing here or no longer true):
 
 - `header:needs-you` — the Needs-you card stays under the title: it is the panel's alert
 - `canvas:sub-tickets` — the mod does not read sub-tickets
-- `canvas:summary` — on the web the summary is the header band's; the panel keeps it as a zone with Edit...
+- `canvas:summary` — on the web the summary is the header band's; the panel keeps it as a read-only zone
 - `canvas:comments` — the web has no comments zone; the panel keeps the whole thread
 - `canvas:activity` — the web shows activity in its run trail; the panel keeps its Activity list
 - `inspector:ticket-overview-sidebar` — the web's addon slot; the mod draws no addons
@@ -118,6 +123,20 @@ missing here or no longer true):
 - `code:env-vars` — the mod does not read environment variables
 - `code:deployments` — the mod does not read deployments
 - `below:live-run` — the live run shows below the panel, which the web has no place for
+- `tabs:runs` — the Overview's Runs zone and the live run below the panel show the runs
+- `tabs:markdown` — the panel draws Markdown itself; there is no source view
+- `testing:ticket-testing-sidebar` — the web's addon slot on the Testing tab; the mod draws no addons
+- `actions:addons` — the mod draws no addons
+- `actions:copy-link` — the mod does not know the ticket's web address
+- `actions:show-agent` — the panel's own: the live agent of the run
+- `actions:change-state` — the panel's own: the web changes state from its state pill
+- `actions:move-to` — the panel's own: another conductor runs the ticket
+- `actions:cancel-run` — the panel's own: cancels the active run only
+- `edit:assignee` — the mod has no user picker
+- `edit:reviewers` — the mod has no user picker
+- `edit:runner` — Move to... sets the conductor
+- `edit:spent` — the bakers tool writes no time spent
+- `edit:labels` — labels are removed with × and added with + under Properties
 
 ## Data
 

@@ -4,7 +4,9 @@
 // placementDrift; every difference is named in README.md under "## Terminal deviations".
 // No drawing, no reads.
 
-/** The panel's regions, each in screen order. header: under the title; below: the run under the panel. */
+/** The panel's regions, each in screen order. header: under the title; below: the run under the
+ *  panel; tabs: the ticket's tabs; actions: ticketActions (operations/actions.js) in its order;
+ *  edit: the fields of the Edit... dialog (form/edit.js ticketEditForm). */
 export const PANEL_PLACEMENT = {
   header: ["Needs you"],
   canvas: [
@@ -33,6 +35,20 @@ export const PANEL_PLACEMENT = {
   ],
   code: ["branch_name", "base_branch"],
   below: ["Live run"],
+  tabs: ["Overview", "Testing"],
+  testing: ["Instruction", "Test links"],
+  actions: [
+    "Edit",
+    "Cancel ticket",
+    "Freeze",
+    "Restart runs",
+    "Copy identifier",
+    "Show agent",
+    "Change state",
+    "Move to",
+    "Cancel run",
+  ],
+  edit: ["Estimate", "Parent", "Type", "Recipe"],
 };
 
 /** An item's id part: lowercase, runs of anything but a-z and 0-9 as one dash, trimmed. @param {string} s */

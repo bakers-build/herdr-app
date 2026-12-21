@@ -2,7 +2,10 @@
 // `next` 5b8874c1 the way bakers-ui tests/Entity/ticket/web-placement.ts reads it:
 //   config/sync/core.entity_view_display.bb_ticket.bb_ticket.full.yml (canvas, inspector),
 //   TicketDocuments::labels() (documents), TicketInspectorRows (code),
-//   config/sync/core.entity_form_display.bb_ticket.bb_ticket.property.yml (properties, by weight).
+//   config/sync/core.entity_form_display.bb_ticket.bb_ticket.property.yml (properties, by weight),
+//   and the bakers-ui ticket screens: the ticket-scope tabs by weight (Screen/*.ts), the Testing
+//   screen (ticket-testing.ts), the Overview's actions (ticket-content-screen.ts actions()) and
+//   the edit form's fields (Form/edit.ts declareEditForm).
 // herdr-app cannot read bakers-build in CI: a web redesign shows up here only when this copy is
 // refreshed (README, Terminal deviations).
 export const WEB_SOURCE = "bakers-build next 5b8874c1";
@@ -26,4 +29,26 @@ export const WEB_PLACEMENT: Record<string, string[]> = {
     "origin",
   ],
   code: ["branch_name", "base_branch", "environments", "env_vars", "deployments"],
+  tabs: ["Overview", "Testing", "Runs", "Markdown"],
+  testing: ["Instruction", "Test links", "TICKET_TESTING_SIDEBAR"],
+  actions: [
+    "Edit",
+    "Cancel ticket",
+    "Freeze",
+    "Restart runs",
+    "Addons",
+    "Copy identifier",
+    "Copy link",
+  ],
+  edit: [
+    "Assignee",
+    "Reviewers",
+    "Runner",
+    "Estimate",
+    "Spent",
+    "Parent",
+    "Type",
+    "Recipe",
+    "Labels",
+  ],
 };
