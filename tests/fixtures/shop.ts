@@ -76,6 +76,10 @@ export const read: Record<string, any> = {
     recipe: "matt",
     conductor: "c1",
     branch_name: "shop-41-checkout-empty-cart",
+    base_branch: "main",
+    priority: 2,
+    time_estimate: 28800,
+    origin: "https://support.example/cases/812",
     parent: null,
     links: [{ uri: "https://git.example/acme/shop/merge_requests/91", title: "MR !91" }],
     description:
@@ -231,6 +235,11 @@ export function resources(
         changed: iso(NOW - 60000),
         description: { value: extra.description ?? "", format: "bb_rich" },
         branch_name: extra.branch_name ?? null,
+        base_branch: extra.base_branch ?? null,
+        priority: extra.priority ?? null,
+        time_estimate: extra.time_estimate ?? null,
+        origin: extra.origin ?? null,
+        time_logged: extra.time_logged ?? null,
         links: extra.links ?? [],
         assignee_name: t.assignee_name ?? null,
         claim_machine: t.claim_machine ?? null,
@@ -243,12 +252,29 @@ export function resources(
         conductor_id: {
           data: extra.conductor ? ref("bb_conductor--bb_conductor", extra.conductor) : null,
         },
-        parent_id: { data: null },
-        reviewers: { data: [] },
+        parent_id: {
+          data: extra.parent
+            ? ref("bb_ticket--bb_ticket", `parent-${extra.parent.identifier}`)
+            : null,
+        },
+        assignee_user_id: { data: extra.assignee ? ref("user--user", extra.assignee) : null },
+        reviewers: { data: (extra.reviewers ?? []).map((u: string) => ref("user--user", u)) },
+        blocked_by: {
+          data: (extra.blocked_by ?? []).map((t: string) => ref("bb_ticket--bb_ticket", t)),
+        },
         comments: { data: comments.map((c: any) => ref("bb_comment--bb_comment", c.id)) },
         runs: { data: runs.map((r: any) => ref("bb_run--bb_run", r.id)) },
       },
     });
+  }
+  for (const t of tickets) {
+    const parent = read[t.id]?.parent;
+    if (parent)
+      out.push({
+        type: "bb_ticket--bb_ticket",
+        id: `parent-${parent.identifier}`,
+        attributes: { identifier: parent.identifier },
+      });
   }
   out.push(...terms.values());
   for (const c of o.conductors ?? [{ id: "c1", label: "studio-mac conductor", status: "online" }])

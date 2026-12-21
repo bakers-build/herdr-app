@@ -67,13 +67,13 @@ socket, it stops before writing anything.
 | Key | What it does |
 |---|---|
 | cmd-B | Herdr's sidebar (Spaces and Agents; the mod adds no box to it) |
-| cmd-shift-T | Ticket panel: the selected ticket and its live run; Edit... on Description, Acceptance and Summary opens a popup: cmd-Enter saves, Esc cancels |
+| cmd-shift-T | Ticket panel: the selected ticket and its live run, placed like the web ticket page (see *Terminal deviations*); its tabs Overview, Testing (with the label `ready-to-test`: the testing instruction and test links) and Runs (every run); Edit... on Description opens a popup: cmd-Enter saves, Esc cancels; a long Description or Acceptance criteria shows its start and More (Less folds it again). Comments (acceptance, summary, documents, the testing instruction) are read-only |
 | cmd-shift-O | Go to ticket |
 | cmd-shift-B | Tickets tab |
 | cmd-shift-N | New ticket |
 | cmd-K | Actions of the selected ticket (on the Tickets tab or while the panel shows it) and the bakers commands |
 | Tickets tab | Up/Down select (the panel follows), Enter, cmd-Enter or a double click show the ticket in the panel, `/` filter, N new ticket, R refresh; the filter bar narrows the list: Needs me, Mine, State, Label, Type, Clear |
-| Ticket panel (once clicked into) | A acts on the Needs-you card, E edits, G shows the agent and focuses its run, R moves the run; in the edit form cmd-Enter saves, Esc cancels |
+| Ticket panel (once clicked into) | A acts on the Needs-you card, E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, G shows the agent and focuses its run, R moves the run, D shows the next document tab, T goes to the next tab (Overview, Testing, Runs); a click on the title edits title and description: cmd-Enter saves, Esc cancels. Restart runs... is in `...` and cmd-K |
 
 The panel takes half the work area beside the list, also while a run shows; a dragged width
 stays. Hide in the run's header leaves the run alone and gives the ticket the full
@@ -87,7 +87,72 @@ terminal's address and machine. Shells belong to their ticket, stay when you sel
 ticket and come back, and leave when they exit. When the run ends they keep running unseen and
 return with the next run; Close or their own exit ends them.
 
-Every change of state, freeze, move or cancel asks first; Esc writes nothing.
+Every change of state, freeze, move, cancel, restart or edit asks first; Esc writes nothing.
+
+## Terminal deviations
+
+The Ticket panel places a ticket's content where the web ticket page does: the canvas zones
+(Description, Acceptance criteria, Documents with one tab per document), then the
+inspector (Reviews, Properties in the web's four rows, Relations and Code, both collapsed under
+a rule with their summary), each in the web's order. The web's placement is a copy of
+bakers-build `next` 5b8874c1 (`tests/fixtures/web-placement.ts`): herdr-app cannot read
+bakers-build in CI, so a later web redesign passes here until that copy is refreshed. From 760
+pixels wide on, the inspector is a 320-pixel column beside the canvas and each scrolls on its own;
+a narrower panel stacks the inspector below the canvas in one scroll. Herdr has no
+hover and works by keyboard: D moves to the next document tab, as a click on it does. The
+tabs Overview, Testing (only while the ticket carries `ready-to-test`) and Runs switch with T,
+since Tab moves Herdr's focus. The ticket's actions follow the web's order and keys (E, X, F, Y),
+except Restart runs..., which has no key because R stays Move to...; the panel's own actions
+come after the web's. No comment is edited anywhere: acceptance, summary, documents and the
+testing instruction are read-only; only the description, a field of the ticket, is edited. The
+inspector's properties are edited as on the web, each pick saved at once: a click on Assignee,
+Reviewers, Type, Priority, Labels, Runner, Recipe, Parent or Blocked by opens its picker (Up,
+Down, Enter, Esc); a list field (Reviewers, Labels, Blocked by) toggles and stays open. The
+field then says Saved, or the server's reason. Runner, Type and Recipe have no clear row: the
+bakers tools cannot empty them. The Labels picker offers the workspace's labels and makes no new
+one. Estimate and Origin are edited in place: a click turns the value into a field, Enter or
+leaving it saves, Esc cancels; the estimate reads 4 (hours), 4:30 or 8h 30m, the origin a full
+http or https URL, and an empty one clears it. Rows are not reached by keyboard: Herdr's panel
+has no focus per row, so a click opens them. Origin opens with Open beside its value; Spent is
+read-only. Before a save the ticket is read again: when the field changed
+meanwhile, nothing is written and the field says so, showing the new value. This is a read,
+then a write, not one atomic step: a change landing between the two is still overwritten. The
+field's note shows for ten seconds. A closed ticket
+takes only Estimate and Origin, once it is done or cancelled, as the server does; its other
+rows are read-only and say why.
+
+Every other difference, one line each (`tests/ticket/placement.test.ts` fails on one that is
+missing here or no longer true):
+
+- `header:needs-you` — the Needs-you card stays under the title: it is the panel's alert
+- `canvas:sub-tickets` — the mod does not read sub-tickets
+- `canvas:runs` — the runs are the Runs tab, as on the web; the Overview keeps no Runs zone
+- `canvas:summary` — on the web the summary is the header band's; the panel keeps it as a read-only zone
+- `canvas:comments` — the web has no comments zone; the panel keeps the whole thread
+- `canvas:activity` — the web shows activity in its run trail; the panel keeps its Activity list
+- `inspector:ticket-overview-sidebar` — the web's addon slot; the mod draws no addons
+- `inspector:billing` — the mod does not read billing
+- `inspector:links` — the web shows links elsewhere; the panel lists every link to open it
+- `inspector:status` — Frozen with Freeze... or Unfreeze..., which the web has in its header
+- `inspector:agent-and-conductor` — the live agent's line and Show agent, Move to..., Cancel run...
+- `reviews:write` — reviews are not written from the panel
+- `code:environments` — the mod does not read environments
+- `code:env-vars` — the mod does not read environment variables
+- `code:deployments` — the mod does not read deployments
+- `below:live-run` — the live run shows below the panel, which the web has no place for
+- `tabs:markdown` — the panel draws Markdown itself; there is no source view
+- `testing:ticket-testing-sidebar` — the web's addon slot on the Testing tab; the mod draws no addons
+- `actions:addons` — the mod draws no addons
+- `actions:copy-link` — the mod does not know the ticket's web address
+- `actions:show-agent` — the panel's own: the live agent of the run
+- `actions:change-state` — the panel's own: the web changes state from its state pill
+- `actions:move-to` — the panel's own: another conductor runs the ticket
+- `actions:cancel-run` — the panel's own: cancels the active run only
+- `edit:assignee` — the inspector's Assignee row sets it; the Edit... dialog has no user picker
+- `edit:reviewers` — the inspector's Reviewers row sets them; the Edit... dialog has no user picker
+- `edit:runner` — Move to... sets the conductor
+- `edit:spent` — the bakers tool writes no time spent
+- `edit:labels` — labels are removed with × and added with + under Properties
 
 ## Data
 
@@ -95,7 +160,8 @@ Reads go to the bakers JSON:API with your own sign-in: the mod asks `bakers auth
 0.10.1-next.11 or later) for a short-lived token, keeps it in memory only and asks again
 after a 401. With an older CLI it reads through `bakers dropsh` instead. Writes (comment,
 edit, state, freeze, move, cancel, classify, labels) go through `bakers tools`.
-The mod puts no ticket content into Herdr's shared state.
+The mod puts no ticket content into Herdr's shared state; an inspector save shares its outcome
+(identifier, field, "Saved" or the server's reason) so the panel shows it at the field.
 
 Mine is the tickets assigned to you: the mod reads the signed-in user from the API. Only when
 that fails is Mine disabled and shown with the "API" chip. Still shown with the chip: the

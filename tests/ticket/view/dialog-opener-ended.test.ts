@@ -229,7 +229,7 @@ test("AC3 section never read and the read never answers: a readable error at FOR
   const { openForm } = await import("../../../mods/bakers/ui/form/dialog.js");
   const { dialog } = await open(
     "panel",
-    () => openForm("section", { ticket: "SHOP-41", section: "summary" }),
+    () => openForm("section", { ticket: "SHOP-41", section: "description" }),
     { hang: true, retires: false },
   );
   fireTimers(FORM_TIMEOUT_MS);

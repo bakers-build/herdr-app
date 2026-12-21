@@ -181,3 +181,26 @@ export const cancelForm = (p) => ({
   success: `Run of ${p.ticket} cancelled`,
   after: refresh,
 });
+
+/** Restart runs (the web's): ends the active runs, or the newest failed run. @param {{ ticket: string }} p */
+export const restartForm = (p) => ({
+  kind: "dialog",
+  title: `Restart the runs of ${p.ticket}?`,
+  size: 16,
+  text: "Its active runs, or its newest failed run, end now, and the conductor then starts one fresh run. The work stays in the worktree on its branch.",
+  fields: [
+    { name: "reason", type: "input", label: "Reason, optional, recorded on the ended runs" },
+  ],
+  hint: "Esc keeps the runs",
+  keep: "Keep",
+  submit: "Restart runs",
+  steps: [
+    {
+      run: (/** @type {any} */ v) =>
+        actions.restartRuns(p.ticket, String(v.reason).trim() || "Restarted from Herdr"),
+      failed: "Not restarted",
+    },
+  ],
+  success: `Runs of ${p.ticket} restarted`,
+  after: refresh,
+});

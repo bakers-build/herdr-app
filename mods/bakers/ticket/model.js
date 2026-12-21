@@ -14,7 +14,10 @@
  *   leaves out of `included` what the reader may not view); the catalog names them (named)
  * @typedef {Ticket & { workflow: string | null, description: string, branch_name: string | null,
  *   links: any[], recipe: string | null, parent: string | null,
- *   reviewers: string[], conductorInfo: any, comments: Comment[] }} TicketDetail
+ *   reviewers: string[], conductorInfo: any, comments: Comment[],
+ *   priority: number | null, time_estimate: number | null, origin: string | null,
+ *   base_branch: string | null }} TicketDetail
+ *   priority: 1 High, 2 Medium, 3 Low; time_estimate: seconds; origin: where the ticket came from
  */
 
 /** A term's or a user's name. @param {any} e */
@@ -82,6 +85,9 @@ export function named(t, names) {
   };
 }
 
+/** A user as the inspector shows and picks it: uuid and the display name, else the account name. @param {any} u */
+const userRef = (u) => ({ uuid: u.id, name: u.display_name ?? u.name ?? u.id });
+
 /** A bb_ticket with its includes, as the panel needs it. @param {any} t */
 export function toDetail(t) {
   const c = t.conductor_id;
@@ -90,10 +96,24 @@ export function toDetail(t) {
     workflow: t.workflow ?? null,
     description: t.description ?? "",
     branch_name: t.branch_name ?? null,
+    base_branch: t.base_branch ?? null,
+    priority: t.priority ?? null,
+    time_estimate: t.time_estimate ?? null,
+    origin: t.origin ?? null,
     links: t.links ?? [],
     recipe: nameOf(t.recipe),
     parent: t.parent_id?.identifier ?? null,
     reviewers: (t.reviewers ?? []).map(nameOf).filter(Boolean),
+    assigneeUser: t.assignee_user_id?.id ? userRef(t.assignee_user_id) : null,
+    reviewerUsers: (t.reviewers ?? []).filter((/** @type {any} */ u) => u?.id).map(userRef),
+    blockedBy: (t.blocked_by ?? [])
+      .filter((/** @type {any} */ b) => b?.id)
+      .map((/** @type {any} */ b) => ({
+        uuid: b.id,
+        identifier: b.identifier ?? null,
+        title: b.title ?? null,
+      })),
+    time_logged: t.time_logged ?? null,
     conductorInfo: c?.type
       ? {
           label: c.label ?? null,

@@ -8,6 +8,31 @@ import { toMs } from "../core/format.js";
 export const STATES = ["qualification", "plan", "working", "review"];
 export const ALL_STATES = [...STATES, "done", "cancelled"];
 export const CLOSING = ["done", "cancelled"];
+/** The ticket types and recipes the panel offers (Type and Recipe menus, the Edit... dialog). */
+export const TYPES = ["feature", "bug", "chore", "deployment", "verification"];
+export const RECIPES = ["superpowers", "matt", "deploy-and-release", "verify"];
+
+/** Why a closed ticket offers no change. */
+export const CLOSED_REASON = "A closed ticket cannot be changed any more.";
+
+/** Why an inspector field of a closed ticket offers no change. */
+export const CLOSED_FIELD_REASON = "A closed ticket can no longer be edited.";
+
+/** The fields the server still accepts on a done or cancelled ticket. */
+const EDITABLE_CLOSED = ["time_estimate", "origin"];
+
+/**
+ * Whether the inspector offers a change of the field: null when it does, else why not. An open
+ * ticket: every field; a closed one: only Estimate and Origin, and only once it is done or
+ * cancelled, as the server takes them (bakers_ticket_update).
+ * @param {any} ticket @param {string} field @returns {string | null}
+ */
+export function fieldEditable(ticket, field) {
+  if (!isClosed(ticket)) return null;
+  return CLOSING.includes(ticket?.state) && EDITABLE_CLOSED.includes(field)
+    ? null
+    : CLOSED_FIELD_REASON;
+}
 
 /** @param {any} t */
 export const isClosed = (t) => Boolean(t?.closed) || CLOSING.includes(t?.state);
@@ -63,3 +88,41 @@ export function newest(comments, type) {
 /** The fingerprint the edit form compares to warn about changes made meanwhile. @param {any} tk */
 export const stamp = (tk) =>
   JSON.stringify([tk?.revision ?? tk?.changed ?? null, tk?.title ?? "", tk?.description ?? ""]);
+
+/**
+ * An inspector field's value as the server has it, in a form to compare: a uuid, name, identifier
+ * or number, null when unset; a sorted list for the fields that hold several.
+ * @param {any} tk a ticket detail @param {string} field
+ * @returns {string | number | string[] | null}
+ */
+export function fieldValue(tk, field) {
+  const one = (/** @type {unknown} */ v) =>
+    v == null || v === "" || v === 0 ? null : /** @type {string | number} */ (v);
+  const list = (/** @type {any[] | undefined} */ v) => [...(v ?? [])].map(String).sort();
+  switch (field) {
+    case "assignee_user_id":
+      return one(tk?.assigneeUser?.uuid);
+    case "reviewers":
+      return list(tk?.reviewerUsers?.map((/** @type {any} */ u) => u.uuid));
+    case "conductor_id":
+      return one(tk?.conductor);
+    case "priority":
+      return one(tk?.priority);
+    case "ticket_type":
+      return one(tk?.type);
+    case "recipe":
+      return one(tk?.recipe);
+    case "labels":
+      return list(tk?.labels);
+    case "parent_id":
+      return one(tk?.parent);
+    case "blocked_by":
+      return list(tk?.blockedBy?.map((/** @type {any} */ b) => b.identifier ?? b.uuid));
+    case "time_estimate":
+      return one(tk?.time_estimate);
+    case "origin":
+      return one(tk?.origin);
+    default:
+      return null;
+  }
+}

@@ -202,18 +202,33 @@ test("context: the panel's sections", () => {
     cancel: null,
     hint: "R moves, G shows the agent.",
   });
-  expect(vm.properties).toEqual({
-    type: "bug",
-    recipe: "matt",
-    labels: ["Question"],
-    labelsLocked: false,
-    frozen: { text: "Yes, 35m", form: "unfreeze", label: "Unfreeze..." },
-    assignee: "cw",
-    reviewers: "-",
-    branch: "b",
-    parent: null,
-    link: { title: "MR !91", uri: "u" },
+  const none = { empty: true, locked: false, reason: null, base: null };
+  const set = { empty: false, locked: false, reason: null };
+  expect(vm.properties).toEqual([
+    { field: "assignee_user_id", label: "Assignee", value: "cw", ...set, base: null },
+    { field: "reviewers", label: "Reviewers", value: "None", ...none, base: [] },
+    { field: "ticket_type", label: "Type", value: "bug", ...set, base: "bug" },
+    { field: "priority", label: "Priority", value: "None", ...none },
+    { field: "labels", label: "Labels", value: ["Question"], ...set, base: ["Question"] },
+    { field: "conductor_id", label: "Runner", value: "None", ...none, base: "c1" },
+    { field: "recipe", label: "Recipe", value: "matt", ...set, base: "matt" },
+    { field: "time_estimate", label: "Estimate", value: "None", ...none },
+    { field: "time_logged", label: "Spent", value: "None", ...none },
+  ]);
+  expect(vm.relations).toEqual({
+    summary: "0 set",
+    fields: [
+      { field: "parent_id", label: "Parent", value: "None", ...none },
+      { field: "blocked_by", label: "Blocked by", value: "None", ...none, base: [] },
+      { field: "origin", label: "Origin", value: "None", url: null, ...none },
+    ],
   });
+  expect(vm.code).toEqual({
+    summary: "b",
+    rows: [{ field: "branch_name", label: "Branch", value: "b" }],
+  });
+  expect(vm.links).toEqual([{ title: "MR !91", uri: "u" }]);
+  expect(vm.status).toEqual({ text: "Yes, 35m", form: "unfreeze", label: "Unfreeze..." });
   expect(vm.activity).toEqual({ api: true, items: [] });
   const withActivity = context(detail, {
     terminal: null,
@@ -240,7 +255,141 @@ test("context: the panel's sections", () => {
       { text: "Review requested", age: "5m" },
     ],
   });
-  expect(vm.runs).toEqual([{ state: "running", agent: "Claude Code", age: "1h" }]);
+  expect(vm.runs).toEqual({
+    earlier: 0,
+    steps: [{ state: "running", agent: "Claude Code", age: "1h" }],
+    empty: null,
+    all: [{ state: "running", agent: "Claude Code", age: "1h" }],
+  });
+});
+
+const o = { terminal: null, reason: null, now: NOW, activity: null, activityServed: true };
+const run = (state: string, m: number) => ({ state, agent: "claude", started_at: min(m) / 1000 });
+
+test("context: the run trail shows +N earlier only past two runs, oldest first", () => {
+  const trail = (runs: any[]) => context({ ...detail, runs }, o).runs;
+  expect(trail([])).toEqual({ earlier: 0, steps: [], empty: "No runs yet", all: [] });
+  expect(trail([run("done", 30)]).steps.map((r: any) => r.state)).toEqual(["done"]);
+  const two = trail([run("done", 150), run("running", 30)]);
+  expect([two.earlier, two.steps.map((r: any) => r.age)]).toEqual([0, ["2h", "30m"]]);
+  // the server's order is not the trail's: the newest two by start, oldest first
+  const three = trail([run("running", 10), run("done", 300), run("failed", 120)]);
+  expect(three.earlier).toBe(1);
+  expect(three.steps.map((r: any) => r.state)).toEqual(["failed", "running"]);
+  expect(three.all.map((r: any) => r.state)).toEqual(["done", "failed", "running"]);
+  expect(three.empty).toBeNull();
+});
+
+test("context: documents are the present kinds in web order, the newest of each", () => {
+  const c = (id: string, type: string, m: number, body = id) => ({
+    id,
+    type,
+    author: "Claude Code",
+    created: new Date(min(m)).toISOString(),
+    body,
+  });
+  const docs = context(
+    {
+      ...detail,
+      comments: [
+        c("r1", "review", 5),
+        c("p0", "plan", 300, "old plan"),
+        c("t1", "test", 50),
+        c("p2", "plan", 40, "new plan"),
+        c("s1", "spec", 60),
+        c("q1", "question", 1),
+      ],
+    },
+    o,
+  ).documents;
+  expect(docs.map((d: any) => [d.type, d.label, d.comment.key, d.comment.body])).toEqual([
+    ["spec", "Spec", "s1", "s1"],
+    ["plan", "Plan", "p2", "new plan"],
+    ["test", "Test plan", "t1", "t1"],
+    ["review", "Review", "r1", "r1"],
+  ]);
+  expect(docs[0].comment.meta).toEqual(["Claude Code", "spec", "1h"]);
+  expect(context({ ...detail, comments: [] }, o).documents).toEqual([]);
+});
+
+test("context: reviews are the review comments, newest last, folded", () => {
+  const review = (id: string, m: number) => ({
+    id,
+    type: "review",
+    author: "pg",
+    created: new Date(min(m)).toISOString(),
+    body: `Verdict ${id}\n\nMore.`,
+  });
+  // comments come oldest first (toDetail sorts them)
+  const vm = context({ ...detail, comments: [review("r1", 60), review("r2", 5)] }, o);
+  expect(vm.reviews.map((r: any) => [r.key, r.firstLine, r.foldable])).toEqual([
+    ["r1", "Verdict r1", true],
+    ["r2", "Verdict r2", true],
+  ]);
+  expect(context(detail, o).reviews).toEqual([]);
+});
+
+test("context: properties read like the web; an older server's missing values are None", () => {
+  const value = (ticket: any, field: string) => {
+    const vm = context({ ...detail, ticket: { ...detail.ticket, ...ticket } }, o);
+    return [...vm.properties, ...vm.relations.fields].find((p: any) => p.field === field);
+  };
+  expect(value({ priority: 1 }, "priority").value).toBe("High");
+  expect(value({ priority: 2 }, "priority").value).toBe("Medium");
+  expect(value({ priority: 3 }, "priority").value).toBe("Low");
+  expect(value({ priority: 7 }, "priority").value).toBe("7");
+  expect(value({ time_estimate: 28800 }, "time_estimate").value).toBe("8h");
+  expect(value({ time_estimate: 1800 }, "time_estimate").value).toBe("30m");
+  expect(value({ time_estimate: 5400 }, "time_estimate").value).toBe("1h 30m");
+  expect(value({ conductorInfo: { label: "studio-mac" } }, "conductor_id").value).toBe(
+    "studio-mac",
+  );
+  expect(value({ reviewers: ["pg", "cw"] }, "reviewers").value).toBe("pg, cw");
+  expect(
+    value({ reviewerUsers: [{ uuid: "a", name: "Kim" }], reviewers: ["kim"] }, "reviewers").value,
+  ).toBe("Kim");
+  expect(value({ assigneeUser: { uuid: "a", name: "Kim Lee" } }, "assignee_user_id").value).toBe(
+    "Kim Lee",
+  );
+  expect(value({ time_logged: 5400 }, "time_logged").value).toBe("1h 30m");
+  expect(value({ blockedBy: [{ uuid: "u7", identifier: "SHOP-7" }] }, "blocked_by").value).toBe(
+    "SHOP-7",
+  );
+  expect(value({ parent: "SHOP-7" }, "parent_id").value).toBe("SHOP-7");
+  expect(value({ origin: "https://x.example/1" }, "origin")).toMatchObject({
+    value: "https://x.example/1",
+    url: "https://x.example/1",
+  });
+  expect(value({ origin: "Support call" }, "origin")).toMatchObject({
+    value: "Support call",
+    url: null,
+  });
+  expect(value({ state: "done" }, "labels").locked).toBe(true);
+  const bare = context(
+    { ...detail, ticket: { identifier: "OLD-1", state: "working" }, runs: undefined },
+    o,
+  );
+  expect(bare.properties.filter((p: any) => p.field !== "labels").map((p: any) => p.value)).toEqual(
+    Array(8).fill("None"),
+  );
+  expect(bare.relations.fields.map((p: any) => p.value)).toEqual(Array(3).fill("None"));
+  expect(bare.code).toEqual({ summary: "", rows: [] });
+  expect(bare.links).toEqual([]);
+  expect(bare.status).toEqual({ text: "No", form: "freeze", label: "Freeze..." });
+});
+
+test("context: every link, titled by its uri when it has no title", () => {
+  const vm = context(
+    {
+      ...detail,
+      ticket: { ...detail.ticket, links: [{ uri: "a", title: "A" }, { uri: "https://b" }] },
+    },
+    o,
+  );
+  expect(vm.links).toEqual([
+    { title: "A", uri: "a" },
+    { title: "https://b", uri: "https://b" },
+  ]);
 });
 
 test("counts: rail and status", () => {
@@ -274,48 +423,102 @@ const withRuns = (o: any = {}) => ({
   runs: o.runs ?? [],
 });
 
-test("ticketActions: the six actions with keys, reasons and actions", () => {
-  const a = ticketActions(withRuns({ runs: [{ closed: false }] }), null);
+test("ticketActions: the web's actions in its order, then the panel's own, with keys and actions", () => {
+  const a = ticketActions(withRuns({ state: "working", runs: [{ closed: false }] }), null);
   expect(a.map((x: any) => x.label)).toEqual([
+    "Edit...",
+    "Cancel ticket...",
+    "Freeze...",
+    "Restart runs...",
+    "Copy identifier",
     "Show agent",
     "Change state...",
     "Move to...",
-    "Freeze...",
     "Cancel run...",
-    "Copy identifier",
   ]);
-  expect(a.map((x: any) => x.keys ?? null)).toEqual(["G", null, "R", null, null, null]);
-  expect(a[0].action).toEqual(["ticket.showAgent", "SHOP-41"]);
-  expect(a[1]).toMatchObject({ key: "state", step: "state" });
-  expect(a[2].action).toEqual(["ticket.move", "SHOP-41"]);
-  expect(a[3].action).toEqual(["form.open", "freeze", { ticket: "SHOP-41" }]);
-  expect(a[4]).toMatchObject({
-    reason: null,
-    action: ["form.open", "cancel", { ticket: "SHOP-41" }],
-  });
-  expect(a[5].action).toEqual(["copy", "SHOP-41"]);
+  expect(a.map((x: any) => x.keys ?? null)).toEqual([
+    "E",
+    "X",
+    "F",
+    null,
+    "Y",
+    "G",
+    null,
+    "R",
+    null,
+  ]);
+  expect(a.every((x: any) => !x.reason)).toBe(true);
+  const by = (k: string): any => a.find((x: any) => x.key === k);
+  expect(by("edit").action).toEqual(["form.open", "edit", { ticket: "SHOP-41" }]);
+  expect(by("cancelTicket").action).toEqual([
+    "form.open",
+    "state",
+    { ticket: "SHOP-41", from: "working", to: "cancelled" },
+  ]);
+  expect(by("freeze").action).toEqual(["form.open", "freeze", { ticket: "SHOP-41" }]);
+  expect(by("restart").action).toEqual(["form.open", "restart", { ticket: "SHOP-41" }]);
+  expect(by("copy").action).toEqual(["copy", "SHOP-41"]);
+  expect(by("agent").action).toEqual(["ticket.showAgent", "SHOP-41"]);
+  expect(by("state")).toMatchObject({ step: "state" });
+  expect(by("move").action).toEqual(["ticket.move", "SHOP-41"]);
+  expect(by("cancel").action).toEqual(["form.open", "cancel", { ticket: "SHOP-41" }]);
 });
 
-test("ticketActions: frozen gives Unfreeze; no active run and no terminal give reasons", () => {
+test("ticketActions: frozen gives Unfreeze and no restart; no active run and no terminal give reasons", () => {
   const a = ticketActions(
     withRuns({ frozen: true, runs: [{ closed: true }] }),
     "No live run terminal",
   );
-  expect(a[3]).toMatchObject({
+  const by = (k: string): any => a.find((x: any) => x.key === k);
+  expect(by("freeze")).toMatchObject({
     label: "Unfreeze...",
     action: ["form.open", "unfreeze", { ticket: "SHOP-41" }],
   });
-  expect(a[0].reason).toBe("No live run terminal");
-  expect(a[4].reason).toBe("No active run");
+  expect(by("restart").reason).toBe("A frozen ticket has no runs to restart.");
+  expect(by("agent").reason).toBe("No live run terminal");
+  expect(by("cancel").reason).toBe("No active run");
+  expect(by("edit").reason).toBeFalsy();
 });
 
-test("moreItems keeps its menu: Freeze, Cancel run (disabled without a run), Copy identifier", () => {
+test("ticketActions: a closed ticket can be neither edited, cancelled nor restarted", () => {
+  for (const o of [{ state: "done" }, { state: "cancelled" }, { closed: true }]) {
+    const a = ticketActions(withRuns(o), null);
+    const by = (k: string): any => a.find((x: any) => x.key === k);
+    for (const k of ["edit", "cancelTicket", "restart"])
+      expect(by(k).reason).toBe("A closed ticket cannot be changed any more.");
+  }
+});
+
+test("ticketActions follow the panel's placement of actions", async () => {
+  const { PANEL_PLACEMENT } = await import("../../mods/bakers/ticket/placement.js");
+  const NAMES: Record<string, string> = {
+    edit: "Edit",
+    cancelTicket: "Cancel ticket",
+    freeze: "Freeze",
+    restart: "Restart runs",
+    copy: "Copy identifier",
+    agent: "Show agent",
+    state: "Change state",
+    move: "Move to",
+    cancel: "Cancel run",
+  };
+  const keys = ticketActions(withRuns(), null).map((x: any) => NAMES[x.key]);
+  expect(keys).toEqual(PANEL_PLACEMENT.actions);
+});
+
+test("moreItems: Cancel ticket, Freeze, Restart runs, Cancel run (disabled without a run), Copy identifier", () => {
   const m = moreItems(withRuns());
-  expect(m.map((i: any) => i.label)).toEqual(["Freeze...", "Cancel run...", "Copy identifier"]);
-  expect(m[0].disabled).toBeFalsy();
-  expect(m[1].disabled).toBe(true);
-  expect(m[2]).toMatchObject({ separator: true, action: ["copy", "SHOP-41"] });
-  expect(moreItems(withRuns({ runs: [{ closed: false }] }))[1].disabled).toBeFalsy();
+  expect(m.map((i: any) => i.label)).toEqual([
+    "Cancel ticket...",
+    "Freeze...",
+    "Restart runs...",
+    "Cancel run...",
+    "Copy identifier",
+  ]);
+  expect(m[1].disabled).toBeFalsy();
+  expect(m[3].disabled).toBe(true);
+  expect(m[4]).toMatchObject({ separator: true, action: ["copy", "SHOP-41"] });
+  expect(moreItems(withRuns({ runs: [{ closed: false }] }))[3].disabled).toBeFalsy();
 });
 
 test("notification, search result, state menu", () => {
@@ -346,7 +549,7 @@ test("notification, search result, state menu", () => {
   ]);
 });
 
-test("context: Description, Acceptance and Summary, each editable while the ticket is open", () => {
+test("context: Description, Acceptance and Summary; only the description is editable, while open", () => {
   const o = { terminal: null, reason: null, now: NOW, activity: null, activityServed: true };
   const withAcceptance = {
     ...detail,
@@ -357,9 +560,33 @@ test("context: Description, Acceptance and Summary, each editable while the tick
     ],
   };
   expect(context(withAcceptance, o).sections).toEqual([
-    { key: "description", title: "Description", body: "D", empty: null, reason: null },
-    { key: "acceptance", title: "Acceptance", body: "New", empty: null, reason: null },
-    { key: "summary", title: "Summary", body: "", empty: "None yet.", reason: null },
+    {
+      key: "description",
+      title: "Description",
+      body: "D",
+      short: null,
+      empty: null,
+      editable: true,
+      reason: null,
+    },
+    {
+      key: "acceptance",
+      title: "Acceptance criteria",
+      body: "New",
+      short: null,
+      empty: null,
+      editable: false,
+      reason: null,
+    },
+    {
+      key: "summary",
+      title: "Summary",
+      body: "",
+      short: null,
+      empty: "None yet.",
+      editable: false,
+      reason: null,
+    },
   ]);
   const closed = { ...detail, ticket: { ...detail.ticket, state: "done" } };
   expect(context(closed, o).sections.map((s: any) => s.reason)).toEqual([
@@ -367,4 +594,130 @@ test("context: Description, Acceptance and Summary, each editable while the tick
     "A closed ticket cannot be changed any more.",
     "A closed ticket cannot be changed any more.",
   ]);
+});
+
+test("toDetail carries priority, estimate, origin and base; null when the server leaves them out", async () => {
+  const { toDetail } = await import("../../mods/bakers/ticket/model.js");
+  const base = { id: "u1", identifier: "T-1", title: "t", state: "working" };
+  expect(
+    toDetail({
+      ...base,
+      priority: 2,
+      time_estimate: 28800,
+      origin: "https://git.example/i/1",
+      base_branch: "main",
+    }),
+  ).toMatchObject({
+    priority: 2,
+    time_estimate: 28800,
+    origin: "https://git.example/i/1",
+    base_branch: "main",
+  });
+  expect(toDetail(base)).toMatchObject({
+    priority: null,
+    time_estimate: null,
+    origin: null,
+    base_branch: null,
+  });
+});
+
+// --- the Testing tab (HERDRAPP-50 AC7) ------------------------------------------------
+
+const { linkKind, testing } = await import("../../mods/bakers/ticket/presenter/context.js");
+
+test("linkKind: the web's LinkKind::fromUri arms, in their order; a stored kind wins unless doc", () => {
+  expect(linkKind("https://bakers.build/ticket/abc/link/report?path=/checks")).toBe("entry");
+  expect(linkKind("https://gitlab.example/a/b/-/merge_requests/9")).toBe("mr");
+  expect(linkKind("https://github.com/a/b/pull/34")).toBe("mr");
+  expect(linkKind("https://gitlab.example/a/b/-/jobs/7/artifacts/file/report.html")).toBe("report");
+  expect(linkKind("https://ci.example/playwright-report/index.html")).toBe("report");
+  expect(linkKind("https://designbook.example/x")).toBe("design");
+  expect(linkKind("https://gitlab.example/a/b/-/pipelines/5")).toBe("ci");
+  expect(linkKind("https://github.com/a/b/actions/runs/5")).toBe("ci");
+  expect(linkKind("https://github.com/a/b/tree/feat")).toBe("branch");
+  expect(linkKind("https://team.slack.com/archives/C1/p2")).toBe("chat");
+  expect(linkKind("https://shop-41.ddev.site/cart")).toBe("ddev");
+  expect(linkKind("https://docs.example/page")).toBe("doc");
+  expect(linkKind("https://docs.example/page", "report")).toBe("report");
+  expect(linkKind("https://shop-41.ddev.site/", "doc")).toBe("ddev");
+  expect(linkKind("https://shop-41.ddev.site/", "nonsense")).toBe("ddev");
+});
+
+test("testing: offered only with ready-to-test; the newest instruction and the test links", () => {
+  const links = [
+    { uri: "https://git.example/acme/shop/merge_requests/91", title: "MR !91" },
+    { uri: "https://shop-41.ddev.site/cart", title: "" },
+    { uri: "https://ci.example/playwright-report/index.html", title: "Report" },
+    { uri: "https://bakers.build/ticket/u41/link/login", options: { bakers: { kind: "entry" } } },
+    { uri: "not a url", options: { bakers: { kind: "ddev" } } },
+  ];
+  const base = {
+    ...detail,
+    ticket: { ...detail.ticket, labels: ["ready-to-test"], links },
+    comments: [
+      { id: "t1", type: "testing_instruction", author: "a", created: "1", body: "Old." },
+      { id: "t2", type: "testing_instruction", author: "a", created: "2", body: "Open the cart." },
+    ],
+  };
+  expect(testing(base)).toEqual({
+    available: true,
+    instruction: "Open the cart.",
+    empty: null,
+    links: [
+      { title: "shop-41.ddev.site", href: "https://shop-41.ddev.site/cart" },
+      { title: "Report", href: "https://ci.example/playwright-report/index.html" },
+      { title: "bakers.build", href: "https://bakers.build/ticket/u41/link/login" },
+      { title: "not a url", href: "not a url" },
+    ],
+  });
+  expect(testing({ ...base, comments: [] })).toMatchObject({
+    instruction: null,
+    empty: "Nothing to test yet.",
+  });
+  expect(testing({ ...base, ticket: { ...base.ticket, labels: [] } }).available).toBe(false);
+});
+
+// --- More: Description and Acceptance criteria shortened -------------------------------
+
+const { clip } = await import("../../mods/bakers/ticket/presenter/context.js");
+
+test("clip: a short text stays whole; a long one keeps its first 8 lines", () => {
+  expect(clip("One\nTwo")).toBe(null);
+  const lines = Array.from({ length: 12 }, (_, i) => `Line ${i + 1}`);
+  expect(clip(lines.join("\n"))).toBe(lines.slice(0, 8).join("\n"));
+  expect(clip(lines.slice(0, 8).join("\n"))).toBe(null);
+});
+
+test("clip: one long paragraph is cut at a word before 600 characters, with an ellipsis", () => {
+  const text = "word ".repeat(200).trim();
+  const short = clip(text) as string;
+  expect(short.length).toBeLessThanOrEqual(601);
+  expect(short.endsWith("…")).toBe(true);
+  expect(text.startsWith(short.slice(0, -1).trimEnd())).toBe(true);
+});
+
+test("clip: a code fence cut open is closed", () => {
+  const text = ["Intro", "```", ...Array.from({ length: 10 }, (_, i) => `code ${i}`), "```"].join(
+    "\n",
+  );
+  const short = clip(text) as string;
+  expect(short.split("\n").filter((l) => l.startsWith("```")).length).toBe(2);
+});
+
+test("context: Description and Acceptance criteria carry a short text when long; Summary never", () => {
+  const o = { terminal: null, reason: null, now: NOW, activity: null, activityServed: true };
+  const long = Array.from({ length: 12 }, (_, i) => `Line ${i + 1}`).join("\n");
+  const d = {
+    ...detail,
+    ticket: { ...detail.ticket, description: long },
+    comments: [
+      ...detail.comments,
+      { id: "a1", type: "acceptance", author: "pg", created: "1", body: long },
+      { id: "s1", type: "summary", author: "pg", created: "2", body: long },
+    ],
+  };
+  const shorts = context(d, o).sections.map((x: any) => x.short);
+  expect(shorts[0]).toBe(clip(long));
+  expect(shorts[1]).toBe(clip(long));
+  expect(shorts[2]).toBe(null);
 });
