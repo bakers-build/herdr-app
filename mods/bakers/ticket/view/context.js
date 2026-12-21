@@ -10,7 +10,7 @@
 // view/document.js. The panel never takes the focus; its keys work once clicked into. It
 // publishes the ticket it shows as shared bakers.panelTicket ({ id, state }).
 import { h_flex, v_flex } from "gpui-base";
-import { setShared, shared } from "herdr";
+import { setShared, settings, shared } from "herdr";
 import { classify } from "../../core/errors.js";
 import { runReason, runTerminal } from "../terminal.js";
 import { selectedTicket } from "../tabs.js";
@@ -162,8 +162,10 @@ export default class Panel {
       .track_focus(this.handle)
       .on_mouse_down("left", () => this.handle.focus())
       .on_size_change((size, cx) => {
-        if (size.width === this.width) return;
-        this.width = size.width;
+        // Sizes are window pixels; the threshold and widths are the script's: divide by the zoom.
+        const width = size.width / (Number(settings().zoom) || 1);
+        if (width === this.width) return;
+        this.width = width;
         cx.notify();
       })
       .on_key_down((e, cx) => {
@@ -211,33 +213,29 @@ export default class Panel {
     const card = doc.card(page.needs);
     const tab = doc.shownTab();
     const top = [doc.header(page), doc.title(page), ...(card ? [card] : []), ticketTabs(doc, tab)];
+    // Wide: the canvas column carries header, title and tabs, so all of it scrolls; the inspector
+    // column beside it scrolls on its own. The row stretches them: h_flex centres by default.
     if (tab === "overview" && this.beside())
       return root.child(
-        v_flex()
-          .id("panel-content")
+        h_flex()
+          .id("panel-columns")
           .flex_1()
           .min_h(0)
-          .child(v_flex().id("panel-top").flex_none().gap(14).p(12).pb(0).children(top))
+          .items_stretch()
           .child(
-            h_flex()
-              .id("panel-columns")
+            column("canvas-scroll", [
+              ...top,
+              ...place(PANEL_PLACEMENT.canvas, CANVAS, this, vm, page),
+            ])
               .flex_1()
-              .min_h(0)
-              .child(
-                column("canvas-scroll", place(PANEL_PLACEMENT.canvas, CANVAS, this, vm, page))
-                  .flex_1()
-                  .min_w(0),
-              )
-              .child(
-                column(
-                  "inspector-scroll",
-                  place(PANEL_PLACEMENT.inspector, INSPECTOR, this, vm, page),
-                )
-                  .flex_none()
-                  .w(INSPECTOR_WIDTH)
-                  .border_l(1)
-                  .border_color(t.border),
-              ),
+              .min_w(0),
+          )
+          .child(
+            column("inspector-scroll", place(PANEL_PLACEMENT.inspector, INSPECTOR, this, vm, page))
+              .flex_none()
+              .w(INSPECTOR_WIDTH)
+              .border_l(1)
+              .border_color(t.border),
           ),
       );
     return root.child(

@@ -598,6 +598,11 @@ test("a wide panel draws the inspector as a column beside the canvas, each scrol
     const canvas = find(columns, "canvas-scroll");
     const inspector = find(columns, "inspector-scroll");
     expect(columns.nodes).toEqual([canvas, inspector]);
+    // A row centres its children: only stretched do the columns take its height and scroll.
+    expect(columns.calls.items_stretch).toBeTruthy();
+    // Header, title and tabs scroll with the canvas, so a short panel still reaches them.
+    expect(find(canvas, "doc-header")).toBeTruthy();
+    expect(find(canvas, "ticket-tabs")).toBeTruthy();
     expect(canvas.calls.overflow_y_scrollbar).toBeTruthy();
     expect(inspector.calls.overflow_y_scrollbar).toBeTruthy();
     expect(columnOf(canvas)).toEqual(PANEL_PLACEMENT.canvas.map((i: string) => `zone-${slug(i)}`));
@@ -615,6 +620,15 @@ test("a panel narrower than the threshold stacks the inspector below the canvas"
       ...PANEL_PLACEMENT.canvas.map((i: string) => `zone-${slug(i)}`),
       ...PANEL_PLACEMENT.inspector.map((i: string) => `group-${slug(i)}`),
     ]);
+  });
+});
+
+test("the threshold is in the script's pixels: sizes are window pixels, divided by the zoom", async () => {
+  await withDocuments(async () => {
+    env.zoom = 2;
+    const copy = await panel();
+    expect(find(sized(copy, 2 * INSPECTOR_BESIDE_MIN - 2), "panel-columns")).toBeUndefined();
+    expect(find(sized(copy, 2 * INSPECTOR_BESIDE_MIN), "panel-columns")).toBeTruthy();
   });
 });
 
