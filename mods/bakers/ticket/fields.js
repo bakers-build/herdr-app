@@ -179,16 +179,27 @@ export function publishNote(ticket, field, text, error) {
   setShared("bakers.fieldNote", { ticket, field, text, error, at: Date.now() });
 }
 
-/** The note to show for the ticket, or null. @param {string} ticket
+/** How long a note shows at its field. */
+export const NOTE_MS = 10_000;
+
+/** The ticket's last note, however old, or null. @param {string} ticket
  *  @returns {{ ticket: string, field: string, text: string, error: boolean, at: number } | null} */
-export function fieldNote(ticket) {
+export function lastNote(ticket) {
   const n = /** @type {any} */ (shared("bakers.fieldNote"));
   return n && n.ticket === ticket ? n : null;
 }
 
-/** Takes the note of the ticket away: a new change begins. @param {string} ticket */
-export function clearNote(ticket) {
-  if (fieldNote(ticket)) setShared("bakers.fieldNote", null);
+/** The note to show for the ticket: its last one, for NOTE_MS; else null. @param {string} ticket */
+export function fieldNote(ticket) {
+  const n = lastNote(ticket);
+  return n && Date.now() - n.at <= NOTE_MS ? n : null;
+}
+
+/** Takes the note of the ticket away (only one of `field`, when given): a new change begins.
+ *  @param {string} ticket @param {string} [field] */
+export function clearNote(ticket, field) {
+  const n = lastNote(ticket);
+  if (n && (!field || n.field === field)) setShared("bakers.fieldNote", null);
 }
 
 /**

@@ -25,7 +25,7 @@ import { full } from "../presenter/full.js";
 import { tokens, UI_FONT } from "../../ui/theme.js";
 import { failureView, loading } from "../../ui/components/state.js";
 import { listActivity } from "../repository.js";
-import { fieldNote } from "../fields.js";
+import { fieldNote, lastNote } from "../fields.js";
 import { InlineField } from "./inline-field.js";
 import { context } from "../presenter/context.js";
 
@@ -80,6 +80,8 @@ export default class Panel {
 
   /** @type {string | null} the last save's note handled (ticket and time): only a new one opens Relations */
   noted = null;
+  /** Whether a save's note was showing at the last check. */
+  noteShowing = false;
 
   /** @type {InlineField} Estimate and Origin edited in place; init makes it */
   inline = /** @type {any} */ (null);
@@ -103,9 +105,17 @@ export default class Panel {
   check(cx) {
     const id = this.following();
     // A save's note (ticket/fields.js) reloads too, and opens Relations for one of its fields.
+    // A note shows for a while (ticket/fields.js NOTE_MS): its going redraws, without a read.
     const note = id ? fieldNote(id) : null;
-    const key = `${id}|${/** @type {any} */ (shared("bakers.needs"))?.updated ?? null}|${note?.field ?? ""}|${note?.at ?? ""}`;
-    if (key === this.key) return;
+    const last = id ? lastNote(id) : null;
+    const showing = Boolean(note);
+    const flipped = showing !== this.noteShowing;
+    this.noteShowing = showing;
+    const key = `${id}|${/** @type {any} */ (shared("bakers.needs"))?.updated ?? null}|${last?.field ?? ""}|${last?.at ?? ""}`;
+    if (key === this.key) {
+      if (flipped) cx.notify();
+      return;
+    }
     this.key = key;
     if (id !== this.id) {
       this.id = id;

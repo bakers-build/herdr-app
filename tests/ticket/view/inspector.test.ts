@@ -448,7 +448,7 @@ test("after a save the field says Saved; a refused save shows the server's words
     field: "priority",
     text: "Saved",
     error: false,
-    at: 1,
+    at: Date.now(),
   };
   fireTimers();
   await flush();
@@ -460,7 +460,7 @@ test("after a save the field says Saved; a refused save shows the server's words
     field: "priority",
     text: "No.",
     error: true,
-    at: 2,
+    at: Date.now() + 1,
   };
   fireTimers();
   await flush();
@@ -471,7 +471,7 @@ test("after a save the field says Saved; a refused save shows the server's words
     field: "priority",
     text: "Saved",
     error: false,
-    at: 3,
+    at: Date.now() + 2,
   };
   fireTimers();
   await flush();
@@ -499,7 +499,7 @@ test("a save of a Relations field opens Relations", async () => {
     field: "parent_id",
     text: "Saved",
     error: false,
-    at: 5,
+    at: Date.now(),
   };
   fireTimers();
   await flush();
@@ -788,4 +788,39 @@ test("an unreadable estimate keeps its input and its error when Origin is clicke
   expect(texts(find(copy.render(), "inline-error-time_estimate"))).toEqual([
     "Write the estimate like 4, 4:30 or 8h 30m.",
   ]);
+});
+
+test("a save's note shows for 10 seconds, then goes away", async () => {
+  const realNow = Date.now;
+  const copy = await panel();
+  env.shared["bakers.fieldNote"] = noteNow("priority");
+  fireTimers();
+  await flush();
+  expect(texts(find(copy.render(), "note-priority"))).toEqual(["Saved"]);
+  const later = realNow() + 10_001;
+  Date.now = () => later;
+  try {
+    fireTimers();
+    await flush();
+    expect(find(copy.render(), "note-priority")).toBeUndefined();
+  } finally {
+    Date.now = realNow;
+  }
+  // an old note left in shared state is never drawn
+  env.shared["bakers.fieldNote"] = { ...noteNow("ticket_type"), at: Date.now() - 11_000 };
+  fireTimers();
+  await flush();
+  expect(find(copy.render(), "note-ticket_type")).toBeUndefined();
+});
+
+test("opening a field's picker takes that field's note away; another field's note stays", async () => {
+  const copy = await panel();
+  env.shared["bakers.fieldNote"] = noteNow("priority", "No.", true);
+  fireTimers();
+  await flush();
+  click(find(copy.render(), "value-ticket_type"));
+  expect(texts(find(copy.render(), "note-priority"))).toEqual(["No."]);
+  click(find(copy.render(), "value-priority"));
+  expect(env.shared["bakers.fieldNote"] ?? null).toBe(null);
+  expect(find(copy.render(), "note-priority")).toBeUndefined();
 });

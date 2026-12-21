@@ -9,7 +9,7 @@ import { exec, window } from "herdr";
 import { perform } from "../../core/actions.js";
 import { openRoute } from "../../core/router.js";
 import { PANEL_PLACEMENT, slug } from "../placement.js";
-import { fieldNote, PICKS, saveField } from "../fields.js";
+import { clearNote, fieldNote, PICKS, saveField } from "../fields.js";
 import { runTerminal, showAgent } from "../terminal.js";
 import { tokens } from "../../ui/theme.js";
 import { button } from "../../ui/components/button.js";
@@ -133,9 +133,12 @@ function labels(panel, vm, p) {
     );
 }
 
-/** Opens the field's picker on the value shown. @param {any} vm @param {any} p */
-const openPicker = (vm, p) =>
+/** Opens the field's picker on the value shown; the field's note goes: a new change begins.
+ *  @param {any} vm @param {any} p */
+const openPicker = (vm, p) => {
+  clearNote(vm.id, p.field);
   openRoute("ticket.field-picker", { ticket: vm.id, field: p.field, base: p.base });
+};
 
 /** A field's value: the text, a muted "None" when empty. @param {any} p */
 const value = (p) =>
@@ -144,7 +147,8 @@ const value = (p) =>
     .when(p.empty, (el) => el.text_color(tokens().muted))
     .child(p.value);
 
-/** "Saved" (muted) or why not (the server's words) under the field, until the next change.
+/** "Saved" (muted) or why not (the server's words) under the field, for ten seconds or until
+ *  the next change.
  *  @param {any} vm @param {string} name */
 function note(vm, name) {
   const n = fieldNote(vm.id);
