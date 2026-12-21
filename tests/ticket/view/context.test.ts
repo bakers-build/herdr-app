@@ -609,7 +609,7 @@ test("Documents: a click or D switches the tab, D wraps around", async () => {
 test("Documents: D while the edit form is open goes to the form, not the tabs", async () => {
   await withDocuments(async () => {
     const copy = await panel();
-    key(copy.render(), "e");
+    click(find(copy.render(), "title"));
     expect(find(copy.render(), "editor")).toBeDefined();
     key(copy.render(), "d");
     expect(activeTab(copy.render())).toBe("spec");

@@ -8,6 +8,7 @@ import { exec, window } from "herdr";
 import { perform } from "../../core/actions.js";
 import { openRoute } from "../../core/router.js";
 import { slug } from "../placement.js";
+import { RECIPES, TYPES } from "../rules.js";
 import { runTerminal, showAgent } from "../terminal.js";
 import { tokens } from "../../ui/theme.js";
 import { button } from "../../ui/components/button.js";
@@ -18,9 +19,6 @@ import { statusLine } from "../../ui/components/status-line.js";
 import { heading, mono } from "../../ui/components/text.js";
 
 /** @typedef {(panel: any, vm: any, page: any) => any} Renderer */
-
-const TYPES = ["feature", "bug", "chore", "deployment", "verification"];
-const RECIPES = ["superpowers", "matt", "deploy-and-release", "verify"];
 
 /** Opens a link with the system's opener (Herdr has no URL command). @param {string} url */
 export function openUrl(url) {

@@ -251,12 +251,25 @@ export function resources(
         conductor_id: {
           data: extra.conductor ? ref("bb_conductor--bb_conductor", extra.conductor) : null,
         },
-        parent_id: { data: null },
+        parent_id: {
+          data: extra.parent
+            ? ref("bb_ticket--bb_ticket", `parent-${extra.parent.identifier}`)
+            : null,
+        },
         reviewers: { data: [] },
         comments: { data: comments.map((c: any) => ref("bb_comment--bb_comment", c.id)) },
         runs: { data: runs.map((r: any) => ref("bb_run--bb_run", r.id)) },
       },
     });
+  }
+  for (const t of tickets) {
+    const parent = read[t.id]?.parent;
+    if (parent)
+      out.push({
+        type: "bb_ticket--bb_ticket",
+        id: `parent-${parent.identifier}`,
+        attributes: { identifier: parent.identifier },
+      });
   }
   out.push(...terms.values());
   for (const c of o.conductors ?? [{ id: "c1", label: "studio-mac conductor", status: "online" }])

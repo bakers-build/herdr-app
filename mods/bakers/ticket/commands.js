@@ -14,6 +14,11 @@ export const describe = (ticket, description) =>
   call("bakers_ticket_update", { ticket, description });
 /** @param {string} ticket @param {{ title: string, description: string }} fields */
 export const edit = (ticket, fields) => call("bakers_ticket_update", { ticket, ...fields });
+/** Estimate (seconds, 0 clears) and parent (identifier, empty clears). @param {string} ticket @param {{ time_estimate?: number, parent?: string }} fields */
+export const setFields = (ticket, fields) => call("bakers_ticket_update", { ticket, ...fields });
+/** Ends the active runs, or the newest failed one; the conductor starts one fresh run. @param {string} ticket @param {string} reason */
+export const restartRuns = (ticket, reason) =>
+  call("bakers_ticket_restart", { tickets: [ticket], reason });
 /** @param {string} ticket @param {string} state */
 export const transition = (ticket, state) => call("bakers_ticket_transition", { ticket, state });
 /** @param {string} ticket @param {boolean} frozen */

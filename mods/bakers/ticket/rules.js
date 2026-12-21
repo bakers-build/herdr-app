@@ -8,6 +8,9 @@ import { toMs } from "../core/format.js";
 export const STATES = ["qualification", "plan", "working", "review"];
 export const ALL_STATES = [...STATES, "done", "cancelled"];
 export const CLOSING = ["done", "cancelled"];
+/** The ticket types and recipes the panel offers (Type and Recipe menus, the Edit... dialog). */
+export const TYPES = ["feature", "bug", "chore", "deployment", "verification"];
+export const RECIPES = ["superpowers", "matt", "deploy-and-release", "verify"];
 
 /** @param {any} t */
 export const isClosed = (t) => Boolean(t?.closed) || CLOSING.includes(t?.state);

@@ -18,11 +18,13 @@ import {
   freezeForm,
   moveForm,
   moveNow,
+  restartForm,
   stateForm,
   stateNow,
   unfreezeForm,
 } from "./form/confirm.js";
 import { createForm } from "./form/create.js";
+import { ticketEditForm } from "./form/edit.js";
 import { sectionForm, sectionNow } from "./form/section.js";
 import closed from "./list/closed.js";
 import needsMe from "./list/needs-me.js";
@@ -86,6 +88,8 @@ export function register() {
   define("form", "unfreeze", { build: unfreezeForm });
   define("form", "move", { build: moveForm, now: moveNow });
   define("form", "cancel", { build: cancelForm });
+  define("form", "restart", { build: restartForm });
+  define("form", "edit", { build: ticketEditForm });
   define("form", "section", { build: sectionForm, now: sectionNow });
   define("action", "ticket.classify", { run: classify });
   define("action", "ticket.labels", { run: labels });

@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from "bun:test";
 import { read, ticketPanel, resetMod } from "../../fixtures/shop";
-import { env, findText, flush, key, reset, tools } from "../../harness";
+import { click, env, find, findText, flush, key, reset, tools } from "../../harness";
 
 const writes = () => tools().filter(([t]) => !/_(read|list|search)$/.test(t));
 
@@ -9,9 +9,9 @@ beforeEach(() => {
   resetMod();
 });
 
-test("E edits title and description; cmd-Enter saves both", async () => {
+test("a click on the title edits title and description; cmd-Enter saves both", async () => {
   const copy = await ticketPanel("SHOP-41", { bakers_ticket_update: {} });
-  key(copy.render(), "e");
+  click(find(copy.render(), "title"));
   const ed = copy.inner.doc.editor;
   expect(ed.inputs.input("title").value()).toBe("Checkout fails with an empty cart");
   expect(ed.inputs.input("description").value()).toContain("**Acceptance**");
@@ -35,7 +35,7 @@ test("E edits title and description; cmd-Enter saves both", async () => {
 
 test("Esc cancels the edit without a write", async () => {
   const copy = await ticketPanel("SHOP-41", { bakers_ticket_update: {} });
-  key(copy.render(), "e");
+  click(find(copy.render(), "title"));
   expect(copy.inner.doc.editor).not.toBe(null);
   env.calls.length = 0;
   key(copy.render(), "escape");
@@ -45,7 +45,7 @@ test("Esc cancels the edit without a write", async () => {
 
 test("saving warns once when the ticket changed since editing began", async () => {
   const copy = await ticketPanel("SHOP-41", { bakers_ticket_update: {} });
-  key(copy.render(), "e");
+  click(find(copy.render(), "title"));
   const before = read.u41.description;
   read.u41.description = "Someone else rewrote this.";
   try {
@@ -71,4 +71,35 @@ test("saving warns once when the ticket changed since editing began", async () =
   } finally {
     read.u41.description = before;
   }
+});
+
+const opened = () =>
+  env.calls.filter((c) => c.fn === "openOverlay").map((c: any) => c.args[0].props);
+
+test("AC8: E and the header Edit open the Edit... dialog, as the web's e does", async () => {
+  const copy = await ticketPanel("SHOP-41", {});
+  env.calls.length = 0;
+  key(copy.render(), "e");
+  expect(copy.inner.doc.editor).toBe(null);
+  expect(opened()).toEqual([{ view: "dialog", form: "edit", ticket: "SHOP-41" }]);
+  env.calls.length = 0;
+  click(find(copy.render(), "edit"));
+  expect(opened()).toEqual([{ view: "dialog", form: "edit", ticket: "SHOP-41" }]);
+  expect(writes()).toEqual([]);
+});
+
+test("AC8: X asks to cancel the ticket, F to freeze it, Y copies its identifier", async () => {
+  const copy = await ticketPanel("SHOP-41", {});
+  env.calls.length = 0;
+  key(copy.render(), "x");
+  expect(opened()).toEqual([
+    { view: "dialog", form: "state", ticket: "SHOP-41", from: "working", to: "cancelled" },
+  ]);
+  env.calls.length = 0;
+  key(copy.render(), "f");
+  expect(opened()[0].form).toMatch(/^(un)?freeze$/);
+  env.calls.length = 0;
+  key(copy.render(), "y");
+  expect(env.calls.filter((c) => c.fn === "clipboard").map((c) => c.args[0])).toEqual(["SHOP-41"]);
+  expect(writes()).toEqual([]);
 });

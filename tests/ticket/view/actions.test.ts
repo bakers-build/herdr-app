@@ -72,16 +72,19 @@ const row = (root: any, id: string) => find(root, id);
 const opened = () => env.calls.filter((c) => c.fn === "openOverlay").map((c) => c.args[0] as any);
 const closed = () => env.calls.filter((c) => c.fn === "closeOverlay").map((c) => c.args[0]);
 
-test("the ticket's six actions, then the bakers commands, with their keys", async () => {
+test("the ticket's actions in the web's order, then the bakers commands, with their keys", async () => {
   const root = (await palette()).render();
   expect(texts(find(root, "actions-target"))).toEqual(["SHOP-41", TITLE, "working"]);
   expect(rows(root)).toEqual([
+    "action-edit",
+    "action-cancelTicket",
+    "action-freeze",
+    "action-restart",
+    "action-copy",
     "action-agent",
     "action-state",
     "action-move",
-    "action-freeze",
     "action-cancel",
-    "action-copy",
     "cmd-goto",
     "cmd-new",
     "cmd-tickets",
@@ -90,6 +93,9 @@ test("the ticket's six actions, then the bakers commands, with their keys", asyn
   expect(texts(row(root, "action-freeze"))).toContain("Unfreeze...");
   expect(texts(row(root, "action-agent"))).toContain("G");
   expect(texts(row(root, "action-move"))).toEqual(["Move to...", "R"]);
+  expect(texts(row(root, "action-edit"))).toEqual(["Edit...", "E"]);
+  expect(texts(row(root, "action-cancelTicket"))).toEqual(["Cancel ticket...", "X"]);
+  expect(texts(row(root, "action-restart"))).toContain("A frozen ticket has no runs to restart.");
   expect(texts(row(root, "cmd-goto"))).toEqual(["Go to ticket...", "cmd-shift-O"]);
   expect(texts(row(root, "cmd-tickets"))).toEqual(["Tickets", "cmd-shift-B"]);
   expect(texts(row(root, "cmd-new"))).toEqual(["New ticket"]);
@@ -103,17 +109,28 @@ test("without a ticket only the bakers commands", async () => {
 
 test("Show agent without a live run says why, and Enter skips it", async () => {
   const copy = await palette();
+  copy.inner.input.type("show agent");
   const root = copy.render();
   expect(texts(row(root, "action-agent"))).toContain("No live run terminal");
   expect(row(root, "action-agent").calls.on_click).toBeUndefined();
+  env.calls.length = 0;
   key(root, "enter");
-  expect(texts(find(copy.render(), "actions-target")).join(" ")).toContain("Change state");
   expect(closed()).toEqual([]);
+  expect(opened()).toEqual([]);
+});
+
+test("Enter runs the first action that can: Edit... opens the edit dialog", async () => {
+  const copy = await palette();
+  env.calls.length = 0;
+  key(copy.render(), "enter");
+  expect(closed()).toEqual(["overlay-9"]);
+  expect(opened()[0].props).toEqual({ view: "dialog", form: "edit", ticket: "SHOP-41" });
 });
 
 test("Show agent with a live run closes the palette and shows the run", async () => {
   env.terminals = [live("t7")];
   const copy = await palette();
+  copy.inner.input.type("show agent");
   env.calls.length = 0;
   key(copy.render(), "enter");
   expect(closed()).toEqual(["overlay-9"]);
@@ -124,6 +141,7 @@ test("Show agent with a live run closes the palette and shows the run", async ()
 test("a run that ends before Enter: nothing runs, and the reason shows", async () => {
   env.terminals = [live("t7")];
   const copy = await palette();
+  copy.inner.input.type("show agent");
   const root = copy.render();
   env.terminals = [];
   env.calls.length = 0;
@@ -139,7 +157,7 @@ const ciBox = {
 
 test("Move to opens the conductors page; choosing one asks in the move dialog", async () => {
   const copy = await palette("SHOP-41", true, ciBox);
-  key(copy.render(), "down");
+  copy.inner.input.type("move to");
   env.calls.length = 0;
   key(copy.render(), "enter");
   await flush();
@@ -186,19 +204,25 @@ test("Tab on a ticket opens its actions page; Backspace in the empty field goes 
   const root = copy.render();
   expect(texts(find(root, "actions-target"))).toContain("SHOP-56");
   expect(rows(root)).toEqual([
+    "action-edit",
+    "action-cancelTicket",
+    "action-freeze",
+    "action-restart",
+    "action-copy",
     "action-agent",
     "action-state",
     "action-move",
-    "action-freeze",
     "action-cancel",
-    "action-copy",
   ]);
   key(root, "backspace");
   expect(copy.inner.input.value()).toBe("shop-56");
 });
 
 test("the footer says what Enter does", async () => {
-  expect(texts((await palette()).render())).toContain("↵ Open · Esc Close");
+  const copy = await palette();
+  expect(texts(copy.render())).toContain("↵ Run · Esc Close");
+  copy.inner.input.type("change state");
+  expect(texts(copy.render())).toContain("↵ Open · Esc Close");
 });
 
 test("Go to ticket in the palette opens the tickets page", async () => {
@@ -254,7 +278,7 @@ test("typing matches fuzzily and sorts by the best match", async () => {
   expect(rows(copy.render()).filter((r) => !r.startsWith("ticket-"))).toEqual(["action-state"]);
   copy.inner.input.type("can");
   const actions = rows(copy.render()).filter((r) => r.startsWith("action-"));
-  expect(actions.slice(0, 2)).toEqual(["action-cancel", "action-state"]);
+  expect(actions.slice(0, 3)).toEqual(["action-cancel", "action-cancelTicket", "action-state"]);
 });
 
 test("with text typed, matching tickets follow: the store's at once, the server's after 200 ms", async () => {
@@ -295,6 +319,7 @@ test("an empty field lists no tickets", async () => {
 
 test("Change state lists every state, the current one marked, and opens the state dialog", async () => {
   const copy = await palette();
+  copy.inner.input.type("change state");
   key(copy.render(), "enter");
   let root = copy.render();
   expect(rows(root)).toEqual([
@@ -325,9 +350,10 @@ test("Change state lists every state, the current one marked, and opens the stat
 
 test("Backspace in the empty field goes back from Change state to the actions", async () => {
   const copy = await palette();
+  copy.inner.input.type("change state");
   key(copy.render(), "enter");
   key(copy.render(), "backspace");
-  expect(rows(copy.render())[0]).toBe("action-agent");
+  expect(rows(copy.render())[0]).toBe("action-state");
 });
 
 test("a bakers command runs as its key does", async () => {
@@ -378,7 +404,7 @@ test("the highlight lands on the first action once the ticket has loaded", async
   copy.render();
   await flush();
   const root = copy.render();
-  expect(row(root, "action-agent").calls.bg).toBeDefined();
+  expect(row(root, "action-edit").calls.bg).toBeDefined();
   expect(texts(root)).toContain("↵ Run · Esc Close");
 });
 
