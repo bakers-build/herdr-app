@@ -597,3 +597,59 @@ test("toDetail carries priority, estimate, origin and base; null when the server
     base_branch: null,
   });
 });
+
+// --- the Testing tab (HERDRAPP-50 AC7) ------------------------------------------------
+
+const { linkKind, testing } = await import("../../mods/bakers/ticket/presenter/context.js");
+
+test("linkKind: the web's LinkKind::fromUri arms, in their order; a stored kind wins unless doc", () => {
+  expect(linkKind("https://bakers.build/ticket/abc/link/report?path=/checks")).toBe("entry");
+  expect(linkKind("https://gitlab.example/a/b/-/merge_requests/9")).toBe("mr");
+  expect(linkKind("https://github.com/a/b/pull/34")).toBe("mr");
+  expect(linkKind("https://gitlab.example/a/b/-/jobs/7/artifacts/file/report.html")).toBe("report");
+  expect(linkKind("https://ci.example/playwright-report/index.html")).toBe("report");
+  expect(linkKind("https://designbook.example/x")).toBe("design");
+  expect(linkKind("https://gitlab.example/a/b/-/pipelines/5")).toBe("ci");
+  expect(linkKind("https://github.com/a/b/actions/runs/5")).toBe("ci");
+  expect(linkKind("https://github.com/a/b/tree/feat")).toBe("branch");
+  expect(linkKind("https://team.slack.com/archives/C1/p2")).toBe("chat");
+  expect(linkKind("https://shop-41.ddev.site/cart")).toBe("ddev");
+  expect(linkKind("https://docs.example/page")).toBe("doc");
+  expect(linkKind("https://docs.example/page", "report")).toBe("report");
+  expect(linkKind("https://shop-41.ddev.site/", "doc")).toBe("ddev");
+  expect(linkKind("https://shop-41.ddev.site/", "nonsense")).toBe("ddev");
+});
+
+test("testing: offered only with ready-to-test; the newest instruction and the test links", () => {
+  const links = [
+    { uri: "https://git.example/acme/shop/merge_requests/91", title: "MR !91" },
+    { uri: "https://shop-41.ddev.site/cart", title: "" },
+    { uri: "https://ci.example/playwright-report/index.html", title: "Report" },
+    { uri: "https://bakers.build/ticket/u41/link/login", options: { bakers: { kind: "entry" } } },
+    { uri: "not a url", options: { bakers: { kind: "ddev" } } },
+  ];
+  const base = {
+    ...detail,
+    ticket: { ...detail.ticket, labels: ["ready-to-test"], links },
+    comments: [
+      { id: "t1", type: "testing_instruction", author: "a", created: "1", body: "Old." },
+      { id: "t2", type: "testing_instruction", author: "a", created: "2", body: "Open the cart." },
+    ],
+  };
+  expect(testing(base)).toEqual({
+    available: true,
+    instruction: "Open the cart.",
+    empty: null,
+    links: [
+      { title: "shop-41.ddev.site", href: "https://shop-41.ddev.site/cart" },
+      { title: "Report", href: "https://ci.example/playwright-report/index.html" },
+      { title: "bakers.build", href: "https://bakers.build/ticket/u41/link/login" },
+      { title: "not a url", href: "not a url" },
+    ],
+  });
+  expect(testing({ ...base, comments: [] })).toMatchObject({
+    instruction: null,
+    empty: "Nothing to test yet.",
+  });
+  expect(testing({ ...base, ticket: { ...base.ticket, labels: [] } }).available).toBe(false);
+});

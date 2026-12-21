@@ -671,3 +671,115 @@ test("Reviews list the review comments folded; Code shows branch and base; every
     ]);
   });
 });
+
+// --- the Testing tab (HERDRAPP-50 AC7) ------------------------------------------------
+
+const TEST_LINK = "https://shop-41.ddev.site/cart";
+
+/** SHOP-41 labelled ready-to-test (when ready), with a testing instruction and a ddev link. */
+async function withTesting<T>(
+  fn: () => Promise<T>,
+  o: { ready?: boolean; instruction?: boolean } = {},
+) {
+  const row: any = list.find((t: any) => t.id === "u41");
+  const before = { labels: row.labels, comments: read.u41.comments, links: read.u41.links };
+  if (o.ready !== false) row.labels = [...row.labels, "ready-to-test"];
+  if (o.instruction !== false)
+    read.u41.comments = [
+      ...before.comments,
+      {
+        id: "ti1",
+        type: "testing_instruction",
+        author: "Claude Code",
+        created: new Date(Date.now() - 60000).toISOString(),
+        body: "Open the cart and check out.",
+      },
+    ];
+  read.u41.links = [...before.links, { uri: TEST_LINK, title: "Preview" }];
+  try {
+    return await fn();
+  } finally {
+    row.labels = before.labels;
+    read.u41.comments = before.comments;
+    read.u41.links = before.links;
+  }
+}
+
+const shownTab = (root: any) =>
+  ["overview", "testing"].find((k) => find(root, `tab-${k}`)?.calls.border_b_2);
+
+test("AC7: without ready-to-test there are no tabs and no Testing", async () => {
+  await withTesting(
+    async () => {
+      const copy = await panel();
+      const root = copy.render();
+      expect(find(root, "ticket-tabs")).toBeUndefined();
+      key(root, "t");
+      expect(find(copy.render(), "testing")).toBeUndefined();
+      expect(find(copy.render(), "zone-description")).toBeDefined();
+    },
+    { ready: false },
+  );
+});
+
+test("AC7: with ready-to-test the tabs Overview and Testing; Testing shows the instruction and test links", async () => {
+  await withTesting(async () => {
+    const copy = await panel();
+    let root = copy.render();
+    expect(texts(find(root, "ticket-tabs"))).toEqual(["Overview", "Testing"]);
+    expect(shownTab(root)).toBe("overview");
+    expect(find(root, "testing")).toBeUndefined();
+    click(find(root, "tab-testing"));
+    root = copy.render();
+    expect(shownTab(root)).toBe("testing");
+    expect(find(root, "zone-description")).toBeUndefined();
+    expect(find(root, "group-properties")).toBeUndefined();
+    expect(find(root, "doc-header")).toBeDefined();
+    expect(markdownOf(find(root, "testing"))).toBe("Open the cart and check out.");
+    expect(texts(find(root, "testing-links"))).toEqual(["TEST LINKS", "Preview"]);
+    env.calls.length = 0;
+    click(find(root, "testing-link-0"));
+    expect(env.calls.find((c) => c.fn === "exec")?.args).toEqual(["open", [TEST_LINK]]);
+    click(find(copy.render(), "tab-overview"));
+    expect(shownTab(copy.render())).toBe("overview");
+    expect(writes()).toEqual([]);
+  });
+});
+
+test("AC7: T switches between Overview and Testing", async () => {
+  await withTesting(async () => {
+    const copy = await panel();
+    key(copy.render(), "t");
+    expect(shownTab(copy.render())).toBe("testing");
+    key(copy.render(), "t");
+    expect(shownTab(copy.render())).toBe("overview");
+  });
+});
+
+test("AC7: no instruction yet says so", async () => {
+  await withTesting(
+    async () => {
+      const copy = await panel();
+      click(find(copy.render(), "tab-testing"));
+      expect(texts(find(copy.render(), "testing"))).toContain("Nothing to test yet.");
+    },
+    { instruction: false },
+  );
+});
+
+test("AC7: when ready-to-test goes away, the panel shows the Overview", async () => {
+  const row: any = list.find((t: any) => t.id === "u41");
+  await withTesting(async () => {
+    const copy = await panel();
+    click(find(copy.render(), "tab-testing"));
+    expect(shownTab(copy.render())).toBe("testing");
+    row.labels = row.labels.filter((l: string) => l !== "ready-to-test");
+    env.shared["bakers.needs"] = { count: 0, ids: [], updated: Date.now() };
+    fireTimers();
+    await flush();
+    const root = copy.render();
+    expect(find(root, "ticket-tabs")).toBeUndefined();
+    expect(find(root, "testing")).toBeUndefined();
+    expect(find(root, "zone-description")).toBeDefined();
+  });
+});

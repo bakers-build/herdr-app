@@ -24,6 +24,63 @@ const SECTIONS = [
   ["summary", "Summary"],
 ];
 
+/** The web's link kinds (bb_core LinkKind::KINDS). */
+const LINK_KINDS = ["mr", "ci", "branch", "doc", "report", "design", "ddev", "chat", "entry"];
+/** The kinds the Testing tab lists (TicketLinkGroups::testLinks). */
+const TEST_KINDS = ["report", "ddev", "entry"];
+
+/**
+ * A link's kind, a port of the web's LinkKind::fromUri; a stored kind wins unless it is doc or
+ * unknown. @param {string} uri @param {unknown} [stored]
+ */
+export function linkKind(uri, stored) {
+  if (stored !== "doc" && LINK_KINDS.includes(/** @type {string} */ (stored)))
+    return /** @type {string} */ (stored);
+  const has = (/** @type {string[]} */ ...parts) => parts.some((p) => uri.includes(p));
+  // First: its query (path=/checks) must not match a later arm.
+  if (/\/ticket\/[^/?]+\/link\/[a-z]/.test(uri)) return "entry";
+  if (has("/-/merge_requests/", "/pull/")) return "mr";
+  // Report before CI: a report artifact URL also contains /-/jobs/.
+  if (has("/artifacts/", "playwright-report")) return "report";
+  if (has("designbook")) return "design";
+  if (has("/-/pipelines/", "/-/jobs/", "/actions/runs/", "/checks")) return "ci";
+  if (has("/-/tree/", "/-/commits/", "/-/branches", "/tree/", "/commit/")) return "branch";
+  if (has(".slack.com/archives/")) return "chat";
+  if (has(".ddev.site")) return "ddev";
+  return "doc";
+}
+
+/** A link's host, or "" for no URL. @param {string} href */
+function hostOf(href) {
+  try {
+    return new URL(href).host;
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * The Testing tab: offered while the ticket carries ready-to-test; the newest testing_instruction
+ * and the test links (report, ddev, entry), each named by its title, host or URL.
+ * @param {any} detail
+ */
+export function testing(detail) {
+  const tk = detail.ticket;
+  const instruction =
+    [...(detail.comments ?? [])].reverse().find((c) => c.type === "testing_instruction")?.body ??
+    null;
+  return {
+    available: (tk.labels ?? []).includes("ready-to-test"),
+    instruction,
+    empty: instruction ? null : "Nothing to test yet.",
+    links: (tk.links ?? []).flatMap((/** @type {any} */ l) => {
+      const href = String(l.uri ?? l.url ?? "");
+      if (!TEST_KINDS.includes(linkKind(href, l.options?.bakers?.kind))) return [];
+      return [{ title: l.title || hostOf(href) || href, href }];
+    }),
+  };
+}
+
 /** What happened, in words: bb_activity's kind with its states. @param {any} a */
 export function activityText(a) {
   if (a.kind === "created") return a.actor ? `Created by ${a.actor}` : "Created";
@@ -156,6 +213,7 @@ export function context(detail, o) {
         }
       : { text: "No", form: "freeze", label: "Freeze..." },
     documents: documents(detail, o.now),
+    testing: testing(detail),
     // folded to their first line, as the web lists them
     reviews: comments(
       { comments: (detail.comments ?? []).filter((/** @type {any} */ c) => c.type === "review") },

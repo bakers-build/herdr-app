@@ -1,7 +1,8 @@
 // ticket/view/document: one ticket's document in the panel (view/context.js): the header (ID, state
 // pill and its menu, Frozen, the agent line, Edit, Actions, ...), the title or the edit form (a
 // click on the title), the Needs-you card, the comments and the active document tab. Comments are
-// neither written nor edited from here. Keys: A acts on the card, D shows the next document, and
+// neither written nor edited from here. Keys: A acts on the card, D shows the next document, T the
+// other tab (Overview, Testing), and
 // the ticket's action keys (operations/actions.js: E Edit..., X Cancel ticket..., F Freeze...,
 // Y copies the identifier, G shows the agent, R moves the run); cmd-Enter and Esc belong to the
 // edit form while it is open (other keys too). It never takes the focus on its own.
@@ -10,6 +11,7 @@ import { h_flex, v_flex } from "gpui-base";
 import { notify, run } from "herdr";
 import { runReason, runTerminal, showAgent } from "../terminal.js";
 import { ticketActions } from "../operations/actions.js";
+import { testing } from "../presenter/context.js";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
 import { formKey } from "../../form/keys.js";
@@ -58,6 +60,8 @@ export class TicketDocument {
   editor = null;
   /** @type {string | null} the document tab chosen (a comment type); null: the first present */
   docKind = null;
+  /** @type {"overview" | "testing"} the ticket's tab chosen; Testing shows only while offered */
+  tab = "overview";
 
   /** @param {string} id @param {() => Promise<void> | void} [reload] the panel's reload after a send */
   constructor(id, reload) {
@@ -165,6 +169,20 @@ export class TicketDocument {
     if (this.terminal()) showAgent(this.id);
   }
 
+  /** The tab shown: Testing while it is chosen and offered, else Overview. */
+  shownTab() {
+    return this.tab === "testing" && this.detail && testing(this.detail).available
+      ? "testing"
+      : "overview";
+  }
+
+  /** T: the other tab, while Testing is offered; false when there is none. */
+  nextTab() {
+    if (!this.detail || !testing(this.detail).available) return false;
+    this.tab = this.shownTab() === "testing" ? "overview" : "testing";
+    return true;
+  }
+
   /** The ticket action a single key (E, X, F, Y, G, R) runs, from the one list of actions. @param {string} k */
   keyAction(k) {
     if (!this.detail || this.partial) return null;
@@ -214,6 +232,7 @@ export class TicketDocument {
       else return false;
     } else if (k === "a") this.act();
     else if (k === "d") return this.nextDoc();
+    else if (k === "t") return this.nextTab();
     else {
       const op = this.keyAction(k);
       if (!op) return false;
