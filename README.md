@@ -110,7 +110,11 @@ Reviewers, Type, Priority, Labels, Runner, Recipe, Parent or Blocked by opens it
 Down, Enter, Esc); a list field (Reviewers, Labels, Blocked by) toggles and stays open. The
 field then says Saved, or the server's reason. Runner, Type and Recipe have no clear row: the
 bakers tools cannot empty them. The Labels picker offers the workspace's labels and makes no new
-one. Origin opens with the link beside its value.
+one. Estimate and Origin are edited in place: a click turns the value into a field, Enter or
+leaving it saves, Esc cancels; the estimate reads 4 (hours), 4:30 or 8h 30m, the origin a full
+http or https URL, and an empty one clears it. Rows are not reached by keyboard: Herdr's panel
+has no focus per row, so a click opens them. Origin opens with Open beside its value; Spent is
+read-only.
 
 Every other difference, one line each (`tests/ticket/placement.test.ts` fails on one that is
 missing here or no longer true):

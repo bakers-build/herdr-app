@@ -9,6 +9,8 @@ import { setShared, shared } from "herdr";
 import { classify } from "../core/errors.js";
 import * as commands from "./commands.js";
 import { byName, noValues } from "./filter.js";
+import { parseEstimate } from "./form/edit.js";
+import { estimateText } from "./presenter/context.js";
 import { listConductors, searchTickets } from "./repository.js";
 import { CLOSING, fieldValue, RECIPES, TYPES } from "./rules.js";
 import { getStore, ready, refresh } from "./store.js";
@@ -110,6 +112,40 @@ export async function fieldOptions(field, o) {
     return { options: [...missing, ...options], note: null };
   }
   return { options: [], note: null };
+}
+
+/** Why an estimate or origin typed in place cannot be saved. */
+export const INLINE_ERRORS = {
+  time_estimate: "Write the estimate like 4, 4:30 or 8h 30m.",
+  origin: "Enter a full http or https URL.",
+};
+
+/**
+ * What a text typed in place saves: { value } (null clears) or { error } when unreadable.
+ * Estimate: 4, 4:30 or 8h 30m in seconds; origin: a full http or https URL.
+ * @param {string} field @param {string} text @returns {{ value: any } | { error: string }}
+ */
+export function readInline(field, text) {
+  const t = String(text ?? "").trim();
+  if (field === "time_estimate") {
+    const s = parseEstimate(t);
+    return s === null ? { error: INLINE_ERRORS.time_estimate } : { value: s || null };
+  }
+  if (!t) return { value: null };
+  let ok = false;
+  try {
+    ok = /^https?:$/.test(new URL(t).protocol) && /^https?:\/\/[^\s/]+/i.test(t);
+  } catch {
+    ok = false;
+  }
+  return ok ? { value: t } : { error: INLINE_ERRORS.origin };
+}
+
+/** The text an estimate or origin starts from when edited in place. @param {string} field @param {any} base */
+export function inlineText(field, base) {
+  if (field !== "time_estimate") return base ?? "";
+  const text = estimateText(base);
+  return text === "-" ? "" : text;
 }
 
 /** @param {any[]} add @param {any[]} remove @param {string} added @param {string} removed */

@@ -504,3 +504,120 @@ test("a save of a Relations field opens Relations", async () => {
   await flush();
   expect(texts(find(copy.render(), "note-parent_id"))).toEqual(["Saved"]);
 });
+
+// --- Task 15: Estimate and Origin edited in place -------------------------------------------
+
+const { parseEstimate }: any = await import("../../../mods/bakers/ticket/form/edit.js");
+
+test("parseEstimate reads 4 (hours), 4:30 (H:MM) and 8h 30m, 45m, 2h; empty is 0", () => {
+  expect(parseEstimate("4")).toBe(14400);
+  expect(parseEstimate("4:30")).toBe(16200);
+  expect(parseEstimate("0:45")).toBe(2700);
+  expect(parseEstimate("8h 30m")).toBe(30600);
+  expect(parseEstimate("45m")).toBe(2700);
+  expect(parseEstimate("2h")).toBe(7200);
+  expect(parseEstimate(" ")).toBe(0);
+  for (const bad of ["soon", "4:75", "4:3", "4.5", ":30", "h"])
+    expect(parseEstimate(bad)).toBe(null);
+});
+
+/** SHOP-41's panel with the field turned into its input. */
+async function editing(field: string, extra: Record<string, unknown> = {}) {
+  const copy = await panel(extra);
+  // a note of a relation's save left by an earlier panel opens Relations already
+  if (field === "origin" && !find(copy.render(), "prop-origin"))
+    click(find(copy.render(), "relations-toggle"));
+  click(find(copy.render(), `value-${field}`));
+  env.calls.length = 0;
+  return copy;
+}
+
+test("Estimate: a click turns it into an input; Enter saves 4 as four hours and says Saved", async () => {
+  const copy = await editing("time_estimate");
+  const input = copy.inner.inline.input;
+  expect(find(copy.render(), "inline-time_estimate")).toBeDefined();
+  expect(input.value()).toBe("8h");
+  expect(input.focused).toBe(true);
+  input.type("4");
+  input.submit();
+  await flush();
+  expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", time_estimate: 14400 }]]);
+  fireTimers();
+  await flush();
+  const root = copy.render();
+  expect(find(root, "inline-time_estimate")).toBeUndefined();
+  expect(texts(find(root, "note-time_estimate"))).toEqual(["Saved"]);
+});
+
+test("Estimate: 4:30 and leaving the field save; an empty one clears it", async () => {
+  const copy = await editing("time_estimate");
+  copy.inner.inline.input.type("4:30");
+  copy.inner.inline.input.handlers.blur({}, cx());
+  await flush();
+  expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", time_estimate: 16200 }]]);
+  const other = await editing("time_estimate");
+  other.inner.inline.input.type("");
+  other.inner.inline.input.submit();
+  await flush();
+  expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", time_estimate: 0 }]]);
+});
+
+test("Estimate: an unreadable text says how to write it at the field and writes nothing", async () => {
+  const copy = await editing("time_estimate");
+  copy.inner.inline.input.type("soon");
+  copy.inner.inline.input.submit();
+  await flush();
+  expect(sent()).toEqual([]);
+  const root = copy.render();
+  expect(find(root, "inline-time_estimate")).toBeDefined();
+  expect(texts(find(root, "inline-error-time_estimate"))).toEqual([
+    "Write the estimate like 4, 4:30 or 8h 30m.",
+  ]);
+});
+
+test("Esc cancels the edit; leaving the field afterwards saves nothing; keys go to the input", async () => {
+  const copy = await editing("time_estimate");
+  const input = copy.inner.inline.input;
+  input.type("2h");
+  key(copy.render(), "x");
+  key(copy.render(), "e");
+  expect(opened()).toEqual([]);
+  key(copy.render(), "escape");
+  input.handlers.blur({}, cx());
+  await flush();
+  expect(sent()).toEqual([]);
+  expect(find(copy.render(), "inline-time_estimate")).toBeUndefined();
+  expect(texts(find(copy.render(), "prop-time_estimate"))).toEqual(["Estimate", "8h"]);
+});
+
+test("an unchanged value closes the input without a write", async () => {
+  const copy = await editing("time_estimate");
+  copy.inner.inline.input.submit();
+  await flush();
+  expect(sent()).toEqual([]);
+  expect(find(copy.render(), "inline-time_estimate")).toBeUndefined();
+});
+
+test("Origin: edited in place; a full http(s) URL saves, anything else says so, empty clears", async () => {
+  const copy = await editing("origin");
+  const input = copy.inner.inline.input;
+  expect(input.value()).toBe("https://support.example/cases/812");
+  input.type("support ticket 9");
+  input.submit();
+  await flush();
+  expect(sent()).toEqual([]);
+  expect(texts(find(copy.render(), "inline-error-origin"))).toEqual([
+    "Enter a full http or https URL.",
+  ]);
+  input.type("https://support.example/cases/900");
+  input.submit();
+  await flush();
+  expect(sent()).toEqual([
+    ["bakers_ticket_update", { ticket: "SHOP-41", origin: "https://support.example/cases/900" }],
+  ]);
+  const other = await editing("origin");
+  other.inner.inline.input.type("");
+  other.inner.inline.input.submit();
+  await flush();
+  expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", origin: "" }]]);
+});

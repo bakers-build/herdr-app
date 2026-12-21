@@ -6247,15 +6247,41 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
                             {
                               "arg": undefined,
                               "calls": {
-                                "id": [
+                                "gap": [
                                   [
-                                    "value-time_estimate",
+                                    6,
+                                  ],
+                                ],
+                                "min_w": [
+                                  [
+                                    0,
                                   ],
                                 ],
                               },
-                              "kind": "div",
+                              "kind": "h_flex",
                               "nodes": [
-                                "8h",
+                                {
+                                  "arg": undefined,
+                                  "calls": {
+                                    "cursor_pointer": [
+                                      [],
+                                    ],
+                                    "id": [
+                                      [
+                                        "value-time_estimate",
+                                      ],
+                                    ],
+                                    "on_click": [
+                                      [
+                                        "[fn]",
+                                      ],
+                                    ],
+                                  },
+                                  "kind": "div",
+                                  "nodes": [
+                                    "8h",
+                                  ],
+                                },
                               ],
                             },
                           ],

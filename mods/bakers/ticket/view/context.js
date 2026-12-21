@@ -26,6 +26,7 @@ import { tokens, UI_FONT } from "../../ui/theme.js";
 import { failureView, loading } from "../../ui/components/state.js";
 import { listActivity } from "../repository.js";
 import { fieldNote } from "../fields.js";
+import { InlineField } from "./inline-field.js";
 import { context } from "../presenter/context.js";
 
 const CHECK_MS = 300;
@@ -77,9 +78,16 @@ export default class Panel {
   /** @type {import("gpui-kit").FocusHandle} init sets it; never focused from here */
   handle = /** @type {any} */ (null);
 
+  /** @type {InlineField} Estimate and Origin edited in place; init makes it */
+  inline = /** @type {any} */ (null);
+
   /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
     this.handle = cx.focus_handle();
+    this.inline = new InlineField(async (/** @type {any} */ cx) => {
+      if (this.id) await this.load(this.id, cx);
+      cx?.notify?.();
+    });
     this.check(cx);
     cx.timer.every(CHECK_MS, (cx) => this.check(cx));
   }
@@ -98,6 +106,7 @@ export default class Panel {
     this.key = key;
     if (id !== this.id) {
       this.id = id;
+      this.inline?.cancel();
       this.activity = null;
       this.activityServed = true;
       this.doc = id ? new TicketDocument(id, () => this.load(id)) : null;
@@ -174,6 +183,14 @@ export default class Panel {
         cx.notify();
       })
       .on_key_down((e, cx) => {
+        // While Estimate or Origin is edited in place, keys are the input's; Esc cancels.
+        if (this.inline?.open) {
+          if (e.key !== "escape") return;
+          this.inline.cancel();
+          cx.stop_propagation();
+          cx.notify();
+          return;
+        }
         if (!this.doc?.onKey(e, cx)) return;
         cx.stop_propagation();
         cx.notify();

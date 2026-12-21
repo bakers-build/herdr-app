@@ -4,7 +4,7 @@
 // (collapsed, with their summary), then the panel's own
 // Links, Status (Frozen) and Agent and conductor. Each group is `group-<slug>`.
 import { div } from "gpui-kit";
-import { h_flex, v_flex } from "gpui-base";
+import { h_flex, Input, v_flex } from "gpui-base";
 import { exec, window } from "herdr";
 import { perform } from "../../core/actions.js";
 import { openRoute } from "../../core/router.js";
@@ -172,19 +172,8 @@ const field = (vm, p, content) => {
  * others as text. @param {any} panel @param {any} vm @param {any} p
  */
 function drawField(panel, vm, p) {
-  const t = tokens();
   if (p.field === "labels") return field(vm, p, labels(panel, vm, p));
-  if (p.field === "origin" && p.url)
-    return field(
-      vm,
-      p,
-      div()
-        .id("origin-open")
-        .text_color(t.accent)
-        .cursor_pointer()
-        .on_click(() => openUrl(p.url))
-        .child(p.value),
-    );
+  if (INLINE.includes(p.field)) return field(vm, p, inline(panel, vm, p));
   if (PICKS[p.field])
     return field(
       vm,
@@ -194,6 +183,64 @@ function drawField(panel, vm, p) {
         .on_click(() => openPicker(vm, p)),
     );
   return field(vm, p, value(p));
+}
+
+/** The fields edited in place. */
+const INLINE = ["time_estimate", "origin"];
+
+/**
+ * Estimate or Origin: the value, which a click turns into an input (view/inline-field.js), and
+ * for an origin with a web address the link that opens it.
+ * @param {any} panel @param {any} vm @param {any} p
+ */
+function inline(panel, vm, p) {
+  const t = tokens();
+  const editor = panel.inline;
+  if (editor?.editing(p.field)) {
+    const error = editor.open.error;
+    return v_flex()
+      .gap(2)
+      .child(
+        div()
+          .id(`inline-${p.field}`)
+          .h(24)
+          .px(6)
+          .flex()
+          .items_center()
+          .rounded(4)
+          .border(1)
+          .border_color(t.accent)
+          .bg(t.surface)
+          .child(Input.new(editor.input).w_full()),
+      )
+      .when(Boolean(error), (el) =>
+        el.child(
+          div().id(`inline-error-${p.field}`).text_size(11).text_color(t.blocked).child(error),
+        ),
+      );
+  }
+  return h_flex()
+    .gap(6)
+    .min_w(0)
+    .child(
+      value(p)
+        .cursor_pointer()
+        .on_click((_e, cx) => {
+          editor?.start(vm.id, p.field, p.base);
+          cx.notify();
+        }),
+    )
+    .when(Boolean(p.url), (el) =>
+      el.child(
+        div()
+          .id("origin-open")
+          .text_size(11)
+          .text_color(t.accent)
+          .cursor_pointer()
+          .on_click(() => openUrl(p.url))
+          .child("Open"),
+      ),
+    );
 }
 
 /** The property rows of the placement (fields joined by a space), no headings between them.
