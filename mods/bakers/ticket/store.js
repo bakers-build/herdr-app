@@ -48,6 +48,18 @@ export function unionOf(list) {
   };
 }
 
+/** A listed project without a readable workspace: it has no catalog to wait for. @param {string} project */
+const noWorkspace = (project) =>
+  workspaceOf(project) === null && projectChoices().some((p) => p.uuid === project);
+
+/** @returns {import("./filter.js").Catalog} the catalog of such a project: only why it is empty */
+const NO_CATALOG = () => ({
+  labels: [],
+  types: [],
+  names: {},
+  error: new Error("The project's workspace could not be read."),
+});
+
 /**
  * @param {any} api the loaders (listOpen, listRuns, planComments, readTicket; listCatalog when served)
  * @param {{ now?: () => number, tabs?: () => string[], onCatalog?: (workspace: string) => void,
@@ -66,6 +78,15 @@ export function createStore(api, options = {}) {
   const facts = new Map();
   /** The newest refresh; an older one answering later is dropped. */
   let refreshes = 0;
+  /** @type {(() => void)[]} who waits for the newest refresh to answer or expire */
+  let waiting = [];
+  /** The newest refresh and its user read are over: the deadline goes, whoever waits is released. */
+  const over = () => {
+    store.started = null;
+    const all = waiting;
+    waiting = [];
+    for (const release of all) release();
+  };
   /** @type {Map<string, number>} workspace -> its newest catalog read; an older one landing later is dropped */
   const catalogReads = new Map();
   /** @type {Promise<void> | null} the user read under way; at most one at a time */
@@ -119,11 +140,15 @@ export function createStore(api, options = {}) {
         options.onCatalog?.(workspace);
       }),
     ).then(() => undefined);
+  /** The project of a ticket held in the list or as a detail. @param {string} id @returns {string | null} */
+  const knownProject = (id) => store.byId(id)?.project ?? store.cached(id)?.ticket?.project ?? null;
   /** @type {any} */
   const store = {
     tickets: [],
     error: null,
     loading: false,
+    /** @type {number | null} when the newest refresh began; null once it is over or expired */
+    started: null,
     /** @type {number | null} when the last refresh answered */
     updated: null,
     /** @type {{ uuid: string, name: string, names: string[] } | null} the signed-in user */
@@ -143,6 +168,7 @@ export function createStore(api, options = {}) {
     async refresh() {
       const seq = ++refreshes;
       store.loading = true;
+      store.started = now();
       const open = tabs();
       const reads = Promise.all([api.listOpen(open), api.listRuns(open), api.planComments()]);
       store.catalogRead = Promise.resolve(workspaces())
@@ -166,11 +192,26 @@ export function createStore(api, options = {}) {
       } catch (e) {
         if (seq !== refreshes) return;
         store.error = e;
-      } finally {
-        if (seq === refreshes) store.loading = false;
       }
+      store.loading = false;
       for (const fn of listeners) fn(store);
       await readUser();
+      if (seq === refreshes) over();
+    },
+
+    /** Resolves when the newest refresh is over or expires, also one begun after this call.
+     *  @returns {Promise<void>} */
+    settled() {
+      return store.started === null ? Promise.resolve() : new Promise((ok) => waiting.push(ok));
+    },
+
+    /** Ends the newest refresh: failed when its tickets did not answer (a late answer still
+     *  counts), else only its user read hangs. @param {Error} error */
+    expire(error) {
+      if (store.loading) store.error = error;
+      store.loading = false;
+      over();
+      for (const fn of listeners) fn(store);
     },
 
     /** The union of the given workspaces' catalogs; null while none of them is read.
@@ -182,20 +223,18 @@ export function createStore(api, options = {}) {
     /** The catalog of the ticket's own workspace (the label picker offers only its labels).
      *  @param {string} idOrUuid */
     catalogOfTicket(idOrUuid) {
-      const row = store.byId(idOrUuid);
-      const project = row?.project ?? store.cached(idOrUuid)?.ticket?.project ?? null;
+      const project = knownProject(idOrUuid);
       const w = workspaceOf(project);
       if (w) return store.catalogs.get(w) ?? null;
-      // a listed project without a readable workspace has no catalog to wait for
-      const listed = project !== null && projectChoices().some((p) => p.uuid === project);
-      return listed
-        ? {
-            labels: [],
-            types: [],
-            names: {},
-            error: new Error("The project's workspace could not be read."),
-          }
-        : null;
+      return project && noWorkspace(project) ? NO_CATALOG() : null;
+    },
+
+    /** The uuid of the ticket's own project, which its pickers ask about whatever projects are
+     *  chosen; reads a ticket not held yet. @param {string} idOrUuid @returns {Promise<string>} */
+    async projectOf(idOrUuid) {
+      const project = knownProject(idOrUuid) ?? (await store.ticket(idOrUuid))?.ticket?.project;
+      if (!project) throw new Error("The ticket's project is not known.");
+      return project;
     },
 
     /** Reads one ticket with everything a tab or the panel shows. @param {string} id @param {boolean} [byUuid] */
@@ -308,16 +347,8 @@ export function createStore(api, options = {}) {
 
 /** @type {any} */
 let store = null;
-/**
- * The load under way. One older than LOAD_TIMEOUT_MS (a closed copy's that never answers) ends
- * as an offline failure (loadExpired), which releases whoever still waits for it.
- * @type {{ started: number, promise: Promise<void>, settle: () => void } | null}
- */
-let loading = null;
-
 export function _resetForTests() {
   store = null;
-  loading = null;
 }
 
 /** Every readable workspace: its catalog names the terms of any ticket the list or the panel
@@ -346,53 +377,40 @@ export function getStore() {
 }
 
 /**
- * Whether the load under way has outlived LOAD_TIMEOUT_MS: it then ends here as an offline
- * failure, so the list shows it rather than wait. A clock check, read by ready() and by the
- * Tickets list's poll, since the Herdr runtime has no setTimeout.
+ * Whether the newest refresh, the first load included, has outlived LOAD_TIMEOUT_MS (a closed
+ * copy's never answers): it then ends here as an offline failure, so the list shows it rather
+ * than wait. A clock check, read by ready() and by the Tickets list's poll, since the Herdr
+ * runtime has no setTimeout.
  */
 export function loadExpired() {
-  if (!loading || Date.now() - loading.started < LOAD_TIMEOUT_MS) return false;
-  const expired = loading;
-  loading = null;
   const s = getStore();
-  s.loading = false;
-  s.error = Object.assign(
-    new Error(`bakers offline: the tickets did not load within ${LOAD_TIMEOUT_MS / 1000} s`),
-    { offline: true },
+  if (s.started === null || Date.now() - s.started < LOAD_TIMEOUT_MS) return false;
+  s.expire(
+    Object.assign(
+      new Error(`bakers offline: the tickets did not load within ${LOAD_TIMEOUT_MS / 1000} s`),
+      { offline: true },
+    ),
   );
-  expired.settle();
   return true;
 }
 
-/** Whether a load is under way and recent enough to wait for. */
-export const loadingTickets = () => !loadExpired() && loading !== null;
+/** Whether the store has neither answered nor failed yet. */
+const unanswered = () => getStore().updated === null && getStore().error === null;
 
 /** The store, loaded once: the first caller starts the load, the others wait for it. */
 export async function ready() {
-  if (loadingTickets()) await loading?.promise;
-  else if (needsLoad()) await startLoad();
-  return getStore();
+  loadExpired();
+  const s = getStore();
+  if (!unanswered()) return s;
+  if (!s.loading) void s.load();
+  await s.settled();
+  return s;
 }
 
 /** Whether the store has never answered (nor failed) and no load of it is under way. */
 export function needsLoad() {
-  if (loadingTickets()) return false;
-  const s = getStore();
-  return s.updated === null && s.error === null;
-}
-
-function startLoad() {
-  /** @type {() => void} */
-  let settle = () => {};
-  const promise = new Promise((ok) => (settle = () => ok(undefined)));
-  const own = { started: Date.now(), promise, settle };
-  loading = own;
-  const done = () => {
-    if (loading === own) loading = null;
-    settle();
-  };
-  getStore().load().then(done, done);
-  return promise;
+  loadExpired();
+  return unanswered() && !getStore().loading;
 }
 
 /** The catalog the Label and Type menus offer: the union of the chosen projects' workspaces,
@@ -403,7 +421,8 @@ export function menuCatalog(projects) {
   const list = projects.length
     ? [...new Set(projects.map(workspaceOf).filter((w) => w !== null))]
     : [...s.catalogs.keys()];
-  return s.catalogFor(list);
+  const none = projects.length > 0 && !list.length && projects.every(noWorkspace);
+  return none ? NO_CATALOG() : s.catalogFor(list);
 }
 
 /** The failure to show: the last refresh's. */

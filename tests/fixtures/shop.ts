@@ -277,13 +277,15 @@ export function resources(
       });
   }
   out.push(...terms.values());
-  for (const c of o.conductors ?? [{ id: "c1", label: "studio-mac conductor", status: "online" }])
+  for (const c of o.conductors ?? [
+    { id: "c1", label: "studio-mac conductor", status: "online", project: "p1" },
+  ])
     out.push({
       type: "bb_conductor--bb_conductor",
       id: c.id,
       attributes: { label: c.label, status: c.status ?? "online", node_load_label: c.load ?? null },
       relationships: {
-        project_id: { data: ref("bb_project--bb_project", "p1") },
+        project_id: { data: ref("bb_project--bb_project", c.project ?? "p1") },
         machine: { data: c.machine ? ref("bb_machine--bb_machine", `m-${c.id}`) : null },
       },
     });

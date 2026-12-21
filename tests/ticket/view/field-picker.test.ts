@@ -194,30 +194,54 @@ test("without a catalog and without labels on the ticket, the picker shows only 
 
 // HERDRAPP-51 review: a ticket outside the chosen projects (goto, the selected one) still gets
 // its own workspace's labels; the menus narrow to the chosen projects, the reads do not.
-test("a ticket in a workspace outside the chosen projects offers its own workspace's labels", async () => {
+const OUTSIDE = {
+  projects: [
+    { id: "p1", name: "acme-shop", key: "ACMESHOP", workspace: { id: "w1", name: "acme" } },
+    { id: "p2", name: "api", key: "API", workspace: { id: "w2", name: "beta" } },
+  ],
+  tickets: [
+    ...tickets,
+    { id: "u80", identifier: "API-1", title: "Rate", state: "plan", labels: [], project: "p2" },
+    { id: "u81", identifier: "API-2", title: "Limit", state: "plan", labels: [], project: "p2" },
+  ],
+  catalog: { labels: ["acme-only"] },
+  foreign: { labels: ["elsewhere"] },
+  conductors: [
+    { id: "c1", label: "studio-mac conductor", project: "p1" },
+    { id: "c2", label: "api conductor", project: "p2" },
+  ],
+};
+
+/** A picker of API-1 (project p2), with only p1 chosen in the Projects filter. */
+const outside = (field: string, base: any = null) => {
   env.shared["bakers.projects"] = ["p1"];
-  const copy = await open(
-    { view: "ticket.label-picker", ticket: "API-1" },
+  return open(
+    { view: "ticket.field-picker", ticket: "API-1", field, base },
     {
-      jsonapi: {
-        projects: [
-          { id: "p1", name: "acme-shop", key: "ACMESHOP", workspace: { id: "w1", name: "acme" } },
-          { id: "p2", name: "api", key: "API", workspace: { id: "w2", name: "beta" } },
-        ],
-        tickets: [
-          ...tickets,
-          {
-            id: "u80",
-            identifier: "API-1",
-            title: "Rate",
-            state: "plan",
-            labels: [],
-            project: "p2",
-          },
-        ],
-        foreign: { labels: ["elsewhere"] },
+      jsonapi: OUTSIDE,
+      bakers_project_read: { uuid: "p2", teams: ["tm2"] },
+      bakers_team_members: {
+        members: [{ uuid: "usr-b", name: "bo", full_name: "Bo" }],
+        next_offset: null,
       },
     },
   );
-  expect(copy.inner.items().map((i: any) => i.label)).toEqual(["elsewhere"]);
+};
+
+test("a ticket in a workspace outside the chosen projects offers its own workspace's labels", async () => {
+  expect(labelsOf(await outside("labels", []))).toEqual(["No labels", "elsewhere"]);
+});
+
+// HERDRAPP-51 review F1: Runner, people and Parent ask for the ticket's own project.
+test("a ticket outside the chosen projects offers its own project's runners, people and tickets", async () => {
+  expect(labelsOf(await outside("conductor_id"))).toEqual(["api conductor"]);
+  for (const field of ["assignee_user_id", "reviewers"]) {
+    const copy = await outside(field, field === "reviewers" ? [] : null);
+    expect(labelsOf(copy)).toContain("Bo");
+    // read again: open() cleared the first read's calls
+    copy.inner.load(cx());
+    await flush();
+    expect(tools()).toContainEqual(["bakers_project_read", { project: "p2" }]);
+  }
+  expect(labelsOf(await outside("parent_id"))).toEqual(["No parent", "API-2 · Limit"]);
 });

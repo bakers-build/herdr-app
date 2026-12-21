@@ -90,6 +90,30 @@ test("search sends filters as JSON:API conditions, sort, include and paging; it 
   expect(fetched()[1]).toContain("page[offset]=50");
 });
 
+/** A server of `pages` pages, one row each; the last has no next page. */
+function paged(pages: number) {
+  env.fetch = async (url) => {
+    const page = Number(new URL(url).searchParams.get("page[offset]") ?? 0) / 50;
+    const body = {
+      ...doc([{ type: "x", id: `r${page}` }]),
+      links: page + 1 < pages ? { next: { href: "n" } } : {},
+    };
+    return { status: 200, ok: true, json: async () => body, text: async () => "" };
+  };
+}
+
+// HERDRAPP-51 review F5: one read covers every project, so it runs past 50 pages.
+test("search reads on past 50 pages, and reports a read it had to cut", async () => {
+  cliWithToken();
+  paged(60);
+  const all = await api.search("bb_run", "bb_run", { limit: 50, all: true });
+  expect(all.length).toBe(60);
+  paged(Number.POSITIVE_INFINITY);
+  await expect(api.search("bb_run", "bb_run", { limit: 50, all: true })).rejects.toThrow(
+    /more than 20000 rows/,
+  );
+});
+
 test("search sends a boolean as 1 or 0 and an IN value as a list", async () => {
   cliWithToken();
   env.fetch = async () => ({

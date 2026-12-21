@@ -187,11 +187,7 @@ export default class Actions {
       try {
         await ready();
         // the ticket's own project: the list holds every project's tickets
-        const store = getStore();
-        const project =
-          (id && (store.byId(id)?.project ?? (await store.ticket(id))?.ticket?.project)) ?? null;
-        if (!project) throw new Error("The ticket's project is not known.");
-        const found = await listConductors(project);
+        const found = await listConductors(await getStore().projectOf(id ?? ""));
         if (this.conductorsOf === id) this.conductors = found;
       } catch (e) {
         this.conductors = [];

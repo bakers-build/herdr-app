@@ -54,7 +54,7 @@ mods/bakers/
     register.js                   what the module puts in the registry (see below), among it
                                   the routes ticket.list, ticket.context,
                                   ticket.run, ticket.rail, ticket.status,
-                                  ticket.actions, ticket.label-picker
+                                  ticket.actions, ticket.field-picker
     model.js                      the Ticket, Run, Comment shapes (JSDoc) and the mapping from
                                   JSON:API entities
     rules.js                      what a ticket means: who needs you, since when, closed
@@ -89,7 +89,7 @@ mods/bakers/
                                   document (its document part and keys), run (the run
                                   area's header), rail, status,
                                   actions (the cmd-K palette, also cmd-shift-O and Move to),
-                                  label-picker;
+                                  field-picker;
                                   commands (key commands)
   project/   module             register.js (route project.filter), model, repository,
                                   state (the readable projects by workspace and the chosen
@@ -152,7 +152,7 @@ line, each with a comment saying where Herdr shows it:
 
 ```js
 define("route", "ticket.list", { view: List }); // tab "Tickets"
-define("route", "ticket.label-picker", { view: LabelPicker, open: { kind: "popup", width: 220 } }); // popup, props.ticket
+define("route", "ticket.field-picker", { view: FieldPicker, open: { kind: "popup", width: 280 } }); // popup, props.ticket, props.field
 ```
 
 `view` is the view class (gpui-kit's `View` contract: `init`, `render`, `close`). `open` is
@@ -189,7 +189,7 @@ such as `at`, and wins over `open`. Herdr's own `menu` mod (the tab context menu
 | `ticket.run` | `ticket/view/run.js` | the header block `run-header` of the run area `run` in the panel, below `panel-body` (installed hidden; `ticket/terminal.js` adds the terminal) |
 | `ticket.actions` | `ticket/view/actions.js` | a window Herdr centres (Esc reaches the mod): takes the keyboard on its first layout, after 600 ms (`ui/keyboard.js`) and on a press inside; a press outside closes it. cmd-K, cmd-shift-O (`page: "tickets"`), Move to (`page: "move"`) |
 | `ticket.rail`, `ticket.status` | `ticket/view/…` | what the ticket module contributes to the shell's rail and status |
-| `ticket.label-picker` | `ticket/view/label-picker.js` | a popup |
+| `ticket.field-picker` | `ticket/view/field-picker.js` | a popup: the choices of one inspector field, asked of the ticket's own project |
 | `project.filter` | `project/view/filter.js` | a popup from the Projects control of the Tickets list's filter bar: every readable project under its workspace (a muted heading); a click or Enter chooses or unchooses a project and keeps it open, All projects clears and closes |
 | `shell.rail`, `shell.tabs`, `shell.status` | `shell/view/…` | layout blocks (`scripts/layout.js`) |
 | `menu`, `dialog` | `ui/components/menu.js`, `ui/form/dialog.js` | popup menus, form dialogs; each popup and dialog takes the keyboard again on its first layout and once more after 600 ms (`ui/keyboard.js`, unless it closed or was pressed), so Herdr's and the mod's Esc reach it also as the first one after a start or after R |

@@ -49,7 +49,7 @@ import { card, KEY_HINT } from "../presenter/card.js";
 import { emptyText } from "../list/index.js";
 import { toQuery } from "../../list/query.js";
 import { runList } from "../../list/run.js";
-import { loadChoices, projectChoices } from "../../project/state.js";
+import { loadChoices, projectChoices, projectError } from "../../project/state.js";
 import { projectsLabel } from "../../project/presenter/filter.js";
 
 const CHECK_MS = 300;
@@ -84,6 +84,11 @@ function launchTools(cx) {
   });
   return views;
 }
+
+/** Why a chosen project cannot be shown: it is not among the readable ones and their list failed.
+ *  @param {string[]} projects */
+const unknownProject = (projects) =>
+  projects.some((p) => !projectChoices().some((c) => c.uuid === p)) ? projectError() : null;
 
 export default class TicketList {
   /** @type {import("gpui-kit").FocusHandle} init sets it before the first render */
@@ -493,7 +498,7 @@ export default class TicketList {
         ? (this.server.failure ?? null)
         : records.length
           ? null
-          : classify(loadError());
+          : classify(loadError() ?? unknownProject(currentProjects()));
     return v_flex()
       .id("tickets")
       .size_full()

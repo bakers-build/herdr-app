@@ -456,6 +456,84 @@ test("AC8 a failed refresh after rows loaded shows the failure once the chosen p
   expect(findText(root, "Nothing matches these filters.")).toBeUndefined();
 });
 
+// HERDRAPP-51 review F2: the deadline belongs to the newest read, a refresh too.
+test("AC8 a refresh that hangs after a good load fails after 30 s, never Nothing matches", async () => {
+  activeSpace();
+  backend();
+  const copy = await mountWith({});
+  expect(find(copy.render(), "row-SHOP-41")).toBeDefined();
+  hang();
+  copy.inner.refresh(cx());
+  await flush();
+  env.shared["bakers.projects"] = ["p-without-open-tickets"];
+  setSystemTime(new Date(Date.now() + 40_000));
+  fireTimers();
+  await flush();
+  const root = copy.render();
+  expect(offline(root)).toBe(true);
+  expect(find(root, "retry")).toBeDefined();
+  expect(findText(root, "Nothing matches these filters.")).toBeUndefined();
+});
+
+// HERDRAPP-51 review F3: a first load that hangs is over once a newer refresh answers.
+test("AC8 a refresh answering while the first load hangs leaves no offline error at 31 s", async () => {
+  activeSpace();
+  hang();
+  const copy = await mountWith({});
+  backend();
+  copy.inner.refresh(cx());
+  await flush();
+  expect(find(copy.render(), "row-SHOP-41")).toBeDefined();
+  setSystemTime(new Date(Date.now() + 31_000));
+  fireTimers();
+  await flush();
+  const { loadError } = await import("../../../mods/bakers/ticket/store.js");
+  expect(loadError()).toBeNull();
+});
+
+test("AC8 a user read that hangs is no ticket failure: the rows stay, no offline error", async () => {
+  activeSpace();
+  backend();
+  const serve = env.fetch;
+  env.fetch = (url: string, o?: any) =>
+    url.includes("/user/user") ? new Promise(() => {}) : (serve?.(url, o) as any);
+  const copy = await mountWith({});
+  setSystemTime(new Date(Date.now() + 31_000));
+  fireTimers();
+  await flush();
+  expect(find(copy.render(), "row-SHOP-41")).toBeDefined();
+  const { loadError } = await import("../../../mods/bakers/ticket/store.js");
+  expect(loadError()).toBeNull();
+});
+
+test("AC8 an unreadable chosen project with a failed project list shows the failure", async () => {
+  activeSpace();
+  backend({ jsonapi: { hide: ["bb_project--bb_project"] } });
+  const serve = env.fetch;
+  env.fetch = async (url: string, o?: any) =>
+    url.includes("/bb_project/bb_project")
+      ? (new Response("down", { status: 500 }) as any)
+      : serve?.(url, o);
+  env.shared["bakers.projects"] = ["p-gone"];
+  const root = (await mountWith({})).render();
+  expect(find(root, "retry")).toBeDefined();
+  expect(findText(root, "Nothing matches these filters.")).toBeUndefined();
+});
+
+test("a chosen project without a workspace says why the Label menu is empty, not Loading", async () => {
+  activeSpace();
+  backend({
+    jsonapi: {
+      projects: [{ id: "p1", name: "acme-shop", key: "ACMESHOP" }],
+      tickets: shop.map((t: any) => ({ ...t, labels: [] })),
+    },
+  });
+  env.shared["bakers.projects"] = ["p1"];
+  await mountWith({});
+  const { menuCatalog } = await import("../../../mods/bakers/ticket/store.js");
+  expect(menuCatalog(["p1"])?.error?.message).toBe("The project's workspace could not be read.");
+});
+
 test("AC9 the project choice is shared state: a fresh copy shows the same choice", async () => {
   activeSpace();
   backend();
