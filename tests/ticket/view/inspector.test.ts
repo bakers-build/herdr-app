@@ -16,6 +16,7 @@ import {
   reset,
   texts,
   tools,
+  walk,
 } from "../../harness";
 
 const { PANEL_PLACEMENT }: any = await import("../../../mods/bakers/ticket/placement.js");
@@ -910,4 +911,30 @@ test("a failed read after a save still closes a single picker and keeps a list p
       ]);
     }),
   );
+});
+
+test("while the panel draws from the list's row, no property can be picked or edited in place", async () => {
+  const copy = await panel();
+  const serve = env.fetch;
+  let release = () => {};
+  const gate = new Promise<void>((r) => (release = r));
+  env.fetch = async (url: string, opts?: any) => {
+    if (/\/bb_ticket\/bb_ticket\/[^/?]+(\?|$)/.test(String(url))) await gate;
+    return serve(url, opts);
+  };
+  env.shared["bakers.selected"] = "SHOP-56";
+  fireTimers();
+  const root = copy.render();
+  expect(copy.inner.doc.partial).toBe(true);
+  const clickable: string[] = [];
+  walk(root, (n: any) => {
+    const id = n.calls?.id?.[0];
+    if (typeof id === "string" && /^(value|label|prop|inline)-/.test(id) && n.calls.on_click)
+      clickable.push(id);
+  });
+  expect(clickable).toEqual([]);
+  expect(find(root, "properties")).toBeUndefined();
+  release();
+  await flush();
+  expect(find(copy.render(), "value-priority").calls.on_click).toBeDefined();
 });
