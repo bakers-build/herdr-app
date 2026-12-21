@@ -224,6 +224,7 @@ export function createStore(api, options = {}) {
         conductor: t.conductor ?? null,
         assignee: t.assignee ?? null,
         type: t.type ?? null,
+        project: t.project ?? null,
         comments: d?.comments ?? [],
         closed,
         closedDate: t.closed_date ?? null,
