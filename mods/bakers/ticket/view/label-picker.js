@@ -1,5 +1,6 @@
-// ticket/view/label-picker (route ticket.label-picker): the workspace's labels with those used
-// in the project, minus the ticket's own, or a typed one; the chosen label is added at once.
+// ticket/view/label-picker (route ticket.label-picker): the labels of the ticket's own workspace
+// with those used in its project, minus the ticket's own, or a typed one; the chosen label is
+// added at once. It never offers a label of another workspace.
 import { div } from "gpui-kit";
 import { Input, InputState } from "gpui-base";
 import { props } from "herdr";
@@ -18,9 +19,11 @@ export default class LabelPicker extends PopupList {
     this.input.on("change", (_e, cx) => cx.notify());
     this.input.on("submit", (_e, cx) => this.add(this.input.value(), cx));
     this.input.focus();
-    // The ticket's own labels and the catalog come from the store, loaded once per project.
+    // The ticket's own labels and its workspace's catalog come from the store.
     cx.spawn(async (cx) => {
       await ready();
+      cx.notify();
+      await getStore().catalogRead;
       cx.notify();
     });
   }
@@ -43,13 +46,17 @@ export default class LabelPicker extends PopupList {
   items() {
     const store = getStore();
     const id = props().ticket;
-    const own = new Set(store.byId(id)?.labels ?? store.cached(id)?.ticket?.labels ?? []);
-    const known = new Set(store.catalog?.labels ?? []);
-    for (const tk of store.tickets) for (const l of tk.labels ?? []) known.add(l);
+    const ticket = store.byId(id) ?? store.cached(id)?.ticket ?? null;
+    const own = new Set(ticket?.labels ?? []);
+    const catalog = store.catalogOfTicket(id);
+    const known = new Set(catalog?.labels ?? []);
+    const project = ticket?.project ?? null;
+    for (const tk of store.tickets)
+      if (project && tk.project === project) for (const l of tk.labels ?? []) known.add(l);
     const offered = [...known].filter((l) => !own.has(l));
     if (!offered.length) {
-      const catalogOk = Boolean(store.catalog && !store.catalog.error);
-      const why = { key: "why", label: noValues("label", store.catalog), disabled: true };
+      const catalogOk = Boolean(catalog && !catalog.error);
+      const why = { key: "why", label: noValues("label", catalog), disabled: true };
       if (!known.size) return [why];
       // the ticket has every label known; without the catalog, also say why it is missing
       const every = { key: "none", label: "The ticket has every label", disabled: true };

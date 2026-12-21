@@ -4,6 +4,7 @@
 import { closeAll } from "./tabs.js";
 import { watchNeeds } from "./needs.js";
 import { getStore, publishNeeds, ready } from "./store.js";
+import { loadChoices } from "../project/state.js";
 
 /** The window task, with its own memory of who asked at the last refresh. */
 export function windowTask() {
@@ -16,6 +17,8 @@ export function windowTask() {
       if (!swept) {
         swept = true;
         closeAll();
+        // New ticket draws its project choice from the project list in its first frame
+        loadChoices().catch(() => null);
       }
       if (!(await ready())) return;
       const store = getStore();

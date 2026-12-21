@@ -386,7 +386,7 @@ test("the panel's ticket gets the names of terms the server leaves out of `inclu
 test("a catalog read tells every copy of the mod, so the menus redraw", async () => {
   await ready();
   await getStore().catalogRead;
-  expect(env.shared["bakers.catalog"]).toMatchObject({ project: "p1" });
+  expect(env.shared["bakers.catalog"]).toMatchObject({ workspace: "w1" });
 });
 
 // SQL's NOT IN never matches NULL: a comment with no type is read on its own and shows as "comment".

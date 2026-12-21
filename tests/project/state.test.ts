@@ -1,220 +1,102 @@
+// project/state: the readable projects the Projects filter offers, grouped by workspace.
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { activeSpace, backend, resetMod } from "../fixtures/shop";
-import { env, fetched, flush, reset } from "../harness";
+import { env, fetched, reset } from "../harness";
 
 const ctx: any = await import("../../mods/bakers/project/state.js");
 
 beforeEach(() => {
   reset();
   resetMod();
+  activeSpace();
 });
 
 afterEach(() => setSystemTime());
 
-const two = [
-  { id: "p0", name: "infra", key: "INFRA", workspace: { id: "w0", name: "infra-ws" } },
+const many = [
+  { id: "p0", name: "infra", key: "INFRA", workspace: { id: "w0", name: "zeta" } },
   { id: "p1", name: "acme-shop", key: "ACMESHOP", workspace: { id: "w1", name: "acme" } },
+  { id: "p2", name: "acme-api", key: "ACMEAPI", workspace: { id: "w1", name: "acme" } },
+  { id: "p3", name: "loose", key: "LOOSE", workspace: null },
 ];
 
-test("project: matches project.config.js of the active space and shares the uuid", async () => {
-  activeSpace();
-  backend({ jsonapi: { projects: two } });
-  expect(await ctx.ensureProject()).toEqual({
-    uuid: "p1",
-    name: "acme-shop",
-    workspace: { uuid: "w1", name: "acme" },
-  });
-  expect(env.shared["bakers.project"]).toBe("p1");
-  expect(ctx.projectChoices().map((p: any) => p.name)).toEqual(["acme-shop", "infra"]);
-  expect(fetched()).toEqual([
-    "https://bakers.test/jsonapi/bb_project/bb_project?sort=name&include=group_id,group_id.workspace_id&page[limit]=50&page[offset]=0",
+test("loadChoices lists every readable project once, with its workspace", async () => {
+  backend({ jsonapi: { projects: many } });
+  await ctx.loadChoices();
+  await ctx.loadChoices();
+  expect(ctx.projectChoices().map((p: any) => [p.name, p.workspace?.name ?? null])).toEqual([
+    ["acme-api", "acme"],
+    ["acme-shop", "acme"],
+    ["infra", "zeta"],
+    ["loose", null],
+  ]);
+  expect(fetched().filter((u) => u.includes("/bb_project/")).length).toBe(1);
+  expect(ctx.projectError()).toBeNull();
+});
+
+test("workspaceGroups: workspaces by name, their projects by name, Other last", async () => {
+  backend({ jsonapi: { projects: many } });
+  await ctx.loadChoices();
+  expect(
+    ctx.workspaceGroups().map((g: any) => [g.workspace.name, g.projects.map((p: any) => p.name)]),
+  ).toEqual([
+    ["acme", ["acme-api", "acme-shop"]],
+    ["zeta", ["infra"]],
+    ["Other", ["loose"]],
   ]);
 });
 
-test("project: no match takes the first project by name and opens the picker", async () => {
-  activeSpace("/work/other");
-  env.files["/work/other/.bakers/project.config.js"] =
-    "export default { project: { name: 'nothing-like-it' } };";
-  backend({ jsonapi: { projects: two } });
-  expect(await ctx.ensureProject()).toEqual({
-    uuid: "p1",
-    name: "acme-shop",
-    workspace: { uuid: "w1", name: "acme" },
+test("workspaceGroups sorts without regard to case, also where localeCompare ignores its options", async () => {
+  backend({
+    jsonapi: {
+      projects: [
+        { id: "a", name: "beta", key: "B", workspace: { id: "w1", name: "Keytec" } },
+        { id: "b", name: "Alpha", key: "A", workspace: { id: "w2", name: "bakers" } },
+        { id: "c", name: "alpha2", key: "C", workspace: { id: "w2", name: "bakers" } },
+      ],
+    },
   });
-  expect(env.calls.find((c) => c.fn === "openOverlay")?.args[0]).toMatchObject({
-    props: { view: "project.picker" },
-  });
-  expect(env.calls.find((c) => c.fn === "openOverlay")?.args[0]).toEqual({
-    mod: "bakers",
-    props: { view: "project.picker" },
-    kind: "popup",
-    width: 220,
-  });
-});
-
-test("project: an already shared project is read by its uuid", async () => {
-  activeSpace();
-  backend();
-  env.shared["bakers.project"] = "p1";
-  expect(await ctx.ensureProject()).toEqual({
-    uuid: "p1",
-    name: "acme-shop",
-    workspace: { uuid: "w1", name: "acme" },
-  });
-  expect(fetched()).toEqual([
-    "https://bakers.test/jsonapi/bb_project/bb_project/p1?include=group_id,group_id.workspace_id",
-  ]);
-});
-
-test("project: a project without a workspace has workspace null", async () => {
-  activeSpace();
-  backend({ jsonapi: { projects: [{ id: "p9", name: "loose", key: "L", workspace: null }] } });
-  env.shared["bakers.project"] = "p9";
-  expect(await ctx.ensureProject()).toEqual({ uuid: "p9", name: "loose", workspace: null });
-});
-
-test("project: the CLI missing is offline, nothing chosen", async () => {
-  activeSpace();
-  expect(await ctx.ensureProject()).toBe(null);
-  expect(ctx.projectError().offline).toBe(true);
-});
-
-/** Every fetch hangs, as when a mod reload strands the resolution; returns the fetch count. */
-function hang() {
-  const seen = { fetches: 0 };
-  env.fetch = () => {
-    seen.fetches++;
-    return new Promise(() => {});
+  const original = String.prototype.localeCompare;
+  String.prototype.localeCompare = function (this: string, other: string) {
+    return this < other ? -1 : this > other ? 1 : 0;
   };
-  return seen;
-}
-
-test("project: a resolution that never settles fails after 30 s and the next call starts anew", async () => {
-  activeSpace();
-  backend();
-  const seen = hang();
-  let answer: any = "pending";
-  ctx.ensureProject().then((p: any) => (answer = p));
-  await flush();
-  expect(ctx.projectResolving()).toBe(true);
-  setSystemTime(new Date(Date.now() + 29_000));
-  ctx.ensureProject();
-  await flush();
-  expect(answer).toBe("pending"); // within the deadline the caller still waits
-  expect(seen.fetches).toBe(1);
-  setSystemTime(new Date(Date.now() + 2_000)); // 31 s after the start
-  expect(ctx.projectResolving()).toBe(false);
-  await flush();
-  expect(answer).toBe(null);
-  expect(ctx.projectError().offline).toBe(true);
-  expect(ctx.projectError().message).toContain("30 s");
-  ctx.ensureProject();
-  await flush();
-  expect(seen.fetches).toBe(2);
-  expect(ctx.projectResolving()).toBe(true);
+  try {
+    await ctx.loadChoices();
+    expect(
+      ctx.workspaceGroups().map((g: any) => [g.workspace.name, g.projects.map((p: any) => p.name)]),
+    ).toEqual([
+      ["bakers", ["Alpha", "alpha2"]],
+      ["Keytec", ["beta"]],
+    ]);
+  } finally {
+    String.prototype.localeCompare = original;
+  }
 });
 
-test("project: a resolution within the deadline is kept", async () => {
-  activeSpace();
-  backend({ jsonapi: { projects: two } });
-  const first = ctx.ensureProject();
-  setSystemTime(new Date(Date.now() + 29_000));
-  expect(await first).toEqual({
-    uuid: "p1",
-    name: "acme-shop",
-    workspace: { uuid: "w1", name: "acme" },
-  });
-  expect(ctx.projectError()).toBe(null);
-  expect(fetched()).toHaveLength(1);
+test("no choices form no group", () => {
+  expect(ctx.workspaceGroups()).toEqual([]);
 });
 
-test("project: an abandoned resolution that fails late does not replace the next one's error", async () => {
-  activeSpace();
-  backend();
-  let failLate: (e: any) => void = () => {};
-  env.fetch = () => new Promise((_ok, fail) => (failLate = fail));
-  ctx.ensureProject();
-  await flush();
-  setSystemTime(new Date(Date.now() + 31_000));
-  expect(ctx.projectResolving()).toBe(false);
-  failLate(new Error("late"));
-  await flush();
-  expect(ctx.projectError().message).toContain("30 s");
+test("a failed listing keeps its error and is read again on the next call", async () => {
+  env.fetch = async () => new Response("nope", { status: 500 });
+  await expect(ctx.loadChoices()).rejects.toBeDefined();
+  expect(ctx.projectError()).not.toBeNull();
+  backend({ jsonapi: { projects: many } });
+  await ctx.loadChoices();
+  expect(ctx.projectChoices()).toHaveLength(4);
+  expect(ctx.projectError()).toBeNull();
 });
 
-test("workspace: the shown workspace is the current project's when nothing is shared", async () => {
-  activeSpace();
-  backend({ jsonapi: { projects: two } });
-  await ctx.ensureChoices();
-  expect(ctx.shownWorkspace()).toEqual({ uuid: "w1", name: "acme" });
-  expect(ctx.workspaceChoices().map((w: any) => w.name)).toEqual(["acme", "infra-ws"]);
-});
-
-test("workspace: a shared workspace is shown and narrows the projects", async () => {
-  activeSpace();
-  backend({ jsonapi: { projects: two } });
-  env.shared["bakers.workspace"] = "w0";
-  await ctx.ensureChoices();
-  expect(ctx.shownWorkspace().uuid).toBe("w0");
-  expect(ctx.projectsOf(ctx.shownWorkspace()).map((p: any) => p.uuid)).toEqual(["p0"]);
-  expect(ctx.projectsOf(null).length).toBe(2);
-});
-
-test("workspace: an unreadable shared workspace falls back to the current project's", async () => {
-  activeSpace();
-  backend({ jsonapi: { projects: two } });
-  env.shared["bakers.workspace"] = "gone";
-  await ctx.ensureChoices();
-  expect(ctx.shownWorkspace().uuid).toBe("w1");
-});
-
-test("workspace: choosing a project shares its workspace", async () => {
-  activeSpace();
-  backend({ jsonapi: { projects: two } });
-  await ctx.ensureChoices();
-  ctx.chooseProject({ uuid: "p0", name: "infra" });
-  expect(env.shared["bakers.workspace"]).toBe("w0");
-  expect(env.shared["bakers.project"]).toBe("p0");
-  ctx.chooseProject({ uuid: "p1", name: "acme-shop", workspace: null });
-  expect(env.shared["bakers.workspace"]).toBe("none");
-});
-
-test("workspace: a project unknown to the choices clears the shared workspace", async () => {
-  activeSpace();
-  backend({ jsonapi: { projects: two } });
-  await ctx.ensureChoices();
-  env.shared["bakers.workspace"] = "w0";
-  ctx.chooseProject({ uuid: "p7", name: "x" });
-  expect(env.shared["bakers.workspace"]).toBe(null);
-});
-
-test("workspace: projects without a workspace form Other", async () => {
-  activeSpace();
-  backend({ jsonapi: { projects: [...two, { id: "p9", name: "loose", workspace: null }] } });
-  await ctx.ensureChoices();
-  const all = ctx.workspaceChoices();
-  const last = all[all.length - 1];
-  expect(last).toEqual({ uuid: "none", name: "Other" });
-  expect(ctx.OTHER).toEqual(last);
-  expect(ctx.projectsOf(last).map((p: any) => p.uuid)).toEqual(["p9"]);
-  env.shared["bakers.project"] = "p9";
-  ctx._resetForTests();
-  await ctx.ensureChoices();
-  expect(ctx.shownWorkspace()).toEqual(last);
-  ctx.chooseWorkspace("w0");
-  expect(env.shared["bakers.workspace"]).toBe("w0");
-});
-
-test("workspace: no choices shows no workspace", () => {
-  expect(ctx.shownWorkspace()).toBe(null);
-});
-
-test("workspace: resolving the shared project keeps a clicked workspace", async () => {
-  activeSpace();
-  backend({ jsonapi: { projects: two } });
-  env.shared["bakers.project"] = "p1";
-  env.shared["bakers.workspace"] = "w0";
-  await ctx.ensureChoices();
-  expect(env.shared["bakers.workspace"]).toBe("w0");
-  expect(ctx.shownWorkspace().uuid).toBe("w0");
+test("a listing still open after the timeout is read anew", async () => {
+  let hold = true;
+  backend({ jsonapi: { projects: many } });
+  const real = env.fetch;
+  env.fetch = (url: string, opts?: any) =>
+    hold && url.includes("/bb_project/") ? new Promise(() => {}) : real(url, opts);
+  const start = Date.now();
+  void ctx.loadChoices().catch(() => null);
+  setSystemTime(start + ctx.LOAD_TIMEOUT_MS);
+  hold = false;
+  await ctx.loadChoices();
+  expect(ctx.projectChoices()).toHaveLength(4);
 });

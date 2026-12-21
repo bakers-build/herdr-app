@@ -1,17 +1,17 @@
 // ticket/view/list (route ticket.list): the Tickets list (frame R2-4). It runs the list the
-// Tickets filter (ticket/filter) picks with the list engine over the store's open tickets, or
-// over the pages a server list loads, keeps what the filter lets through, maps each row with the
-// card view mode and draws the header (the header.tool contributions, such as the project
-// button, the / text field, ... and New ticket), the filter bar, the cards, the pager and the
-// hints. Keys: Up and Down select (the panel follows), Enter, cmd-Enter or a double
+// Tickets filter (ticket/filter) picks with the list engine over the store's open tickets of
+// every readable project, or over the pages a server list loads, keeps what the filter and the
+// chosen projects let through, maps each row with the card view mode and draws the header (the
+// header.tool contributions, the / text field, ... and New ticket), the filter bar (Projects
+// first), the cards, the pager and the hints. Keys: Up and Down select (the panel follows), Enter, cmd-Enter or a double
 // click show the ticket in the panel (no tab), / the filter, N a new ticket, R refreshes.
 import { div, svg } from "gpui-kit";
 import { h_flex, Input, InputState, v_flex } from "gpui-base";
+import { openRoute, viewOf } from "../../core/router.js";
 import { setShared, shared } from "herdr";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
 import { all } from "../../core/registry.js";
-import { viewOf } from "../../core/router.js";
 import { selectTicket, selectedTicket } from "../tabs.js";
 import { icons, tokens, UI_FONT } from "../../ui/theme.js";
 import { button } from "../../ui/components/button.js";
@@ -21,7 +21,17 @@ import { pager } from "../../ui/components/pager.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { openMenu } from "../../ui/components/menu.js";
 import { failureView } from "../../ui/components/state.js";
-import { getStore, loadError, needsLoad, publishNeeds, ready, refresh } from "../store.js";
+import {
+  getStore,
+  LOAD_TIMEOUT_MS,
+  loadError,
+  loadExpired,
+  menuCatalog,
+  needsLoad,
+  publishNeeds,
+  ready,
+  refresh,
+} from "../store.js";
 import {
   applyFilter,
   choices,
@@ -29,15 +39,18 @@ import {
   counts,
   noValues,
   currentFilter,
+  currentProjects,
   isActive,
   listForFilter,
+  pruneProjects,
 } from "../filter.js";
 import { STATES } from "../rules.js";
 import { card, KEY_HINT } from "../presenter/card.js";
 import { emptyText } from "../list/index.js";
 import { toQuery } from "../../list/query.js";
 import { runList } from "../../list/run.js";
-import { currentProject, projectError, projectResolving } from "../../project/state.js";
+import { loadChoices, projectChoices } from "../../project/state.js";
+import { projectsLabel } from "../../project/presenter/filter.js";
 
 const CHECK_MS = 300;
 /** Stands in where a branch only runs with a failure; never shown. */
@@ -83,16 +96,17 @@ export default class TicketList {
   /** @type {string | null} the view the page belongs to */
   key = null;
   /**
-   * Pages a server list loaded: rows, whether there is more, the page reached.
-   * @type {{ key: string | null, rows: any[], more: boolean, page: number, loading?: boolean, failure?: import("../../core/errors.js").Failure | null }}
+   * Pages a server list loaded: rows, whether there is more, the page reached; started: when the
+   * page under way was asked for.
+   * @type {{ key: string | null, rows: any[], more: boolean, page: number, loading?: boolean, started?: number, failure?: import("../../core/errors.js").Failure | null }}
    */
   server = { key: null, rows: [], more: false, page: -1 };
   /** @type {any[]} the header.tool views */
   tools = [];
-  /** whether the project was resolving at the last check, to redraw when that ends */
-  resolving = false;
-  /** @type {unknown} the shared project the list last followed */
-  followed = null;
+  /** @type {string | null} the project choice whose needs count was last published */
+  needsFor = null;
+  /** @type {string | null} the project counts last shared with the Projects popup */
+  countsShared = null;
 
   /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
@@ -108,19 +122,32 @@ export default class TicketList {
       this.filterFocused = false;
       cx?.notify?.();
     });
+    // A server list (Recently closed) needs no store: it asks for its rows at once.
+    this.check(cx);
     cx.spawn(async (cx) => {
       await ready();
       this.check(cx);
       cx.notify();
     });
+    // The control's label names the chosen projects; a chosen one no longer readable is dropped.
+    cx.spawn(async (cx) => {
+      try {
+        await loadChoices();
+        pruneProjects(projectChoices().map((p) => p.uuid));
+      } catch {
+        // the Projects popup names the failure
+      }
+      cx.notify();
+    });
     cx.timer.every(CHECK_MS, (cx) => this.check(cx));
   }
 
-  /** Loads the current project and shares its needs count. @param {import("gpui-kit").Context} cx */
+  /** Loads the tickets and shares the needs count. @param {import("gpui-kit").Context} cx */
   follow(cx) {
     cx.notify();
     cx.spawn(async (cx) => {
-      if (await ready()) publishNeeds();
+      await ready();
+      publishNeeds();
       cx.notify();
     });
   }
@@ -134,48 +161,56 @@ export default class TicketList {
   /** A new list starts at page 0; a server list loads what is missing. @param {import("gpui-kit").Context} cx */
   check(cx) {
     const { list, server } = this.wanted();
-    const key = JSON.stringify(currentFilter());
+    const projects = currentProjects();
+    const key = JSON.stringify([currentFilter(), projects]);
     if (key !== this.key) {
       this.key = key;
       this.page = 0;
       cx.notify();
     }
-    // The poll also ends a resolution past its deadline, so its failure shows without a call.
-    const resolving = projectResolving();
-    if (resolving !== this.resolving) {
-      this.resolving = resolving;
-      cx.notify();
-    }
-    // The picker, another copy, shares the project it switches to: resolve it here once per value.
-    const sharedProject = shared("bakers.project");
-    if (sharedProject && sharedProject !== this.followed) {
-      this.followed = sharedProject;
-      if (sharedProject !== currentProject()?.uuid) this.follow(cx);
-    }
+    // The poll also ends a load past its deadline, so its failure shows without a call.
+    if (loadExpired()) cx.notify();
     // Overlays only choose (their tasks end when they close): this long-lived copy loads the
-    // project's tickets when the store lacks them, also after a load that never answered.
-    const current = currentProject()?.uuid;
-    if (current && needsLoad(current)) this.follow(cx);
-    // The rows belong to a project: a switch starts over, and nothing loads before there is one.
-    const project = currentProject()?.uuid;
-    if (!server || !project) return;
-    const skey = `${project}:${server.def.id}:${server.args.join(":")}`;
+    // tickets when the store has none yet.
+    if (needsLoad()) this.follow(cx);
+    // The rail and the status count who needs you among the chosen projects.
+    const scope = JSON.stringify(projects);
+    if (scope !== this.needsFor && getStore().updated !== null) {
+      this.needsFor = scope;
+      publishNeeds();
+    }
+    this.shareCounts();
+    // The server list's rows belong to a project choice: a new choice starts over.
+    if (!server) return;
+    const skey = `${scope}:${server.def.id}:${server.args.join(":")}`;
     if (this.server.key !== skey) this.server = { key: skey, rows: [], more: false, page: -1 };
     const page = list === server ? this.page : 0;
-    if (this.server.page >= page || this.server.loading) return;
-    this.server.loading = true;
     const at = this.server;
+    // A page still open after LOAD_TIMEOUT_MS has failed; Retry asks again, the poll never does.
+    if (at.loading && Date.now() - (at.started ?? 0) >= LOAD_TIMEOUT_MS) {
+      at.loading = false;
+      at.failure = classify(
+        Object.assign(
+          new Error(`bakers offline: the tickets did not load within ${LOAD_TIMEOUT_MS / 1000} s`),
+          { offline: true },
+        ),
+      );
+      cx.notify();
+    }
+    if (at.page >= page || at.loading || at.failure) return;
+    at.loading = true;
+    at.started = Date.now();
     cx.spawn(async (cx) => {
       try {
-        await ready();
         const def = server.def;
-        const q = toQuery(def, { project, args: server.args }, at.page + 1);
+        const q = toQuery(def, { projects, args: server.args }, at.page + 1);
         const rows = (await def.load(q)).map((/** @type {any} */ t) => getStore().row(t));
+        if (!at.loading) return; // ended by the deadline: the failure stays until Retry
         at.rows = [...at.rows, ...rows];
         at.more = rows.length === def.pager?.limit;
         at.page += 1;
       } catch (e) {
-        at.failure = classify(e);
+        if (at.loading) at.failure = classify(e);
       } finally {
         at.loading = false;
       }
@@ -183,15 +218,25 @@ export default class TicketList {
     });
   }
 
+  /** Shares each project's count with the Projects popup, a copy without the tickets. */
+  shareCounts() {
+    const store = getStore();
+    if (store.updated === null) return;
+    const n = counts(store.records(), store.user, currentFilter(), null, currentProjects());
+    const json = JSON.stringify(n.projects);
+    if (json === this.countsShared) return;
+    this.countsShared = json;
+    setShared("bakers.projectCounts", n.projects);
+  }
+
   result() {
     const { list, server } = this.wanted();
     const isServer = list === server;
     const filter = currentFilter();
-    // The store's rows belong to its project: none while it has not loaded the current one.
     const store = getStore();
-    const own = store.project === currentProject()?.uuid ? store.records() : [];
-    const base = applyFilter(isServer ? this.server.rows : own, filter, {
-      user: getStore().user,
+    const base = applyFilter(isServer ? this.server.rows : store.records(), filter, {
+      user: store.user,
+      projects: currentProjects(),
     });
     return {
       list,
@@ -240,6 +285,9 @@ export default class TicketList {
 
   /** @param {import("gpui-kit").Context} cx */
   refresh(cx) {
+    // a server list asks for its pages anew
+    this.server = { key: null, rows: [], more: false, page: -1 };
+    this.check(cx);
     cx.spawn(async (cx) => {
       await refresh();
       cx.notify();
@@ -303,15 +351,17 @@ export default class TicketList {
       .child(this.filterBar());
   }
 
-  /** Needs me, Mine, State, Label, Type and Clear; each count is what its choice would show
-   *  with the other active parts of the filter. */
+  /** Projects, Needs me, Mine, State, Label, Type and Clear; each count is what its choice
+   *  would show with the other active parts of the filter and the chosen projects. */
   filterBar() {
     const t = tokens();
     const f = currentFilter();
+    const projects = currentProjects();
     const store = getStore();
     const records = store.records();
-    const n = counts(records, store.user, f, store.catalog);
-    const values = choices(records, store.catalog);
+    const catalog = menuCatalog(projects);
+    const n = counts(records, store.user, f, catalog, projects);
+    const values = choices(records, catalog, projects);
     /** @param {string} id @param {boolean} on */
     const control = (id, on) =>
       h_flex()
@@ -347,7 +397,7 @@ export default class TicketList {
     /** @param {"label" | "type"} field @param {string[]} options */
     const anyOf = (field, options) => [
       { label: "Any", action: filterBy({ [field]: null }), current: f[field] === null },
-      ...(options.length ? [] : [{ label: noValues(field, store.catalog), disabled: true }]),
+      ...(options.length ? [] : [{ label: noValues(field, catalog), disabled: true }]),
       ...options.map((v) => ({
         label: v,
         hint: String(n[field === "label" ? "labels" : "types"][v]),
@@ -359,12 +409,20 @@ export default class TicketList {
       n.mine === null
         ? control("filter-mine", false).opacity(0.5).child("Mine").child(chip())
         : toggle("filter-mine", f.mine, "Mine", n.mine, { mine: !f.mine });
-    const active = isActive(f, store.user) || Boolean(this.filter.value());
+    const active = isActive(f, store.user, projects) || Boolean(this.filter.value());
     return h_flex()
       .id("filter-bar")
       .flex_wrap()
       .gap(6)
       .items_center()
+      .child(
+        clickable(
+          "filter-projects",
+          projects.length > 0,
+          projectsLabel(projects, projectChoices()),
+          () => openRoute("project.filter"),
+        ).child(svg(icons.down).size(10)),
+      )
       .child(toggle("filter-needs-me", f.needsMe, "Needs me", n.needsMe, { needsMe: !f.needsMe }))
       .child(mine)
       .child(
@@ -421,23 +479,21 @@ export default class TicketList {
     const { list, rows: records, more } = this.result();
     this.syncSelection(records);
     const now = Date.now();
-    // Without a project nothing loads: say that it is resolving, or why it failed, never "empty".
-    const project = currentProject();
-    const loadingProject = !project && projectResolving();
-    // A project whose tickets have not loaded yet, after a switch or at the start.
+    // The tickets before their first answer: say that they load, never that there are none.
     const store = getStore();
     const loadingTickets =
-      !list.def.load &&
-      project !== null &&
-      (store.project !== project.uuid || (store.loading && !store.tickets.length));
-    const failure =
-      loadingProject || loadingTickets
-        ? null
-        : list.def.load
-          ? (this.server.failure ?? (project ? null : classify(projectError())))
-          : store.tickets.length
-            ? null
-            : classify(loadError());
+      !records.length &&
+      (list.def.load
+        ? Boolean(this.server.loading) || (this.server.page < 0 && !this.server.failure)
+        : store.error === null && store.updated === null);
+    // A failed or hanging load shows its failure whenever no row shows, never "Nothing matches".
+    const failure = loadingTickets
+      ? null
+      : list.def.load
+        ? (this.server.failure ?? null)
+        : records.length
+          ? null
+          : classify(loadError());
     return v_flex()
       .id("tickets")
       .size_full()
@@ -488,15 +544,14 @@ export default class TicketList {
               .when(!failure, (el) =>
                 el.child(
                   div().child(
-                    loadingProject
-                      ? "Loading the project…"
-                      : loadingTickets
-                        ? `Loading ${project?.name}…`
-                        : emptyText(
-                            list,
-                            this.filter.value(),
-                            !records.length && isActive(currentFilter(), getStore().user),
-                          ),
+                    loadingTickets
+                      ? "Loading tickets…"
+                      : emptyText(
+                          list,
+                          this.filter.value(),
+                          !records.length &&
+                            isActive(currentFilter(), getStore().user, currentProjects()),
+                        ),
                   ),
                 ),
               )

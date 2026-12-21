@@ -53,6 +53,7 @@ test("header: filter, ... and New ticket as drawn; the filter bar below", async 
   expect(create.calls.bg).toEqual(["solid"]);
   expect(create.calls.px).toEqual([12]);
   expect(texts(find(root, "filter-bar"))).toEqual([
+    "Projects: all",
     "Needs me",
     "2",
     "Mine",
@@ -247,7 +248,7 @@ test("a closed selected ticket is not in the Open list and shows once when close
   expect(rows).toBe(1);
 });
 
-test("the closed list follows a project switch", async () => {
+test("the closed list follows the project choice: every project, then the chosen ones", async () => {
   activeSpace();
   backend({
     jsonapi: {
@@ -272,13 +273,18 @@ test("the closed list follows a project switch", async () => {
   const Bakers = await load("bakers/main.js");
   const copy = mount(Bakers, { view: "ticket.list" });
   await flush();
-  expect(find(copy.render(), "row-SHOP-49")).toBeDefined();
-  await actions.perform(["project.choose", "p2", "other"]);
-  fireTimers();
+  let root = copy.render();
+  expect(find(root, "row-SHOP-49")).toBeDefined();
+  expect(find(root, "row-OTHER-1")).toBeDefined();
+  env.shared["bakers.projects"] = ["p2"]; // the Projects popup, another copy, chose
+  fireTimers(300);
   await flush();
-  const root = copy.render();
+  root = copy.render();
   expect(find(root, "row-SHOP-49")).toBeUndefined();
   expect(find(root, "row-OTHER-1")).toBeDefined();
+  expect(fetched().some((u) => u.includes("[operator]=IN") && u.includes("value][]=p2"))).toBe(
+    true,
+  );
 });
 
 test("filters narrow the rows; with nothing left the hint says so", async () => {
@@ -332,7 +338,7 @@ async function mountWith(patch: any) {
   return copy;
 }
 
-/** Every JSON:API fetch hangs, as when a mod reload strands the project resolution. */
+/** Every JSON:API fetch hangs, as when a mod reload strands the tickets load. */
 function hang() {
   backend();
   env.fetch = () => new Promise(() => {});
@@ -340,7 +346,7 @@ function hang() {
 
 const offline = (root: any) => texts(root).some((t) => t.startsWith("bakers offline"));
 
-test("closed list: a project failure shows the message with Retry", async () => {
+test("closed list: a failure shows the message with Retry", async () => {
   activeSpace(); // no backend: the CLI is missing
   const copy = await mountWith({ state: "closed" });
   const root = copy.render();
@@ -354,16 +360,16 @@ test("closed list: a project failure shows the message with Retry", async () => 
   expect(find(copy.render(), "row-SHOP-49")).toBeDefined();
 });
 
-test("while the project resolves the list says Loading the project…", async () => {
+test("while the tickets load the list says Loading tickets…", async () => {
   activeSpace();
   hang();
   const root = (await mountWith({ needsMe: true })).render();
-  expect(findText(root, "Loading the project…")).toBeDefined();
+  expect(findText(root, "Loading tickets…")).toBeDefined();
   expect(findText(root, "Nothing matches these filters.")).toBeUndefined();
   expect(offline(root)).toBe(false);
 });
 
-test("local list: a project that never resolves fails after 30 s with Retry", async () => {
+test("AC8 local list: a load that never answers fails after 30 s with Retry", async () => {
   activeSpace();
   hang();
   const copy = await mountWith({});
@@ -374,10 +380,11 @@ test("local list: a project that never resolves fails after 30 s with Retry", as
   const root = copy.render();
   expect(offline(root)).toBe(true);
   expect(find(root, "retry")).toBeDefined();
-  expect(findText(root, "Loading the project…")).toBeUndefined();
+  expect(findText(root, "Loading tickets…")).toBeUndefined();
+  expect(findText(root, "Nothing matches these filters.")).toBeUndefined();
 });
 
-test("the list's poll redraws when the deadline ends the resolution", async () => {
+test("the list's poll redraws when the deadline ends the load", async () => {
   activeSpace();
   hang();
   await mountWith({ needsMe: true });
@@ -386,20 +393,20 @@ test("the list's poll redraws when the deadline ends the resolution", async () =
   poll.fn(cx()); // the first poll takes up the filter
   const before = cx();
   poll.fn(before);
-  expect(before.notified).toBe(0); // still resolving: nothing to redraw
+  expect(before.notified).toBe(0); // still loading: nothing to redraw
   setSystemTime(new Date(Date.now() + 31_000));
   const after = cx();
   poll.fn(after);
   expect(after.notified).toBe(1);
 });
 
-test("a hung resolution: loading, then failure at 30 s, then Retry loads the rows", async () => {
+test("AC8 a hung closed list: loading, then failure at 30 s, then Retry loads the rows", async () => {
   activeSpace();
   hang();
   const copy = await mountWith({ state: "closed" });
-  expect(findText(copy.render(), "Loading the project…")).toBeDefined();
+  expect(findText(copy.render(), "Loading tickets…")).toBeDefined();
   setSystemTime(new Date(Date.now() + 31_000));
-  fireTimers(); // the list's poll ends the resolution
+  fireTimers(); // the list's poll ends the load
   await flush();
   const root = copy.render();
   expect(texts(root).some((t) => /did not load within 30 s/.test(t))).toBe(true);
@@ -422,4 +429,42 @@ test("offline: the CLI's message inline with Retry", async () => {
   click(find(root, "retry"));
   await flush();
   expect(find(copy.render(), "row-SHOP-41")).toBeDefined();
+});
+
+// HERDRAPP-51 AC8: with projects chosen a failed load is the failure, never "Nothing matches".
+test("AC8 a rejected load with two projects chosen shows the failure, not the empty text", async () => {
+  activeSpace();
+  backend();
+  env.fetch = async () => new Response("down", { status: 500 });
+  env.shared["bakers.projects"] = ["p1", "p2"];
+  const root = (await mountWith({ needsMe: true })).render();
+  expect(find(root, "retry")).toBeDefined();
+  expect(findText(root, "Nothing matches these filters.")).toBeUndefined();
+});
+
+test("AC8 a failed refresh after rows loaded shows the failure once the chosen projects show none", async () => {
+  activeSpace();
+  backend();
+  const copy = await mountWith({});
+  expect(find(copy.render(), "row-SHOP-41")).toBeDefined();
+  env.fetch = async () => new Response("down", { status: 500 });
+  copy.inner.refresh(cx());
+  await flush();
+  env.shared["bakers.projects"] = ["p-without-open-tickets"];
+  const root = copy.render();
+  expect(find(root, "retry")).toBeDefined();
+  expect(findText(root, "Nothing matches these filters.")).toBeUndefined();
+});
+
+test("AC9 the project choice is shared state: a fresh copy shows the same choice", async () => {
+  activeSpace();
+  backend();
+  env.shared["bakers.projects"] = ["p1"];
+  const first = await mountWith({});
+  expect(texts(find(first.render(), "filter-projects"))).toEqual(["Projects: acme-shop"]);
+  const Bakers = await load("bakers/main.js");
+  const again = mount(Bakers, { view: "ticket.list" });
+  await flush();
+  expect(texts(find(again.render(), "filter-projects"))).toEqual(["Projects: acme-shop"]);
+  expect(env.shared["bakers.projects"]).toEqual(["p1"]);
 });

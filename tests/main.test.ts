@@ -13,8 +13,7 @@ test("bakers routes each placement to its view by props().view", async () => {
   expect([...names].sort()).toEqual([
     "dialog",
     "menu",
-    "project.button",
-    "project.picker",
+    "project.filter",
     "shell.rail",
     "shell.status",
     "shell.tabs",
@@ -52,7 +51,7 @@ test("registerAll fills lists, forms and actions", () => {
   expect(all("list").map((d: any) => d.id)).toEqual(["needs-me", "open", "closed"]);
   expect(get("form", "create")).toBeTruthy();
   expect(get("form", "cancel")).toBeTruthy();
-  expect(get("action", "project.choose")).toBeTruthy();
+  expect(get("action", "project.choose")).toBeNull();
   expect(get("action", "form.open")).toBeTruthy();
   expect(get("action", "ticket.showAgent")).toBeTruthy();
   expect(get("action", "tabs.closeAll")).toBeNull();
@@ -60,10 +59,12 @@ test("registerAll fills lists, forms and actions", () => {
   expect(get("route", "ticket.view")).toBeNull();
 });
 
-test("the project button is a header.tool; the sidebar kinds are gone", () => {
+test("no header.tool remains (the project button became the Projects filter); the sidebar kinds are gone", () => {
   _resetForTests();
   registerAll();
-  expect(all("header.tool")).toEqual([{ id: "project.picker", order: 0, route: "project.button" }]);
+  expect(all("header.tool")).toEqual([]);
+  expect(get("route", "project.picker")).toBeNull();
+  expect(get("route", "project.button")).toBeNull();
   expect(all("sidebar.section")).toEqual([]);
   expect(all("sidebar.tool")).toEqual([]);
 });

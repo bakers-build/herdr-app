@@ -121,16 +121,16 @@ function fakeApi(over: any = {}) {
   const calls: string[] = [];
   const api = {
     calls,
-    listOpen: async (p: string, tabs: string[] = []) => {
-      calls.push(["list", p, ...tabs].join(" "));
+    listOpen: async (tabs: string[] = []) => {
+      calls.push(["list", ...tabs].join(" "));
       return rows.map((r) => ({ ...r, runs: [] }));
     },
-    listRuns: async (p: string, tabs: string[] = []) => {
-      calls.push(["runs", p, ...tabs].join(" "));
+    listRuns: async (tabs: string[] = []) => {
+      calls.push(["runs", ...tabs].join(" "));
       return new Map(Object.entries(details).map(([id, d]) => [id, d.runs]));
     },
-    planComments: async (p: string) => {
-      calls.push(`plans ${p}`);
+    planComments: async () => {
+      calls.push("plans");
       const plans = new Map<string, any[]>();
       for (const [id, d] of Object.entries(details)) {
         const list = (d.ticket.comments ?? []).filter((c: any) => c.type === "plan");
@@ -181,7 +181,7 @@ test("format.age", () => {
 
 test("records carry the derived reason, its start and the active run", async () => {
   const store = createStore(fakeApi(), { now: () => NOW });
-  await store.load("p1");
+  await store.load();
   const byId = Object.fromEntries(store.records().map((r: any) => [r.id, r]));
   expect([byId["SHOP-41"].why, Math.round((NOW - byId["SHOP-41"].since) / 60000)]).toEqual([
     "Asked a question",
@@ -199,27 +199,27 @@ test("records carry the derived reason, its start and the active run", async () 
 
 test("needs() shares identifiers only, longest waiting first", async () => {
   const store = createStore(fakeApi(), { now: () => NOW });
-  await store.load("p1");
+  await store.load();
   expect(store.needs()).toEqual({ count: 3, ids: ["SHOP-60", "SHOP-41", "SHOP-56"] });
 });
 
-test("a refresh is one list, one runs and one plan read, no read per ticket", async () => {
+test("a refresh is one list, one runs and one plan read over every project, no read per ticket", async () => {
   const api = fakeApi();
   const store = createStore(api, { now: () => NOW });
-  await store.load("p1");
-  expect(api.calls).toEqual(["list p1", "runs p1", "plans p1"]);
+  await store.load();
+  expect(api.calls).toEqual(["list", "runs", "plans"]);
 });
 
 test("a refresh asks for the open tickets together with the tickets of the open tabs", async () => {
   const api = fakeApi();
   const store = createStore(api, { now: () => NOW, tabs: () => ["SHOP-49", "SHOP-41"] });
-  await store.load("p1");
-  expect(api.calls).toEqual(["list p1 SHOP-49 SHOP-41", "runs p1 SHOP-49 SHOP-41", "plans p1"]);
+  await store.load();
+  expect(api.calls).toEqual(["list SHOP-49 SHOP-41", "runs SHOP-49 SHOP-41", "plans"]);
 });
 
 test("the runs read apart are joined to their tickets: active run, since and why as before", async () => {
   const store = createStore(fakeApi(), { now: () => NOW });
-  await store.load("p1");
+  await store.load();
   expect(store.tickets.find((t: any) => t.id === "u41").runs).toEqual(details.u41.runs);
   expect(store.tickets.find((t: any) => t.id === "u56").runs).toEqual([]);
   const r41 = store.byId("SHOP-41");
@@ -233,7 +233,7 @@ test("byId finds by identifier or uuid; onChange fires after refresh", async () 
   const store = createStore(fakeApi(), { now: () => NOW });
   let fired = 0;
   store.onChange(() => fired++);
-  await store.load("p1");
+  await store.load();
   expect(store.byId("SHOP-41").uuid).toBe("u41");
   expect(store.byId("u41").id).toBe("SHOP-41");
   expect(fired).toBe(1);
@@ -248,7 +248,7 @@ test("a failing refresh keeps the error and the old rows", async () => {
     },
   });
   const store = createStore(api, { now: () => NOW });
-  await store.load("p1");
+  await store.load();
   fail = true;
   await store.refresh();
   expect(store.error.message).toBe("bakers offline: not found");
@@ -257,7 +257,7 @@ test("a failing refresh keeps the error and the old rows", async () => {
 
 test("ticket(id) returns the detail with why and agent", async () => {
   const store = createStore(fakeApi(), { now: () => NOW });
-  await store.load("p1");
+  await store.load();
   const d = await store.ticket("SHOP-41");
   expect(d.why).toBe("Asked a question");
   expect(d.ticket.type).toBe("bug");
@@ -270,11 +270,11 @@ test("a record carries the ticket's type", async () => {
     listOpen: async () => [{ ...rows[0], type: "bug", runs: [] }],
   });
   const store = createStore(api, { now: () => NOW });
-  await store.load("p1");
+  await store.load();
   expect(store.records()[0].type).toBe("bug");
 });
 
-test("load reads the signed-in user once per project, after the first refresh", async () => {
+test("load reads the signed-in user once, after the first refresh", async () => {
   const calls: string[] = [];
   const api = fakeApi({
     currentUser: async () => {
@@ -284,8 +284,8 @@ test("load reads the signed-in user once per project, after the first refresh", 
   });
   const store = createStore(api, { now: () => NOW });
   expect(store.user).toBeNull();
-  await store.load("p1");
-  await store.load("p1");
+  await store.load();
+  await store.load();
   expect(store.user).toEqual({ uuid: "me", name: "Pascal Glass" });
   expect(calls).toEqual(["user"]);
 });
@@ -297,7 +297,7 @@ test("a failing user read leaves the user null and loading intact", async () => 
     },
   });
   const store = createStore(api, { now: () => NOW });
-  await store.load("p1");
+  await store.load();
   expect(store.user).toBeNull();
   expect(store.tickets.length).toBeGreaterThan(0);
 });
@@ -317,7 +317,7 @@ test("a refresh retries a failed user read until a user is set, never two at onc
   const store = createStore(api, { now: () => NOW });
   let notified = 0;
   store.onChange(() => notified++);
-  await store.load("p1");
+  await store.load();
   expect(store.user).toBeNull();
   expect(reads).toBe(1);
   fail = false;
@@ -330,27 +330,8 @@ test("a refresh retries a failed user read until a user is set, never two at onc
   expect(store.user).toEqual({ uuid: "me", name: "Pascal Glass", names: ["Pascal Glass"] });
   const before = notified;
   await store.refresh();
-  expect(reads).toBe(2); // set for the project: no more reads
+  expect(reads).toBe(2); // set: no more reads
   expect(notified).toBe(before + 1);
-});
-
-test("a user read finishing after a project switch is not kept for the new project", async () => {
-  const pending: ((u: any) => void)[] = [];
-  const api = fakeApi({
-    currentUser: () => new Promise((r) => pending.push(r)),
-  });
-  const store = createStore(api, { now: () => NOW });
-  const first = store.load("p1");
-  await new Promise((r) => setTimeout(r, 0));
-  const second = store.load("p2");
-  await new Promise((r) => setTimeout(r, 0));
-  const p1 = pending.shift(); // the read started for p1
-  for (const r of pending) r(null);
-  await new Promise((r) => setTimeout(r, 0));
-  p1?.({ uuid: "me", name: "Old", names: ["Old"] });
-  await Promise.all([first, second]);
-  expect(store.project).toBe("p2");
-  expect(store.user).toBeNull();
 });
 
 test("a refresh of the detail keeps a body the user already opened", async () => {
@@ -375,66 +356,68 @@ test("a refresh of the detail keeps a body the user already opened", async () =>
   expect(store.cached("u41").comments[0].body).toBe("Older plan text");
 });
 
-// HERDRAPP-28: the project changes while a refresh is in flight.
-test("T3: a refresh answering after a project switch is dropped; the new project's rows stay", async () => {
+// HERDRAPP-51: one scope; a refresh that answers after a newer one is dropped.
+test("a refresh answering after a newer one is dropped; the newer rows stay", async () => {
   const held: (() => void)[] = [];
-  const p0 = [{ ...rows[1], id: "u70", identifier: "INFRA-1", runs: [] }];
+  let first = true;
+  const newer = [{ ...rows[1], id: "u70", identifier: "INFRA-1", runs: [] }];
   const api = fakeApi({
-    listOpen: (project: string) =>
-      project === "p1"
-        ? new Promise((ok) => held.push(() => ok(rows.map((r) => ({ ...r, runs: [] })))))
-        : Promise.resolve(p0),
+    listOpen: () => {
+      if (!first) return Promise.resolve(newer);
+      first = false;
+      return new Promise((ok) => held.push(() => ok(rows.map((r) => ({ ...r, runs: [] })))));
+    },
   });
   let clock = NOW;
   const store = createStore(api, { now: () => clock });
-  const first = store.load("p1");
+  const old = store.load();
   await new Promise((r) => setTimeout(r, 0));
-  await store.load("p0");
+  await store.refresh();
   const loadedAt = store.updated;
   clock += 60000;
   for (const go of held) go();
-  await first;
-  expect(store.project).toBe("p0");
+  await old;
   expect(store.records().map((r: any) => r.id)).toEqual(["INFRA-1"]);
   expect(store.updated).toBe(loadedAt);
   expect(store.loading).toBe(false);
 });
 
-test("a project switch forgets the previous project's update time and failure", async () => {
-  let fail = true;
+test("a record carries its project; needs() counts the chosen projects only", async () => {
   const api = fakeApi({
-    listOpen: async () => {
-      if (fail) throw new Error("boom");
-      return [];
-    },
+    listOpen: async () => rows.map((r, i) => ({ ...r, project: i % 2 ? "p2" : "p1", runs: [] })),
   });
   const store = createStore(api, { now: () => NOW });
-  fail = false;
-  await store.load("p1");
-  expect(store.updated).toBe(NOW);
-  fail = true;
-  await store.refresh();
-  expect(store.error).not.toBeNull();
-  const switching = store.load("p0");
-  expect(store.updated).toBeNull();
-  expect(store.error).toBeNull();
-  await switching;
+  await store.load();
+  expect(store.byId("SHOP-41").project).toBe("p1");
+  expect(store.byId("SHOP-56").project).toBe("p2");
+  expect(store.needs().ids).toEqual(["SHOP-60", "SHOP-41", "SHOP-56"]);
+  expect(store.needs(["p1"]).ids).toEqual(["SHOP-60", "SHOP-41"]);
+  expect(store.needs(["p2"]).ids).toEqual(["SHOP-56"]);
 });
 
 // HERDRAPP-23: the workspace catalog (labels, types) loads with the tickets, apart from them.
-test("a refresh reads the project's catalog with the tickets and keeps it", async () => {
+test("a refresh reads each workspace's catalog with the tickets and keeps it", async () => {
   const api = fakeApi({
-    listCatalog: async (p: string) => {
-      api.calls.push(`catalog ${p}`);
-      return { labels: ["auto", "idea"], types: ["bug"] };
+    listCatalog: async (w: string) => {
+      api.calls.push(`catalog ${w}`);
+      return w === "w1"
+        ? { labels: ["auto", "idea"], types: ["bug"] }
+        : { labels: ["ops"], types: ["spike"], names: { "l-ops": "ops" } };
     },
   });
-  const store = createStore(api, { now: () => NOW });
-  expect(store.catalog).toBeNull();
-  await store.load("p1");
+  const store = createStore(api, { now: () => NOW, workspaces: async () => ["w1", "w2"] });
+  expect(store.catalogFor(["w1"])).toBeNull();
+  await store.load();
   await store.catalogRead;
-  expect(api.calls).toEqual(["list p1", "runs p1", "plans p1", "catalog p1"]);
-  expect(store.catalog).toEqual({
+  expect(api.calls).toEqual(["list", "runs", "plans", "catalog w1", "catalog w2"]);
+  // AC5: the menus offer the union of the chosen projects' workspaces
+  expect(store.catalogFor(["w1", "w2"])).toEqual({
+    labels: ["auto", "idea", "ops"],
+    types: ["bug", "spike"],
+    names: { "l-ops": "ops" },
+    error: null,
+  });
+  expect(store.catalogFor(["w1"])).toEqual({
     labels: ["auto", "idea"],
     types: ["bug"],
     names: {},
@@ -448,37 +431,39 @@ test("a failing catalog read keeps its error and leaves the tickets loading", as
       throw new Error("HTTP 403");
     },
   });
-  const store = createStore(api, { now: () => NOW });
-  await store.load("p1");
+  const store = createStore(api, { now: () => NOW, workspaces: () => ["w1"] });
+  await store.load();
   await store.catalogRead;
   expect(store.error).toBeNull();
   expect(store.records().length).toBe(6);
-  expect(store.catalog.labels).toEqual([]);
-  expect(store.catalog.types).toEqual([]);
-  expect(store.catalog.error.message).toBe("HTTP 403");
+  const c = store.catalogFor(["w1"]);
+  expect(c.labels).toEqual([]);
+  expect(c.types).toEqual([]);
+  expect(c.error.message).toBe("HTTP 403");
 });
 
-test("a project switch forgets the old project's catalog, and drops it when it lands late", async () => {
-  const gates: Record<string, () => void> = {};
+test("an older catalog read of a workspace landing after a newer one is dropped", async () => {
+  const gates: (() => void)[] = [];
+  let n = 0;
   const api = fakeApi({
-    listCatalog: async (p: string) => {
-      await new Promise<void>((r) => (gates[p] = r));
-      return { labels: [p], types: [] };
+    listCatalog: async () => {
+      const mine = ++n;
+      await new Promise<void>((r) => gates.push(r));
+      return { labels: [`read ${mine}`], types: [] };
     },
   });
-  const store = createStore(api, { now: () => NOW });
-  await store.load("p1");
-  const p1 = store.catalogRead;
-  await store.load("p2");
-  expect(store.catalog).toBeNull();
-  gates.p2();
+  const store = createStore(api, { now: () => NOW, workspaces: () => ["w1"] });
+  await store.load();
+  const first = store.catalogRead;
+  await store.refresh();
+  await new Promise((r) => setTimeout(r, 0));
+  gates[1]();
   await store.catalogRead;
-  expect(store.catalog.labels).toEqual(["p2"]);
-  gates.p1();
-  await p1;
-  expect(store.catalog.labels).toEqual(["p2"]);
+  expect(store.catalogFor(["w1"]).labels).toEqual(["read 2"]);
+  gates[0]();
+  await first;
+  expect(store.catalogFor(["w1"]).labels).toEqual(["read 2"]);
 });
-
 test("a slow catalog read holds back neither the tickets nor the listeners", async () => {
   let release = () => {};
   const landed: string[] = [];
@@ -489,11 +474,15 @@ test("a slow catalog read holds back neither the tickets nor the listeners", asy
     },
     listOpen: async () => [{ ...rows[1], labels: [], unnamed: { labels: ["l-auto"], type: null } }],
   });
-  const store = createStore(api, { now: () => NOW, onCatalog: () => landed.push("catalog") });
+  const store = createStore(api, {
+    now: () => NOW,
+    workspaces: () => ["w1"],
+    onCatalog: () => landed.push("catalog"),
+  });
   let fired = 0;
   store.onChange(() => fired++);
   const loaded = await Promise.race([
-    store.load("p1").then(() => "loaded"),
+    store.load().then(() => "loaded"),
     new Promise((r) => setTimeout(() => r("held back"), 50)),
   ]);
   expect(loaded).toBe("loaded");
@@ -514,13 +503,13 @@ test("a failed catalog read keeps the project's last good catalog", async () => 
       return { labels: ["auto"], types: ["bug"], names: { l1: "auto" } };
     },
   });
-  const store = createStore(api, { now: () => NOW });
-  await store.load("p1");
+  const store = createStore(api, { now: () => NOW, workspaces: () => ["w1"] });
+  await store.load();
   await store.catalogRead;
   fail = true;
   await store.refresh();
   await store.catalogRead;
-  expect(store.catalog).toEqual({
+  expect(store.catalogFor(["w1"])).toEqual({
     labels: ["auto"],
     types: ["bug"],
     names: { l1: "auto" },
@@ -544,8 +533,8 @@ test("a catalog landing after a panel read names the cached detail's terms too",
       runs: [],
     }),
   });
-  const store = createStore(api, { now: () => NOW });
-  await store.load("p1");
+  const store = createStore(api, { now: () => NOW, workspaces: () => ["w1"] });
+  await store.load();
   await store.enrich(rows[1].id, true);
   expect(store.cached(rows[1].id).ticket.labels).toEqual([]);
   release();
@@ -563,7 +552,7 @@ test("a detail read for a ticket outside the list is cached under its identifier
     },
   });
   const store = createStore(api, { now: () => NOW });
-  await store.load("p1");
+  await store.load();
   expect(store.cached("SHOP-18")).toBeNull();
   await store.ticket("SHOP-18");
   expect(store.cached("SHOP-18")?.ticket.title).toBe("Closed one");

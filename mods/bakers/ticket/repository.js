@@ -252,6 +252,26 @@ export async function listConductors(project) {
   }));
 }
 
+/** The workflow of a ticket of the project, null when it has none. @param {string} project */
+export async function projectWorkflow(project) {
+  const [t] = await search(...TICKET, {
+    filter: [["project_id.id", "=", project]],
+    fields: { "bb_ticket--bb_ticket": ["workflow"] },
+    limit: 1,
+  });
+  return t?.workflow ?? null;
+}
+
+/** The project of a ticket by identifier, null when not readable. @param {string} identifier */
+export async function ticketProject(identifier) {
+  const [t] = await search(...TICKET, {
+    filter: [["identifier", "=", identifier]],
+    fields: { "bb_ticket--bb_ticket": ["project_id"] },
+    limit: 1,
+  });
+  return t?.project_id?.id ?? null;
+}
+
 /**
  * Tickets matching a list's server query (core/api.js query: filter, sort, include, paging).
  * @param {import("../core/api.js").Query} query

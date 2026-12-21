@@ -4,6 +4,7 @@
 // project uuids, none = every project): Clear, the rail and the status click keep it. This
 // module draws nothing.
 import { setShared, shared } from "herdr";
+import { currentProjects, pruneProjects, setProjects, toggleProject } from "../project/state.js";
 import { listFor } from "./list/index.js";
 import { STATES } from "./rules.js";
 
@@ -32,20 +33,7 @@ export const setFilter = (patch) => setShared("bakers.filter", { ...currentFilte
 
 export const clearFilter = () => setShared("bakers.filter", { ...DEFAULT_FILTER });
 
-/** The chosen projects' uuids; none means every readable project. @returns {string[]} */
-export function currentProjects() {
-  const v = shared("bakers.projects");
-  return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
-}
-
-/** @param {string[]} uuids the projects to choose; none chooses every project */
-export const setProjects = (uuids) => setShared("bakers.projects", [...new Set(uuids)]);
-
-/** Chooses a project, or unchooses it when chosen. @param {string} uuid */
-export function toggleProject(uuid) {
-  const chosen = currentProjects();
-  setProjects(chosen.includes(uuid) ? chosen.filter((p) => p !== uuid) : [...chosen, uuid]);
-}
+export { currentProjects, pruneProjects, setProjects, toggleProject };
 
 /** Whether a record belongs to the chosen projects. @param {any} r @param {string[]} projects */
 const inProjects = (r, projects) => !projects.length || projects.includes(r.project);

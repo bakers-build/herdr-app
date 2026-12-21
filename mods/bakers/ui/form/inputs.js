@@ -78,6 +78,7 @@ export function field(f, inputs) {
   }
   if (f.type === "choice")
     return h_flex()
+      .flex_wrap()
       .gap(6)
       .children(
         f.options.map((/** @type {string} */ o) =>

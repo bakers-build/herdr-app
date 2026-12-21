@@ -8,7 +8,7 @@ export function toQuery(def, ctx, page) {
   const q = def.query ?? {};
   /** @type {any} */
   const out = {
-    // A condition whose value is undefined does not apply (such as no project chosen).
+    // A condition whose value is undefined does not apply (the caller has no value for it).
     filter: (q.filters ?? [])
       .map((/** @type {any} */ f) => [
         f.field,

@@ -16,6 +16,8 @@ import { ticketActions } from "../operations/actions.js";
 import { STATE_MENU_FOOTER, stateItems } from "../operations/state.js";
 import { search } from "../presenter/search.js";
 import { listConductors, searchTickets } from "../repository.js";
+import { currentProjects } from "../filter.js";
+import { loadChoices } from "../../project/state.js";
 import { getStore, ready } from "../store.js";
 import { selectTicket } from "../tabs.js";
 import { runReason, runTerminal } from "../terminal.js";
@@ -87,8 +89,10 @@ export default class Actions {
   details = new Map();
   /** Why a ticket did not load, by identifier. @type {Map<string, string>} */
   failures = new Map();
-  /** The project's conductors for Move to; null until loaded. @type {any[] | null} */
+  /** The conductors of the moved ticket's project for Move to; null until loaded. @type {any[] | null} */
   conductors = null;
+  /** @type {string | null} the ticket whose project's conductors are loaded */
+  conductorsOf = null;
   conductorsServed = true;
   /** The server search's tickets for the current text. @type {any[]} */
   remote = [];
@@ -114,6 +118,8 @@ export default class Actions {
     }
     if (id) this.load(id, cx);
     if (this.top().page === "move") this.loadConductors(cx);
+    // New ticket, one of the commands, draws its project choice from the project list
+    loadChoices().catch(() => null);
     cx.spawn(async (cx) => {
       await ready().catch(() => null);
       this.takeKeyboard();
@@ -173,11 +179,20 @@ export default class Actions {
 
   /** @param {any} cx */
   loadConductors(cx) {
-    if (this.conductors) return;
+    const id = this.top().id ?? null;
+    if (this.conductors && this.conductorsOf === id) return;
+    this.conductors = null;
+    this.conductorsOf = id;
     cx.spawn(async (/** @type {any} */ cx) => {
       try {
-        const project = await ready();
-        this.conductors = await listConductors(project?.uuid ?? getStore().project);
+        await ready();
+        // the ticket's own project: the list holds every project's tickets
+        const store = getStore();
+        const project =
+          (id && (store.byId(id)?.project ?? (await store.ticket(id))?.ticket?.project)) ?? null;
+        if (!project) throw new Error("The ticket's project is not known.");
+        const found = await listConductors(project);
+        if (this.conductorsOf === id) this.conductors = found;
       } catch (e) {
         this.conductors = [];
         this.conductorsServed = classify(e)?.kind !== "api";
@@ -201,8 +216,7 @@ export default class Actions {
     if (!q || (page !== "root" && page !== "tickets")) return;
     cx.spawn(async (/** @type {any} */ cx) => {
       try {
-        const p = await ready();
-        const found = (await searchTickets(q, p?.uuid ?? getStore().project)).map(search);
+        const found = (await searchTickets(q, currentProjects())).map(search);
         if (seq !== this.seq) return;
         this.remote = found;
         cx.notify();

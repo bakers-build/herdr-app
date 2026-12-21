@@ -1,17 +1,21 @@
-// ticket/store: the tickets of the window's project, in memory, shared by every copy of the
-// mod (created on first use, never at module top level, AGENTS.md). A refresh reads the open
-// tickets with the selected one (also when closed), and the open tickets' plan comments, and
-// derives who needs you from them. Beside them it reads the project's workspace catalog (labels
-// and ticket types) for the menus, in the background: the tickets never wait for it, a failed
-// read is kept as its error, and onCatalog tells when one lands. Loads run in the long-lived
-// copies (the list, the window task): Herdr ends a closed overlay's tasks, so a load started
-// there may never answer.
+// ticket/store: the open tickets of every readable project, in memory, shared by every copy of
+// the mod (created on first use, never at module top level, AGENTS.md). The project choice
+// (ticket/filter.js) filters them on the client. A refresh reads the open tickets with the
+// selected one (also when closed), and the open tickets' plan comments, and derives who needs you
+// from them. Beside them it reads the workspace catalogs (labels and ticket types) of the chosen
+// projects' workspaces, every workspace when none is chosen, for the menus, in the background:
+// the tickets never wait for them, a failed read is kept as its error, and onCatalog tells when
+// one lands. Loads run in the long-lived copies (the list, the window task): Herdr ends a closed
+// overlay's tasks, so a load started there may never answer.
 import { setShared } from "herdr";
 import { selectedTicket } from "./tabs.js";
-import { ensureProject, PROJECT_TIMEOUT_MS, projectError } from "../project/state.js";
+import { LOAD_TIMEOUT_MS, loadChoices, projectChoices, workspaceOf } from "../project/state.js";
+import { currentProjects } from "./filter.js";
 import * as repository from "./repository.js";
 import { named } from "./model.js";
 import { activeRun, deriveWhy, isClosed, since } from "./rules.js";
+
+export { LOAD_TIMEOUT_MS };
 
 /** A refresh reads older plans, specs and summaries without their body; one the user opened keeps it. @param {any} fresh @param {any} before */
 function keepBodies(fresh, before) {
@@ -27,26 +31,48 @@ function keepBodies(fresh, before) {
 }
 
 /**
+ * The union of catalogs: their values and names; the error of the first only when none was read.
+ * @param {(import("./filter.js").Catalog | undefined)[]} list @returns {import("./filter.js").Catalog | null}
+ */
+export function unionOf(list) {
+  const read = /** @type {import("./filter.js").Catalog[]} */ (list.filter(Boolean));
+  if (!read.length) return null;
+  const good = read.filter((c) => !c.error);
+  if (!good.length) return read[0];
+  const all = (/** @type {"labels" | "types"} */ k) => [...new Set(good.flatMap((c) => c[k]))];
+  return {
+    labels: all("labels"),
+    types: all("types"),
+    names: Object.assign({}, ...good.map((c) => c.names ?? {})),
+    error: null,
+  };
+}
+
+/**
  * @param {any} api the loaders (listOpen, listRuns, planComments, readTicket; listCatalog when served)
- * @param {{ now?: () => number, tabs?: () => string[], onCatalog?: (project: string) => void }} [options]
- *   tabs: identifiers read with the open tickets (the selected one); onCatalog: a catalog read landed
+ * @param {{ now?: () => number, tabs?: () => string[], onCatalog?: (workspace: string) => void,
+ *   workspaces?: () => Promise<string[]> | string[] }} [options]
+ *   tabs: identifiers read with the open tickets (the selected one); onCatalog: a catalog read
+ *   landed; workspaces: the workspaces whose catalogs a refresh reads
  */
 export function createStore(api, options = {}) {
   const now = options.now ?? (() => Date.now());
   const tabs = options.tabs ?? (() => []);
+  const workspaces = options.workspaces ?? (() => []);
   const listeners = new Set();
   /** @type {Map<string, any>} uuid -> detail (a ticket read) */
   const details = new Map();
   /** @type {Map<string, any>} uuid -> derived facts from the list */
   const facts = new Map();
-  /** The newest catalog read; an older one landing later is dropped. */
-  let catalogRead = 0;
+  /** The newest refresh; an older one answering later is dropped. */
+  let refreshes = 0;
+  /** @type {Map<string, number>} workspace -> its newest catalog read; an older one landing later is dropped */
+  const catalogReads = new Map();
   /** @type {Promise<void> | null} the user read under way; at most one at a time */
   let readingUser = null;
-  /** Reads the signed-in user while there is none; a read that ends after a project switch is dropped. */
+  /** Reads the signed-in user while there is none. */
   const readUser = () => {
     if (store.user || readingUser) return readingUser;
-    const project = store.project;
     readingUser = (async () => {
       /** @type {any} */
       let user = null;
@@ -56,80 +82,75 @@ export function createStore(api, options = {}) {
         user = null;
       }
       readingUser = null;
-      if (!user || store.project !== project) return;
+      if (!user) return;
       store.user = user;
       for (const fn of listeners) fn(store);
     })();
     return readingUser;
   };
-  /** The project's catalog, or its error with no values; null when the api serves none. @param {string} project */
-  const readCatalog = async (project) => {
+  /** A workspace's catalog, or its error with no values; null when the api serves none. @param {string} workspace */
+  const readCatalog = async (workspace) => {
     if (!api.listCatalog) return null;
     try {
-      const c = await api.listCatalog(project);
+      const c = await api.listCatalog(workspace);
       return { labels: c?.labels ?? [], types: c?.types ?? [], names: c?.names ?? {}, error: null };
     } catch (error) {
       return { labels: [], types: [], names: {}, error };
     }
   };
+  /** Every term name any catalog read knows, by term uuid. */
+  const names = () => unionOf([...store.catalogs.values()])?.names;
+  /** Reads the catalogs of the given workspaces; each landing names the held tickets' terms. @param {string[]} list */
+  const readCatalogs = (list) =>
+    Promise.all(
+      list.map(async (workspace) => {
+        const seq = (catalogReads.get(workspace) ?? 0) + 1;
+        catalogReads.set(workspace, seq);
+        const read = await readCatalog(workspace);
+        if (!read || catalogReads.get(workspace) !== seq) return;
+        // A failed read keeps the last good catalog of the workspace; the error shows only without one.
+        const before = store.catalogs.get(workspace);
+        if (!read.error || !before || before.error) store.catalogs.set(workspace, read);
+        const known = names();
+        store.tickets = store.tickets.map((/** @type {any} */ t) => named(t, known));
+        // a panel read before the catalog arrived holds bare term refs too
+        for (const [k, d] of details) details.set(k, { ...d, ticket: named(d.ticket, known) });
+        for (const fn of listeners) fn(store);
+        options.onCatalog?.(workspace);
+      }),
+    ).then(() => undefined);
   /** @type {any} */
   const store = {
-    project: null,
     tickets: [],
     error: null,
     loading: false,
+    /** @type {number | null} when the last refresh answered */
     updated: null,
     /** @type {{ uuid: string, name: string, names: string[] } | null} the signed-in user */
     user: null,
-    /** @type {import("./filter.js").Catalog | null} the workspace's labels and types; null until read */
-    catalog: null,
-    /** @type {Promise<void>} the catalog read under way (tests await it) */
+    /** @type {Map<string, import("./filter.js").Catalog>} workspace uuid -> its labels and types */
+    catalogs: new Map(),
+    /** @type {Promise<void>} the catalog reads under way (tests await them) */
     catalogRead: Promise.resolve(),
 
-    /** A switch from another project forgets its rows, time, failure and selection.
-     *  @param {string} project */
-    async load(project) {
-      if (project !== store.project) {
-        if (store.project) setShared("bakers.selected", null);
-        store.tickets = [];
-        store.updated = null;
-        store.error = null;
-        details.clear();
-        facts.clear();
-        store.user = null;
-        store.catalog = null;
-      }
-      store.project = project;
+    /** The first load; the same reads as a refresh. */
+    async load() {
       await store.refresh();
     },
 
     /** Reads the open tickets, then the signed-in user while it is unknown (a failed read is
-     *  retried). A read that answers after a project switch is dropped. */
+     *  retried). A refresh answering after a newer one is dropped. */
     async refresh() {
-      const project = store.project;
-      if (!project) return;
+      const seq = ++refreshes;
       store.loading = true;
       const open = tabs();
-      const reads = Promise.all([
-        api.listOpen(project, open),
-        api.listRuns(project, open),
-        api.planComments(project),
-      ]);
-      const seq = ++catalogRead;
-      store.catalogRead = readCatalog(project).then((read) => {
-        if (!read || store.project !== project || seq !== catalogRead) return;
-        // A failed read keeps the last good catalog of the project; the error shows only without one.
-        if (!read.error || !store.catalog || store.catalog.error) store.catalog = read;
-        const names = store.catalog?.names;
-        store.tickets = store.tickets.map((/** @type {any} */ t) => named(t, names));
-        // a panel read before the catalog arrived holds bare term refs too
-        for (const [k, d] of details) details.set(k, { ...d, ticket: named(d.ticket, names) });
-        for (const fn of listeners) fn(store);
-        options.onCatalog?.(project);
-      });
+      const reads = Promise.all([api.listOpen(open), api.listRuns(open), api.planComments()]);
+      store.catalogRead = Promise.resolve(workspaces())
+        .catch(() => [])
+        .then((list) => readCatalogs(list));
       try {
         const [tickets, runs, plans] = await reads;
-        if (store.project !== project) return;
+        if (seq !== refreshes) return;
         // The runs are read apart: every consumer still sees each ticket's runs on the ticket.
         const list = tickets.map((/** @type {any} */ t) => ({ ...t, runs: runs.get(t.id) ?? [] }));
         facts.clear();
@@ -138,22 +159,48 @@ export function createStore(api, options = {}) {
           const why = deriveWhy(t, comments, t.runs);
           facts.set(t.id, { why, since: since(t, comments, t.runs, why), run: activeRun(t.runs) });
         }
-        store.tickets = list.map((/** @type {any} */ t) => named(t, store.catalog?.names));
+        const known = names();
+        store.tickets = list.map((/** @type {any} */ t) => named(t, known));
         store.error = null;
         store.updated = now();
       } catch (e) {
-        if (store.project !== project) return;
+        if (seq !== refreshes) return;
         store.error = e;
       } finally {
-        if (store.project === project) store.loading = false;
+        if (seq === refreshes) store.loading = false;
       }
       for (const fn of listeners) fn(store);
       await readUser();
     },
 
+    /** The union of the given workspaces' catalogs; null while none of them is read.
+     *  @param {string[]} list workspace uuids */
+    catalogFor(list) {
+      return unionOf(list.map((w) => store.catalogs.get(w)));
+    },
+
+    /** The catalog of the ticket's own workspace (the label picker offers only its labels).
+     *  @param {string} idOrUuid */
+    catalogOfTicket(idOrUuid) {
+      const row = store.byId(idOrUuid);
+      const project = row?.project ?? store.cached(idOrUuid)?.ticket?.project ?? null;
+      const w = workspaceOf(project);
+      if (w) return store.catalogs.get(w) ?? null;
+      // a listed project without a readable workspace has no catalog to wait for
+      const listed = project !== null && projectChoices().some((p) => p.uuid === project);
+      return listed
+        ? {
+            labels: [],
+            types: [],
+            names: {},
+            error: new Error("The project's workspace could not be read."),
+          }
+        : null;
+    },
+
     /** Reads one ticket with everything a tab or the panel shows. @param {string} id @param {boolean} [byUuid] */
     async enrich(id, byUuid) {
-      const ticket = named(await api.readTicket(id, byUuid), store.catalog?.names);
+      const ticket = named(await api.readTicket(id, byUuid), names());
       keepBodies(ticket, details.get(ticket?.id ?? id));
       const comments = ticket?.comments ?? [];
       const runs = ticket?.runs ?? [];
@@ -237,10 +284,14 @@ export function createStore(api, options = {}) {
       return store.tickets.map((/** @type {any} */ t) => store.row(t));
     },
 
-    needs() {
+    /** Who needs you among the chosen projects' tickets; every project's when none is chosen.
+     *  @param {string[]} [projects] */
+    needs(projects = []) {
       const ids = store
         .records()
-        .filter((/** @type {any} */ r) => r.why)
+        .filter(
+          (/** @type {any} */ r) => r.why && (!projects.length || projects.includes(r.project)),
+        )
         .sort((/** @type {any} */ a, /** @type {any} */ b) => (a.since ?? 0) - (b.since ?? 0))
         .map((/** @type {any} */ r) => r.id);
       return { count: ids.length, ids };
@@ -258,81 +309,113 @@ export function createStore(api, options = {}) {
 /** @type {any} */
 let store = null;
 /**
- * The load under way, for one project. A load for another project, or one older than
- * PROJECT_TIMEOUT_MS (a closed copy's that never answers), does not hold up a new one; the new
- * one releases whoever still waits for the old.
- * @type {{ project: string, started: number, promise: Promise<void>, settle: () => void } | null}
+ * The load under way. One older than LOAD_TIMEOUT_MS (a closed copy's that never answers) ends
+ * as an offline failure (loadExpired), which releases whoever still waits for it.
+ * @type {{ started: number, promise: Promise<void>, settle: () => void } | null}
  */
 let loading = null;
-
-/** Whether a load of a project under way is recent enough to wait for. @param {string} project */
-const loadingFresh = (project) =>
-  loading?.project === project && Date.now() - loading.started < PROJECT_TIMEOUT_MS;
 
 export function _resetForTests() {
   store = null;
   loading = null;
 }
 
+/** The workspaces whose catalogs the menus show: the chosen projects', every one when none is
+ *  chosen. Waits for the project list, which names them. */
+async function catalogWorkspaces() {
+  await loadChoices().catch(() => null);
+  const chosen = currentProjects();
+  const of = chosen.length
+    ? projectChoices().filter((p) => chosen.includes(p.uuid))
+    : projectChoices();
+  return [...new Set(of.map((p) => p.workspace?.uuid).filter((w) => typeof w === "string"))];
+}
+
 export function getStore() {
   if (!store)
     store = createStore(repository, {
       tabs: () => [selectedTicket() ?? ""].filter(Boolean),
+      workspaces: catalogWorkspaces,
       // every copy redraws, so the menus and the picker show the catalog once it is there
-      onCatalog: (project) => setShared("bakers.catalog", { project, at: Date.now() }),
+      onCatalog: (workspace) => setShared("bakers.catalog", { workspace, at: Date.now() }),
     });
   return store;
 }
 
-/** The project, with the store loaded for it; null when there is none. */
+/**
+ * Whether the load under way has outlived LOAD_TIMEOUT_MS: it then ends here as an offline
+ * failure, so the list shows it rather than wait. A clock check, read by ready() and by the
+ * Tickets list's poll, since the Herdr runtime has no setTimeout.
+ */
+export function loadExpired() {
+  if (!loading || Date.now() - loading.started < LOAD_TIMEOUT_MS) return false;
+  const expired = loading;
+  loading = null;
+  const s = getStore();
+  s.loading = false;
+  s.error = Object.assign(
+    new Error(`bakers offline: the tickets did not load within ${LOAD_TIMEOUT_MS / 1000} s`),
+    { offline: true },
+  );
+  expired.settle();
+  return true;
+}
+
+/** Whether a load is under way and recent enough to wait for. */
+export const loadingTickets = () => !loadExpired() && loading !== null;
+
+/** The store, loaded once: the first caller starts the load, the others wait for it. */
 export async function ready() {
-  const p = await ensureProject();
-  if (!p) return null;
-  if (needsLoad(p.uuid)) await startLoad(p.uuid);
-  else if (loadingFresh(p.uuid)) await loading?.promise;
-  return p;
+  if (loadingTickets()) await loading?.promise;
+  else if (needsLoad()) await startLoad();
+  return getStore();
 }
 
-/** Whether the store lacks the project and no recent load of it is under way.
- *  @param {string} project */
-export function needsLoad(project) {
-  if (loadingFresh(project)) return false;
-  return getStore().project !== project || loading?.project === project;
+/** Whether the store has never answered (nor failed) and no load of it is under way. */
+export function needsLoad() {
+  if (loadingTickets()) return false;
+  const s = getStore();
+  return s.updated === null && s.error === null;
 }
 
-/** @param {string} project */
-function startLoad(project) {
-  const previous = loading;
+function startLoad() {
   /** @type {() => void} */
   let settle = () => {};
   const promise = new Promise((ok) => (settle = () => ok(undefined)));
-  const own = { project, started: Date.now(), promise, settle };
+  const own = { started: Date.now(), promise, settle };
   loading = own;
-  previous?.settle();
   const done = () => {
     if (loading === own) loading = null;
     settle();
   };
-  getStore().load(project).then(done, done);
+  getStore().load().then(done, done);
   return promise;
 }
 
-/** The failure to show: the project's, else the last refresh's. */
-export const loadError = () => projectError() ?? getStore().error;
-
-/** Reads the project's tickets again and shares the needs-you count with every copy (rail, tab
- *  bar, status). It reads anew rather than wait for a load under way, which may never answer. */
-export async function refresh() {
-  const p = await ensureProject();
-  if (!p) return;
+/** The catalog the Label and Type menus offer: the union of the chosen projects' workspaces,
+ *  of every workspace read when none is chosen; null while none is read.
+ *  @param {string[]} projects the chosen projects */
+export function menuCatalog(projects) {
   const s = getStore();
-  if (s.project === p.uuid) await s.refresh();
-  else await ready();
+  const list = projects.length
+    ? [...new Set(projects.map(workspaceOf).filter((w) => w !== null))]
+    : [...s.catalogs.keys()];
+  return s.catalogFor(list);
+}
+
+/** The failure to show: the last refresh's. */
+export const loadError = () => getStore().error;
+
+/** Reads the tickets again and shares the needs-you count with every copy (rail, tab bar,
+ *  status). It reads anew rather than wait for a load under way, which may never answer. */
+export async function refresh() {
+  await getStore().refresh();
   publishNeeds();
 }
 
+/** Shares who needs you among the chosen projects' tickets. */
 export function publishNeeds() {
   const s = getStore();
-  const needs = s.needs();
+  const needs = s.needs(currentProjects());
   setShared("bakers.needs", { count: needs.count, ids: needs.ids, updated: s.updated });
 }

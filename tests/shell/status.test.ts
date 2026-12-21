@@ -10,14 +10,14 @@ beforeEach(() => {
   resetMod();
 });
 
-test("status: project, need-you count and last update; a click opens the Tickets tab", async () => {
+test("status: project choice, need-you count and last update; a click opens the Tickets tab", async () => {
   const Bakers = await load("bakers/main.js");
   activeSpace();
   backend();
   const view = mount(Bakers, { view: "shell.status" });
   await flush();
   const root = view.render();
-  expect(texts(root)).toEqual(["acme-shop", "2 need you", "updated 1m ago"]);
+  expect(texts(root)).toEqual(["All projects", "2 need you", "updated 1m ago"]);
   const need = findText(root, "2 need you");
   expect(need.calls.text_color).toEqual(["blocked"]);
   expect(need.calls.font_semibold).toBeDefined();

@@ -7,7 +7,7 @@ const { agentLine } = await import(`${P}/field/agent-line.js`);
 const { card, KEY_HINT } = await import(`${P}/card.js`);
 const { full, needsCard } = await import(`${P}/full.js`);
 const { context } = await import(`${P}/context.js`);
-const { railLabel, statusParts } = await import(`${P}/counts.js`);
+const { railLabel, scopeLabel, statusParts } = await import(`${P}/counts.js`);
 const { notification } = await import(`${P}/notification.js`);
 const { search } = await import(`${P}/search.js`);
 const { stateItems } = await import("../../mods/bakers/ticket/operations/state.js");
@@ -250,7 +250,7 @@ test("counts: rail and status", () => {
     tone: "blocked",
   });
   expect(
-    statusParts({ project: "acme-shop", count: 2, updated: min(1), failure: null, now: NOW }),
+    statusParts({ scope: "acme-shop", count: 2, updated: min(1), failure: null, now: NOW }),
   ).toEqual([
     { text: "acme-shop" },
     { text: "2 need you", tone: "blocked", strong: true },
@@ -258,13 +258,29 @@ test("counts: rail and status", () => {
   ]);
   expect(
     statusParts({
-      project: null,
+      scope: "All projects",
       count: 0,
       updated: null,
       failure: { kind: "offline", message: "x" },
       now: NOW,
     }),
   ).toEqual([{ text: "bakers offline" }]);
+  // a failure before the first answer names itself; after one the last rows stay named
+  const failed = { kind: "failed", message: "HTTP 500" };
+  expect(
+    statusParts({ scope: "All projects", count: 0, updated: null, failure: failed, now: NOW }),
+  ).toEqual([{ text: "HTTP 500" }]);
+});
+
+test("the status names the project choice: every project, the one chosen, or how many", () => {
+  const choices = [
+    { uuid: "p1", name: "acme-shop" },
+    { uuid: "p2", name: "acme-api" },
+  ];
+  expect(scopeLabel([], choices)).toBe("All projects");
+  expect(scopeLabel(["p2"], choices)).toBe("acme-api");
+  expect(scopeLabel(["p9"], choices)).toBe("1 project");
+  expect(scopeLabel(["p1", "p2"], choices)).toBe("2 projects");
 });
 
 const { ticketActions } = await import("../../mods/bakers/ticket/operations/actions.js");
