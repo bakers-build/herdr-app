@@ -14,8 +14,13 @@ export const describe = (ticket, description) =>
   call("bakers_ticket_update", { ticket, description });
 /** @param {string} ticket @param {{ title: string, description: string }} fields */
 export const edit = (ticket, fields) => call("bakers_ticket_update", { ticket, ...fields });
-/** Estimate (seconds, 0 clears) and parent (identifier, empty clears). @param {string} ticket @param {{ time_estimate?: number, parent?: string }} fields */
+/** Fields of bakers_ticket_update as the tool takes them: estimate (seconds, 0 clears), parent
+ *  (identifier, empty clears), assignee (uuid, empty clears), priority (0 clears), origin (empty
+ *  clears), and the lists added to or removed from (reviewers, labels, blockers).
+ *  @param {string} ticket @param {Record<string, unknown>} fields */
 export const setFields = (ticket, fields) => call("bakers_ticket_update", { ticket, ...fields });
+/** Type or recipe by name, without a refresh: the caller refreshes. @param {string} ticket @param {{ type?: string, recipe?: string }} fields */
+export const setTerms = (ticket, fields) => call("bakers_ticket_classify", { ticket, ...fields });
 /** Ends the active runs, or the newest failed one; the conductor starts one fresh run. @param {string} ticket @param {string} reason */
 export const restartRuns = (ticket, reason) =>
   call("bakers_ticket_restart", { tickets: [ticket], reason });

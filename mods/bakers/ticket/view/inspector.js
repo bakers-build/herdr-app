@@ -9,13 +9,12 @@ import { exec, window } from "herdr";
 import { perform } from "../../core/actions.js";
 import { openRoute } from "../../core/router.js";
 import { PANEL_PLACEMENT, slug } from "../placement.js";
-import { RECIPES, TYPES } from "../rules.js";
+import { fieldNote, PICKS, saveField } from "../fields.js";
 import { runTerminal, showAgent } from "../terminal.js";
 import { tokens } from "../../ui/theme.js";
 import { button } from "../../ui/components/button.js";
 import { entry } from "../../ui/components/entry.js";
 import { openForm } from "../../ui/form/dialog.js";
-import { openMenu } from "../../ui/components/menu.js";
 import { statusLine } from "../../ui/components/status-line.js";
 import { heading, mono } from "../../ui/components/text.js";
 
@@ -101,7 +100,7 @@ function labels(panel, vm, p) {
                 .cursor_pointer()
                 .on_click((_e, cx) =>
                   cx.spawn(async (cx) => {
-                    await perform(["ticket.labels", vm.id, { labels_remove: [name] }]);
+                    await saveField(vm.id, "labels", p.base, { remove: [name] });
                     await panel.load(vm.id);
                     cx.notify();
                   }),
@@ -126,11 +125,15 @@ function labels(panel, vm, p) {
           .text_size(11)
           .text_color(t.muted)
           .cursor_pointer()
-          .on_click(() => openRoute("ticket.label-picker", { ticket: vm.id }))
+          .on_click(() => openPicker(vm, p))
           .child("+"),
       ),
     );
 }
+
+/** Opens the field's picker on the value shown. @param {any} vm @param {any} p */
+const openPicker = (vm, p) =>
+  openRoute("ticket.field-picker", { ticket: vm.id, field: p.field, base: p.base });
 
 /** A field's value: the text, a muted "None" when empty. @param {any} p */
 const value = (p) =>
@@ -139,19 +142,41 @@ const value = (p) =>
     .when(p.empty, (el) => el.text_color(tokens().muted))
     .child(p.value);
 
-/** One field: its label above its value, `prop-<field>`. @param {any} p @param {any} content */
-const field = (p, content) =>
-  v_flex().id(`prop-${p.field}`).flex_1().min_w(0).gap(2).child(label(p.label)).child(content);
+/** "Saved" (muted) or why not (the server's words) under the field, until the next change.
+ *  @param {any} vm @param {string} name */
+function note(vm, name) {
+  const n = fieldNote(vm.id);
+  if (n?.field !== name) return null;
+  return div()
+    .id(`note-${name}`)
+    .text_size(11)
+    .text_color(n.error ? tokens().blocked : tokens().muted)
+    .child(n.text);
+}
+
+/** One field: its label above its value, `prop-<field>`, and its note. @param {any} vm @param {any} p @param {any} content */
+const field = (vm, p, content) => {
+  const n = note(vm, p.field);
+  return v_flex()
+    .id(`prop-${p.field}`)
+    .flex_1()
+    .min_w(0)
+    .gap(2)
+    .child(label(p.label))
+    .child(content)
+    .when(Boolean(n), (el) => el.child(/** @type {any} */ (n)));
+};
 
 /**
- * A field as drawn: labels as chips, origin as a link, the others as text.
- * @param {any} panel @param {any} vm @param {any} p
+ * A field as drawn: labels as chips, origin as a link, a picked field opens its picker, the
+ * others as text. @param {any} panel @param {any} vm @param {any} p
  */
 function drawField(panel, vm, p) {
   const t = tokens();
-  if (p.field === "labels") return field(p, labels(panel, vm, p));
+  if (p.field === "labels") return field(vm, p, labels(panel, vm, p));
   if (p.field === "origin" && p.url)
     return field(
+      vm,
       p,
       div()
         .id("origin-open")
@@ -160,32 +185,16 @@ function drawField(panel, vm, p) {
         .on_click(() => openUrl(p.url))
         .child(p.value),
     );
-  if (p.field === "ticket_type" || p.field === "recipe")
+  if (PICKS[p.field])
     return field(
+      vm,
       p,
       value(p)
         .cursor_pointer()
-        .on_click(
-          pick(
-            vm,
-            p.field === "ticket_type" ? "type" : "recipe",
-            p.field === "ticket_type" ? TYPES : RECIPES,
-            p.value,
-          ),
-        ),
+        .on_click(() => openPicker(vm, p)),
     );
-  return field(p, value(p));
+  return field(vm, p, value(p));
 }
-
-/** Type and Recipe, saved at once. @param {any} vm @param {string} name @param {string[]} values @param {string} current */
-const pick = (vm, name, values, current) => () =>
-  openMenu(
-    values.map((v) => ({
-      label: v,
-      current: current === v,
-      action: ["ticket.classify", vm.id, { [name]: v }],
-    })),
-  );
 
 /** The property rows of the placement (fields joined by a space), no headings between them.
  *  @param {any} panel @param {any} vm */

@@ -1,0 +1,183 @@
+// ticket/fields: the inspector's fields edited in place, as the web edits them: what each picker
+// offers (PICKS, fieldOptions), and saveField, which writes one change at once. Before writing it
+// reads the ticket fresh and refuses when the field's server value is no longer the one shown
+// (R10). Its outcome, "Saved" or why not, is published as shared bakers.fieldNote
+// ({ ticket, field, text, error, at }) for the panel to show at the field: a picker is its own
+// mod copy (an overlay), so the note crosses copies. Then the tickets are read again, which
+// reloads the panel. No drawing.
+import { setShared, shared } from "herdr";
+import { classify } from "../core/errors.js";
+import * as commands from "./commands.js";
+import { byName, noValues } from "./filter.js";
+import { listConductors, searchTickets } from "./repository.js";
+import { CLOSING, fieldValue, RECIPES, TYPES } from "./rules.js";
+import { getStore, ready, refresh } from "./store.js";
+
+/** Why a save was refused because the field changed since it was shown. */
+export const CONFLICT = "Someone changed this meanwhile. The page shows their value.";
+
+/**
+ * @typedef {{ key: string, label: string, value: any }} Option
+ * @typedef {{ multi?: boolean, clear?: string, search?: boolean, remote?: boolean }} Pick
+ *   multi: several values, toggled, the picker stays open; clear: the row that empties the field
+ *   (none where the tool cannot clear it); search: a text field above the rows, which filters the
+ *   rows read, or with remote, searches the server again
+ */
+
+/** The fields edited with a picker. Runner, Type and Recipe have no clear row: neither
+ *  bakers_ticket_update (conductor) nor bakers_ticket_classify can empty them.
+ *  @type {Record<string, Pick>} */
+export const PICKS = {
+  assignee_user_id: { clear: "Unassigned", search: true },
+  reviewers: { multi: true, clear: "No reviewers", search: true },
+  ticket_type: {},
+  priority: { clear: "No priority" },
+  labels: { multi: true, clear: "No labels", search: true },
+  conductor_id: {},
+  recipe: {},
+  parent_id: { clear: "No parent", search: true, remote: true },
+  blocked_by: { multi: true, clear: "Nothing blocking", search: true, remote: true },
+};
+
+const PRIORITIES = [
+  { key: "1", label: "High", value: 1 },
+  { key: "2", label: "Medium", value: 2 },
+  { key: "3", label: "Low", value: 3 },
+];
+
+/** Names as options, with the current one the list does not know. @param {string[]} names @param {unknown} current */
+const named = (names, current) =>
+  [...names, ...(typeof current === "string" && !names.includes(current) ? [current] : [])].map(
+    (n) => ({ key: n, label: n, value: n }),
+  );
+
+/** Text matched without regard to case. @param {string} text @param {string} query */
+export const matches = (text, query) => text.toLowerCase().includes(query.trim().toLowerCase());
+
+/**
+ * The choices of a picker, read when it opens (and per search for a remote one, the tickets):
+ * options, and a note row (disabled) when there is nothing to offer.
+ * @param {string} field @param {{ ticket: string, base: any, query: string }} o
+ * @returns {Promise<{ options: Option[], note: string | null }>}
+ */
+export async function fieldOptions(field, o) {
+  const p = await ready();
+  const project = p?.uuid ?? "";
+  if (field === "assignee_user_id" || field === "reviewers")
+    return {
+      options: (await commands.listMembers(project)).map((m) => ({
+        key: m.uuid,
+        label: m.name,
+        value: m.uuid,
+      })),
+      note: null,
+    };
+  if (field === "conductor_id")
+    return {
+      options: (await listConductors(project)).map((c) => ({
+        key: c.uuid,
+        label: c.name,
+        value: c.uuid,
+      })),
+      note: null,
+    };
+  if (field === "priority") return { options: PRIORITIES, note: null };
+  if (field === "ticket_type") return { options: named(TYPES, o.base), note: null };
+  if (field === "recipe") return { options: named(RECIPES, o.base), note: null };
+  if (field === "labels") {
+    const catalog = getStore().catalog;
+    const names = [...new Set([...(catalog?.labels ?? []), ...(o.base ?? [])])].sort(byName);
+    const ok = catalog && !catalog.error;
+    return {
+      options: named(names, null),
+      note: ok && names.length ? null : noValues("label", catalog),
+    };
+  }
+  if (field === "parent_id" || field === "blocked_by") {
+    const found = (await searchTickets(o.query, project)).filter(
+      (t) => !t.closed && !CLOSING.includes(t.state) && t.identifier !== o.ticket,
+    );
+    const options = found.map((t) => ({
+      key: t.identifier,
+      label: `${t.identifier} · ${t.title}`,
+      value: t.identifier,
+    }));
+    // a current one the search does not find stays listed, so it can be taken away
+    const base = field === "blocked_by" ? (o.base ?? []) : o.base ? [o.base] : [];
+    const missing = base
+      .filter((/** @type {string} */ id) => !options.some((x) => x.key === id))
+      .map((/** @type {string} */ id) => ({ key: id, label: id, value: id }));
+    return { options: [...missing, ...options], note: null };
+  }
+  return { options: [], note: null };
+}
+
+/** @param {any[]} add @param {any[]} remove @param {string} added @param {string} removed */
+const listChange = (add, remove, added, removed) =>
+  add?.length ? { [added]: add } : { [removed]: remove };
+
+/** How one change of a field is written. A change is { value } (null clears) for a single field,
+ *  { add } or { remove } for a list. @type {Record<string, (ticket: string, c: any) => Promise<unknown>>} */
+const WRITES = {
+  assignee_user_id: (t, c) => commands.setFields(t, { assignee: c.value ?? "" }),
+  reviewers: (t, c) =>
+    commands.setFields(t, listChange(c.add, c.remove, "reviewers_add", "reviewers_remove")),
+  ticket_type: (t, c) => commands.setTerms(t, { type: c.value }),
+  priority: (t, c) => commands.setFields(t, { priority: c.value ?? 0 }),
+  labels: (t, c) =>
+    commands.setFields(t, listChange(c.add, c.remove, "labels_add", "labels_remove")),
+  conductor_id: (t, c) => commands.setConductor(t, c.value),
+  recipe: (t, c) => commands.setTerms(t, { recipe: c.value }),
+  parent_id: (t, c) => commands.setFields(t, { parent: c.value ?? "" }),
+  blocked_by: (t, c) =>
+    commands.setFields(t, listChange(c.add, c.remove, "blocked_by_add", "blocked_by_remove")),
+  time_estimate: (t, c) => commands.setFields(t, { time_estimate: c.value ?? 0 }),
+  origin: (t, c) => commands.setFields(t, { origin: c.value ?? "" }),
+};
+
+/** @param {unknown} a @param {unknown} b */
+const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+/** Shows an outcome at the field, in every copy. @param {string} ticket @param {string} field @param {string} text @param {boolean} error */
+export function publishNote(ticket, field, text, error) {
+  setShared("bakers.fieldNote", { ticket, field, text, error, at: Date.now() });
+}
+
+/** The note to show for the ticket, or null. @param {string} ticket
+ *  @returns {{ ticket: string, field: string, text: string, error: boolean, at: number } | null} */
+export function fieldNote(ticket) {
+  const n = /** @type {any} */ (shared("bakers.fieldNote"));
+  return n && n.ticket === ticket ? n : null;
+}
+
+/** Takes the note of the ticket away: a new change begins. @param {string} ticket */
+export function clearNote(ticket) {
+  if (fieldNote(ticket)) setShared("bakers.fieldNote", null);
+}
+
+/**
+ * Writes one change of a field at once, unless the server's value is no longer `base`, the
+ * value shown when the change began; then publishes the outcome and reads the tickets again.
+ * @param {string} ticket identifier @param {string} field @param {unknown} base @param {any} change
+ * @returns {Promise<"saved" | "conflict" | "error">}
+ */
+export async function saveField(ticket, field, base, change) {
+  /** @type {"saved" | "conflict" | "error"} */
+  let outcome = "saved";
+  try {
+    await ready();
+    const fresh = (await getStore().ticket(ticket)).ticket;
+    if (!same(fieldValue(fresh, field), base)) {
+      outcome = "conflict";
+      publishNote(ticket, field, CONFLICT, true);
+    } else {
+      await WRITES[field](ticket, change);
+      publishNote(ticket, field, "Saved", false);
+    }
+  } catch (e) {
+    outcome = "error";
+    publishNote(ticket, field, classify(e)?.message ?? String(e), true);
+  }
+  await refresh();
+  return outcome;
+}

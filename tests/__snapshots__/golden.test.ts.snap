@@ -5480,9 +5480,17 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
                             {
                               "arg": undefined,
                               "calls": {
+                                "cursor_pointer": [
+                                  [],
+                                ],
                                 "id": [
                                   [
                                     "value-assignee_user_id",
+                                  ],
+                                ],
+                                "on_click": [
+                                  [
+                                    "[fn]",
                                   ],
                                 ],
                                 "text_color": [
@@ -5544,9 +5552,17 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
                             {
                               "arg": undefined,
                               "calls": {
+                                "cursor_pointer": [
+                                  [],
+                                ],
                                 "id": [
                                   [
                                     "value-reviewers",
+                                  ],
+                                ],
+                                "on_click": [
+                                  [
+                                    "[fn]",
                                   ],
                                 ],
                                 "text_color": [
@@ -5696,9 +5712,17 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
                             {
                               "arg": undefined,
                               "calls": {
+                                "cursor_pointer": [
+                                  [],
+                                ],
                                 "id": [
                                   [
                                     "value-priority",
+                                  ],
+                                ],
+                                "on_click": [
+                                  [
+                                    "[fn]",
                                   ],
                                 ],
                               },
@@ -6068,9 +6092,17 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
                             {
                               "arg": undefined,
                               "calls": {
+                                "cursor_pointer": [
+                                  [],
+                                ],
                                 "id": [
                                   [
                                     "value-conductor_id",
+                                  ],
+                                ],
+                                "on_click": [
+                                  [
+                                    "[fn]",
                                   ],
                                 ],
                               },

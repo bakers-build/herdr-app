@@ -65,6 +65,8 @@ const ROWS_MAX_H = 320;
 /** A popup frame with keyboard choice over `rows`; the slices' pickers use it too. */
 export class PopupList {
   /** @type {any} */ handle = null;
+  /** The popup's width; a picker with long rows takes more. */
+  width = 220;
   /** The keyboard-selected row among the choosable ones. */
   at = 0;
   /** True while a text field of the popup has the keyboard: Enter belongs to it. */
@@ -144,7 +146,7 @@ export class PopupList {
     const bottom = this.bottom(t);
     return v_flex()
       .id("picker")
-      .w(220)
+      .w(this.width)
       .p(4)
       .bg(t.popover)
       .font_family(UI_FONT)

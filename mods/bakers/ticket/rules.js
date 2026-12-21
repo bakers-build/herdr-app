@@ -69,3 +69,41 @@ export function newest(comments, type) {
 /** The fingerprint the edit form compares to warn about changes made meanwhile. @param {any} tk */
 export const stamp = (tk) =>
   JSON.stringify([tk?.revision ?? tk?.changed ?? null, tk?.title ?? "", tk?.description ?? ""]);
+
+/**
+ * An inspector field's value as the server has it, in a form to compare: a uuid, name, identifier
+ * or number, null when unset; a sorted list for the fields that hold several.
+ * @param {any} tk a ticket detail @param {string} field
+ * @returns {string | number | string[] | null}
+ */
+export function fieldValue(tk, field) {
+  const one = (/** @type {unknown} */ v) =>
+    v == null || v === "" || v === 0 ? null : /** @type {string | number} */ (v);
+  const list = (/** @type {any[] | undefined} */ v) => [...(v ?? [])].map(String).sort();
+  switch (field) {
+    case "assignee_user_id":
+      return one(tk?.assigneeUser?.uuid);
+    case "reviewers":
+      return list(tk?.reviewerUsers?.map((/** @type {any} */ u) => u.uuid));
+    case "conductor_id":
+      return one(tk?.conductor);
+    case "priority":
+      return one(tk?.priority);
+    case "ticket_type":
+      return one(tk?.type);
+    case "recipe":
+      return one(tk?.recipe);
+    case "labels":
+      return list(tk?.labels);
+    case "parent_id":
+      return one(tk?.parent);
+    case "blocked_by":
+      return list(tk?.blockedBy?.map((/** @type {any} */ b) => b.identifier ?? b.uuid));
+    case "time_estimate":
+      return one(tk?.time_estimate);
+    case "origin":
+      return one(tk?.origin);
+    default:
+      return null;
+  }
+}

@@ -3,7 +3,7 @@
 import { define } from "../core/registry.js";
 import Actions from "./view/actions.js";
 import Context from "./view/context.js";
-import LabelPicker from "./view/label-picker.js";
+import FieldPicker from "./view/field-picker.js";
 import List from "./view/list.js";
 import Rail from "./view/rail.js";
 import Status from "./view/status.js";
@@ -64,10 +64,10 @@ export function register() {
     view: Actions,
     open: { kind: "window", key: "bakers.actions", width: 480, height: 490 },
   });
-  define("route", "ticket.label-picker", {
-    view: LabelPicker,
-    open: { kind: "popup", width: 220 },
-  }); // popup, props.ticket
+  define("route", "ticket.field-picker", {
+    view: FieldPicker,
+    open: { kind: "popup", width: 280 },
+  }); // popup, props.ticket, props.field, props.base (ticket/fields.js)
   define("rail.item", "ticket", { order: 0, route: "ticket.rail" });
   define("status.item", "ticket", { order: 0, route: "ticket.status" });
   define("tabs.panel", "ticket", { order: 2, label: "Ticket", bordered: true });

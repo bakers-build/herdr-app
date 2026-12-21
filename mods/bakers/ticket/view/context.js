@@ -25,6 +25,7 @@ import { full } from "../presenter/full.js";
 import { tokens, UI_FONT } from "../../ui/theme.js";
 import { failureView, loading } from "../../ui/components/state.js";
 import { listActivity } from "../repository.js";
+import { fieldNote } from "../fields.js";
 import { context } from "../presenter/context.js";
 
 const CHECK_MS = 300;
@@ -90,7 +91,9 @@ export default class Panel {
   /** Reloads when the followed ticket or the last refresh changed; no call otherwise. @param {import("gpui-kit").Context} cx */
   check(cx) {
     const id = this.following();
-    const key = `${id}|${/** @type {any} */ (shared("bakers.needs"))?.updated ?? null}`;
+    // A save's note (ticket/fields.js) reloads too, and opens Relations for one of its fields.
+    const note = id ? fieldNote(id) : null;
+    const key = `${id}|${/** @type {any} */ (shared("bakers.needs"))?.updated ?? null}|${note?.field ?? ""}|${note?.at ?? ""}`;
     if (key === this.key) return;
     this.key = key;
     if (id !== this.id) {
@@ -103,6 +106,8 @@ export default class Panel {
       cx.notify();
       return;
     }
+    if (note && PANEL_PLACEMENT.relations.includes(note.field))
+      this.doc?.disclosed.add("relations");
     cx.spawn(async (cx) => {
       await this.load(id, cx);
       cx.notify();

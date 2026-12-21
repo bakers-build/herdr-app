@@ -6,7 +6,7 @@
 import { age, agentName, toMs } from "../../core/format.js";
 import { sectionText } from "../form/section.js";
 import { PANEL_PLACEMENT } from "../placement.js";
-import { activeRun, isClosed } from "../rules.js";
+import { activeRun, fieldValue, isClosed } from "../rules.js";
 import { agentLine } from "./field/agent-line.js";
 import { comments } from "./full.js";
 
@@ -231,6 +231,7 @@ function propertyOf(tk, field) {
   return {
     field,
     label: /** @type {Record<string, string>} */ (FIELD_LABELS)[field] ?? field,
+    base: fieldValue(tk, field),
     value: Array.isArray(value) ? value : value || NONE,
     empty,
     ...(field === "origin" ? { url: /^https?:\/\//.test(origin ?? "") ? origin : null } : {}),

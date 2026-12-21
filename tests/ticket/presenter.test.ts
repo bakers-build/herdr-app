@@ -202,15 +202,16 @@ test("context: the panel's sections", () => {
     cancel: null,
     hint: "R moves, G shows the agent.",
   });
-  const none = { empty: true, locked: false };
+  const none = { empty: true, locked: false, base: null };
+  const set = { empty: false, locked: false };
   expect(vm.properties).toEqual([
-    { field: "assignee_user_id", label: "Assignee", value: "cw", empty: false, locked: false },
-    { field: "reviewers", label: "Reviewers", value: "None", ...none },
-    { field: "ticket_type", label: "Type", value: "bug", empty: false, locked: false },
+    { field: "assignee_user_id", label: "Assignee", value: "cw", ...set, base: null },
+    { field: "reviewers", label: "Reviewers", value: "None", ...none, base: [] },
+    { field: "ticket_type", label: "Type", value: "bug", ...set, base: "bug" },
     { field: "priority", label: "Priority", value: "None", ...none },
-    { field: "labels", label: "Labels", value: ["Question"], empty: false, locked: false },
-    { field: "conductor_id", label: "Runner", value: "None", ...none },
-    { field: "recipe", label: "Recipe", value: "matt", empty: false, locked: false },
+    { field: "labels", label: "Labels", value: ["Question"], ...set, base: ["Question"] },
+    { field: "conductor_id", label: "Runner", value: "None", ...none, base: "c1" },
+    { field: "recipe", label: "Recipe", value: "matt", ...set, base: "matt" },
     { field: "time_estimate", label: "Estimate", value: "None", ...none },
     { field: "time_logged", label: "Spent", value: "None", ...none },
   ]);
@@ -218,7 +219,7 @@ test("context: the panel's sections", () => {
     summary: "0 set",
     fields: [
       { field: "parent_id", label: "Parent", value: "None", ...none },
-      { field: "blocked_by", label: "Blocked by", value: "None", ...none },
+      { field: "blocked_by", label: "Blocked by", value: "None", ...none, base: [] },
       { field: "origin", label: "Origin", value: "None", url: null, ...none },
     ],
   });

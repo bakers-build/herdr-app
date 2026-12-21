@@ -104,7 +104,13 @@ tabs Overview, Testing (only while the ticket carries `ready-to-test`) and Runs 
 since Tab moves Herdr's focus. The ticket's actions follow the web's order and keys (E, X, F, Y),
 except Restart runs..., which has no key because R stays Move to...; the panel's own actions
 come after the web's. No comment is edited anywhere: acceptance, summary, documents and the
-testing instruction are read-only; only the description, a field of the ticket, is edited.
+testing instruction are read-only; only the description, a field of the ticket, is edited. The
+inspector's properties are edited as on the web, each pick saved at once: a click on Assignee,
+Reviewers, Type, Priority, Labels, Runner, Recipe, Parent or Blocked by opens its picker (Up,
+Down, Enter, Esc); a list field (Reviewers, Labels, Blocked by) toggles and stays open. The
+field then says Saved, or the server's reason. Runner, Type and Recipe have no clear row: the
+bakers tools cannot empty them. The Labels picker offers the workspace's labels and makes no new
+one. Origin opens with the link beside its value.
 
 Every other difference, one line each (`tests/ticket/placement.test.ts` fails on one that is
 missing here or no longer true):
@@ -145,7 +151,8 @@ Reads go to the bakers JSON:API with your own sign-in: the mod asks `bakers auth
 0.10.1-next.11 or later) for a short-lived token, keeps it in memory only and asks again
 after a 401. With an older CLI it reads through `bakers dropsh` instead. Writes (comment,
 edit, state, freeze, move, cancel, classify, labels) go through `bakers tools`.
-The mod puts no ticket content into Herdr's shared state.
+The mod puts no ticket content into Herdr's shared state; an inspector save shares its outcome
+(identifier, field, "Saved" or the server's reason) so the panel shows it at the field.
 
 Mine is the tickets assigned to you: the mod reads the signed-in user from the API. Only when
 that fails is Mine disabled and shown with the "API" chip. Still shown with the chip: the

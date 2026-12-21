@@ -186,16 +186,17 @@ test("an origin with a web address opens with the system's opener", async () => 
   ]);
 });
 
-test("Type and Recipe save at once through ticket_classify", async () => {
+test("Type and Recipe open their picker on the value shown", async () => {
   const copy = await panel();
   env.calls.length = 0;
   click(find(copy.render(), "value-ticket_type"));
-  const spec: any = env.calls.find((c) => c.fn === "openOverlay")?.args[0];
-  expect(spec.props).toMatchObject({ view: "menu" });
-  const feature = spec.props.items.find((i: any) => i.label === "feature");
-  env.calls.length = 0;
-  await actions.perform(feature.action);
-  expect(writes()).toEqual([["bakers_ticket_classify", { ticket: "SHOP-41", type: "feature" }]]);
+  click(find(copy.render(), "value-recipe"));
+  const opened = env.calls.filter((c) => c.fn === "openOverlay").map((c: any) => c.args[0].props);
+  expect(opened).toEqual([
+    { view: "ticket.field-picker", ticket: "SHOP-41", field: "ticket_type", base: "bug" },
+    { view: "ticket.field-picker", ticket: "SHOP-41", field: "recipe", base: "matt" },
+  ]);
+  expect(writes()).toEqual([]);
 });
 
 // Developer live check: the server refuses label changes on a closed ticket, so its panel offers none.
@@ -210,7 +211,7 @@ test("a closed ticket's labels have no × and no +", async () => {
   expect(find(root, "label-x-Question")).toBeUndefined();
 });
 
-test("a label's × removes it at once; + opens the label picker", async () => {
+test("a label's × removes it at once; + opens the Labels picker", async () => {
   const copy = await panel();
   env.calls.length = 0;
   click(find(copy.render(), "label-x-checkout"));
@@ -220,14 +221,16 @@ test("a label's × removes it at once; + opens the label picker", async () => {
   ]);
   env.calls.length = 0;
   click(find(copy.render(), "label-add"));
-  expect(env.calls.find((c) => c.fn === "openOverlay")?.args[0]).toMatchObject({
-    props: { view: "ticket.label-picker", ticket: "SHOP-41" },
-  });
   expect(env.calls.find((c) => c.fn === "openOverlay")?.args[0]).toEqual({
     mod: "bakers",
-    props: { view: "ticket.label-picker", ticket: "SHOP-41" },
+    props: {
+      view: "ticket.field-picker",
+      ticket: "SHOP-41",
+      field: "labels",
+      base: ["Question", "checkout"],
+    },
     kind: "popup",
-    width: 220,
+    width: 280,
   });
   env.calls.length = 0;
   await actions.perform(["ticket.labels", "SHOP-41", { labels_add: ["ui"] }]);

@@ -2,7 +2,20 @@
 // 5b8874c1): property rows from PANEL_PLACEMENT, Relations and Code collapsed with a summary.
 import { beforeEach, expect, test } from "bun:test";
 import { activeSpace, backend, read, resetMod } from "../../fixtures/shop";
-import { click, env, find, flush, load, mount, reset, texts } from "../../harness";
+import {
+  click,
+  cx,
+  env,
+  find,
+  fireTimers,
+  flush,
+  key,
+  load,
+  mount,
+  reset,
+  texts,
+  tools,
+} from "../../harness";
 
 const { PANEL_PLACEMENT }: any = await import("../../../mods/bakers/ticket/placement.js");
 
@@ -141,4 +154,353 @@ test("the inspector column is 320 wide from a 760-wide panel on", async () => {
   const ctx: any = await import("../../../mods/bakers/ticket/view/context.js");
   expect(ctx.INSPECTOR_WIDTH).toBe(320);
   expect(ctx.INSPECTOR_BESIDE_MIN).toBe(760);
+});
+
+// --- Task 14: the pickers; each pick saves at once -----------------------------------------
+
+const MEMBERS = {
+  bakers_project_read: { uuid: "p1", teams: ["tm1"] },
+  bakers_team_members: {
+    members: [
+      { uuid: "usr-pat", name: "pat", full_name: "Pat Ray" },
+      { uuid: "usr-kim", name: "kim", full_name: "Kim Lee" },
+    ],
+    next_offset: null,
+  },
+};
+const WRITE_TOOLS = ["bakers_ticket_update", "bakers_ticket_classify"];
+const sent = () => tools().filter(([t]) => WRITE_TOOLS.includes(t));
+const closed = () => env.calls.some((c) => c.fn === "closeOverlay");
+const opened = () =>
+  env.calls.filter((c) => c.fn === "openOverlay").map((c: any) => c.args[0].props);
+
+/** The field picker on SHOP-41 as Herdr mounts its popup copy. */
+async function picker(props: Record<string, unknown>, extra: Record<string, unknown> = {}) {
+  activeSpace();
+  backend({ bakers_ticket_update: {}, bakers_ticket_classify: {}, ...MEMBERS, ...extra });
+  const Bakers = await load("bakers/main.js");
+  const copy = mount(Bakers, {
+    overlay: "overlay-7",
+    view: "ticket.field-picker",
+    ticket: "SHOP-41",
+    ...props,
+  });
+  await flush();
+  env.calls.length = 0;
+  return copy;
+}
+
+const rows = (copy: any) => copy.inner.items().map((i: any) => i.label);
+const current = (copy: any) =>
+  copy.inner
+    .items()
+    .filter((i: any) => i.current)
+    .map((i: any) => i.label);
+const choose = async (copy: any, label: string) => {
+  const it = copy.inner.items().find((i: any) => i.label === label);
+  if (!it) throw new Error(`no row ${label}`);
+  it.choose(cx());
+  await flush();
+};
+
+test("a click on a property opens its picker with the value shown", async () => {
+  await withRead({ assignee: "usr-kim", reviewers: ["usr-kim"] }, async () => {
+    const copy = await panel({ jsonapi: { users: USERS } });
+    const cases: [string, unknown][] = [
+      ["assignee_user_id", "usr-kim"],
+      ["reviewers", ["usr-kim"]],
+      ["ticket_type", "bug"],
+      ["priority", 2],
+      ["conductor_id", "c1"],
+      ["recipe", "matt"],
+    ];
+    for (const [field, base] of cases) {
+      env.calls.length = 0;
+      click(find(copy.render(), `value-${field}`));
+      expect(opened()).toEqual([{ view: "ticket.field-picker", ticket: "SHOP-41", field, base }]);
+    }
+    env.calls.length = 0;
+    click(find(copy.render(), "label-add"));
+    expect(opened()).toEqual([
+      {
+        view: "ticket.field-picker",
+        ticket: "SHOP-41",
+        field: "labels",
+        base: ["Question", "checkout"],
+      },
+    ]);
+    click(find(copy.render(), "relations-toggle"));
+    for (const [field, base] of [
+      ["parent_id", null],
+      ["blocked_by", []],
+    ] as [string, unknown][]) {
+      env.calls.length = 0;
+      click(find(copy.render(), `value-${field}`));
+      expect(opened()).toEqual([{ view: "ticket.field-picker", ticket: "SHOP-41", field, base }]);
+    }
+    // Spent is read-only
+    expect(find(copy.render(), "value-time_logged").calls.on_click).toBeUndefined();
+  });
+});
+
+test("Assignee: the project's members with Unassigned; a pick saves at once and closes", async () => {
+  const copy = await picker({ field: "assignee_user_id", base: null });
+  expect(rows(copy)).toEqual(["Unassigned", "Kim Lee", "Pat Ray"]);
+  expect(current(copy)).toEqual(["Unassigned"]);
+  await choose(copy, "Kim Lee");
+  expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", assignee: "usr-kim" }]]);
+  expect(closed()).toBe(true);
+  expect(env.shared["bakers.fieldNote"]).toMatchObject({
+    ticket: "SHOP-41",
+    field: "assignee_user_id",
+    text: "Saved",
+    error: false,
+  });
+});
+
+test("Assignee: Unassigned clears it", async () => {
+  await withRead({ assignee: "usr-kim" }, async () => {
+    const copy = await picker(
+      { field: "assignee_user_id", base: "usr-kim" },
+      { jsonapi: { users: USERS } },
+    );
+    expect(current(copy)).toEqual(["Kim Lee"]);
+    await choose(copy, "Unassigned");
+    expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", assignee: "" }]]);
+  });
+});
+
+test("Reviewers: a search, the current ones marked; toggles add and remove and the picker stays open", async () => {
+  await withRead({ reviewers: ["usr-kim"] }, async () => {
+    const copy = await picker(
+      { field: "reviewers", base: ["usr-kim"] },
+      { jsonapi: { users: USERS } },
+    );
+    expect(rows(copy)).toEqual(["No reviewers", "Kim Lee", "Pat Ray"]);
+    expect(current(copy)).toEqual(["Kim Lee"]);
+    copy.inner.input.type("pa");
+    expect(rows(copy)).toEqual(["Pat Ray"]);
+    copy.inner.input.type("");
+    await choose(copy, "Pat Ray");
+    expect(sent()).toEqual([
+      ["bakers_ticket_update", { ticket: "SHOP-41", reviewers_add: ["usr-pat"] }],
+    ]);
+    expect(closed()).toBe(false);
+    expect(current(copy)).toEqual(["Kim Lee", "Pat Ray"]);
+    read.u41.reviewers = ["usr-kim", "usr-pat"];
+    env.calls.length = 0;
+    await choose(copy, "Kim Lee");
+    expect(sent()).toEqual([
+      ["bakers_ticket_update", { ticket: "SHOP-41", reviewers_remove: ["usr-kim"] }],
+    ]);
+    expect(closed()).toBe(false);
+    read.u41.reviewers = ["usr-pat"];
+    env.calls.length = 0;
+    await choose(copy, "No reviewers");
+    expect(sent()).toEqual([
+      ["bakers_ticket_update", { ticket: "SHOP-41", reviewers_remove: ["usr-pat"] }],
+    ]);
+    expect(current(copy)).toEqual(["No reviewers"]);
+  });
+});
+
+test("Runner: the project's conductors, no clear row (the tool cannot clear it)", async () => {
+  const copy = await picker(
+    { field: "conductor_id", base: "c1" },
+    {
+      jsonapi: {
+        conductors: [
+          { id: "c1", label: "studio-mac conductor" },
+          { id: "c2", label: "vps" },
+        ],
+      },
+    },
+  );
+  expect(rows(copy)).toEqual(["studio-mac conductor", "vps"]);
+  expect(current(copy)).toEqual(["studio-mac conductor"]);
+  await choose(copy, "vps");
+  expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", conductor: "c2" }]]);
+  expect(closed()).toBe(true);
+});
+
+test("Priority: High, Medium, Low and No priority", async () => {
+  const copy = await picker({ field: "priority", base: 2 });
+  expect(rows(copy)).toEqual(["No priority", "High", "Medium", "Low"]);
+  expect(current(copy)).toEqual(["Medium"]);
+  await choose(copy, "High");
+  expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", priority: 1 }]]);
+  const again = await picker({ field: "priority", base: 2 });
+  await choose(again, "No priority");
+  expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", priority: 0 }]]);
+});
+
+test("Type and Recipe: their names, no clear row (the tool cannot clear them)", async () => {
+  const type = await picker({ field: "ticket_type", base: "bug" });
+  expect(rows(type)).toEqual(["feature", "bug", "chore", "deployment", "verification"]);
+  expect(current(type)).toEqual(["bug"]);
+  await choose(type, "feature");
+  expect(sent()).toEqual([["bakers_ticket_classify", { ticket: "SHOP-41", type: "feature" }]]);
+  const recipe = await picker({ field: "recipe", base: "matt" });
+  expect(rows(recipe)).toEqual(["superpowers", "matt", "deploy-and-release", "verify"]);
+  await choose(recipe, "verify");
+  expect(sent()).toEqual([["bakers_ticket_classify", { ticket: "SHOP-41", recipe: "verify" }]]);
+});
+
+test("Labels: the workspace's labels only, the ticket's marked; toggles add and remove; the filter only filters", async () => {
+  const copy = await picker(
+    { field: "labels", base: ["Question", "checkout"] },
+    { jsonapi: { catalog: { labels: ["auto", "idea", "Question", "checkout"] } } },
+  );
+  expect(rows(copy)).toEqual(["No labels", "auto", "checkout", "idea", "Question"]);
+  expect(current(copy)).toEqual(["checkout", "Question"]);
+  copy.inner.input.type("QUE");
+  expect(rows(copy)).toEqual(["Question"]);
+  copy.inner.input.type("brand-new");
+  copy.inner.input.submit();
+  await flush();
+  expect(sent()).toEqual([]);
+  copy.inner.input.type("");
+  await choose(copy, "idea");
+  expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", labels_add: ["idea"] }]]);
+  expect(closed()).toBe(false);
+});
+
+test("Labels: No labels removes them all", async () => {
+  const copy = await picker(
+    { field: "labels", base: ["Question", "checkout"] },
+    { jsonapi: { catalog: { labels: ["Question", "checkout"] } } },
+  );
+  await choose(copy, "No labels");
+  expect(sent()).toEqual([
+    ["bakers_ticket_update", { ticket: "SHOP-41", labels_remove: ["Question", "checkout"] }],
+  ]);
+});
+
+test("Parent: open tickets of the project by search, not closed and not itself; No parent clears", async () => {
+  const copy = await picker({ field: "parent_id", base: null });
+  expect(rows(copy)).toContain("SHOP-56 · Show delivery date on the product page");
+  expect(rows(copy)[0]).toBe("No parent");
+  expect(rows(copy).some((r: string) => r.startsWith("SHOP-41 "))).toBe(false);
+  expect(rows(copy).some((r: string) => r.startsWith("SHOP-49 "))).toBe(false);
+  copy.inner.input.type("delivery");
+  await flush();
+  expect(rows(copy)).toEqual(["SHOP-56 · Show delivery date on the product page"]);
+  copy.inner.input.type("");
+  await flush();
+  await choose(copy, "SHOP-56 · Show delivery date on the product page");
+  expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", parent: "SHOP-56" }]]);
+  expect(closed()).toBe(true);
+  await withRead({ parent: { identifier: "SHOP-56" } }, async () => {
+    const again = await picker({ field: "parent_id", base: "SHOP-56" });
+    await choose(again, "No parent");
+    expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", parent: "" }]]);
+  });
+});
+
+test("Blocked by: a multi pick over the same search; add, remove, Nothing blocking", async () => {
+  await withRead({ blocked_by: ["u57"] }, async () => {
+    const copy = await picker({ field: "blocked_by", base: ["SHOP-57"] });
+    expect(rows(copy)[0]).toBe("Nothing blocking");
+    expect(current(copy)).toEqual(["SHOP-57 · Q one"]);
+    await choose(copy, "SHOP-58 · W one");
+    expect(sent()).toEqual([
+      ["bakers_ticket_update", { ticket: "SHOP-41", blocked_by_add: ["SHOP-58"] }],
+    ]);
+    expect(closed()).toBe(false);
+    read.u41.blocked_by = ["u57", "u58"];
+    env.calls.length = 0;
+    await choose(copy, "SHOP-57 · Q one");
+    expect(sent()).toEqual([
+      ["bakers_ticket_update", { ticket: "SHOP-41", blocked_by_remove: ["SHOP-57"] }],
+    ]);
+    read.u41.blocked_by = ["u58"];
+    env.calls.length = 0;
+    await choose(copy, "Nothing blocking");
+    expect(sent()).toEqual([
+      ["bakers_ticket_update", { ticket: "SHOP-41", blocked_by_remove: ["SHOP-58"] }],
+    ]);
+  });
+});
+
+test("a picker keeps Up, Down, Enter and Esc: Enter in the search picks the hot row", async () => {
+  const copy = await picker({ field: "assignee_user_id", base: null });
+  key(copy.render(), "down");
+  copy.inner.input.submit();
+  await flush();
+  expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", assignee: "usr-kim" }]]);
+  const other = await picker({ field: "priority", base: 2 });
+  key(other.render(), "down");
+  key(other.render(), "enter");
+  await flush();
+  expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", priority: 1 }]]);
+  const esc = await picker({ field: "priority", base: 2 });
+  key(esc.render(), "escape");
+  await flush();
+  expect(closed()).toBe(true);
+  expect(sent()).toEqual([]);
+});
+
+test("after a save the field says Saved; a refused save shows the server's words there", async () => {
+  const copy = await panel();
+  env.shared["bakers.fieldNote"] = {
+    ticket: "SHOP-41",
+    field: "priority",
+    text: "Saved",
+    error: false,
+    at: 1,
+  };
+  fireTimers();
+  await flush();
+  const note = find(copy.render(), "note-priority");
+  expect(texts(note)).toEqual(["Saved"]);
+  expect(note.calls.text_color).toEqual(["muted"]);
+  env.shared["bakers.fieldNote"] = {
+    ticket: "SHOP-41",
+    field: "priority",
+    text: "No.",
+    error: true,
+    at: 2,
+  };
+  fireTimers();
+  await flush();
+  expect(find(copy.render(), "note-priority").calls.text_color).toEqual(["blocked"]);
+  // another ticket's note is not drawn here
+  env.shared["bakers.fieldNote"] = {
+    ticket: "SHOP-56",
+    field: "priority",
+    text: "Saved",
+    error: false,
+    at: 3,
+  };
+  fireTimers();
+  await flush();
+  expect(find(copy.render(), "note-priority")).toBeUndefined();
+});
+
+test("a refused write puts the server's message at the field", async () => {
+  const copy = await picker(
+    { field: "priority", base: 2 },
+    { bakers_ticket_update: new Error("Priority is locked.") },
+  );
+  await choose(copy, "High");
+  expect(env.shared["bakers.fieldNote"]).toMatchObject({
+    field: "priority",
+    text: "Priority is locked.",
+    error: true,
+  });
+});
+
+test("a save of a Relations field opens Relations", async () => {
+  const copy = await panel();
+  expect(find(copy.render(), "prop-parent_id")).toBeUndefined();
+  env.shared["bakers.fieldNote"] = {
+    ticket: "SHOP-41",
+    field: "parent_id",
+    text: "Saved",
+    error: false,
+    at: 5,
+  };
+  fireTimers();
+  await flush();
+  expect(texts(find(copy.render(), "note-parent_id"))).toEqual(["Saved"]);
 });
