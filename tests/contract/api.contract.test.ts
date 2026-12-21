@@ -183,7 +183,8 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
       expect(typeof t.id).toBe("string");
       expect(typeof t.identifier).toBe("string");
       expect(typeof t.title).toBe("string");
-      expect(typeof t.state).toBe("string");
+      // every readable project's tickets: a ticket of another project may have no state yet
+      expect(t.state === null || typeof t.state === "string").toBe(true);
       expect(t.closed).toBe(false);
       expect(typeof t.project).toBe("string");
       expect(typeof t.frozen).toBe("boolean");

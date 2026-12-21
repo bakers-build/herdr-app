@@ -5,7 +5,7 @@
  * @typedef {{ uuid: string, state: string, agent: string | null, started_at: string | null, closed: boolean }} Run
  * @typedef {{ id: string, type: string, author: string, created: string, body: string,
  *   loaded: boolean }} Comment
- * @typedef {{ id: string, identifier: string, title: string, state: string, labels: string[],
+ * @typedef {{ id: string, identifier: string, title: string, state: string | null, labels: string[],
  *   frozen: boolean, frozen_at: string | null, closed: boolean, closed_date: string | null,
  *   changed: string | null, assignee: string | null, claim_machine: string | null,
  *   conductor: string | null, project: string | null, type: string | null, runs: Run[],

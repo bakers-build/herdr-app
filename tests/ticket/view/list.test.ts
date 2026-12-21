@@ -468,3 +468,28 @@ test("AC9 the project choice is shared state: a fresh copy shows the same choice
   expect(texts(find(again.render(), "filter-projects"))).toEqual(["Projects: acme-shop"]);
   expect(env.shared["bakers.projects"]).toEqual(["p1"]);
 });
+
+// HERDRAPP-51 CI contract: every readable project's tickets arrive, also one without a state.
+test("a ticket without a state from another project shows in the list and its filter bar", async () => {
+  activeSpace();
+  backend({
+    jsonapi: {
+      projects: [
+        { id: "p1", name: "acme-shop", key: "ACMESHOP" },
+        { id: "p2", name: "other", key: "OTHER" },
+      ],
+      tickets: [
+        ...shop,
+        { id: "u91", identifier: "OTHER-2", title: "No state", state: null, project: "p2" },
+      ],
+    },
+  });
+  env.shared["bakers.filter"] = { ...DEFAULT, state: "open" };
+  const Bakers = await load("bakers/main.js");
+  const copy = mount(Bakers, { view: "ticket.list" });
+  await flush();
+  const root = copy.render();
+  expect(find(root, "row-OTHER-2")).toBeDefined();
+  expect(find(root, "row-SHOP-56")).toBeDefined();
+  expect(find(root, "filter-state")).toBeDefined();
+});
