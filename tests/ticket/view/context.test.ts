@@ -783,3 +783,33 @@ test("AC7: when ready-to-test goes away, the panel shows the Overview", async ()
     expect(find(root, "zone-description")).toBeDefined();
   });
 });
+
+// --- More: Description and Acceptance criteria shortened -------------------------------
+
+test("a long description shows its start and More; More shows all and Less folds it again", async () => {
+  const before = read.u41.description;
+  read.u41.description = Array.from({ length: 12 }, (_, i) => `Line ${i + 1}`).join("\n");
+  try {
+    const copy = await panel();
+    let root = copy.render();
+    expect(markdownOf(find(root, "section-description"))).toBe(
+      Array.from({ length: 8 }, (_, i) => `Line ${i + 1}`).join("\n"),
+    );
+    expect(texts(find(root, "more-description"))).toEqual(["More"]);
+    click(find(root, "more-description"));
+    root = copy.render();
+    expect(markdownOf(find(root, "section-description"))).toBe(read.u41.description);
+    expect(texts(find(root, "more-description"))).toEqual(["Less"]);
+    click(find(root, "more-description"));
+    expect(texts(find(copy.render(), "more-description"))).toEqual(["More"]);
+    expect(writes()).toEqual([]);
+  } finally {
+    read.u41.description = before;
+  }
+});
+
+test("a short description and acceptance have no More", async () => {
+  const root = (await panel()).render();
+  expect(find(root, "more-description")).toBeUndefined();
+  expect(find(root, "more-acceptance")).toBeUndefined();
+});

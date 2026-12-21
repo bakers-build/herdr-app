@@ -26,7 +26,7 @@ beforeEach(() => {
   resetMod();
 });
 
-test("header: identifier, state pill, Frozen, agent line, Edit, Actions and ...", async () => {
+test("header: identifier, state pill, Frozen, agent line, Edit and ... (no Actions button)", async () => {
   env.terminals = [live("studio-mac/t7")];
   const root = (await ticketPanel()).render();
   const head = find(root, "doc-header");
@@ -36,7 +36,6 @@ test("header: identifier, state pill, Frozen, agent line, Edit, Actions and ..."
     "Frozen",
     "Claude Code needs you on studio-mac, 35m",
     "Edit",
-    "Actions",
     "...",
   ]);
   const id = findText(head, "SHOP-41");
@@ -352,11 +351,9 @@ test("R starts Move to... on the palette's conductors page", async () => {
   });
 });
 
-test("the Actions button opens the actions palette as cmd-K does", async () => {
+test("the header has no Actions button: the ... menu and cmd-K carry the actions", async () => {
   const copy = await ticketPanel();
-  env.calls.length = 0;
-  click(find(copy.render(), "actions"));
-  expect(runs()).toEqual([["bakers.actions"]]);
+  expect(find(copy.render(), "actions")).toBeUndefined();
 });
 
 test("the panel draws the whole ticket in order, canvas then inspector, nothing pinned below the scroll", async () => {

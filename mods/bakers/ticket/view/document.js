@@ -1,5 +1,5 @@
 // ticket/view/document: one ticket's document in the panel (view/context.js): the header (ID, state
-// pill and its menu, Frozen, the agent line, Edit, Actions, ...), the title or the edit form (a
+// pill and its menu, Frozen, the agent line, Edit, ...; cmd-K opens the actions palette), the title or the edit form (a
 // click on the title), the Needs-you card, the comments and the active document tab. Comments are
 // neither written nor edited from here. Keys: A acts on the card, D shows the next document, T the
 // other tab (Overview, Testing), and
@@ -8,7 +8,7 @@
 // edit form while it is open (other keys too). It never takes the focus on its own.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { notify, run } from "herdr";
+import { notify } from "herdr";
 import { runReason, runTerminal, showAgent } from "../terminal.js";
 import { ticketActions } from "../operations/actions.js";
 import { testing } from "../presenter/context.js";
@@ -60,6 +60,8 @@ export class TicketDocument {
   editor = null;
   /** @type {string | null} the document tab chosen (a comment type); null: the first present */
   docKind = null;
+  /** @type {Set<string>} the long sections shown whole (More) */
+  sectionsOpen = new Set();
   /** @type {"overview" | "testing"} the ticket's tab chosen; Testing shows only while offered */
   tab = "overview";
 
@@ -272,13 +274,6 @@ export class TicketDocument {
       .child(div().flex_1())
       .child(
         button("edit", "Edit", wait ? null : () => openForm("edit", { ticket: vm.id }), {
-          h: 24,
-          size: 12,
-          disabled: wait,
-        }),
-      )
-      .child(
-        button("actions", "Actions", wait ? null : () => run("bakers.actions"), {
           h: 24,
           size: 12,
           disabled: wait,

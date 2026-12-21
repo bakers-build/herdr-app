@@ -24,6 +24,37 @@ const SECTIONS = [
   ["summary", "Summary"],
 ];
 
+const CLIP_LINES = 8;
+const CLIP_CHARS = 600;
+/** The sections shortened behind More. */
+const CLIPPED = ["description", "acceptance"];
+
+/**
+ * A long Markdown text's start for the folded view: its first 8 lines, at most 600 characters
+ * (cut at a word, with "…"), a code fence cut open closed again; null when the text is short.
+ * @param {string} text
+ */
+export function clip(text) {
+  const lines = String(text ?? "").split("\n");
+  /** @type {string[]} */
+  const kept = [];
+  let chars = 0;
+  for (const line of lines) {
+    if (kept.length === CLIP_LINES) break;
+    if (chars + line.length > CLIP_CHARS) {
+      const room = line.slice(0, Math.max(0, CLIP_CHARS - chars));
+      const cut = room.slice(0, Math.max(room.lastIndexOf(" "), 0)).trimEnd();
+      kept.push(`${cut || room}…`);
+      break;
+    }
+    kept.push(line);
+    chars += line.length + 1;
+  }
+  if (kept.length === lines.length && kept.at(-1) === lines.at(-1)) return null;
+  if (kept.filter((l) => l.trimStart().startsWith("```")).length % 2) kept.push("```");
+  return kept.join("\n");
+}
+
 /** The web's link kinds (bb_core LinkKind::KINDS). */
 const LINK_KINDS = ["mr", "ci", "branch", "doc", "report", "design", "ddev", "chat", "entry"];
 /** The kinds the Testing tab lists (TicketLinkGroups::testLinks). */
@@ -225,6 +256,7 @@ export function context(detail, o) {
         key,
         title,
         body,
+        short: CLIPPED.includes(key) ? clip(body) : null,
         empty: body.trim() ? null : "None yet.",
         // Comments are edited nowhere; the description is a field of the ticket.
         editable: key === "description",

@@ -544,6 +544,7 @@ test("context: Description, Acceptance and Summary; only the description is edit
       key: "description",
       title: "Description",
       body: "D",
+      short: null,
       empty: null,
       editable: true,
       reason: null,
@@ -552,6 +553,7 @@ test("context: Description, Acceptance and Summary; only the description is edit
       key: "acceptance",
       title: "Acceptance criteria",
       body: "New",
+      short: null,
       empty: null,
       editable: false,
       reason: null,
@@ -560,6 +562,7 @@ test("context: Description, Acceptance and Summary; only the description is edit
       key: "summary",
       title: "Summary",
       body: "",
+      short: null,
       empty: "None yet.",
       editable: false,
       reason: null,
@@ -652,4 +655,49 @@ test("testing: offered only with ready-to-test; the newest instruction and the t
     empty: "Nothing to test yet.",
   });
   expect(testing({ ...base, ticket: { ...base.ticket, labels: [] } }).available).toBe(false);
+});
+
+// --- More: Description and Acceptance criteria shortened -------------------------------
+
+const { clip } = await import("../../mods/bakers/ticket/presenter/context.js");
+
+test("clip: a short text stays whole; a long one keeps its first 8 lines", () => {
+  expect(clip("One\nTwo")).toBe(null);
+  const lines = Array.from({ length: 12 }, (_, i) => `Line ${i + 1}`);
+  expect(clip(lines.join("\n"))).toBe(lines.slice(0, 8).join("\n"));
+  expect(clip(lines.slice(0, 8).join("\n"))).toBe(null);
+});
+
+test("clip: one long paragraph is cut at a word before 600 characters, with an ellipsis", () => {
+  const text = "word ".repeat(200).trim();
+  const short = clip(text) as string;
+  expect(short.length).toBeLessThanOrEqual(601);
+  expect(short.endsWith("…")).toBe(true);
+  expect(text.startsWith(short.slice(0, -1).trimEnd())).toBe(true);
+});
+
+test("clip: a code fence cut open is closed", () => {
+  const text = ["Intro", "```", ...Array.from({ length: 10 }, (_, i) => `code ${i}`), "```"].join(
+    "\n",
+  );
+  const short = clip(text) as string;
+  expect(short.split("\n").filter((l) => l.startsWith("```")).length).toBe(2);
+});
+
+test("context: Description and Acceptance criteria carry a short text when long; Summary never", () => {
+  const o = { terminal: null, reason: null, now: NOW, activity: null, activityServed: true };
+  const long = Array.from({ length: 12 }, (_, i) => `Line ${i + 1}`).join("\n");
+  const d = {
+    ...detail,
+    ticket: { ...detail.ticket, description: long },
+    comments: [
+      ...detail.comments,
+      { id: "a1", type: "acceptance", author: "pg", created: "1", body: long },
+      { id: "s1", type: "summary", author: "pg", created: "2", body: long },
+    ],
+  };
+  const shorts = context(d, o).sections.map((x: any) => x.short);
+  expect(shorts[0]).toBe(clip(long));
+  expect(shorts[1]).toBe(clip(long));
+  expect(shorts[2]).toBe(null);
 });

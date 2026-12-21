@@ -21,10 +21,17 @@ const zone = (item, content) =>
     .id(`zone-${slug(item)}`)
     .child(content);
 
-/** One Markdown section: heading, Edit... (a popup) when it is editable, and its text. @param {any} vm @param {string} key */
-function section(vm, key) {
+/**
+ * One Markdown section: heading, Edit... (a popup) when it is editable, and its text; a long one
+ * shows its start and More, which shows all (Less folds it again; the document keeps which).
+ * @param {any} panel @param {any} vm @param {string} key
+ */
+function section(panel, vm, key) {
   const t = tokens();
   const s = vm.sections.find((/** @type {any} */ x) => x.key === key);
+  /** @type {Set<string>} */
+  const open = panel.doc?.sectionsOpen ?? new Set();
+  const whole = !s.short || open.has(s.key);
   const head = h_flex()
     .gap(8)
     .items_center()
@@ -49,7 +56,23 @@ function section(vm, key) {
         : head,
     )
     .child(
-      s.empty ? div().text_color(t.muted).child(s.empty) : markdown(`section-md-${s.key}`, s.body),
+      s.empty
+        ? div().text_color(t.muted).child(s.empty)
+        : markdown(`section-md-${s.key}`, whole ? s.body : s.short),
+    )
+    .when(Boolean(s.short), (el) =>
+      el.child(
+        div()
+          .id(`more-${s.key}`)
+          .text_color(t.accent)
+          .cursor_pointer()
+          .on_click((_e, cx) => {
+            if (open.has(s.key)) open.delete(s.key);
+            else open.add(s.key);
+            cx.notify();
+          })
+          .child(open.has(s.key) ? "Less" : "More"),
+      ),
     );
 }
 
@@ -177,14 +200,15 @@ function activity(vm) {
 
 /** @type {Record<string, Renderer>} */
 export const CANVAS = {
-  Description: (_panel, vm) => zone("Description", section(vm, "description")),
-  "Acceptance criteria": (_panel, vm) => zone("Acceptance criteria", section(vm, "acceptance")),
+  Description: (panel, vm) => zone("Description", section(panel, vm, "description")),
+  "Acceptance criteria": (panel, vm) =>
+    zone("Acceptance criteria", section(panel, vm, "acceptance")),
   Runs: (panel, vm) => zone("Runs", runs(panel, vm)),
   Documents: (panel, vm) => {
     const content = vm.documents.length ? documents(panel, vm) : null;
     return content ? zone("Documents", content) : null;
   },
-  Summary: (_panel, vm) => zone("Summary", section(vm, "summary")),
+  Summary: (panel, vm) => zone("Summary", section(panel, vm, "summary")),
   Comments: (panel, _vm, page) => zone("Comments", panel.doc.comments(page)),
   Activity: (_panel, vm) => zone("Activity", activity(vm)),
 };

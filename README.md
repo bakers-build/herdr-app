@@ -67,7 +67,7 @@ socket, it stops before writing anything.
 | Key | What it does |
 |---|---|
 | cmd-B | Herdr's sidebar (Spaces and Agents; the mod adds no box to it) |
-| cmd-shift-T | Ticket panel: the selected ticket and its live run, placed like the web ticket page (see *Terminal deviations*); with the label `ready-to-test` its tabs Overview and Testing (the testing instruction and test links); Edit... on Description opens a popup: cmd-Enter saves, Esc cancels. Comments (acceptance, summary, documents, the testing instruction) are read-only |
+| cmd-shift-T | Ticket panel: the selected ticket and its live run, placed like the web ticket page (see *Terminal deviations*); with the label `ready-to-test` its tabs Overview and Testing (the testing instruction and test links); Edit... on Description opens a popup: cmd-Enter saves, Esc cancels; a long Description or Acceptance criteria shows its start and More (Less folds it again). Comments (acceptance, summary, documents, the testing instruction) are read-only |
 | cmd-shift-O | Go to ticket |
 | cmd-shift-B | Tickets tab |
 | cmd-shift-N | New ticket |
