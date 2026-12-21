@@ -1,8 +1,8 @@
 // ticket/view/document: one ticket's document in the panel (view/context.js): the header (ID, state
-// pill and its menu, Frozen, the agent line, Edit, ...; cmd-K opens the actions palette), the title or the edit form (a
-// click on the title), the Needs-you card, the comments and the active document tab. Comments are
-// neither written nor edited from here. Keys: A acts on the card, D shows the next document, T the
-// other tab (Overview, Testing), and
+// pill and its menu, Frozen, the agent line, Edit..., ...; cmd-K opens the actions palette), the
+// title or the edit form (a click on the title), the Needs-you card, the comments and the active
+// document tab. Comments are neither written nor edited from here. Keys: A acts on the card, D
+// shows the next document, T the next tab (Overview, Testing while offered, Runs), and
 // the ticket's action keys (operations/actions.js: E Edit..., X Cancel ticket..., F Freeze...,
 // Y copies the identifier, G shows the agent, R moves the run); cmd-Enter and Esc belong to the
 // edit form while it is open (other keys too). It never takes the focus on its own.
@@ -178,9 +178,11 @@ export class TicketDocument {
       : ["overview", "runs"];
   }
 
-  /** The tab shown: the chosen one while offered, else Overview. */
+  /** The tab shown: the chosen one while offered, else Overview, which then stays chosen, so a
+   *  Testing tab that comes back is not shown again until it is chosen. */
   shownTab() {
-    return this.tabs().includes(this.tab) ? this.tab : "overview";
+    if (!this.tabs().includes(this.tab)) this.tab = "overview";
+    return this.tab;
   }
 
   /** T: the next tab offered, wrapping; false before the ticket is loaded. */

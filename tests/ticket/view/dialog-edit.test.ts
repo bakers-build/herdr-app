@@ -157,3 +157,9 @@ test("Restart runs... without a reason says it came from Herdr; a refusal keeps 
   expect(closed()).toBe(false);
   expect(texts(find(copy.render(), "form-message"))[0]).toStartWith("Not restarted:");
 });
+
+test("F3: an estimate below a minute opens empty, so Save is not blocked by an unreadable text", async () => {
+  const { ticketEditDef } = await import("../../../mods/bakers/ticket/form/edit.js");
+  const def = ticketEditDef({ ticket: "SHOP-41" }, { time_estimate: 20, type: "bug" });
+  expect(def.fields.find((f: any) => f.name === "estimate")?.value).toBe("");
+});

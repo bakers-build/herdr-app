@@ -75,7 +75,11 @@ export const ticketEditForm = async (p) => {
 export function ticketEditDef(p, tk) {
   const id = p.ticket;
   const was = {
-    estimate: tk.time_estimate ? estimateText(tk.time_estimate) : "",
+    // Under half a minute estimateText says "-", which parseEstimate cannot read back.
+    estimate:
+      tk.time_estimate && estimateText(tk.time_estimate) !== "-"
+        ? estimateText(tk.time_estimate)
+        : "",
     parent: tk.parent ?? "",
     type: tk.type ?? null,
     recipe: tk.recipe ?? null,

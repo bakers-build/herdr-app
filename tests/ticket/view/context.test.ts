@@ -829,6 +829,30 @@ test("AC7: when ready-to-test goes away, the panel shows the Overview", async ()
   });
 });
 
+test("F5: once ready-to-test went away, its return keeps the Overview until Testing is chosen", async () => {
+  const row: any = list.find((t: any) => t.id === "u41");
+  await withTesting(async () => {
+    const copy = await panel();
+    click(find(copy.render(), "tab-testing"));
+    // Returns nothing: a drawn element answers every call, then too, so it cannot be awaited.
+    let n = 0;
+    const refresh = async () => {
+      env.shared["bakers.needs"] = { count: 0, ids: [], updated: Date.now() + ++n };
+      fireTimers();
+      await flush();
+    };
+    const labels = row.labels;
+    row.labels = labels.filter((l: string) => l !== "ready-to-test");
+    await refresh();
+    expect(shownTab(copy.render())).toBe("overview");
+    row.labels = labels;
+    await refresh();
+    const root = copy.render();
+    expect(texts(find(root, "ticket-tabs"))).toEqual(["Overview", "Testing", "Runs"]);
+    expect(shownTab(root)).toBe("overview");
+  });
+});
+
 // --- More: Description and Acceptance criteria shortened -------------------------------
 
 test("a long description shows its start and More; More shows all and Less folds it again", async () => {
