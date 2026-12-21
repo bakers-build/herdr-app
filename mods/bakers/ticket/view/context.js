@@ -80,6 +80,8 @@ export default class Panel {
 
   /** @type {string | null} the last save's note handled (ticket and time): only a new one opens Relations */
   noted = null;
+  /** @type {Set<string>} the fields whose save from the panel itself (a label's ×) is under way */
+  saving = new Set();
   /** Whether a save's note was showing at the last check. */
   noteShowing = false;
 

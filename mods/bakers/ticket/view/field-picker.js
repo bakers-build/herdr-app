@@ -27,6 +27,8 @@ export default class FieldPicker extends PopupList {
   base = null;
   /** @type {Promise<unknown>} the saves under way, one after the other */
   saving = Promise.resolve();
+  /** A single field's save is under way: further picks are ignored until it closes the picker. */
+  busy = false;
 
   /** @param {import("gpui-shell").Props | undefined} p @param {import("gpui-kit").AsyncContext} cx */
   init(p, cx) {
@@ -38,6 +40,7 @@ export default class FieldPicker extends PopupList {
     this.options = null;
     this.note = null;
     this.saving = Promise.resolve();
+    this.busy = false;
     if (this.pick.search) {
       this.typing = true;
       this.input.on("change", (_e, cx) => {
@@ -91,6 +94,9 @@ export default class FieldPicker extends PopupList {
   save(change, next, cx) {
     const ticket = props().ticket;
     if (!this.pick.multi) {
+      // a second pick would be compared with the value before the first: a false conflict
+      if (this.busy) return;
+      this.busy = true;
       cx.spawn(async () => {
         await saveField(ticket, this.field, this.base, change);
         this.close();

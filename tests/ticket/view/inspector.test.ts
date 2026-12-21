@@ -824,3 +824,27 @@ test("opening a field's picker takes that field's note away; another field's not
   expect(env.shared["bakers.fieldNote"] ?? null).toBe(null);
   expect(find(copy.render(), "note-priority")).toBeUndefined();
 });
+
+test("a second pick while the first is saved is ignored: one write, no conflict", async () => {
+  const copy = await picker({ field: "priority", base: 2 });
+  const high = copy.inner.items().find((i: any) => i.label === "High");
+  const low = copy.inner.items().find((i: any) => i.label === "Low");
+  high.choose(cx());
+  low.choose(cx());
+  await flush();
+  expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", priority: 1 }]]);
+  expect(env.shared["bakers.fieldNote"]).toMatchObject({ field: "priority", text: "Saved" });
+});
+
+test("a label's × clicked again while its removal is saved writes once", async () => {
+  const copy = await panel();
+  env.calls.length = 0;
+  click(find(copy.render(), "label-x-checkout"));
+  click(find(copy.render(), "label-x-Question"));
+  click(find(copy.render(), "label-x-checkout"));
+  await flush();
+  expect(sent()).toEqual([
+    ["bakers_ticket_update", { ticket: "SHOP-41", labels_remove: ["checkout"] }],
+  ]);
+  expect(env.shared["bakers.fieldNote"]).toMatchObject({ field: "labels", text: "Saved" });
+});

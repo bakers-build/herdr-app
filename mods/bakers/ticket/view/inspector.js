@@ -100,13 +100,20 @@ function labels(panel, vm, p) {
                 .id(`label-x-${name}`)
                 .text_color(t.muted)
                 .cursor_pointer()
-                .on_click((_e, cx) =>
+                .on_click((_e, cx) => {
+                  // one removal at a time: the next one's base is the list after this one
+                  if (panel.saving.has("labels")) return;
+                  panel.saving.add("labels");
                   cx.spawn(async (cx) => {
-                    await saveField(vm.id, "labels", p.base, { remove: [name] });
-                    await panel.load(vm.id);
+                    try {
+                      await saveField(vm.id, "labels", p.base, { remove: [name] });
+                      await panel.load(vm.id);
+                    } finally {
+                      panel.saving.delete("labels");
+                    }
                     cx.notify();
-                  }),
-                )
+                  });
+                })
                 .child("×"),
             ),
           ),
