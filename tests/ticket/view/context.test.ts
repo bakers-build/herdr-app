@@ -142,44 +142,44 @@ test("without a live run Show agent is disabled and says where the run is", asyn
   expect(ended.calls.tooltip).toEqual(["No live run terminal"]);
 });
 
-test("Properties as drawn, in the web's order; assignee and reviewers come from JSON:API", async () => {
-  const root = (await panel()).render();
-  expect(texts(find(root, "properties"))).toEqual([
+test("Properties as drawn, in the web's rows; assignee and reviewers come from JSON:API", async () => {
+  const copy = await panel();
+  expect(texts(find(copy.render(), "properties"))).toEqual([
     "PROPERTIES",
     "Assignee",
-    "-",
+    "None",
     "Reviewers",
-    "-",
-    "Conductor",
-    "studio-mac conductor",
+    "None",
+    "Type",
+    "bug",
     "Priority",
     "Medium",
-    "Estimate",
-    "8h",
     "Labels",
     "Question",
     "×",
     "checkout",
     "×",
     "+",
+    "Runner",
+    "studio-mac conductor",
     "Recipe",
     "matt",
-    "Type",
-    "bug",
-    "Parent",
-    "-",
-    "Origin",
-    "https://support.example/cases/812",
+    "Estimate",
+    "8h",
+    "Spent",
+    "None",
   ]);
-  expect(findText(root, "shop-41-checkout-empty-cart").calls.font_family).toEqual([
+  click(find(copy.render(), "code-toggle"));
+  expect(findText(copy.render(), "shop-41-checkout-empty-cart").calls.font_family).toEqual([
     "JetBrains Mono",
   ]);
 });
 
 test("an origin with a web address opens with the system's opener", async () => {
   const copy = await panel();
+  click(find(copy.render(), "relations-toggle"));
   env.calls.length = 0;
-  click(find(copy.render(), "prop-origin"));
+  click(find(copy.render(), "origin-open"));
   expect(env.calls.find((c) => c.fn === "exec")?.args).toEqual([
     "open",
     ["https://support.example/cases/812"],
@@ -189,7 +189,7 @@ test("an origin with a web address opens with the system's opener", async () => 
 test("Type and Recipe save at once through ticket_classify", async () => {
   const copy = await panel();
   env.calls.length = 0;
-  click(find(copy.render(), "prop-type"));
+  click(find(copy.render(), "value-ticket_type"));
   const spec: any = env.calls.find((c) => c.fn === "openOverlay")?.args[0];
   expect(spec.props).toMatchObject({ view: "menu" });
   const feature = spec.props.items.find((i: any) => i.label === "feature");
@@ -712,13 +712,7 @@ test("Reviews list the review comments folded; Code shows branch and base; every
   await withDocuments(async () => {
     const root = (await panel()).render();
     expect(texts(find(root, "group-reviews"))).toEqual(["REVIEWS", "pg", "review", "20m", "OK."]);
-    expect(texts(find(root, "group-code"))).toEqual([
-      "CODE",
-      "Branch",
-      "shop-41-checkout-empty-cart",
-      "Base",
-      "main",
-    ]);
+    expect(texts(find(root, "group-code"))).toEqual(["CODE", "shop-41-checkout-empty-cart · main"]);
     expect(texts(find(root, "group-links"))).toEqual(["LINKS", "MR !91"]);
     expect(texts(find(root, "group-status"))).toEqual([
       "STATUS",

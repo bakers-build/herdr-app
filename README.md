@@ -93,10 +93,11 @@ Every change of state, freeze, move, cancel, restart or edit asks first; Esc wri
 
 The Ticket panel places a ticket's content where the web ticket page does: the canvas zones
 (Description, Acceptance criteria, Documents with one tab per document), then the
-inspector (Reviews, Properties, Code), each in the web's order. The web's placement is a copy of
+inspector (Reviews, Properties in the web's four rows, Relations and Code, both collapsed under
+a rule with their summary), each in the web's order. The web's placement is a copy of
 bakers-build `next` 5b8874c1 (`tests/fixtures/web-placement.ts`): herdr-app cannot read
-bakers-build in CI, so a later web redesign passes here until that copy is refreshed. From 640
-pixels wide on, the inspector is a 260-pixel column beside the canvas and each scrolls on its own;
+bakers-build in CI, so a later web redesign passes here until that copy is refreshed. From 760
+pixels wide on, the inspector is a 320-pixel column beside the canvas and each scrolls on its own;
 a narrower panel stacks the inspector below the canvas in one scroll. Herdr has no
 hover and works by keyboard: D moves to the next document tab, as a click on it does. The
 tabs Overview, Testing (only while the ticket carries `ready-to-test`) and Runs switch with T,
@@ -120,7 +121,6 @@ missing here or no longer true):
 - `inspector:status` — Frozen with Freeze... or Unfreeze..., which the web has in its header
 - `inspector:agent-and-conductor` — the live agent's line and Show agent, Move to..., Cancel run...
 - `reviews:write` — reviews are not written from the panel
-- `properties:blocked-by` — the mod does not read blockers
 - `code:environments` — the mod does not read environments
 - `code:env-vars` — the mod does not read environment variables
 - `code:deployments` — the mod does not read deployments
@@ -133,8 +133,8 @@ missing here or no longer true):
 - `actions:change-state` — the panel's own: the web changes state from its state pill
 - `actions:move-to` — the panel's own: another conductor runs the ticket
 - `actions:cancel-run` — the panel's own: cancels the active run only
-- `edit:assignee` — the mod has no user picker
-- `edit:reviewers` — the mod has no user picker
+- `edit:assignee` — the inspector's Assignee row sets it; the Edit... dialog has no user picker
+- `edit:reviewers` — the inspector's Reviewers row sets them; the Edit... dialog has no user picker
 - `edit:runner` — Move to... sets the conductor
 - `edit:spent` — the bakers tool writes no time spent
 - `edit:labels` — labels are removed with × and added with + under Properties

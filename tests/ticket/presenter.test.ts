@@ -202,22 +202,30 @@ test("context: the panel's sections", () => {
     cancel: null,
     hint: "R moves, G shows the agent.",
   });
+  const none = { empty: true, locked: false };
   expect(vm.properties).toEqual([
-    { field: "assignee_user_id", label: "Assignee", value: "cw" },
-    { field: "reviewers", label: "Reviewers", value: "-" },
-    { field: "conductor_id", label: "Conductor", value: "-" },
-    { field: "priority", label: "Priority", value: "-" },
-    { field: "time_estimate", label: "Estimate", value: "-" },
-    { field: "labels", label: "Labels", value: ["Question"], locked: false },
-    { field: "recipe", label: "Recipe", value: "matt" },
-    { field: "ticket_type", label: "Type", value: "bug" },
-    { field: "parent_id", label: "Parent", value: "-" },
-    { field: "origin", label: "Origin", value: "-", url: null },
+    { field: "assignee_user_id", label: "Assignee", value: "cw", empty: false, locked: false },
+    { field: "reviewers", label: "Reviewers", value: "None", ...none },
+    { field: "ticket_type", label: "Type", value: "bug", empty: false, locked: false },
+    { field: "priority", label: "Priority", value: "None", ...none },
+    { field: "labels", label: "Labels", value: ["Question"], empty: false, locked: false },
+    { field: "conductor_id", label: "Runner", value: "None", ...none },
+    { field: "recipe", label: "Recipe", value: "matt", empty: false, locked: false },
+    { field: "time_estimate", label: "Estimate", value: "None", ...none },
+    { field: "time_logged", label: "Spent", value: "None", ...none },
   ]);
-  expect(vm.code).toEqual([
-    { field: "branch_name", label: "Branch", value: "b" },
-    { field: "base_branch", label: "Base", value: "-" },
-  ]);
+  expect(vm.relations).toEqual({
+    summary: "0 set",
+    fields: [
+      { field: "parent_id", label: "Parent", value: "None", ...none },
+      { field: "blocked_by", label: "Blocked by", value: "None", ...none },
+      { field: "origin", label: "Origin", value: "None", url: null, ...none },
+    ],
+  });
+  expect(vm.code).toEqual({
+    summary: "b",
+    rows: [{ field: "branch_name", label: "Branch", value: "b" }],
+  });
   expect(vm.links).toEqual([{ title: "MR !91", uri: "u" }]);
   expect(vm.status).toEqual({ text: "Yes, 35m", form: "unfreeze", label: "Unfreeze..." });
   expect(vm.activity).toEqual({ api: true, items: [] });
@@ -320,11 +328,11 @@ test("context: reviews are the review comments, newest last, folded", () => {
   expect(context(detail, o).reviews).toEqual([]);
 });
 
-test("context: properties read like the web; an older server's missing values are -", () => {
-  const value = (ticket: any, field: string) =>
-    context({ ...detail, ticket: { ...detail.ticket, ...ticket } }, o).properties.find(
-      (p: any) => p.field === field,
-    );
+test("context: properties read like the web; an older server's missing values are None", () => {
+  const value = (ticket: any, field: string) => {
+    const vm = context({ ...detail, ticket: { ...detail.ticket, ...ticket } }, o);
+    return [...vm.properties, ...vm.relations.fields].find((p: any) => p.field === field);
+  };
   expect(value({ priority: 1 }, "priority").value).toBe("High");
   expect(value({ priority: 2 }, "priority").value).toBe("Medium");
   expect(value({ priority: 3 }, "priority").value).toBe("Low");
@@ -336,6 +344,16 @@ test("context: properties read like the web; an older server's missing values ar
     "studio-mac",
   );
   expect(value({ reviewers: ["pg", "cw"] }, "reviewers").value).toBe("pg, cw");
+  expect(
+    value({ reviewerUsers: [{ uuid: "a", name: "Kim" }], reviewers: ["kim"] }, "reviewers").value,
+  ).toBe("Kim");
+  expect(value({ assigneeUser: { uuid: "a", name: "Kim Lee" } }, "assignee_user_id").value).toBe(
+    "Kim Lee",
+  );
+  expect(value({ time_logged: 5400 }, "time_logged").value).toBe("1h 30m");
+  expect(value({ blockedBy: [{ uuid: "u7", identifier: "SHOP-7" }] }, "blocked_by").value).toBe(
+    "SHOP-7",
+  );
   expect(value({ parent: "SHOP-7" }, "parent_id").value).toBe("SHOP-7");
   expect(value({ origin: "https://x.example/1" }, "origin")).toMatchObject({
     value: "https://x.example/1",
@@ -351,9 +369,10 @@ test("context: properties read like the web; an older server's missing values ar
     o,
   );
   expect(bare.properties.filter((p: any) => p.field !== "labels").map((p: any) => p.value)).toEqual(
-    Array(9).fill("-"),
+    Array(8).fill("None"),
   );
-  expect(bare.code.map((p: any) => p.value)).toEqual(["-", "-"]);
+  expect(bare.relations.fields.map((p: any) => p.value)).toEqual(Array(3).fill("None"));
+  expect(bare.code).toEqual({ summary: "", rows: [] });
   expect(bare.links).toEqual([]);
   expect(bare.status).toEqual({ text: "No", form: "freeze", label: "Freeze..." });
 });

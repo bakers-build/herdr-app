@@ -1,10 +1,11 @@
 // ticket/presenter/context: a ticket as the right panel shows it (R2-3), in the places of the web
 // ticket page (ticket/placement.js): the canvas zones (the Markdown sections Description, the one
 // editable, and the read-only comments Acceptance criteria and Summary, the run trail, the documents, Activity) and the inspector
-// groups (Reviews, Properties, Code, Links, Status, Agent and conductor). The panel draws them
+// groups (Reviews, Properties, Relations, Code, Links, Status, Agent and conductor). The panel draws them
 // beside the document (view/document.js).
 import { age, agentName, toMs } from "../../core/format.js";
 import { sectionText } from "../form/section.js";
+import { PANEL_PLACEMENT } from "../placement.js";
 import { activeRun, isClosed } from "../rules.js";
 import { agentLine } from "./field/agent-line.js";
 import { comments } from "./full.js";
@@ -177,31 +178,85 @@ export function documents(detail, now) {
   );
 }
 
-/** @param {any} tk the ticket @param {boolean} locked */
-function properties(tk, locked) {
-  const or = (/** @type {unknown} */ v) => (v == null || v === "" ? "-" : String(v));
+/** What an empty field shows, muted. */
+export const NONE = "None";
+
+/** The row label of each inspector field, as the web names it. */
+export const FIELD_LABELS = {
+  assignee_user_id: "Assignee",
+  reviewers: "Reviewers",
+  ticket_type: "Type",
+  priority: "Priority",
+  labels: "Labels",
+  conductor_id: "Runner",
+  recipe: "Recipe",
+  time_estimate: "Estimate",
+  time_logged: "Spent",
+  parent_id: "Parent",
+  blocked_by: "Blocked by",
+  origin: "Origin",
+};
+
+/**
+ * One inspector field as shown: its label, its text ("None" and empty when unset; labels as a
+ * list) and, for origin, the web address it opens.
+ * @param {any} tk @param {string} field
+ */
+function propertyOf(tk, field) {
+  const text = (/** @type {unknown} */ v) => (v == null || v === "" || v === "-" ? "" : String(v));
   const origin = tk.origin ?? null;
-  return [
-    { field: "assignee_user_id", label: "Assignee", value: or(tk.assignee) },
-    {
-      field: "reviewers",
-      label: "Reviewers",
-      value: (tk.reviewers ?? []).length ? tk.reviewers.join(", ") : "-",
+  /** @type {Record<string, () => any>} */
+  const values = {
+    assignee_user_id: () => text(tk.assigneeUser?.name ?? tk.assignee),
+    reviewers: () =>
+      (tk.reviewerUsers?.length
+        ? tk.reviewerUsers.map((/** @type {any} */ u) => u.name)
+        : (tk.reviewers ?? [])
+      ).join(", "),
+    ticket_type: () => text(tk.type),
+    priority: () =>
+      text(tk.priority == null || tk.priority === 0 ? null : priorityText(tk.priority)),
+    labels: () => tk.labels ?? [],
+    conductor_id: () => text(tk.conductorInfo?.label),
+    recipe: () => text(tk.recipe),
+    time_estimate: () => text(estimateText(tk.time_estimate)),
+    time_logged: () => text(estimateText(tk.time_logged)),
+    parent_id: () => text(tk.parent),
+    blocked_by: () =>
+      (tk.blockedBy ?? []).map((/** @type {any} */ b) => b.identifier ?? b.uuid).join(", "),
+    origin: () => text(origin),
+  };
+  const value = values[field]?.() ?? "";
+  const empty = Array.isArray(value) ? !value.length : !value;
+  return {
+    field,
+    label: /** @type {Record<string, string>} */ (FIELD_LABELS)[field] ?? field,
+    value: Array.isArray(value) ? value : value || NONE,
+    empty,
+    ...(field === "origin" ? { url: /^https?:\/\//.test(origin ?? "") ? origin : null } : {}),
+  };
+}
+
+/**
+ * The inspector's fields: the property rows and Relations in the placement's order, Code with
+ * its summary (only the parts present) and its present rows.
+ * @param {any} tk the ticket @param {boolean} locked
+ */
+function inspector(tk, locked) {
+  const props = PANEL_PLACEMENT.properties.map((f) => ({ ...propertyOf(tk, f), locked }));
+  const relations = PANEL_PLACEMENT.relations.map((f) => ({ ...propertyOf(tk, f), locked }));
+  const code = [
+    { field: "branch_name", label: "Branch", value: tk.branch_name ?? "" },
+    { field: "base_branch", label: "Base branch", value: tk.base_branch ?? "" },
+  ].filter((r) => r.value);
+  return {
+    properties: props,
+    relations: {
+      fields: relations,
+      summary: `${relations.filter((r) => !r.empty).length} set`,
     },
-    { field: "conductor_id", label: "Conductor", value: or(tk.conductorInfo?.label) },
-    { field: "priority", label: "Priority", value: priorityText(tk.priority) },
-    { field: "time_estimate", label: "Estimate", value: estimateText(tk.time_estimate) },
-    { field: "labels", label: "Labels", value: tk.labels ?? [], locked },
-    { field: "recipe", label: "Recipe", value: or(tk.recipe) },
-    { field: "ticket_type", label: "Type", value: or(tk.type) },
-    { field: "parent_id", label: "Parent", value: or(tk.parent) },
-    {
-      field: "origin",
-      label: "Origin",
-      value: or(origin),
-      url: /^https?:\/\//.test(origin ?? "") ? origin : null,
-    },
-  ];
+    code: { rows: code, summary: code.map((r) => r.value).join(" · ") },
+  };
 }
 
 /**
@@ -227,11 +282,7 @@ export function context(detail, o) {
       hint: "R moves, G shows the agent.",
     },
     // the server refuses label changes on a closed ticket
-    properties: properties(tk, isClosed(tk)),
-    code: [
-      { field: "branch_name", label: "Branch", value: tk.branch_name ?? "-" },
-      { field: "base_branch", label: "Base", value: tk.base_branch ?? "-" },
-    ],
+    ...inspector(tk, isClosed(tk)),
     links: (tk.links ?? []).map((/** @type {any} */ l) => ({
       title: l.title ?? l.uri,
       uri: l.uri,

@@ -62,6 +62,8 @@ export class TicketDocument {
   docKind = null;
   /** @type {Set<string>} the long sections shown whole (More) */
   sectionsOpen = new Set();
+  /** @type {Set<string>} the inspector's collapsed groups shown open (relations, code) */
+  disclosed = new Set();
   /** @type {"overview" | "testing" | "runs"} the ticket's tab chosen; Testing shows only while offered */
   tab = "overview";
 

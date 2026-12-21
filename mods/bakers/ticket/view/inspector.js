@@ -1,13 +1,14 @@
 // ticket/view/inspector: the Ticket panel's inspector groups (view/context.js draws them beside
 // the canvas, or below it in a narrow panel, in the order of ticket/placement.js): Reviews,
-// Properties (the web's order; Type and Recipe menus, label × and +), Code, then the panel's own
+// Properties (the placement's rows; Type and Recipe menus, label × and +), Relations and Code
+// (collapsed, with their summary), then the panel's own
 // Links, Status (Frozen) and Agent and conductor. Each group is `group-<slug>`.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { exec, window } from "herdr";
 import { perform } from "../../core/actions.js";
 import { openRoute } from "../../core/router.js";
-import { slug } from "../placement.js";
+import { PANEL_PLACEMENT, slug } from "../placement.js";
 import { RECIPES, TYPES } from "../rules.js";
 import { runTerminal, showAgent } from "../terminal.js";
 import { tokens } from "../../ui/theme.js";
@@ -131,78 +132,130 @@ function labels(panel, vm, p) {
     );
 }
 
-/** @param {any} panel @param {any} vm */
-function properties(panel, vm) {
+/** A field's value: the text, a muted "None" when empty. @param {any} p */
+const value = (p) =>
+  div()
+    .id(`value-${p.field}`)
+    .when(p.empty, (el) => el.text_color(tokens().muted))
+    .child(p.value);
+
+/** One field: its label above its value, `prop-<field>`. @param {any} p @param {any} content */
+const field = (p, content) =>
+  v_flex().id(`prop-${p.field}`).flex_1().min_w(0).gap(2).child(label(p.label)).child(content);
+
+/**
+ * A field as drawn: labels as chips, origin as a link, the others as text.
+ * @param {any} panel @param {any} vm @param {any} p
+ */
+function drawField(panel, vm, p) {
   const t = tokens();
-  const pick =
-    (/** @type {string} */ field, /** @type {string[]} */ values, /** @type {string} */ current) =>
-    () =>
-      openMenu(
-        values.map((v) => ({
-          label: v,
-          current: current === v,
-          action: ["ticket.classify", vm.id, { [field]: v }],
-        })),
-      );
-  /** @type {Record<string, (p: any) => any>} */
-  const special = {
-    labels: (p) => cell(label(p.label), labels(panel, vm, p), true),
-    ticket_type: (p) =>
-      cell(
-        label(p.label),
-        div()
-          .id("prop-type")
-          .cursor_pointer()
-          .on_click(pick("type", TYPES, p.value))
-          .child(p.value),
-      ),
-    recipe: (p) =>
-      cell(
-        label(p.label),
-        div()
-          .id("prop-recipe")
-          .cursor_pointer()
-          .on_click(pick("recipe", RECIPES, p.value))
-          .child(p.value),
-      ),
-    origin: (p) =>
-      cell(
-        label(p.label),
-        p.url
-          ? div()
-              .id("prop-origin")
-              .text_color(t.accent)
-              .cursor_pointer()
-              .on_click(() => openUrl(p.url))
-              .child(p.value)
-          : plain(p.value),
-        true,
-      ),
-  };
-  return h_flex()
+  if (p.field === "labels") return field(p, labels(panel, vm, p));
+  if (p.field === "origin" && p.url)
+    return field(
+      p,
+      div()
+        .id("origin-open")
+        .text_color(t.accent)
+        .cursor_pointer()
+        .on_click(() => openUrl(p.url))
+        .child(p.value),
+    );
+  if (p.field === "ticket_type" || p.field === "recipe")
+    return field(
+      p,
+      value(p)
+        .cursor_pointer()
+        .on_click(
+          pick(
+            vm,
+            p.field === "ticket_type" ? "type" : "recipe",
+            p.field === "ticket_type" ? TYPES : RECIPES,
+            p.value,
+          ),
+        ),
+    );
+  return field(p, value(p));
+}
+
+/** Type and Recipe, saved at once. @param {any} vm @param {string} name @param {string[]} values @param {string} current */
+const pick = (vm, name, values, current) => () =>
+  openMenu(
+    values.map((v) => ({
+      label: v,
+      current: current === v,
+      action: ["ticket.classify", vm.id, { [name]: v }],
+    })),
+  );
+
+/** The property rows of the placement (fields joined by a space), no headings between them.
+ *  @param {any} panel @param {any} vm */
+function properties(panel, vm) {
+  const byField = new Map(vm.properties.map((/** @type {any} */ p) => [p.field, p]));
+  return v_flex()
     .id("properties")
-    .flex_wrap()
-    .gap(12)
-    .child(div().w_full().child(heading("Properties")))
+    .gap(10)
+    .child(heading("Properties"))
     .children(
-      vm.properties.map((/** @type {any} */ p) =>
-        (special[p.field] ?? ((p) => cell(label(p.label), plain(p.value))))(p),
+      PANEL_PLACEMENT["property-rows"].map((row, i) =>
+        h_flex()
+          .id(`prop-row-${i}`)
+          .items_start()
+          .gap(12)
+          .children(row.split(" ").map((f) => drawField(panel, vm, byField.get(f)))),
       ),
     );
 }
 
-/** @param {any} vm */
-function code(vm) {
-  return h_flex()
-    .id("code")
-    .flex_wrap()
-    .gap(12)
-    .child(div().w_full().child(heading("Code")))
-    .children(
-      vm.code.map((/** @type {any} */ p) =>
-        cell(label(p.label), p.value === "-" ? plain("-") : mono(p.value, 11), true),
+/**
+ * A collapsed group: its heading and summary on a row that opens and closes it, then its
+ * content while open. @param {any} panel @param {string} key @param {string} title
+ * @param {string} summary @param {() => any} content
+ */
+function disclosure(panel, key, title, summary, content) {
+  const doc = panel.doc;
+  const open = Boolean(doc?.disclosed.has(key));
+  return v_flex()
+    .id(key)
+    .gap(10)
+    .child(
+      h_flex()
+        .id(`${key}-toggle`)
+        .gap(8)
+        .justify_between()
+        .cursor_pointer()
+        .on_click((_e, cx) => {
+          if (open) doc.disclosed.delete(key);
+          else doc.disclosed.add(key);
+          cx.notify();
+        })
+        .child(heading(title))
+        .child(div().text_size(11).text_color(tokens().muted).child(summary)),
+    )
+    .when(open, (el) => el.child(content()));
+}
+
+/** Parent, Blocked by and Origin, collapsed. @param {any} panel @param {any} vm */
+function relations(panel, vm) {
+  const r = vm.relations;
+  return disclosure(panel, "relations", "Relations", r.summary, () =>
+    v_flex()
+      .gap(10)
+      .children(r.fields.map((/** @type {any} */ p) => drawField(panel, vm, p))),
+  );
+}
+
+/** Branch and base branch, read-only and collapsed; empty rows are left out. @param {any} panel @param {any} vm */
+function code(panel, vm) {
+  const c = vm.code;
+  return disclosure(panel, "code", "Code", c.summary, () =>
+    v_flex()
+      .gap(10)
+      .children(
+        c.rows.map((/** @type {any} */ p) =>
+          v_flex().id(`code-${p.field}`).gap(2).child(label(p.label)).child(mono(p.value, 11)),
+        ),
       ),
-    );
+  );
 }
 
 /** @param {any} vm */
@@ -297,7 +350,8 @@ function agent(panel, vm) {
 export const INSPECTOR = {
   Reviews: (panel, vm) => group("Reviews", reviews(panel, vm)),
   Properties: (panel, vm) => group("Properties", properties(panel, vm)),
-  Code: (_panel, vm) => group("Code", code(vm)),
+  Relations: (panel, vm) => group("Relations", relations(panel, vm)),
+  Code: (panel, vm) => group("Code", code(panel, vm)),
   Links: (_panel, vm) => group("Links", links(vm)),
   Status: (_panel, vm) => group("Status", status(vm)),
   "Agent and conductor": (panel, vm) => group("Agent and conductor", agent(panel, vm)),

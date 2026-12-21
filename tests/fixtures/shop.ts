@@ -239,6 +239,7 @@ export function resources(
         priority: extra.priority ?? null,
         time_estimate: extra.time_estimate ?? null,
         origin: extra.origin ?? null,
+        time_logged: extra.time_logged ?? null,
         links: extra.links ?? [],
         assignee_name: t.assignee_name ?? null,
         claim_machine: t.claim_machine ?? null,
@@ -256,7 +257,11 @@ export function resources(
             ? ref("bb_ticket--bb_ticket", `parent-${extra.parent.identifier}`)
             : null,
         },
-        reviewers: { data: [] },
+        assignee_user_id: { data: extra.assignee ? ref("user--user", extra.assignee) : null },
+        reviewers: { data: (extra.reviewers ?? []).map((u: string) => ref("user--user", u)) },
+        blocked_by: {
+          data: (extra.blocked_by ?? []).map((t: string) => ref("bb_ticket--bb_ticket", t)),
+        },
         comments: { data: comments.map((c: any) => ref("bb_comment--bb_comment", c.id)) },
         runs: { data: runs.map((r: any) => ref("bb_run--bb_run", r.id)) },
       },

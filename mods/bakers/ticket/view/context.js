@@ -29,10 +29,10 @@ import { context } from "../presenter/context.js";
 
 const CHECK_MS = 300;
 /** The inspector column's width, as the web's inspector beside its canvas. */
-export const INSPECTOR_WIDTH = 260;
+export const INSPECTOR_WIDTH = 320;
 /** From this panel width on the inspector is a column beside the canvas; below it, the canvas
- *  would be narrower than about 340 pixels, so the inspector stacks below the canvas. */
-export const INSPECTOR_BESIDE_MIN = 640;
+ *  would be narrower than about 440 pixels, so the inspector stacks below the canvas. */
+export const INSPECTOR_BESIDE_MIN = 760;
 
 /** One column of the wide Overview, scrolling on its own. @param {string} id @param {any[]} items */
 function column(id, items) {
