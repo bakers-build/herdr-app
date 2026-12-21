@@ -28,7 +28,7 @@ env:
 jobs:
   # Herdr's stable check name.
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -75,7 +75,7 @@ jobs:
   # The mod's JSON:API reads against the real bakers server (release image, SQLite, the
   # server's own e2e seed): tests/contract/run.ts. The image is public; no secret is used.
   contract:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -94,7 +94,7 @@ jobs:
   # releases, checksum from types/herdr-version.json, under a virtual display with
   # software Vulkan (Mesa), as Herdr's own Linux CI renders headless.
   herdr-check:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(vars.RUNNER || '"ubuntu-24.04"') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -118,7 +118,7 @@ jobs:
   # stubbed: tests/e2e/run.ts. The real bakers CLI (the server's version) signs in with the
   # seed's API key (client credentials); every home is a temp directory. No secret is used.
   e2e:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(vars.RUNNER || '"ubuntu-24.04"') }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -145,7 +145,7 @@ jobs:
   # The squash into next makes the PR title the commit that decides the version bump.
   pr-title:
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -166,7 +166,7 @@ jobs:
   release:
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next')
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 10
     permissions:
       contents: write
