@@ -425,3 +425,30 @@ test("a dry run into a running Herdr neither quits nor starts it and writes noth
   expect(lines).toContain("would quit Herdr, install and start it again");
   expect(await exists(join(home, "mods"))).toBe(false);
 });
+
+// Herdr 0.1.21 ships main.json without a status bar: the bakers status (key commands, toast
+// clicks, the window tasks) takes the 8 px spacer at the work column's foot.
+test("on Herdr 0.1.21's layout without a status the bakers status takes the work column's foot", async () => {
+  const main21 = JSON.parse(
+    await readFile(new URL("./fixtures/herdr-main-0.1.21.json", import.meta.url), "utf8"),
+  );
+  expect(find(main21, "status")).toBeNull();
+  const l = bakersLayout(main21);
+  const row = find(l, "status-row");
+  expect(row?.type).toBe("row");
+  expect(row.size).toEqual({ px: 28 });
+  expect(parentOf(l, "status-row").id).toBe("work");
+  expect(find(l, "work-bottom")).toBeNull();
+  expect(find(l, "bakers-status").content).toEqual({
+    mod: "bakers",
+    props: { view: "shell.status" },
+  });
+  // idempotent: a second pass adds no second status
+  expect(ids(bakersLayout(l)).filter((i) => i === "bakers-status")).toHaveLength(1);
+});
+
+test("a layout with neither status nor work column gets the bakers status at the root's foot", () => {
+  const l = bakersLayout({ id: "root", type: "column", children: [{ id: "main", type: "block" }] });
+  expect(parentOf(l, "status-row").id).toBe("root");
+  expect(find(l, "bakers-status")).not.toBeNull();
+});

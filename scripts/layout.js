@@ -4,7 +4,8 @@
 // (cmd-B; Herdr's own Spaces and Agents, with no bakers box: one an older layout carries is
 // removed), the bakers tab bar (view "tabs") at 40 px, the ticket child of the right panel
 // (half of work-body beside main, min 280 px, hidden; cmd-shift-T), the hidden run column below the panel's stack (1:1, its header
-// only; the mod adds the run's terminal), the bakers status item beside Herdr's status, and 8 px
+// only; the mod adds the run's terminal), the bakers status item beside Herdr's status (on a layout without one, as Herdr 0.1.21's, in
+// a status row at the work column's foot), and 8 px
 // pane corners. A run column an older version put into work-body moves into the panel.
 // Applying it twice changes nothing.
 
@@ -106,6 +107,29 @@ export function bakersLayout(main) {
         },
       ],
     });
+  }
+
+  if (!find(l, "status-row") && !find(l, "status")) {
+    // Herdr 0.1.21 ships main.json without a status bar: the bakers status (key commands, toast
+    // clicks, the window tasks) takes the work column's 8 px foot, else the root's foot.
+    const bakersStatus = {
+      id: "bakers-status",
+      type: "block",
+      size: { weight: 1 },
+      content: { mod: "bakers", props: { view: "shell.status" } },
+    };
+    const row = {
+      id: "status-row",
+      type: "row",
+      size: { px: 28 },
+      resizable: false,
+      children: [bakersStatus],
+    };
+    const foot = parentOf(l, "work-bottom");
+    if (foot) {
+      const i = foot.children.findIndex((/** @type {any} */ c) => c.id === "work-bottom");
+      foot.children[i] = row;
+    } else (find(l, "work") ?? l).children.push(row);
   }
 
   if (!find(l, "status-row")) {
