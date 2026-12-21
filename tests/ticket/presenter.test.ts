@@ -368,3 +368,28 @@ test("context: Description, Acceptance and Summary, each editable while the tick
     "A closed ticket cannot be changed any more.",
   ]);
 });
+
+test("toDetail carries priority, estimate, origin and base; null when the server leaves them out", async () => {
+  const { toDetail } = await import("../../mods/bakers/ticket/model.js");
+  const base = { id: "u1", identifier: "T-1", title: "t", state: "working" };
+  expect(
+    toDetail({
+      ...base,
+      priority: 2,
+      time_estimate: 28800,
+      origin: "https://git.example/i/1",
+      base_branch: "main",
+    }),
+  ).toMatchObject({
+    priority: 2,
+    time_estimate: 28800,
+    origin: "https://git.example/i/1",
+    base_branch: "main",
+  });
+  expect(toDetail(base)).toMatchObject({
+    priority: null,
+    time_estimate: null,
+    origin: null,
+    base_branch: null,
+  });
+});

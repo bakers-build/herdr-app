@@ -14,7 +14,10 @@
  *   leaves out of `included` what the reader may not view); the catalog names them (named)
  * @typedef {Ticket & { workflow: string | null, description: string, branch_name: string | null,
  *   links: any[], recipe: string | null, parent: string | null,
- *   reviewers: string[], conductorInfo: any, comments: Comment[] }} TicketDetail
+ *   reviewers: string[], conductorInfo: any, comments: Comment[],
+ *   priority: number | null, time_estimate: number | null, origin: string | null,
+ *   base_branch: string | null }} TicketDetail
+ *   priority: 1 High, 2 Medium, 3 Low; time_estimate: seconds; origin: where the ticket came from
  */
 
 /** A term's or a user's name. @param {any} e */
@@ -90,6 +93,10 @@ export function toDetail(t) {
     workflow: t.workflow ?? null,
     description: t.description ?? "",
     branch_name: t.branch_name ?? null,
+    base_branch: t.base_branch ?? null,
+    priority: t.priority ?? null,
+    time_estimate: t.time_estimate ?? null,
+    origin: t.origin ?? null,
     links: t.links ?? [],
     recipe: nameOf(t.recipe),
     parent: t.parent_id?.identifier ?? null,
