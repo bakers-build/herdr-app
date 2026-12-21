@@ -1,7 +1,7 @@
-// ticket/view/inspector: the Ticket panel's inspector groups (view/context.js draws them below the
-// canvas, in the order of ticket/placement.js): Reviews, Properties (the web's order; Type and
-// Recipe menus, label × and +), Code, then the panel's own Links, Status (Frozen) and Agent and
-// conductor. Each group is `group-<slug>`.
+// ticket/view/inspector: the Ticket panel's inspector groups (view/context.js draws them beside
+// the canvas, or below it in a narrow panel, in the order of ticket/placement.js): Reviews,
+// Properties (the web's order; Type and Recipe menus, label × and +), Code, then the panel's own
+// Links, Status (Frozen) and Agent and conductor. Each group is `group-<slug>`.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { exec, window } from "herdr";
@@ -20,11 +20,14 @@ import { heading, mono } from "../../ui/components/text.js";
 
 /** @typedef {(panel: any, vm: any, page: any) => any} Renderer */
 
-/** Opens a link with the system's opener (Herdr has no URL command). @param {string} url */
+/** Opens a web link (http or https) with the system's opener (Herdr has no URL command); any
+ *  other scheme, such as file: or a script, opens nothing. On Windows the link goes to the URL
+ *  handler directly, since cmd would read & in it as a command separator. @param {string} url */
 export function openUrl(url) {
+  if (!/^https?:\/\/[^\s]+$/i.test(String(url ?? ""))) return;
   const platform = window()?.platform;
   if (platform === "macos") exec("open", [url]);
-  else if (platform === "windows") exec("cmd", ["/c", "start", "", url]);
+  else if (platform === "windows") exec("rundll32", ["url.dll,FileProtocolHandler", url]);
   else exec("xdg-open", [url]);
 }
 

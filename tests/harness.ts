@@ -73,6 +73,8 @@ export type Env = {
   layout: any;
   keys: any[];
   files: Record<string, string>;
+  /** window().platform; macos unless a test sets it. */
+  platform: string;
   commands: string[];
   overlays: number;
 };
@@ -170,6 +172,7 @@ export function reset() {
     layout: { id: "root", children: [] },
     keys: [],
     files: {},
+    platform: "macos",
     commands: [],
     overlays: 0,
   });
@@ -278,7 +281,7 @@ mock.module("herdr", () => ({
   keys: () => env.keys,
   theme: () => new Proxy({}, { get: (_t, k) => String(k) }),
   settings: () => ({ zoom: 1 }),
-  window: () => ({ platform: "macos" }),
+  window: () => ({ platform: env.platform }),
   home: () => "/home/dev",
   readTextFile: async (path: string) => env.files[path] ?? null,
   nextCommand: () =>
