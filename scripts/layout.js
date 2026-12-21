@@ -5,7 +5,8 @@
 // removed), the bakers tab bar (view "tabs") at 40 px, the ticket child of the right panel
 // (half of work-body beside main, min 280 px, hidden; cmd-shift-T), the hidden run column below the panel's stack (1:1, its header
 // only; the mod adds the run's terminal), the bakers status item beside Herdr's status, and 8 px
-// pane corners. A run column an older version put into work-body moves into the panel.
+// pane corners; without a Herdr status block (0.1.21+) the bakers status bar replaces the
+// work-bottom margin. A run column an older version put into work-body moves into the panel.
 // Applying it twice changes nothing.
 
 /** The keys the installer merges into keys.json (global section). */
@@ -129,6 +130,25 @@ export function bakersLayout(main) {
           },
         ],
       };
+    }
+  }
+
+  // Herdr 0.1.21's main layout has no status block, only an 8 px work-bottom margin. The
+  // bakers status block takes its place as a 28 px bar: it also receives the mod's commands
+  // (nextCommand), so without it bakers.open and the key commands do nothing.
+  if (!find(l, "bakers-status")) {
+    const work = find(l, "work");
+    if (work?.children) {
+      const status = {
+        id: "bakers-status",
+        type: "block",
+        size: { px: 28 },
+        resizable: false,
+        content: { mod: "bakers", props: { view: "shell.status" } },
+      };
+      const i = work.children.findIndex((/** @type {any} */ c) => c.id === "work-bottom");
+      if (i >= 0) work.children[i] = status;
+      else work.children.push(status);
     }
   }
 

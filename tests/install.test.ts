@@ -155,6 +155,23 @@ test("the status row holds Herdr's status and the bakers status item", () => {
   });
 });
 
+test("without Herdr's status block (0.1.21) the bakers status bar replaces work-bottom", async () => {
+  const main21 = JSON.parse(
+    await readFile(new URL("./fixtures/herdr-main-0.1.21.json", import.meta.url), "utf8"),
+  );
+  expect(find(main21, "status")).toBeNull();
+  const l = bakersLayout(main21);
+  expect(find(l, "work-bottom")).toBeNull();
+  expect(find(l, "work").children.at(-1)).toEqual({
+    id: "bakers-status",
+    type: "block",
+    size: { px: 28 },
+    resizable: false,
+    content: { mod: "bakers", props: { view: "shell.status" } },
+  });
+  expect(bakersLayout(l)).toEqual(l);
+});
+
 test("panes are framed with 8 px corners as drawn", () => {
   expect(find(bakersLayout(main), "main").content.pane.radius).toBe(8);
 });
