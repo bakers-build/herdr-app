@@ -89,6 +89,36 @@ return with the next run; Close or their own exit ends them.
 
 Every change of state, freeze, move or cancel asks first; Esc writes nothing.
 
+## Terminal deviations
+
+The Ticket panel places a ticket's content where the web ticket page does: the canvas zones
+(Description, Acceptance criteria, Runs, Documents with one tab per document), then the
+inspector (Reviews, Properties, Code), each in the web's order. The web's placement is a copy of
+bakers-build `next` 5b8874c1 (`tests/fixtures/web-placement.ts`): herdr-app cannot read
+bakers-build in CI, so a later web redesign passes here until that copy is refreshed. The panel
+is half the work area wide, so the inspector sits below the canvas, not beside it. Herdr has no
+hover and works by keyboard: D moves to the next document tab, as a click on it does.
+
+Every other difference, one line each (`tests/ticket/placement.test.ts` fails on one that is
+missing here or no longer true):
+
+- `header:needs-you` — the Needs-you card stays under the title: it is the panel's alert
+- `canvas:sub-tickets` — the mod does not read sub-tickets
+- `canvas:summary` — on the web the summary is the header band's; the panel keeps it as a zone with Edit...
+- `canvas:comments` — the web has no comments zone; the panel keeps the whole thread
+- `canvas:activity` — the web shows activity in its run trail; the panel keeps its Activity list
+- `inspector:ticket-overview-sidebar` — the web's addon slot; the mod draws no addons
+- `inspector:billing` — the mod does not read billing
+- `inspector:links` — the web shows links elsewhere; the panel lists every link to open it
+- `inspector:status` — Frozen with Freeze... or Unfreeze..., which the web has in its header
+- `inspector:agent-and-conductor` — the live agent's line and Show agent, Move to..., Cancel run...
+- `reviews:write` — reviews are not written from the panel
+- `properties:blocked-by` — the mod does not read blockers
+- `code:environments` — the mod does not read environments
+- `code:env-vars` — the mod does not read environment variables
+- `code:deployments` — the mod does not read deployments
+- `below:live-run` — the live run shows below the panel, which the web has no place for
+
 ## Data
 
 Reads go to the bakers JSON:API with your own sign-in: the mod asks `bakers auth token` (CLI

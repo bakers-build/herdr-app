@@ -1,0 +1,29 @@
+// The web ticket page's placement (bakers.build, bb_ticket full display), copied from bakers-build
+// `next` 5b8874c1 the way bakers-ui tests/Entity/ticket/web-placement.ts reads it:
+//   config/sync/core.entity_view_display.bb_ticket.bb_ticket.full.yml (canvas, inspector),
+//   TicketDocuments::labels() (documents), TicketInspectorRows (code),
+//   config/sync/core.entity_form_display.bb_ticket.bb_ticket.property.yml (properties, by weight).
+// herdr-app cannot read bakers-build in CI: a web redesign shows up here only when this copy is
+// refreshed (README, Terminal deviations).
+export const WEB_SOURCE = "bakers-build next 5b8874c1";
+
+export const WEB_PLACEMENT: Record<string, string[]> = {
+  canvas: ["Description", "Sub-tickets", "Acceptance criteria", "Runs", "Documents"],
+  documents: ["Spec", "Plan", "Test plan", "Review"],
+  inspector: ["Reviews", "TICKET_OVERVIEW_SIDEBAR", "Properties", "Code", "Billing"],
+  reviews: ["Write", "List"],
+  properties: [
+    "assignee_user_id",
+    "reviewers",
+    "conductor_id",
+    "priority",
+    "time_estimate",
+    "labels",
+    "recipe",
+    "ticket_type",
+    "parent_id",
+    "blocked_by",
+    "origin",
+  ],
+  code: ["branch_name", "base_branch", "environments", "env_vars", "deployments"],
+};
