@@ -42,14 +42,14 @@ test("both Linux builds of the pinned Herdr have a checksum", () => {
 });
 
 test("herdr-core is pinned with a checksum for both Linux builds", () => {
-  expect(pin.core).toBe("0.1.22");
+  expect(pin.core).toBe("0.1.23");
   for (const t of ["linux-x86_64", "linux-aarch64"])
     expect(pin.coreBuilds[t]).toMatch(/^[0-9a-f]{64}$/);
 });
 
 test("herdr-core comes from Herdr's releases for the pinned version", () => {
-  expect(coreUrl("0.1.22", "linux-x86_64")).toBe(
-    "https://releases.herdr.dev/core/0.1.22/herdr-core-linux-x86_64.tar.gz",
+  expect(coreUrl("0.1.23", "linux-x86_64")).toBe(
+    "https://releases.herdr.dev/core/0.1.23/herdr-core-linux-x86_64.tar.gz",
   );
 });
 
@@ -70,11 +70,11 @@ test("downloadCore verifies and unpacks the pinned Linux herdr-core", async () =
     return new Response(bytes);
   };
   const bin = await downloadCore(
-    "0.1.22",
+    "0.1.23",
     { "linux-x86_64": sha(bytes) },
     { fetch, platform: "linux", arch: "x64" },
   );
-  expect(asked).toEqual(["https://releases.herdr.dev/core/0.1.22/herdr-core-linux-x86_64.tar.gz"]);
+  expect(asked).toEqual(["https://releases.herdr.dev/core/0.1.23/herdr-core-linux-x86_64.tar.gz"]);
   expect(bin.endsWith("/herdr-core")).toBe(true);
   expect(Bun.spawnSync([bin, "version"]).stdout.toString()).toBe("core version\n");
 });
@@ -83,13 +83,13 @@ test("downloadCore refuses a wrong checksum or another OS", async () => {
   const ok = async () => new Response(coreTarball());
   await expect(
     downloadCore(
-      "0.1.22",
+      "0.1.23",
       { "linux-x86_64": "0".repeat(64) },
       { fetch: ok, platform: "linux", arch: "x64" },
     ),
   ).rejects.toThrow(/checksum/);
   await expect(
-    downloadCore("0.1.22", {}, { fetch: ok, platform: "darwin", arch: "arm64" }),
+    downloadCore("0.1.23", {}, { fetch: ok, platform: "darwin", arch: "arm64" }),
   ).rejects.toThrow(/herdr-core/);
 });
 

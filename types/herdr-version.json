@@ -1,13 +1,13 @@
 {
-  "herdr": "0.1.16",
+  "herdr": "0.1.21",
   "gpuiShell": "0.7.1",
   "builds": {
-    "linux-x86_64": "282d2632196b238206cfe66bfb61c0faf299ca1c91843bd076521bbe36571216",
-    "linux-aarch64": "efeef4f1759b0e8900f205c2c22b14287a112f874406539b4ea1b3be24b73631"
+    "linux-x86_64": "bcd5055b2309268cdd9e7fa4b6ddfa3e3abc5c6ffb133dcbe61cea44a4a51d35",
+    "linux-aarch64": "cf5f607729cbd2a67142ceeadfb0806cef07c7367e4e87dc3800e53efb8bbfa2"
   },
-  "core": "0.1.22",
+  "core": "0.1.23",
   "coreBuilds": {
-    "linux-x86_64": "3054ec3992ce80c5715d721caa9dcefa6056721d15dc113f4750afce763ba5df",
-    "linux-aarch64": "98757985245d45f8d73dd85e68b139b7f167c28488bb89edd9834c3f5a5cf4cf"
+    "linux-x86_64": "c2779a183d8dae5183e08a3492b7fcb24e95d5da26386428365a884a9c02066d",
+    "linux-aarch64": "7ea2d4a3ed1d5b8b93331f72666aabf6e219dc73c1791a84ab4ff4a6ef93483d"
   }
 }
