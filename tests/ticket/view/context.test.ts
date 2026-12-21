@@ -333,7 +333,7 @@ const markdownOf = (node: any) => {
   return text;
 };
 
-test("Description, Acceptance criteria and Summary are canvas zones, each with Edit...", async () => {
+test("Description, Acceptance criteria and Summary are canvas zones; only the description has Edit...", async () => {
   const root = (await panel()).render();
   const body = find(root, "panel-content");
   const ids = body.nodes.map((n: any) => n.calls.id?.[0]);
@@ -343,33 +343,41 @@ test("Description, Acceptance criteria and Summary are canvas zones, each with E
   expect(find(find(root, "zone-description"), "section-description")).toBeDefined();
   expect(find(find(root, "zone-acceptance-criteria"), "section-acceptance")).toBeDefined();
   expect(find(find(root, "zone-summary"), "section-summary")).toBeDefined();
-  expect(texts(find(root, "section-acceptance"))).toEqual([
-    "ACCEPTANCE CRITERIA",
-    "Edit...",
-    "None yet.",
-  ]);
-  expect(texts(find(root, "section-summary"))).toEqual(["SUMMARY", "Edit...", "None yet."]);
+  expect(texts(find(root, "section-acceptance"))).toEqual(["ACCEPTANCE CRITERIA", "None yet."]);
+  expect(texts(find(root, "section-summary"))).toEqual(["SUMMARY", "None yet."]);
   expect(texts(find(root, "section-description")).slice(0, 2)).toEqual(["DESCRIPTION", "Edit..."]);
   expect(markdownOf(find(root, "section-description"))).toBe(read.u41.description);
-  const edit = find(root, "edit-acceptance");
+  const edit = find(root, "edit-description");
   expect(edit.calls.h).toEqual([20]);
   expect(edit.calls.text_size).toEqual([11]);
 });
 
-test("Edit... opens the section popup 640 wide and writes nothing", async () => {
+test("AC9: no comment is editable in the panel: no Edit... on acceptance or summary", async () => {
+  const root = (await panel()).render();
+  const ids: string[] = [];
+  const walk = (n: any) => {
+    const id = n?.calls?.id?.[0];
+    if (typeof id === "string") ids.push(id);
+    for (const c of n?.nodes ?? []) walk(c);
+  };
+  walk(root);
+  expect(ids.filter((id) => id.startsWith("edit-"))).toEqual(["edit-description"]);
+});
+
+test("Edit... opens the description popup 640 wide and writes nothing", async () => {
   const copy = await panel();
   env.calls.length = 0;
-  click(find(copy.render(), "edit-acceptance"));
+  click(find(copy.render(), "edit-description"));
   const spec: any = env.calls.find((c) => c.fn === "openOverlay")?.args[0];
   expect(spec).toMatchObject({
-    props: { view: "dialog", form: "section", ticket: "SHOP-41", section: "acceptance" },
+    props: { view: "dialog", form: "section", ticket: "SHOP-41", section: "description" },
     kind: "dialog",
     width: 640,
   });
   expect(writes()).toEqual([]);
 });
 
-test("AC4: after a save and the refresh, the panel shows the newest acceptance", async () => {
+test("AC4: after a refresh, the panel shows the newest acceptance", async () => {
   const copy = await panel();
   expect(texts(find(copy.render(), "section-acceptance"))).toContain("None yet.");
   const before = read.u41.comments;

@@ -475,7 +475,7 @@ test("notification, search result, state menu", () => {
   ]);
 });
 
-test("context: Description, Acceptance and Summary, each editable while the ticket is open", () => {
+test("context: Description, Acceptance and Summary; only the description is editable, while open", () => {
   const o = { terminal: null, reason: null, now: NOW, activity: null, activityServed: true };
   const withAcceptance = {
     ...detail,
@@ -486,9 +486,30 @@ test("context: Description, Acceptance and Summary, each editable while the tick
     ],
   };
   expect(context(withAcceptance, o).sections).toEqual([
-    { key: "description", title: "Description", body: "D", empty: null, reason: null },
-    { key: "acceptance", title: "Acceptance criteria", body: "New", empty: null, reason: null },
-    { key: "summary", title: "Summary", body: "", empty: "None yet.", reason: null },
+    {
+      key: "description",
+      title: "Description",
+      body: "D",
+      empty: null,
+      editable: true,
+      reason: null,
+    },
+    {
+      key: "acceptance",
+      title: "Acceptance criteria",
+      body: "New",
+      empty: null,
+      editable: false,
+      reason: null,
+    },
+    {
+      key: "summary",
+      title: "Summary",
+      body: "",
+      empty: "None yet.",
+      editable: false,
+      reason: null,
+    },
   ]);
   const closed = { ...detail, ticket: { ...detail.ticket, state: "done" } };
   expect(context(closed, o).sections.map((s: any) => s.reason)).toEqual([

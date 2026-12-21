@@ -21,30 +21,32 @@ const zone = (item, content) =>
     .id(`zone-${slug(item)}`)
     .child(content);
 
-/** One editable Markdown section: heading, Edit... (a popup) and its text. @param {any} vm @param {string} key */
+/** One Markdown section: heading, Edit... (a popup) when it is editable, and its text. @param {any} vm @param {string} key */
 function section(vm, key) {
   const t = tokens();
   const s = vm.sections.find((/** @type {any} */ x) => x.key === key);
+  const head = h_flex()
+    .gap(8)
+    .items_center()
+    .child(div().flex_1().child(heading(s.title)));
   return v_flex()
     .id(`section-${s.key}`)
     .gap(6)
     .child(
-      h_flex()
-        .gap(8)
-        .items_center()
-        .child(div().flex_1().child(heading(s.title)))
-        .child(
-          button(
-            `edit-${s.key}`,
-            "Edit...",
-            s.reason
-              ? null
-              : () => openForm("section", { ticket: vm.id, section: s.key }, { width: 640 }),
-            s.reason
-              ? { h: 20, px: 6, size: 11, disabled: true, reason: s.reason }
-              : { h: 20, px: 6, size: 11 },
-          ).rounded(4),
-        ),
+      s.editable
+        ? head.child(
+            button(
+              `edit-${s.key}`,
+              "Edit...",
+              s.reason
+                ? null
+                : () => openForm("section", { ticket: vm.id, section: s.key }, { width: 640 }),
+              s.reason
+                ? { h: 20, px: 6, size: 11, disabled: true, reason: s.reason }
+                : { h: 20, px: 6, size: 11 },
+            ).rounded(4),
+          )
+        : head,
     )
     .child(
       s.empty ? div().text_color(t.muted).child(s.empty) : markdown(`section-md-${s.key}`, s.body),

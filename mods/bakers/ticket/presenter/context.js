@@ -1,6 +1,6 @@
 // ticket/presenter/context: a ticket as the right panel shows it (R2-3), in the places of the web
-// ticket page (ticket/placement.js): the canvas zones (the editable Markdown sections Description,
-// Acceptance criteria and Summary, the run trail, the documents, Activity) and the inspector
+// ticket page (ticket/placement.js): the canvas zones (the Markdown sections Description, the one
+// editable, and the read-only comments Acceptance criteria and Summary, the run trail, the documents, Activity) and the inspector
 // groups (Reviews, Properties, Code, Links, Status, Agent and conductor). The panel draws them
 // beside the document (view/document.js).
 import { age, agentName, toMs } from "../../core/format.js";
@@ -168,6 +168,8 @@ export function context(detail, o) {
         title,
         body,
         empty: body.trim() ? null : "None yet.",
+        // Comments are edited nowhere; the description is a field of the ticket.
+        editable: key === "description",
         reason: isClosed(tk) ? "A closed ticket cannot be changed any more." : null,
       };
     }),
