@@ -1,8 +1,9 @@
 // ticket/view/document: one ticket's document in the panel (view/context.js): the header (ID, state
 // pill and its menu, Frozen, the agent line, Edit, Actions, ...), the title or the edit form, the
-// Needs-you card and the comments. Comments are not written from here. Keys: A acts on the card,
-// E edits, G shows the agent, R moves the run; cmd-Enter and Esc belong to the edit form while it
-// is open. It never takes the focus on its own.
+// Needs-you card, the comments and the active document tab. Comments are not written from here.
+// Keys: A acts on the card, E edits, G shows the agent, R moves the run, D shows the next
+// document; cmd-Enter and Esc belong to the edit form while it is open (other keys too). It never
+// takes the focus on its own.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { notify, run } from "herdr";
@@ -27,6 +28,7 @@ import { heading, mono } from "../../ui/components/text.js";
 import { commentBody } from "../repository.js";
 import { getStore, ready } from "../store.js";
 import { editForm } from "../form/edit.js";
+import { DOCUMENT_KINDS } from "../presenter/context.js";
 import { moreItems } from "../operations/more.js";
 import { STATE_MENU_FOOTER, stateItems } from "../operations/state.js";
 
@@ -53,6 +55,8 @@ export class TicketDocument {
   bodyFailure = null;
   /** @type {Inline | null} the open edit form */
   editor = null;
+  /** @type {string | null} the document tab chosen (a comment type); null: the first present */
+  docKind = null;
 
   /** @param {string} id @param {() => Promise<void> | void} [reload] the panel's reload after a send */
   constructor(id, reload) {
@@ -95,29 +99,57 @@ export class TicketDocument {
       return;
     }
     this.open.add(key);
+    this.readBody(key, cx);
+    cx.notify();
+  }
+
+  /**
+   * Reads the body of a comment read without it (an older plan, spec or summary), once; if it
+   * fails the entry folds again and bodyFailure says why. @param {string} key @param {import("gpui-kit").Context} cx
+   */
+  readBody(key, cx) {
     this.bodyFailure = null;
     const comment = this.detail?.comments?.find((/** @type {any} */ c) => c.id === key);
-    if (comment && comment.loaded === false) {
-      cx.spawn(async (cx) => {
-        try {
-          const body = await commentBody(key);
-          // A refresh may have replaced the detail meanwhile: write to what is current too.
-          const current = [
-            comment,
-            this.detail?.comments?.find((/** @type {any} */ c) => c.id === key),
-            getStore()
-              .cached(this.id)
-              ?.comments?.find((/** @type {any} */ c) => c.id === key),
-          ];
-          for (const c of current) if (c) Object.assign(c, { body, loaded: true });
-        } catch (e) {
-          this.open.delete(key);
-          this.bodyFailure = classify(e);
-        }
-        cx.notify();
-      });
-    }
-    cx.notify();
+    if (comment?.loaded !== false) return;
+    cx.spawn(async (cx) => {
+      try {
+        const body = await commentBody(key);
+        // A refresh may have replaced the detail meanwhile: write to what is current too.
+        const current = [
+          comment,
+          this.detail?.comments?.find((/** @type {any} */ c) => c.id === key),
+          getStore()
+            .cached(this.id)
+            ?.comments?.find((/** @type {any} */ c) => c.id === key),
+        ];
+        for (const c of current) if (c) Object.assign(c, { body, loaded: true });
+      } catch (e) {
+        this.open.delete(key);
+        this.bodyFailure = classify(e);
+      }
+      cx.notify();
+    });
+  }
+
+  /** The document kinds this ticket has, in the web's order. */
+  docKinds() {
+    const present = new Set((this.detail?.comments ?? []).map((/** @type {any} */ c) => c.type));
+    return DOCUMENT_KINDS.map(([type]) => type).filter((type) => present.has(type));
+  }
+
+  /** The active document tab: the chosen kind while present, else the first present. @param {{ type: string }[]} [docs] */
+  docTab(docs) {
+    const kinds = docs ? docs.map((d) => d.type) : this.docKinds();
+    return this.docKind && kinds.includes(this.docKind) ? this.docKind : (kinds[0] ?? null);
+  }
+
+  /** D: the next document tab, wrapping; false when the ticket has none. */
+  nextDoc() {
+    const kinds = this.docKinds();
+    if (!kinds.length) return false;
+    const at = kinds.indexOf(/** @type {string} */ (this.docTab()));
+    this.docKind = kinds[(at + 1) % kinds.length];
+    return true;
   }
 
   terminal() {
@@ -181,6 +213,7 @@ export class TicketDocument {
       else return false;
     } else if (k === "a") this.act();
     else if (k === "e") this.edit();
+    else if (k === "d") return this.nextDoc();
     else {
       const op = this.keyAction(k);
       if (!op) return false;

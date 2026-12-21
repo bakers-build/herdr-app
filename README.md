@@ -67,13 +67,13 @@ socket, it stops before writing anything.
 | Key | What it does |
 |---|---|
 | cmd-B | Herdr's sidebar (Spaces and Agents; the mod adds no box to it) |
-| cmd-shift-T | Ticket panel: the selected ticket and its live run; Edit... on Description, Acceptance and Summary opens a popup: cmd-Enter saves, Esc cancels |
+| cmd-shift-T | Ticket panel: the selected ticket and its live run, placed like the web ticket page (see *Terminal deviations*); Edit... on Description, Acceptance criteria and Summary opens a popup: cmd-Enter saves, Esc cancels |
 | cmd-shift-O | Go to ticket |
 | cmd-shift-B | Tickets tab |
 | cmd-shift-N | New ticket |
 | cmd-K | Actions of the selected ticket (on the Tickets tab or while the panel shows it) and the bakers commands |
 | Tickets tab | Up/Down select (the panel follows), Enter, cmd-Enter or a double click show the ticket in the panel, `/` filter, N new ticket, R refresh; the filter bar narrows the list: Needs me, Mine, State, Label, Type, Clear |
-| Ticket panel (once clicked into) | A acts on the Needs-you card, E edits, G shows the agent and focuses its run, R moves the run; in the edit form cmd-Enter saves, Esc cancels |
+| Ticket panel (once clicked into) | A acts on the Needs-you card, E edits, G shows the agent and focuses its run, R moves the run, D shows the next document tab; in the edit form cmd-Enter saves, Esc cancels |
 
 The panel takes half the work area beside the list, also while a run shows; a dragged width
 stays. Hide in the run's header leaves the run alone and gives the ticket the full

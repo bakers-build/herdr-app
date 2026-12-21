@@ -359,21 +359,25 @@ test("the Actions button opens the actions palette as cmd-K does", async () => {
   expect(runs()).toEqual([["bakers.actions"]]);
 });
 
-test("the panel draws the whole ticket in order, nothing pinned below the scroll", async () => {
+test("the panel draws the whole ticket in order, canvas then inspector, nothing pinned below the scroll", async () => {
   const root = (await ticketPanel()).render();
   const order: string[] = [];
   const want = [
     "doc-header",
     "title",
     "needs-card",
-    "agent-section",
-    "properties",
-    "section-description",
-    "section-acceptance",
-    "section-summary",
-    "comments",
-    "activity",
-    "runs",
+    "zone-description",
+    "zone-acceptance-criteria",
+    "zone-runs",
+    "zone-summary",
+    "zone-comments",
+    "zone-activity",
+    "group-reviews",
+    "group-properties",
+    "group-code",
+    "group-links",
+    "group-status",
+    "group-agent-and-conductor",
   ];
   walk(root, (n: any) => {
     const id = n?.calls?.id?.[0];

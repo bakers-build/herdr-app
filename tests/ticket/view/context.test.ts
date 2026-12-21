@@ -142,36 +142,47 @@ test("without a live run Show agent is disabled and says where the run is", asyn
   expect(ended.calls.tooltip).toEqual(["No live run terminal"]);
 });
 
-test("Properties as drawn; assignee and reviewers come from JSON:API", async () => {
+test("Properties as drawn, in the web's order; assignee and reviewers come from JSON:API", async () => {
   const root = (await panel()).render();
   expect(texts(find(root, "properties"))).toEqual([
     "PROPERTIES",
-    "Type",
-    "bug",
-    "Recipe",
-    "matt",
+    "Assignee",
+    "-",
+    "Reviewers",
+    "-",
+    "Conductor",
+    "studio-mac conductor",
+    "Priority",
+    "Medium",
+    "Estimate",
+    "8h",
     "Labels",
     "Question",
     "×",
     "checkout",
     "×",
     "+",
-    "Frozen",
-    "Yes, 35m",
-    "Unfreeze...",
-    "Assignee",
-    "-",
-    "Reviewers",
-    "-",
-    "Branch",
-    "shop-41-checkout-empty-cart",
+    "Recipe",
+    "matt",
+    "Type",
+    "bug",
     "Parent",
     "-",
-    "Links",
-    "MR !91",
+    "Origin",
+    "https://support.example/cases/812",
   ]);
   expect(findText(root, "shop-41-checkout-empty-cart").calls.font_family).toEqual([
     "JetBrains Mono",
+  ]);
+});
+
+test("an origin with a web address opens with the system's opener", async () => {
+  const copy = await panel();
+  env.calls.length = 0;
+  click(find(copy.render(), "prop-origin"));
+  expect(env.calls.find((c) => c.fn === "exec")?.args).toEqual([
+    "open",
+    ["https://support.example/cases/812"],
   ]);
 });
 
@@ -276,11 +287,35 @@ test("Activity lists bb_activity entries, newest first, with their ages", async 
   ]);
 });
 
-test("Runs are collapsed and expand on click", async () => {
-  const copy = await panel();
-  expect(texts(find(copy.render(), "runs"))).toEqual(["Runs 1"]);
-  click(find(copy.render(), "runs-toggle"));
-  expect(texts(find(copy.render(), "runs"))).toEqual(["Runs 1", "running", "Claude Code", "1h"]);
+test("Runs: past two runs, +N earlier lists them all and folds back", async () => {
+  const at = (min: number) => new Date(Date.now() - min * 60000).toISOString();
+  const runs = [
+    { id: "r7", state: "done", agent: "claude", started_at: at(300), closed: true },
+    { id: "r8", state: "failed", agent: "codex", started_at: at(120), closed: true },
+    { id: "r9", state: "done", agent: "claude", started_at: at(30), closed: true },
+  ];
+  env.shared["bakers.selected"] = "SHOP-56";
+  const tickets = list.map((t) => (t.id === "u56" ? { ...t, runs } : t));
+  const copy = await panel(true, { jsonapi: { tickets } });
+  expect(texts(find(copy.render(), "runs"))).toEqual([
+    "RUNS",
+    "+1 earlier",
+    "failed",
+    "Codex",
+    "2h",
+    "done",
+    "Claude Code",
+    "30m",
+  ]);
+  click(find(copy.render(), "runs-earlier"));
+  expect(texts(find(copy.render(), "runs")).slice(1, 5)).toEqual([
+    "Newest two only",
+    "done",
+    "Claude Code",
+    "5h",
+  ]);
+  click(find(copy.render(), "runs-earlier"));
+  expect(texts(find(copy.render(), "runs"))[1]).toBe("+1 earlier");
 });
 
 test("the panel holds the document: title, description and comments", async () => {
@@ -298,19 +333,21 @@ const markdownOf = (node: any) => {
   return text;
 };
 
-test("Description, Acceptance and Summary sit between Properties and the comments, each with Edit...", async () => {
+test("Description, Acceptance criteria and Summary are canvas zones, each with Edit...", async () => {
   const root = (await panel()).render();
   const body = find(root, "panel-content");
   const ids = body.nodes.map((n: any) => n.calls.id?.[0]);
-  const at = (id: string) => ids.indexOf(id);
-  expect(at("properties")).toBeGreaterThan(-1);
-  expect([
-    at("section-description"),
-    at("section-acceptance"),
-    at("section-summary"),
-    at("comments"),
-  ]).toEqual([1, 2, 3, 4].map((i) => at("properties") + i));
-  expect(texts(find(root, "section-acceptance"))).toEqual(["ACCEPTANCE", "Edit...", "None yet."]);
+  const at = ids.indexOf("zone-description");
+  expect(ids.slice(at, at + 2)).toEqual(["zone-description", "zone-acceptance-criteria"]);
+  expect(ids.slice(0, at)).toEqual(["doc-header", "title", "needs-card"]);
+  expect(find(find(root, "zone-description"), "section-description")).toBeDefined();
+  expect(find(find(root, "zone-acceptance-criteria"), "section-acceptance")).toBeDefined();
+  expect(find(find(root, "zone-summary"), "section-summary")).toBeDefined();
+  expect(texts(find(root, "section-acceptance"))).toEqual([
+    "ACCEPTANCE CRITERIA",
+    "Edit...",
+    "None yet.",
+  ]);
   expect(texts(find(root, "section-summary"))).toEqual(["SUMMARY", "Edit...", "None yet."]);
   expect(texts(find(root, "section-description")).slice(0, 2)).toEqual(["DESCRIPTION", "Edit..."]);
   expect(markdownOf(find(root, "section-description"))).toBe(read.u41.description);
@@ -490,4 +527,139 @@ test("opening a ticket outside the list read before selects it at once", async (
   expect(texts(find(copy.render(), "doc-header")).slice(0, 1)).toEqual(["SHOP-49"]);
   release();
   await flush();
+});
+
+// HERDRAPP-50: the panel places the ticket like the web ticket page (ticket/placement.js).
+const { PANEL_PLACEMENT, slug }: any = await import("../../../mods/bakers/ticket/placement.js");
+const { key }: any = await import("../../harness");
+
+/** SHOP-41 with document comments: two plans (the newer wins), a spec, a review. */
+async function withDocuments<T>(fn: () => Promise<T>) {
+  const before = read.u41.comments;
+  const at = (min: number) => new Date(Date.now() - min * 60000).toISOString();
+  read.u41.comments = [
+    ...before,
+    { id: "d1", type: "plan", author: "Claude Code", created: at(50), body: "Old plan." },
+    { id: "d2", type: "spec", author: "Claude Code", created: at(40), body: "The spec." },
+    { id: "d3", type: "plan", author: "Claude Code", created: at(30), body: "New plan." },
+    { id: "d4", type: "review", author: "pg", created: at(20), body: "OK.\n\nDetails." },
+  ];
+  try {
+    return await fn();
+  } finally {
+    read.u41.comments = before;
+  }
+}
+
+const activeTab = (root: any) =>
+  ["spec", "plan", "test", "review"].find((k) => find(root, `doc-tab-${k}`)?.calls.border_b_2);
+
+test("the panel draws the canvas zones, then the inspector groups, in the placement's order", async () => {
+  await withDocuments(async () => {
+    const root = (await panel()).render();
+    const drawn: string[] = [];
+    walk(root, (n: any) => {
+      const id = n?.calls?.id?.[0];
+      if (/^(zone|group)-/.test(id ?? "")) drawn.push(id);
+    });
+    expect(drawn).toEqual([
+      ...PANEL_PLACEMENT.canvas.map((i: string) => `zone-${slug(i)}`),
+      ...PANEL_PLACEMENT.inspector.map((i: string) => `group-${slug(i)}`),
+    ]);
+  });
+});
+
+test("Documents: one tab per present kind in web order, showing the newest of that kind only", async () => {
+  await withDocuments(async () => {
+    const root = (await panel()).render();
+    const zone = find(root, "zone-documents");
+    expect(
+      ["spec", "plan", "test", "review"].map((k) => Boolean(find(zone, `doc-tab-${k}`))),
+    ).toEqual([true, true, false, true]);
+    expect(texts(find(zone, "doc-tabs"))).toEqual(["Spec", "Plan", "Review"]);
+    expect(activeTab(root)).toBe("spec");
+    expect(markdownOf(find(zone, "doc-body"))).toBe("The spec.");
+  });
+});
+
+test("Documents: a click or D switches the tab, D wraps around", async () => {
+  await withDocuments(async () => {
+    const copy = await panel();
+    click(find(copy.render(), "doc-tab-plan"));
+    let root = copy.render();
+    expect(activeTab(root)).toBe("plan");
+    expect(markdownOf(find(root, "doc-body"))).toBe("New plan.");
+    expect(texts(root)).not.toContain("Old plan.");
+    key(root, "d");
+    root = copy.render();
+    expect(activeTab(root)).toBe("review");
+    key(root, "d");
+    expect(activeTab(copy.render())).toBe("spec");
+  });
+});
+
+test("Documents: D while the edit form is open goes to the form, not the tabs", async () => {
+  await withDocuments(async () => {
+    const copy = await panel();
+    key(copy.render(), "e");
+    expect(find(copy.render(), "editor")).toBeDefined();
+    key(copy.render(), "d");
+    expect(activeTab(copy.render())).toBe("spec");
+  });
+});
+
+test("Documents: without document comments there is no zone and D does nothing", async () => {
+  const copy = await panel();
+  const root = copy.render();
+  expect(find(root, "zone-documents")).toBeUndefined();
+  env.calls.length = 0;
+  expect(() => key(root, "d")).not.toThrow();
+  expect(find(copy.render(), "zone-documents")).toBeUndefined();
+  expect(writes()).toEqual([]);
+});
+
+test("Documents: another ticket starts on its first present kind", async () => {
+  await withDocuments(async () => {
+    const copy = await panel();
+    click(find(copy.render(), "doc-tab-review"));
+    env.shared["bakers.selected"] = "SHOP-56";
+    fireTimers();
+    await flush();
+    expect(activeTab(copy.render())).toBe("plan");
+    env.shared["bakers.selected"] = "SHOP-41";
+    fireTimers();
+    await flush();
+    expect(activeTab(copy.render())).toBe("spec");
+  });
+});
+
+test("Runs: the trail with its two newest runs; none says so", async () => {
+  const root = (await panel()).render();
+  expect(texts(find(root, "zone-runs"))).toEqual(["RUNS", "running", "Claude Code", "1h"]);
+  reset();
+  resetMod();
+  env.shared["bakers.selected"] = "SHOP-56";
+  const other = (await panel()).render();
+  expect(texts(find(other, "zone-runs"))).toEqual(["RUNS", "No runs yet"]);
+});
+
+test("Reviews list the review comments folded; Code shows branch and base; every link opens", async () => {
+  await withDocuments(async () => {
+    const root = (await panel()).render();
+    expect(texts(find(root, "group-reviews"))).toEqual(["REVIEWS", "pg", "review", "20m", "OK."]);
+    expect(texts(find(root, "group-code"))).toEqual([
+      "CODE",
+      "Branch",
+      "shop-41-checkout-empty-cart",
+      "Base",
+      "main",
+    ]);
+    expect(texts(find(root, "group-links"))).toEqual(["LINKS", "MR !91"]);
+    expect(texts(find(root, "group-status"))).toEqual([
+      "STATUS",
+      "Frozen",
+      "Yes, 35m",
+      "Unfreeze...",
+    ]);
+  });
 });

@@ -1,15 +1,26 @@
-// ticket/presenter/context: a ticket as the right panel shows it (R2-3): the header, Agent and
-// conductor, Properties, the editable Markdown sections (Description, Acceptance, Summary),
-// Activity and Runs. The panel draws them beside the document (view/document.js).
+// ticket/presenter/context: a ticket as the right panel shows it (R2-3), in the places of the web
+// ticket page (ticket/placement.js): the canvas zones (the editable Markdown sections Description,
+// Acceptance criteria and Summary, the run trail, the documents, Activity) and the inspector
+// groups (Reviews, Properties, Code, Links, Status, Agent and conductor). The panel draws them
+// beside the document (view/document.js).
 import { age, agentName, toMs } from "../../core/format.js";
 import { sectionText } from "../form/section.js";
 import { activeRun, isClosed } from "../rules.js";
 import { agentLine } from "./field/agent-line.js";
+import { comments } from "./full.js";
+
+/** The web's document tabs: comment type and label, in the web's order. */
+export const DOCUMENT_KINDS = [
+  ["spec", "Spec"],
+  ["plan", "Plan"],
+  ["test", "Test plan"],
+  ["review", "Review"],
+];
 
 /** @type {[import("../form/section.js").Section, string][]} */
 const SECTIONS = [
   ["description", "Description"],
-  ["acceptance", "Acceptance"],
+  ["acceptance", "Acceptance criteria"],
   ["summary", "Summary"],
 ];
 
@@ -25,6 +36,86 @@ export function activityText(a) {
   return String(a.kind ?? "");
 }
 
+/** bb_ticket priority: 1 High, 2 Medium, 3 Low; another number as itself. @param {unknown} p */
+export function priorityText(p) {
+  if (p == null) return "-";
+  return { 1: "High", 2: "Medium", 3: "Low" }[/** @type {1|2|3} */ (p)] ?? String(p);
+}
+
+/** An estimate in seconds as hours and minutes: 8h, 30m, 1h 30m. @param {unknown} s */
+export function estimateText(s) {
+  if (typeof s !== "number" || s <= 0) return "-";
+  const m = Math.round(s / 60);
+  const h = Math.floor(m / 60);
+  return [h ? `${h}h` : "", m % 60 ? `${m % 60}m` : ""].filter(Boolean).join(" ") || "-";
+}
+
+/**
+ * The web's run trail: the two newest runs by start, oldest first, after "+N earlier"; all of
+ * them for the expanded list. @param {any[] | undefined} runs @param {number} now
+ */
+export function runTrail(runs, now) {
+  const all = [...(runs ?? [])]
+    .sort((a, b) => (toMs(a.started_at) ?? 0) - (toMs(b.started_at) ?? 0))
+    .map((r) => ({
+      state: r.state,
+      agent: agentName(r.agent),
+      age: age(now - (toMs(r.started_at) ?? now)),
+    }));
+  const steps = all.slice(-2);
+  return {
+    earlier: all.length - steps.length,
+    steps,
+    empty: all.length ? null : "No runs yet",
+    all,
+  };
+}
+
+/**
+ * The document tabs: per present kind, in the web's order, its newest comment.
+ * @param {any} detail @param {number} now
+ */
+export function documents(detail, now) {
+  const entries = comments({ comments: detail.comments }, now);
+  const list = detail.comments ?? [];
+  // comments come oldest first: the last of a kind is its newest
+  /** @type {Record<string, number>} */
+  const newest = {};
+  list.forEach((/** @type {any} */ c, /** @type {number} */ i) => {
+    newest[c.type] = i;
+  });
+  return DOCUMENT_KINDS.flatMap(([type, label]) =>
+    newest[type] === undefined ? [] : [{ type, label, comment: entries[newest[type]] }],
+  );
+}
+
+/** @param {any} tk the ticket @param {boolean} locked */
+function properties(tk, locked) {
+  const or = (/** @type {unknown} */ v) => (v == null || v === "" ? "-" : String(v));
+  const origin = tk.origin ?? null;
+  return [
+    { field: "assignee_user_id", label: "Assignee", value: or(tk.assignee) },
+    {
+      field: "reviewers",
+      label: "Reviewers",
+      value: (tk.reviewers ?? []).length ? tk.reviewers.join(", ") : "-",
+    },
+    { field: "conductor_id", label: "Conductor", value: or(tk.conductorInfo?.label) },
+    { field: "priority", label: "Priority", value: priorityText(tk.priority) },
+    { field: "time_estimate", label: "Estimate", value: estimateText(tk.time_estimate) },
+    { field: "labels", label: "Labels", value: tk.labels ?? [], locked },
+    { field: "recipe", label: "Recipe", value: or(tk.recipe) },
+    { field: "ticket_type", label: "Type", value: or(tk.type) },
+    { field: "parent_id", label: "Parent", value: or(tk.parent) },
+    {
+      field: "origin",
+      label: "Origin",
+      value: or(origin),
+      url: /^https?:\/\//.test(origin ?? "") ? origin : null,
+    },
+  ];
+}
+
 /**
  * @param {any} detail
  * @param {{ terminal: any, reason: string | null, now: number, activity: any[] | null, activityServed: boolean }} o
@@ -38,7 +129,6 @@ export function context(detail, o) {
     o.now,
   );
   const frozenSince = toMs(tk.frozen_at);
-  const link = (tk.links ?? [])[0] ?? null;
   return {
     id: tk.identifier,
     sub: tk.frozen ? `${tk.state}, frozen` : tk.state,
@@ -48,25 +138,29 @@ export function context(detail, o) {
       cancel: run ? null : "No run is active",
       hint: "R moves, G shows the agent.",
     },
-    properties: {
-      type: tk.type ?? "-",
-      recipe: tk.recipe ?? "-",
-      labels: tk.labels ?? [],
-      // the server refuses label changes on a closed ticket
-      labelsLocked: isClosed(tk),
-      frozen: tk.frozen
-        ? {
-            text: `Yes${frozenSince ? `, ${age(o.now - frozenSince)}` : ""}`,
-            form: "unfreeze",
-            label: "Unfreeze...",
-          }
-        : { text: "No", form: "freeze", label: "Freeze..." },
-      assignee: tk.assignee ?? "-",
-      reviewers: (tk.reviewers ?? []).length ? tk.reviewers.join(", ") : "-",
-      branch: tk.branch_name ?? "-",
-      parent: tk.parent ? String(tk.parent) : null,
-      link: link ? { title: link.title ?? link.uri, uri: link.uri } : null,
-    },
+    // the server refuses label changes on a closed ticket
+    properties: properties(tk, isClosed(tk)),
+    code: [
+      { field: "branch_name", label: "Branch", value: tk.branch_name ?? "-" },
+      { field: "base_branch", label: "Base", value: tk.base_branch ?? "-" },
+    ],
+    links: (tk.links ?? []).map((/** @type {any} */ l) => ({
+      title: l.title ?? l.uri,
+      uri: l.uri,
+    })),
+    status: tk.frozen
+      ? {
+          text: `Yes${frozenSince ? `, ${age(o.now - frozenSince)}` : ""}`,
+          form: "unfreeze",
+          label: "Unfreeze...",
+        }
+      : { text: "No", form: "freeze", label: "Freeze..." },
+    documents: documents(detail, o.now),
+    // folded to their first line, as the web lists them
+    reviews: comments(
+      { comments: (detail.comments ?? []).filter((/** @type {any} */ c) => c.type === "review") },
+      o.now,
+    ).map((/** @type {any} */ c) => ({ ...c, foldable: true })),
     sections: SECTIONS.map(([key, title]) => {
       const body = sectionText(tk, detail.comments, key).text;
       return {
@@ -84,10 +178,6 @@ export function context(detail, o) {
         age: age(o.now - (toMs(a.created) ?? o.now)),
       })),
     },
-    runs: (detail.runs ?? []).map((/** @type {any} */ r) => ({
-      state: r.state,
-      agent: agentName(r.agent),
-      age: age(o.now - (toMs(r.started_at) ?? o.now)),
-    })),
+    runs: runTrail(detail.runs, o.now),
   };
 }

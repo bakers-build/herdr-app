@@ -1,45 +1,42 @@
 // ticket/view/context: the right panel's ticket child (route ticket.context, half of the work area,
 // also while a run shows below it; cmd-shift-T), the ticket's work area. It follows the selected ticket
-// (shared bakers.selected), loads it and its activity and draws, top to bottom: the document's
-// header, title, Needs-you card, Agent and conductor, Properties, Description, Acceptance and
-// Summary (each with Edit..., a popup: ticket/form/section), Comments, Activity and Runs, all in
-// the one scroll; nothing is pinned below it. The document part and its keys (A, E, G, R) are
-// view/document.js. The panel never takes the focus; its keys work once clicked into. It publishes
-// the ticket it shows as shared bakers.panelTicket ({ id, state }).
-import { div } from "gpui-kit";
-import { h_flex, v_flex } from "gpui-base";
-import { exec, setShared, shared, window } from "herdr";
-import { perform } from "../../core/actions.js";
-import { openRoute } from "../../core/router.js";
+// (shared bakers.selected), loads it and its activity and draws, top to bottom in one scroll: the
+// document's header, title and Needs-you card, then the canvas zones (view/canvas.js) and the
+// inspector groups below them (view/inspector.js), in the order of ticket/placement.js, the web
+// ticket page's places; nothing is pinned below it. The document part and its keys (A, E, G, R, D)
+// are view/document.js. The panel never takes the focus; its keys work once clicked into. It
+// publishes the ticket it shows as shared bakers.panelTicket ({ id, state }).
+import { v_flex } from "gpui-base";
+import { setShared, shared } from "herdr";
 import { classify } from "../../core/errors.js";
-import { runReason, runTerminal, showAgent } from "../terminal.js";
+import { runReason, runTerminal } from "../terminal.js";
 import { selectedTicket } from "../tabs.js";
 import { ready } from "../store.js";
 import { TicketDocument } from "./document.js";
+import { CANVAS } from "./canvas.js";
+import { INSPECTOR } from "./inspector.js";
+import { PANEL_PLACEMENT } from "../placement.js";
 import { full } from "../presenter/full.js";
 import { tokens, UI_FONT } from "../../ui/theme.js";
-import { button } from "../../ui/components/button.js";
-import { chip } from "../../ui/components/chip.js";
-import { openForm } from "../../ui/form/dialog.js";
-import { chevron, chevronRight } from "../../ui/components/icon.js";
-import { openMenu } from "../../ui/components/menu.js";
-import { markdown } from "../../ui/components/markdown.js";
 import { failureView, loading } from "../../ui/components/state.js";
-import { statusLine } from "../../ui/components/status-line.js";
-import { heading, mono } from "../../ui/components/text.js";
 import { listActivity } from "../repository.js";
 import { context } from "../presenter/context.js";
 
 const CHECK_MS = 300;
-const TYPES = ["feature", "bug", "chore", "deployment", "verification"];
-const RECIPES = ["superpowers", "matt", "deploy-and-release", "verify"];
 
-/** Opens a link with the system's opener (Herdr has no URL command). @param {string} url */
-function openUrl(url) {
-  const platform = window()?.platform;
-  if (platform === "macos") exec("open", [url]);
-  else if (platform === "windows") exec("cmd", ["/c", "start", "", url]);
-  else exec("xdg-open", [url]);
+/**
+ * The region's items drawn by their renderers, in the placement's order; a zone with nothing to
+ * show is left out. An item without a renderer is a mistake in the placement: it throws.
+ * @param {string[]} items @param {Record<string, (panel: any, vm: any, page: any) => any>} renderers
+ * @param {any} panel @param {any} vm @param {any} page
+ */
+function place(items, renderers, panel, vm, page) {
+  return items.flatMap((item) => {
+    const draw = renderers[item];
+    if (!draw) throw new Error(`No renderer for the panel's ${item}`);
+    const el = draw(panel, vm, page);
+    return el ? [el] : [];
+  });
 }
 
 export default class Panel {
@@ -52,6 +49,7 @@ export default class Panel {
   /** @type {any[] | null} */
   activity = null;
   activityServed = true;
+  /** whether the run trail lists every run (a click on "+N earlier") */
   runsOpen = false;
   /** @type {string | null} the ticket and state last published as bakers.panelTicket */
   shown = null;
@@ -114,298 +112,6 @@ export default class Panel {
     if (this.id !== id) return;
     this.activity = activity;
     this.activityServed = served;
-  }
-
-  /** @param {any} vm */
-  agentSection(vm) {
-    const t = tokens();
-    const small = { h: 24, size: 11 };
-    const term = runTerminal(vm.id, this.doc?.detail?.ticket?.id);
-    return v_flex()
-      .id("agent-section")
-      .gap(6)
-      .child(heading("Agent and conductor"))
-      .child(
-        statusLine(null, {
-          tone: vm.agent.tone,
-          ring: vm.agent.ring,
-          text: vm.agent.text,
-          rest: vm.agent.rest,
-          colored: true,
-        }),
-      )
-      .child(
-        h_flex()
-          .gap(6)
-          .flex_wrap()
-          .child(
-            button(
-              "show-agent",
-              "Show agent",
-              term ? () => showAgent(vm.id) : null,
-              vm.agent.show ? { ...small, disabled: true, reason: vm.agent.show } : small,
-            ),
-          )
-          .child(button("move-to", "Move to...", () => void perform(["ticket.move", vm.id]), small))
-          .child(
-            button(
-              "cancel-run",
-              "Cancel run...",
-              vm.agent.cancel ? null : () => openForm("cancel", { ticket: vm.id }),
-              vm.agent.cancel ? { ...small, disabled: true, reason: vm.agent.cancel } : small,
-            ),
-          ),
-      )
-      .child(div().text_size(11).text_color(t.muted).child(vm.agent.hint));
-  }
-
-  /** @param {any} vm */
-  properties(vm) {
-    const t = tokens();
-    const p = vm.properties;
-    const label = (/** @type {string} */ text) =>
-      div().text_size(11).text_color(t.muted).child(text);
-    const cell = (/** @type {any} */ name, /** @type {any} */ value, span = false) =>
-      v_flex()
-        .when(span, (el) => el.w_full())
-        .when(!span, (el) => el.w(160))
-        .child(name)
-        .child(value);
-    const pick =
-      (
-        /** @type {string} */ field,
-        /** @type {string[]} */ values,
-        /** @type {string} */ current,
-      ) =>
-      () =>
-        openMenu(
-          values.map((v) => ({
-            label: v,
-            current: current === v,
-            action: ["ticket.classify", vm.id, { [field]: v }],
-          })),
-        );
-    const labels = h_flex()
-      .gap(4)
-      .mt(2)
-      .flex_wrap()
-      .children(
-        p.labels.map((/** @type {string} */ name) =>
-          h_flex()
-            .h(20)
-            .px(8)
-            .gap(4)
-            .items_center()
-            .rounded(10)
-            .border(1)
-            .border_color(t.border)
-            .bg(t.raised)
-            .text_size(11)
-            .child(name)
-            .when(!p.labelsLocked, (el) =>
-              el.child(
-                div()
-                  .id(`label-x-${name}`)
-                  .text_color(t.muted)
-                  .cursor_pointer()
-                  .on_click((_e, cx) =>
-                    cx.spawn(async (cx) => {
-                      await perform(["ticket.labels", vm.id, { labels_remove: [name] }]);
-                      await this.load(vm.id);
-                      cx.notify();
-                    }),
-                  )
-                  .child("×"),
-              ),
-            ),
-        ),
-      )
-      .when(!p.labelsLocked, (el) =>
-        el.child(
-          h_flex()
-            .id("label-add")
-            .h(20)
-            .px(8)
-            .items_center()
-            .rounded(10)
-            .border(1)
-            .border_dashed()
-            .border_color(t.muted)
-            .bg(t.surface)
-            .text_size(11)
-            .text_color(t.muted)
-            .cursor_pointer()
-            .on_click(() => openRoute("ticket.label-picker", { ticket: vm.id }))
-            .child("+"),
-        ),
-      );
-    return h_flex()
-      .id("properties")
-      .flex_wrap()
-      .gap(12)
-      .child(div().w_full().child(heading("Properties")))
-      .child(
-        cell(
-          label("Type"),
-          div()
-            .id("prop-type")
-            .cursor_pointer()
-            .on_click(pick("type", TYPES, p.type))
-            .child(p.type),
-        ),
-      )
-      .child(
-        cell(
-          label("Recipe"),
-          div()
-            .id("prop-recipe")
-            .cursor_pointer()
-            .on_click(pick("recipe", RECIPES, p.recipe))
-            .child(p.recipe),
-        ),
-      )
-      .child(cell(label("Labels"), labels, true))
-      .child(
-        cell(
-          label("Frozen"),
-          h_flex()
-            .gap(4)
-            .items_center()
-            .child(p.frozen.text)
-            .child(
-              button(
-                p.frozen.form,
-                p.frozen.label,
-                () => openForm(p.frozen.form, { ticket: vm.id }),
-                { h: 20, px: 6, size: 11 },
-              ).rounded(4),
-            ),
-        ),
-      )
-      .child(
-        cell(
-          label("Assignee"),
-          div()
-            .when(p.assignee === "-", (el) => el.text_color(t.muted))
-            .child(p.assignee),
-        ),
-      )
-      .child(
-        cell(
-          label("Reviewers"),
-          div()
-            .when(p.reviewers === "-", (el) => el.text_color(t.muted))
-            .child(p.reviewers),
-        ),
-      )
-      .child(cell(label("Branch"), mono(p.branch, 11), true))
-      .child(
-        cell(
-          label("Parent"),
-          p.parent ? div().child(p.parent) : div().text_color(t.muted).child("-"),
-        ),
-      )
-      .child(
-        cell(
-          label("Links"),
-          p.link
-            ? div()
-                .id("link-0")
-                .text_color(t.accent)
-                .cursor_pointer()
-                .on_click(() => openUrl(p.link.uri))
-                .child(p.link.title)
-            : div().text_color(t.muted).child("-"),
-        ),
-      );
-  }
-
-  /** Description, Acceptance and Summary: heading, Edit... (a popup) and the Markdown. @param {any} vm */
-  sections(vm) {
-    const t = tokens();
-    return vm.sections.map((/** @type {any} */ s) =>
-      v_flex()
-        .id(`section-${s.key}`)
-        .gap(6)
-        .child(
-          h_flex()
-            .gap(8)
-            .items_center()
-            .child(div().flex_1().child(heading(s.title)))
-            .child(
-              button(
-                `edit-${s.key}`,
-                "Edit...",
-                s.reason
-                  ? null
-                  : () => openForm("section", { ticket: vm.id, section: s.key }, { width: 640 }),
-                s.reason
-                  ? { h: 20, px: 6, size: 11, disabled: true, reason: s.reason }
-                  : { h: 20, px: 6, size: 11 },
-              ).rounded(4),
-            ),
-        )
-        .child(
-          s.empty
-            ? div().text_color(t.muted).child(s.empty)
-            : markdown(`section-md-${s.key}`, s.body),
-        ),
-    );
-  }
-
-  /** @param {any} vm */
-  history(vm) {
-    const t = tokens();
-    const activity = v_flex()
-      .id("activity")
-      .gap(6)
-      .child(
-        h_flex()
-          .gap(6)
-          .items_center()
-          .child(heading("Activity"))
-          .when(vm.activity.api, (el) => el.child(chip())),
-      )
-      .children(
-        vm.activity.items.map((/** @type {any} */ a) =>
-          h_flex()
-            .gap(8)
-            .child(div().flex_1().child(a.text))
-            .child(div().text_color(t.muted).child(a.age)),
-        ),
-      );
-    const runs = v_flex()
-      .id("runs")
-      .gap(6)
-      .child(
-        h_flex()
-          .id("runs-toggle")
-          .gap(6)
-          .py(6)
-          .items_center()
-          .border_t(1)
-          .border_color(t.border)
-          .text_color(t.muted)
-          .cursor_pointer()
-          .on_click((_e, cx) => {
-            this.runsOpen = !this.runsOpen;
-            cx.notify();
-          })
-          .child(this.runsOpen ? chevron(12) : chevronRight(12))
-          .child(`Runs ${vm.runs.length}`),
-      )
-      .when(this.runsOpen, (el) =>
-        el.children(
-          vm.runs.map((/** @type {any} */ r) =>
-            h_flex()
-              .gap(8)
-              .child(div().w(70).child(r.state))
-              .child(div().flex_1().text_color(t.muted).child(r.agent))
-              .child(div().text_color(t.muted).child(r.age)),
-          ),
-        ),
-      );
-    return [activity, runs];
   }
 
   /** Publishes the ticket the panel shows, read in full, as shared bakers.panelTicket ({ id, state }):
@@ -489,11 +195,8 @@ export default class Panel {
             .child(doc.header(page))
             .child(doc.title(page))
             .when(Boolean(card), (el) => el.child(card ?? ""))
-            .child(this.agentSection(vm))
-            .child(this.properties(vm))
-            .children(this.sections(vm))
-            .child(doc.comments(page))
-            .children(this.history(vm)),
+            .children(place(PANEL_PLACEMENT.canvas, CANVAS, this, vm, page))
+            .children(place(PANEL_PLACEMENT.inspector, INSPECTOR, this, vm, page)),
         ),
     );
   }
