@@ -2,8 +2,8 @@
 // the mod (created on first use, never at module top level, AGENTS.md). The project choice
 // (ticket/filter.js) filters them on the client. A refresh reads the open tickets with the
 // selected one (also when closed), and the open tickets' plan comments, and derives who needs you
-// from them. Beside them it reads the workspace catalogs (labels and ticket types) of the chosen
-// projects' workspaces, every workspace when none is chosen, for the menus, in the background:
+// from them. Beside them it reads the catalogs (labels and ticket types) of every readable
+// workspace, for the menus (narrowed to the chosen projects) and the label picker, in the background:
 // the tickets never wait for them, a failed read is kept as its error, and onCatalog tells when
 // one lands. Loads run in the long-lived copies (the list, the window task): Herdr ends a closed
 // overlay's tasks, so a load started there may never answer.
@@ -320,15 +320,18 @@ export function _resetForTests() {
   loading = null;
 }
 
-/** The workspaces whose catalogs the menus show: the chosen projects', every one when none is
- *  chosen. Waits for the project list, which names them. */
+/** Every readable workspace: its catalog names the terms of any ticket the list or the panel
+ *  holds (also one outside the chosen projects), and the menus narrow to the chosen ones
+ *  (menuCatalog). Waits for the project list, which names them. */
 async function catalogWorkspaces() {
   await loadChoices().catch(() => null);
-  const chosen = currentProjects();
-  const of = chosen.length
-    ? projectChoices().filter((p) => chosen.includes(p.uuid))
-    : projectChoices();
-  return [...new Set(of.map((p) => p.workspace?.uuid).filter((w) => typeof w === "string"))];
+  return [
+    ...new Set(
+      projectChoices()
+        .map((p) => p.workspace?.uuid)
+        .filter((w) => typeof w === "string"),
+    ),
+  ];
 }
 
 export function getStore() {

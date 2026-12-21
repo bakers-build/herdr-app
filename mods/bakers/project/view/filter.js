@@ -38,10 +38,25 @@ export default class ProjectFilter extends PopupList {
     });
   }
 
+  /** @param {any} cx */
+  all(cx) {
+    setProjects([]);
+    this.close();
+    cx?.notify?.();
+  }
+
   items() {
+    // All projects is always offered: a choice can be cleared also without the project list
+    const all = {
+      key: "all",
+      label: "All projects",
+      current: !currentProjects().length,
+      choose: (/** @type {any} */ cx) => this.all(cx),
+    };
     const error = projectError();
     if (error && !projectChoices().length)
       return [
+        all,
         {
           key: "error",
           label: `Projects could not be loaded: ${error?.message ?? error}`,
@@ -50,6 +65,7 @@ export default class ProjectFilter extends PopupList {
       ];
     if (!projectChoices().length)
       return [
+        all,
         {
           key: "loading",
           label: this.loaded ? "No readable projects" : "Loading projects…",
@@ -60,11 +76,7 @@ export default class ProjectFilter extends PopupList {
     return filterRows(workspaceGroups(), currentProjects(), counts).map((r) => ({
       ...r,
       choose: (/** @type {any} */ cx) => {
-        if (r.all) {
-          setProjects([]);
-          this.close();
-          return;
-        }
+        if (r.all) return this.all(cx);
         toggleProject(r.project);
         cx?.notify?.();
       },

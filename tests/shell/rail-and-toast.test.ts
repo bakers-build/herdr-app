@@ -66,6 +66,26 @@ test("watchNeeds posts one toast per newly asking ticket, never on start or twic
   expect(env.calls.filter((c) => c.fn === "notify").length).toBe(1);
 });
 
+// HERDRAPP-51: the store holds every readable project; toasts follow the project choice.
+test("watchNeeds posts no toast for a question outside the chosen projects", () => {
+  const store = (ids: [string, string][]) => ({
+    records: () => ids.map(([id, project]) => ({ id, project, why: "Asked a question" })),
+    cached: () => ({ comments: [] }),
+  });
+  let asked = watchNeeds(null, store([["SHOP-41", "p1"]]));
+  env.shared["bakers.projects"] = ["p1"];
+  asked = watchNeeds(
+    asked,
+    store([
+      ["SHOP-41", "p1"],
+      ["API-9", "p2"],
+      ["SHOP-42", "p1"],
+    ]),
+  );
+  const posted = env.calls.filter((c) => c.fn === "notify").map((c: any) => c.args[0].title);
+  expect(posted).toEqual(["SHOP-42 asks a question"]);
+});
+
 test("a toast click shows its own ticket in the panel, not the newest toast's, and never moves focus", async () => {
   activeSpace();
   backend();

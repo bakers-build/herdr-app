@@ -186,3 +186,33 @@ test("without a catalog and with no label on any loaded ticket, the picker shows
     "Labels could not be loaded: The project's workspace could not be read.",
   ]);
 });
+
+// HERDRAPP-51 review: a ticket outside the chosen projects (goto, the selected one) still gets
+// its own workspace's labels; the menus narrow to the chosen projects, the reads do not.
+test("a ticket in a workspace outside the chosen projects offers its own workspace's labels", async () => {
+  env.shared["bakers.projects"] = ["p1"];
+  const copy = await open(
+    { view: "ticket.label-picker", ticket: "API-1" },
+    {
+      jsonapi: {
+        projects: [
+          { id: "p1", name: "acme-shop", key: "ACMESHOP", workspace: { id: "w1", name: "acme" } },
+          { id: "p2", name: "api", key: "API", workspace: { id: "w2", name: "beta" } },
+        ],
+        tickets: [
+          ...tickets,
+          {
+            id: "u80",
+            identifier: "API-1",
+            title: "Rate",
+            state: "plan",
+            labels: [],
+            project: "p2",
+          },
+        ],
+        foreign: { labels: ["elsewhere"] },
+      },
+    },
+  );
+  expect(copy.inner.items().map((i: any) => i.label)).toEqual(["elsewhere"]);
+});

@@ -181,3 +181,19 @@ test("a failed project list shows a row that says so", async () => {
   const t = texts(copy.render()).join(" ");
   expect(t).toContain("Projects could not be loaded");
 });
+
+test("All projects stays offered when the project list fails, so a choice can always be cleared", async () => {
+  env.shared["bakers.projects"] = ["gone"];
+  activeSpace();
+  backend({ jsonapi: { projects: PROJECTS, tickets: ALL } });
+  const real = env.fetch;
+  env.fetch = (url: string, opts?: any) =>
+    url.includes("/bb_project/")
+      ? Promise.resolve(new Response("down", { status: 500 }))
+      : real(url, opts);
+  const Bakers = await load("bakers/main.js");
+  const copy = mount(Bakers, { view: "project.filter", overlay: "overlay-7" });
+  await flush();
+  click(find(copy.render(), "pick-all"));
+  expect(env.shared["bakers.projects"]).toEqual([]);
+});
