@@ -869,3 +869,45 @@ test("after a failed toggle the queued toggles are dropped; the field keeps the 
   });
   expect(closed()).toBe(true);
 });
+
+const storeModule: any = await import("../../../mods/bakers/ticket/store.js");
+
+/** The tickets' read again after a save fails for the length of fn. */
+async function failingRefresh<T>(fn: () => Promise<T>) {
+  const s = storeModule.getStore();
+  const original = s.refresh;
+  s.refresh = async () => {
+    throw new Error("The tickets could not be read.");
+  };
+  try {
+    return await fn();
+  } finally {
+    s.refresh = original;
+  }
+}
+
+test("a failed read after a save still closes a single picker and keeps a list picker's queue going", async () => {
+  const single = await picker({ field: "priority", base: 2 });
+  await failingRefresh(async () => {
+    await choose(single, "High");
+    expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", priority: 1 }]]);
+    expect(closed()).toBe(true);
+  });
+  const multi = await picker({ field: "reviewers", base: [] }, { jsonapi: { users: USERS } });
+  await withRead({ reviewers: [] }, () =>
+    failingRefresh(async () => {
+      const pat = multi.inner.items().find((i: any) => i.label === "Pat Ray");
+      pat.choose(cx());
+      await flush();
+      // the server has Pat now; the queue goes on with the next toggle
+      read.u41.reviewers = ["usr-pat"];
+      const kim = multi.inner.items().find((i: any) => i.label === "Kim Lee");
+      kim.choose(cx());
+      await flush();
+      expect(sent()).toEqual([
+        ["bakers_ticket_update", { ticket: "SHOP-41", reviewers_add: ["usr-pat"] }],
+        ["bakers_ticket_update", { ticket: "SHOP-41", reviewers_add: ["usr-kim"] }],
+      ]);
+    }),
+  );
+});

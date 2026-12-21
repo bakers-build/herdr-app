@@ -225,6 +225,12 @@ export async function saveField(ticket, field, base, change) {
     outcome = "error";
     publishNote(ticket, field, classify(e)?.message ?? String(e), true);
   }
-  await refresh();
+  // A failed read again keeps the outcome: the picker still closes, a list's queue goes on, and
+  // the panel says so when it reads the ticket next.
+  try {
+    await refresh();
+  } catch {
+    // the list keeps its last read
+  }
   return outcome;
 }
