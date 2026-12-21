@@ -734,3 +734,33 @@ test("a closed ticket in another state edits nothing", async () => {
   expect(find(root, "label-add")).toBeUndefined();
   expect(find(root, "label-x-checkout")).toBeUndefined();
 });
+
+// --- Review findings -----------------------------------------------------------------------
+
+/** A note of a save as ticket/fields.js publishes it, made now. */
+const noteNow = (field: string, text = "Saved", error = false, ticket = "SHOP-41") => ({
+  ticket,
+  field,
+  text,
+  error,
+  at: Date.now(),
+});
+
+/** The tickets read again: the shared refresh time moves, the panel's check runs. */
+async function refreshed(updated: number) {
+  env.shared["bakers.needs"] = { ...(env.shared["bakers.needs"] as object), updated };
+  fireTimers();
+  await flush();
+}
+
+test("Relations closed after a save's note opened it stays closed on the next refresh", async () => {
+  const copy = await panel();
+  env.shared["bakers.fieldNote"] = noteNow("parent_id");
+  fireTimers();
+  await flush();
+  expect(find(copy.render(), "prop-parent_id")).toBeDefined();
+  click(find(copy.render(), "relations-toggle"));
+  expect(find(copy.render(), "prop-parent_id")).toBeUndefined();
+  await refreshed(Date.now() + 1000);
+  expect(find(copy.render(), "prop-parent_id")).toBeUndefined();
+});

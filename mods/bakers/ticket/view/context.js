@@ -78,6 +78,9 @@ export default class Panel {
   /** @type {import("gpui-kit").FocusHandle} init sets it; never focused from here */
   handle = /** @type {any} */ (null);
 
+  /** @type {string | null} the last save's note handled (ticket and time): only a new one opens Relations */
+  noted = null;
+
   /** @type {InlineField} Estimate and Origin edited in place; init makes it */
   inline = /** @type {any} */ (null);
 
@@ -115,8 +118,10 @@ export default class Panel {
       cx.notify();
       return;
     }
-    if (note && PANEL_PLACEMENT.relations.includes(note.field))
+    const noted = note ? `${note.ticket}|${note.at}` : null;
+    if (note && noted !== this.noted && PANEL_PLACEMENT.relations.includes(note.field))
       this.doc?.disclosed.add("relations");
+    if (noted) this.noted = noted;
     cx.spawn(async (cx) => {
       await this.load(id, cx);
       cx.notify();
