@@ -853,6 +853,55 @@ test("F5: once ready-to-test went away, its return keeps the Overview until Test
   });
 });
 
+// --- F4: every region the panel draws follows PANEL_PLACEMENT, not only canvas and inspector ----
+
+test("F4: Properties are drawn in the placement's order of fields", async () => {
+  const { context } = await import("../../../mods/bakers/ticket/presenter/context.js");
+  const copy = await panel();
+  const props = context(copy.inner.doc.detail, {
+    terminal: null,
+    reason: null,
+    now: Date.now(),
+    activity: [],
+    activityServed: true,
+  }).properties;
+  expect(props.map((p: any) => p.field)).toEqual(PANEL_PLACEMENT.properties);
+  const labels = props.map((p: any) => p.label);
+  const drawn = texts(find(copy.render(), "properties")).filter((t) => labels.includes(t));
+  expect(drawn).toEqual(labels);
+});
+
+test("F4: the document tabs are drawn in the placement's order", async () => {
+  await withDocuments(async () => {
+    const at = new Date(Date.now() - 600000).toISOString();
+    read.u41.comments = [
+      ...read.u41.comments,
+      { id: "d5", type: "test", author: "Claude Code", created: at, body: "The test plan." },
+    ];
+    const root = (await panel()).render();
+    const tabs: string[] = [];
+    walk(find(root, "zone-documents"), (n: any) => {
+      if (/^doc-tab-/.test(n?.calls?.id?.[0] ?? "")) tabs.push(texts(n).join(" "));
+    });
+    expect(tabs).toEqual(PANEL_PLACEMENT.documents);
+  });
+});
+
+test("F4: the ticket's tabs and the Testing tab's parts are drawn in the placement's order", async () => {
+  await withTesting(async () => {
+    const copy = await panel();
+    expect(texts(find(copy.render(), "ticket-tabs"))).toEqual(PANEL_PLACEMENT.tabs);
+    click(find(copy.render(), "tab-testing"));
+    // The instruction is a Markdown view, the links a list with its own id.
+    const drawn: string[] = [];
+    walk(find(copy.render(), "testing"), (n: any) => {
+      if (n.kind === "markdown") drawn.push("Instruction");
+      else if (n?.calls?.id?.[0] === "testing-links") drawn.push("Test links");
+    });
+    expect(drawn).toEqual(PANEL_PLACEMENT.testing);
+  });
+});
+
 // --- More: Description and Acceptance criteria shortened -------------------------------
 
 test("a long description shows its start and More; More shows all and Less folds it again", async () => {
