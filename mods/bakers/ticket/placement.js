@@ -9,15 +9,7 @@
  *  edit: the fields of the Edit... dialog (form/edit.js ticketEditForm). */
 export const PANEL_PLACEMENT = {
   header: ["Needs you"],
-  canvas: [
-    "Description",
-    "Acceptance criteria",
-    "Runs",
-    "Documents",
-    "Summary",
-    "Comments",
-    "Activity",
-  ],
+  canvas: ["Description", "Acceptance criteria", "Documents", "Summary", "Comments", "Activity"],
   documents: ["Spec", "Plan", "Test plan", "Review"],
   inspector: ["Reviews", "Properties", "Code", "Links", "Status", "Agent and conductor"],
   reviews: ["List"],
@@ -35,7 +27,7 @@ export const PANEL_PLACEMENT = {
   ],
   code: ["branch_name", "base_branch"],
   below: ["Live run"],
-  tabs: ["Overview", "Testing"],
+  tabs: ["Overview", "Testing", "Runs"],
   testing: ["Instruction", "Test links"],
   actions: [
     "Edit",

@@ -287,7 +287,7 @@ test("Activity lists bb_activity entries, newest first, with their ages", async 
   ]);
 });
 
-test("Runs: past two runs, +N earlier lists them all and folds back", async () => {
+test("Runs tab: every run, state, agent and age; the Overview has no Runs zone", async () => {
   const at = (min: number) => new Date(Date.now() - min * 60000).toISOString();
   const runs = [
     { id: "r7", state: "done", agent: "claude", started_at: at(300), closed: true },
@@ -297,9 +297,15 @@ test("Runs: past two runs, +N earlier lists them all and folds back", async () =
   env.shared["bakers.selected"] = "SHOP-56";
   const tickets = list.map((t) => (t.id === "u56" ? { ...t, runs } : t));
   const copy = await panel(true, { jsonapi: { tickets } });
-  expect(texts(find(copy.render(), "runs"))).toEqual([
-    "RUNS",
-    "+1 earlier",
+  expect(find(copy.render(), "zone-runs")).toBeUndefined();
+  expect(find(copy.render(), "runs")).toBeUndefined();
+  click(find(copy.render(), "tab-runs"));
+  const root = copy.render();
+  expect(find(root, "zone-description")).toBeUndefined();
+  expect(texts(find(root, "runs"))).toEqual([
+    "done",
+    "Claude Code",
+    "5h",
     "failed",
     "Codex",
     "2h",
@@ -307,15 +313,6 @@ test("Runs: past two runs, +N earlier lists them all and folds back", async () =
     "Claude Code",
     "30m",
   ]);
-  click(find(copy.render(), "runs-earlier"));
-  expect(texts(find(copy.render(), "runs")).slice(1, 5)).toEqual([
-    "Newest two only",
-    "done",
-    "Claude Code",
-    "5h",
-  ]);
-  click(find(copy.render(), "runs-earlier"));
-  expect(texts(find(copy.render(), "runs"))[1]).toBe("+1 earlier");
 });
 
 test("the panel holds the document: title, description and comments", async () => {
@@ -339,7 +336,7 @@ test("Description, Acceptance criteria and Summary are canvas zones; only the de
   const ids = body.nodes.map((n: any) => n.calls.id?.[0]);
   const at = ids.indexOf("zone-description");
   expect(ids.slice(at, at + 2)).toEqual(["zone-description", "zone-acceptance-criteria"]);
-  expect(ids.slice(0, at)).toEqual(["doc-header", "title", "needs-card"]);
+  expect(ids.slice(0, at)).toEqual(["doc-header", "title", "needs-card", "ticket-tabs"]);
   expect(find(find(root, "zone-description"), "section-description")).toBeDefined();
   expect(find(find(root, "zone-acceptance-criteria"), "section-acceptance")).toBeDefined();
   expect(find(find(root, "zone-summary"), "section-summary")).toBeDefined();
@@ -641,14 +638,16 @@ test("Documents: another ticket starts on its first present kind", async () => {
   });
 });
 
-test("Runs: the trail with its two newest runs; none says so", async () => {
-  const root = (await panel()).render();
-  expect(texts(find(root, "zone-runs"))).toEqual(["RUNS", "running", "Claude Code", "1h"]);
+test("Runs tab: the ticket's run; none says so", async () => {
+  const copy = await panel();
+  click(find(copy.render(), "tab-runs"));
+  expect(texts(find(copy.render(), "runs"))).toEqual(["running", "Claude Code", "1h"]);
   reset();
   resetMod();
   env.shared["bakers.selected"] = "SHOP-56";
-  const other = (await panel()).render();
-  expect(texts(find(other, "zone-runs"))).toEqual(["RUNS", "No runs yet"]);
+  const other = await panel();
+  click(find(other.render(), "tab-runs"));
+  expect(texts(find(other.render(), "runs"))).toEqual(["No runs yet"]);
 });
 
 test("Reviews list the review comments folded; Code shows branch and base; every link opens", async () => {
@@ -706,27 +705,27 @@ async function withTesting<T>(
 }
 
 const shownTab = (root: any) =>
-  ["overview", "testing"].find((k) => find(root, `tab-${k}`)?.calls.border_b_2);
+  ["overview", "testing", "runs"].find((k) => find(root, `tab-${k}`)?.calls.border_b_2);
 
-test("AC7: without ready-to-test there are no tabs and no Testing", async () => {
+test("AC7: without ready-to-test the tabs are Overview and Runs, no Testing", async () => {
   await withTesting(
     async () => {
       const copy = await panel();
       const root = copy.render();
-      expect(find(root, "ticket-tabs")).toBeUndefined();
+      expect(texts(find(root, "ticket-tabs"))).toEqual(["Overview", "Runs"]);
       key(root, "t");
       expect(find(copy.render(), "testing")).toBeUndefined();
-      expect(find(copy.render(), "zone-description")).toBeDefined();
+      expect(shownTab(copy.render())).toBe("runs");
     },
     { ready: false },
   );
 });
 
-test("AC7: with ready-to-test the tabs Overview and Testing; Testing shows the instruction and test links", async () => {
+test("AC7: with ready-to-test the tabs Overview, Testing and Runs; Testing shows the instruction and test links", async () => {
   await withTesting(async () => {
     const copy = await panel();
     let root = copy.render();
-    expect(texts(find(root, "ticket-tabs"))).toEqual(["Overview", "Testing"]);
+    expect(texts(find(root, "ticket-tabs"))).toEqual(["Overview", "Testing", "Runs"]);
     expect(shownTab(root)).toBe("overview");
     expect(find(root, "testing")).toBeUndefined();
     click(find(root, "tab-testing"));
@@ -746,11 +745,13 @@ test("AC7: with ready-to-test the tabs Overview and Testing; Testing shows the i
   });
 });
 
-test("AC7: T switches between Overview and Testing", async () => {
+test("AC7: T goes through the tabs: Overview, Testing, Runs and back", async () => {
   await withTesting(async () => {
     const copy = await panel();
     key(copy.render(), "t");
     expect(shownTab(copy.render())).toBe("testing");
+    key(copy.render(), "t");
+    expect(shownTab(copy.render())).toBe("runs");
     key(copy.render(), "t");
     expect(shownTab(copy.render())).toBe("overview");
   });
@@ -778,7 +779,7 @@ test("AC7: when ready-to-test goes away, the panel shows the Overview", async ()
     fireTimers();
     await flush();
     const root = copy.render();
-    expect(find(root, "ticket-tabs")).toBeUndefined();
+    expect(texts(find(root, "ticket-tabs"))).toEqual(["Overview", "Runs"]);
     expect(find(root, "testing")).toBeUndefined();
     expect(find(root, "zone-description")).toBeDefined();
   });

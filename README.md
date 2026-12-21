@@ -67,13 +67,13 @@ socket, it stops before writing anything.
 | Key | What it does |
 |---|---|
 | cmd-B | Herdr's sidebar (Spaces and Agents; the mod adds no box to it) |
-| cmd-shift-T | Ticket panel: the selected ticket and its live run, placed like the web ticket page (see *Terminal deviations*); with the label `ready-to-test` its tabs Overview and Testing (the testing instruction and test links); Edit... on Description opens a popup: cmd-Enter saves, Esc cancels; a long Description or Acceptance criteria shows its start and More (Less folds it again). Comments (acceptance, summary, documents, the testing instruction) are read-only |
+| cmd-shift-T | Ticket panel: the selected ticket and its live run, placed like the web ticket page (see *Terminal deviations*); its tabs Overview, Testing (with the label `ready-to-test`: the testing instruction and test links) and Runs (every run); Edit... on Description opens a popup: cmd-Enter saves, Esc cancels; a long Description or Acceptance criteria shows its start and More (Less folds it again). Comments (acceptance, summary, documents, the testing instruction) are read-only |
 | cmd-shift-O | Go to ticket |
 | cmd-shift-B | Tickets tab |
 | cmd-shift-N | New ticket |
 | cmd-K | Actions of the selected ticket (on the Tickets tab or while the panel shows it) and the bakers commands |
 | Tickets tab | Up/Down select (the panel follows), Enter, cmd-Enter or a double click show the ticket in the panel, `/` filter, N new ticket, R refresh; the filter bar narrows the list: Needs me, Mine, State, Label, Type, Clear |
-| Ticket panel (once clicked into) | A acts on the Needs-you card, E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, G shows the agent and focuses its run, R moves the run, D shows the next document tab, T switches Overview and Testing; a click on the title edits title and description: cmd-Enter saves, Esc cancels. Restart runs... is in `...` and cmd-K |
+| Ticket panel (once clicked into) | A acts on the Needs-you card, E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, G shows the agent and focuses its run, R moves the run, D shows the next document tab, T goes to the next tab (Overview, Testing, Runs); a click on the title edits title and description: cmd-Enter saves, Esc cancels. Restart runs... is in `...` and cmd-K |
 
 The panel takes half the work area beside the list, also while a run shows; a dragged width
 stays. Hide in the run's header leaves the run alone and gives the ticket the full
@@ -92,13 +92,13 @@ Every change of state, freeze, move, cancel, restart or edit asks first; Esc wri
 ## Terminal deviations
 
 The Ticket panel places a ticket's content where the web ticket page does: the canvas zones
-(Description, Acceptance criteria, Runs, Documents with one tab per document), then the
+(Description, Acceptance criteria, Documents with one tab per document), then the
 inspector (Reviews, Properties, Code), each in the web's order. The web's placement is a copy of
 bakers-build `next` 5b8874c1 (`tests/fixtures/web-placement.ts`): herdr-app cannot read
 bakers-build in CI, so a later web redesign passes here until that copy is refreshed. The panel
 is half the work area wide, so the inspector sits below the canvas, not beside it. Herdr has no
 hover and works by keyboard: D moves to the next document tab, as a click on it does. The
-Overview and Testing tabs (Testing only while the ticket carries `ready-to-test`) switch with T,
+tabs Overview, Testing (only while the ticket carries `ready-to-test`) and Runs switch with T,
 since Tab moves Herdr's focus. The ticket's actions follow the web's order and keys (E, X, F, Y),
 except Restart runs..., which has no key because R stays Move to...; the panel's own actions
 come after the web's. No comment is edited anywhere: acceptance, summary, documents and the
@@ -109,6 +109,7 @@ missing here or no longer true):
 
 - `header:needs-you` — the Needs-you card stays under the title: it is the panel's alert
 - `canvas:sub-tickets` — the mod does not read sub-tickets
+- `canvas:runs` — the runs are the Runs tab, as on the web; the Overview keeps no Runs zone
 - `canvas:summary` — on the web the summary is the header band's; the panel keeps it as a read-only zone
 - `canvas:comments` — the web has no comments zone; the panel keeps the whole thread
 - `canvas:activity` — the web shows activity in its run trail; the panel keeps its Activity list
@@ -123,7 +124,6 @@ missing here or no longer true):
 - `code:env-vars` — the mod does not read environment variables
 - `code:deployments` — the mod does not read deployments
 - `below:live-run` — the live run shows below the panel, which the web has no place for
-- `tabs:runs` — the Overview's Runs zone and the live run below the panel show the runs
 - `tabs:markdown` — the panel draws Markdown itself; there is no source view
 - `testing:ticket-testing-sidebar` — the web's addon slot on the Testing tab; the mod draws no addons
 - `actions:addons` — the mod draws no addons

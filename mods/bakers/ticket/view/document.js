@@ -62,7 +62,7 @@ export class TicketDocument {
   docKind = null;
   /** @type {Set<string>} the long sections shown whole (More) */
   sectionsOpen = new Set();
-  /** @type {"overview" | "testing"} the ticket's tab chosen; Testing shows only while offered */
+  /** @type {"overview" | "testing" | "runs"} the ticket's tab chosen; Testing shows only while offered */
   tab = "overview";
 
   /** @param {string} id @param {() => Promise<void> | void} [reload] the panel's reload after a send */
@@ -171,17 +171,23 @@ export class TicketDocument {
     if (this.terminal()) showAgent(this.id);
   }
 
-  /** The tab shown: Testing while it is chosen and offered, else Overview. */
-  shownTab() {
-    return this.tab === "testing" && this.detail && testing(this.detail).available
-      ? "testing"
-      : "overview";
+  /** The tabs offered, in order: Overview, Testing (while ready-to-test), Runs. @returns {("overview" | "testing" | "runs")[]} */
+  tabs() {
+    return this.detail && testing(this.detail).available
+      ? ["overview", "testing", "runs"]
+      : ["overview", "runs"];
   }
 
-  /** T: the other tab, while Testing is offered; false when there is none. */
+  /** The tab shown: the chosen one while offered, else Overview. */
+  shownTab() {
+    return this.tabs().includes(this.tab) ? this.tab : "overview";
+  }
+
+  /** T: the next tab offered, wrapping; false before the ticket is loaded. */
   nextTab() {
-    if (!this.detail || !testing(this.detail).available) return false;
-    this.tab = this.shownTab() === "testing" ? "overview" : "testing";
+    if (!this.detail) return false;
+    const tabs = this.tabs();
+    this.tab = tabs[(tabs.indexOf(this.shownTab()) + 1) % tabs.length];
     return true;
   }
 

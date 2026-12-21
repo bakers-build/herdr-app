@@ -1,6 +1,6 @@
 // ticket/view/testing: the ticket's tabs and its Testing tab, as the web ticket page has them
-// (ticket/placement.js tabs, testing). The tabs Overview and Testing show only while Testing is
-// offered (the label ready-to-test); a click on a tab or T (view/document.js) switches. Testing
+// (ticket/placement.js tabs, testing): Overview, Testing (only while offered: the label
+// ready-to-test) and Runs; a click on a tab or T (view/document.js) switches. Testing
 // draws the newest testing instruction, read-only, and the test links, each opening with the
 // system's opener. The web's addon card beside it is a named deviation (README).
 import { div } from "gpui-kit";
@@ -11,12 +11,9 @@ import { heading } from "../../ui/components/text.js";
 import { openUrl } from "./inspector.js";
 
 /** The tab names, in the placement's order. */
-const TABS = [
-  ["overview", "Overview"],
-  ["testing", "Testing"],
-];
+const LABELS = { overview: "Overview", testing: "Testing", runs: "Runs" };
 
-/** The tab bar; a click picks the tab. @param {any} doc the TicketDocument @param {string} shown */
+/** The tab bar (the tabs offered, doc.tabs()); a click picks the tab. @param {any} doc the TicketDocument @param {string} shown */
 export function ticketTabs(doc, shown) {
   const t = tokens();
   return h_flex()
@@ -25,7 +22,7 @@ export function ticketTabs(doc, shown) {
     .border_b(1)
     .border_color(t.border)
     .children(
-      TABS.map(([key, label]) =>
+      doc.tabs().map((/** @type {"overview" | "testing" | "runs"} */ key) =>
         div()
           .id(`tab-${key}`)
           .pb(4)
@@ -39,7 +36,7 @@ export function ticketTabs(doc, shown) {
             doc.tab = key;
             cx.notify();
           })
-          .child(label),
+          .child(LABELS[key]),
       ),
     );
 }

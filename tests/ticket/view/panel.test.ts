@@ -365,7 +365,6 @@ test("the panel draws the whole ticket in order, canvas then inspector, nothing 
     "needs-card",
     "zone-description",
     "zone-acceptance-criteria",
-    "zone-runs",
     "zone-summary",
     "zone-comments",
     "zone-activity",

@@ -1,6 +1,7 @@
 // ticket/view/canvas: the Ticket panel's canvas zones (view/context.js draws them in the order of
-// ticket/placement.js): Description, Acceptance criteria, Runs (the trail), Documents (one tab
-// per present kind, D moves to the next), then the panel's own Summary, Comments and Activity.
+// ticket/placement.js): Description, Acceptance criteria, Documents (one tab per present kind, D
+// moves to the next), then the panel's own Summary, Comments and Activity; and the Runs tab's list
+// (runsView), which view/context.js draws in their place.
 // Each zone is `zone-<slug>`; a zone with nothing to show (Documents without documents) is null.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
@@ -8,7 +9,6 @@ import { slug } from "../placement.js";
 import { tokens } from "../../ui/theme.js";
 import { button } from "../../ui/components/button.js";
 import { chip } from "../../ui/components/chip.js";
-import { chevron, chevronRight } from "../../ui/components/icon.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { markdown } from "../../ui/components/markdown.js";
 import { heading } from "../../ui/components/text.js";
@@ -86,33 +86,15 @@ function runRow(r) {
     .child(div().text_color(t.muted).child(r.age));
 }
 
-/** The run trail: "+N earlier" (a click lists them all), then the newest two runs. @param {any} panel @param {any} vm */
-function runs(panel, vm) {
+/** The Runs tab: every run of the ticket, or why there is none. @param {any} vm */
+export function runsView(vm) {
   const t = tokens();
   const trail = vm.runs;
-  const shown = panel.runsOpen ? trail.all : trail.steps;
   return v_flex()
     .id("runs")
     .gap(6)
-    .child(heading("Runs"))
     .when(Boolean(trail.empty), (el) => el.child(div().text_color(t.muted).child(trail.empty)))
-    .when(trail.earlier > 0, (el) =>
-      el.child(
-        h_flex()
-          .id("runs-earlier")
-          .gap(6)
-          .items_center()
-          .text_color(t.muted)
-          .cursor_pointer()
-          .on_click((_e, cx) => {
-            panel.runsOpen = !panel.runsOpen;
-            cx.notify();
-          })
-          .child(panel.runsOpen ? chevron(12) : chevronRight(12))
-          .child(panel.runsOpen ? "Newest two only" : `+${trail.earlier} earlier`),
-      ),
-    )
-    .children(shown.map(runRow));
+    .children(trail.all.map(runRow));
 }
 
 /** The document tabs and the active document's newest comment. @param {any} panel @param {any} vm */
@@ -203,7 +185,6 @@ export const CANVAS = {
   Description: (panel, vm) => zone("Description", section(panel, vm, "description")),
   "Acceptance criteria": (panel, vm) =>
     zone("Acceptance criteria", section(panel, vm, "acceptance")),
-  Runs: (panel, vm) => zone("Runs", runs(panel, vm)),
   Documents: (panel, vm) => {
     const content = vm.documents.length ? documents(panel, vm) : null;
     return content ? zone("Documents", content) : null;

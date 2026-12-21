@@ -3,9 +3,9 @@
 // (shared bakers.selected), loads it and its activity and draws, top to bottom in one scroll: the
 // document's header, title and Needs-you card, then the canvas zones (view/canvas.js) and the
 // inspector groups below them (view/inspector.js), in the order of ticket/placement.js, the web
-// ticket page's places; nothing is pinned below it. While the ticket carries ready-to-test the
-// tabs Overview and Testing sit above them (view/testing.js), and Testing takes their place when
-// chosen. The document part and its keys (A, D, T and the ticket's action keys) are
+// ticket page's places; nothing is pinned below it. The tabs Overview, Testing (only while the
+// ticket carries ready-to-test) and Runs sit above them (view/testing.js); Testing or Runs takes
+// their place when chosen. The document part and its keys (A, D, T and the ticket's action keys) are
 // view/document.js. The panel never takes the focus; its keys work once clicked into. It
 // publishes the ticket it shows as shared bakers.panelTicket ({ id, state }).
 import { v_flex } from "gpui-base";
@@ -18,6 +18,7 @@ import { TicketDocument } from "./document.js";
 import { CANVAS } from "./canvas.js";
 import { INSPECTOR } from "./inspector.js";
 import { testingView, ticketTabs } from "./testing.js";
+import { runsView } from "./canvas.js";
 import { PANEL_PLACEMENT } from "../placement.js";
 import { full } from "../presenter/full.js";
 import { tokens, UI_FONT } from "../../ui/theme.js";
@@ -52,8 +53,6 @@ export default class Panel {
   /** @type {any[] | null} */
   activity = null;
   activityServed = true;
-  /** whether the run trail lists every run (a click on "+N earlier") */
-  runsOpen = false;
   /** @type {string | null} the ticket and state last published as bakers.panelTicket */
   shown = null;
   /** @type {import("gpui-kit").FocusHandle} init sets it; never focused from here */
@@ -199,14 +198,16 @@ export default class Panel {
             .child(doc.header(page))
             .child(doc.title(page))
             .when(Boolean(card), (el) => el.child(card ?? ""))
-            .when(vm.testing.available, (el) => el.child(ticketTabs(doc, tab)))
+            .child(ticketTabs(doc, tab))
             .children(
               tab === "testing"
                 ? [testingView(vm)]
-                : [
-                    ...place(PANEL_PLACEMENT.canvas, CANVAS, this, vm, page),
-                    ...place(PANEL_PLACEMENT.inspector, INSPECTOR, this, vm, page),
-                  ],
+                : tab === "runs"
+                  ? [runsView(vm)]
+                  : [
+                      ...place(PANEL_PLACEMENT.canvas, CANVAS, this, vm, page),
+                      ...place(PANEL_PLACEMENT.inspector, INSPECTOR, this, vm, page),
+                    ],
             ),
         ),
     );
