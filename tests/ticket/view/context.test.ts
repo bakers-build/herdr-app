@@ -536,7 +536,8 @@ test("opening a ticket outside the list read before selects it at once", async (
 
 // HERDRAPP-50: the panel places the ticket like the web ticket page (ticket/placement.js).
 const { PANEL_PLACEMENT, slug }: any = await import("../../../mods/bakers/ticket/placement.js");
-const { key }: any = await import("../../harness");
+const { key, cx }: any = await import("../../harness");
+const { INSPECTOR_BESIDE_MIN }: any = await import("../../../mods/bakers/ticket/view/context.js");
 
 /** SHOP-41 with document comments: two plans (the newer wins), a spec, a review. */
 async function withDocuments<T>(fn: () => Promise<T>) {
@@ -568,6 +569,49 @@ test("the panel draws the canvas zones, then the inspector groups, in the placem
       if (/^(zone|group)-/.test(id ?? "")) drawn.push(id);
     });
     expect(drawn).toEqual([
+      ...PANEL_PLACEMENT.canvas.map((i: string) => `zone-${slug(i)}`),
+      ...PANEL_PLACEMENT.inspector.map((i: string) => `group-${slug(i)}`),
+    ]);
+  });
+});
+
+/** The panel laid out at a width: what on_size_change reports after layout. */
+function sized(copy: any, width: number) {
+  find(copy.render(), "ticket-panel").calls.on_size_change[0]({ width, height: 800 }, cx());
+  return copy.render();
+}
+
+const columnOf = (column: any) => {
+  const ids: string[] = [];
+  walk(column, (n: any) => {
+    const id = n?.calls?.id?.[0];
+    if (/^(zone|group)-/.test(id ?? "")) ids.push(id);
+  });
+  return ids;
+};
+
+test("a wide panel draws the inspector as a column beside the canvas, each scrolling on its own", async () => {
+  await withDocuments(async () => {
+    const root = sized(await panel(), INSPECTOR_BESIDE_MIN);
+    const columns = find(root, "panel-columns");
+    expect(columns).toBeTruthy();
+    const canvas = find(columns, "canvas-scroll");
+    const inspector = find(columns, "inspector-scroll");
+    expect(columns.nodes).toEqual([canvas, inspector]);
+    expect(canvas.calls.overflow_y_scrollbar).toBeTruthy();
+    expect(inspector.calls.overflow_y_scrollbar).toBeTruthy();
+    expect(columnOf(canvas)).toEqual(PANEL_PLACEMENT.canvas.map((i: string) => `zone-${slug(i)}`));
+    expect(columnOf(inspector)).toEqual(
+      PANEL_PLACEMENT.inspector.map((i: string) => `group-${slug(i)}`),
+    );
+  });
+});
+
+test("a panel narrower than the threshold stacks the inspector below the canvas", async () => {
+  await withDocuments(async () => {
+    const root = sized(await panel(), INSPECTOR_BESIDE_MIN - 1);
+    expect(find(root, "panel-columns")).toBeUndefined();
+    expect(columnOf(find(root, "panel-content"))).toEqual([
       ...PANEL_PLACEMENT.canvas.map((i: string) => `zone-${slug(i)}`),
       ...PANEL_PLACEMENT.inspector.map((i: string) => `group-${slug(i)}`),
     ]);

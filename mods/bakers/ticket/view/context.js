@@ -2,13 +2,14 @@
 // also while a run shows below it; cmd-shift-T), the ticket's work area. It follows the selected ticket
 // (shared bakers.selected), loads it and its activity and draws, top to bottom in one scroll: the
 // document's header, title and Needs-you card, then the canvas zones (view/canvas.js) and the
-// inspector groups below them (view/inspector.js), in the order of ticket/placement.js, the web
-// ticket page's places; nothing is pinned below it. The tabs Overview, Testing (only while the
+// inspector groups (view/inspector.js), in the order of ticket/placement.js, the web ticket page's
+// places. From INSPECTOR_BESIDE_MIN wide on, the inspector is a column beside the canvas and each
+// scrolls on its own, as on the web; a narrower panel stacks it below the canvas in one scroll. The tabs Overview, Testing (only while the
 // ticket carries ready-to-test) and Runs sit above them (view/testing.js); Testing or Runs takes
 // their place when chosen. The document part and its keys (A, D, T and the ticket's action keys) are
 // view/document.js. The panel never takes the focus; its keys work once clicked into. It
 // publishes the ticket it shows as shared bakers.panelTicket ({ id, state }).
-import { v_flex } from "gpui-base";
+import { h_flex, v_flex } from "gpui-base";
 import { setShared, shared } from "herdr";
 import { classify } from "../../core/errors.js";
 import { runReason, runTerminal } from "../terminal.js";
@@ -27,6 +28,21 @@ import { listActivity } from "../repository.js";
 import { context } from "../presenter/context.js";
 
 const CHECK_MS = 300;
+/** The inspector column's width, as the web's inspector beside its canvas. */
+export const INSPECTOR_WIDTH = 260;
+/** From this panel width on the inspector is a column beside the canvas; below it, the canvas
+ *  would be narrower than about 340 pixels, so the inspector stacks below the canvas. */
+export const INSPECTOR_BESIDE_MIN = 640;
+
+/** One column of the wide Overview, scrolling on its own. @param {string} id @param {any[]} items */
+function column(id, items) {
+  return v_flex()
+    .id(id)
+    .min_h(0)
+    .overflow_y_scrollbar()
+    .p(12)
+    .child(v_flex().id(`${id}-content`).flex_none().gap(14).children(items));
+}
 
 /**
  * The region's items drawn by their renderers, in the placement's order; a zone with nothing to
@@ -55,6 +71,8 @@ export default class Panel {
   activityServed = true;
   /** @type {string | null} the ticket and state last published as bakers.panelTicket */
   shown = null;
+  /** @type {number | null} the panel's laid-out width; null before the first layout */
+  width = null;
   /** @type {import("gpui-kit").FocusHandle} init sets it; never focused from here */
   handle = /** @type {any} */ (null);
 
@@ -126,6 +144,11 @@ export default class Panel {
     setShared("bakers.panelTicket", { id, state });
   }
 
+  /** The inspector fits beside the canvas: the panel is at least INSPECTOR_BESIDE_MIN wide. */
+  beside() {
+    return (this.width ?? 0) >= INSPECTOR_BESIDE_MIN;
+  }
+
   render() {
     const t = tokens();
     const root = v_flex()
@@ -138,6 +161,11 @@ export default class Panel {
       .text_color(t.foreground)
       .track_focus(this.handle)
       .on_mouse_down("left", () => this.handle.focus())
+      .on_size_change((size, cx) => {
+        if (size.width === this.width) return;
+        this.width = size.width;
+        cx.notify();
+      })
       .on_key_down((e, cx) => {
         if (!this.doc?.onKey(e, cx)) return;
         cx.stop_propagation();
@@ -182,6 +210,36 @@ export default class Panel {
     this.publish(page.id, page.state);
     const card = doc.card(page.needs);
     const tab = doc.shownTab();
+    const top = [doc.header(page), doc.title(page), ...(card ? [card] : []), ticketTabs(doc, tab)];
+    if (tab === "overview" && this.beside())
+      return root.child(
+        v_flex()
+          .id("panel-content")
+          .flex_1()
+          .min_h(0)
+          .child(v_flex().id("panel-top").flex_none().gap(14).p(12).pb(0).children(top))
+          .child(
+            h_flex()
+              .id("panel-columns")
+              .flex_1()
+              .min_h(0)
+              .child(
+                column("canvas-scroll", place(PANEL_PLACEMENT.canvas, CANVAS, this, vm, page))
+                  .flex_1()
+                  .min_w(0),
+              )
+              .child(
+                column(
+                  "inspector-scroll",
+                  place(PANEL_PLACEMENT.inspector, INSPECTOR, this, vm, page),
+                )
+                  .flex_none()
+                  .w(INSPECTOR_WIDTH)
+                  .border_l(1)
+                  .border_color(t.border),
+              ),
+          ),
+      );
     return root.child(
       v_flex()
         .id("panel-scroll")
@@ -195,10 +253,7 @@ export default class Panel {
             .id("panel-content")
             .flex_none()
             .gap(14)
-            .child(doc.header(page))
-            .child(doc.title(page))
-            .when(Boolean(card), (el) => el.child(card ?? ""))
-            .child(ticketTabs(doc, tab))
+            .children(top)
             .children(
               tab === "testing"
                 ? [testingView(vm)]

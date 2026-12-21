@@ -95,8 +95,9 @@ The Ticket panel places a ticket's content where the web ticket page does: the c
 (Description, Acceptance criteria, Documents with one tab per document), then the
 inspector (Reviews, Properties, Code), each in the web's order. The web's placement is a copy of
 bakers-build `next` 5b8874c1 (`tests/fixtures/web-placement.ts`): herdr-app cannot read
-bakers-build in CI, so a later web redesign passes here until that copy is refreshed. The panel
-is half the work area wide, so the inspector sits below the canvas, not beside it. Herdr has no
+bakers-build in CI, so a later web redesign passes here until that copy is refreshed. From 640
+pixels wide on, the inspector is a 260-pixel column beside the canvas and each scrolls on its own;
+a narrower panel stacks the inspector below the canvas in one scroll. Herdr has no
 hover and works by keyboard: D moves to the next document tab, as a click on it does. The
 tabs Overview, Testing (only while the ticket carries `ready-to-test`) and Runs switch with T,
 since Tab moves Herdr's focus. The ticket's actions follow the web's order and keys (E, X, F, Y),

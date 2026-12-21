@@ -3725,6 +3725,11 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
         "[fn]",
       ],
     ],
+    "on_size_change": [
+      [
+        "[fn]",
+      ],
+    ],
     "size_full": [
       [],
     ],
