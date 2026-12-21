@@ -105,3 +105,15 @@ test("the registry finds a list by key, also with an argument", () => {
   expect(findList("t-nope")).toBe(null);
   expect(all("list").map((d: any) => d.id)).toEqual(expect.arrayContaining(["t-plain", "t-arg"]));
 });
+
+test("toQuery skips a condition whose value is undefined", () => {
+  const def = {
+    query: {
+      filters: [
+        { field: "project_id.id", op: "IN", value: () => undefined },
+        { field: "closed", op: "=", value: true },
+      ],
+    },
+  };
+  expect(toQuery(def, {}, 0).filter).toEqual([["closed", "=", true]]);
+});

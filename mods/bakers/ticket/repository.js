@@ -23,6 +23,7 @@ const LIST_FIELDS = {
     "ticket_type",
     "claim_machine",
     "conductor_id",
+    "project_id",
   ],
 };
 const RUN_FIELDS = {
@@ -45,15 +46,16 @@ const DETAIL_INCLUDE = [
 ];
 
 /**
- * The open tickets of a project, with labels and type (their runs: listRuns): the base of the open lists. The
- * tickets of open tabs come along, closed or not, so their tabs can follow the state.
- * @param {string} project @param {string[]} [tabs] identifiers read besides the open tickets (the selected one)
+ * The open tickets of every readable project (the server limits the rows to those), with labels,
+ * type and project (their runs: listRuns): the base of the open lists. The project choice filters
+ * them on the client. The tickets of open tabs come along, closed or not, so their tabs can
+ * follow the state.
+ * @param {string[]} [tabs] identifiers read besides the open tickets (the selected one)
  */
-export async function listOpen(project, tabs = []) {
-  const inProject = /** @type {[string, string, string]} */ (["project_id.id", "=", project]);
+export async function listOpen(tabs = []) {
   const [open, tabbed] = await Promise.all([
     search(...TICKET, {
-      filter: [inProject, ["closed", "=", false]],
+      filter: [["closed", "=", false]],
       include: LIST_INCLUDE,
       fields: LIST_FIELDS,
       sort: "-changed",
@@ -62,7 +64,7 @@ export async function listOpen(project, tabs = []) {
     }),
     tabs.length
       ? search(...TICKET, {
-          filter: [inProject, ["identifier", "IN", tabs]],
+          filter: [["identifier", "IN", tabs]],
           include: LIST_INCLUDE,
           fields: LIST_FIELDS,
           limit: 50,
@@ -74,23 +76,18 @@ export async function listOpen(project, tabs = []) {
 }
 
 /**
- * The runs of the project's open tickets and of the tickets of open tabs, all of them (the
- * newest start counts), by ticket uuid. A search of their own: reading them with the tickets
- * is by far the slowest part of the list.
- * @param {string} project @param {string[]} [tabs] identifiers, as for listOpen
+ * The runs of the open tickets and of the tickets of open tabs, all of them (the newest start
+ * counts), by ticket uuid. A search of their own: reading them with the tickets is by far the
+ * slowest part of the list.
+ * @param {string[]} [tabs] identifiers, as for listOpen
  * @returns {Promise<Map<string, any[]>>}
  */
-export async function listRuns(project, tabs = []) {
-  const inProject = /** @type {[string, string, string]} */ ([
-    "ticket_id.project_id.id",
-    "=",
-    project,
-  ]);
+export async function listRuns(tabs = []) {
   const find = (/** @type {import("../core/api.js").Query["filter"]} */ filter) =>
     search("bb_run", "bb_run", { filter, fields: RUN_FIELDS, sort: "id", limit: 50, all: true });
   const [open, tabbed] = await Promise.all([
-    find([inProject, ["ticket_id.closed", "=", false]]),
-    tabs.length ? find([inProject, ["ticket_id.identifier", "IN", tabs]]) : [],
+    find([["ticket_id.closed", "=", false]]),
+    tabs.length ? find([["ticket_id.identifier", "IN", tabs]]) : [],
   ]);
   /** @type {Map<string, any[]>} */
   const byTicket = new Map();
@@ -104,12 +101,11 @@ export async function listRuns(project, tabs = []) {
   return byTicket;
 }
 
-/** Which open tickets of the project have a plan comment, and when the newest was written. @param {string} project */
-export async function planComments(project) {
+/** Which open tickets have a plan comment, and when the newest was written. */
+export async function planComments() {
   const plans = await search("bb_comment", "bb_comment", {
     filter: [
       ["bb_comment_type", "=", "plan"],
-      ["ticket_id.project_id.id", "=", project],
       ["ticket_id.closed", "=", false],
     ],
     fields: PLAN_FIELDS,
@@ -214,17 +210,21 @@ export async function listActivity(identifier) {
   }));
 }
 
-/** Identifier or title words, within the project. @param {string} query @param {string} project */
-export async function searchTickets(query, project) {
+/**
+ * Identifier or title words, within the chosen projects; every readable project when none is chosen.
+ * @param {string} query @param {string[]} projects project uuids
+ */
+export async function searchTickets(query, projects) {
   const q = query.trim();
-  const inProject = /** @type {[string, string, string]} */ (["project_id.id", "=", project]);
+  /** @type {import("../core/api.js").Condition[]} */
+  const scope = projects.length ? [["project_id.id", "IN", projects]] : [];
   const [byId, byTitle] = await Promise.all([
     search(...TICKET, {
-      filter: [inProject, ["identifier", "STARTS_WITH", q.toUpperCase()]],
+      filter: [...scope, ["identifier", "STARTS_WITH", q.toUpperCase()]],
       limit: 10,
     }),
     search(...TICKET, {
-      filter: [inProject, ["title", "CONTAINS", q]],
+      filter: [...scope, ["title", "CONTAINS", q]],
       sort: "-changed",
       limit: 10,
     }),
@@ -279,15 +279,12 @@ export async function currentUser() {
 }
 
 /**
- * The labels and ticket types of the project's workspace, every page: names sorted for the
- * menus, and each term's uuid to its name for tickets the server sent without them.
- * @param {string} project
+ * The labels and ticket types of a workspace, every page: names sorted for the menus, and each
+ * term's uuid to its name for tickets the server sent without them.
+ * @param {string} workspace a workspace uuid
  * @returns {Promise<{ labels: string[], types: string[], names: Record<string, string> }>}
  */
-export async function listCatalog(project) {
-  const p = await read("bb_project", "bb_project", project, ["group_id"]);
-  const workspace = p?.group_id?.workspace_id?.id;
-  if (!workspace) throw new Error("The project's workspace could not be read.");
+export async function listCatalog(workspace) {
   /** @param {string} bundle */
   const terms = async (bundle) =>
     (

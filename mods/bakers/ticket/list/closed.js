@@ -8,7 +8,12 @@ export default {
   dim: true,
   query: {
     filters: [
-      { field: "project_id.id", op: "=", value: (/** @type {any} */ ctx) => ctx.project },
+      // the chosen projects; every readable one when none is chosen
+      {
+        field: "project_id.id",
+        op: "IN",
+        value: (/** @type {any} */ ctx) => (ctx.projects?.length ? ctx.projects : undefined),
+      },
       { field: "closed", op: "=", value: true },
     ],
     sort: "-closed_date",

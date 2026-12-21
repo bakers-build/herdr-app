@@ -59,7 +59,7 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
   });
 
   test("listOpen: the project's open tickets with runs and labels", async () => {
-    const list = await tickets.listOpen(PROJECT);
+    const list = await tickets.listOpen();
     expect(list.length).toBeGreaterThan(0);
     for (const t of list) {
       expect(t.closed).toBe(false);
@@ -114,7 +114,7 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
     }
 
     const byId = new Map((raw.doc?.data ?? []).map((t: any) => [t.id, t]));
-    const list = await tickets.listOpen(PROJECT);
+    const list = await tickets.listOpen();
     for (const t of list) {
       const rel = (byId.get(t.id) as any)?.relationships;
       if (!rel) continue;
@@ -124,13 +124,16 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
   });
 
   test("listCatalog: the labels and types of the project's workspace, each named by uuid", async () => {
-    const c = await tickets.listCatalog(PROJECT);
+    const workspace = asProject(await projects.readProject(PROJECT)).workspace?.uuid;
+    expect(typeof workspace).toBe("string");
+    const c = await tickets.listCatalog(workspace);
     expect(c.labels.length).toBeGreaterThan(0);
     expect(c.types.length).toBeGreaterThan(0);
     expect(c.labels).toEqual([...c.labels].sort());
     for (const name of [...c.labels, ...c.types]) expect(Object.values(c.names)).toContain(name);
-    // every type an open ticket carries is in the catalog
-    for (const t of await tickets.listOpen(PROJECT)) if (t.type) expect(c.types).toContain(t.type);
+    // every type an open ticket of the project carries is in its workspace's catalog
+    for (const t of await tickets.listOpen())
+      if (t.type && t.project === PROJECT) expect(c.types).toContain(t.type);
   });
 
   test("sort, limit and offset page through the tickets without overlap", async () => {
@@ -165,7 +168,7 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
 
   test("ticket search, plan comments and conductors read without error", async () => {
     const detail = await tickets.readTicket(TICKET);
-    const hits = await tickets.searchTickets(detail.identifier.slice(0, 3), PROJECT);
+    const hits = await tickets.searchTickets(detail.identifier.slice(0, 3), [PROJECT]);
     expect(Array.isArray(hits)).toBe(true);
     const conductors = await tickets.listConductors(PROJECT);
     expect(Array.isArray(conductors)).toBe(true);
@@ -174,7 +177,7 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
   const byUuid = (a: any, b: any) => String(a.uuid ?? a.id).localeCompare(String(b.uuid ?? b.id));
 
   test("the sparse list keeps what the list reads, and listRuns equals include=runs", async () => {
-    const list = await tickets.listOpen(PROJECT);
+    const list = await tickets.listOpen();
     expect(list.length).toBeGreaterThan(0);
     for (const t of list) {
       expect(typeof t.id).toBe("string");
@@ -182,11 +185,12 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
       expect(typeof t.title).toBe("string");
       expect(typeof t.state).toBe("string");
       expect(t.closed).toBe(false);
+      expect(typeof t.project).toBe("string");
       expect(typeof t.frozen).toBe("boolean");
       expect("changed" in t && "assignee" in t && "type" in t).toBe(true);
     }
     const some = list.slice(0, 25);
-    const runs: Map<string, any[]> = await tickets.listRuns(PROJECT);
+    const runs: Map<string, any[]> = await tickets.listRuns();
     const full = await api.search("bb_ticket", "bb_ticket", {
       filter: [["identifier", "IN", some.map((t: any) => t.identifier)]],
       include: ["runs"],
@@ -213,7 +217,7 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
   });
 
   test("the bb_run search by project, closed and identifier with a fieldset is accepted", async () => {
-    const list = await tickets.listOpen(PROJECT);
+    const list = await tickets.listOpen();
     const ids = list.slice(0, 5).map((t: any) => t.identifier);
     const rows = await api.search("bb_run", "bb_run", {
       filter: [
@@ -299,12 +303,11 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
   });
 
   test("planComments with its fieldset returns created and the ticket relation", async () => {
-    const plans: Map<string, any[]> = await tickets.planComments(PROJECT);
+    const plans: Map<string, any[]> = await tickets.planComments();
     expect(plans instanceof Map).toBe(true);
     const direct = await api.search("bb_comment", "bb_comment", {
       filter: [
         ["bb_comment_type", "=", "plan"],
-        ["ticket_id.project_id.id", "=", PROJECT],
         ["ticket_id.closed", "=", false],
       ],
       limit: 50,
