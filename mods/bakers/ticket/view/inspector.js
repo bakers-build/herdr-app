@@ -229,7 +229,7 @@ function inline(panel, vm, p) {
       value(p)
         .cursor_pointer()
         .on_click((_e, cx) => {
-          editor?.start(vm.id, p.field, p.base);
+          editor?.start(vm.id, p.field, p.base, cx);
           cx.notify();
         }),
     )

@@ -764,3 +764,28 @@ test("Relations closed after a save's note opened it stays closed on the next re
   await refreshed(Date.now() + 1000);
   expect(find(copy.render(), "prop-parent_id")).toBeUndefined();
 });
+
+test("a click on Origin while Estimate is edited saves the typed estimate first, then edits Origin", async () => {
+  const copy = await editing("time_estimate");
+  click(find(copy.render(), "relations-toggle"));
+  copy.inner.inline.input.type("4");
+  click(find(copy.render(), "value-origin"));
+  await flush();
+  expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", time_estimate: 14400 }]]);
+  expect(copy.inner.inline.open?.field).toBe("origin");
+  expect(copy.inner.inline.input.value()).toBe("https://support.example/cases/812");
+});
+
+test("an unreadable estimate keeps its input and its error when Origin is clicked", async () => {
+  const copy = await editing("time_estimate");
+  click(find(copy.render(), "relations-toggle"));
+  copy.inner.inline.input.type("soon");
+  click(find(copy.render(), "value-origin"));
+  await flush();
+  expect(sent()).toEqual([]);
+  expect(copy.inner.inline.open?.field).toBe("time_estimate");
+  expect(copy.inner.inline.input.value()).toBe("soon");
+  expect(texts(find(copy.render(), "inline-error-time_estimate"))).toEqual([
+    "Write the estimate like 4, 4:30 or 8h 30m.",
+  ]);
+});

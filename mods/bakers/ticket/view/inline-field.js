@@ -24,8 +24,12 @@ export class InlineField {
     return this.open?.field === field;
   }
 
-  /** Turns the field into the input, on the value shown. @param {string} ticket @param {string} field @param {any} base */
-  start(ticket, field, base) {
+  /** Turns the field into the input, on the value shown. A field still open is saved first; when
+   *  its text is unreadable it stays open with its error and nothing else starts.
+   *  @param {string} ticket @param {string} field @param {any} base @param {any} [cx] */
+  start(ticket, field, base, cx) {
+    if (this.open && !this.editing(field)) this.commit(cx);
+    if (this.open) return;
     clearNote(ticket);
     this.open = { ticket, field, base, error: null };
     this.input.set_value(String(inlineText(field, base)));
