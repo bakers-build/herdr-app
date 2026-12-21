@@ -1,3 +1,4 @@
+// ticket/view/field-picker as the Labels picker (HERDRAPP-21, 23, 29, 50): focus, catalog, order.
 import { beforeEach, expect, test } from "bun:test";
 import { activeSpace, backend, list as tickets, resetMod } from "../../fixtures/shop";
 import {
@@ -23,6 +24,14 @@ const writeTools = {
   bakers_ticket_create: { identifier: "SHOP-70", state: "qualification" },
 };
 
+/** The Labels picker of SHOP-41, which carries Question and checkout. */
+const LABELS = {
+  view: "ticket.field-picker",
+  ticket: "SHOP-41",
+  field: "labels",
+  base: ["Question", "checkout"],
+};
+
 beforeEach(() => {
   reset();
   resetMod();
@@ -38,17 +47,8 @@ async function open(props: any, extra: Record<string, unknown> = {}) {
   return copy;
 }
 
-test("the label picker adds a typed label at once", async () => {
-  const copy = await open({ view: "ticket.label-picker", ticket: "SHOP-41" });
-  copy.inner.input.type("ui");
-  copy.inner.input.submit();
-  await flush();
-  expect(writes()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", labels_add: ["ui"] }]]);
-});
-
-// HERDRAPP-21: the filter takes the keyboard on the first layout; Esc there closes, adding nothing.
 test("the label picker focuses its filter on its first layout; Esc closes and adds nothing", async () => {
-  const copy = await open({ view: "ticket.label-picker", ticket: "SHOP-41" });
+  const copy = await open(LABELS);
   copy.inner.input.focused = false;
   copy.inner.handle.focused = false;
   find(copy.render(), "picker").calls.on_size_change[0]({ width: 220, height: 80 }, cx());
@@ -64,7 +64,7 @@ test("the label picker focuses its filter on its first layout; Esc closes and ad
 // HERDRAPP-29: the first popup after a start or after R: init's and the first layout's claims both
 // miss; the late claim gives the filter the keyboard.
 test("the label picker's late claim gives the filter the keyboard; Esc closes and adds nothing", async () => {
-  const copy = await open({ view: "ticket.label-picker", ticket: "SHOP-41" });
+  const copy = await open(LABELS);
   copy.inner.input.focused = false;
   find(copy.render(), "picker").calls.on_size_change[0]({ width: 220, height: 80 }, cx());
   copy.inner.input.focused = false;
@@ -76,43 +76,36 @@ test("the label picker's late claim gives the filter the keyboard; Esc closes an
   expect(writes()).toEqual([]);
 });
 
-// HERDRAPP-23: the picker offers the workspace's labels, minus the ticket's own, by typed text.
+// HERDRAPP-23: the picker offers the workspace's labels by typed text; HERDRAPP-50: the ticket's
+// own are marked and toggle off, and no typed label is made.
 const labelsOf = (copy: any) => copy.inner.items().map((i: any) => i.label);
 
-test("the label picker offers the catalog's labels the ticket lacks, filtered by the text", async () => {
-  const copy = await open(
-    { view: "ticket.label-picker", ticket: "SHOP-41" },
-    { jsonapi: { catalog: { labels: ["auto", "idea", "runtime:system"] } } },
-  );
+test("the label picker offers the catalog's labels, the ticket's own marked, filtered by the text", async () => {
+  const copy = await open(LABELS, {
+    jsonapi: { catalog: { labels: ["auto", "idea", "runtime:system"] } },
+  });
   // SHOP-41 carries Question and checkout
-  expect(labelsOf(copy)).toEqual(["auto", "idea", "runtime:system"]);
+  expect(labelsOf(copy)).toEqual([
+    "No labels",
+    "auto",
+    "checkout",
+    "idea",
+    "Question",
+    "runtime:system",
+  ]);
   copy.inner.input.type("I");
-  expect(labelsOf(copy)).toEqual(["idea", "runtime:system"]);
+  expect(labelsOf(copy)).toEqual(["idea", "Question", "runtime:system"]);
   copy.inner.items()[0].choose(cx());
-  await flush();
-  expect(writes()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", labels_add: ["idea"] }]]);
-});
-
-test("without a catalog a typed name still adds", async () => {
-  const copy = await open(
-    { view: "ticket.label-picker", ticket: "SHOP-41" },
-    { jsonapi: { projects: [{ id: "p1", name: "acme-shop", key: "ACMESHOP" }] } },
-  );
-  copy.inner.input.type("idea");
-  copy.inner.input.submit();
   await flush();
   expect(writes()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", labels_add: ["idea"] }]]);
 });
 
 test("a label added in the picker re-reads the tickets, so the list and the panel follow", async () => {
-  const copy = await open(
-    { view: "ticket.label-picker", ticket: "SHOP-41" },
-    { jsonapi: { catalog: { labels: ["auto"] } } },
-  );
+  const copy = await open(LABELS, { jsonapi: { catalog: { labels: ["auto"] } } });
   const updated = () => (env.shared["bakers.needs"] as { updated?: number } | undefined)?.updated;
   const before = updated() ?? null;
   env.calls.length = 0;
-  copy.inner.items()[0].choose(cx());
+  copy.inner.items()[1].choose(cx());
   await flush();
   expect(writes()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", labels_add: ["auto"] }]]);
   expect(fetched().some((u) => u.includes("/bb_ticket/bb_ticket?"))).toBe(true);
@@ -120,22 +113,20 @@ test("a label added in the picker re-reads the tickets, so the list and the pane
   expect(updated()).not.toBe(before);
 });
 
-test("when the ticket has every label of the workspace the picker says so", async () => {
-  const copy = await open({ view: "ticket.label-picker", ticket: "SHOP-41" });
-  expect(copy.inner.items()).toEqual([
-    { key: "none", label: "The ticket has every label", disabled: true },
-  ]);
+test("without other labels in the workspace the picker offers the ticket's own, to take away", async () => {
+  const copy = await open(LABELS);
+  expect(labelsOf(copy)).toEqual(["No labels", "checkout", "Question"]);
 });
 
-// Review R3: a failed catalog read does not hide that the ticket already has every loaded label.
-test("without a catalog, a ticket with every loaded label says so, and why the catalog is missing", async () => {
-  const copy = await open(
-    { view: "ticket.label-picker", ticket: "SHOP-41" },
-    { jsonapi: { projects: [{ id: "p1", name: "acme-shop", key: "ACMESHOP" }] } },
-  );
-  // SHOP-41 carries Question and checkout, the only labels on the loaded tickets
+// Review R3: a failed catalog read still lists the ticket's labels, and says why the rest is missing.
+test("without a catalog the picker lists the ticket's labels and why the catalog is missing", async () => {
+  const copy = await open(LABELS, {
+    jsonapi: { projects: [{ id: "p1", name: "acme-shop", key: "ACMESHOP" }] },
+  });
   expect(labelsOf(copy)).toEqual([
-    "The ticket has every label",
+    "No labels",
+    "checkout",
+    "Question",
     "Labels could not be loaded: The project's workspace could not be read.",
   ]);
 });
@@ -143,16 +134,24 @@ test("without a catalog, a ticket with every loaded label says so, and why the c
 // Review R4: the labels sort without regard to case, and a long catalog scrolls.
 test("the picker sorts labels without regard to case", async () => {
   const copy = await open(
-    { view: "ticket.label-picker", ticket: "SHOP-41" },
+    { ...LABELS, base: [] },
     { jsonapi: { catalog: { labels: ["idea", "Zeta", "auto", "Beta"] } } },
   );
-  expect(labelsOf(copy)).toEqual(["auto", "Beta", "idea", "Zeta"]);
+  expect(labelsOf(copy)).toEqual([
+    "No labels",
+    "auto",
+    "Beta",
+    "checkout",
+    "idea",
+    "Question",
+    "Zeta",
+  ]);
 });
 
 // Developer live check: in Herdr's QuickJS, localeCompare ignores its options (code-point order).
 test("the picker sorts without regard to case also where localeCompare ignores its options", async () => {
   const copy = await open(
-    { view: "ticket.label-picker", ticket: "SHOP-41" },
+    { ...LABELS, base: [] },
     { jsonapi: { catalog: { labels: ["idea", "Zeta", "auto", "Beta"] } } },
   );
   const original = String.prototype.localeCompare;
@@ -160,29 +159,35 @@ test("the picker sorts without regard to case also where localeCompare ignores i
     return this < other ? -1 : this > other ? 1 : 0;
   };
   try {
-    expect(labelsOf(copy)).toEqual(["auto", "Beta", "idea", "Zeta"]);
+    expect(labelsOf(copy)).toEqual([
+      "No labels",
+      "auto",
+      "Beta",
+      "checkout",
+      "idea",
+      "Question",
+      "Zeta",
+    ]);
   } finally {
     String.prototype.localeCompare = original;
   }
 });
 
 test("the picker's rows scroll inside a bounded height", async () => {
-  const copy = await open(
-    { view: "ticket.label-picker", ticket: "SHOP-41" },
-    { jsonapi: { catalog: { labels: ["auto"] } } },
-  );
+  const copy = await open(LABELS, { jsonapi: { catalog: { labels: ["auto"] } } });
   const rows = find(copy.render(), "rows");
   expect(rows.calls.max_h).toBeDefined();
   expect(rows.calls.overflow_y_scrollbar).toBeDefined();
 });
 
-test("without a catalog and with no label on any loaded ticket, the picker shows only why", async () => {
+test("without a catalog and without labels on the ticket, the picker shows only why", async () => {
   const bare = tickets.map((t) => ({ ...t, labels: [] }));
   const copy = await open(
-    { view: "ticket.label-picker", ticket: "SHOP-41" },
+    { ...LABELS, base: [] },
     { jsonapi: { tickets: bare, projects: [{ id: "p1", name: "acme-shop", key: "ACMESHOP" }] } },
   );
   expect(labelsOf(copy)).toEqual([
+    "No labels",
     "Labels could not be loaded: The project's workspace could not be read.",
   ]);
 });

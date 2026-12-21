@@ -26,7 +26,7 @@ beforeEach(() => {
   resetMod();
 });
 
-test("header: identifier, state pill, Frozen, agent line, Edit, Actions and ...", async () => {
+test("header: identifier, state pill, Frozen, agent line, Edit... and ... (no Actions button)", async () => {
   env.terminals = [live("studio-mac/t7")];
   const root = (await ticketPanel()).render();
   const head = find(root, "doc-header");
@@ -35,8 +35,7 @@ test("header: identifier, state pill, Frozen, agent line, Edit, Actions and ..."
     "working",
     "Frozen",
     "Claude Code needs you on studio-mac, 35m",
-    "Edit",
-    "Actions",
+    "Edit...",
     "...",
   ]);
   const id = findText(head, "SHOP-41");
@@ -352,28 +351,29 @@ test("R starts Move to... on the palette's conductors page", async () => {
   });
 });
 
-test("the Actions button opens the actions palette as cmd-K does", async () => {
+test("the header has no Actions button: the ... menu and cmd-K carry the actions", async () => {
   const copy = await ticketPanel();
-  env.calls.length = 0;
-  click(find(copy.render(), "actions"));
-  expect(runs()).toEqual([["bakers.actions"]]);
+  expect(find(copy.render(), "actions")).toBeUndefined();
 });
 
-test("the panel draws the whole ticket in order, nothing pinned below the scroll", async () => {
+test("the panel draws the whole ticket in order, canvas then inspector, nothing pinned below the scroll", async () => {
   const root = (await ticketPanel()).render();
   const order: string[] = [];
   const want = [
     "doc-header",
     "title",
     "needs-card",
-    "agent-section",
-    "properties",
-    "section-description",
-    "section-acceptance",
-    "section-summary",
-    "comments",
-    "activity",
-    "runs",
+    "zone-description",
+    "zone-acceptance-criteria",
+    "zone-summary",
+    "zone-comments",
+    "zone-activity",
+    "group-reviews",
+    "group-properties",
+    "group-code",
+    "group-links",
+    "group-status",
+    "group-agent-and-conductor",
   ];
   walk(root, (n: any) => {
     const id = n?.calls?.id?.[0];

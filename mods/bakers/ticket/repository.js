@@ -43,6 +43,8 @@ const DETAIL_INCLUDE = [
   "conductor_id.machine",
   "reviewers",
   "parent_id",
+  "assignee_user_id",
+  "blocked_by",
 ];
 
 /**

@@ -1,10 +1,13 @@
 // ticket/operations/actions: a ticket's actions, the one list the "..." menu, the ticket view's
-// keys (G, R) and the actions palette read. A reason says why an action cannot run now.
-import { activeRun } from "../rules.js";
+// keys and the actions palette read: the web ticket page's actions in its order (Edit, Cancel
+// ticket, Freeze, Restart runs, Copy), then the panel's own (Show agent, Change state, Move to,
+// Cancel run); ticket/placement.js names the order. A reason says why an action cannot run now.
+import { activeRun, CLOSED_REASON, isClosed } from "../rules.js";
 
 /**
- * @typedef {{ key: "agent" | "state" | "move" | "freeze" | "cancel" | "copy", label: string,
- *   keys?: string, reason?: string | null, step?: "state", action?: any[] }} TicketAction
+ * @typedef {{ key: "edit" | "cancelTicket" | "freeze" | "restart" | "copy" | "agent" | "state"
+ *   | "move" | "cancel", label: string, keys?: string, reason?: string | null, step?: "state",
+ *   action?: any[] }} TicketAction
  */
 
 /**
@@ -15,7 +18,35 @@ import { activeRun } from "../rules.js";
 export function ticketActions(detail, showReason) {
   const tk = detail.ticket;
   const id = tk.identifier;
+  const closed = isClosed(tk) ? CLOSED_REASON : null;
   return [
+    {
+      key: "edit",
+      label: "Edit...",
+      keys: "E",
+      reason: closed,
+      action: ["form.open", "edit", { ticket: id }],
+    },
+    {
+      key: "cancelTicket",
+      label: "Cancel ticket...",
+      keys: "X",
+      reason: closed,
+      action: ["form.open", "state", { ticket: id, from: tk.state, to: "cancelled" }],
+    },
+    {
+      key: "freeze",
+      label: tk.frozen ? "Unfreeze..." : "Freeze...",
+      keys: "F",
+      action: ["form.open", tk.frozen ? "unfreeze" : "freeze", { ticket: id }],
+    },
+    {
+      key: "restart",
+      label: "Restart runs...",
+      reason: closed ?? (tk.frozen ? "A frozen ticket has no runs to restart." : null),
+      action: ["form.open", "restart", { ticket: id }],
+    },
+    { key: "copy", label: "Copy identifier", keys: "Y", action: ["copy", id] },
     {
       key: "agent",
       label: "Show agent",
@@ -26,16 +57,10 @@ export function ticketActions(detail, showReason) {
     { key: "state", label: "Change state...", step: "state" },
     { key: "move", label: "Move to...", keys: "R", action: ["ticket.move", id] },
     {
-      key: "freeze",
-      label: tk.frozen ? "Unfreeze..." : "Freeze...",
-      action: ["form.open", tk.frozen ? "unfreeze" : "freeze", { ticket: id }],
-    },
-    {
       key: "cancel",
       label: "Cancel run...",
       reason: activeRun(detail.runs) ? null : "No active run",
       action: ["form.open", "cancel", { ticket: id }],
     },
-    { key: "copy", label: "Copy identifier", action: ["copy", id] },
   ];
 }

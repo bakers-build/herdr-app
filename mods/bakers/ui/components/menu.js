@@ -67,6 +67,8 @@ const ROWS_MAX_H = 320;
 /** A popup frame with keyboard choice over `rows`; the slices' pickers use it too. */
 export class PopupList {
   /** @type {any} */ handle = null;
+  /** The popup's width; a picker with long rows takes more. */
+  width = 220;
   /** The keyboard-selected row among the choosable ones. */
   at = 0;
   /** True while a text field of the popup has the keyboard: Enter belongs to it. */
@@ -78,8 +80,6 @@ export class PopupList {
   /** True after a press inside: the person placed the keyboard, and the late claim leaves it.
    *  The press propagates, so the row under it still gets its click. */
   pressed = false;
-  /** The popup's width; a route that opens wider sets the same. */
-  width = 220;
 
   /** @param {unknown} _props @param {any} cx */
   init(_props, cx) {

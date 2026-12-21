@@ -142,49 +142,61 @@ test("without a live run Show agent is disabled and says where the run is", asyn
   expect(ended.calls.tooltip).toEqual(["No live run terminal"]);
 });
 
-test("Properties as drawn; assignee and reviewers come from JSON:API", async () => {
-  const root = (await panel()).render();
-  expect(texts(find(root, "properties"))).toEqual([
+test("Properties as drawn, in the web's rows; assignee and reviewers come from JSON:API", async () => {
+  const copy = await panel();
+  expect(texts(find(copy.render(), "properties"))).toEqual([
     "PROPERTIES",
+    "Assignee",
+    "None",
+    "Reviewers",
+    "None",
     "Type",
     "bug",
-    "Recipe",
-    "matt",
+    "Priority",
+    "Medium",
     "Labels",
     "Question",
     "×",
     "checkout",
     "×",
     "+",
-    "Frozen",
-    "Yes, 35m",
-    "Unfreeze...",
-    "Assignee",
-    "-",
-    "Reviewers",
-    "-",
-    "Branch",
-    "shop-41-checkout-empty-cart",
-    "Parent",
-    "-",
-    "Links",
-    "MR !91",
+    "Runner",
+    "studio-mac conductor",
+    "Recipe",
+    "matt",
+    "Estimate",
+    "8h",
+    "Spent",
+    "None",
   ]);
-  expect(findText(root, "shop-41-checkout-empty-cart").calls.font_family).toEqual([
+  click(find(copy.render(), "code-toggle"));
+  expect(findText(copy.render(), "shop-41-checkout-empty-cart").calls.font_family).toEqual([
     "JetBrains Mono",
   ]);
 });
 
-test("Type and Recipe save at once through ticket_classify", async () => {
+test("an origin with a web address opens with the system's opener", async () => {
+  const copy = await panel();
+  click(find(copy.render(), "relations-toggle"));
+  env.calls.length = 0;
+  click(find(copy.render(), "origin-open"));
+  expect(env.calls.find((c) => c.fn === "exec")?.args).toEqual([
+    "open",
+    ["https://support.example/cases/812"],
+  ]);
+});
+
+test("Type and Recipe open their picker on the value shown", async () => {
   const copy = await panel();
   env.calls.length = 0;
-  click(find(copy.render(), "prop-type"));
-  const spec: any = env.calls.find((c) => c.fn === "openOverlay")?.args[0];
-  expect(spec.props).toMatchObject({ view: "menu" });
-  const feature = spec.props.items.find((i: any) => i.label === "feature");
-  env.calls.length = 0;
-  await actions.perform(feature.action);
-  expect(writes()).toEqual([["bakers_ticket_classify", { ticket: "SHOP-41", type: "feature" }]]);
+  click(find(copy.render(), "value-ticket_type"));
+  click(find(copy.render(), "value-recipe"));
+  const opened = env.calls.filter((c) => c.fn === "openOverlay").map((c: any) => c.args[0].props);
+  expect(opened).toEqual([
+    { view: "ticket.field-picker", ticket: "SHOP-41", field: "ticket_type", base: "bug" },
+    { view: "ticket.field-picker", ticket: "SHOP-41", field: "recipe", base: "matt" },
+  ]);
+  expect(writes()).toEqual([]);
 });
 
 // Developer live check: the server refuses label changes on a closed ticket, so its panel offers none.
@@ -199,7 +211,7 @@ test("a closed ticket's labels have no × and no +", async () => {
   expect(find(root, "label-x-Question")).toBeUndefined();
 });
 
-test("a label's × removes it at once; + opens the label picker", async () => {
+test("a label's × removes it at once; + opens the Labels picker", async () => {
   const copy = await panel();
   env.calls.length = 0;
   click(find(copy.render(), "label-x-checkout"));
@@ -209,14 +221,16 @@ test("a label's × removes it at once; + opens the label picker", async () => {
   ]);
   env.calls.length = 0;
   click(find(copy.render(), "label-add"));
-  expect(env.calls.find((c) => c.fn === "openOverlay")?.args[0]).toMatchObject({
-    props: { view: "ticket.label-picker", ticket: "SHOP-41" },
-  });
   expect(env.calls.find((c) => c.fn === "openOverlay")?.args[0]).toEqual({
     mod: "bakers",
-    props: { view: "ticket.label-picker", ticket: "SHOP-41" },
+    props: {
+      view: "ticket.field-picker",
+      ticket: "SHOP-41",
+      field: "labels",
+      base: ["Question", "checkout"],
+    },
     kind: "popup",
-    width: 220,
+    width: 280,
   });
   env.calls.length = 0;
   await actions.perform(["ticket.labels", "SHOP-41", { labels_add: ["ui"] }]);
@@ -276,11 +290,32 @@ test("Activity lists bb_activity entries, newest first, with their ages", async 
   ]);
 });
 
-test("Runs are collapsed and expand on click", async () => {
-  const copy = await panel();
-  expect(texts(find(copy.render(), "runs"))).toEqual(["Runs 1"]);
-  click(find(copy.render(), "runs-toggle"));
-  expect(texts(find(copy.render(), "runs"))).toEqual(["Runs 1", "running", "Claude Code", "1h"]);
+test("Runs tab: every run, state, agent and age; the Overview has no Runs zone", async () => {
+  const at = (min: number) => new Date(Date.now() - min * 60000).toISOString();
+  const runs = [
+    { id: "r7", state: "done", agent: "claude", started_at: at(300), closed: true },
+    { id: "r8", state: "failed", agent: "codex", started_at: at(120), closed: true },
+    { id: "r9", state: "done", agent: "claude", started_at: at(30), closed: true },
+  ];
+  env.shared["bakers.selected"] = "SHOP-56";
+  const tickets = list.map((t) => (t.id === "u56" ? { ...t, runs } : t));
+  const copy = await panel(true, { jsonapi: { tickets } });
+  expect(find(copy.render(), "zone-runs")).toBeUndefined();
+  expect(find(copy.render(), "runs")).toBeUndefined();
+  click(find(copy.render(), "tab-runs"));
+  const root = copy.render();
+  expect(find(root, "zone-description")).toBeUndefined();
+  expect(texts(find(root, "runs"))).toEqual([
+    "done",
+    "Claude Code",
+    "5h",
+    "failed",
+    "Codex",
+    "2h",
+    "done",
+    "Claude Code",
+    "30m",
+  ]);
 });
 
 test("the panel holds the document: title, description and comments", async () => {
@@ -298,41 +333,51 @@ const markdownOf = (node: any) => {
   return text;
 };
 
-test("Description, Acceptance and Summary sit between Properties and the comments, each with Edit...", async () => {
+test("Description, Acceptance criteria and Summary are canvas zones; only the description has Edit...", async () => {
   const root = (await panel()).render();
   const body = find(root, "panel-content");
   const ids = body.nodes.map((n: any) => n.calls.id?.[0]);
-  const at = (id: string) => ids.indexOf(id);
-  expect(at("properties")).toBeGreaterThan(-1);
-  expect([
-    at("section-description"),
-    at("section-acceptance"),
-    at("section-summary"),
-    at("comments"),
-  ]).toEqual([1, 2, 3, 4].map((i) => at("properties") + i));
-  expect(texts(find(root, "section-acceptance"))).toEqual(["ACCEPTANCE", "Edit...", "None yet."]);
-  expect(texts(find(root, "section-summary"))).toEqual(["SUMMARY", "Edit...", "None yet."]);
+  const at = ids.indexOf("zone-description");
+  expect(ids.slice(at, at + 2)).toEqual(["zone-description", "zone-acceptance-criteria"]);
+  expect(ids.slice(0, at)).toEqual(["doc-header", "title", "needs-card", "ticket-tabs"]);
+  expect(find(find(root, "zone-description"), "section-description")).toBeDefined();
+  expect(find(find(root, "zone-acceptance-criteria"), "section-acceptance")).toBeDefined();
+  expect(find(find(root, "zone-summary"), "section-summary")).toBeDefined();
+  expect(texts(find(root, "section-acceptance"))).toEqual(["ACCEPTANCE CRITERIA", "None yet."]);
+  expect(texts(find(root, "section-summary"))).toEqual(["SUMMARY", "None yet."]);
   expect(texts(find(root, "section-description")).slice(0, 2)).toEqual(["DESCRIPTION", "Edit..."]);
   expect(markdownOf(find(root, "section-description"))).toBe(read.u41.description);
-  const edit = find(root, "edit-acceptance");
+  const edit = find(root, "edit-description");
   expect(edit.calls.h).toEqual([20]);
   expect(edit.calls.text_size).toEqual([11]);
 });
 
-test("Edit... opens the section popup 640 wide and writes nothing", async () => {
+test("AC9: no comment is editable in the panel: no Edit... on acceptance or summary", async () => {
+  const root = (await panel()).render();
+  const ids: string[] = [];
+  const walk = (n: any) => {
+    const id = n?.calls?.id?.[0];
+    if (typeof id === "string") ids.push(id);
+    for (const c of n?.nodes ?? []) walk(c);
+  };
+  walk(root);
+  expect(ids.filter((id) => id.startsWith("edit-"))).toEqual(["edit-description"]);
+});
+
+test("Edit... opens the description popup 640 wide and writes nothing", async () => {
   const copy = await panel();
   env.calls.length = 0;
-  click(find(copy.render(), "edit-acceptance"));
+  click(find(copy.render(), "edit-description"));
   const spec: any = env.calls.find((c) => c.fn === "openOverlay")?.args[0];
   expect(spec).toMatchObject({
-    props: { view: "dialog", form: "section", ticket: "SHOP-41", section: "acceptance" },
+    props: { view: "dialog", form: "section", ticket: "SHOP-41", section: "description" },
     kind: "dialog",
     width: 640,
   });
   expect(writes()).toEqual([]);
 });
 
-test("AC4: after a save and the refresh, the panel shows the newest acceptance", async () => {
+test("AC4: after a refresh, the panel shows the newest acceptance", async () => {
   const copy = await panel();
   expect(texts(find(copy.render(), "section-acceptance"))).toContain("None yet.");
   const before = read.u41.comments;
@@ -490,4 +535,410 @@ test("opening a ticket outside the list read before selects it at once", async (
   expect(texts(find(copy.render(), "doc-header")).slice(0, 1)).toEqual(["SHOP-49"]);
   release();
   await flush();
+});
+
+// HERDRAPP-50: the panel places the ticket like the web ticket page (ticket/placement.js).
+const { PANEL_PLACEMENT, slug }: any = await import("../../../mods/bakers/ticket/placement.js");
+const { key, cx }: any = await import("../../harness");
+const { INSPECTOR_BESIDE_MIN }: any = await import("../../../mods/bakers/ticket/view/context.js");
+
+/** SHOP-41 with document comments: two plans (the newer wins), a spec, a review. */
+async function withDocuments<T>(fn: () => Promise<T>) {
+  const before = read.u41.comments;
+  const at = (min: number) => new Date(Date.now() - min * 60000).toISOString();
+  read.u41.comments = [
+    ...before,
+    { id: "d1", type: "plan", author: "Claude Code", created: at(50), body: "Old plan." },
+    { id: "d2", type: "spec", author: "Claude Code", created: at(40), body: "The spec." },
+    { id: "d3", type: "plan", author: "Claude Code", created: at(30), body: "New plan." },
+    { id: "d4", type: "review", author: "pg", created: at(20), body: "OK.\n\nDetails." },
+  ];
+  try {
+    return await fn();
+  } finally {
+    read.u41.comments = before;
+  }
+}
+
+const activeTab = (root: any) =>
+  ["spec", "plan", "test", "review"].find((k) => find(root, `doc-tab-${k}`)?.calls.border_b_2);
+
+test("the panel draws the canvas zones, then the inspector groups, in the placement's order", async () => {
+  await withDocuments(async () => {
+    const root = (await panel()).render();
+    const drawn: string[] = [];
+    walk(root, (n: any) => {
+      const id = n?.calls?.id?.[0];
+      if (/^(zone|group)-/.test(id ?? "")) drawn.push(id);
+    });
+    expect(drawn).toEqual([
+      ...PANEL_PLACEMENT.canvas.map((i: string) => `zone-${slug(i)}`),
+      ...PANEL_PLACEMENT.inspector.map((i: string) => `group-${slug(i)}`),
+    ]);
+  });
+});
+
+/** The panel laid out at a width: what on_size_change reports after layout. */
+function sized(copy: any, width: number) {
+  find(copy.render(), "ticket-panel").calls.on_size_change[0]({ width, height: 800 }, cx());
+  return copy.render();
+}
+
+const columnOf = (column: any) => {
+  const ids: string[] = [];
+  walk(column, (n: any) => {
+    const id = n?.calls?.id?.[0];
+    if (/^(zone|group)-/.test(id ?? "")) ids.push(id);
+  });
+  return ids;
+};
+
+test("a wide panel draws the inspector as a column beside the canvas, each scrolling on its own", async () => {
+  await withDocuments(async () => {
+    const root = sized(await panel(), INSPECTOR_BESIDE_MIN);
+    const columns = find(root, "panel-columns");
+    expect(columns).toBeTruthy();
+    const canvas = find(columns, "canvas-scroll");
+    const inspector = find(columns, "inspector-scroll");
+    expect(columns.nodes).toEqual([canvas, inspector]);
+    // A row centres its children: only stretched do the columns take its height and scroll.
+    expect(columns.calls.items_stretch).toBeTruthy();
+    // Header, title and tabs scroll with the canvas, so a short panel still reaches them.
+    expect(find(canvas, "doc-header")).toBeTruthy();
+    expect(find(canvas, "ticket-tabs")).toBeTruthy();
+    expect(canvas.calls.overflow_y_scrollbar).toBeTruthy();
+    expect(inspector.calls.overflow_y_scrollbar).toBeTruthy();
+    expect(columnOf(canvas)).toEqual(PANEL_PLACEMENT.canvas.map((i: string) => `zone-${slug(i)}`));
+    expect(columnOf(inspector)).toEqual(
+      PANEL_PLACEMENT.inspector.map((i: string) => `group-${slug(i)}`),
+    );
+  });
+});
+
+test("a panel narrower than the threshold stacks the inspector below the canvas", async () => {
+  await withDocuments(async () => {
+    const root = sized(await panel(), INSPECTOR_BESIDE_MIN - 1);
+    expect(find(root, "panel-columns")).toBeUndefined();
+    expect(columnOf(find(root, "panel-content"))).toEqual([
+      ...PANEL_PLACEMENT.canvas.map((i: string) => `zone-${slug(i)}`),
+      ...PANEL_PLACEMENT.inspector.map((i: string) => `group-${slug(i)}`),
+    ]);
+  });
+});
+
+test("the threshold is in the script's pixels: sizes are window pixels, divided by the zoom", async () => {
+  await withDocuments(async () => {
+    env.zoom = 2;
+    const copy = await panel();
+    expect(find(sized(copy, 2 * INSPECTOR_BESIDE_MIN - 2), "panel-columns")).toBeUndefined();
+    expect(find(sized(copy, 2 * INSPECTOR_BESIDE_MIN), "panel-columns")).toBeTruthy();
+  });
+});
+
+test("Documents: one tab per present kind in web order, showing the newest of that kind only", async () => {
+  await withDocuments(async () => {
+    const root = (await panel()).render();
+    const zone = find(root, "zone-documents");
+    expect(
+      ["spec", "plan", "test", "review"].map((k) => Boolean(find(zone, `doc-tab-${k}`))),
+    ).toEqual([true, true, false, true]);
+    expect(texts(find(zone, "doc-tabs"))).toEqual(["Spec", "Plan", "Review"]);
+    expect(activeTab(root)).toBe("spec");
+    expect(markdownOf(find(zone, "doc-body"))).toBe("The spec.");
+  });
+});
+
+test("Documents: a click or D switches the tab, D wraps around", async () => {
+  await withDocuments(async () => {
+    const copy = await panel();
+    click(find(copy.render(), "doc-tab-plan"));
+    let root = copy.render();
+    expect(activeTab(root)).toBe("plan");
+    expect(markdownOf(find(root, "doc-body"))).toBe("New plan.");
+    expect(texts(root)).not.toContain("Old plan.");
+    key(root, "d");
+    root = copy.render();
+    expect(activeTab(root)).toBe("review");
+    key(root, "d");
+    expect(activeTab(copy.render())).toBe("spec");
+  });
+});
+
+test("Documents: D while the edit form is open goes to the form, not the tabs", async () => {
+  await withDocuments(async () => {
+    const copy = await panel();
+    click(find(copy.render(), "title"));
+    expect(find(copy.render(), "editor")).toBeDefined();
+    key(copy.render(), "d");
+    expect(activeTab(copy.render())).toBe("spec");
+  });
+});
+
+test("Documents: without document comments there is no zone and D does nothing", async () => {
+  const copy = await panel();
+  const root = copy.render();
+  expect(find(root, "zone-documents")).toBeUndefined();
+  env.calls.length = 0;
+  expect(() => key(root, "d")).not.toThrow();
+  expect(find(copy.render(), "zone-documents")).toBeUndefined();
+  expect(writes()).toEqual([]);
+});
+
+test("Documents: another ticket starts on its first present kind", async () => {
+  await withDocuments(async () => {
+    const copy = await panel();
+    click(find(copy.render(), "doc-tab-review"));
+    env.shared["bakers.selected"] = "SHOP-56";
+    fireTimers();
+    await flush();
+    expect(activeTab(copy.render())).toBe("plan");
+    env.shared["bakers.selected"] = "SHOP-41";
+    fireTimers();
+    await flush();
+    expect(activeTab(copy.render())).toBe("spec");
+  });
+});
+
+test("Runs tab: the ticket's run; none says so", async () => {
+  const copy = await panel();
+  click(find(copy.render(), "tab-runs"));
+  expect(texts(find(copy.render(), "runs"))).toEqual(["running", "Claude Code", "1h"]);
+  reset();
+  resetMod();
+  env.shared["bakers.selected"] = "SHOP-56";
+  const other = await panel();
+  click(find(other.render(), "tab-runs"));
+  expect(texts(find(other.render(), "runs"))).toEqual(["No runs yet"]);
+});
+
+test("Reviews list the review comments folded; Code shows branch and base; every link opens", async () => {
+  await withDocuments(async () => {
+    const root = (await panel()).render();
+    expect(texts(find(root, "group-reviews"))).toEqual(["REVIEWS", "pg", "review", "20m", "OK."]);
+    expect(texts(find(root, "group-code"))).toEqual(["CODE", "shop-41-checkout-empty-cart · main"]);
+    expect(texts(find(root, "group-links"))).toEqual(["LINKS", "MR !91"]);
+    expect(texts(find(root, "group-status"))).toEqual([
+      "STATUS",
+      "Frozen",
+      "Yes, 35m",
+      "Unfreeze...",
+    ]);
+  });
+});
+
+// --- the Testing tab (HERDRAPP-50 AC7) ------------------------------------------------
+
+const TEST_LINK = "https://shop-41.ddev.site/cart";
+
+/** SHOP-41 labelled ready-to-test (when ready), with a testing instruction and a ddev link. */
+async function withTesting<T>(
+  fn: () => Promise<T>,
+  o: { ready?: boolean; instruction?: boolean } = {},
+) {
+  const row: any = list.find((t: any) => t.id === "u41");
+  const before = { labels: row.labels, comments: read.u41.comments, links: read.u41.links };
+  if (o.ready !== false) row.labels = [...row.labels, "ready-to-test"];
+  if (o.instruction !== false)
+    read.u41.comments = [
+      ...before.comments,
+      {
+        id: "ti1",
+        type: "testing_instruction",
+        author: "Claude Code",
+        created: new Date(Date.now() - 60000).toISOString(),
+        body: "Open the cart and check out.",
+      },
+    ];
+  read.u41.links = [...before.links, { uri: TEST_LINK, title: "Preview" }];
+  try {
+    return await fn();
+  } finally {
+    row.labels = before.labels;
+    read.u41.comments = before.comments;
+    read.u41.links = before.links;
+  }
+}
+
+const shownTab = (root: any) =>
+  ["overview", "testing", "runs"].find((k) => find(root, `tab-${k}`)?.calls.border_b_2);
+
+test("AC7: without ready-to-test the tabs are Overview and Runs, no Testing", async () => {
+  await withTesting(
+    async () => {
+      const copy = await panel();
+      const root = copy.render();
+      expect(texts(find(root, "ticket-tabs"))).toEqual(["Overview", "Runs"]);
+      key(root, "t");
+      expect(find(copy.render(), "testing")).toBeUndefined();
+      expect(shownTab(copy.render())).toBe("runs");
+    },
+    { ready: false },
+  );
+});
+
+test("AC7: with ready-to-test the tabs Overview, Testing and Runs; Testing shows the instruction and test links", async () => {
+  await withTesting(async () => {
+    const copy = await panel();
+    let root = copy.render();
+    expect(texts(find(root, "ticket-tabs"))).toEqual(["Overview", "Testing", "Runs"]);
+    expect(shownTab(root)).toBe("overview");
+    expect(find(root, "testing")).toBeUndefined();
+    click(find(root, "tab-testing"));
+    root = copy.render();
+    expect(shownTab(root)).toBe("testing");
+    expect(find(root, "zone-description")).toBeUndefined();
+    expect(find(root, "group-properties")).toBeUndefined();
+    expect(find(root, "doc-header")).toBeDefined();
+    expect(markdownOf(find(root, "testing"))).toBe("Open the cart and check out.");
+    expect(texts(find(root, "testing-links"))).toEqual(["TEST LINKS", "Preview"]);
+    env.calls.length = 0;
+    click(find(root, "testing-link-0"));
+    expect(env.calls.find((c) => c.fn === "exec")?.args).toEqual(["open", [TEST_LINK]]);
+    click(find(copy.render(), "tab-overview"));
+    expect(shownTab(copy.render())).toBe("overview");
+    expect(writes()).toEqual([]);
+  });
+});
+
+test("AC7: T goes through the tabs: Overview, Testing, Runs and back", async () => {
+  await withTesting(async () => {
+    const copy = await panel();
+    key(copy.render(), "t");
+    expect(shownTab(copy.render())).toBe("testing");
+    key(copy.render(), "t");
+    expect(shownTab(copy.render())).toBe("runs");
+    key(copy.render(), "t");
+    expect(shownTab(copy.render())).toBe("overview");
+  });
+});
+
+test("AC7: no instruction yet says so", async () => {
+  await withTesting(
+    async () => {
+      const copy = await panel();
+      click(find(copy.render(), "tab-testing"));
+      expect(texts(find(copy.render(), "testing"))).toContain("Nothing to test yet.");
+    },
+    { instruction: false },
+  );
+});
+
+test("AC7: when ready-to-test goes away, the panel shows the Overview", async () => {
+  const row: any = list.find((t: any) => t.id === "u41");
+  await withTesting(async () => {
+    const copy = await panel();
+    click(find(copy.render(), "tab-testing"));
+    expect(shownTab(copy.render())).toBe("testing");
+    row.labels = row.labels.filter((l: string) => l !== "ready-to-test");
+    env.shared["bakers.needs"] = { count: 0, ids: [], updated: Date.now() };
+    fireTimers();
+    await flush();
+    const root = copy.render();
+    expect(texts(find(root, "ticket-tabs"))).toEqual(["Overview", "Runs"]);
+    expect(find(root, "testing")).toBeUndefined();
+    expect(find(root, "zone-description")).toBeDefined();
+  });
+});
+
+test("F5: once ready-to-test went away, its return keeps the Overview until Testing is chosen", async () => {
+  const row: any = list.find((t: any) => t.id === "u41");
+  await withTesting(async () => {
+    const copy = await panel();
+    click(find(copy.render(), "tab-testing"));
+    // Returns nothing: a drawn element answers every call, then too, so it cannot be awaited.
+    let n = 0;
+    const refresh = async () => {
+      env.shared["bakers.needs"] = { count: 0, ids: [], updated: Date.now() + ++n };
+      fireTimers();
+      await flush();
+    };
+    const labels = row.labels;
+    row.labels = labels.filter((l: string) => l !== "ready-to-test");
+    await refresh();
+    expect(shownTab(copy.render())).toBe("overview");
+    row.labels = labels;
+    await refresh();
+    const root = copy.render();
+    expect(texts(find(root, "ticket-tabs"))).toEqual(["Overview", "Testing", "Runs"]);
+    expect(shownTab(root)).toBe("overview");
+  });
+});
+
+// --- F4: every region the panel draws follows PANEL_PLACEMENT, not only canvas and inspector ----
+
+test("F4: Properties are drawn in the placement's order of fields", async () => {
+  const { context } = await import("../../../mods/bakers/ticket/presenter/context.js");
+  const copy = await panel();
+  const props = context(copy.inner.doc.detail, {
+    terminal: null,
+    reason: null,
+    now: Date.now(),
+    activity: [],
+    activityServed: true,
+  }).properties;
+  expect(props.map((p: any) => p.field)).toEqual(PANEL_PLACEMENT.properties);
+  const labels = props.map((p: any) => p.label);
+  const drawn = texts(find(copy.render(), "properties")).filter((t) => labels.includes(t));
+  expect(drawn).toEqual(labels);
+});
+
+test("F4: the document tabs are drawn in the placement's order", async () => {
+  await withDocuments(async () => {
+    const at = new Date(Date.now() - 600000).toISOString();
+    read.u41.comments = [
+      ...read.u41.comments,
+      { id: "d5", type: "test", author: "Claude Code", created: at, body: "The test plan." },
+    ];
+    const root = (await panel()).render();
+    const tabs: string[] = [];
+    walk(find(root, "zone-documents"), (n: any) => {
+      if (/^doc-tab-/.test(n?.calls?.id?.[0] ?? "")) tabs.push(texts(n).join(" "));
+    });
+    expect(tabs).toEqual(PANEL_PLACEMENT.documents);
+  });
+});
+
+test("F4: the ticket's tabs and the Testing tab's parts are drawn in the placement's order", async () => {
+  await withTesting(async () => {
+    const copy = await panel();
+    expect(texts(find(copy.render(), "ticket-tabs"))).toEqual(PANEL_PLACEMENT.tabs);
+    click(find(copy.render(), "tab-testing"));
+    // The instruction is a Markdown view, the links a list with its own id.
+    const drawn: string[] = [];
+    walk(find(copy.render(), "testing"), (n: any) => {
+      if (n.kind === "markdown") drawn.push("Instruction");
+      else if (n?.calls?.id?.[0] === "testing-links") drawn.push("Test links");
+    });
+    expect(drawn).toEqual(PANEL_PLACEMENT.testing);
+  });
+});
+
+// --- More: Description and Acceptance criteria shortened -------------------------------
+
+test("a long description shows its start and More; More shows all and Less folds it again", async () => {
+  const before = read.u41.description;
+  read.u41.description = Array.from({ length: 12 }, (_, i) => `Line ${i + 1}`).join("\n");
+  try {
+    const copy = await panel();
+    let root = copy.render();
+    expect(markdownOf(find(root, "section-description"))).toBe(
+      Array.from({ length: 8 }, (_, i) => `Line ${i + 1}`).join("\n"),
+    );
+    expect(texts(find(root, "more-description"))).toEqual(["More"]);
+    click(find(root, "more-description"));
+    root = copy.render();
+    expect(markdownOf(find(root, "section-description"))).toBe(read.u41.description);
+    expect(texts(find(root, "more-description"))).toEqual(["Less"]);
+    click(find(root, "more-description"));
+    expect(texts(find(copy.render(), "more-description"))).toEqual(["More"]);
+    expect(writes()).toEqual([]);
+  } finally {
+    read.u41.description = before;
+  }
+});
+
+test("a short description and acceptance have no More", async () => {
+  const root = (await panel()).render();
+  expect(find(root, "more-description")).toBeUndefined();
+  expect(find(root, "more-acceptance")).toBeUndefined();
 });
