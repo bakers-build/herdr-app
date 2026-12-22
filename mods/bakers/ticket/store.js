@@ -11,7 +11,7 @@ import { setShared } from "herdr";
 import { selectedTicket } from "./tabs.js";
 import {
   LOAD_TIMEOUT_MS,
-  loadChoices,
+  loadProjects,
   projectChoices,
   projectError,
   workspaceOf,
@@ -73,9 +73,11 @@ const unlisted = () => (projectError() ? { ...NO_CATALOG(), error: projectError(
 /**
  * @param {any} api the loaders (listOpen, listRuns, planComments, readTicket; listCatalog when served)
  * @param {{ now?: () => number, tabs?: () => string[], onCatalog?: (workspace: string) => void,
- *   workspaces?: () => Promise<string[]> | string[] }} [options]
+ *   workspaces?: () => Promise<string[]> | string[],
+ *   workspacesOf?: (projects: string[]) => Promise<string[]> | string[] }} [options]
  *   tabs: identifiers read with the open tickets (the selected one); onCatalog: a catalog read
- *   landed; workspaces: the workspaces whose catalogs a refresh reads
+ *   landed; workspaces: the workspaces whose catalogs a refresh reads; workspacesOf: the same
+ *   once the projects of the tickets read are known, one of them perhaps new
  */
 export function createStore(api, options = {}) {
   const now = options.now ?? (() => Date.now());
@@ -152,6 +154,18 @@ export function createStore(api, options = {}) {
         options.onCatalog?.(workspace);
       }),
     ).then(() => undefined);
+  /** Reads the catalogs that the tickets' projects bring and no read holds yet, after those under way. */
+  const readNewCatalogs = () => {
+    const of = options.workspacesOf;
+    if (!of) return;
+    const projects = store.tickets.map((/** @type {any} */ t) => t.project).filter(Boolean);
+    store.catalogRead = store.catalogRead
+      .then(() => of([...new Set(/** @type {string[]} */ (projects))]))
+      .then((/** @type {string[]} */ list) =>
+        readCatalogs(list.filter((w) => !store.catalogs.has(w))),
+      )
+      .catch(() => undefined);
+  };
   /** The project of a ticket held in the list or as a detail. @param {string} id @returns {string | null} */
   const knownProject = (id) => store.byId(id)?.project ?? store.cached(id)?.ticket?.project ?? null;
   /** @type {any} */
@@ -201,6 +215,7 @@ export function createStore(api, options = {}) {
         store.tickets = list.map((/** @type {any} */ t) => named(t, known));
         store.error = null;
         store.updated = now();
+        readNewCatalogs();
       } catch (e) {
         if (seq !== refreshes) return;
         store.error = e;
@@ -370,9 +385,10 @@ export function _resetForTests() {
 
 /** Every readable workspace: its catalog names the terms of any ticket the list or the panel
  *  holds (also one outside the chosen projects), and the menus narrow to the chosen ones
- *  (menuCatalog). Waits for the project list, which names them. */
-async function catalogWorkspaces() {
-  await loadChoices().catch(() => null);
+ *  (menuCatalog). Waits for the project list, which names them and is read again when it lacks
+ *  one of the given projects. @param {string[]} [projects] */
+async function catalogWorkspaces(projects = []) {
+  await loadProjects(projects).catch(() => null);
   return [
     ...new Set(
       projectChoices()
@@ -386,7 +402,8 @@ export function getStore() {
   if (!store)
     store = createStore(repository, {
       tabs: () => [selectedTicket() ?? ""].filter(Boolean),
-      workspaces: catalogWorkspaces,
+      workspaces: () => catalogWorkspaces(),
+      workspacesOf: catalogWorkspaces,
       // every copy redraws, so the menus and the picker show the catalog once it is there
       onCatalog: (workspace) => setShared("bakers.catalog", { workspace, at: Date.now() }),
     });

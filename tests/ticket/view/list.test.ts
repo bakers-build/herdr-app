@@ -672,3 +672,23 @@ test("a refresh after a hanging user read expired reads the user again", async (
   expect(getStore().user?.uuid).toBe("u-me");
   expect(getStore().started).toBeNull();
 });
+
+// HERDRAPP-51 review R2: a project created while the window runs, in a workspace not read yet.
+test("a refresh that brings a ticket of a new project reads the project and its labels", async () => {
+  const projects = [
+    { id: "p1", name: "acme-shop", key: "ACMESHOP", workspace: { id: "w1", name: "acme" } },
+  ];
+  const tickets: any[] = [...shop];
+  backend({ jsonapi: { projects, tickets, foreign: { labels: ["fresh"] } } });
+  const { getStore, menuCatalog, ready } = await import("../../../mods/bakers/ticket/store.js");
+  const { projectChoices } = await import("../../../mods/bakers/project/state.js");
+  await ready();
+  await getStore().catalogRead;
+  projects.push({ id: "p2", name: "new", key: "NEW", workspace: { id: "w2", name: "beta" } });
+  tickets.push({ ...shop[0], id: "n1", identifier: "NEW-1", project: "p2" });
+  await getStore().refresh();
+  await getStore().catalogRead;
+  expect(projectChoices().map((p: any) => p.uuid)).toContain("p2");
+  expect(menuCatalog(["p2"])?.labels).toContain("fresh");
+  expect(getStore().catalogOfTicket("NEW-1")?.labels).toContain("fresh");
+});

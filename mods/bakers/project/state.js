@@ -22,12 +22,15 @@ let lastError = null;
 /** @type {Promise<Project[]> | null} */
 let listing = null;
 let listingStarted = 0;
+/** @type {Set<string>} projects a listing did not hold when asked for: not listed again for them */
+const absent = new Set();
 
 export function _resetForTests() {
   choices = [];
   lastError = null;
   listing = null;
   listingStarted = 0;
+  absent.clear();
 }
 
 export const projectChoices = () => choices;
@@ -78,7 +81,7 @@ export const workspaceOf = (project) =>
 /**
  * Lists the readable projects into projectChoices(), once per copy of the mod. A failed list
  * keeps its error and is read again on the next call, as is one still open after LOAD_TIMEOUT_MS.
- * One that answers drops the chosen projects that are no longer readable.
+ * One that answers drops the chosen projects that are no longer readable; an empty one drops none.
  */
 export function loadChoices() {
   if (!listing || Date.now() - listingStarted >= LOAD_TIMEOUT_MS) {
@@ -86,7 +89,7 @@ export function loadChoices() {
       (all) => {
         if (listing === own) lastError = null;
         choices = all.map(asProject);
-        pruneProjects(choices.map((p) => p.uuid));
+        if (choices.length) pruneProjects(choices.map((p) => p.uuid));
         return choices;
       },
       (e) => {
@@ -101,6 +104,21 @@ export function loadChoices() {
     listingStarted = Date.now();
   }
   return listing;
+}
+
+/**
+ * loadChoices(), listed again when a given project is not among them: one created since. A
+ * project the new list does not hold either is not looked for again.
+ * @param {string[]} uuids
+ */
+export async function loadProjects(uuids) {
+  const known = await loadChoices();
+  const missing = uuids.filter((u) => !absent.has(u) && !known.some((p) => p.uuid === u));
+  if (!missing.length) return known;
+  listing = null;
+  const all = await loadChoices();
+  for (const u of missing) if (!all.some((p) => p.uuid === u)) absent.add(u);
+  return all;
 }
 
 /** The chosen projects' uuids; none means every readable project. @returns {string[]} */

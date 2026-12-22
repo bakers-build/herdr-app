@@ -100,3 +100,28 @@ test("a listing still open after the timeout is read anew", async () => {
   await ctx.loadChoices();
   expect(ctx.projectChoices()).toHaveLength(4);
 });
+
+// HERDRAPP-51 review R2: a project created after the listing.
+test("loadProjects lists again for an unknown project, once when it stays unknown", async () => {
+  const projects = many.slice(0, 2);
+  backend({ jsonapi: { projects } });
+  const listings = () => fetched().filter((u) => u.includes("/bb_project/")).length;
+  await ctx.loadProjects(["p0", "p1"]);
+  expect(listings()).toBe(1);
+  projects.push(many[2]);
+  await ctx.loadProjects(["p0", "p2"]);
+  expect(listings()).toBe(2);
+  expect(ctx.workspaceOf("p2")).toBe("w1");
+  await ctx.loadProjects(["p2", "gone"]);
+  await ctx.loadProjects(["p2", "gone"]);
+  expect(listings()).toBe(3);
+});
+
+// HERDRAPP-51 review R5
+test("an empty project list keeps the chosen projects", async () => {
+  env.shared["bakers.projects"] = ["p1"];
+  backend({ jsonapi: { projects: [], tickets: [], conductors: [] } });
+  await ctx.loadChoices();
+  expect(ctx.projectChoices()).toEqual([]);
+  expect(ctx.currentProjects()).toEqual(["p1"]);
+});

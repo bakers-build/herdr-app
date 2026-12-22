@@ -1,6 +1,6 @@
 // The ticket module's window task: leftover ticket tabs from the time tickets opened as tabs are
 // closed once per window; the Tickets tab stays.
-import { beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { activeSpace, backend, resetMod } from "../fixtures/shop";
 import { env, flush, reset, runs } from "../harness";
 
@@ -18,6 +18,8 @@ beforeEach(() => {
   reset();
   resetMod();
 });
+
+afterEach(() => setSystemTime());
 
 test("the window task closes leftover ticket tabs once, never the Tickets tab", async () => {
   activeSpace();
@@ -97,3 +99,28 @@ test("a requested refresh is read once by the window's own task", async () => {
   await task?.run();
   expect(reads()).toBe(once);
 });
+
+// HERDRAPP-51 review R1: bakers was unreachable when Herdr started and nobody presses Retry.
+for (const [name, broken] of [
+  ["failed", async () => new Response("down", { status: 500 }) as any],
+  ["hanging", () => new Promise(() => {})],
+] as const) {
+  test(`the tick after a ${name} first load reads the tickets again`, async () => {
+    activeSpace();
+    backend();
+    const serve = env.fetch;
+    const { getStore, loadError } = await import("../../mods/bakers/ticket/store.js");
+    env.fetch = broken as any;
+    const task = windowTask();
+    const first = task.run();
+    await flush();
+    expect(getStore().updated).toBeNull();
+    env.fetch = serve;
+    setSystemTime(new Date(Date.now() + 60_000));
+    await task.run();
+    await first;
+    expect(loadError()).toBeNull();
+    expect(getStore().tickets.length).toBeGreaterThan(0);
+    expect((env.shared["bakers.needs"] as any).count).toBeGreaterThan(0);
+  });
+}
