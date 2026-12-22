@@ -30,7 +30,7 @@ import closed from "./list/closed.js";
 import needsMe from "./list/needs-me.js";
 import open from "./list/open.js";
 import { setFilter } from "./filter.js";
-import { refresh } from "./store.js";
+import { requestRefresh, serveRequested } from "./store.js";
 import { shared } from "herdr";
 
 /**
@@ -73,6 +73,8 @@ export function register() {
   define("tabs.panel", "ticket", { order: 2, label: "Ticket", bordered: true });
   define("tabs.decorate", "ticket", { decorate });
   define("window.task", "ticket.refresh", windowTask());
+  // overlays ask for a refresh, this reads it when no Tickets list does
+  define("window.task", "ticket.requested", { every: 1000, run: serveRequested });
   define("window.task", "ticket.run", { every: 1000, run: () => syncRun() }); // the run follows the selected ticket
   // In this order in the actions palette.
   define("command", "goto", commands.goto);
@@ -93,7 +95,7 @@ export function register() {
   define("form", "section", { build: sectionForm, now: sectionNow });
   define("action", "ticket.classify", { run: classify });
   define("action", "ticket.labels", { run: labels });
-  define("action", "ticket.refresh", { run: () => refresh() });
+  define("action", "ticket.refresh", { run: requestRefresh });
   define("action", "ticket.showAgent", { run: (/** @type {string} */ id) => showAgent(id) });
   define("action", "ticket.move", {
     run: (/** @type {string} */ id) => openRoute("ticket.actions", { ticket: id, page: "move" }),

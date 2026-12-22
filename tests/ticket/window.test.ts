@@ -1,6 +1,6 @@
 // The ticket module's window task: leftover ticket tabs from the time tickets opened as tabs are
 // closed once per window; the Tickets tab stays.
-import { beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { activeSpace, backend, resetMod } from "../fixtures/shop";
 import { env, flush, reset, runs } from "../harness";
 
@@ -18,6 +18,8 @@ beforeEach(() => {
   reset();
   resetMod();
 });
+
+afterEach(() => setSystemTime());
 
 test("the window task closes leftover ticket tabs once, never the Tickets tab", async () => {
   activeSpace();
@@ -60,3 +62,65 @@ test("the sweep leaves a tab with an agent or a terminal pane, whatever its name
   await flush();
   expect(runs().filter((r) => r[0] === "tab.close")).toEqual([["tab.close", { id: "t5" }]]);
 });
+
+// HERDRAPP-51 review N4
+test("the first good load after a failed one posts no toast for questions already open", async () => {
+  activeSpace();
+  backend();
+  const serve = env.fetch;
+  env.fetch = async () => new Response("down", { status: 500 }) as any;
+  const task = windowTask();
+  await task.run();
+  env.fetch = serve;
+  const { getStore } = await import("../../mods/bakers/ticket/store.js");
+  await getStore().refresh();
+  await task.run();
+  expect(getStore().needs().count).toBeGreaterThan(0);
+  expect(env.calls.filter((c) => c.fn === "notify")).toEqual([]);
+});
+
+// HERDRAPP-51 review N1: without a Tickets list the window serves an overlay's request.
+test("a requested refresh is read once by the window's own task", async () => {
+  activeSpace();
+  backend();
+  const { getStore, ready, requestRefresh } = await import("../../mods/bakers/ticket/store.js");
+  const { get } = await import("../../mods/bakers/core/registry.js");
+  await ready();
+  const reads = () =>
+    env.calls.filter((c) => c.fn === "fetch" && /bb_run\/bb_run/.test(String(c.args[0]))).length;
+  const before = reads();
+  requestRefresh();
+  expect(getStore().started).toBeNull(); // asking starts no read in the asking copy
+  const task = get("window.task", "ticket.requested");
+  expect(task?.every).toBe(1000);
+  await task?.run();
+  const once = reads();
+  expect(once).toBeGreaterThan(before);
+  await task?.run();
+  expect(reads()).toBe(once);
+});
+
+// HERDRAPP-51 review R1: bakers was unreachable when Herdr started and nobody presses Retry.
+for (const [name, broken] of [
+  ["failed", async () => new Response("down", { status: 500 }) as any],
+  ["hanging", () => new Promise(() => {})],
+] as const) {
+  test(`the tick after a ${name} first load reads the tickets again`, async () => {
+    activeSpace();
+    backend();
+    const serve = env.fetch;
+    const { getStore, loadError } = await import("../../mods/bakers/ticket/store.js");
+    env.fetch = broken as any;
+    const task = windowTask();
+    const first = task.run();
+    await flush();
+    expect(getStore().updated).toBeNull();
+    env.fetch = serve;
+    setSystemTime(new Date(Date.now() + 60_000));
+    await task.run();
+    await first;
+    expect(loadError()).toBeNull();
+    expect(getStore().tickets.length).toBeGreaterThan(0);
+    expect((env.shared["bakers.needs"] as any).count).toBeGreaterThan(0);
+  });
+}

@@ -1,4 +1,4 @@
-// The Tickets list header: the project button (header.tool) and the filter bar.
+// The Tickets list header: the / text field, ..., New ticket, and the filter bar (Projects first).
 import { beforeEach, expect, test } from "bun:test";
 import { activeSpace, backend, list as tickets, resetMod } from "../../fixtures/shop";
 import { click, cx, env, find, findText, flush, load, mount, reset, texts } from "../../harness";
@@ -34,7 +34,7 @@ function opened(node: any): any[] {
   return env.calls.filter((c) => c.fn === "openOverlay").map((c) => c.args[0]);
 }
 
-test("row 1: project button, / text field, ..., New ticket, in that order", async () => {
+test("row 1: / text field, ..., New ticket, in that order; no project button", async () => {
   const root = (await list()).render();
   const header = find(root, "list-header");
   const ids: string[] = [];
@@ -43,23 +43,32 @@ test("row 1: project button, / text field, ..., New ticket, in that order", asyn
     n?.nodes?.forEach(go);
   };
   go(find(header, "list-tools"));
-  expect(
-    ids.filter((i) => ["project-button", "filter", "list-menu", "new-ticket"].includes(i)),
-  ).toEqual(["project-button", "filter", "list-menu", "new-ticket"]);
-});
-
-test("with one project the button shows its name and a click does nothing", async () => {
-  const root = (await list()).render();
-  const button = find(root, "project-button");
-  expect(texts(button)).toEqual(["acme-shop"]);
-  expect(button.calls.on_click).toBeUndefined();
-});
-
-test("with two projects a click opens exactly the project picker", async () => {
-  const root = (await list({}, { projects: TWO })).render();
-  expect(opened(find(root, "project-button"))).toEqual([
-    { mod: "bakers", props: { view: "project.picker" }, kind: "popup", width: 220 },
+  expect(ids.filter((i) => ["filter", "list-menu", "new-ticket"].includes(i))).toEqual([
+    "filter",
+    "list-menu",
+    "new-ticket",
   ]);
+  expect(find(root, "project-button")).toBeUndefined();
+});
+
+test("the filter bar starts with Projects: all, then Needs me", async () => {
+  const root = (await list()).render();
+  const ids: string[] = [];
+  for (const n of find(root, "filter-bar").nodes) if (n?.calls?.id) ids.push(n.calls.id[0]);
+  expect(ids.slice(0, 2)).toEqual(["filter-projects", "filter-needs-me"]);
+  expect(texts(find(root, "filter-projects"))).toEqual(["Projects: all"]);
+  expect(find(root, "filter-projects").calls.border_color).toEqual(["border"]);
+});
+
+test("chosen projects mark the Projects control and make Clear show; Clear keeps them", async () => {
+  env.shared["bakers.projects"] = ["p0", "p1"];
+  const copy = await list({}, { projects: TWO });
+  const root = copy.render();
+  expect(texts(find(root, "filter-projects"))).toEqual(["Projects: infra +1"]);
+  expect(find(root, "filter-projects").calls.border_color).toEqual(["accent"]);
+  click(find(root, "filter-clear"));
+  expect(env.shared["bakers.projects"]).toEqual(["p0", "p1"]);
+  expect(env.shared["bakers.filter"]).toEqual(DEFAULT);
 });
 
 test("header tools are launched once, drawn every render and stopped on close", async () => {
@@ -89,7 +98,6 @@ test("header tools are launched once, drawn every render and stopped on close", 
   const root = copy.render();
   expect(find(root, "probe-a")).toBeDefined();
   expect(find(root, "probe-b")).toBeDefined();
-  expect(find(root, "project-button")).toBeDefined();
   expect(inits).toBe(1);
   await copy.close(cx());
   expect(closes).toBe(1);
@@ -232,13 +240,17 @@ test("a menu with no value says why: the catalog could not be read", async () =>
   ]);
   reset();
   resetMod();
-  const failing = await list(
-    {},
-    { tickets: bare, projects: [{ id: "p1", name: "acme-shop", key: "ACMESHOP" }] },
-  );
+  activeSpace();
+  backend({ jsonapi: { tickets: bare } });
+  const real = env.fetch;
+  env.fetch = (url: string, opts?: any) =>
+    url.includes("/bb_term/")
+      ? Promise.reject(new Error("The workspace's terms could not be read."))
+      : real(url, opts);
+  const Bakers = await load("bakers/main.js");
+  const failing = mount(Bakers, { view: "ticket.list" });
+  await flush();
   const [failed] = opened(find(failing.render(), "filter-label"));
-  expect(failed.props.items[1]).toEqual({
-    label: "Labels could not be loaded: The project's workspace could not be read.",
-    disabled: true,
-  });
+  expect(failed.props.items[1].disabled).toBe(true);
+  expect(failed.props.items[1].label).toStartWith("Labels could not be loaded:");
 });

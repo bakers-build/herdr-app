@@ -13,7 +13,7 @@ import { parseEstimate } from "./form/edit.js";
 import { estimateText } from "./presenter/context.js";
 import { listConductors, searchTickets } from "./repository.js";
 import { CLOSING, fieldValue, RECIPES, TYPES } from "./rules.js";
-import { getStore, ready, refresh } from "./store.js";
+import { getStore, ready, requestRefresh } from "./store.js";
 
 /** Why a save was refused because the field changed since it was shown. */
 export const CONFLICT = "Someone changed this meanwhile. The page shows their value.";
@@ -63,8 +63,12 @@ export const matches = (text, query) => text.toLowerCase().includes(query.trim()
  * @returns {Promise<{ options: Option[], note: string | null }>}
  */
 export async function fieldOptions(field, o) {
-  const p = await ready();
-  const project = p?.uuid ?? "";
+  await ready();
+  if (field === "priority") return { options: PRIORITIES, note: null };
+  if (field === "ticket_type") return { options: named(TYPES, o.base), note: null };
+  if (field === "recipe") return { options: named(RECIPES, o.base), note: null };
+  const store = getStore();
+  const project = await store.projectOf(o.ticket);
   if (field === "assignee_user_id" || field === "reviewers")
     return {
       options: (await commands.listMembers(project)).map((m) => ({
@@ -83,11 +87,10 @@ export async function fieldOptions(field, o) {
       })),
       note: null,
     };
-  if (field === "priority") return { options: PRIORITIES, note: null };
-  if (field === "ticket_type") return { options: named(TYPES, o.base), note: null };
-  if (field === "recipe") return { options: named(RECIPES, o.base), note: null };
   if (field === "labels") {
-    const catalog = getStore().catalog;
+    // its workspace's catalog lands after the tickets
+    if (!store.catalogOfTicket(o.ticket)) await store.catalogRead;
+    const catalog = store.catalogOfTicket(o.ticket);
     const names = [...new Set([...(catalog?.labels ?? []), ...(o.base ?? [])])].sort(byName);
     const ok = catalog && !catalog.error;
     return {
@@ -96,7 +99,7 @@ export async function fieldOptions(field, o) {
     };
   }
   if (field === "parent_id" || field === "blocked_by") {
-    const found = (await searchTickets(o.query, project)).filter(
+    const found = (await searchTickets(o.query, [project])).filter(
       (t) => !t.closed && !CLOSING.includes(t.state) && t.identifier !== o.ticket,
     );
     const options = found.map((t) => ({
@@ -225,12 +228,6 @@ export async function saveField(ticket, field, base, change) {
     outcome = "error";
     publishNote(ticket, field, classify(e)?.message ?? String(e), true);
   }
-  // A failed read again keeps the outcome: the picker still closes, a list's queue goes on, and
-  // the panel says so when it reads the ticket next.
-  try {
-    await refresh();
-  } catch {
-    // the list keeps its last read
-  }
+  requestRefresh();
   return outcome;
 }

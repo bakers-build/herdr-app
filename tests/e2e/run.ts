@@ -124,10 +124,10 @@ if (import.meta.main) {
     signIn(env, tmp, server);
     step("bakers CLI signed in (client credentials, connection e2e)");
 
-    // The seeded project skips the picker; the open list needs no signed-in user.
+    // The Projects filter narrows the list to the seeded project; the open list needs no signed-in user.
     writeFileSync(
       join(env.HERDR_APP_HOME, "shared.json"),
-      JSON.stringify({ "bakers.project": server.project, "bakers.view": "open" }),
+      JSON.stringify({ "bakers.projects": [server.project], "bakers.view": "open" }),
     );
     bin = await herdrBinary();
     await ensureCore(bin, env);

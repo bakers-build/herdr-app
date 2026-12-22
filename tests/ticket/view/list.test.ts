@@ -1,16 +1,20 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { activeSpace, backend, list as shop, resetMod } from "../../fixtures/shop";
 import {
+  asCopy,
   click,
+  closingCopy,
   cx,
   env,
   find,
   findText,
   flush,
+  hostCall,
   key,
   load,
   mount,
   reset,
+  retire,
   runs,
   texts,
   fetched,
@@ -53,6 +57,7 @@ test("header: filter, ... and New ticket as drawn; the filter bar below", async 
   expect(create.calls.bg).toEqual(["solid"]);
   expect(create.calls.px).toEqual([12]);
   expect(texts(find(root, "filter-bar"))).toEqual([
+    "Projects: all",
     "Needs me",
     "2",
     "Mine",
@@ -216,6 +221,8 @@ test("the ... menu lists Refresh alone and it acts", async () => {
   env.calls.length = 0;
   const [refresh] = spec.props.items;
   await actions.perform(refresh.action);
+  fireTimers(300); // the list's poll reads
+  await flush();
   expect(fetched().some((u) => u.includes("/jsonapi/bb_ticket/bb_ticket?"))).toBe(true);
 });
 
@@ -247,7 +254,7 @@ test("a closed selected ticket is not in the Open list and shows once when close
   expect(rows).toBe(1);
 });
 
-test("the closed list follows a project switch", async () => {
+test("the closed list follows the project choice: every project, then the chosen ones", async () => {
   activeSpace();
   backend({
     jsonapi: {
@@ -272,13 +279,18 @@ test("the closed list follows a project switch", async () => {
   const Bakers = await load("bakers/main.js");
   const copy = mount(Bakers, { view: "ticket.list" });
   await flush();
-  expect(find(copy.render(), "row-SHOP-49")).toBeDefined();
-  await actions.perform(["project.choose", "p2", "other"]);
-  fireTimers();
+  let root = copy.render();
+  expect(find(root, "row-SHOP-49")).toBeDefined();
+  expect(find(root, "row-OTHER-1")).toBeDefined();
+  env.shared["bakers.projects"] = ["p2"]; // the Projects popup, another copy, chose
+  fireTimers(300);
   await flush();
-  const root = copy.render();
+  root = copy.render();
   expect(find(root, "row-SHOP-49")).toBeUndefined();
   expect(find(root, "row-OTHER-1")).toBeDefined();
+  expect(fetched().some((u) => u.includes("[operator]=IN") && u.includes("value][]=p2"))).toBe(
+    true,
+  );
 });
 
 test("filters narrow the rows; with nothing left the hint says so", async () => {
@@ -332,7 +344,7 @@ async function mountWith(patch: any) {
   return copy;
 }
 
-/** Every JSON:API fetch hangs, as when a mod reload strands the project resolution. */
+/** Every JSON:API fetch hangs, as when a mod reload strands the tickets load. */
 function hang() {
   backend();
   env.fetch = () => new Promise(() => {});
@@ -340,7 +352,7 @@ function hang() {
 
 const offline = (root: any) => texts(root).some((t) => t.startsWith("bakers offline"));
 
-test("closed list: a project failure shows the message with Retry", async () => {
+test("closed list: a failure shows the message with Retry", async () => {
   activeSpace(); // no backend: the CLI is missing
   const copy = await mountWith({ state: "closed" });
   const root = copy.render();
@@ -354,16 +366,16 @@ test("closed list: a project failure shows the message with Retry", async () => 
   expect(find(copy.render(), "row-SHOP-49")).toBeDefined();
 });
 
-test("while the project resolves the list says Loading the project…", async () => {
+test("while the tickets load the list says Loading tickets…", async () => {
   activeSpace();
   hang();
   const root = (await mountWith({ needsMe: true })).render();
-  expect(findText(root, "Loading the project…")).toBeDefined();
+  expect(findText(root, "Loading tickets…")).toBeDefined();
   expect(findText(root, "Nothing matches these filters.")).toBeUndefined();
   expect(offline(root)).toBe(false);
 });
 
-test("local list: a project that never resolves fails after 30 s with Retry", async () => {
+test("AC8 local list: a load that never answers fails after 30 s with Retry", async () => {
   activeSpace();
   hang();
   const copy = await mountWith({});
@@ -374,10 +386,11 @@ test("local list: a project that never resolves fails after 30 s with Retry", as
   const root = copy.render();
   expect(offline(root)).toBe(true);
   expect(find(root, "retry")).toBeDefined();
-  expect(findText(root, "Loading the project…")).toBeUndefined();
+  expect(findText(root, "Loading tickets…")).toBeUndefined();
+  expect(findText(root, "Nothing matches these filters.")).toBeUndefined();
 });
 
-test("the list's poll redraws when the deadline ends the resolution", async () => {
+test("the list's poll redraws when the deadline ends the load", async () => {
   activeSpace();
   hang();
   await mountWith({ needsMe: true });
@@ -386,20 +399,20 @@ test("the list's poll redraws when the deadline ends the resolution", async () =
   poll.fn(cx()); // the first poll takes up the filter
   const before = cx();
   poll.fn(before);
-  expect(before.notified).toBe(0); // still resolving: nothing to redraw
+  expect(before.notified).toBe(0); // still loading: nothing to redraw
   setSystemTime(new Date(Date.now() + 31_000));
   const after = cx();
   poll.fn(after);
   expect(after.notified).toBe(1);
 });
 
-test("a hung resolution: loading, then failure at 30 s, then Retry loads the rows", async () => {
+test("AC8 a hung closed list: loading, then failure at 30 s, then Retry loads the rows", async () => {
   activeSpace();
   hang();
   const copy = await mountWith({ state: "closed" });
-  expect(findText(copy.render(), "Loading the project…")).toBeDefined();
+  expect(findText(copy.render(), "Loading tickets…")).toBeDefined();
   setSystemTime(new Date(Date.now() + 31_000));
-  fireTimers(); // the list's poll ends the resolution
+  fireTimers(); // the list's poll ends the load
   await flush();
   const root = copy.render();
   expect(texts(root).some((t) => /did not load within 30 s/.test(t))).toBe(true);
@@ -422,4 +435,260 @@ test("offline: the CLI's message inline with Retry", async () => {
   click(find(root, "retry"));
   await flush();
   expect(find(copy.render(), "row-SHOP-41")).toBeDefined();
+});
+
+// HERDRAPP-51 AC8: with projects chosen a failed load is the failure, never "Nothing matches".
+test("AC8 a rejected load with two projects chosen shows the failure, not the empty text", async () => {
+  activeSpace();
+  backend();
+  env.fetch = async () => new Response("down", { status: 500 });
+  env.shared["bakers.projects"] = ["p1", "p2"];
+  const root = (await mountWith({ needsMe: true })).render();
+  expect(find(root, "retry")).toBeDefined();
+  expect(findText(root, "Nothing matches these filters.")).toBeUndefined();
+});
+
+test("AC8 a failed refresh after rows loaded shows the failure once the chosen projects show none", async () => {
+  activeSpace();
+  backend();
+  const copy = await mountWith({});
+  expect(find(copy.render(), "row-SHOP-41")).toBeDefined();
+  env.fetch = async () => new Response("down", { status: 500 });
+  copy.inner.refresh(cx());
+  await flush();
+  env.shared["bakers.projects"] = ["p-without-open-tickets"];
+  const root = copy.render();
+  expect(find(root, "retry")).toBeDefined();
+  expect(findText(root, "Nothing matches these filters.")).toBeUndefined();
+});
+
+// HERDRAPP-51 review F2: the deadline belongs to the newest read, a refresh too.
+test("AC8 a refresh that hangs after a good load fails after 30 s, never Nothing matches", async () => {
+  activeSpace();
+  backend();
+  const copy = await mountWith({});
+  expect(find(copy.render(), "row-SHOP-41")).toBeDefined();
+  hang();
+  copy.inner.refresh(cx());
+  await flush();
+  env.shared["bakers.projects"] = ["p-without-open-tickets"];
+  setSystemTime(new Date(Date.now() + 40_000));
+  fireTimers();
+  await flush();
+  const root = copy.render();
+  expect(offline(root)).toBe(true);
+  expect(find(root, "retry")).toBeDefined();
+  expect(findText(root, "Nothing matches these filters.")).toBeUndefined();
+});
+
+// HERDRAPP-51 review F3: a first load that hangs is over once a newer refresh answers.
+test("AC8 a refresh answering while the first load hangs leaves no offline error at 31 s", async () => {
+  activeSpace();
+  hang();
+  const copy = await mountWith({});
+  backend();
+  copy.inner.refresh(cx());
+  await flush();
+  expect(find(copy.render(), "row-SHOP-41")).toBeDefined();
+  setSystemTime(new Date(Date.now() + 31_000));
+  fireTimers();
+  await flush();
+  const { loadError } = await import("../../../mods/bakers/ticket/store.js");
+  expect(loadError()).toBeNull();
+});
+
+test("AC8 a user read that hangs is no ticket failure: the rows stay, no offline error", async () => {
+  activeSpace();
+  backend();
+  const serve = env.fetch;
+  env.fetch = (url: string, o?: any) =>
+    url.includes("/user/user") ? new Promise(() => {}) : (serve?.(url, o) as any);
+  const copy = await mountWith({});
+  setSystemTime(new Date(Date.now() + 31_000));
+  fireTimers();
+  await flush();
+  expect(find(copy.render(), "row-SHOP-41")).toBeDefined();
+  const { loadError } = await import("../../../mods/bakers/ticket/store.js");
+  expect(loadError()).toBeNull();
+});
+
+test("AC8 an unreadable chosen project with a failed project list shows the failure", async () => {
+  activeSpace();
+  backend({ jsonapi: { hide: ["bb_project--bb_project"] } });
+  const serve = env.fetch;
+  env.fetch = async (url: string, o?: any) =>
+    url.includes("/bb_project/bb_project")
+      ? (new Response("down", { status: 500 }) as any)
+      : serve?.(url, o);
+  env.shared["bakers.projects"] = ["p-gone"];
+  const root = (await mountWith({})).render();
+  expect(find(root, "retry")).toBeDefined();
+  expect(findText(root, "Nothing matches these filters.")).toBeUndefined();
+});
+
+test("a chosen project without a workspace says why the Label menu is empty, not Loading", async () => {
+  activeSpace();
+  backend({
+    jsonapi: {
+      projects: [{ id: "p1", name: "acme-shop", key: "ACMESHOP" }],
+      tickets: shop.map((t: any) => ({ ...t, labels: [] })),
+    },
+  });
+  env.shared["bakers.projects"] = ["p1"];
+  await mountWith({});
+  const { menuCatalog } = await import("../../../mods/bakers/ticket/store.js");
+  expect(menuCatalog(["p1"])?.error?.message).toBe("The project's workspace could not be read.");
+});
+
+test("AC9 the project choice is shared state: a fresh copy shows the same choice", async () => {
+  activeSpace();
+  backend();
+  env.shared["bakers.projects"] = ["p1"];
+  const first = await mountWith({});
+  expect(texts(find(first.render(), "filter-projects"))).toEqual(["Projects: acme-shop"]);
+  const Bakers = await load("bakers/main.js");
+  const again = mount(Bakers, { view: "ticket.list" });
+  await flush();
+  expect(texts(find(again.render(), "filter-projects"))).toEqual(["Projects: acme-shop"]);
+  expect(env.shared["bakers.projects"]).toEqual(["p1"]);
+});
+
+// HERDRAPP-51 CI contract: every readable project's tickets arrive, also one without a state.
+test("a ticket without a state from another project shows in the list and its filter bar", async () => {
+  activeSpace();
+  backend({
+    jsonapi: {
+      projects: [
+        { id: "p1", name: "acme-shop", key: "ACMESHOP" },
+        { id: "p2", name: "other", key: "OTHER" },
+      ],
+      tickets: [
+        ...shop,
+        { id: "u91", identifier: "OTHER-2", title: "No state", state: null, project: "p2" },
+      ],
+    },
+  });
+  env.shared["bakers.filter"] = { ...DEFAULT, state: "open" };
+  const Bakers = await load("bakers/main.js");
+  const copy = mount(Bakers, { view: "ticket.list" });
+  await flush();
+  const root = copy.render();
+  expect(find(root, "row-OTHER-2")).toBeDefined();
+  expect(find(root, "row-SHOP-56")).toBeDefined();
+  expect(find(root, "filter-state")).toBeDefined();
+});
+
+/** Clicks `id` in an overlay that closes on it; Herdr then ends the overlay's reads. */
+async function clickAndClose(props: any, id: string) {
+  const Bakers = await load("bakers/main.js");
+  const overlay = asCopy("overlay", () => mount(Bakers, { overlay: "overlay-o", ...props }));
+  await flush();
+  const restore = closingCopy();
+  env.calls.length = 0;
+  await hostCall("overlay", () => {
+    click(find(overlay.render(), id));
+  });
+  await flush();
+  retire("overlay");
+  restore();
+}
+
+const ticketReads = () =>
+  fetched().filter((u) => /\/bb_ticket\/bb_ticket\?.*closed/.test(u)).length;
+
+// HERDRAPP-51 review N1: an overlay's refresh must not depend on the overlay's own copy.
+for (const [name, props, id] of [
+  [
+    "the ... Refresh",
+    { view: "menu", items: [{ label: "Refresh", action: ["ticket.refresh"] }] },
+    "pick-0",
+  ],
+  ["a Freeze submit", { view: "dialog", form: "freeze", ticket: "SHOP-41" }, "primary"],
+] as [string, any, string][])
+  test(`${name} reads the tickets in the list's copy and is never offline 31 s later`, async () => {
+    activeSpace();
+    backend({ bakers_ticket_update: {} });
+    await mountWith({});
+    await clickAndClose(props, id);
+    const before = ticketReads();
+    fireTimers(300); // the list's poll
+    await flush();
+    expect(ticketReads()).toBeGreaterThan(before);
+    setSystemTime(new Date(Date.now() + 31_000));
+    fireTimers(300);
+    await flush();
+    const { loadError } = await import("../../../mods/bakers/ticket/store.js");
+    expect(loadError()).toBeNull();
+  });
+
+// HERDRAPP-51 review N2
+test("a chosen project that is gone is dropped once a failed project list answers again", async () => {
+  activeSpace();
+  backend();
+  const serve = env.fetch;
+  env.fetch = async (url: string, o?: any) =>
+    url.includes("/bb_project/bb_project")
+      ? (new Response("down", { status: 500 }) as any)
+      : serve(url, o);
+  env.shared["bakers.projects"] = ["p-gone"];
+  const copy = await mountWith({});
+  env.fetch = serve;
+  click(find(copy.render(), "retry"));
+  await flush();
+  expect(env.shared["bakers.projects"]).toEqual([]);
+  expect(find(copy.render(), "row-SHOP-41")).toBeDefined();
+});
+
+// HERDRAPP-51 review N3
+test("with a failed project list the label catalogs carry its error, not Loading", async () => {
+  activeSpace();
+  backend();
+  const serve = env.fetch;
+  env.fetch = async (url: string, o?: any) =>
+    url.includes("/bb_project/bb_project")
+      ? (new Response("down", { status: 500 }) as any)
+      : serve(url, o);
+  await mountWith({});
+  const { getStore, menuCatalog } = await import("../../../mods/bakers/ticket/store.js");
+  expect(getStore().catalogOfTicket("SHOP-41")?.error).toBeTruthy();
+  expect(menuCatalog([])?.error).toBeTruthy();
+  expect(menuCatalog(["p1"])?.error).toBeTruthy();
+});
+
+// HERDRAPP-51 review N5
+test("a refresh after a hanging user read expired reads the user again", async () => {
+  activeSpace();
+  backend();
+  const serve = env.fetch;
+  env.fetch = (url: string, o?: any) =>
+    url.includes("/user/user") ? new Promise(() => {}) : serve(url, o);
+  const copy = await mountWith({});
+  setSystemTime(new Date(Date.now() + 31_000));
+  fireTimers(300);
+  env.fetch = serve;
+  copy.inner.refresh(cx());
+  await flush();
+  const { getStore } = await import("../../../mods/bakers/ticket/store.js");
+  expect(getStore().user?.uuid).toBe("u-me");
+  expect(getStore().started).toBeNull();
+});
+
+// HERDRAPP-51 review R2: a project created while the window runs, in a workspace not read yet.
+test("a refresh that brings a ticket of a new project reads the project and its labels", async () => {
+  const projects = [
+    { id: "p1", name: "acme-shop", key: "ACMESHOP", workspace: { id: "w1", name: "acme" } },
+  ];
+  const tickets: any[] = [...shop];
+  backend({ jsonapi: { projects, tickets, foreign: { labels: ["fresh"] } } });
+  const { getStore, menuCatalog, ready } = await import("../../../mods/bakers/ticket/store.js");
+  const { projectChoices } = await import("../../../mods/bakers/project/state.js");
+  await ready();
+  await getStore().catalogRead;
+  projects.push({ id: "p2", name: "new", key: "NEW", workspace: { id: "w2", name: "beta" } });
+  tickets.push({ ...shop[0], id: "n1", identifier: "NEW-1", project: "p2" });
+  await getStore().refresh();
+  await getStore().catalogRead;
+  expect(projectChoices().map((p: any) => p.uuid)).toContain("p2");
+  expect(menuCatalog(["p2"])?.labels).toContain("fresh");
+  expect(getStore().catalogOfTicket("NEW-1")?.labels).toContain("fresh");
 });

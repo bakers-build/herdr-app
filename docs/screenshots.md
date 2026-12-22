@@ -13,8 +13,8 @@ Ticketbearbeitung (Wireframes)".
 3. Run `herdr-app check ~/.config/herdr-app/mods/bakers`; it must pass.
 4. Switch layouts: `herdr-app do layout.switch --name bakers` (or cmd-shift-L).
 5. Size the window to 1440 x 900 logical pixels at zoom 1 (`app.zoom_reset`).
-6. Open a space whose folder holds the project's `.bakers/project.config.js`, so the mods
-   pick that project (or choose it with the project button in the list header).
+6. The list shows every readable project's tickets. To narrow it to the project of the
+   frames, choose it in the Projects control at the start of the filter bar.
 
 Take each shot with `herdr-app shot r2-4.png` and `herdr-app shot r2-3.png`.
 

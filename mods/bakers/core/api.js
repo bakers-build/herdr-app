@@ -144,15 +144,19 @@ export async function read(type, bundle, uuid, include = []) {
   return normalize(doc).data;
 }
 
+/** The pages an `all` search reads before it gives up; a server that never ends its pages stops here. */
+const MAX_PAGES = 400;
+
 /**
- * Entities matching the conditions; with `all`, every page.
+ * Entities matching the conditions; with `all`, every page, or an error past MAX_PAGES: rows are
+ * never left out silently.
  * @param {string} type @param {string} bundle @param {Query} [q]
  */
 export async function search(type, bundle, q = {}) {
   await token();
   const out = [];
   let offset = q.offset ?? 0;
-  for (let page = 0; page < 50; page++) {
+  for (let page = 0; ; page++) {
     const doc =
       mode === "dropsh"
         ? await run(dropshArgs(type, bundle, q, offset), `${type} search`)
@@ -160,6 +164,12 @@ export async function search(type, bundle, q = {}) {
     const { data, next } = normalize(doc);
     out.push(...(data ?? []));
     if (!q.all || !next || q.limit == null) break;
+    if (page + 1 >= MAX_PAGES)
+      throw new BakersError(
+        `${type} search`,
+        null,
+        `The bakers server holds more than ${MAX_PAGES * q.limit} rows for this list.`,
+      );
     offset += q.limit;
   }
   return out;

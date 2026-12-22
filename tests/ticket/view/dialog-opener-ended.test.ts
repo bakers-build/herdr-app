@@ -67,7 +67,6 @@ async function open(
 
 function world(data: any = {}) {
   activeSpace();
-  env.shared["bakers.project"] = "p1";
   backend(data);
 }
 
@@ -171,6 +170,8 @@ for (const [name, form, p, title] of [
 
 test("AC2 command bakers.new: the first frame shows the form", async () => {
   world();
+  // the window task lists the projects at its first run; New ticket's project choice needs them
+  await (await import("../../../mods/bakers/project/state.js")).loadChoices();
   const opened = await open(
     "window",
     () => void get("command", "new")?.run("", { width: 0, left: 0 }),

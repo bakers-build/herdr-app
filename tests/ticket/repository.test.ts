@@ -15,32 +15,32 @@ beforeEach(() => {
 });
 
 test("listOpen asks the server for open tickets only", async () => {
-  const list = await repository.listOpen("p1");
+  const list = await repository.listOpen();
   expect(list.map((t: any) => t.identifier)).not.toContain("SHOP-49");
   expect(list.map((t: any) => t.identifier)).toContain("SHOP-41");
   const urls = fetched().filter((u) => u.includes("/bb_ticket/bb_ticket?"));
   expect(urls.length).toBe(1);
   expect(urls[0]).toContain(
-    "filter[f1][condition][path]=closed&filter[f1][condition][operator]==&filter[f1][condition][value]=0",
+    "filter[f0][condition][path]=closed&filter[f0][condition][operator]==&filter[f0][condition][value]=0",
   );
 });
 
 test("listOpen adds the tickets of open tabs, closed or not, by identifier", async () => {
-  const list = await repository.listOpen("p1", ["SHOP-49", "SHOP-41"]);
+  const list = await repository.listOpen(["SHOP-49", "SHOP-41"]);
   const ids = list.map((t: any) => t.identifier);
   expect(ids).toContain("SHOP-49");
   expect(ids.filter((id: string) => id === "SHOP-41").length).toBe(1);
   const inTabs =
-    "filter[f1][condition][operator]=IN&filter[f1][condition][value][]=SHOP-49&filter[f1][condition][value][]=SHOP-41";
+    "filter[f0][condition][operator]=IN&filter[f0][condition][value][]=SHOP-49&filter[f0][condition][value][]=SHOP-41";
   expect(fetched().some((u) => u.includes(inTabs))).toBe(true);
 });
 
 test("planComments reads the plans of open tickets only", async () => {
-  await repository.planComments("p1");
+  await repository.planComments();
   const urls = fetched().filter((u) => u.includes("/bb_comment/bb_comment?"));
   expect(urls.length).toBe(1);
   expect(urls[0]).toContain(
-    "[condition][path]=ticket_id.closed&filter[f2][condition][operator]==&filter[f2][condition][value]=0",
+    "[condition][path]=ticket_id.closed&filter[f1][condition][operator]==&filter[f1][condition][value]=0",
   );
 });
 
@@ -51,19 +51,30 @@ test("the store's refresh also reads the selected ticket, a closed one included"
 });
 
 test("the list carries each ticket's type, read with the list", async () => {
-  const list = await repository.listOpen("p1");
+  const list = await repository.listOpen();
   expect(list.find((t: any) => t.identifier === "SHOP-41")?.type).toBe("bug");
   expect(list.find((t: any) => t.identifier === "SHOP-56")?.type).toBeNull();
   const url = fetched().find((u) => u.includes("/bb_ticket/bb_ticket?")) ?? "";
   expect(decodeURIComponent(url)).toContain("include=labels,ticket_type");
 });
 
+const TWO_PROJECTS = {
+  projects: [
+    { id: "p1", name: "acme-shop", key: "ACMESHOP", workspace: { id: "w1", name: "acme" } },
+    { id: "p2", name: "acme-api", key: "ACMEAPI", workspace: { id: "w2", name: "beta" } },
+  ],
+  tickets: [
+    { id: "a1", identifier: "SHOP-1", title: "One", state: "working", labels: [], project: "p1" },
+    { id: "b1", identifier: "API-1", title: "Two", state: "plan", labels: [], project: "p2" },
+  ],
+};
+
 const TICKET_FIELDS =
-  "fields[bb_ticket--bb_ticket]=identifier,title,state,labels,frozen,frozen_at,closed,closed_date,changed,assignee_name,ticket_type,claim_machine,conductor_id";
+  "fields[bb_ticket--bb_ticket]=identifier,title,state,labels,frozen,frozen_at,closed,closed_date,changed,assignee_name,ticket_type,claim_machine,conductor_id,project_id";
 const RUN_FIELDS = "fields[bb_run--bb_run]=state,agent,harness,started_at,closed,ticket_id";
 
 test("the list asks for a sparse fieldset and leaves the runs to a search of their own", async () => {
-  await repository.listOpen("p1", ["SHOP-49"]);
+  await repository.listOpen(["SHOP-49"]);
   const urls = fetched().map((u) => decodeURIComponent(u));
   const tickets = urls.filter((u) => u.includes("/bb_ticket/bb_ticket?"));
   expect(tickets.length).toBe(2);
@@ -75,29 +86,29 @@ test("the list asks for a sparse fieldset and leaves the runs to a search of the
 });
 
 test("listRuns searches the runs of the open tickets and of the tabs, sparse", async () => {
-  await repository.listRuns("p1", ["SHOP-49"]);
+  await repository.listRuns(["SHOP-49"]);
   const urls = fetched()
     .map((u) => decodeURIComponent(u))
     .filter((u) => u.includes("/bb_run/bb_run?"));
   expect(urls.length).toBe(2);
   for (const u of urls) {
     expect(u).toContain(RUN_FIELDS);
-    expect(u).toContain("[condition][path]=ticket_id.project_id.id");
+    expect(u).not.toContain("project_id");
     expect(u).not.toContain("include=");
   }
   expect(urls[0]).toContain("[condition][path]=ticket_id.closed");
   expect(urls[1]).toContain("[condition][path]=ticket_id.identifier");
-  expect(urls[1]).toContain("[operator]=IN&filter[f1][condition][value][]=SHOP-49");
+  expect(urls[1]).toContain("[operator]=IN&filter[f0][condition][value][]=SHOP-49");
 });
 
 test("listRuns skips the tab search without tabs", async () => {
-  await repository.listRuns("p1");
+  await repository.listRuns();
   const urls = fetched().filter((u) => u.includes("/bb_run/bb_run?"));
   expect(urls.length).toBe(1);
 });
 
 test("listRuns maps each ticket's runs by the ticket's uuid", async () => {
-  const runs = await repository.listRuns("p1", ["SHOP-41"]);
+  const runs = await repository.listRuns(["SHOP-41"]);
   expect(runs.get("u41")).toEqual([
     expect.objectContaining({ uuid: "r1", state: "running", agent: "claude", closed: false }),
   ]);
@@ -105,7 +116,7 @@ test("listRuns maps each ticket's runs by the ticket's uuid", async () => {
 });
 
 test("plan comments and the closed list ask for sparse fields too", async () => {
-  await repository.planComments("p1");
+  await repository.planComments();
   await repository.query({ filter: [["closed", "=", true]] });
   const urls = fetched().map((u) => decodeURIComponent(u));
   expect(urls.find((u) => u.includes("/bb_comment/bb_comment?"))).toContain(
@@ -300,8 +311,8 @@ test("commentBody reads one comment's body and nothing else", async () => {
 });
 
 test("the searches that page through everything sort by a unique key", async () => {
-  await repository.listRuns("p1", ["SHOP-49"]);
-  await repository.planComments("p1");
+  await repository.listRuns(["SHOP-49"]);
+  await repository.planComments();
   await withFoldedComments(() => repository.readTicket("SHOP-56"));
   const paged = fetched()
     .map((u) => decodeURIComponent(u))
@@ -322,7 +333,7 @@ test("listCatalog reads every label and type of the project's workspace, sorted"
       foreign: { labels: ["elsewhere"], types: ["epic"] },
     },
   });
-  const c = await repository.listCatalog("p1");
+  const c = await repository.listCatalog("w1");
   expect(c.labels).toEqual(["Question", "checkout", "idea", ...many].sort());
   expect(c.types).toEqual(["bug", "chore"]);
   const urls = fetched()
@@ -334,19 +345,27 @@ test("listCatalog reads every label and type of the project's workspace, sorted"
 });
 
 test("listCatalog maps each term's uuid to its name", async () => {
-  const c = await repository.listCatalog("p1");
+  const c = await repository.listCatalog("w1");
   expect(c.names["label-checkout"]).toBe("checkout");
   expect(c.names["type-bug"]).toBe("bug");
 });
 
-test("listCatalog fails when the project has no readable workspace", async () => {
-  backend({ jsonapi: { projects: [{ id: "p1", name: "acme-shop", key: "ACMESHOP" }] } });
-  await expect(repository.listCatalog("p1")).rejects.toThrow("workspace");
+test("listCatalog reads the terms of the workspace it is given, not a project's", async () => {
+  backend({
+    jsonapi: {
+      projects: TWO_PROJECTS.projects,
+      foreign: { labels: ["elsewhere"], types: ["epic"] },
+    },
+  });
+  const c = await repository.listCatalog("w2");
+  expect(c.labels).toEqual(["elsewhere"]);
+  expect(c.types).toEqual(["epic"]);
+  expect(fetched().some((u) => u.includes("/bb_project/"))).toBe(false);
 });
 
 test("a ticket whose terms the server leaves out of `included` gets their names from the catalog", async () => {
   backend({ jsonapi: { omit: ["bb_term--label", "bb_term--type"] } });
-  const bare = await repository.listOpen("p1");
+  const bare = await repository.listOpen();
   expect(bare.find((t: any) => t.identifier === "SHOP-41")?.labels).toEqual([]);
   await ready();
   await getStore().catalogRead;
@@ -367,7 +386,7 @@ test("the panel's ticket gets the names of terms the server leaves out of `inclu
 test("a catalog read tells every copy of the mod, so the menus redraw", async () => {
   await ready();
   await getStore().catalogRead;
-  expect(env.shared["bakers.catalog"]).toMatchObject({ project: "p1" });
+  expect(env.shared["bakers.catalog"]).toMatchObject({ workspace: "w1" });
 });
 
 // SQL's NOT IN never matches NULL: a comment with no type is read on its own and shows as "comment".
@@ -387,4 +406,63 @@ test("the detail keeps a comment with no type", async () => {
   } finally {
     read.u56.comments = before;
   }
+});
+
+// HERDRAPP-51: the list reads every readable project; the project choice filters on the client.
+test("listOpen reads the open tickets of every readable project, each with its project", async () => {
+  backend({ jsonapi: TWO_PROJECTS });
+  const list = await repository.listOpen();
+  expect(list.map((t: any) => [t.identifier, t.project])).toEqual(
+    expect.arrayContaining([
+      ["SHOP-1", "p1"],
+      ["API-1", "p2"],
+    ]),
+  );
+  for (const u of fetched().filter((u) => u.includes("/bb_ticket/bb_ticket?")))
+    expect(decodeURIComponent(u)).not.toContain("[condition][path]=project_id.id");
+});
+
+test("listRuns and planComments carry no project condition", async () => {
+  await repository.listRuns(["SHOP-49"]);
+  await repository.planComments();
+  const urls = fetched()
+    .map((u) => decodeURIComponent(u))
+    .filter((u) => /\/bb_(run|comment)\/bb_(run|comment)\?/.test(u));
+  expect(urls.length).toBe(3);
+  for (const u of urls) expect(u).not.toContain("project_id");
+});
+
+test("searchTickets searches the chosen projects with IN", async () => {
+  backend({ jsonapi: TWO_PROJECTS });
+  const hits = await repository.searchTickets("o", ["p1", "p2"]);
+  expect(hits.map((h: any) => h.identifier).sort()).toEqual(["API-1", "SHOP-1"]);
+  const urls = fetched()
+    .map((u) => decodeURIComponent(u))
+    .filter((u) => u.includes("/bb_ticket/bb_ticket?"));
+  for (const u of urls)
+    expect(u).toContain(
+      "[condition][path]=project_id.id&filter[f0][condition][operator]=IN&filter[f0][condition][value][]=p1&filter[f0][condition][value][]=p2",
+    );
+});
+
+test("searchTickets with no project chosen searches every readable project", async () => {
+  backend({ jsonapi: TWO_PROJECTS });
+  const hits = await repository.searchTickets("o", []);
+  expect(hits.map((h: any) => h.identifier).sort()).toEqual(["API-1", "SHOP-1"]);
+  for (const u of fetched().filter((u) => u.includes("/bb_ticket/bb_ticket?")))
+    expect(decodeURIComponent(u)).not.toContain("project_id");
+});
+
+// HERDRAPP-51 review N6: a ticket changed between two pages comes on both.
+test("listOpen keeps a ticket once when two pages hold it", async () => {
+  const serve = env.fetch;
+  env.fetch = async (url: string, o?: any) => {
+    const res = await serve(url, o);
+    if (!url.includes("/bb_ticket/bb_ticket")) return res;
+    const body = await res.json();
+    return new Response(JSON.stringify({ ...body, data: [...body.data, body.data[0]] })) as any;
+  };
+  const ids = (await repository.listOpen()).map((t: any) => t.id);
+  expect(ids.length).toBeGreaterThan(1);
+  expect(new Set(ids).size).toBe(ids.length);
 });

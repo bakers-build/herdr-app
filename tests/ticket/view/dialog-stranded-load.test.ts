@@ -1,4 +1,4 @@
-// Dialogs opened while another copy's project load or project resolution never answers. Herdr ends
+// Dialogs opened while another copy's tickets load never answers. Herdr ends
 // a closed copy's pending calls, so a promise that copy started never settles; a dialog that waits
 // for it stays on "..." for good. Every dialog kind shows its form from what it is given and, at
 // most, a read of its one ticket, never the whole project.
@@ -43,7 +43,6 @@ async function fromPalette(
   { ticket = "SHOP-41", page = null as any, data = {} as any } = {},
 ) {
   activeSpace();
-  env.shared["bakers.project"] = "p1";
   backend(data);
   const Bakers = await load("bakers/main.js");
   const restore = closingCopy();
@@ -63,17 +62,16 @@ async function fromPalette(
   return dialog;
 }
 
-/** A fresh window whose project resolution a closed menu copy started; the panel then opens a
+/** A fresh window whose tickets load a closed menu copy started; the panel then opens a
  *  dialog with `props`. */
 async function fromPanel(props: Record<string, unknown>) {
   activeSpace();
-  env.shared["bakers.project"] = "p1";
   backend({});
   const Bakers = await load("bakers/main.js");
-  const { ensureProject } = await import("../../../mods/bakers/project/state.js");
+  const { ready } = await import("../../../mods/bakers/ticket/store.js");
   const restore = closingCopy();
   await hostCall("menu", () => {
-    void ensureProject();
+    void ready();
     env.calls.push({ fn: "closeOverlay", args: ["overlay-m"] });
   });
   retire("menu");
@@ -98,7 +96,7 @@ test("State from the palette shows its form although the palette's load never an
   expect(find(root, "field-comment")).toBeDefined();
 });
 
-test("State from the panel shows its form although a closed copy owns the project resolution", async () => {
+test("State from the panel shows its form although a closed copy owns the tickets load", async () => {
   const dialog = await fromPanel({ form: "state", ticket: "SHOP-41", from: "done", to: "review" });
   const root = dialog.render();
   expect(dialog.inner.error).toBeNull();
@@ -125,7 +123,7 @@ test("Move from the palette shows its form although the palette's load never ans
   expect(find(root, "field-reason")).toBeDefined();
 });
 
-test("Move from the panel shows its form although a closed copy owns the project resolution", async () => {
+test("Move from the panel shows its form although a closed copy owns the tickets load", async () => {
   const dialog = await fromPanel({
     form: "move",
     ticket: "SHOP-41",
@@ -157,7 +155,7 @@ test("Freeze, Unfreeze and Cancel run from the panel show their forms with no pr
   }
 });
 
-test("Edit section from the panel shows its text although a closed copy owns the project resolution", async () => {
+test("Edit section from the panel shows its text although a closed copy owns the tickets load", async () => {
   const dialog = await fromPanel({ form: "section", ticket: "SHOP-41", section: "description" });
   expect(dialog.inner.error).toBeNull();
   expect(texts(dialog.render())).toContain("Edit description of SHOP-41");

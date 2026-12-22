@@ -48,7 +48,6 @@ async function fromPalette(
   { ticket = "SHOP-41" as string | null, data = {} as any, page = null as any } = {},
 ): Promise<Opened> {
   activeSpace();
-  env.shared["bakers.project"] = "p1";
   backend(data);
   const Bakers = await load("bakers/main.js");
   let palette: any;
@@ -162,8 +161,9 @@ test("Unfreeze... renders its dialog", async () => {
 
 test("a dialog's text states belong to the dialog, not to the copy that opened it", async () => {
   activeSpace();
-  env.shared["bakers.project"] = "p1";
   backend({});
+  // the window task lists the projects at its first run; New ticket's project choice needs them
+  await (await import("../../../mods/bakers/project/state.js")).loadChoices();
   const Bakers = await load("bakers/main.js");
   let dialog: any;
   await hostCall("window", () => {
@@ -173,6 +173,6 @@ test("a dialog's text states belong to the dialog, not to the copy that opened i
   await flush();
   expect(() => dialog.render()).not.toThrow();
   const states = Object.values(dialog.inner.inputs.inputs);
-  expect(states.length).toBe(2);
+  expect(states.length).toBe(2); // title and description; project and type are choices
   expect(states.map(ownerOf)).toEqual(["dialog", "dialog"]);
 });

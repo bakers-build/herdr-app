@@ -11,7 +11,7 @@ description, comments, agent, properties, activity) and, below it, the live run 
 that ticket with its terminal, 50/50 and resizable. A ticket never opens as a tab. Herdr places
 the mod in several blocks, tabs and overlays; each copy gets a route (`ticket.list`,
 `ticket.context`, `ticket.run`, `ticket.actions`,
-`project.button`, ...), and the router runs that route's view. The code is split into a
+`project.filter`, ...), and the router runs that route's view. The code is split into a
 small framework (logic: `core`, `form`, `list`; drawing: `ui`) and modules (`ticket`, `project`,
 `shell`), each with its model, repository, commands, store, lists, view modes, forms,
 operations, views and routes. See [docs/architecture.md](docs/architecture.md).

@@ -7,7 +7,7 @@ import { utf8Bytes } from "../../core/format.js";
 import * as actions from "../commands.js";
 import { readTicket } from "../repository.js";
 import { CLOSED_REASON, isClosed, newest, SECTION_LIMITS } from "../rules.js";
-import { getStore, refresh } from "../store.js";
+import { getStore, requestRefresh } from "../store.js";
 
 /** @typedef {"description" | "acceptance" | "summary"} Section */
 
@@ -86,6 +86,6 @@ function sectionDef(p, detail) {
       },
     ],
     success: `${capital(section)} of ${id} saved`,
-    after: refresh,
+    after: requestRefresh,
   };
 }

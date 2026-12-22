@@ -66,6 +66,47 @@ test("watchNeeds posts one toast per newly asking ticket, never on start or twic
   expect(env.calls.filter((c) => c.fn === "notify").length).toBe(1);
 });
 
+// HERDRAPP-51: the store holds every readable project; toasts follow the project choice.
+test("watchNeeds posts no toast for a question outside the chosen projects", () => {
+  const store = (ids: [string, string][]) => ({
+    records: () => ids.map(([id, project]) => ({ id, project, why: "Asked a question" })),
+    cached: () => ({ comments: [] }),
+  });
+  let asked = watchNeeds(null, store([["SHOP-41", "p1"]]));
+  env.shared["bakers.projects"] = ["p1"];
+  asked = watchNeeds(
+    asked,
+    store([
+      ["SHOP-41", "p1"],
+      ["API-9", "p2"],
+      ["SHOP-42", "p1"],
+    ]),
+  );
+  const posted = env.calls.filter((c) => c.fn === "notify").map((c: any) => c.args[0].title);
+  expect(posted).toEqual(["SHOP-42 asks a question"]);
+});
+
+// HERDRAPP-51 review F4: a question already open in another project is not new once it is chosen.
+test("widening the project choice posts nothing for open questions; a new one posts once", () => {
+  const store = (ids: [string, string][]) => ({
+    records: () => ids.map(([id, project]) => ({ id, project, why: "Asked a question" })),
+    cached: () => ({ comments: [] }),
+  });
+  const titles = () => env.calls.filter((c) => c.fn === "notify").map((c: any) => c.args[0].title);
+  const open: [string, string][] = [
+    ["SHOP-41", "p1"],
+    ["API-9", "p2"],
+  ];
+  env.shared["bakers.projects"] = ["p1"];
+  let asked = watchNeeds(null, store(open));
+  env.shared["bakers.projects"] = [];
+  asked = watchNeeds(asked, store(open));
+  expect(titles()).toEqual([]);
+  asked = watchNeeds(asked, store([...open, ["API-10", "p2"]]));
+  watchNeeds(asked, store([...open, ["API-10", "p2"]]));
+  expect(titles()).toEqual(["API-10 asks a question"]);
+});
+
 test("a toast click shows its own ticket in the panel, not the newest toast's, and never moves focus", async () => {
   activeSpace();
   backend();

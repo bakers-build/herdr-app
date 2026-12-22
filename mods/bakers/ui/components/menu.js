@@ -12,7 +12,8 @@ import { chip } from "./chip.js";
 
 /**
  * @typedef {{ label: string, action?: any[], hint?: string, current?: boolean, disabled?: boolean,
- *   separator?: boolean, sub?: boolean, api?: boolean }} MenuItem
+ *   separator?: boolean, sub?: boolean, heading?: boolean, api?: boolean }} MenuItem
+ * heading: a group's title above its rows (muted, smaller, not choosable)
  */
 
 /**
@@ -38,6 +39,7 @@ export function menuRow(t, it, hot, choose) {
     .justify_between()
     .when(Boolean(it.separator), (el) => el.border_t(1).border_color(t.border))
     .when(Boolean(it.sub), (el) => el.pl(18))
+    .when(Boolean(it.heading), (el) => el.pl(6).pt(8).pb(2).text_size(11))
     .when(hot, (el) => el.bg(t.selected))
     .when(Boolean(it.current), (el) => el.font_semibold())
     .when(Boolean(it.disabled) && !it.current, (el) => el.text_color(t.muted))

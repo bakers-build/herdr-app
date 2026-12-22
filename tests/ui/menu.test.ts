@@ -140,8 +140,8 @@ test("a menu takes the keyboard at its late claim when the early ones missed; Es
   expect(closed()).toBe(true);
 });
 
-test("the project picker takes the keyboard at its late claim when the early ones missed", async () => {
-  const copy = await open({ view: "project.picker" });
+test("the Projects popup takes the keyboard at its late claim when the early ones missed", async () => {
+  const copy = await open({ view: "project.filter" });
   missEarlyClaims(copy);
   fireTimers();
   expect(copy.inner.handle.focused).toBe(true);

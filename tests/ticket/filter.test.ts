@@ -12,6 +12,9 @@ const {
   isActive,
   listForFilter,
   setFilter,
+  currentProjects,
+  setProjects,
+  toggleProject,
 } = await import("../../mods/bakers/ticket/filter.js");
 const { emptyText } = await import("../../mods/bakers/ticket/list/index.js");
 const { runList } = await import("../../mods/bakers/list/run.js");
@@ -115,6 +118,7 @@ test("counts: Needs me, Mine, Open, each state, label and type", () => {
     states: { qualification: 1, plan: 1, working: 2, review: 1 },
     labels: { Question: 1, auto: 2, ui: 1 },
     types: { bug: 2, chore: 1, feature: 2 },
+    projects: {},
   };
   expect(counts(records, user)).toEqual(today);
   expect(counts(records, user, DEFAULT_FILTER)).toEqual(today);
@@ -286,4 +290,91 @@ test("choices sort without regard to case also where localeCompare ignores its o
   } finally {
     String.prototype.localeCompare = original;
   }
+});
+
+// HERDRAPP-51: the project choice, a filter AND-ed with the others; none chosen = every project.
+const multi = [
+  rec("SHOP-1", "working", {
+    project: "p1",
+    why: "Asked a question",
+    since: 1,
+    labels: ["shop"],
+    type: "bug",
+  }),
+  rec("SHOP-2", "plan", { project: "p1", assignee: "pg", type: "feature" }),
+  rec("API-1", "working", {
+    project: "p2",
+    why: "Ready for review",
+    since: 2,
+    labels: ["api"],
+    type: "chore",
+  }),
+  rec("OPS-1", "review", { project: "p3", assignee: "pg", labels: ["ops"], type: "spike" }),
+];
+const inProjects = (projects: string[], patch: any = {}) =>
+  ids(applyFilter(multi, { ...DEFAULT_FILTER, ...patch }, { user, projects }));
+
+test("AC1: with no project chosen every project's tickets pass", () => {
+  expect(inProjects([])).toEqual(["SHOP-1", "SHOP-2", "API-1", "OPS-1"]);
+  expect(ids(applyFilter(multi, DEFAULT_FILTER, { user }))).toHaveLength(4);
+});
+
+test("AC2: chosen projects let only their tickets through", () => {
+  expect(inProjects(["p1", "p3"])).toEqual(["SHOP-1", "SHOP-2", "OPS-1"]);
+  expect(inProjects(["p2"])).toEqual(["API-1"]);
+});
+
+test("AC4: the project choice ANDs with Needs me, Mine, State, Label and Type", () => {
+  expect(inProjects(["p1", "p2"], { needsMe: true })).toEqual(["SHOP-1", "API-1"]);
+  expect(inProjects(["p1", "p3"], { mine: true })).toEqual(["SHOP-2", "OPS-1"]);
+  expect(inProjects(["p1", "p2"], { state: "working" })).toEqual(["SHOP-1", "API-1"]);
+  expect(inProjects(["p2", "p3"], { label: "ops" })).toEqual(["OPS-1"]);
+  expect(inProjects(["p1"], { type: "chore" })).toEqual([]);
+});
+
+test("AC4: each count reflects the chosen projects and the other active filters", () => {
+  const n = counts(multi, user, DEFAULT_FILTER, null, ["p1", "p2"]);
+  expect(n.needsMe).toBe(2);
+  expect(n.mine).toBe(1);
+  expect(n.open).toBe(3);
+  expect(n.states).toMatchObject({ working: 2, plan: 1, review: 0 });
+  // a project's count is what choosing that one project alone shows, the other filters active
+  expect(n.projects).toEqual({ p1: 2, p2: 1, p3: 1 });
+  expect(counts(multi, user, { ...DEFAULT_FILTER, needsMe: true }, null, ["p1"]).projects).toEqual({
+    p1: 1,
+    p2: 1,
+    p3: 0,
+  });
+});
+
+test("AC5: Label and Type offer the values of the chosen projects' tickets", () => {
+  expect(choices(multi, null, ["p1"])).toEqual({ labels: ["shop"], types: ["bug", "feature"] });
+  expect(choices(multi, null, [])).toEqual(choices(multi));
+  expect(counts(multi, user, DEFAULT_FILTER, null, ["p2"]).labels).toEqual({ api: 1 });
+});
+
+test("a project choice makes the filter active", () => {
+  expect(isActive(DEFAULT_FILTER, user, [])).toBe(false);
+  expect(isActive(DEFAULT_FILTER, user, ["p1"])).toBe(true);
+});
+
+test("the project choice is shared apart from the filter; Clear keeps it", () => {
+  expect(currentProjects()).toEqual([]);
+  setProjects(["p1", "p2"]);
+  expect(env.shared["bakers.projects"]).toEqual(["p1", "p2"]);
+  toggleProject("p1");
+  toggleProject("p3");
+  expect(currentProjects()).toEqual(["p2", "p3"]);
+  setFilter({ needsMe: true });
+  clearFilter();
+  expect(currentProjects()).toEqual(["p2", "p3"]);
+  expect(env.shared["bakers.filter"]).toEqual(DEFAULT_FILTER);
+});
+
+test("an old shared project or workspace is ignored: the default is every project", () => {
+  env.shared["bakers.project"] = "p1";
+  env.shared["bakers.workspace"] = "w1";
+  expect(currentProjects()).toEqual([]);
+  env.shared["bakers.projects"] = "p1"; // not a list: ignored
+  expect(currentProjects()).toEqual([]);
 });

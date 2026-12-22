@@ -312,7 +312,7 @@ exports[`golden: shell.status 1`] = `
       },
       "kind": "div",
       "nodes": [
-        "acme-shop",
+        "All projects",
       ],
     },
     {
@@ -2062,64 +2062,6 @@ exports[`golden: ticket.list R2-4 1`] = `
                     "border",
                   ],
                 ],
-                "flex_none": [
-                  [],
-                ],
-                "font_semibold": [
-                  [],
-                ],
-                "gap": [
-                  [
-                    6,
-                  ],
-                ],
-                "h": [
-                  [
-                    28,
-                  ],
-                ],
-                "id": [
-                  [
-                    "project-button",
-                  ],
-                ],
-                "items_center": [
-                  [],
-                ],
-                "px": [
-                  [
-                    10,
-                  ],
-                ],
-                "rounded": [
-                  [
-                    6,
-                  ],
-                ],
-              },
-              "kind": "h_flex",
-              "nodes": [
-                "acme-shop",
-              ],
-            },
-            {
-              "arg": undefined,
-              "calls": {
-                "bg": [
-                  [
-                    "surface",
-                  ],
-                ],
-                "border": [
-                  [
-                    1,
-                  ],
-                ],
-                "border_color": [
-                  [
-                    "border",
-                  ],
-                ],
                 "h": [
                   [
                     28,
@@ -2346,6 +2288,91 @@ exports[`golden: ticket.list R2-4 1`] = `
           },
           "kind": "h_flex",
           "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "bg": [
+                  [
+                    "surface",
+                  ],
+                ],
+                "border": [
+                  [
+                    1,
+                  ],
+                ],
+                "border_color": [
+                  [
+                    "border",
+                  ],
+                ],
+                "cursor_pointer": [
+                  [],
+                ],
+                "flex_none": [
+                  [],
+                ],
+                "gap": [
+                  [
+                    6,
+                  ],
+                ],
+                "h": [
+                  [
+                    24,
+                  ],
+                ],
+                "hover": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "id": [
+                  [
+                    "filter-projects",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    8,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    6,
+                  ],
+                ],
+                "text_size": [
+                  [
+                    12,
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                "Projects: all",
+                {
+                  "arg": "mods/bakers/ui/icons/chevron-down.svg",
+                  "calls": {
+                    "size": [
+                      [
+                        10,
+                      ],
+                    ],
+                  },
+                  "kind": "svg",
+                  "nodes": [],
+                },
+              ],
+            },
             {
               "arg": undefined,
               "calls": {

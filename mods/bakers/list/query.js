@@ -8,11 +8,14 @@ export function toQuery(def, ctx, page) {
   const q = def.query ?? {};
   /** @type {any} */
   const out = {
-    filter: (q.filters ?? []).map((/** @type {any} */ f) => [
-      f.field,
-      f.op,
-      typeof f.value === "function" ? f.value(ctx) : f.value,
-    ]),
+    // A condition whose value is undefined does not apply (the caller has no value for it).
+    filter: (q.filters ?? [])
+      .map((/** @type {any} */ f) => [
+        f.field,
+        f.op,
+        typeof f.value === "function" ? f.value(ctx) : f.value,
+      ])
+      .filter((/** @type {any[]} */ c) => c[2] !== undefined),
   };
   if (q.sort) out.sort = q.sort;
   if (q.include) out.include = q.include;

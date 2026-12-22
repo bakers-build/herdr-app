@@ -7,7 +7,7 @@ import * as actions from "../commands.js";
 import { estimateText } from "../presenter/context.js";
 import { readTicket } from "../repository.js";
 import { CLOSED_REASON, isClosed, RECIPES, stamp, TYPES } from "../rules.js";
-import { getStore, refresh } from "../store.js";
+import { getStore, requestRefresh } from "../store.js";
 
 /** @param {any} ticket */
 export function editForm(ticket) {
@@ -163,6 +163,6 @@ export function ticketEditDef(p, tk) {
       },
     ],
     success: `${id} saved`,
-    after: refresh,
+    after: requestRefresh,
   };
 }

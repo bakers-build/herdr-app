@@ -46,7 +46,6 @@ async function palette(
   extra: Record<string, unknown> = {},
 ) {
   activeSpace();
-  env.shared["bakers.project"] = "p1";
   backend(data);
   env.keys = [
     { section: "global", keys: "cmd-shift-o", action: "bakers.goto" },
@@ -182,6 +181,38 @@ test("the conductors page of a project without conductors says so", async () => 
   expect(texts(copy.render())).toContain("No conductor in this project.");
 });
 
+test("Move to reads the conductors of the ticket's own project", async () => {
+  const other = [
+    {
+      id: "u77",
+      identifier: "API-7",
+      title: "Rate limit",
+      state: "plan",
+      labels: [],
+      project: "p2",
+    },
+  ];
+  const copy = await palette(
+    "API-7",
+    true,
+    {
+      jsonapi: {
+        projects: [
+          { id: "p1", name: "acme-shop", key: "ACMESHOP", workspace: { id: "w1", name: "acme" } },
+          { id: "p2", name: "acme-api", key: "ACMEAPI", workspace: { id: "w1", name: "acme" } },
+        ],
+        tickets: other,
+      },
+    },
+    { page: "move" },
+  );
+  copy.render();
+  const urls = fetched().filter((u) => u.includes("/bb_conductor/"));
+  expect(urls.length).toBe(1);
+  expect(urls[0]).toContain("[condition][path]=project_id.id");
+  expect(urls[0]).toContain("[condition][value]=p2");
+});
+
 test("Esc goes back a page and restores its text; Esc on the first page closes", async () => {
   const copy = await palette();
   copy.inner.input.type("mov");
@@ -246,12 +277,31 @@ test("the tickets page searches the server once after 200 ms of quiet", async ()
   const searches = fetched();
   expect(searches.length).toBe(2);
   expect(searches[0]).toContain(
-    "[path]=identifier&filter[f1][condition][operator]=STARTS_WITH&filter[f1][condition][value]=DELIV",
+    "[path]=identifier&filter[f0][condition][operator]=STARTS_WITH&filter[f0][condition][value]=DELIV",
   );
   expect(searches[1]).toContain(
-    "[path]=title&filter[f1][condition][operator]=CONTAINS&filter[f1][condition][value]=deliv",
+    "[path]=title&filter[f0][condition][operator]=CONTAINS&filter[f0][condition][value]=deliv",
   );
   expect(rows(copy.render()).every((r) => r.startsWith("ticket-"))).toBe(true);
+});
+
+test("the server search covers the chosen projects with IN", async () => {
+  env.shared["bakers.projects"] = ["p1", "p2"];
+  const projects = [
+    { id: "p1", name: "acme-shop", key: "ACMESHOP" },
+    { id: "p2", name: "other", key: "OTHER" },
+  ];
+  const copy = await palette("SHOP-41", true, { jsonapi: { projects } }, { page: "tickets" });
+  env.calls.length = 0;
+  copy.inner.input.type("deliv");
+  fireTimers(200);
+  await flush();
+  const searches = fetched();
+  expect(searches.length).toBe(2);
+  for (const u of searches)
+    expect(u).toContain(
+      "[path]=project_id.id&filter[f0][condition][operator]=IN&filter[f0][condition][value][]=p1&filter[f0][condition][value][]=p2",
+    );
 });
 
 test("Unfreeze... and Cancel run... open their dialogs", async () => {
