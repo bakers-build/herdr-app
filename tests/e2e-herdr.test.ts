@@ -1,7 +1,7 @@
 // The E2E driver helpers (tests/e2e/herdr.ts) against the real herdr-app outputs saved in
 // tests/fixtures (Herdr 0.1.16). Runs in a plain `bun test`.
 import { expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -9,6 +9,7 @@ import {
   herdrCli,
   layoutName,
   readShared,
+  runArea,
   statusErrors,
   tabNames,
   tempRoot,
@@ -104,6 +105,40 @@ test("readShared gives {} for a missing or broken shared.json", () => {
   expect(readShared(home)).toEqual({});
   writeFileSync(join(home, "shared.json"), '{"bakers.selected":"BB-1"}');
   expect(readShared(home)).toEqual({ "bakers.selected": "BB-1" });
+});
+
+test("runArea reads the run column from the layout file and Herdr's saved clicks over it", () => {
+  const home = mkdtempSync(join(tmpdir(), "e2e-layout-"));
+  expect(runArea(home)).toBeNull();
+  mkdirSync(join(home, "layouts", ".state"), { recursive: true });
+  const write = (run: object) =>
+    writeFileSync(
+      join(home, "layouts", "bakers.json"),
+      JSON.stringify({ id: "root", children: [{ id: "panel", children: [run] }] }),
+    );
+  write({ id: "run", hidden: true, children: [{ id: "run-header" }] });
+  expect(runArea(home)).toEqual({ hidden: true, active: null, terminals: [] });
+  write({
+    id: "run",
+    children: [
+      { id: "run-header" },
+      {
+        id: "run-stack",
+        active: "run-terminal",
+        children: [
+          { id: "run-terminal", content: { terminal: "t7" } },
+          { id: "run-x-t8", content: { terminal: "t8" } },
+        ],
+      },
+    ],
+  });
+  const shown = { hidden: false, active: "run-terminal", terminals: ["t7", "t8"] };
+  expect(runArea(home)).toEqual(shown);
+  writeFileSync(
+    join(home, "layouts", ".state", "bakers.json"),
+    JSON.stringify({ nodes: { run: { hidden: true }, "run-stack": { active: "run-x-t8" } } }),
+  );
+  expect(runArea(home)).toEqual({ ...shown, hidden: true, active: "run-x-t8" });
 });
 
 test("herdrCli runs the binary and parses its JSON answer", () => {

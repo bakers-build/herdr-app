@@ -130,6 +130,8 @@ if (import.meta.main) {
       JSON.stringify({ "bakers.projects": [server.project], "bakers.view": "open" }),
     );
     bin = await herdrBinary();
+    // The mod writes the layout with the herdr-app command, which an install puts on the PATH.
+    env.PATH = `${dirname(bin)}:${env.PATH}`;
     await ensureCore(bin, env);
     app = Bun.spawn([bin], {
       env,
@@ -170,6 +172,7 @@ if (import.meta.main) {
       env: {
         ...env,
         HERDR_APP: bin,
+        BAKERS_E2E_HC: coreBinary(bin, env) ?? "hc",
         BAKERS_E2E_HOME: env.HERDR_APP_HOME,
         BAKERS_E2E_URL: server.url,
         BAKERS_E2E_KEY: server.key,

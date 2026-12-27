@@ -1,15 +1,25 @@
 // The bakers mod in the real Herdr window against the seeded bakers server, nothing stubbed.
 // Runs only from tests/e2e/run.ts (bun run test:e2e), which starts both and sets BAKERS_E2E_*;
 // a plain `bun test` skips it. Observes no pixels: `herdr-app ls`/`status` and the window's
-// shared.json, which Herdr writes from the mod's shared state.
+// shared.json, which Herdr writes from the mod's shared state, and its layout files.
 import { describe, expect, test } from "bun:test";
-import { herdrCli, layoutName, readShared, statusErrors, tabNames, waitFor } from "./herdr";
+import {
+  herdrCli,
+  layoutName,
+  type RunArea,
+  readShared,
+  runArea,
+  statusErrors,
+  tabNames,
+  waitFor,
+} from "./herdr";
 
 const HOME = process.env.BAKERS_E2E_HOME ?? "";
 const URL = process.env.BAKERS_E2E_URL ?? "";
 const KEY = process.env.BAKERS_E2E_KEY ?? "";
 const PROJECT = process.env.BAKERS_E2E_PROJECT ?? "";
 const BIN = process.env.HERDR_APP ?? "herdr-app";
+const HC = process.env.BAKERS_E2E_HC ?? "hc";
 const env = process.env;
 
 const herdr = (...args: string[]) => herdrCli(BIN, env, ...args);
@@ -17,6 +27,35 @@ function run(command: string, args?: object) {
   const r = herdr("do", command, ...(args ? [JSON.stringify(args)] : []));
   if (r.code !== 0) throw new Error(`herdr-app do ${command}: ${r.text}`);
   return r.json;
+}
+
+/** Starts a shell in the window's herdr-core with these labels; returns its address. */
+function start(labels: Record<string, string>): string {
+  const args = ["run", "--json", "--bg", "--no-parent", "--cwd", HOME];
+  for (const [k, v] of Object.entries(labels)) args.push("--label", `${k}=${v}`);
+  const r = herdrCli(HC, env, ...args);
+  const address = /\bt\d+\b/.exec(r.text)?.[0];
+  if (r.code !== 0 || !address) throw new Error(`hc ${args.join(" ")}: ${r.code} ${r.text}`);
+  return address;
+}
+
+/** Waits up to 5 s, the time a developer is promised, for the run area to be as `want` says. */
+async function area(want: Partial<RunArea>) {
+  let seen: RunArea | null = null;
+  try {
+    await waitFor(
+      async () => {
+        seen = runArea(HOME);
+        return Bun.deepEquals({ ...seen, ...want }, seen) ? true : null;
+      },
+      5000,
+      "the run area",
+      100,
+    );
+  } catch {
+    // compared below, for a readable difference
+  }
+  expect(seen as any).toMatchObject(want);
 }
 
 /** The seeded project's open tickets as the server returns them: identifier → state. */
@@ -112,6 +151,39 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
       60_000,
       `bakers.panelTicket in shared.json to be ${JSON.stringify(want)}`,
     );
+    expect(statusErrors(herdr("status").json)).toEqual([]);
+  });
+
+  // The installed layout comes from this Herdr's own main, whose tree with a run is nested deeper
+  // than a mod's run("layout.set") takes.
+  test("the run area follows the selected ticket's run and its shell", async () => {
+    const [one, two, none] = [...open.keys()];
+    expect(none).toBeDefined();
+    const select = async (id: string) => {
+      run(`bakers.open:${id}`);
+      await waitFor(
+        async () => (readShared(HOME)["bakers.selected"] === id ? true : null),
+        10_000,
+        `bakers.selected in shared.json to be ${id}`,
+        100,
+      );
+    };
+    await select(none);
+    await area({ hidden: true });
+    const a = start({ "bakers.ticket": one });
+    const b = start({ "bakers.ticket": two });
+    await select(one);
+    await area({ hidden: false, active: "run-terminal", terminals: [a] });
+    await select(two);
+    await area({ hidden: false, active: "run-terminal", terminals: [b] });
+    const shell = start({ "bakers.exec": two, "bakers.opened": "1000" });
+    await area({ hidden: false, active: "run-terminal", terminals: [b, shell] });
+    run("terminal.kill", { terminal: shell });
+    await area({ hidden: false, active: "run-terminal", terminals: [b] });
+    await select(none);
+    await area({ hidden: true });
+    await select(one);
+    await area({ hidden: false, active: "run-terminal", terminals: [a] });
     expect(statusErrors(herdr("status").json)).toEqual([]);
   });
 });

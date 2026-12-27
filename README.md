@@ -25,6 +25,9 @@ PATH.
 <https://github.com/bakers-build/herdr-app/releases/latest>. Pre-releases
 (`<version>-next.<n>`) are built from `next` and are marked as such.
 
+The mod also calls the `herdr-app` command to show a run in the ticket panel: it must be on the
+PATH or in `~/.local/bin`, where Herdr's installers put it.
+
 **Install.** Unpack it and run the installer; it needs no `bun install`:
 
 ```sh
