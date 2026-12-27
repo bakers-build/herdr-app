@@ -23,7 +23,7 @@ export default class TicketStatus {
     const chosen = currentProjects();
     const parts = statusParts({
       scope: scopeLabel(chosen, projectChoices()),
-      count: store.needs(chosen).count,
+      count: store.myRuns(chosen).count,
       updated: store.updated,
       failure: classify(loadError()),
       now: Date.now(),
@@ -38,7 +38,7 @@ export default class TicketStatus {
   }
 
   click() {
-    setFilter({ ...DEFAULT_FILTER, needsMe: true });
+    setFilter({ ...DEFAULT_FILTER, myRuns: true });
     ensureTicketsTab();
   }
 }

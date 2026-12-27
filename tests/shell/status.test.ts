@@ -22,12 +22,12 @@ test("status: project choice, need-you count and last update; a click opens the 
   expect(need.calls.text_color).toEqual(["blocked"]);
   expect(need.calls.font_semibold).toBeDefined();
   expect(root.calls.text_size).toEqual([11]);
-  expect(env.shared["bakers.needs"]).toMatchObject({ count: 2, ids: ["SHOP-41", "SHOP-56"] });
+  expect(env.shared["bakers.myRuns"]).toMatchObject({ count: 2, ids: ["SHOP-41", "SHOP-56"] });
   env.calls.length = 0;
   env.shared["bakers.filter"] = { ...DEFAULT_FILTER, label: "ui", state: "plan" };
   click(root);
   expect(runs()).toEqual([["tab.select", { id: "t0" }]]);
-  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT_FILTER, needsMe: true });
+  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT_FILTER, myRuns: true });
 });
 
 test("status: bakers offline when the CLI is missing", async () => {

@@ -141,7 +141,7 @@ test("each project row hints the count the list shares", async () => {
 
 test("the list shares each project's count with the other filters active", async () => {
   env.shared["bakers.filter"] = {
-    needsMe: false,
+    myRuns: false,
     mine: false,
     state: "plan",
     label: null,

@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "bun:test";
 import { reset } from "../harness";
 
 const { createStore } = await import("../../mods/bakers/ticket/store.js");
-const { deriveWhy } = await import("../../mods/bakers/ticket/rules.js");
+const { deriveWhy, onMyRunner, runOwners } = await import("../../mods/bakers/ticket/rules.js");
 const format = await import("../../mods/bakers/core/format.js");
 
 beforeEach(reset);
@@ -83,6 +83,7 @@ const details: Record<string, any> = {
         agent: "claude",
         started_at: (NOW - 60 * 60000) / 1000,
         closed: false,
+        owner: "u-me",
       },
     ],
   },
@@ -99,6 +100,7 @@ const details: Record<string, any> = {
         agent: "claude",
         started_at: (NOW - 120 * 60000) / 1000,
         closed: true,
+        owner: "u-me",
       },
     ],
   },
@@ -112,10 +114,13 @@ const details: Record<string, any> = {
         agent: "codex",
         started_at: (NOW - 5 * 60000) / 1000,
         closed: false,
+        owner: "u-pg",
       },
     ],
   },
 };
+
+const currentUser = async () => ({ uuid: "u-me", name: "pg", names: ["pg"] });
 
 function fakeApi(over: any = {}) {
   const calls: string[] = [];
@@ -171,6 +176,28 @@ test("deriveWhy follows the needs-you table", () => {
   ).toBe(null);
 });
 
+test("runOwners: whose runners the active runs of a ticket are on, each once", () => {
+  expect(
+    runOwners([
+      { closed: false, owner: "a" },
+      { closed: false, owner: "a" },
+      { closed: true, owner: "b" },
+      { closed: false, owner: null },
+      { closed: false, owner: "c" },
+    ]),
+  ).toEqual(["a", "c"]);
+  expect(runOwners([])).toEqual([]);
+});
+
+test("onMyRunner: one active run on a runner of mine is enough; unknown is no match", () => {
+  expect(onMyRunner({ runOwners: ["b", "a"] }, { uuid: "a" })).toBe(true);
+  expect(onMyRunner({ runOwners: ["b"] }, { uuid: "a" })).toBe(false);
+  expect(onMyRunner({ runOwners: ["a"] }, null)).toBe(false);
+  expect(onMyRunner({ runOwners: [] }, {})).toBe(false);
+  expect(onMyRunner({ runOwners: [undefined] }, {})).toBe(false);
+  expect(onMyRunner({}, { uuid: "a" })).toBe(false);
+});
+
 test("format.age", () => {
   expect(format.age(35 * 60000)).toBe("35m");
   expect(format.age(20 * 1000)).toBe("1m");
@@ -197,10 +224,22 @@ test("records carry the derived reason, its start and the active run", async () 
   expect(byId["SHOP-49"]).toMatchObject({ closed: true, why: null });
 });
 
-test("needs() shares identifiers only, longest waiting first", async () => {
-  const store = createStore(fakeApi(), { now: () => NOW });
+test("myRuns() holds the tickets with an active run on my runner, not a plan, a review or another's run", async () => {
+  const store = createStore(fakeApi({ currentUser }), { now: () => NOW });
   await store.load();
-  expect(store.needs()).toEqual({ count: 3, ids: ["SHOP-60", "SHOP-41", "SHOP-56"] });
+  expect(store.myRuns()).toEqual({ count: 1, ids: ["SHOP-41"] });
+});
+
+test("myRuns() is empty, without an error, while the signed-in user is unknown", async () => {
+  const failing = async () => {
+    throw new Error("no");
+  };
+  for (const user of [async () => null, failing, undefined]) {
+    const store = createStore(fakeApi({ currentUser: user }), { now: () => NOW });
+    await store.load();
+    expect(store.myRuns()).toEqual({ count: 0, ids: [] });
+    expect(store.error).toBeNull();
+  }
 });
 
 test("a refresh is one list, one runs and one plan read over every project, no read per ticket", async () => {
@@ -225,8 +264,10 @@ test("the runs read apart are joined to their tickets: active run, since and why
   const r41 = store.byId("SHOP-41");
   expect(r41.run).toEqual(details.u41.runs[0]);
   expect(r41.since).toBe(NOW - 35 * 60000);
+  expect(r41.runOwners).toEqual(["u-me"]);
   expect(store.byId("SHOP-60").run).toBeNull();
-  expect(store.needs()).toEqual({ count: 3, ids: ["SHOP-60", "SHOP-41", "SHOP-56"] });
+  expect(store.byId("SHOP-60").runOwners).toEqual([]);
+  expect(store.byId("SHOP-60").why).toBe("Ready for review");
 });
 
 test("byId finds by identifier or uuid; onChange fires after refresh", async () => {
@@ -382,17 +423,30 @@ test("a refresh answering after a newer one is dropped; the newer rows stay", as
   expect(store.loading).toBe(false);
 });
 
-test("a record carries its project; needs() counts the chosen projects only", async () => {
+test("a record carries its project; myRuns() counts the chosen projects only, oldest first", async () => {
+  const mine = (min: number) => [
+    { uuid: `r${min}`, started_at: (NOW - min * 60000) / 1000, closed: false, owner: "u-me" },
+  ];
   const api = fakeApi({
+    currentUser,
+    // u49 is closed: its open run does not count
+    listRuns: async () =>
+      new Map([
+        ["u41", details.u41.runs],
+        ["u61", mine(90)],
+        ["u62", mine(5)],
+        ["u49", mine(200)],
+      ]),
     listOpen: async () => rows.map((r, i) => ({ ...r, project: i % 2 ? "p2" : "p1", runs: [] })),
   });
   const store = createStore(api, { now: () => NOW });
   await store.load();
   expect(store.byId("SHOP-41").project).toBe("p1");
   expect(store.byId("SHOP-56").project).toBe("p2");
-  expect(store.needs().ids).toEqual(["SHOP-60", "SHOP-41", "SHOP-56"]);
-  expect(store.needs(["p1"]).ids).toEqual(["SHOP-60", "SHOP-41"]);
-  expect(store.needs(["p2"]).ids).toEqual(["SHOP-56"]);
+  expect(store.myRuns()).toEqual({ count: 3, ids: ["SHOP-61", "SHOP-41", "SHOP-62"] });
+  expect(store.myRuns(["p1"]).ids).toEqual(["SHOP-41", "SHOP-62"]);
+  expect(store.myRuns(["p2"]).ids).toEqual(["SHOP-61"]);
+  expect(store.byId("SHOP-49").runOwners).toEqual([]);
 });
 
 // HERDRAPP-23: the workspace catalog (labels, types) loads with the tickets, apart from them.

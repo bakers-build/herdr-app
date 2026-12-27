@@ -122,7 +122,7 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
     // The window task publishes it after the same load, possibly a moment later.
     await waitFor(
       async () => {
-        const needs: any = readShared(HOME)["bakers.needs"];
+        const needs: any = readShared(HOME)["bakers.myRuns"];
         return typeof needs?.updated === "number" ? true : null;
       },
       70_000,

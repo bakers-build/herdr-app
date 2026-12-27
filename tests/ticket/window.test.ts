@@ -78,7 +78,7 @@ test("the first good load after a failed one posts no toast for questions alread
   const { getStore } = await import("../../mods/bakers/ticket/store.js");
   await getStore().refresh();
   await task.run();
-  expect(getStore().needs().count).toBeGreaterThan(0);
+  expect(getStore().myRuns().count).toBeGreaterThan(0);
   expect(env.calls.filter((c) => c.fn === "notify")).toEqual([]);
 });
 
@@ -124,7 +124,7 @@ for (const [name, broken] of [
     await first;
     expect(loadError()).toBeNull();
     expect(getStore().tickets.length).toBeGreaterThan(0);
-    expect((env.shared["bakers.needs"] as any).count).toBeGreaterThan(0);
+    expect((env.shared["bakers.myRuns"] as any).count).toBeGreaterThan(0);
   });
 }
 

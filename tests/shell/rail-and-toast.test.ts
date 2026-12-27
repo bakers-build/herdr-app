@@ -27,7 +27,7 @@ function storeWith(asking: string[]) {
 
 test("rail: 56 px column with the bakers button 36x36 labelled b 2", async () => {
   const Bakers = await load("bakers/main.js");
-  env.shared["bakers.needs"] = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: NOW };
+  env.shared["bakers.myRuns"] = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: NOW };
   activeSpace();
   const root = mount(Bakers, { view: "shell.rail" }).render();
   expect(root.calls.w).toEqual([56]);
@@ -39,7 +39,7 @@ test("rail: 56 px column with the bakers button 36x36 labelled b 2", async () =>
   expect(b.calls.accessibility_label).toEqual(["bakers, 2 tickets need you"]);
   click(b);
   expect(env.shared["bakers.filter"]).toEqual({
-    needsMe: true,
+    myRuns: true,
     mine: false,
     state: "open",
     label: null,

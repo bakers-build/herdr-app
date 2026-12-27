@@ -28,7 +28,7 @@ import {
   loadExpired,
   menuCatalog,
   needsLoad,
-  publishNeeds,
+  publishMyRuns,
   ready,
   refresh,
   refreshRequested,
@@ -152,7 +152,7 @@ export default class TicketList {
     cx.notify();
     cx.spawn(async (cx) => {
       await ready();
-      publishNeeds();
+      publishMyRuns();
       cx.notify();
     });
   }
@@ -188,7 +188,7 @@ export default class TicketList {
     const scope = JSON.stringify(projects);
     if (scope !== this.needsFor && getStore().updated !== null) {
       this.needsFor = scope;
-      publishNeeds();
+      publishMyRuns();
     }
     this.shareCounts();
     // The server list's rows belong to a project choice: a new choice starts over.
@@ -434,7 +434,7 @@ export default class TicketList {
           () => openRoute("project.filter"),
         ).child(svg(icons.down).size(10)),
       )
-      .child(toggle("filter-needs-me", f.needsMe, "Needs me", n.needsMe, { needsMe: !f.needsMe }))
+      .child(toggle("filter-my-runs", f.myRuns, "Needs me", n.myRuns, { myRuns: !f.myRuns }))
       .child(mine)
       .child(
         menu("filter-state", `State: ${stateLabel(f.state)}`, f.state !== "open", [

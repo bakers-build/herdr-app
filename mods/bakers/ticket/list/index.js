@@ -11,7 +11,7 @@ function known(key) {
 
 /** @param {string} key */
 export function listFor(key) {
-  return findList(key) ?? known("needs-me");
+  return findList(key) ?? known("my-runs");
 }
 
 /** The hint below the rows. @param {any} list from listFor @param {string} exposed @param {boolean} [active] a filter is active */

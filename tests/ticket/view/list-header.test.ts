@@ -11,7 +11,7 @@ beforeEach(() => {
   resetMod();
 });
 
-const DEFAULT = { needsMe: false, mine: false, state: "open", label: null, type: null };
+const DEFAULT = { myRuns: false, mine: false, state: "open", label: null, type: null };
 const TWO = [
   { id: "p0", name: "infra" },
   { id: "p1", name: "acme-shop" },
@@ -55,7 +55,7 @@ test("the filter bar starts with Projects: all, then Needs me", async () => {
   const root = (await list()).render();
   const ids: string[] = [];
   for (const n of find(root, "filter-bar").nodes) if (n?.calls?.id) ids.push(n.calls.id[0]);
-  expect(ids.slice(0, 2)).toEqual(["filter-projects", "filter-needs-me"]);
+  expect(ids.slice(0, 2)).toEqual(["filter-projects", "filter-my-runs"]);
   expect(texts(find(root, "filter-projects"))).toEqual(["Projects: all"]);
   expect(find(root, "filter-projects").calls.border_color).toEqual(["border"]);
 });
@@ -107,10 +107,10 @@ test("clicking Needs me sets the shared filter; the active control shows; Clear 
   const copy = await list();
   let root = copy.render();
   expect(find(root, "filter-clear")).toBeUndefined();
-  click(find(root, "filter-needs-me"));
-  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT, needsMe: true });
+  click(find(root, "filter-my-runs"));
+  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT, myRuns: true });
   root = copy.render();
-  const needs = find(root, "filter-needs-me");
+  const needs = find(root, "filter-my-runs");
   expect(needs.calls.border_color).toEqual(["accent"]);
   expect(needs.calls.bg).toEqual(["selected"]);
   expect(find(root, "filter-mine").calls.border_color).toEqual(["border"]);
@@ -128,14 +128,14 @@ test("Clear also shows while only the / text is set", async () => {
 });
 
 test("a second click on an active toggle turns it off", async () => {
-  const copy = await list({ needsMe: true });
-  click(find(copy.render(), "filter-needs-me"));
+  const copy = await list({ myRuns: true });
+  click(find(copy.render(), "filter-my-runs"));
   expect(env.shared["bakers.filter"]).toEqual(DEFAULT);
 });
 
 test("the toggles carry their counts; State, Label and Type say their value", async () => {
   const root = (await list()).render();
-  expect(texts(find(root, "filter-needs-me"))).toEqual(["Needs me", "2"]);
+  expect(texts(find(root, "filter-my-runs"))).toEqual(["Needs me", "2"]);
   expect(texts(find(root, "filter-mine"))).toEqual(["Mine", "0"]);
   expect(texts(find(root, "filter-state"))).toEqual(["State: Open"]);
   expect(texts(find(root, "filter-label"))).toEqual(["Label: any"]);

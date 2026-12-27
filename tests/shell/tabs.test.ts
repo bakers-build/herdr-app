@@ -34,7 +34,7 @@ test("bakers-tabs draws Tickets with the count and the italic preview; a leftove
     tab("t6", "SHOP-56 plan", 3),
     tab("t7", "SHOP-49 closed", 4),
   );
-  env.shared["bakers.needs"] = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: 1 };
+  env.shared["bakers.myRuns"] = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: 1 };
   env.shared["bakers.preview"] = { id: "SHOP-56", index: null };
   const view = mount(Tabs, { view: "shell.tabs" });
   const root = view.render();
@@ -159,7 +159,7 @@ test("every tabs.decorate sees every tab, a plain tab included", async () => {
     tab("t5", "SHOP-41 working", 2),
     tab("t9", "tb9", 3),
   );
-  env.shared["bakers.needs"] = { count: 1, ids: ["SHOP-41"], updated: 1 };
+  env.shared["bakers.myRuns"] = { count: 1, ids: ["SHOP-41"], updated: 1 };
   const root = view.render();
   expect(find(root, "dot-t9").calls.bg).toEqual(["done"]);
   expect(find(root, "dot-t5")).toBeUndefined();

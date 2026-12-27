@@ -102,7 +102,7 @@ test("the label picker offers the catalog's labels, the ticket's own marked, fil
 
 test("a label added in the picker re-reads the tickets, so the list and the panel follow", async () => {
   const copy = await open(LABELS, { jsonapi: { catalog: { labels: ["auto"] } } });
-  const updated = () => (env.shared["bakers.needs"] as { updated?: number } | undefined)?.updated;
+  const updated = () => (env.shared["bakers.myRuns"] as { updated?: number } | undefined)?.updated;
   const before = updated() ?? null;
   env.calls.length = 0;
   copy.inner.items()[1].choose(cx());

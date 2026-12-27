@@ -25,8 +25,18 @@ const run = (key: string, o: any = {}) => {
   return runList(l.def, records, { args: l.args, ...o });
 };
 
-test("Needs me: the tickets that need you, longest waiting first", () => {
-  expect(run("needs-me").rows.map((r: any) => r.id)).toEqual(["SHOP-60", "SHOP-41", "SHOP-56"]);
+test("My runs: the open tickets the filter leaves, oldest first; the filter alone chooses them", () => {
+  const l = listFor("my-runs");
+  const closed = rec("SHOP-49", "done", null, 50, { closed: true });
+  expect(runList(l.def, [...records, closed], {}).rows.map((r: any) => r.id)).toEqual([
+    "SHOP-60",
+    "SHOP-41",
+    "SHOP-56",
+    "SHOP-57",
+    "SHOP-58",
+  ]);
+  expect(l.def.label).toBe("My runs");
+  expect(emptyText(l, "")).toBe("No other active runs on your runners.");
 });
 
 test("Open by state: grouped in workflow order", () => {
@@ -57,10 +67,10 @@ test("Recently closed is a server list: closed tickets of the chosen projects, n
   });
 });
 
-test("an unknown key falls back to Needs me; Mine and the state lists are gone", () => {
-  expect(listFor("nope").def.id).toBe("needs-me");
-  expect(listFor("mine").def.id).toBe("needs-me");
-  expect(listFor("state:working").def.id).toBe("needs-me");
+test("an unknown key falls back to My runs; Mine and the state lists are gone", () => {
+  expect(listFor("nope").def.id).toBe("my-runs");
+  expect(listFor("mine").def.id).toBe("my-runs");
+  expect(listFor("state:working").def.id).toBe("my-runs");
 });
 
 test("Recently closed with no project chosen has no project condition", () => {

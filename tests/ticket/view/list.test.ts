@@ -32,9 +32,9 @@ beforeEach(() => {
 
 afterEach(() => setSystemTime());
 
-const DEFAULT = { needsMe: false, mine: false, state: "open", label: null, type: null };
+const DEFAULT = { myRuns: false, mine: false, state: "open", label: null, type: null };
 
-async function list(patch: any = { needsMe: true }) {
+async function list(patch: any = { myRuns: true }) {
   activeSpace();
   backend();
   env.shared["bakers.filter"] = { ...DEFAULT, ...patch };
@@ -370,7 +370,7 @@ test("closed list: a failure shows the message with Retry", async () => {
 test("while the tickets load the list says Loading tickets…", async () => {
   activeSpace();
   hang();
-  const root = (await mountWith({ needsMe: true })).render();
+  const root = (await mountWith({ myRuns: true })).render();
   expect(findText(root, "Loading tickets…")).toBeDefined();
   expect(findText(root, "Nothing matches these filters.")).toBeUndefined();
   expect(offline(root)).toBe(false);
@@ -394,7 +394,7 @@ test("AC8 local list: a load that never answers fails after 30 s with Retry", as
 test("the list's poll redraws when the deadline ends the load", async () => {
   activeSpace();
   hang();
-  await mountWith({ needsMe: true });
+  await mountWith({ myRuns: true });
   const poll = env.timers.find((t: any) => t.every);
   if (!poll) throw new Error("the list registers no poll");
   poll.fn(cx()); // the first poll takes up the filter
@@ -444,7 +444,7 @@ test("AC8 a rejected load with two projects chosen shows the failure, not the em
   backend();
   env.fetch = async () => new Response("down", { status: 500 });
   env.shared["bakers.projects"] = ["p1", "p2"];
-  const root = (await mountWith({ needsMe: true })).render();
+  const root = (await mountWith({ myRuns: true })).render();
   expect(find(root, "retry")).toBeDefined();
   expect(findText(root, "Nothing matches these filters.")).toBeUndefined();
 });
