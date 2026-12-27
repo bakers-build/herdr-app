@@ -93,14 +93,14 @@ mods/bakers/
                                   field-picker;
                                   commands (key commands)
   runner/    module             a runner (the server's bb_conductor)
-    model.js, repository.js       its shape and WRITABLE; runners and their active runs
+    model.js, repository.js       its shape; runners and their active runs
     commands.js                   the bakers call that starts or stops it, here or on its machine;
                                   autostart (bakers tool), assignment (dropsh update)
     store.js                      runners in memory; the queue of starts and stops, run by the
                                   window task and confirmed by the state read back
     presenter/, view/detail       its status, stop text, cmd-K rows; its detail in the overlay
   machine/   module             a bakers machine
-    model.js, repository.js       its shape and WRITABLE; every machine the user sees
+    model.js, repository.js       its shape, who may change it; every machine the user sees
     state.js                      the one answer to "how does Herdr reach it" (connectionOf);
                                   the machines last read
     commands.js                   its fields (dropsh update)
@@ -365,8 +365,9 @@ moving or cancelling a run and classifying are operations with workflow rules, n
 updates.
 
 There is one deviation: no bakers tool writes a machine's fields or a runner's assignment, so
-their `commands.js` use `bakers dropsh update`. A field is written only when `WRITABLE` in the
-module's `model.js` lists it, after a check against the live server; today none of these is.
+their `commands.js` use `bakers dropsh update`. Only the owner may change a
+field, and only one the server tells (`whyLocked` in `machine/model.js`). The E2E run writes each
+of them on a real server (`tests/e2e/writes.e2e.test.ts`).
 
 **Starting and stopping a runner** is a `bakers runner` command in the runner's folder, run on its
 machine through Herdr (`exec` with `on`) and the user's login shell. It is offered only when the

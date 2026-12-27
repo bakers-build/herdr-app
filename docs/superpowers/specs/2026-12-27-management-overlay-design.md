@@ -104,10 +104,10 @@ creating, deleting, access rights; other list views; a way in from the filters.
     If the runs cannot be read, it says so. No run is cancelled.
 11. **Autostart** is saved with `bakers_conductor_update`, then read back. Its hint: "With the bakers daemon, an
     offline runner starts within 30 seconds, and after each boot or login."
-12. **Machine fields and assignment:** no bakers tool writes them. If the live check (plan, task 1) shows that the
-    owner may change them through `bakers dropsh update`, they are edited in place; a field that
-    fails the check is read only with "Can only be changed on the web". This is the one deviation from "writes
-    use bakers tools". The evidence decides per field, in one table per module (`WRITABLE` in `machine/model.js` and `runner/model.js`).
+12. **Machine fields and assignment:** no bakers tool writes them. The owner changes them in
+    place through `bakers dropsh update`; the E2E run proves each one on bakers' newest dev server. A field the
+    server does not tell is read only with "Can only be changed on the web". This is the one deviation from "writes
+    use bakers tools".
 13. **Fields you may not change** are shown read only with the reason, never hidden.
 14. **Ticket:** *Agent and runner* gets a runner line: name, online or offline. Offline adds
     "The ticket waits until it runs." and **Start runner** (off with the reason, "Starting…", or the error). "The ticket waits" shows only when decision 17 holds. The runner's name there, and
@@ -150,11 +150,10 @@ This run has no user session, no Herdr and no network. Task 1 checks these befor
 Nothing under *Unverified* could be checked in the building run (no user session, no Herdr, no network
 to the server). Built accordingly:
 
-- `WRITABLE` lists only autostart. Name, parallel runs, *Private network*, *SSH user* and assignment are read
-  only until the live check of task 1; a field that passes joins the table, nothing else changes.
-- The contract test against the pinned server 0.11.0 confirms `connection_url`, `assignment`, `max_parallel`, `current_load`,
-  `host_key`, `workspace_root` and `conductor_name`. That server has no `autostart`, `ssh_user` or `private_network`: the last two
-  stay assumed names. A field the server does not serve shows "Not reported by bakers".
+- The E2E run changes name, parallel runs, *Private network* (`vpn_opt_in`), *SSH user* (`ssh_user`), assignment and autostart
+  as their owner on bakers' newest dev server and reads them back. This replaces the live checks L1 and L2.
+- The contract test against the same server reads every field. One the server does not serve, as an older one, shows
+  "Not reported by bakers".
 - An SSH address the server does not serve counts as unknown, not as missing: such a machine is "Not set up in Herdr".
 - A stop does not wait for ever, unlike decision 9: it ends with an error when heartbeat and lease have both lapsed
   (the runner crashed while stopping) or the runner is gone from bakers, and after ten minutes Stop can be pressed

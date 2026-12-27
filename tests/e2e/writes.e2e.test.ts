@@ -42,7 +42,7 @@ describe.skipIf(!ON)("the overlay's writes on the bakers server", () => {
     expect(typeof m.sshUser).toBe("string");
     expect(typeof m.privateNetwork).toBe("boolean");
     const r = await myRunner();
-    expect(["allow", "forbid"]).toContain(r.assignment);
+    expect(["machine", "allow", "forbid"]).toContain(r.assignment);
     expect(typeof r.autostart).toBe("boolean");
   });
 
@@ -64,9 +64,10 @@ describe.skipIf(!ON)("the overlay's writes on the bakers server", () => {
   test("a runner's owner changes its assignment", async () => {
     const r = await myRunner();
     expect(runner.whyLocked("assignment", r, me)).toBeNull();
-    const value = r.assignment === "allow" ? "forbid" : "allow";
-    await runnerCommands.setField(r.uuid, "assignment", value);
-    expect((await myRunner()).assignment).toBe(value);
+    for (const value of ["allow", "forbid", "machine"]) {
+      await runnerCommands.setField(r.uuid, "assignment", value);
+      expect((await myRunner()).assignment).toBe(value);
+    }
     await runnerCommands.setField(r.uuid, "assignment", r.assignment);
   });
 

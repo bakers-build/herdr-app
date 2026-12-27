@@ -29,9 +29,9 @@ select, Esc ends an edit or closes the window; the selected ticket stays selecte
   No SSH address. Herdr's name for a machine may differ: the mod compares the `machine_id` in
   the machine's `~/.bakers/machine.config.js`, and only that value leaves the machine.
 
-Autostart can be changed here. The other fields are read only until a check against the live server
-shows that the bakers API takes them; `WRITABLE` in `machine/model.js` and `runner/model.js` lists
-those that can be written.
+On your own machines you change the name, parallel runs, *Private network* and *SSH user* in place, on
+your own runners autostart and assignment. Another's fields are read only, and so is a field an
+older bakers server does not know.
 
 The gear carries a dot while tickets wait for an offline runner of yours. Such a ticket says so
 under *Agent and runner* and offers Start runner; cmd-K offers it too once you type.
@@ -221,8 +221,8 @@ bun run check   # every check below, as CI runs them; or `just check`
   `coverage/`, `mods/**/gpui-kit.d.ts`, ...).
 - `bun run herdr-types`: the vendored Herdr types match `types/herdr-version.json`, and so does an
   installed `herdr-app`.
-- `bun run test:contract` (CI job `contract`; needs Docker, not part of `check`): starts the bakers
-  server from its release image on SQLite, seeds its e2e test world, and runs
+- `bun run test:contract` (CI job `contract`; needs Docker, not part of `check`): starts the
+  newest bakers dev server (`php:next`) on SQLite, seeds its e2e test world, and runs
   `tests/contract/*.test.ts`, the mod's JSON:API reads, against it with a real token.
 - `bun run herdr-check` (CI job `herdr-check`, not part of `check`): loads each mod in the pinned
   Herdr (`herdr-app check`), which renders its eager elements in a hidden window. Uses `HERDR_APP`

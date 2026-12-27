@@ -16,6 +16,7 @@ import { activeRuns } from "../repository.js";
 import { enqueue, getRunners, requestLoad } from "../store.js";
 
 const ASSIGNMENT = [
+  { key: "machine", label: "As its machine", value: "machine" },
   { key: "allow", label: "Allowed", value: "allow" },
   { key: "forbid", label: "Not allowed", value: "forbid" },
 ];
