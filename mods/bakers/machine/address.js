@@ -24,7 +24,7 @@ export function parseAddress(url) {
  *  expand some characters, also inside quotes; a folder with one cannot be used. @param {string} path */
 function knownHostsValue(path) {
   const p = path.replaceAll("\\", "/");
-  if (/["$`%\r\n]/.test(p)) throw new Error("The Herdr folder's path cannot be used in a command");
+  if (/["'$`%\r\n]/.test(p)) throw new Error("The Herdr folder's path cannot be used in a command");
   return p.includes(" ") ? `\\"${p}\\"` : p;
 }
 
@@ -43,6 +43,14 @@ export function viaLine(uuid, address, knownHosts) {
     ...(address.port === null ? [] : [`-p ${address.port}`]),
     `-l ${address.user} ${address.host}`,
   ].join(" ");
+}
+
+/** Whether two commands differ at most in the file of host keys: another Herdr folder has its own.
+ *  @param {string} a @param {string} b */
+export function sameWay(a, b) {
+  /** @param {string} line */
+  const rest = (line) => line.replace(/ -o "UserKnownHostsFile=(?:\\"[^"]*"|[^"]*)"/, "");
+  return rest(a) === rest(b);
 }
 
 /** The machine a Herdr entry was added for by the mod; null for one added by hand.

@@ -225,6 +225,7 @@ export function connectionTo(uuid) {
   return m ? connectionOf(m, known.machines, identities()) : null;
 }
 
+const WORTH = { id: 0, entry: 1, name: 2 };
 const RANK = { ready: 0, loading: 1, unavailable: 2 };
 
 /**
@@ -237,10 +238,7 @@ export function connectionOf(machine, all, ids) {
   const seen = machines().map((h) => ({ ...h, ...matchOf(h.name, all, ids) }));
   const mine = seen.filter((h) => h.uuid === machine.uuid);
   // an identity is worth more than a name that happens to fit
-  const verified = mine.filter((h) => h.verified);
-  const hit = (verified.length ? verified : mine).sort(
-    (a, b) => RANK[a.layout] - RANK[b.layout],
-  )[0];
+  const hit = mine.sort((a, b) => WORTH[a.by] - WORTH[b.by] || RANK[a.layout] - RANK[b.layout])[0];
   if (!hit) {
     if (machine.address === null || machine.address === "")
       return none("no-address", null, "No SSH address");
@@ -277,7 +275,7 @@ function whyDown(name, machine) {
   if (problem) return problem;
   if (e && (e.why || /^needs_/.test(e.state ?? "")))
     return wordsOf(
-      { kind: e.state, message: e.why },
+      { kind: e.state, message: e.why, target: e.target },
       own ? parseAddress(machine.address) : null,
       name,
     );

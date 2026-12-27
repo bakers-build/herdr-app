@@ -129,6 +129,16 @@ herdr-core 0.1.23 (`machines.rs`, `api.rs`, `remote.rs`), Herdr 0.1.21 (`AGENTS.
 - **D22** **Overlay (AC12):** the machine's detail shows the connection, its reason, **Connect again** when it is not connected, and the network state with **Join private network**. Connect again: with a hand-added entry it opens
     `hc machine login <name>` in a tab; with the mod's entry or none it takes the reported host keys and probes with a second add. Only if that proves the machine answers (`already_added`) is the entry replaced.
 
+### Refined after the review
+
+- **To D4:** *Connect again* accepts a changed key only when that was the reason shown. Otherwise the known keys count, and the next answer says that the key changed.
+- **To D8:** "is this core" holds for the address that was asked; a new address is tried.
+- **To D9:** herdr-core answers with the kinds `hc_missing` and `incompatible`; `hc machine ls` has only the message "hc is not installed on …". Without an entry
+  both reasons name `hc machine add <user>@<host> --install`, with one `hc machine update <name>`. The `--via` command never appears in a reason.
+- **To D11, D13:** another Herdr folder's entry differs only in the path of its known-hosts file. It is left alone unless it is unreachable: that folder may be gone, and its keys with it.
+- **To D15:** the same order decides which of two Herdr machines is the bakers machine; only then does the connected one win.
+- **To D16:** the last reason stays until the machine was tried again. One that refused the sign-in is tried again after 10 minutes, at a new address or by *Connect again*.
+
 ## Constraints
 
 - Herdr 0.1.21, herdr-core 0.1.23; no new dependency; no change to CI, permissions or the data model.

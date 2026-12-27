@@ -258,3 +258,25 @@ test("an entry that is down reads connecting while it is tried again", () => {
   state.setMachines({ entries: [entry("krew-prod")], adding: new Set([U]) });
   expect(of(marked)).toMatchObject({ state: "connecting", herdr: "krew-prod" });
 });
+
+test("AC9, AC10: the mod's own entry counts more than another computer of the machine's name", () => {
+  env.machines = [herdr("krew-prod"), herdr("krew-prod-2", "unavailable")];
+  state.setMachines({
+    entries: [
+      entry("krew-prod", { via: false, target: "me@other", id: "core9" }),
+      entry("krew-prod-2", { state: "unreachable", why: "timed out" }),
+    ],
+  });
+  expect(of(marked)).toMatchObject({
+    state: "unreachable",
+    herdr: "krew-prod-2",
+    text: "Not reachable: timed out",
+  });
+});
+
+test("a machine_id counts more than the mod's entry", () => {
+  env.machines = [herdr("krew-prod"), herdr("box", "unavailable")];
+  env.shared["bakers.machineIds"] = { box: marked.hostKey };
+  state.setMachines({ entries: [entry("krew-prod")] });
+  expect(of(marked)).toMatchObject({ state: "unreachable", herdr: "box", verified: true });
+});

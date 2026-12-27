@@ -1,5 +1,5 @@
 // machine/sync: Herdr's machines follow the bakers machines.
-import { beforeEach, expect, test } from "bun:test";
+import { beforeEach, expect, spyOn, test } from "bun:test";
 import { FILE, hcWorld, KEY, loaded, machine, peer, uuid } from "../fixtures/machines";
 import { resetMod } from "../fixtures/shop";
 import { env, flush, reset, runs } from "../harness";
@@ -135,7 +135,7 @@ test("AC4: worker is another bakers machine by its machine_id: no link, the core
   expect(env.shared["bakers.machineCores"]).toBeUndefined();
   expect(state.connectionTo(fw.uuid)).toMatchObject({
     state: "not-set-up",
-    reason: "that core is already added as worker",
+    reason: "It answers as worker's core: it looks like a copy of worker",
   });
 });
 
@@ -600,4 +600,148 @@ test("AC3: an entry to remove that the user replaced meanwhile stays", async () 
   };
   await s.sync();
   expect(names(w)).toEqual(["my-box", "vps"]);
+});
+
+// What the review of the first version found
+
+test("AC10: a machine without herdr-core says how to install it", async () => {
+  const w = hcWorld();
+  w.refuse["bb-1"] = { kind: "hc_missing", message: `hc is not installed on ${line(fw)}` };
+  loaded([fw]);
+  await s.sync();
+  expect(state.connectionTo(fw.uuid).text).toBe(
+    "Not connected: herdr-core is not installed there. Run: hc machine add cw@bb-1 --install",
+  );
+});
+
+test("AC5: a corrected address of a machine that was this computer is tried without a restart", async () => {
+  const w = hcWorld();
+  w.refuse["bb-1"] = { kind: "invalid_params", message: `${line(fw)} is this core` };
+  herdr();
+  loaded([fw]);
+  await s.sync();
+  expect(state.connectionTo(fw.uuid).herdr).toBeNull();
+  loaded([moved]);
+  await s.sync();
+  expect(w.changed().at(-1)).toEqual(["add", "cw-framework", "bb-2"]);
+  expect(names(w)).toEqual(["cw-framework"]);
+  expect(state.getMachines().self).toBeNull();
+});
+
+test("AC6: connect again takes a changed host key only when that was the reason shown", async () => {
+  const w = hcWorld();
+  env.files[FILE] = `bakers-${fw.uuid} ${KEY}\n`;
+  w.refuse["bb-1"] = { kind: "unreachable", message: "No route to host" };
+  loaded([fw]);
+  await s.tick();
+  w.refuse = {};
+  w.tailscale.status.Peer.a = peer(1, { sshHostKeys: [newKey] });
+  s.connectAgain(fw.uuid);
+  await s.tick();
+  expect(names(w)).toEqual([]);
+  expect(env.files[FILE]).toBe(`bakers-${fw.uuid} ${KEY}\n`);
+  expect(state.connectionTo(fw.uuid).reason).toBe(
+    "Its host key changed. Connect again if that is right",
+  );
+  s.connectAgain(fw.uuid);
+  await s.tick();
+  expect(names(w)).toEqual(["cw-framework"]);
+});
+
+test("AC10: a machine that refuses the sign-in keeps its reason and is dialled again after 10 minutes", async () => {
+  const w = hcWorld();
+  w.refuse["bb-1"] = { kind: "needs_login", message: `${line(fw)} wants a login` };
+  loaded([fw]);
+  const now = Date.now();
+  const clock = spyOn(Date, "now").mockReturnValue(now);
+  try {
+    await s.sync();
+    clock.mockReturnValue(now + 60_000);
+    await s.sync();
+    expect(w.changed()).toHaveLength(1);
+    expect(state.connectionTo(fw.uuid).reason).toBe("It does not let you in as cw");
+    // the private network's own reason goes with it
+    w.tailscale.status.BackendState = "Stopped";
+    await s.sync();
+    expect(state.connectionTo(fw.uuid).reason).toBe("This computer is not in the private network");
+    w.tailscale.status.BackendState = "Running";
+    await s.sync();
+    expect(state.connectionTo(fw.uuid).reason).toBe("It does not let you in as cw");
+    expect(w.changed()).toHaveLength(1);
+    clock.mockReturnValue(now + 600_000);
+    await s.sync();
+    expect(w.changed()).toHaveLength(2);
+    // the user's word, or another address, does not wait
+    s.connectAgain(fw.uuid);
+    await s.tick();
+    expect(w.changed()).toHaveLength(3);
+    loaded([moved]);
+    await s.sync();
+    expect(names(w)).toEqual(["cw-framework"]);
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+test("AC10: the last reason stays while another window changes entries", async () => {
+  const w = hcWorld();
+  w.refuse["bb-1"] = { kind: "unreachable", message: `cannot reach ${line(fw)}: No route to host` };
+  loaded([fw]);
+  await s.sync();
+  env.shared["bakers.machineSync"] = { by: "other", at: Date.now() };
+  await s.sync();
+  expect(state.connectionTo(fw.uuid).reason).toBe("No route to host");
+});
+
+test("a machine registered anew gets the name its old entry gives up", async () => {
+  const w = hcWorld([own(fw)]);
+  loaded([machine(2, "cw-framework")]);
+  await s.sync();
+  expect(w.changed()).toEqual([
+    ["rm", "cw-framework"],
+    ["add", "cw-framework", "bb-2"],
+  ]);
+});
+
+test("the user's own name of an entry is tried twice", async () => {
+  const w = hcWorld([own(fw, "my-box")]);
+  const hc = env.hc;
+  let tries = 0;
+  env.hc = (args) =>
+    args[1] === "rename" && ++tries === 1
+      ? Promise.resolve({ code: 1, stdout: "", stderr: "busy" })
+      : hc(args);
+  loaded([moved]);
+  await s.sync();
+  expect(names(w)).toEqual(["my-box"]);
+});
+
+test("connect again on Windows with the core in WSL dials nothing and says so", async () => {
+  const w = hcWorld();
+  env.platform = "windows";
+  env.wsl = "Ubuntu";
+  loaded([fw]);
+  await s.tick();
+  s.connectAgain(fw.uuid);
+  await s.tick();
+  expect(w.changed()).toEqual([]);
+  expect(state.connectionTo(fw.uuid).reason).toBe(
+    "Herdr with its core in WSL is not connected automatically",
+  );
+});
+
+test("host keys that cannot be read: nothing is dialled, and the reason says so", async () => {
+  const w = hcWorld();
+  loaded([fw]);
+  Object.defineProperty(env.files, FILE, {
+    configurable: true,
+    get: () => {
+      throw new Error("Permission denied");
+    },
+  });
+  await s.sync();
+  expect(w.changed()).toEqual([]);
+  expect(state.connectionTo(fw.uuid).reason).toBe(
+    "The known host keys could not be read: Permission denied",
+  );
 });

@@ -55,6 +55,10 @@ test("the line checks the host key against the mod's own file, under the machine
   expect(ownerUuid({ via: true, target: line })).toBe(U);
 });
 
+test("a path with a single quote is refused: ssh would take it for one of its own", () => {
+  expect(() => viaLine(U, at, "/home/o'brien/k")).toThrow("cannot be used in a command");
+});
+
 test("a path without a space needs no inner quotes; Windows' backslashes become slashes", () => {
   expect(viaLine(U, at, "C:\\herdr\\k")).toContain('-o "UserKnownHostsFile=C:/herdr/k" ');
   expect(viaLine(U, at, "/k")).toEndWith(`-o HostKeyAlias=bakers-${U} -l cw bb-x`);

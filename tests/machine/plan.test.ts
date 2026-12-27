@@ -184,3 +184,30 @@ test("a Herdr folder no command can name is the reason, not a crash", () => {
   expect(r.add).toEqual([]);
   expect(r.problems.get(fw.uuid)).toBe("The Herdr folder's path cannot be used in a command");
 });
+
+test("AC5: another Herdr folder's entry of the machine is left alone while it is connected", () => {
+  const there = (path: string, state = "connected") => ({
+    ...own(fw, "cw-framework", viaLine(fw.uuid, parseAddress(fw.address), path)),
+    state,
+  });
+  for (const path of ["/other/bakers-known-hosts", "/o t/bakers-known-hosts"]) {
+    for (const state of ["connected", "connecting"])
+      expect(work({ machines: [fw], entries: [there(path, state)] })).toMatchObject(nothing);
+    // a folder that is gone: the host keys are, too
+    const down = there(path, "unreachable");
+    expect(work({ machines: [fw], entries: [down] }).replace).toEqual([
+      { entry: down, machine: fw },
+    ]);
+  }
+});
+
+test("AC5: of two folders' entries every window keeps the same one", () => {
+  const [a, b] = ["/a/k", "/b/k"].map((path) =>
+    own(fw, path[1], viaLine(fw.uuid, parseAddress(fw.address), path)),
+  );
+  for (const knownHosts of ["/a/k", "/b/k"])
+    expect(work({ machines: [fw], entries: [a, b], knownHosts })).toMatchObject({
+      ...nothing,
+      remove: ["b"],
+    });
+});

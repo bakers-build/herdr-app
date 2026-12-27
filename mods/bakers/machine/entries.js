@@ -52,6 +52,16 @@ export const removeEntry = async (name) => void (await run(["rm", name]));
 /** @param {string} name @param {string} to */
 export const renameEntry = async (name, to) => void (await run(["rename", name, to]));
 
+/** A message of herdr-core without the target it names the machine by: the mod's is a whole command.
+ *  @param {string} message @param {string} target */
+function without(message, target) {
+  if (!target) return message;
+  const cannot = `cannot reach ${target}: `;
+  if (message.startsWith(cannot)) return message.slice(cannot.length);
+  const rest = message.startsWith(target) ? `It${message.slice(target.length)}` : message;
+  return rest.replaceAll(target, "the machine");
+}
+
 /** Adds a machine by its command; herdr-core dials it first. @param {string} name @param {string} via
  *  @returns {Promise<{ ok: true } | Refusal>} */
 export async function addEntry(name, via) {
@@ -67,26 +77,29 @@ export async function addEntry(name, via) {
     /already added as (\S+)$/.exec(e.message)?.[1] ??
     /answers as (\S+)'s core/.exec(e.message)?.[1] ??
     null;
-  return { ok: false, ...e, as };
+  return { ok: false, ...e, message: without(e.message, via), as };
 }
 
 /**
  * herdr-core's answer, or why an entry is down, as a reason the user can act on.
- * @param {{ kind: string | null, message: string | null, hint?: string }} said kind: an error's
- *   kind or an entry's state @param {Address | null} address
- * @param {string | null} name the entry's
+ * @param {{ kind: string | null, message: string | null, target?: string }} said kind: an error's
+ *   kind or an entry's state; target: the entry's, which herdr-core puts in its messages
+ * @param {Address | null} address @param {string | null} name the entry's; null: there is none
  */
-export function wordsOf({ kind, message, hint = "" }, address, name) {
-  const text = message?.trim() ?? "";
+export function wordsOf({ kind, message, target = "" }, address, name) {
+  const text = without(message?.trim() ?? "", target);
   if (/host key verification failed/i.test(text))
     return "Its host key is not the one the private network reports";
   if (kind === "needs_login")
     return address ? `It does not let you in as ${address.user}` : text || "It does not let you in";
-  if (kind === "needs_update")
-    return `Its herdr-core is too old.${name ? ` Run: hc machine update ${name}` : ""}`;
-  if (address && /--install\b/.test(`${text} ${hint}`)) {
-    const port = address.port === null ? "" : `:${address.port}`;
-    return `herdr-core is not installed there. Run: hc machine add ${address.user}@${address.host}${port} --install`;
-  }
+  // both commands copy this computer's herdr-core there
+  const port = address?.port ? `:${address.port}` : "";
+  const to = address && `hc machine add ${address.user}@${address.host}${port} --install`;
+  const install = name ? `hc machine update ${name}` : to;
+  const run = install ? `. Run: ${install}` : "";
+  if (kind === "needs_update" || kind === "incompatible") return `Its herdr-core is too old${run}`;
+  // an entry that is down has no kind for it, only the message
+  if (kind === "hc_missing" || /^hc is not installed on /.test(text))
+    return `herdr-core is not installed there${run}`;
   return text || "Herdr cannot reach it";
 }

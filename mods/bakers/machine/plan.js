@@ -1,7 +1,7 @@
 // machine/plan: which of Herdr's machines to add, remove and replace so that they match the bakers
 // machines, and why a machine cannot be connected. A pure function: machine/sync.js reads what goes
 // in and carries out what comes out. Entries added by hand are only ever read.
-import { ownerUuid, parseAddress, viaLine } from "./address.js";
+import { ownerUuid, parseAddress, sameWay, viaLine } from "./address.js";
 import { isSelf, mergeKeys, peerOf } from "./network.js";
 
 /** @typedef {import("./model.js").Machine} Machine */
@@ -103,9 +103,12 @@ export function changes({ machines, entries, ids, cores, network, known, knownHo
       add.push(m);
       continue;
     }
-    const kept = own.find((e) => e.target === way.via) ?? own[0];
+    // every window keeps the same one, whatever its Herdr folder
+    const kept = own.find((e) => sameWay(e.target, way.via)) ?? own[0];
     remove.push(...own.filter((e) => e !== kept).map((e) => e.name));
-    if (kept.target !== way.via) replace.push({ entry: kept, machine: m });
+    // another folder's entry is right while it works; one that is down may miss that folder's keys
+    const works = sameWay(kept.target, way.via) && kept.state !== "unreachable";
+    if (kept.target !== way.via && !works) replace.push({ entry: kept, machine: m });
   }
   return { remove, add, replace, problems, keys };
 }

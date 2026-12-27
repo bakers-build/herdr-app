@@ -19,7 +19,7 @@ import { herdrName, ownerUuid, parseAddress } from "./address.js";
 import { signInArgs } from "./commands.js";
 import { addEntry, listEntries, removeEntry, renameEntry, wordsOf } from "./entries.js";
 import { knownHosts, knownHostsText, readNetwork } from "./network.js";
-import { changes, isThisComputer, wayTo } from "./plan.js";
+import { CHANGED, changes, isThisComputer, wayTo } from "./plan.js";
 import { listLogins } from "./repository.js";
 import {
   connectionTo,
@@ -46,6 +46,8 @@ const FOLLOW_MS = 600_000;
 const FOLLOW_EVERY_MS = 3000;
 /** How often the reason of an entry that is down is read again. */
 const LOOK_EVERY_MS = 10_000;
+/** A machine that refused the sign-in is dialled again after this: herdr-core waits as long. */
+const REFUSED_MS = 600_000;
 const NAME_TRIES = 5;
 
 const LEASE = "bakers.machineSync";
@@ -69,10 +71,15 @@ let empty = { load: /** @type {number | null} */ (null), count: 0 };
 let followed = 0;
 /** When the entries were last read, and Herdr's machines then. */
 let looked = { at: 0, machines: "" };
-/** The machines to connect again, asked for and not begun. @type {Set<string>} */
-const again = new Set();
-/** The machines whose core said that it is this computer's. @type {Set<string>} */
-const mine = new Set();
+/** The machines to connect again, asked for and not begun, and whether the user was told that the
+ *  host key changed. @type {Map<string, boolean>} */
+const again = new Map();
+/** The machines whose core said that it is this computer's, and the address it was asked at.
+ *  @type {Map<string, string | null | undefined>} */
+const mine = new Map();
+/** The machines that refused the sign-in: when, at which address, and the reason to show.
+ *  @type {Map<string, { at: number, address: string | null | undefined, reason: string }>} */
+const refused = new Map();
 
 export function _resetForTests() {
   busy = null;
@@ -84,6 +91,7 @@ export function _resetForTests() {
   looked = { at: 0, machines: "" };
   again.clear();
   mine.clear();
+  refused.clear();
 }
 
 const file = () => `${appHome().replace(/[\\/]+$/, "")}/bakers-known-hosts`;
@@ -256,12 +264,15 @@ async function link(m, refusal) {
  *  @returns {Promise<string | null>} the reason it is not connected; null when there is none */
 async function settle(m, refusal) {
   if (/is this core/.test(refusal.message)) {
-    mine.add(m.uuid);
+    mine.set(m.uuid, m.address);
     publish({ self: m.uuid });
     return null;
   }
   if (refusal.as) return link(m, refusal);
-  return wordsOf(refusal, parseAddress(m.address), null);
+  const reason = wordsOf(refusal, parseAddress(m.address), null);
+  if (refusal.kind === "needs_login")
+    refused.set(m.uuid, { at: Date.now(), address: m.address, reason });
+  return reason;
 }
 
 /**
@@ -275,7 +286,7 @@ async function connect(m, via, old, job) {
   if (!old) return refusal && settle(m, refusal);
   if (!refusal) {
     if (await drop(old, job.own)) {
-      await renameEntry(name, old.name);
+      await renameEntry(name, old.name).catch(() => renameEntry(name, old.name));
       forget(name);
     }
     return null;
@@ -302,6 +313,17 @@ export async function sync() {
   await takeTurn(pass);
 }
 
+/** Whether a core said that the machine at this address is this computer. @param {Machine} m */
+const isMine = (m) => mine.has(m.uuid) && mine.get(m.uuid) === m.address;
+
+/** Why the machine refused the sign-in a short time ago; null when it did not. @param {Machine} m */
+function refusedWhy(m) {
+  const r = refused.get(m.uuid);
+  return r && r.address === m.address && Date.now() - r.at < REFUSED_MS ? r.reason : null;
+}
+
+const inWsl = () => window()?.platform === "windows" && Boolean(settings().wsl);
+
 /** Whether the machines last read may be acted on: one answer without any is not believed. */
 function believable() {
   const { machines, me, updated } = getMachines();
@@ -317,11 +339,12 @@ async function pass(own) {
   const { machines, updated } = getMachines();
   synced = updated;
   const ok = believable();
-  if (window()?.platform === "windows" && settings().wsl) {
-    const all = machines.filter((m) => m.address);
-    publish({ problems: new Map(all.map((m) => [m.uuid, WSL])) });
-    return;
-  }
+  /** @param {string} reason */
+  const none = (reason) =>
+    publish({
+      problems: new Map(machines.filter((m) => m.address).map((m) => [m.uuid, reason])),
+    });
+  if (inWsl()) return none(WSL);
   const { network, entries } = await readAll();
   if (!entries || !ok || turn !== own) return;
   const ids = identities();
@@ -336,23 +359,38 @@ async function pass(own) {
       known,
       knownHosts: file(),
     });
-  const wanted = plan(knownHosts(await readTextFile(file())));
-  const self = machines.find((m) => mine.has(m.uuid) || isThisComputer(m, ids, network));
-  publish({ problems: wanted.problems, self: self?.uuid ?? null });
-  const add = wanted.add.filter((m) => !mine.has(m.uuid));
+  let text;
+  try {
+    text = await readTextFile(file());
+  } catch (/** @type {any} */ e) {
+    return none(`The known host keys could not be read: ${e?.message ?? e}`);
+  }
+  const wanted = plan(knownHosts(text));
+  const self = machines.find((m) => isMine(m) || isThisComputer(m, ids, network));
+  const todo = [
+    ...wanted.add.filter((m) => !isMine(m)).map((machine) => ({ machine, entry: null })),
+    ...wanted.replace,
+  ];
+  // the last reason stays until the machine was tried again
+  const problems = new Map(wanted.problems);
+  for (const { machine } of todo) {
+    const last = refusedWhy(machine) ?? getMachines().problems.get(machine.uuid);
+    if (last) problems.set(machine.uuid, last);
+  }
+  publish({ problems, self: self?.uuid ?? null });
+  const dial = todo.filter((t) => refusedWhy(t.machine) === null);
   await alone(own, async () => {
+    const job = { used: usedNames(), own };
     for (const e of entries.filter((x) => wanted.remove.includes(x.name)))
-      await drop(e, own).catch(() => null); // the next sync tries again
-    const todo = [...add.map((machine) => ({ machine, entry: null })), ...wanted.replace];
+      if (await drop(e, own).catch(() => false)) job.used.delete(e.name.toLowerCase()); // else the next sync tries again
     try {
       await writeKeys((known) => plan(known).keys);
     } catch (/** @type {any} */ e) {
-      for (const { machine } of todo) setProblem(machine.uuid, e.message);
+      for (const { machine } of dial) setProblem(machine.uuid, e.message);
       return;
     }
-    const job = { used: usedNames(), own };
     await Promise.all(
-      todo.map(({ machine, entry }) => {
+      dial.map(({ machine, entry }) => {
         const way = wayTo(machine, network, [], file());
         return "via" in way ? connectShown(machine, way.via, entry, job) : null;
       }),
@@ -381,22 +419,28 @@ export function connectAgain(uuid) {
     run("tab.new", { name: `Connect ${name}`, argv: ["hc", "machine", "login", name] });
     return;
   }
-  again.add(uuid);
+  again.set(uuid, getMachines().problems.get(uuid) === CHANGED);
   setAdding(uuid, true);
 }
 
-/** @param {string} uuid @param {number} own */
-async function reconnect(uuid, own) {
+/** @param {string} uuid @param {boolean} told whether the user was told that the host key changed
+ *  @param {number} own */
+async function reconnect(uuid, told, own) {
+  refused.delete(uuid);
+  if (inWsl()) return setProblem(uuid, WSL);
   const { network, entries } = await readAll();
   const m = machineOf(uuid);
   if (!m || !entries || turn !== own) return;
   const old = entries.find((e) => ownerUuid(e) === uuid) ?? null;
   if (old && connectionTo(uuid)?.state === "connected") return; // it came back meanwhile
-  // the user's word that a changed host key is right: the known ones do not count
-  const way = wayTo(m, network, [], file());
-  if ("reason" in way) return setProblem(uuid, way.reason);
+  let way;
   try {
-    await writeKeys((known) => new Map(known).set(uuid, way.keys));
+    // the user's word that a changed host key is right: the known ones do not count
+    const known = told ? [] : (knownHosts(await readTextFile(file())).get(uuid) ?? []);
+    way = wayTo(m, network, known, file());
+    if ("reason" in way) return setProblem(uuid, way.reason);
+    const { keys } = way;
+    await writeKeys((all) => new Map(all).set(uuid, keys));
   } catch (/** @type {any} */ e) {
     return setProblem(uuid, e.message);
   }
@@ -407,10 +451,10 @@ async function reconnect(uuid, own) {
 const serveAgain = () =>
   takeTurn((own) =>
     alone(own, async () => {
-      for (const uuid of [...again]) {
+      for (const [uuid, told] of [...again]) {
         if (turn !== own) return;
         again.delete(uuid);
-        await reconnect(uuid, own).finally(() => setAdding(uuid, false));
+        await reconnect(uuid, told, own).finally(() => setAdding(uuid, false));
       }
     }),
   );
@@ -460,7 +504,7 @@ export async function tick(now = Date.now()) {
   if (busy !== null && now - busy >= LEASE_MS) {
     turn++;
     busy = null;
-    publish({ adding: new Set(again) });
+    publish({ adding: new Set(again.keys()) });
   }
   if (busy !== null) return look(now);
   const { updated } = getMachines();

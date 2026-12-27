@@ -91,13 +91,17 @@ export function hcWorld(entries: any[] = []): HcWorld {
     const no = w.refuse[name] ?? w.refuse[host];
     if (no) return refused(no);
     if (w.entries.some((e) => e.name === name))
-      return refused({ kind: "name_taken", message: `${name} is taken` });
+      return refused({ kind: "name_taken", message: `"${name}" is already a machine here` });
     const id = w.cores[host] ?? `core-${host}`;
     const same = w.entries.find((e) => e.id === id);
     if (same)
       return refused({
         kind: "already_added",
-        message: `that core is already added as ${same.name}`,
+        // herdr-core 0.1.23, api.rs: the plain words only for the very same command
+        message:
+          same.via && same.target === via
+            ? `that core is already added as ${same.name}`
+            : `${via} answers as ${same.name}'s core: it looks like a copy of ${same.name}`,
       });
     w.entries = [...w.entries, { name, target: via, via: true, id, state: "connected" }];
     return ok();
