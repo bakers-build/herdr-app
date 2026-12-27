@@ -51,11 +51,11 @@ test("row 1: / text field, ..., New ticket, in that order; no project button", a
   expect(find(root, "project-button")).toBeUndefined();
 });
 
-test("the filter bar starts with Projects: all, then My runs", async () => {
+test("the filter bar starts with Projects: all, then Machines", async () => {
   const root = (await list()).render();
   const ids: string[] = [];
   for (const n of find(root, "filter-bar").nodes) if (n?.calls?.id) ids.push(n.calls.id[0]);
-  expect(ids.slice(0, 2)).toEqual(["filter-projects", "filter-my-runs"]);
+  expect(ids.slice(0, 2)).toEqual(["filter-projects", "filter-machines"]);
   expect(texts(find(root, "filter-projects"))).toEqual(["Projects: all"]);
   expect(find(root, "filter-projects").calls.border_color).toEqual(["border"]);
 });

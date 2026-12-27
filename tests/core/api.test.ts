@@ -622,6 +622,6 @@ test("any through dropsh: one condition works, two are refused in words", async 
   const argv = env.calls.filter((c) => c.fn === "exec").map((c) => c.args[1] as string[]);
   expect(argv[1]).toContain("conductor_id.machine.id:IN:m1");
   await expect(api.search("bb_ticket", "bb_ticket", { any: [M1, NONE] })).rejects.toThrow(
-    "Filtering by machine and No machine together needs a newer bakers CLI",
+    "These filters together need a newer bakers CLI",
   );
 });

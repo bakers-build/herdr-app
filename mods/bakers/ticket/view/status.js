@@ -7,7 +7,7 @@ import { classify } from "../../core/errors.js";
 import { loadChoices, projectChoices } from "../../project/state.js";
 import { tokens } from "../../ui/theme.js";
 import { scopeLabel, statusParts } from "../presenter/counts.js";
-import { currentProjects, DEFAULT_FILTER, setFilter } from "../filter.js";
+import { currentProjects, showMyRuns } from "../filter.js";
 import { getStore, loadError } from "../store.js";
 import { ensureTicketsTab } from "../tabs.js";
 
@@ -38,7 +38,7 @@ export default class TicketStatus {
   }
 
   click() {
-    setFilter({ ...DEFAULT_FILTER, myRuns: true });
+    showMyRuns();
     ensureTicketsTab();
   }
 }

@@ -158,13 +158,9 @@ function params(q, offset) {
 function dropshArgs(type, bundle, q, offset) {
   const a = ["dropsh", "search", type, "--bundle", bundle];
   const { all, any } = conditions(q);
-  // it only ANDs; the one list that asks for either is the closed tickets by machine
+  // it only ANDs
   if (any.length)
-    throw new BakersError(
-      `${type} search`,
-      null,
-      "Filtering by machine and No machine together needs a newer bakers CLI",
-    );
+    throw new BakersError(`${type} search`, null, "These filters together need a newer bakers CLI");
   for (const [path, op, v] of all) {
     const val = Array.isArray(v) ? v.join(",") : v === undefined ? undefined : value(v);
     a.push(

@@ -12,6 +12,7 @@ import {
   getMachines,
   listMachines,
   machineOf,
+  pruneMachines,
   readIdentities,
   readIdentityOf,
   setMachines,
@@ -104,6 +105,7 @@ export async function load() {
     if (seq !== loads) return;
     runners = r;
     setMachines({ machines: m, me: u, error: null, updated: Date.now() });
+    pruneMachines(m.map((x) => x.uuid));
     // gone from bakers: nothing is left to wait for
     for (const uuid of jobs.keys()) if (!runnerOf(uuid)) jobs.delete(uuid);
     // a failure is over once the runner is where it should be; a crash, once the runner is back

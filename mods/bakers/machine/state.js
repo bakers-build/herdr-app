@@ -157,6 +157,30 @@ function named(name, all) {
   return all.filter((m) => m.name.toLowerCase() === n || m.hostKey.toLowerCase() === n);
 }
 
+/** The chosen machines' uuids, NO_MACHINE among them for the tickets without a runner; none means
+ *  every ticket. @returns {string[]} */
+export function chosenMachines() {
+  const v = shared("bakers.machines");
+  return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+}
+
+/** @param {string[]} ids the machines to choose; none chooses every ticket */
+export const setMachineChoice = (ids) => setShared("bakers.machines", [...new Set(ids)]);
+
+/** Chooses a machine, or unchooses it when chosen. @param {string} id */
+export function toggleMachine(id) {
+  const chosen = chosenMachines();
+  setMachineChoice(chosen.includes(id) ? chosen.filter((m) => m !== id) : [...chosen, id]);
+}
+
+/** Drops chosen machines that are gone; a list without any drops none.
+ *  @param {string[]} uuids the machines there are */
+export function pruneMachines(uuids) {
+  const chosen = chosenMachines();
+  const kept = chosen.filter((id) => id === NO_MACHINE || uuids.includes(id));
+  if (uuids.length && kept.length !== chosen.length) setMachineChoice(kept);
+}
+
 /** @param {string | null} name */
 const entryOf = (name) => known.entries.find((e) => e.name === name) ?? null;
 
