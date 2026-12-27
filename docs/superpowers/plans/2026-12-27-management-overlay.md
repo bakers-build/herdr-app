@@ -54,7 +54,7 @@ bakers dropsh update bb_conductor/bb_conductor/83aa7d00-6eb3-451e-80df-368e58632
   and assignment. Compare with the web's machine page.
 - [ ] **Step 2: Can the owner write them?** One no-op write per field: send the value just read, on the
   person's own machine `cw-framework`, only with the approval named in the ticket. Read back.
-  Accepted and unchanged: the field joins `WRITABLE`. Refused: read only.
+  Accepted and unchanged: the owner may edit the field. Refused: read only. (Done instead by `tests/e2e/writes.e2e.test.ts` on the dev server.)
 - [ ] **Step 3: Remote start.** With Herdr connected to `worker`, on an offline runner the person names: the
   command of Task 5 through `hc run --on worker`; the runner must still be online one minute later.
 - [ ] **Step 4: Herdr.** Record `machines()` for a connected and for an unreachable machine, and how `exec` with `on` rejects.
@@ -86,7 +86,7 @@ modify `tests/fixtures/shop.ts` (runner and machine attributes, owner), `tests/a
 - `Runner { uuid, label, name: string|null, online, folder: string|null, autostart, assignment: string|null, machine: string|null, project: {uuid,name}|null, owner: {uuid,name}|null }` (`machine` is the uuid)
 - `Machine { uuid, hostKey, name, max: number|null, taken: number|null, owner, address: string|null, sshUser: string|null, privateNetwork: boolean|null }`
 - `isOnline(attrs, nowMs): boolean` in a new `core/liveness.js`: status `online`, `last_seen` at most 600 s old, lease not expired (the CLI's rule). `ticket/repository.js` `listRunners` and `ticket/model.js` `runnerInfo` use it too.
-- In both `model.js`: `WRITABLE: string[]` from Task 1; `whyLocked(field, entity, me): string|null`:
+- In both `model.js`: `whyLocked(field, entity, me): string|null`:
   "Only <owner> can change it", "Can only be changed on the web", or null.
 - `machine/`: `listMachines()`; `runner/`: `listRunners()`, `activeRuns(runner)` (`{ ticket, number }[]`, run state `claimed` or `running`)
 - In `machine/state.js`: `connectionOf(machine, all, ids): { state, herdr: string|null|undefined, verified, reason: string|null, text }`; `herdr` null is this computer, undefined no match.
@@ -169,7 +169,7 @@ action `manage.open` `(list?, id?)`; actions `runner.start`, `runner.stop` `(uui
   - `runner: online, assignment, autostart, folder, Start or Stop` (AC2)
   - `autostart calls bakers_conductor_update { runner, autostart }, reads back and shows the server's value; a refusal shows its words` (AC3)
   - `machine: connection text, load "7 of 20", its runners (a click opens one), name, parallel runs, private network, SSH user` (AC4)
-  - `a field in WRITABLE of my machine is edited in place; another's, or one not in it, is read only with its reason` (AC5)
+  - `a field of my machine is edited in place; another's, or one the server does not report, is read only with its reason` (AC5)
   - `parallel runs takes a whole number from 1; other text writes nothing and says so`
   - `every machine has exactly one of the five states` (AC7)
   - `Stop names the active tickets in place, opens no overlay, and runs only after Stop runner; unreadable runs are said` (AC13)
