@@ -516,7 +516,7 @@ export function key(node: any, keystroke: string) {
 
 /** Every command sent to Herdr, in order, as [name, args] pairs: run() and the layout trees written
  *  with `herdr-app do layout.set`. */
-export function writes(): unknown[][] {
+export function sent(): unknown[][] {
   return env.calls.flatMap(({ fn, args }) => {
     if (fn === "run") return [args];
     if (fn === "exec" && isLayoutSet(args[0], args[1]))

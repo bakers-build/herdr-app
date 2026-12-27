@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from "bun:test";
-import { click, env, find, load, reset, runs, texts, writes } from "./harness";
+import { click, env, find, load, reset, runs, texts, sent } from "./harness";
 
 const herdr: any = await import("herdr");
 
@@ -45,7 +45,7 @@ test("herdr-app do layout.set through exec is answered apart from env.exec, and 
     stderr: "",
   });
   herdr.run("layout.show", { id: "run" });
-  expect(writes()).toEqual([
+  expect(sent()).toEqual([
     ["layout.set", { layout: { id: "root" } }],
     ["layout.show", { id: "run" }],
   ]);
