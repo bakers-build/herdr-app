@@ -10,6 +10,7 @@ import { isOnline } from "../core/liveness.js";
  *   frozen: boolean, frozen_at: string | null, closed: boolean, closed_date: string | null,
  *   changed: string | null, assignee: string | null, claim_machine: string | null,
  *   runner: string | null, project: string | null, type: string | null, runs: Run[],
+ *   blockers: string[],
  *   unnamed?: { labels: string[], type: string | null } }} Ticket
  *   unnamed: the uuids of label and type terms the server related without their names (it
  *   leaves out of `included` what the reader may not view); the catalog names them (named)
@@ -67,6 +68,7 @@ export function toTicket(t) {
     claim_machine: t.claim_machine ?? null,
     runner: t.conductor_id?.id ?? null,
     project: t.project_id?.id ?? null,
+    blockers: (t.blocked_by ?? []).map((/** @type {any} */ b) => b?.id).filter(Boolean),
     runs: (t.runs ?? []).filter((/** @type {any} */ r) => r.state).map(toRun),
     ...(labels.length || type ? { unnamed: { labels, type } } : {}),
   };

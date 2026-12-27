@@ -9,7 +9,7 @@ import Rail from "./view/rail.js";
 import Status from "./view/status.js";
 import RunHeader from "./view/run.js";
 import * as commands from "./view/commands.js";
-import { windowTask } from "./window.js";
+import { publishWaiting, windowTask } from "./window.js";
 import { showAgent, syncRun } from "./terminal.js";
 import { openRoute } from "../core/router.js";
 import { classify, labels } from "./commands.js";
@@ -76,6 +76,7 @@ export function register() {
   // overlays ask for a refresh, this reads it when no Tickets list does
   define("window.task", "ticket.requested", { every: 1000, run: serveRequested });
   define("window.task", "ticket.run", { every: 1000, run: () => syncRun() }); // the run follows the selected ticket
+  define("window.task", "ticket.waiting", { every: 2000, run: async () => publishWaiting() });
   // In this order in the actions palette.
   define("command", "goto", commands.goto);
   define("command", "new", commands.create);

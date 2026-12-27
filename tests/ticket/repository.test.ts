@@ -70,7 +70,7 @@ const TWO_PROJECTS = {
 };
 
 const TICKET_FIELDS =
-  "fields[bb_ticket--bb_ticket]=identifier,title,state,labels,frozen,frozen_at,closed,closed_date,changed,assignee_name,ticket_type,claim_machine,conductor_id,project_id";
+  "fields[bb_ticket--bb_ticket]=identifier,title,state,labels,frozen,frozen_at,closed,closed_date,changed,assignee_name,ticket_type,claim_machine,conductor_id,project_id,blocked_by";
 const RUN_FIELDS = "fields[bb_run--bb_run]=state,agent,harness,started_at,closed,ticket_id";
 
 test("the list asks for a sparse fieldset and leaves the runs to a search of their own", async () => {

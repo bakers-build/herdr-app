@@ -6,6 +6,8 @@
 // overlay and the ticket read connectionOf; nothing else decides.
 import { exec, home, machines, readTextFile, setShared, shared, window } from "herdr";
 
+export { listMachines } from "./repository.js";
+
 /** @typedef {import("./model.js").Machine} Machine */
 /**
  * @typedef {{ state: "connected" | "connecting" | "unreachable" | "no-address" | "not-set-up",

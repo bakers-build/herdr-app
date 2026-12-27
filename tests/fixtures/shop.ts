@@ -254,7 +254,10 @@ export function resources(
         ticket_type: { data: extra.type ? term("type", extra.type) : null },
         recipe: { data: extra.recipe ? term("recipe", extra.recipe) : null },
         conductor_id: {
-          data: extra.runner ? ref("bb_conductor--bb_conductor", extra.runner) : null,
+          data:
+            (t.runner ?? extra.runner)
+              ? ref("bb_conductor--bb_conductor", t.runner ?? extra.runner)
+              : null,
         },
         parent_id: {
           data: extra.parent
@@ -264,7 +267,9 @@ export function resources(
         assignee_user_id: { data: extra.assignee ? ref("user--user", extra.assignee) : null },
         reviewers: { data: (extra.reviewers ?? []).map((u: string) => ref("user--user", u)) },
         blocked_by: {
-          data: (extra.blocked_by ?? []).map((t: string) => ref("bb_ticket--bb_ticket", t)),
+          data: (t.blocked_by ?? extra.blocked_by ?? []).map((t: string) =>
+            ref("bb_ticket--bb_ticket", t),
+          ),
         },
         comments: { data: comments.map((c: any) => ref("bb_comment--bb_comment", c.id)) },
         runs: { data: runs.map((r: any) => ref("bb_run--bb_run", r.id)) },
@@ -435,6 +440,8 @@ const projectData: any = await import("../../mods/bakers/project/state.js");
 const ticketData: any = await import("../../mods/bakers/ticket/store.js");
 const tabsModel: any = await import("../../mods/bakers/core/tabs.js");
 const api: any = await import("../../mods/bakers/core/api.js");
+const runnerData: any = await import("../../mods/bakers/runner/store.js");
+const machineData: any = await import("../../mods/bakers/machine/state.js");
 const runColumn: any = await import("../../mods/bakers/ticket/terminal.js");
 
 /** Forgets the window's project, store, pending tabs and API session between tests. */
@@ -442,6 +449,8 @@ export function resetMod() {
   api._resetForTests();
   projectData._resetForTests();
   ticketData._resetForTests();
+  runnerData._resetForTests();
+  machineData._resetForTests();
   tabsModel._resetForTests();
   runColumn._resetForTests();
 }

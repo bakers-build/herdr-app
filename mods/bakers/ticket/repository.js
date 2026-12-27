@@ -25,6 +25,7 @@ const LIST_FIELDS = {
     "claim_machine",
     "conductor_id",
     "project_id",
+    "blocked_by",
   ],
 };
 const RUN_FIELDS = {

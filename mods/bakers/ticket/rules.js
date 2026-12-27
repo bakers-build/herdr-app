@@ -71,6 +71,20 @@ export const activeRun = (runs) =>
       null,
     );
 
+/**
+ * Whether a ticket waits for its runner to run: open, not frozen, on a runner, without an active
+ * run, not waiting for you (a question, a plan to approve, a review) and without an open blocker.
+ * @param {any} row a list record (store.row) @param {(uuid: string) => boolean} isOpen whether a
+ *   ticket is among the open ones
+ */
+export const waitsForRunner = (row, isOpen) =>
+  Boolean(row?.runner) &&
+  !row.closed &&
+  !row.frozen &&
+  !row.run &&
+  !row.why &&
+  !(row.blockers ?? []).some(isOpen);
+
 /** The agent's latest question. @param {any[]} comments */
 export function question(comments) {
   const list = comments ?? [];
