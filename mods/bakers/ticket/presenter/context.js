@@ -1,7 +1,7 @@
 // ticket/presenter/context: a ticket as the right panel shows it (R2-3), in the places of the web
 // ticket page (ticket/placement.js): the canvas zones (the Markdown sections Description, the one
 // editable, and the read-only comments Acceptance criteria and Summary, the run trail, the documents, Activity) and the inspector
-// groups (Reviews, Properties, Relations, Code, Links, Status, Agent and conductor). The panel draws them
+// groups (Reviews, Properties, Relations, Code, Links, Status, Agent and runner). The panel draws them
 // beside the document (view/document.js).
 import { age, agentName, toMs } from "../../core/format.js";
 import { sectionText } from "../form/section.js";
@@ -217,7 +217,7 @@ function propertyOf(tk, field) {
     priority: () =>
       text(tk.priority == null || tk.priority === 0 ? null : priorityText(tk.priority)),
     labels: () => tk.labels ?? [],
-    conductor_id: () => text(tk.conductorInfo?.label),
+    conductor_id: () => text(tk.runnerInfo?.label),
     recipe: () => text(tk.recipe),
     time_estimate: () => text(estimateText(tk.time_estimate)),
     time_logged: () => text(estimateText(tk.time_logged)),
@@ -275,7 +275,7 @@ export function context(detail, o) {
   const tk = detail.ticket;
   const run = activeRun(detail.runs);
   const agent = agentLine(
-    { run, why: detail.why, since: detail.since, conductor: tk.conductor },
+    { run, why: detail.why, since: detail.since, runner: tk.runner },
     o.terminal,
     o.now,
   );

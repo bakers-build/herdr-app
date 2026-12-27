@@ -146,7 +146,7 @@ test("a definition may join done and failed with its own words", async () => {
       { run: async () => {}, done: "Run cancelled" },
       {
         run: async () => {
-          throw new Error("Conductor offline");
+          throw new Error("Runner offline");
         },
         failed: "not started on ci-box",
       },
@@ -155,7 +155,7 @@ test("a definition may join done and failed with its own words", async () => {
   );
   const s = new FormState(d);
   await submit(d, s);
-  expect(s.message?.message).toBe("Run cancelled, not started on ci-box: Conductor offline");
+  expect(s.message?.message).toBe("Run cancelled, not started on ci-box: Runner offline");
 });
 
 test("a first step failing says what failed", async () => {

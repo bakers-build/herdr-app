@@ -8,13 +8,13 @@
  * @typedef {{ id: string, identifier: string, title: string, state: string | null, labels: string[],
  *   frozen: boolean, frozen_at: string | null, closed: boolean, closed_date: string | null,
  *   changed: string | null, assignee: string | null, claim_machine: string | null,
- *   conductor: string | null, project: string | null, type: string | null, runs: Run[],
+ *   runner: string | null, project: string | null, type: string | null, runs: Run[],
  *   unnamed?: { labels: string[], type: string | null } }} Ticket
  *   unnamed: the uuids of label and type terms the server related without their names (it
  *   leaves out of `included` what the reader may not view); the catalog names them (named)
  * @typedef {Ticket & { workflow: string | null, description: string, branch_name: string | null,
  *   links: any[], recipe: string | null, parent: string | null,
- *   reviewers: string[], conductorInfo: any, comments: Comment[],
+ *   reviewers: string[], runnerInfo: any, comments: Comment[],
  *   priority: number | null, time_estimate: number | null, origin: string | null,
  *   base_branch: string | null }} TicketDetail
  *   priority: 1 High, 2 Medium, 3 Low; time_estimate: seconds; origin: where the ticket came from
@@ -64,7 +64,7 @@ export function toTicket(t) {
     assignee: t.assignee_name ?? null,
     type: nameOf(t.ticket_type),
     claim_machine: t.claim_machine ?? null,
-    conductor: t.conductor_id?.id ?? null,
+    runner: t.conductor_id?.id ?? null,
     project: t.project_id?.id ?? null,
     runs: (t.runs ?? []).filter((/** @type {any} */ r) => r.state).map(toRun),
     ...(labels.length || type ? { unnamed: { labels, type } } : {}),
@@ -115,7 +115,7 @@ export function toDetail(t) {
         title: b.title ?? null,
       })),
     time_logged: t.time_logged ?? null,
-    conductorInfo: c?.type
+    runnerInfo: c?.type
       ? {
           label: c.label ?? null,
           online: c.status === "online",

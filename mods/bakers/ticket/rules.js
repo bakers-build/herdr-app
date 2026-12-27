@@ -105,7 +105,7 @@ export function fieldValue(tk, field) {
     case "reviewers":
       return list(tk?.reviewerUsers?.map((/** @type {any} */ u) => u.uuid));
     case "conductor_id":
-      return one(tk?.conductor);
+      return one(tk?.runner);
     case "priority":
       return one(tk?.priority);
     case "ticket_type":

@@ -2,7 +2,7 @@
 // the canvas, or below it in a narrow panel, in the order of ticket/placement.js): Reviews,
 // Properties (the placement's rows; Type and Recipe menus, label × and +), Relations and Code
 // (collapsed, with their summary), then the panel's own
-// Links, Status (Frozen) and Agent and conductor. Each group is `group-<slug>`.
+// Links, Status (Frozen) and Agent and runner. Each group is `group-<slug>`.
 import { div } from "gpui-kit";
 import { h_flex, Input, v_flex } from "gpui-base";
 import { exec, window } from "herdr";
@@ -404,7 +404,7 @@ function agent(panel, vm) {
   return v_flex()
     .id("agent-section")
     .gap(6)
-    .child(heading("Agent and conductor"))
+    .child(heading("Agent and runner"))
     .child(
       statusLine(null, {
         tone: vm.agent.tone,
@@ -447,5 +447,5 @@ export const INSPECTOR = {
   Code: (panel, vm) => group("Code", code(panel, vm)),
   Links: (_panel, vm) => group("Links", links(vm)),
   Status: (_panel, vm) => group("Status", status(vm)),
-  "Agent and conductor": (panel, vm) => group("Agent and conductor", agent(panel, vm)),
+  "Agent and runner": (panel, vm) => group("Agent and runner", agent(panel, vm)),
 };

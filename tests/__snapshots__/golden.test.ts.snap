@@ -3652,7 +3652,7 @@ exports[`golden: ticket.list R2-4 1`] = `
                       },
                       "kind": "div",
                       "nodes": [
-                        "No active run, no conductor",
+                        "No active run, no runner",
                       ],
                     },
                   ],
@@ -6240,7 +6240,7 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
                                   },
                                   "kind": "div",
                                   "nodes": [
-                                    "studio-mac conductor",
+                                    "studio-mac runner",
                                   ],
                                 },
                               ],
@@ -7043,7 +7043,7 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
                 ],
                 "id": [
                   [
-                    "group-agent-and-conductor",
+                    "group-agent-and-runner",
                   ],
                 ],
                 "pt": [
@@ -7089,7 +7089,7 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
                       },
                       "kind": "div",
                       "nodes": [
-                        "AGENT AND CONDUCTOR",
+                        "AGENT AND RUNNER",
                       ],
                     },
                     {

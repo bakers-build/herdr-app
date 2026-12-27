@@ -27,7 +27,7 @@ beforeEach(() => {
 });
 
 const ciBox = {
-  jsonapi: { conductors: [{ id: "k2", label: "ci-box", machine: "build-vps", status: "online" }] },
+  jsonapi: { runners: [{ id: "k2", label: "ci-box", machine: "build-vps", status: "online" }] },
 };
 
 /** Mounts the copy the last openOverlay asked for, as Herdr does: its init runs in a call of its
@@ -128,8 +128,8 @@ test("Change state... then a state renders the state dialog and its text field",
   expect(find(root, "field-comment")).toBeDefined();
 });
 
-test("Move to... then a conductor renders the move dialog and its field", async () => {
-  const { order, error, root, dialog } = await fromPalette((p) => click(row(p, "conductor-k2")), {
+test("Move to... then a runner renders the move dialog and its field", async () => {
+  const { order, error, root, dialog } = await fromPalette((p) => click(row(p, "runner-k2")), {
     data: ciBox,
     page: (p: any) => click(row(p, "action-move")),
   });

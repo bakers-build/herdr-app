@@ -98,7 +98,7 @@ test("each property shows its label and value; empty ones a muted None", async (
       expect(cell("ticket_type")).toEqual(["Type", "bug"]);
       expect(cell("priority")).toEqual(["Priority", "Medium"]);
       expect(cell("labels")).toEqual(["Labels", "Question", "×", "checkout", "×", "+"]);
-      expect(cell("conductor_id")).toEqual(["Runner", "studio-mac conductor"]);
+      expect(cell("conductor_id")).toEqual(["Runner", "studio-mac runner"]);
       expect(cell("recipe")).toEqual(["Recipe", "matt"]);
       expect(cell("time_estimate")).toEqual(["Estimate", "8h"]);
       expect(cell("time_logged")).toEqual(["Spent", "1h 30m"]);
@@ -321,20 +321,20 @@ test("Reviewers: a search, the current ones marked; toggles add and remove and t
   });
 });
 
-test("Runner: the project's conductors, no clear row (the tool cannot clear it)", async () => {
+test("Runner: the project's runners, no clear row (the tool cannot clear it)", async () => {
   const copy = await picker(
     { field: "conductor_id", base: "c1" },
     {
       jsonapi: {
-        conductors: [
-          { id: "c1", label: "studio-mac conductor" },
+        runners: [
+          { id: "c1", label: "studio-mac runner" },
           { id: "c2", label: "vps" },
         ],
       },
     },
   );
-  expect(rows(copy)).toEqual(["studio-mac conductor", "vps"]);
-  expect(current(copy)).toEqual(["studio-mac conductor"]);
+  expect(rows(copy)).toEqual(["studio-mac runner", "vps"]);
+  expect(current(copy)).toEqual(["studio-mac runner"]);
   await choose(copy, "vps");
   expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", conductor: "c2" }]]);
   expect(closed()).toBe(true);

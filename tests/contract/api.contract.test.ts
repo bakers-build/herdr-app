@@ -166,12 +166,12 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
     expect(found.map((t: any) => t.identifier).sort()).toEqual([...ids].sort());
   });
 
-  test("ticket search, plan comments and conductors read without error", async () => {
+  test("ticket search, plan comments and runners read without error", async () => {
     const detail = await tickets.readTicket(TICKET);
     const hits = await tickets.searchTickets(detail.identifier.slice(0, 3), [PROJECT]);
     expect(Array.isArray(hits)).toBe(true);
-    const conductors = await tickets.listConductors(PROJECT);
-    expect(Array.isArray(conductors)).toBe(true);
+    const runners = await tickets.listRunners(PROJECT);
+    expect(Array.isArray(runners)).toBe(true);
   });
 
   const byUuid = (a: any, b: any) => String(a.uuid ?? a.id).localeCompare(String(b.uuid ?? b.id));

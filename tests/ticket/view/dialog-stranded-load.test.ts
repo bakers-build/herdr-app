@@ -26,7 +26,7 @@ beforeEach(() => {
 });
 
 const ciBox = {
-  jsonapi: { conductors: [{ id: "k2", label: "ci-box", machine: "build-vps", status: "online" }] },
+  jsonapi: { runners: [{ id: "k2", label: "ci-box", machine: "build-vps", status: "online" }] },
 };
 
 /** Mounts the copy the last openOverlay asked for, in a call of its own copy, as Herdr does. */
@@ -113,7 +113,7 @@ test("State opened in a fresh copy reads at most its one ticket, never the list"
 });
 
 test("Move from the palette shows its form although the palette's load never answers", async () => {
-  const dialog = await fromPalette((p) => click(row(p, "conductor-k2")), {
+  const dialog = await fromPalette((p) => click(row(p, "runner-k2")), {
     data: ciBox,
     page: (p: any) => click(row(p, "action-move")),
   });
@@ -127,7 +127,7 @@ test("Move from the panel shows its form although a closed copy owns the tickets
   const dialog = await fromPanel({
     form: "move",
     ticket: "SHOP-41",
-    conductor: "k2",
+    runner: "k2",
     name: "ci-box",
   });
   const root = dialog.render();

@@ -74,7 +74,7 @@ export const read: Record<string, any> = {
   u41: {
     type: "bug",
     recipe: "matt",
-    conductor: "c1",
+    runner: "c1",
     branch_name: "shop-41-checkout-empty-cart",
     base_branch: "main",
     priority: 2,
@@ -125,13 +125,13 @@ const iso = (ms: number) => new Date(ms).toISOString();
 
 /**
  * The project as JSON:API resources, as the bakers server serves them.
- * @param o tickets, activity, conductors or projects to use instead of the defaults
+ * @param o tickets, activity, runners or projects to use instead of the defaults
  */
 export function resources(
   o: {
     tickets?: any[];
     activity?: any[];
-    conductors?: any[];
+    runners?: any[];
     projects?: any[]; // { id, name, key, workspace?: { id, name } | null }
     users?: any[];
     // terms of the project's workspace w1 no ticket carries, and terms of another workspace
@@ -250,7 +250,7 @@ export function resources(
         ticket_type: { data: extra.type ? term("type", extra.type) : null },
         recipe: { data: extra.recipe ? term("recipe", extra.recipe) : null },
         conductor_id: {
-          data: extra.conductor ? ref("bb_conductor--bb_conductor", extra.conductor) : null,
+          data: extra.runner ? ref("bb_conductor--bb_conductor", extra.runner) : null,
         },
         parent_id: {
           data: extra.parent
@@ -277,8 +277,8 @@ export function resources(
       });
   }
   out.push(...terms.values());
-  for (const c of o.conductors ?? [
-    { id: "c1", label: "studio-mac conductor", status: "online", project: "p1" },
+  for (const c of o.runners ?? [
+    { id: "c1", label: "studio-mac runner", status: "online", project: "p1" },
   ])
     out.push({
       type: "bb_conductor--bb_conductor",
@@ -289,7 +289,7 @@ export function resources(
         machine: { data: c.machine ? ref("bb_machine--bb_machine", `m-${c.id}`) : null },
       },
     });
-  for (const c of o.conductors ?? [])
+  for (const c of o.runners ?? [])
     if (c.machine)
       out.push({
         type: "bb_machine--bb_machine",
@@ -370,7 +370,7 @@ export function activeSpace(folder = "/work/acme-shop") {
     "export default {\n  schema_version: 1,\n  project: { name: 'acme-shop' },\n};\n";
 }
 
-/** A live run terminal, as herdr-core labels the conductor's: local `t7` or remote `vps/t7`. */
+/** A live run terminal, as herdr-core labels the runner's: local `t7` or remote `vps/t7`. */
 export const live = (address: string, id = "SHOP-41", extra: any = {}) => ({
   address,
   state: "live",

@@ -126,7 +126,7 @@ export async function planComments() {
 }
 
 /**
- * One ticket with comments, runs, terms, conductor and reviewers. The comments are read apart: the
+ * One ticket with comments, runs, terms, runner and reviewers. The comments are read apart: the
  * others in full, the plan, spec and summary comments as metadata, then the body of the newest
  * of each; an older one has none until commentBody reads it.
  * @param {string} idOrUuid identifier or UUID
@@ -239,8 +239,8 @@ export async function searchTickets(query, projects) {
     .map((t) => ({ identifier: t.identifier, title: t.title, state: t.state, closed: t.closed }));
 }
 
-/** The project's conductors with their machine and load. @param {string} project */
-export async function listConductors(project) {
+/** The project's runners with their machine and load. @param {string} project */
+export async function listRunners(project) {
   const rows = await search("bb_conductor", "bb_conductor", {
     filter: [["project_id.id", "=", project]],
     include: ["machine"],

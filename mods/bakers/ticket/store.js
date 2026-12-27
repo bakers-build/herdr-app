@@ -336,7 +336,7 @@ export function createStore(api, options = {}) {
         since: f?.since ?? null,
         run: f?.run ?? null,
         machine: t.claim_machine ?? null,
-        conductor: t.conductor ?? null,
+        runner: t.runner ?? null,
         assignee: t.assignee ?? null,
         type: t.type ?? null,
         project: t.project ?? null,

@@ -232,3 +232,25 @@ test("one registry: no other define/register exports, define( only in register.j
 test("there is one mod", async () => {
   expect(await readdir(resolve(import.meta.dir, "../mods"))).toEqual(["bakers"]);
 });
+
+test('the mod says runner: "conductor" appears only in names the server owns', async () => {
+  const server = [
+    "bb_conductor",
+    "conductor_id",
+    "conductor_name",
+    "bakers_conductor_list",
+    "bakers_conductor_update",
+  ];
+  const bad: string[] = [];
+  for (const f of await files(ROOT)) {
+    const src = await readFile(f, "utf8");
+    src.split("\n").forEach((line, i) => {
+      for (const [word] of line.matchAll(/\w*conductor\w*/gi)) {
+        // the tools' argument is named conductor; only a commands.js sends it
+        const argument = word === "conductor" && /\/commands\.js$/.test(f);
+        if (!server.includes(word) && !argument) bad.push(`${rel(f)}:${i + 1} says ${word}`);
+      }
+    });
+  }
+  expect(bad).toEqual([]);
+});

@@ -47,7 +47,7 @@ async function failingOnce(tool: string, rest: Record<string, any> = {}) {
 
 test("Move to... retry: an edited reason does not cancel the run again", async () => {
   await failingOnce("bakers_ticket_update");
-  const def = await moveForm({ ticket: "SHOP-41", conductor: "c2", name: "ci-box" });
+  const def = await moveForm({ ticket: "SHOP-41", runner: "c2", name: "ci-box" });
   const s = new FormState(def);
   await submit(def, s);
   s.set("reason", "wrong box");
@@ -71,7 +71,7 @@ test("state form: texts of frame 4 and comment then transition", async () => {
   expect(def).toMatchObject({
     title: "Move SHOP-41 to working?",
     pills: ["review", "working"],
-    text: "A conductor picks SHOP-41 up and the agent starts coding on branch shop-41-checkout-empty-cart. You can move it back to review later.",
+    text: "A runner picks SHOP-41 up and the agent starts coding on branch shop-41-checkout-empty-cart. You can move it back to review later.",
     hint: "Esc keeps it in review",
     keep: "Keep in review",
     submit: "Move to working",
@@ -91,7 +91,7 @@ test("freeze, move and cancel forms call their actions in order", async () => {
   const freeze = freezeForm({ ticket: "SHOP-41" });
   expect([freeze.keep, freeze.submit, freeze.keepSolid]).toEqual(["Keep", "Freeze", true]);
   await send(freeze, {});
-  await send(await moveForm({ ticket: "SHOP-41", conductor: "k2", name: "ci-box" }), {
+  await send(await moveForm({ ticket: "SHOP-41", runner: "k2", name: "ci-box" }), {
     reason: "",
   });
   await send(cancelForm({ ticket: "SHOP-41" }), { reason: "Stop" });

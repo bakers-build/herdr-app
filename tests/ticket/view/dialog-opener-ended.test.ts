@@ -34,7 +34,7 @@ beforeEach(() => {
 });
 
 const ciBox = {
-  jsonapi: { conductors: [{ id: "k2", label: "ci-box", machine: "build-vps", status: "online" }] },
+  jsonapi: { runners: [{ id: "k2", label: "ci-box", machine: "build-vps", status: "online" }] },
 };
 
 type Opened = { dialog: any; first: string[] };
@@ -120,7 +120,7 @@ const fromPalette: [string, string, string | null, string | null, string, any][]
     "Move SHOP-41 to review?",
     {},
   ],
-  ["Move to -> ci-box", "conductor-k2", "SHOP-41", "action-move", "Move SHOP-41 to ci-box?", ciBox],
+  ["Move to -> ci-box", "runner-k2", "SHOP-41", "action-move", "Move SHOP-41 to ci-box?", ciBox],
 ];
 
 for (const [name, row, ticket, page, title, data] of fromPalette) {
@@ -203,7 +203,7 @@ test("AC4 Esc closes a dialog the palette opened, once the palette retired", asy
 // known does so at once; one that cannot shows a readable error at FORM_TIMEOUT_MS.
 for (const [name, page, row, title, data] of [
   ["state", "action-state", "state-review", "Move SHOP-41 to review?", {}],
-  ["move", "action-move", "conductor-k2", "Move SHOP-41 to ci-box?", ciBox],
+  ["move", "action-move", "runner-k2", "Move SHOP-41 to ci-box?", ciBox],
 ] as const) {
   test(`AC3 ${name} from the palette, build never answers: the first frame shows the known form`, async () => {
     world(data);

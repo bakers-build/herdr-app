@@ -59,9 +59,9 @@ mods/bakers/
                                   JSON:API entities
     rules.js                      what a ticket means: who needs you, since when, closed
     repository.js                 reads (JSON:API): open tickets, plans, one ticket, activity,
-                                  search, conductors, a list's server query
+                                  search, runners, a list's server query
     commands.js                   writes (bakers tools): comment, edit, transition,
-                                  freeze, cancel run, conductor, create, classify, labels
+                                  freeze, cancel run, runner, create, classify, labels
     store.js                      the open tickets of every readable project in memory,
                                   refresh, derived facts, the workspace catalogs
     filter.js                     the Tickets tab's filter (Needs me, Mine, State, Label,

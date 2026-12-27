@@ -137,7 +137,7 @@ missing here or no longer true):
 - `inspector:billing` — the mod does not read billing
 - `inspector:links` — the web shows links elsewhere; the panel lists every link to open it
 - `inspector:status` — Frozen with Freeze... or Unfreeze..., which the web has in its header
-- `inspector:agent-and-conductor` — the live agent's line and Show agent, Move to..., Cancel run...
+- `inspector:agent-and-runner` — the live agent's line and Show agent, Move to..., Cancel run...
 - `reviews:write` — reviews are not written from the panel
 - `code:environments` — the mod does not read environments
 - `code:env-vars` — the mod does not read environment variables
@@ -149,11 +149,11 @@ missing here or no longer true):
 - `actions:copy-link` — the mod does not know the ticket's web address
 - `actions:show-agent` — the panel's own: the live agent of the run
 - `actions:change-state` — the panel's own: the web changes state from its state pill
-- `actions:move-to` — the panel's own: another conductor runs the ticket
+- `actions:move-to` — the panel's own: another runner runs the ticket
 - `actions:cancel-run` — the panel's own: cancels the active run only
 - `edit:assignee` — the inspector's Assignee row sets it; the Edit... dialog has no user picker
 - `edit:reviewers` — the inspector's Reviewers row sets them; the Edit... dialog has no user picker
-- `edit:runner` — Move to... sets the conductor
+- `edit:runner` — Move to... sets the runner
 - `edit:spent` — the bakers tool writes no time spent
 - `edit:labels` — labels are removed with × and added with + under Properties
 
@@ -169,7 +169,7 @@ The mod puts no ticket content into Herdr's shared state; an inspector save shar
 Mine is the tickets assigned to you: the mod reads the signed-in user from the API. Only when
 that fails is Mine disabled and shown with the "API" chip. Still shown with the chip: the
 allowed transitions (the state menu lists every state; the server refuses what the workflow
-forbids). Assignee, reviewers, the closing date, the conductor list, the machine and activity
+forbids). Assignee, reviewers, the closing date, the runner list, the machine and activity
 come from JSON:API.
 
 Screenshots for the pixel comparison: [docs/screenshots.md](docs/screenshots.md). The Herdr

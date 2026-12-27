@@ -11,7 +11,7 @@ import * as commands from "./commands.js";
 import { byName, noValues } from "./filter.js";
 import { parseEstimate } from "./form/edit.js";
 import { estimateText } from "./presenter/context.js";
-import { listConductors, searchTickets } from "./repository.js";
+import { listRunners, searchTickets } from "./repository.js";
 import { CLOSING, fieldValue, RECIPES, TYPES } from "./rules.js";
 import { getStore, ready, requestRefresh } from "./store.js";
 
@@ -27,7 +27,7 @@ export const CONFLICT = "Someone changed this meanwhile. The page shows their va
  */
 
 /** The fields edited with a picker. Runner, Type and Recipe have no clear row: neither
- *  bakers_ticket_update (conductor) nor bakers_ticket_classify can empty them.
+ *  bakers_ticket_update (runner) nor bakers_ticket_classify can empty them.
  *  @type {Record<string, Pick>} */
 export const PICKS = {
   assignee_user_id: { clear: "Unassigned", search: true },
@@ -80,7 +80,7 @@ export async function fieldOptions(field, o) {
     };
   if (field === "conductor_id")
     return {
-      options: (await listConductors(project)).map((c) => ({
+      options: (await listRunners(project)).map((c) => ({
         key: c.uuid,
         label: c.name,
         value: c.uuid,
@@ -165,7 +165,7 @@ const WRITES = {
   priority: (t, c) => commands.setFields(t, { priority: c.value ?? 0 }),
   labels: (t, c) =>
     commands.setFields(t, listChange(c.add, c.remove, "labels_add", "labels_remove")),
-  conductor_id: (t, c) => commands.setConductor(t, c.value),
+  conductor_id: (t, c) => commands.setRunner(t, c.value),
   recipe: (t, c) => commands.setTerms(t, { recipe: c.value }),
   parent_id: (t, c) => commands.setFields(t, { parent: c.value ?? "" }),
   blocked_by: (t, c) =>

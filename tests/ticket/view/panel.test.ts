@@ -342,7 +342,7 @@ test("the state pill opens the state menu", async () => {
   expect(spec.props.items[2]).toMatchObject({ current: true, disabled: true });
 });
 
-test("R starts Move to... on the palette's conductors page", async () => {
+test("R starts Move to... on the palette's runners page", async () => {
   const copy = await ticketPanel();
   env.calls.length = 0;
   key(copy.render(), "r");
@@ -381,7 +381,7 @@ test("the panel draws the whole ticket in order, canvas then inspector, nothing 
     "group-code",
     "group-links",
     "group-status",
-    "group-agent-and-conductor",
+    "group-agent-and-runner",
   ];
   walk(root, (n: any) => {
     const id = n?.calls?.id?.[0];
