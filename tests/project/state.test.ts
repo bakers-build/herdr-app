@@ -120,7 +120,7 @@ test("loadProjects lists again for an unknown project, once when it stays unknow
 // HERDRAPP-51 review R5
 test("an empty project list keeps the chosen projects", async () => {
   env.shared["bakers.projects"] = ["p1"];
-  backend({ jsonapi: { projects: [], tickets: [], runners: [] } });
+  backend({ jsonapi: { projects: [], tickets: [], conductors: [] } });
   await ctx.loadChoices();
   expect(ctx.projectChoices()).toEqual([]);
   expect(ctx.currentProjects()).toEqual(["p1"]);

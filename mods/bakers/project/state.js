@@ -3,7 +3,7 @@
 // chosen: shared bakers.projects, project uuids only, none = every project. ticket/filter.js
 // ANDs the choice with its other parts.
 import { setShared, shared } from "herdr";
-import { baseUrl, listProjects } from "./repository.js";
+import { listProjects } from "./repository.js";
 import { asProject } from "./model.js";
 
 /** @typedef {import("./model.js").Project} Project */
@@ -19,12 +19,6 @@ export const LOAD_TIMEOUT_MS = 30000;
 let choices = [];
 /** @type {any} */
 let lastError = null;
-/** Why the last refresh failed; the choices before it stay. @type {any} */
-let refreshError = null;
-/** Whether a listing has answered. */
-let listed = false;
-let requested = false;
-let changes = 0;
 /** @type {Promise<Project[]> | null} */
 let listing = null;
 let listingStarted = 0;
@@ -34,18 +28,12 @@ const absent = new Set();
 export function _resetForTests() {
   choices = [];
   lastError = null;
-  refreshError = null;
-  listed = false;
-  requested = false;
-  changes = 0;
   listing = null;
   listingStarted = 0;
   absent.clear();
 }
 
 export const projectChoices = () => choices;
-/** The bakers server's web address, once known. */
-export const serverUrl = () => baseUrl();
 /** Why the projects could not be listed; null after a listing that answered. */
 export const projectError = () => lastError;
 
@@ -100,7 +88,9 @@ export function loadChoices() {
     const own = listProjects().then(
       (all) => {
         if (listing === own) lastError = null;
-        return take(all);
+        choices = all.map(asProject);
+        if (choices.length) pruneProjects(choices.map((p) => p.uuid));
+        return choices;
       },
       (e) => {
         if (listing === own) {
@@ -114,51 +104,6 @@ export function loadChoices() {
     listingStarted = Date.now();
   }
   return listing;
-}
-
-/** Keeps a listing that answered; a changed one redraws what shows it (sectionState).
- *  @param {any[]} all */
-function take(all) {
-  const before = JSON.stringify(choices);
-  const first = !listed;
-  choices = all.map(asProject);
-  listed = true;
-  refreshError = null;
-  if (choices.length) pruneProjects(choices.map((p) => p.uuid));
-  if (first || JSON.stringify(choices) !== before) setShared("bakers.projectsAt", ++changes);
-  return choices;
-}
-
-/** Lists the projects again, for the window task: names change and projects are added. A failed
- *  listing keeps the choices and its error. */
-export async function refreshChoices() {
-  if (!listed) {
-    await loadChoices().catch(() => null);
-    return;
-  }
-  try {
-    take(await listProjects());
-  } catch (e) {
-    refreshError = e;
-    setShared("bakers.projectsAt", ++changes);
-  }
-}
-
-/** Asks for a refresh; the window task reads it. */
-export function requestChoices() {
-  requested = true;
-}
-
-export async function serveChoices() {
-  if (!requested) return;
-  requested = false;
-  await refreshChoices();
-}
-
-/** What the overlay's list says besides its rows. */
-export function sectionState() {
-  shared("bakers.projectsAt");
-  return { loaded: listed, error: lastError ?? refreshError };
 }
 
 /**

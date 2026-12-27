@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> Changed after building: projects are not part of the overlay (see the spec). What this plan says about them was removed.
+
 **Goal:** One overlay lists and edits runners, machines and projects; a runner starts from the
 overlay, its ticket and cmd-K (HERDRAPP-53, AC1 to AC14).
 

@@ -108,7 +108,7 @@ mods/bakers/
   project/   module             register.js (route project.filter), model, repository,
                                   state (the readable projects by workspace and the chosen
                                   ones, bakers.projects), presenter/filter, view/filter
-                                  (the Projects popup), view/detail (in the overlay)
+                                  (the Projects popup)
   shell/     module             the bakers part of Herdr's frame: register.js (routes
                                   shell.rail, shell.tabs, shell.status, shell.gear,
                                   shell.manage), view/ (the three regions, contributions.js,
@@ -137,12 +137,12 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `action` | action name (`ticket.refresh`, `form.open`, …) | `{ run(...args) }` | `ticket`, `ui` |
 | `tab` | kind (`ticket`) | `{ route, props(key), match, home? }`: a keyed tab of the kind; `match` reads the key (group 1) and the rest of the name (group 2), must accept `<key> <word>` (the key alone is tried as `<key> x`), and the kinds must not overlap; `home` is `{ name, route, index }` | `ticket` |
 | `rail.item` | e.g. `ticket` | `{ order, route, bottom? }`; `bottom` puts it at the rail's foot | `ticket`, `shell` (the gear) |
-| `manage.section` | list id (`runners`, `machines`, `projects`) | `{ order, label, route, rows() → { id, label, note }[], state() → { loaded, error }, request?() }`: a list of the overlay; `route` is its detail view, which has `show(id)`, `typing()`, `escape()` and `render()` | `runner`, `machine`, `project` |
+| `manage.section` | list id (`runners`, `machines`) | `{ order, label, route, rows() → { id, label, note }[], state() → { loaded, error }, request?() }`: a list of the overlay; `route` is its detail view, which has `show(id)`, `typing()`, `escape()` and `render()` | `runner`, `machine` |
 | `manage.related` | e.g. `machine-runners` | `{ of, label, list, rows(id) }`: a list another module adds to the details of the list `of` | `runner` |
 | `palette.rows` | e.g. `runner.start` | `{ rows(query) → { key, label, reason, action }[] }`: rows of the actions palette under Bakers | `runner` |
 | `header.tool` | none today | `{ order, route }`: a button in the Tickets list header | none |
 | `status.item` | e.g. `ticket` | `{ order, route }` | `ticket` |
-| `window.task` | `ticket.refresh`, `ticket.requested`, `ticket.run`, `ticket.waiting`, `runner.load`, `runner.requested`, `runner.jobs`, `project.load`, `project.requested` | `{ every, run() }` | `ticket`, `runner`, `project` |
+| `window.task` | `ticket.refresh`, `ticket.requested`, `ticket.run`, `ticket.waiting`, `runner.load`, `runner.requested`, `runner.jobs` | `{ every, run() }` | `ticket`, `runner` |
 | `command` | a key command's name (`goto`, `new`, `tickets`, `panel`, `open`, `actions`, `manage`) | `{ label?, run(arg, ctx) }`: `arg` is the text after the name, `ctx = { width, left }` (the status bar width, the x of its left edge); a command with a `label` is listed in the actions palette, in registry order | `ticket`, `shell` (`manage`) |
 | `tabs.decorate` | e.g. `ticket` | `{ decorate(tab, info) → { label?, dot? } \| null }`: `info = { kind, key, rest, home }` (`kind`, `key` and `rest` are null on a plain tab); `dot` is a theme token | `ticket` |
 | `tabs.panel` | panel child id (`files`, `changes`, `ticket`) | `{ order, label, bordered, enabled?() }` | `shell` (Files, Changes), `ticket` (Ticket) |
@@ -212,7 +212,7 @@ such as `at`, and wins over `open`. Herdr's own `menu` mod (the tab context menu
 | `shell.rail`, `shell.tabs`, `shell.status` | `shell/view/…` | layout blocks (`scripts/layout.js`) |
 | `shell.gear` | `shell/view/gear.js` | the rail's button at the foot (`rail.item`) |
 | `shell.manage` | `shell/view/manage.js` | the overlay Manage bakers: a window (key `bakers.manage`, 80 %) that a press outside does not close and whose Esc first ends an edit or a pending stop; props `list?`, `id?` |
-| `runner.detail`, `machine.detail`, `project.detail` | `<module>/view/detail.js` | the right half of `shell.manage` |
+| `runner.detail`, `machine.detail` | `<module>/view/detail.js` | the right half of `shell.manage` |
 | `menu`, `dialog` | `ui/components/menu.js`, `ui/form/dialog.js` | popup menus, form dialogs; each popup and dialog takes the keyboard again on its first layout and once more after 600 ms (`ui/keyboard.js`, unless it closed or was pressed), so Herdr's and the mod's Esc reach it also as the first one after a start or after R |
 
 Herdr stores route names in its open tabs and layouts, so a route is never renamed. A route
@@ -432,7 +432,7 @@ offline.
   identifier and state of the ticket the panel shows; the E2E test reads it), `bakers.manageList` (the overlay's last
   list), `bakers.machineIds` (the `machine_id` by Herdr machine name), `bakers.waitingOffline`
   (uuid and label of your offline runners with waiting tickets), `bakers.runnersAt` (a counter
-  that redraws the copies), `bakers.projectsAt` (the same for the projects), and core's `bakers.preview` for keyed tabs). No other ticket content.
+  that redraws the copies), and core's `bakers.preview` for keyed tabs). No other ticket content.
 - **Per copy:** a view's own state, such as the selection, the page, a form's values and
   the open comment folds.
 - **Who loads:** module state is shared by every copy, but a copy's tasks end with it.

@@ -1,6 +1,6 @@
 // runner/register: what the runner module contributes to the registry: the window tasks that load
 // the runners and machines and run the starts and stops, its list and detail in the overlay, the
-// runners of a machine and of a project, and the palette's Start runner rows.
+// runners of a machine, and the palette's Start runner rows.
 import { define } from "../core/registry.js";
 import { runnerRow } from "./presenter/detail.js";
 import { startRows } from "./presenter/palette.js";
@@ -30,15 +30,6 @@ export function register() {
     rows: (/** @type {string} */ uuid) =>
       getRunners()
         .runners.filter((r) => r.machine === uuid)
-        .map(runnerRow),
-  });
-  define("manage.related", "project-runners", {
-    of: "projects",
-    label: "Runners",
-    list: "runners",
-    rows: (/** @type {string} */ uuid) =>
-      getRunners()
-        .runners.filter((r) => r.project?.uuid === uuid)
         .map(runnerRow),
   });
   define("palette.rows", "runner.start", { rows: startRows });

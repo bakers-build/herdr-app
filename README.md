@@ -18,7 +18,7 @@ operations, views and routes. See [docs/architecture.md](docs/architecture.md).
 
 ## Manage bakers
 
-One window lists the runners, machines and projects you see in bakers. The gear at the rail's foot
+One window lists the runners and machines you see in bakers. The gear at the rail's foot
 opens it, as do "Manage bakers" in cmd-K and a ticket's runner. Type to search, Up and Down
 select, Esc ends an edit or closes the window; the selected ticket stays selected.
 
@@ -28,7 +28,6 @@ select, Esc ends an edit or closes the window; the selected ticket stays selecte
 - **Machines:** how Herdr reaches each: Connected, Connecting, Not reachable, Not set up in Herdr or
   No SSH address. Herdr's name for a machine may differ: the mod compares the `machine_id` in
   the machine's `~/.bakers/machine.config.js`, and only that value leaves the machine.
-- **Projects:** name, workspace, runners and the page on the web; read only.
 
 Autostart can be changed here. The other fields are read only until a check against the live server
 shows that the bakers API takes them; `WRITABLE` in `machine/model.js` and `runner/model.js` lists

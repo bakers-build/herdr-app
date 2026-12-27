@@ -19,7 +19,6 @@ import {
 } from "../harness";
 
 const store: any = await import("../../mods/bakers/runner/store.js");
-const projects: any = await import("../../mods/bakers/project/state.js");
 const { perform }: any = await import("../../mods/bakers/core/actions.js");
 
 beforeEach(() => {
@@ -30,7 +29,6 @@ beforeEach(() => {
 async function manage(props: any = {}, extra: any = {}) {
   const w = world(extra);
   await store.load();
-  await projects.loadChoices();
   const copy = mount(await load("bakers/main.js"), {
     view: "shell.manage",
     overlay: "o1",
@@ -59,7 +57,7 @@ const closed = () => env.calls.filter((c) => c.fn === "closeOverlay").map((c) =>
 
 test("lists on the left, the object on the right; typing filters; Up and Down select", async () => {
   const { copy, root } = await manage();
-  expect(texts(find(root(), "manage-lists"))).toEqual(["Runners", "Machines", "Projects"]);
+  expect(texts(find(root(), "manage-lists"))).toEqual(["Runners", "Machines"]);
   expect(rows(root())).toEqual(["c1", "c2", "c3"]);
   expect(chosen(root())).toBe("c1");
   expect(texts(find(root(), "manage-detail"))).toContain("cw-framework · acme-shop");
@@ -79,8 +77,6 @@ test("lists on the left, the object on the right; typing filters; Up and Down se
   expect(rows(root())).toEqual(["m1", "m2", "m3"]);
   click(find(root(), "manage-row-m3"));
   expect(texts(find(root(), "manage-detail"))).toContain("vps");
-  click(find(root(), "manage-list-projects"));
-  expect(texts(find(root(), "manage-detail"))).toContain("acme-shop");
 });
 
 test("Esc cancels an edit, then a pending stop, then closes; the selected ticket stays; a press outside does not close", async () => {
@@ -115,9 +111,12 @@ test("Esc cancels an edit, then a pending stop, then closes; the selected ticket
 test("it opens on Runners first, then on the last list; list and id in the props win", async () => {
   const first = await manage();
   expect(rows(first.root())[0]).toBe("c1");
-  click(find(first.root(), "manage-list-projects"));
-  expect(env.shared["bakers.manageList"]).toBe("projects");
-  expect(rows((await manage()).root())).toEqual(["p1"]);
+  click(find(first.root(), "manage-list-machines"));
+  expect(env.shared["bakers.manageList"]).toBe("machines");
+  expect(rows((await manage()).root())).toEqual(["m1", "m2", "m3"]);
+  // a list that no longer exists
+  env.shared["bakers.manageList"] = "projects";
+  expect(rows((await manage()).root())[0]).toBe("c1");
   const machine = (await manage({ list: "machines", id: "m2" })).root();
   expect(chosen(machine)).toBe("m2");
   // an id alone finds its list

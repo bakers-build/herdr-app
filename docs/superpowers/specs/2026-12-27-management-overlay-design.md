@@ -1,12 +1,13 @@
-# Management overlay for runners, machines and projects (HERDRAPP-53)
+# Management overlay for runners and machines (HERDRAPP-53)
 
-Status: approved on 2026-12-27.
+Status: approved on 2026-12-27. Changed the same day by the requester: projects are not in this overlay, they get
+their own place elsewhere. AC6 is dropped.
 
 ## Intent
 
 The mod shows everything through tickets. A ticket on an offline runner just waits: Herdr says
 "No active run", not why, and offers no way to start the runner. This adds one overlay where
-runners, machines and projects are listed and edited, and lets a developer start a runner
+runners and machines are listed and edited, and lets a developer start a runner
 from there, from its ticket and from cmd-K.
 
 Acceptance criteria: AC1 to AC14 of the ticket's qualification comment
@@ -20,7 +21,7 @@ Acceptance criteria: AC1 to AC14 of the ticket's qualification comment
 
 ## Non-goals
 
-Connecting machines, signing in to the private network, the *Machines* filter (HERDRAPP-52);
+Projects (their own place, elsewhere); connecting machines, signing in to the private network, the *Machines* filter (HERDRAPP-52);
 creating, deleting, access rights; other list views; a way in from the filters.
 
 ## Anti-goals
@@ -47,7 +48,7 @@ creating, deleting, access rights; other list views; a way in from the filters.
 
 ## Decisions
 
-1. **One module per entity**, as the architecture asks: new `machine/` and `runner/`, and the existing `project/`.
+1. **One module per entity**, as the architecture asks: new `machine/` and `runner/`.
    Each brings its model, reads, writes, presenter and detail view. The overlay and the gear are frame and belong to
    `shell/`, which knows no module: each module registers its list as `manage.section`. Dependencies point one way:
    `ticket/` to `runner/` to `machine/`. Which offline runners have waiting tickets is worked out in `ticket/`.
@@ -57,7 +58,7 @@ creating, deleting, access rights; other list views; a way in from the filters.
 3. **Names:** the overlay, the gear and the cmd-K entry are called **Manage bakers**. It is always **runner**, never
    "conductor", in every text, module, file and identifier of the mod, also the existing ones (*Agent and runner*, Move to,
    the dialogs). Only names the server owns stay, such as `bb_conductor` and `bakers_conductor_update`.
-4. **Layout:** left 280 px: the lists Runners, Machines, Projects as a switch, a search field and the
+4. **Layout:** left 280 px: the lists Runners, Machines as a switch, a search field and the
    rows; right: the chosen object. Up and Down move in the list; typing searches (`core/fuzzy.js`).
    The first time it opens on Runners, then on the last list used (`bakers.manageList`).
 5. **Who loads and who acts:** Herdr ends a closed overlay's tasks. The window tasks therefore load
@@ -153,7 +154,6 @@ to the server). Built accordingly:
   `host_key`, `workspace_root` and `conductor_name`. That server has no `autostart`, `ssh_user` or `private_network`: the last two
   stay assumed names. A field the server does not serve shows "Not reported by bakers".
 - An SSH address the server does not serve counts as unknown, not as missing: such a machine is "Not set up in Herdr".
-- A project's web page is the server's own path, else `/<workspace>/project/<key>` by analogy with tickets.
 - A stop does not wait for ever, unlike decision 9: it ends with an error when heartbeat and lease have both lapsed
   (the runner crashed while stopping) or the runner is gone from bakers, and after ten minutes Stop can be pressed
   again. Otherwise a crashed runner could not be started until Herdr restarts, against decision 18.
