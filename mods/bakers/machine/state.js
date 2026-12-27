@@ -32,6 +32,8 @@ export const machineOf = (uuid) => getMachines().machines.find((m) => m.uuid ===
  * @typedef {{ state: "connected" | "connecting" | "unreachable" | "no-address" | "not-set-up",
  *   herdr: string | null | undefined, verified: boolean, reason: string | null, text: string }} Connection
  *   herdr: the Herdr machine's name, null for this computer, undefined without a match
+ *   reason: why it is unreachable or matches nothing; when connected, why its identity could not be
+ *   read last time: the remembered one may be out of date, so nothing is started or stopped there
  */
 
 const ID_LINE = /machine_id["']*\s*:\s*["']([^"']*)["']/;
@@ -73,28 +75,43 @@ async function readIdentity(name) {
 }
 
 /** Reads the machine_id on this computer and on each machine Herdr is connected to. A machine that
- *  answers without one loses the remembered one; one that does not answer keeps it. */
-export async function readIdentities() {
-  const before = identities();
+ *  answers without one loses the remembered one; one that does not answer keeps it.
+ *  @returns {Promise<boolean>} whether a machine began or ceased to answer */
+export const readIdentities = () =>
+  readFrom(
+    machines()
+      .filter((m) => m.layout === "ready")
+      .map((m) => m.name),
+  );
+
+/** The same for one Herdr machine, right before a command runs there. @param {string | null} name */
+export const readIdentityOf = (name) => readFrom([name]);
+
+/** @param {(string | null)[]} names */
+async function readFrom(names) {
+  let changed = false;
   /** @type {Record<string, string | null>} */
   const read = {};
   await Promise.all(
-    machines()
-      .filter((m) => m.layout === "ready")
-      .map(async ({ name }) => {
-        const key = keyOf(name);
-        try {
-          read[key] = await readIdentity(name);
-          failures.delete(key);
-        } catch (/** @type {any} */ e) {
-          failures.set(key, String(e?.message ?? e));
-        }
-      }),
+    names.map(async (name) => {
+      const key = keyOf(name);
+      const was = failures.get(key);
+      try {
+        read[key] = await readIdentity(name);
+        failures.delete(key);
+      } catch (/** @type {any} */ e) {
+        failures.set(key, String(e?.message ?? e));
+      }
+      if (failures.get(key) !== was) changed = true;
+    }),
   );
+  // taken now: another read may have ended meanwhile
+  const before = identities();
   const after = Object.fromEntries(
     Object.entries({ ...before, ...read }).filter(([, id]) => id !== null),
   );
   if (JSON.stringify(after) !== JSON.stringify(before)) setShared("bakers.machineIds", after);
+  return changed;
 }
 
 /** The bakers machines a Herdr machine may be by its name. @param {string} name @param {Machine[]} all */
@@ -158,7 +175,13 @@ export function connectionOf(machine, all, ids) {
     );
   }
   const base = { herdr: hit.name, verified: hit.verified, reason: null };
-  if (hit.layout === "ready") return { ...base, state: "connected", text: connected(hit, machine) };
+  if (hit.layout === "ready")
+    return {
+      ...base,
+      state: "connected",
+      reason: failures.get(keyOf(hit.name)) ?? null,
+      text: connected(hit, machine),
+    };
   if (hit.layout === "loading") return { ...base, state: "connecting", text: "Connecting" };
   const reason = failures.get(keyOf(hit.name)) ?? "Herdr cannot reach it";
   return { ...base, state: "unreachable", reason, text: `Not reachable: ${reason}` };

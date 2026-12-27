@@ -370,7 +370,8 @@ module's `model.js` lists it, after a check against the live server; today none 
 
 **Starting and stopping a runner** is a `bakers runner` command in the runner's folder, run on its
 machine through Herdr (`exec` with `on`) and the user's login shell. It is offered only when the
-machine's `machine_id` was read there, so never on a machine that only has the same name. The exit
+machine's `machine_id` was read there, so never on a machine that only has the same name, and the
+id is read again right before the command. The exit
 code is not trusted: a start succeeded once the runner is online, a stop once the server says
 offline.
 

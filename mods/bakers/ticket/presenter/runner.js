@@ -7,12 +7,13 @@ import { getStore } from "../store.js";
 /** @param {any} tk the ticket's detail; null without a runner */
 export function runnerLine(tk) {
   if (!tk.runner) return null;
-  const known = getRunners().runner(tk.runner);
+  const { runner, error } = getRunners();
+  const known = runner(tk.runner);
   const online = known?.online ?? tk.runnerInfo?.online ?? null;
   const store = getStore();
   const row = store.byId(tk.identifier);
-  // before the runners were read nothing can be started
-  const status = known && online === false ? runnerStatus(tk.runner) : null;
+  // until the runners were read there is nothing to say about a start; a failed read is its reason
+  const status = online === false && (known || error) ? runnerStatus(tk.runner) : null;
   return {
     uuid: tk.runner,
     name: known?.label ?? tk.runnerInfo?.label ?? "Runner",

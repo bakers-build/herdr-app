@@ -2,7 +2,7 @@
 import { beforeEach, expect, test } from "bun:test";
 import { type World, world } from "../fixtures/runners";
 import { resetMod } from "../fixtures/shop";
-import { click, env, find, flush, load, mount, reset, texts, tools } from "../harness";
+import { click, env, find, flush, reset, texts, tools } from "../harness";
 
 const store: any = await import("../../mods/bakers/runner/store.js");
 const View: any = await import("../../mods/bakers/runner/view/detail.js");
@@ -154,8 +154,6 @@ test("Stop with one run, none, or unreadable runs says so", async () => {
 test("a runner that is gone says so", async () => {
   expect(texts((await detail("nope")).root())).toEqual(["This runner is not known."]);
 });
-
-void [load, mount];
 
 test("while a change is saved the choices are off, so none is dropped unsaid", async () => {
   const d = await detail("c1", { bakers_conductor_update: {} });

@@ -175,9 +175,6 @@ export async function search(type, bundle, q = {}) {
   return out;
 }
 
-/** The bakers server's address, once a read signed in; null before and through dropsh. */
-export const baseUrl = () => session?.base ?? null;
-
 /** The signed-in user's UUID, from the JSON:API index; null through dropsh, without one, or on any failure. */
 export async function me() {
   try {

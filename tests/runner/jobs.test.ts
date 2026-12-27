@@ -288,3 +288,109 @@ test("stop: after ten minutes still online, Stop can be pressed again", async ()
   await run(1);
   expect(w.started.length).toBe(2);
 });
+
+const failed = () => store.getRunners().job("c1")?.error;
+const PREFLIGHT =
+  "warning: Sandbox preflight checks the host only; runtime microsandbox is not checked.\n";
+
+test("start: the CLI's failure on stdout wins over its warnings on stderr", async () => {
+  w.runner = async () => ({
+    code: 1,
+    stdout:
+      "runner c1: recorded pid 7 is not running here; starting\nfailed to start runner c1: exited with code 1 before its first heartbeat — see /l.log\n",
+    stderr: PREFLIGHT,
+  });
+  store.enqueue("start", "c1");
+  await run(1);
+  expect(failed()).toBe(
+    "failed to start runner c1: exited with code 1 before its first heartbeat — see /l.log",
+  );
+});
+
+test("start: a warning is shown only when the CLI said nothing else", async () => {
+  w.runner = async () => ({ code: 1, stdout: "", stderr: `no checkout here\n${PREFLIGHT}` });
+  store.enqueue("start", "c1");
+  await run(1);
+  expect(failed()).toBe("no checkout here");
+  w.runner = async () => ({ code: 1, stdout: "", stderr: PREFLIGHT });
+  store.enqueue("start", "c1");
+  await run(1);
+  expect(failed()).toBe(PREFLIGHT.trim());
+});
+
+test("start: exit 0 but never online keeps what the CLI said", async () => {
+  w.runner = async () => ({
+    code: 0,
+    stdout: "runner c1 already running (pid 7, host cw-framework)\n",
+    stderr: PREFLIGHT,
+  });
+  store.enqueue("start", "c1");
+  await run(33);
+  expect(failed()).toBe(
+    "It did not come online within 30 s. bakers said: runner c1 already running (pid 7, host cw-framework)",
+  );
+});
+
+test("stop: a note about another runner does not hide why it did not stop", async () => {
+  w.runner = async () =>
+    ok("could not stop runner c2: stale-pid\nnote: runner c9 also names this checkout\n");
+  store.enqueue("stop", "c2");
+  await run(1);
+  expect(store.getRunners().job("c2")?.error).toBe("could not stop runner c2: stale-pid");
+});
+
+test("an overdue stop whose runner reads offline can be followed by a start", async () => {
+  await stopping();
+  now += 600_000;
+  setSystemTime(new Date(now));
+  // the heartbeat is recent, only the lease has lapsed: offline, but not silent
+  runner("c2").last_seen = new Date(now - 60_000).toISOString();
+  runner("c2").lease = new Date(now - 30_000).toISOString();
+  await run(3);
+  const { runnerStatus }: any = await import("../../mods/bakers/runner/presenter/detail.js");
+  expect(runnerStatus("c2")).toMatchObject({ kind: "start", reason: null });
+  store.enqueue("start", "c2");
+  await run(1);
+  expect(store.getRunners().job("c2")).toMatchObject({ kind: "start", state: "running" });
+  expect(w.started.at(-1)?.[1]).toContain("start");
+});
+
+test("the crash message stays over later loads until the next action or the runner is back", async () => {
+  const at = (s: number) => new Date(now + s * 1000).toISOString();
+  const crash = async () => {
+    await stopping();
+    Object.assign(runner("c2"), { last_seen: at(-700), lease: at(-600) });
+    await run(3);
+    runner("c2").status = "offline"; // the server writes it once the lease is over
+    await store.load();
+    await store.load();
+    expect(store.getRunners().job("c2")?.error).toBe("It stopped reporting before it was offline");
+  };
+  await crash();
+  Object.assign(runner("c2"), { status: "online", last_seen: at(0), lease: at(60) });
+  await store.load();
+  expect(store.getRunners().job("c2")).toBeNull();
+  await crash();
+  store.enqueue("start", "c2");
+  expect(store.getRunners().job("c2")).toEqual({ kind: "start", state: "running", error: null });
+});
+
+test("the machine's identity is read again before the command: another machine starts nothing", async () => {
+  w.ids.worker = "someone-else";
+  store.enqueue("start", "c1");
+  await run(1);
+  expect(failed()).toBe("cw-framework: Not set up in Herdr");
+  expect(w.started).toEqual([]);
+});
+
+test("a machine whose identity cannot be read again starts nothing", async () => {
+  const cli = env.exec;
+  env.exec = async (c, a, o: any) => {
+    if (o?.on === "worker") throw new Error("ssh: timed out");
+    return cli(c, a, o);
+  };
+  store.enqueue("start", "c1");
+  await run(1);
+  expect(failed()).toBe("cw-framework: which machine this is could not be read: ssh: timed out");
+  expect(w.started).toEqual([]);
+});

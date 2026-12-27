@@ -2,13 +2,13 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> Changed after building: projects are not part of the overlay (see the spec). What this plan says about them was removed.
+> Changed after building: projects are not part of the overlay (see the spec), so AC6 is dropped and this plan no longer names them.
 
-**Goal:** One overlay lists and edits runners, machines and projects; a runner starts from the
-overlay, its ticket and cmd-K (HERDRAPP-53, AC1 to AC14).
+**Goal:** One overlay lists and edits runners and machines; a runner starts from the overlay, its
+ticket and cmd-K (HERDRAPP-53, AC1 to AC14 without AC6).
 
 **Architecture:** New modules `machine/` (with the machine state, `state.js`) and `runner/` (with a store that the window
-tasks load and that runs start and stop from a queue); `project/` gets a detail. The overlay is a frame in `shell/`; modules register `manage.section`. Overlay, ticket and palette ask the store and
+tasks load and that runs start and stop from a queue). The overlay is a frame in `shell/`; modules register `manage.section`. Overlay, ticket and palette ask the store and
 draw its state. The shell and the palette get small generic extension points.
 
 **Tech Stack:** Herdr mod JavaScript (ES modules, JSDoc types), `bun test` with `tests/harness.ts`, Biome, `tsc`.
@@ -21,7 +21,7 @@ draw its state. The shell and the palette get small generic extension points.
 - Reads only in each module's `repository.js`; `bakers` and `bakers_*` calls only in its `commands.js`.
 - Imports point one way: `ticket/` to `runner/` to `machine/`, only through public parts. `shell/` imports no module; the framework names none (reword the "machine" comments in `core/herdr.js`).
 - Names: **Manage bakers**, **Start runner**, **Stop runner**, **Keep running**. Always "runner", never "conductor"; only names the server owns stay (`bb_conductor`, `conductor_id`, `bakers_conductor_*`).
-- Shared keys: `bakers.manageList` (`"runners" | "machines" | "projects"`), `bakers.machineIds`
+- Shared keys: `bakers.manageList` (`"runners" | "machines"`), `bakers.machineIds`
   (`{ [herdr name]: machine_id }`), `bakers.waitingOffline` (runner uuids and labels). Identifiers only.
 - Overlay copies start no load and no process: they call `requestLoad()` and `enqueue()`.
 - Success of start or stop is the runner's state read back, never the exit code alone.
@@ -51,7 +51,7 @@ bakers dropsh update bb_conductor/bb_conductor/83aa7d00-6eb3-451e-80df-368e58632
 ```
 
   Record the attribute for the SSH address (expected `connection_url`), SSH user (expected `ssh_user`), *Private network*
-  and assignment. Compare with the web's machine page, and record the web address of a project page.
+  and assignment. Compare with the web's machine page.
 - [ ] **Step 2: Can the owner write them?** One no-op write per field: send the value just read, on the
   person's own machine `cw-framework`, only with the approval named in the ticket. Read back.
   Accepted and unchanged: the field joins `WRITABLE`. Refused: read only.
@@ -155,11 +155,11 @@ modify `tests/fixtures/shop.ts` (runner and machine attributes, owner), `tests/a
 
 ### Task 6: The overlay
 
-**Files:** Create `shell/view/manage.js`, `ui/form/field.js` (one field edited in place), and in each of `machine/`, `runner/`, `project/` a
-`presenter/detail.js` and `view/detail.js`; modify their `register.js` and `shell/register.js`; test `tests/shell/manage.test.ts`, `tests/{machine,runner,project}/detail.test.ts`.
+**Files:** Create `shell/view/manage.js`, `ui/form/field.js` (one field edited in place), and in each of `machine/`, `runner/` a
+`presenter/detail.js` and `view/detail.js`; modify their `register.js` and `shell/register.js`; test `tests/shell/manage.test.ts`, `tests/{machine,runner}/detail.test.ts`.
 
 **Interfaces, produces:** route `shell.manage` (`open: { kind: "window", key: "bakers.manage", width: 0.8, height: 0.8 }`),
-props `{ list?, id? }`; registry type `manage.section`: `{ order, label, rows(): { id, label, note }[], route }` (`runners`, `machines`, `projects`; `route` is the detail view: `runner.detail`, `machine.detail`, `project.detail`, props `{ id }`);
+props `{ list?, id? }`; registry type `manage.section`: `{ order, label, rows(): { id, label, note }[], route }` (`runners`, `machines`; `route` is the detail view: `runner.detail`, `machine.detail`, props `{ id }`);
 action `manage.open` `(list?, id?)`; actions `runner.start`, `runner.stop` `(uuid)`; command `manage` with the label `Manage bakers`; `manage:<uuid>` opens that runner.
 
 - [ ] **Step 1: Failing tests:**
@@ -171,13 +171,11 @@ action `manage.open` `(list?, id?)`; actions `runner.start`, `runner.stop` `(uui
   - `machine: connection text, load "7 of 20", its runners (a click opens one), name, parallel runs, private network, SSH user` (AC4)
   - `a field in WRITABLE of my machine is edited in place; another's, or one not in it, is read only with its reason` (AC5)
   - `parallel runs takes a whole number from 1; other text writes nothing and says so`
-  - `project: name, workspace, runners, no edit; Open on the web` (AC6)
   - `every machine has exactly one of the five states` (AC7)
   - `Stop names the active tickets in place, opens no overlay, and runs only after Stop runner; unreadable runs are said` (AC13)
 - [ ] **Step 2 to 4:** fails, implement with the keyboard claims of `ui/keyboard.js` as `ticket/view/actions.js` does, passes.
-  The web link uses the base URL of `core/api.js` (new export `baseUrl(): string|null`) and the project page's path recorded in Task 1.
   Move `openUrl` from `ticket/view/inspector.js` to `ui/open-url.js`, used by both.
-- [ ] **Step 5: Commit** `feat(shell): one overlay for runners, machines and projects`
+- [ ] **Step 5: Commit** `feat(shell): one overlay for runners and machines`
 
 ### Task 7: Gear, ticket and cmd-K
 

@@ -101,3 +101,40 @@ test("whyNoStart: another's runner, no folder, not connected, unverified match, 
     "Herdr is not signed in to cw-framework as the user its runners run as",
   );
 });
+
+const NO_ID = "cw-framework: which machine this is could not be read: ssh: timed out";
+
+test("a connected machine whose identity can no longer be read starts nothing until it answers", async () => {
+  await store.load();
+  const good = env.exec;
+  env.exec = async (c, a, o: any) => {
+    if (o?.on === "worker") throw new Error("ssh: timed out");
+    return good(c, a, o);
+  };
+  await store.load();
+  expect(store.whyNoStart("c1")).toBe(NO_ID);
+  expect(store.whyNoStop("c1")).toBe(NO_ID);
+  expect(store.getRunners().connection("m1").state).toBe("connected"); // still that machine
+  env.exec = good;
+  await store.load();
+  expect(store.whyNoStart("c1")).toBeNull();
+});
+
+test("an identity that answers after the rows were drawn redraws them when it changes Start", async () => {
+  await store.load();
+  const good = env.exec;
+  let fail = () => {};
+  env.exec = (c, a, o: any) =>
+    o?.on === "worker"
+      ? new Promise((_, no) => {
+          fail = () => no(new Error("ssh: timed out"));
+        })
+      : good(c, a, o);
+  const open = store.load();
+  await flush();
+  const drawn = env.shared["bakers.runnersAt"];
+  fail();
+  await open;
+  expect(store.whyNoStart("c1")).toBe(NO_ID);
+  expect(env.shared["bakers.runnersAt"]).not.toBe(drawn);
+});

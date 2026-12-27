@@ -95,3 +95,29 @@ test("a runner nobody can read is not called offline", async () => {
   const p = await panel({ runner: "hidden" });
   expect(line(p.root())).toEqual(["Runner", "state not known"]);
 });
+
+test("the runners could not be read: offline, and Start is off with that reason", async () => {
+  activeSpace();
+  world({
+    jsonapi: {
+      tickets: [{ id: "t1", identifier: "SHOP-1", title: "x", state: "working", runner: "c1" }],
+    },
+  });
+  const good = env.fetch;
+  env.fetch = async () => {
+    throw new Error("network down");
+  };
+  await store.load();
+  env.fetch = good;
+  env.shared["bakers.selected"] = "SHOP-1";
+  const copy = mount(await load("bakers/main.js"), { view: "ticket.context" });
+  await flush();
+  copy.render();
+  await flush();
+  const root = copy.render();
+  expect(line(root)).toContain("offline");
+  expect(line(root).at(-1)).toContain("network down");
+  const start = find(root, "ticket-runner-start");
+  expect(start.calls.disabled).toEqual([true]);
+  expect(start.calls.on_click).toBeUndefined();
+});

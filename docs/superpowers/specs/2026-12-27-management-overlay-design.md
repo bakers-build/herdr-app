@@ -89,13 +89,15 @@ creating, deleting, access rights; other list views; a way in from the filters.
    the runner is yours ("Only <owner> can start it"); its folder is known; its machine is connected
    ("<machine>: <state text>"); the match is verified ("Herdr is not signed in to <machine> as the
    user its runners run as"). The last covers Coder boxes: signed in as `bakers`, Herdr
-   cannot read the identity in `coder`'s home.
+   cannot read the identity in `coder`'s home. The identity is read again right before the command; while
+   the last read of a connected machine failed, the button is off with that reason.
 9. **Running them:** `bakers [--runner <conductor_name>] runner start --no-update-check` or `runner stop`, in the
    runner's folder. On this computer directly, elsewhere through that user's login shell, so that
    `bakers` is on the PATH. Afterwards the runner is read every 2 seconds.
-   - Start: online is success. Exit 1, or not online within 30 seconds, shows the last output line as the error.
+   - Start: online is success. Exit 1, or not online within 30 seconds, shows the CLI's failure line ("failed to …", "could not …"), else its
+     last output line, as the error; warnings and notes do not count.
    - Stop: an output without "stopped runner" is the error at once. Otherwise "Stopping, it finishes its queued steps"
-     stays, without a limit, until the server says `offline`; Start and Stop are off meanwhile.
+     stays, without a limit, until the server says `offline`; Start and Stop are off meanwhile, for ten minutes at most.
 10. **Stop asks in place**, always. It reads the active runs first and names their tickets:
     "2 runs are active: SHOP-41, SHOP-56. Their agents keep running but cannot push or use the bakers tools
     until the runner runs again. No new ticket is picked up." Buttons **Stop runner** and **Keep running**.

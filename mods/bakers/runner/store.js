@@ -5,6 +5,7 @@
 // runner's state says so, never because the command returned. Every change moves shared
 // bakers.runnersAt, so every copy redraws.
 import { exec, notify, setShared } from "herdr";
+import { classify } from "../core/errors.js";
 import { onlyOwner, UNKNOWN_USER } from "../machine/model.js";
 import {
   connectionTo,
@@ -12,6 +13,7 @@ import {
   listMachines,
   machineOf,
   readIdentities,
+  readIdentityOf,
   setMachines,
 } from "../machine/state.js";
 import { runnerCall } from "./commands.js";
@@ -21,9 +23,11 @@ import { currentUser, listRunners, readRunner } from "./repository.js";
 /** @typedef {"start" | "stop"} Kind */
 /**
  * @typedef {{ kind: Kind, state: "running" | "failed", error: string | null, toast: boolean,
- *   busy: number | null, called: number | null, next: number }} Job
- *   busy: since when a call or read of it is under way; called: when bakers took the command;
- *   next: when to read the runner's state again
+ *   busy: number | null, called: number | null, said: string | null, next: number,
+ *   crashed: boolean }} Job
+ *   busy: since when a call or read of it is under way; called: when bakers took the command, said:
+ *   its words then; next: when to read the runner's state again; crashed: the runner went silent
+ *   during a stop
  */
 
 const LOAD_TIMEOUT_MS = 30_000;
@@ -66,7 +70,7 @@ function jobOf(uuid) {
   return j ? { kind: j.kind, state: j.state, error: j.error } : null;
 }
 
-/** Whether a stop has run so long that it may be asked for again. @param {string} uuid */
+/** Whether a stop has run so long that a new stop, or a start, may be asked for. @param {string} uuid */
 export function stopOverdue(uuid) {
   const j = jobs.get(uuid);
   return (
@@ -92,7 +96,9 @@ export async function load() {
   const seq = ++loads;
   started = Date.now();
   // beside the rows: a machine that answers slowly must not hold them up
-  const ids = readIdentities();
+  const ids = readIdentities().then((changed) => {
+    if (changed) touch();
+  });
   try {
     const [r, m, u] = await Promise.all([
       listRunners(),
@@ -104,8 +110,9 @@ export async function load() {
     setMachines({ machines: m, me: u, error: null, updated: Date.now() });
     // gone from bakers: nothing is left to wait for
     for (const uuid of jobs.keys()) if (!runnerOf(uuid)) jobs.delete(uuid);
+    // a failure is over once the runner is where it should be; a crash, once the runner is back
     for (const [uuid, j] of jobs)
-      if (j.state === "failed" && runnerOf(uuid)?.online === (j.kind === "start"))
+      if (j.state === "failed" && runnerOf(uuid)?.online === (j.kind === "start" || j.crashed))
         jobs.delete(uuid);
   } catch (e) {
     if (seq !== loads) return;
@@ -140,8 +147,11 @@ export async function serveRequested() {
 /** Why the runner cannot be started or stopped from here; null when it can. @param {string} uuid @param {Kind} kind */
 function whyNot(uuid, kind) {
   const r = runnerOf(uuid);
-  if (!r) return "This runner is not known";
-  const { me } = getMachines();
+  const { me, error } = getMachines();
+  if (!r)
+    return error
+      ? `The runners could not be read: ${classify(error)?.message}`
+      : "This runner is not known";
   if (!me) return UNKNOWN_USER;
   if (r.owner?.uuid !== me.uuid) return `${onlyOwner(r)} can ${kind} it`;
   if (!r.folder) return "Its folder is not known";
@@ -149,6 +159,7 @@ function whyNot(uuid, kind) {
   const c = connectionTo(r.machine);
   if (!m || !c) return "Its machine is not known";
   if (c.state !== "connected") return `${m.name}: ${c.text}`;
+  if (c.reason) return `${m.name}: which machine this is could not be read: ${c.reason}`;
   if (!c.verified) return `Herdr is not signed in to ${m.name} as the user its runners run as`;
   return null;
 }
@@ -160,7 +171,7 @@ export const whyNoStop = (uuid) => whyNot(uuid, "stop");
 /** Asks for a start or stop; nothing while one of the runner is under way, unless it is overdue.
  *  @param {Kind} kind @param {string} uuid @param {{ toast?: boolean }} [o] toast: say the result */
 export function enqueue(kind, uuid, o = {}) {
-  if (jobs.get(uuid)?.state === "running" && !(kind === "stop" && stopOverdue(uuid))) return;
+  if (jobs.get(uuid)?.state === "running" && !stopOverdue(uuid)) return;
   jobs.set(uuid, {
     kind,
     state: "running",
@@ -168,7 +179,9 @@ export function enqueue(kind, uuid, o = {}) {
     toast: Boolean(o.toast),
     busy: null,
     called: null,
+    said: null,
     next: 0,
+    crashed: false,
   });
   touch();
 }
@@ -194,18 +207,30 @@ function finish(uuid, job, failure) {
 
 /** What an interactive bash without a terminal says on its own. */
 const NOISE = /cannot set terminal process group|no job control in this shell/;
-/** @param {string} text */
-const lastLine = (text) =>
-  text
-    .split("\n")
+/** Said beside the result, whatever it is. */
+const ASIDE = /^(warning|note):/;
+/** How the CLI begins the line that says what went wrong. */
+const FAILURE = /^(failed to|could not) /;
+
+/** What bakers said about the result: its failure line, else its last line. It prints failures to
+ *  stdout and warnings to stderr, so both count. @param {{ code: number, stdout: string, stderr: string }} out */
+function wordsOf(out) {
+  const lines = (out.code === 0 ? [out.stderr, out.stdout] : [out.stdout, out.stderr])
+    .flatMap((text) => text.split("\n"))
     .map((l) => l.trim())
-    .filter((l) => l && !NOISE.test(l))
-    .at(-1);
+    .filter((l) => l && !NOISE.test(l));
+  const said = lines.filter((l) => !ASIDE.test(l));
+  return { said: said.filter((l) => FAILURE.test(l)).at(-1) ?? said.at(-1), aside: lines.at(-1) };
+}
 
 /** Runs the command. @param {string} uuid @param {Job} job */
 async function callBakers(uuid, job) {
-  // checked again: the machine may have gone since the click
-  const why = whyNot(uuid, job.kind);
+  // checked again: since the click the machine may have gone, or its name may lead to another one
+  let why = whyNot(uuid, job.kind);
+  if (!why) {
+    await readIdentityOf(connectionTo(runnerOf(uuid)?.machine)?.herdr ?? null);
+    why = whyNot(uuid, job.kind);
+  }
   const r = runnerOf(uuid);
   if (why || !r) return finish(uuid, job, why ?? "This runner is not known");
   const c = runnerCall(r, job.kind, connectionTo(r.machine)?.herdr ?? null);
@@ -217,11 +242,10 @@ async function callBakers(uuid, job) {
   }
   // `runner stop` may fail and still exit 0: only its words tell
   const stopped = job.kind === "start" || /stopped runner/.test(`${out.stdout}\n${out.stderr}`);
-  if (out.code !== 0 || !stopped) {
-    const [first, second] = out.code === 0 ? [out.stdout, out.stderr] : [out.stderr, out.stdout];
-    const words = lastLine(first) ?? lastLine(second);
-    return finish(uuid, job, words ?? `bakers ended with ${out.code} and said nothing`);
-  }
+  const { said, aside } = wordsOf(out);
+  if (out.code !== 0 || !stopped)
+    return finish(uuid, job, said ?? aside ?? `bakers ended with ${out.code} and said nothing`);
+  job.said = said ?? null;
   job.called = Date.now();
 }
 
@@ -236,13 +260,19 @@ async function watch(uuid, job) {
     if (job.kind === "start" ? fresh.online : fresh.status === "offline")
       return finish(uuid, job, null);
     // It crashed while stopping: neither heartbeat nor lease is alive, nobody will say offline.
-    if (job.kind === "stop" && fresh.silent)
+    if (job.kind === "stop" && fresh.silent) {
+      job.crashed = true;
       return finish(uuid, job, "It stopped reporting before it was offline");
+    }
   } catch {
     // the next read may answer; a runner that is gone leaves with the next load
   }
   if (job.kind === "start" && Date.now() - (job.called ?? 0) >= ONLINE_MS)
-    finish(uuid, job, "It did not come online within 30 s");
+    finish(
+      uuid,
+      job,
+      `It did not come online within 30 s${job.said ? `. bakers said: ${job.said}` : ""}`,
+    );
 }
 
 /** The window task: one step of every job; a slow one does not hold up the others. */
