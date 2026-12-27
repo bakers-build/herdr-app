@@ -195,3 +195,66 @@ test("a machine that answers without its earlier identity loses it", async () =>
   await state.readIdentities();
   expect(env.shared["bakers.machineIds"]).toEqual({});
 });
+
+const U = "0b7c1f0e-1111-4222-8333-444455556666";
+const marked = machine(U, "krew-prod", { address: "ssh://bakers@bb-krew" });
+const entry = (name: string, extra: any = {}) => ({
+  name,
+  target: `ssh -o HostKeyAlias=bakers-${U} -l bakers bb-krew`,
+  via: true,
+  id: "core1",
+  state: "connected",
+  why: null,
+  ...extra,
+});
+
+test("the mod's own entry is its machine without a readable machine_id, not verified", () => {
+  env.machines = [herdr("krew-prod")];
+  state.setMachines({ entries: [entry("krew-prod")] });
+  // a second machine of that name: the mark decides, not the name
+  expect(of(marked, [marked, machine("m2", "krew-prod")])).toEqual({
+    state: "connected",
+    herdr: "krew-prod",
+    verified: false,
+    reason: null,
+    text: "Connected",
+  });
+});
+
+test("a remembered core is its machine at that address", () => {
+  env.machines = [herdr("prod")];
+  state.setMachines({ entries: [entry("prod", { via: false, target: "x@y" })] });
+  env.shared["bakers.machineCores"] = { core1: { uuid: U, address: marked.address } };
+  expect(of(marked)).toMatchObject({ herdr: "prod", verified: false, text: "Connected as prod" });
+  env.shared["bakers.machineCores"] = { core1: { uuid: U, address: "ssh://old" } };
+  expect(of(marked).state).toBe("not-set-up");
+});
+
+test("why an entry is down: the network's reason for the mod's own, else herdr-core's words", () => {
+  env.machines = [herdr("krew-prod", "unavailable")];
+  state.setMachines({ entries: [entry("krew-prod", { state: "unreachable", why: "timed out" })] });
+  expect(of(marked).text).toBe("Not reachable: timed out");
+  state.setMachines({ entries: [entry("krew-prod", { state: "needs_login", why: "denied" })] });
+  expect(of(marked).text).toBe("Not reachable: It does not let you in as bakers");
+  state.setMachines({ problems: new Map([[U, "It is offline in the private network"]]) });
+  expect(of(marked).text).toBe("Not reachable: It is offline in the private network");
+});
+
+test("a machine that cannot be connected says why; one being added is connecting", () => {
+  state.setMachines({ problems: new Map([[U, "It is offline in the private network"]]) });
+  expect(of(marked)).toEqual({
+    state: "not-set-up",
+    herdr: undefined,
+    verified: false,
+    reason: "It is offline in the private network",
+    text: "Not connected: It is offline in the private network",
+  });
+  state.setMachines({ adding: new Set([U]) });
+  expect(of(marked)).toMatchObject({ state: "connecting", text: "Connecting" });
+});
+
+test("an entry that is down reads connecting while it is tried again", () => {
+  env.machines = [herdr("krew-prod", "unavailable")];
+  state.setMachines({ entries: [entry("krew-prod")], adding: new Set([U]) });
+  expect(of(marked)).toMatchObject({ state: "connecting", herdr: "krew-prod" });
+});

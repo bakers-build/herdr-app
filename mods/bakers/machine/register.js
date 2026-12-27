@@ -1,10 +1,15 @@
 // machine/register: what the machine module contributes to the registry: its list in the overlay
-// and its detail.
+// and its detail, the window task that keeps Herdr's machines like the bakers machines, and what
+// the user can ask of it.
 import { define } from "../core/registry.js";
 import { connectionTo, getMachines } from "./state.js";
+import { connectAgain, signIn, tick } from "./sync.js";
 import MachineDetail from "./view/detail.js";
 
 export function register() {
+  define("window.task", "machine.sync", { every: 1000, run: () => tick() });
+  define("action", "machine.connect", { run: connectAgain });
+  define("action", "machine.signin", { run: signIn });
   define("route", "machine.detail", { view: MachineDetail }); // drawn by shell.manage
   define("manage.section", "machines", {
     order: 1,

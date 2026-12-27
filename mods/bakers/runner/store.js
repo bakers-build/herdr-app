@@ -4,7 +4,7 @@
 // (serveRequested, load) and run the jobs (serveJobs). A start or stop has succeeded when the
 // runner's state says so, never because the command returned. Every change moves shared
 // bakers.runnersAt, so every copy redraws.
-import { exec, notify, setShared } from "herdr";
+import { exec, notify } from "herdr";
 import { classify } from "../core/errors.js";
 import { onlyOwner, UNKNOWN_USER } from "../machine/model.js";
 import {
@@ -15,6 +15,7 @@ import {
   readIdentities,
   readIdentityOf,
   setMachines,
+  touch,
 } from "../machine/state.js";
 import { runnerCall } from "./commands.js";
 import { currentUser, listRunners, readRunner } from "./repository.js";
@@ -48,7 +49,6 @@ let loads = 0;
 let started = null;
 /** @type {Map<string, Job>} by runner */
 let jobs = new Map();
-let touched = 0;
 
 export function _resetForTests() {
   runners = [];
@@ -56,11 +56,7 @@ export function _resetForTests() {
   loads = 0;
   started = null;
   jobs = new Map();
-  touched = 0;
 }
-
-/** Redraws every copy. */
-const touch = () => setShared("bakers.runnersAt", ++touched);
 
 /** @param {string | null | undefined} uuid */
 const runnerOf = (uuid) => runners.find((r) => r.uuid === uuid) ?? null;
