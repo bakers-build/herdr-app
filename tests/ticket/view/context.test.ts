@@ -1,6 +1,15 @@
-import { beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { bakersLayout } from "../../../scripts/layout.js";
-import { activeSpace, applies, backend, list, live, read, resetMod } from "../../fixtures/shop";
+import {
+  activeSpace,
+  applies,
+  backend,
+  list,
+  live,
+  read,
+  NOW,
+  resetMod,
+} from "../../fixtures/shop";
 import {
   click,
   env,
@@ -29,7 +38,10 @@ const writes = () => tools().filter(([t]) => !/_(read|list|search)$/.test(t));
 beforeEach(() => {
   reset();
   resetMod();
+  setSystemTime(new Date(NOW)); // ages do not depend on how long the suite has run
 });
+
+afterEach(() => setSystemTime());
 
 /** The panel on the selected ticket, SHOP-41 unless a test selected another; none when select is false. */
 async function panel(select = true, extra: Record<string, unknown> = {}) {

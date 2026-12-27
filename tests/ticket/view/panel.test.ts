@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
-import { applies, list, live, read, ticketPanel, resetMod } from "../../fixtures/shop";
+import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
+import { applies, list, live, read, ticketPanel, NOW, resetMod } from "../../fixtures/shop";
 import { bakersLayout } from "../../../scripts/layout.js";
 import {
   click,
@@ -25,7 +25,10 @@ const { findNode }: any = await import("../../../mods/bakers/core/herdr.js");
 beforeEach(() => {
   reset();
   resetMod();
+  setSystemTime(new Date(NOW)); // ages do not depend on how long the suite has run
 });
+
+afterEach(() => setSystemTime());
 
 test("header: identifier, state pill, Frozen, agent line, Edit... and ... (no Actions button)", async () => {
   env.terminals = [live("studio-mac/t7")];

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
-import { activeSpace, backend, list as shop, resetMod } from "../../fixtures/shop";
+import { activeSpace, backend, list as shop, NOW, resetMod } from "../../fixtures/shop";
 import {
   asCopy,
   click,
@@ -27,6 +27,7 @@ const actions: any = await import("../../../mods/bakers/core/actions.js");
 beforeEach(() => {
   reset();
   resetMod();
+  setSystemTime(new Date(NOW)); // ages do not depend on how long the suite has run
 });
 
 afterEach(() => setSystemTime());
