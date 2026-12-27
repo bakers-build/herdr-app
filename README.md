@@ -41,8 +41,8 @@ select, Esc ends an edit or closes the window; the selected ticket stays selecte
 - **Runners:** online or offline, Start and Stop, autostart, assignment, folder. Stop names the
   tickets with an active run and asks in place. Start and Stop work for your own runners on
   machines Herdr is connected to; otherwise the button is off and says why.
-- **Machines:** how Herdr reaches each: Connected, Connecting, Not reachable, Not set up in Herdr or
-  No SSH address. Herdr's name for a machine may differ: the mod compares the `machine_id` in
+- **Machines:** how Herdr reaches each: Connected, Connecting, Not reachable, Not connected (with
+  the reason) or No SSH address; *Connect again*, and whether this computer is in the private network. Herdr's name for a machine may differ: the mod compares the `machine_id` in
   the machine's `~/.bakers/machine.config.js`, and only that value leaves the machine.
 
 On your own machines you change the name, parallel runs, *Private network* and *SSH user* in place, on
@@ -51,6 +51,27 @@ older bakers server does not know.
 
 The gear carries a dot while tickets wait for an offline runner of yours. Such a ticket says so
 under *Agent and runner* and offers Start runner; cmd-K offers it too once you type.
+
+## Machines
+
+The machines you see in bakers appear in Herdr on their own, so *Show agent* works for a run on any
+of them. The mod reads them with the runners, adds the missing ones to Herdr's machines and removes
+its own entry when a machine is gone from bakers. It never changes an entry you added yourself, and
+it installs nothing.
+
+**Taking part.** This computer needs [tailscale](https://tailscale.com/download) and has to be in your
+workspace's private network: *Join private network* (on the ticket or at a machine in Manage bakers)
+runs `bakers tailscale up` in a tab. On a Mac the Tailscale app alone is enough to connect; joining
+needs its terminal command too, installed from the app's settings. The other machine needs an SSH address in bakers and herdr-core.
+Whatever is missing is named at the ticket and at the machine.
+
+**Host keys.** The mod connects only to a machine whose SSH host key the private network reports. It
+keeps these keys in `~/.config/herdr-app/bakers-known-hosts`, never in `~/.ssh`. When a key changes,
+the machine is refused until you choose *Connect again*.
+
+**Removing the entries.** While the mod runs, an entry removed by hand comes back. After removing the
+mod, `hc machine ls` shows its entries by `HostKeyAlias=bakers-…`; `hc machine rm <name>` removes one,
+and the file above can go.
 
 ## Releases
 
@@ -111,7 +132,7 @@ socket, it stops before writing anything.
 | cmd-shift-B | Tickets tab |
 | cmd-shift-N | New ticket |
 | cmd-K | Actions of the selected ticket (on the Tickets tab or while the panel shows it) and the bakers commands |
-| Tickets tab | Up/Down select (the panel follows), Enter, cmd-Enter or a double click show the ticket in the panel, `/` filter, N new ticket, R refresh; the filter bar narrows the list: My runs, Mine, State, Label, Type, Clear. My runs lists the tickets with an active run on one of your runners |
+| Tickets tab | Up/Down select (the panel follows), Enter, cmd-Enter or a double click show the ticket in the panel, `/` filter, N new ticket, R refresh; the filter bar narrows the list: Projects, Machines (where a ticket's runner is, or No machine), My runs, Mine, State, Label, Type, Clear. My runs lists the tickets with an active run on one of your runners |
 | Projects tab | Up/Down select (the panel follows, once it shows a project), Enter, cmd-Enter or a double click show the project in the panel, `/` search by name, key or workspace, Esc clears it, R refresh |
 | Project panel (once clicked into) | R reads the project again |
 | Ticket panel (once clicked into) | A acts on the Needs-you card, E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, G shows the agent and focuses its run, R moves the run, D shows the next document tab, T goes to the next tab (Overview, Testing, Runs); a click on the title edits title and description: cmd-Enter saves, Esc cancels. Restart runs... is in `...` and cmd-K |
@@ -201,7 +222,8 @@ Reads go to the bakers JSON:API with your own sign-in: the mod asks `bakers auth
 0.10.1-next.11 or later) for a short-lived token, keeps it in memory only and asks again
 after a 401. With an older CLI it reads through `bakers dropsh` instead. Writes (comment,
 edit, state, freeze, move, cancel, classify, labels, autostart) go through `bakers tools`. Starting
-and stopping a runner runs `bakers runner start` or `stop` in its folder, on its machine.
+and stopping a runner runs `bakers runner start` or `stop` in its folder, on its machine. Herdr's
+machines are changed through `hc machine` (see *Machines*).
 The mod puts no ticket content into Herdr's shared state; an inspector save shares its outcome
 (identifier, field, "Saved" or the server's reason) so the panel shows it at the field.
 

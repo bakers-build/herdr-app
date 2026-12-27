@@ -18,3 +18,16 @@ decided a design choice, the choice is named.
 | `defaults/mods/workspace-status/main.js` | The status bar block the bakers status item sits beside |
 | `scripts/picker.test.ts` | The test pattern: real mod source over stubbed globals, recorded element calls |
 | `vendor/gpui-kit/crates/shell/src/typings.rs` | Source of the generated `gpui-kit.d.ts`: `InputState`, `TextareaState`, `Textarea`, `TextView.markdown`, `KeyEvent` (`keystroke` spells the platform key `cmd` everywhere), `ClickEvent.click_count`. Vendored from an installed Herdr as `types/gpui-kit.d.ts` (see `docs/conventions.md`) |
+
+## Machines (herdr-core 0.1.23, Herdr 0.1.21)
+
+Read in herdr-core's `machines.rs`, `api.rs` and `remote.rs` and in Herdr's `AGENTS.md`.
+
+| Fact | Used for |
+|---|---|
+| `hc machine add <target>` runs ssh in batch mode and takes no ssh option; `--name <n> --via '<command>'` runs any command through `sh` | The mod's entries are `--via`: only so can the host key be checked |
+| `hc machine ls --json` gives `name, target, via, id, state` and, while down, `why`; a `--via` command is the `target` | The mark in the command tells the mod's entries from the user's |
+| Adding dials first. A core that is already there is refused with `already_added` ("… already added as worker"), a used name with `name_taken`, this core with "… is this core"; errors are `{"error":{kind,message,hint}}` on stderr | A hand-added entry is recognised by its core; *Connect again* probes with a second add |
+| The core dials a lost machine again by itself, at most 30 s apart | The mod never redials an entry it has |
+| `hc machine login <name>` works only in a terminal | *Connect again* on a hand-added entry opens a tab |
+| `hc machine rm` leaves the terminals there running | Replacing an entry ends no run |
