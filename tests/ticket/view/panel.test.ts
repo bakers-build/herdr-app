@@ -218,7 +218,7 @@ test("a refresh landing while a body is read keeps the body the user opened", as
   click(find(copy.render(), "comment-p0"));
   await flush();
   // A refresh replaces the detail with fresh, unloaded comments while the request is out.
-  env.shared["bakers.needs"] = { count: 0, ids: [], updated: Date.now() };
+  env.shared["bakers.myRuns"] = { count: 0, ids: [], updated: Date.now() };
   fireTimers();
   await flush();
   release();

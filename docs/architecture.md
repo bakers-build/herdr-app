@@ -58,14 +58,15 @@ mods/bakers/
                                   ticket.actions, ticket.field-picker
     model.js                      the Ticket, Run, Comment shapes (JSDoc) and the mapping from
                                   JSON:API entities
-    rules.js                      what a ticket means: who needs you, since when, closed
+    rules.js                      what a ticket means: who needs you, since when, closed,
+                                  whose runners its active runs are on
     repository.js                 reads (JSON:API): open tickets, plans, one ticket, activity,
                                   search, runners, a list's server query
     commands.js                   writes (bakers tools): comment, edit, transition,
                                   freeze, cancel run, runner, create, classify, labels
     store.js                      the open tickets of every readable project in memory,
                                   refresh, derived facts, the workspace catalogs
-    filter.js                     the Tickets tab's filter (Needs me, Mine, State, Label,
+    filter.js                     the Tickets tab's filter (My runs, Mine, State, Label,
                                   Type; shared as bakers.filter) AND the chosen projects
                                   (bakers.projects), applied to the records
     tabs.js                       the selection (bakers.selected): select a ticket into the
@@ -74,11 +75,11 @@ mods/bakers/
     exec.js                       Execute: a shell beside the run (`hc run --bg`), found again
                                   by its labels, ordered by opened
     needs.js                      the toast for a ticket that newly asks a question
-    window.js                     the window task: refresh, needs count, toasts; closes leftover
+    window.js                     the window task: refresh, My runs count, toasts; closes leftover
                                   ticket tabs once
     presenter/                    view modes, one ticket → props: full, card, context,
                                   search, notification, counts; field/agent-line
-    list/                         list definitions: needs-me, open, closed;
+    list/                         list definitions: my-runs, open, closed;
                                   index (lookup, empty text)
     form/                         form definitions: comment, edit, confirm (state, freeze,
                                   unfreeze, move, cancel), create, section (a panel section
@@ -132,7 +133,7 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | type | id | definition | registered by |
 |---|---|---|---|
 | `route` | route name (`ticket.list`, `menu`, …) | `{ view, open? }`: the view class and the route's fixed overlay fields | every module, `ui` (`menu`, `dialog`) |
-| `list` | list id (`needs-me`, `open`, `closed`) | the list definition | `ticket` |
+| `list` | list id (`my-runs`, `open`, `closed`) | the list definition | `ticket` |
 | `form` | form kind (`create`, `state`, …) | `{ build(props) }` | `ticket` |
 | `action` | action name (`ticket.refresh`, `form.open`, …) | `{ run(...args) }` | `ticket`, `ui` |
 | `tab` | kind (`ticket`) | `{ route, props(key), match, home? }`: a keyed tab of the kind; `match` reads the key (group 1) and the rest of the name (group 2), must accept `<key> <word>` (the key alone is tried as `<key> x`), and the kinds must not overlap; `home` is `{ name, route, index }` | `ticket` |
@@ -280,15 +281,16 @@ The Tickets list, from Herdr to the pixels:
 2. **`main.js`** looks the route's view up with `viewOf` (the `route` type of the registry) and
    runs `ticket/view/list.js`.
 3. **The view** reads the filter (`ticket/filter.js`, shared as `bakers.filter`) and looks up
-   the list it needs (Needs me, open or closed) with `findList` (`list/lookup.js`), which reads
+   the list it needs (My runs, open or closed) with `findList` (`list/lookup.js`), which reads
    the `list` type of the registry.
 4. **The data:**
    - A local list takes the store's open tickets (`ticket/store.js`, loaded by
      `ticket/repository.js` through `core/api.js`).
    - A server list (State: Closed) loads its pages through `repository.query`, built from
      its definition by `list/query.js`.
-5. **`ticket/filter.js`** narrows the records by the filter bar (Needs me, Mine, State, Label,
-   Type), then **`list/run.js`** applies the definition's filters, derived filters, the exposed
+5. **`ticket/filter.js`** narrows the records by the filter bar (My runs, Mine, State, Label,
+   Type; My runs: an active run on a runner of the signed-in user, `onMyRunner` in
+   `ticket/rules.js`), then **`list/run.js`** applies the definition's filters, derived filters, the exposed
    filter (the filter field), sort, group and pager.
 6. **`ticket/presenter/card.js`** turns each record into card props.
 7. **`ui/components/card.js`** and `ui/components/pager.js` draw them.
@@ -328,7 +330,7 @@ defineList({
 
 The other parts a definition may have:
 - `filters`: local conditions;
-- `derived`: conditions on derived facts, such as who needs you;
+- `derived`: conditions on derived facts, such as whether a ticket is closed;
 - `sort` and `group`;
 - `args`: through the key (`id:arg`), handed to the definition (label, query, filters); the
   engine supports them, though no current list takes any;
@@ -429,7 +431,7 @@ offline.
 - **Shared between copies (`setShared`):** identifiers, counts and flags only
   (`bakers.projects` (the chosen projects' uuids, none = every project; Clear keeps it),
   `bakers.projectCounts` (each project's count for the Projects popup), `bakers.filter`,
-  `bakers.selected`, `bakers.needs`, `bakers.runHidden`, `bakers.runFocus`,
+  `bakers.selected`, `bakers.myRuns` (count and identifiers of My runs), `bakers.runHidden`, `bakers.runFocus`,
   `bakers.panelAt`, `bakers.panelHiddenAt`, `bakers.panelTicket` (the
   identifier and state of the ticket the panel shows; the E2E test reads it), `bakers.manageList` (the overlay's last
   list), `bakers.machineIds` (the `machine_id` by Herdr machine name), `bakers.waitingOffline`

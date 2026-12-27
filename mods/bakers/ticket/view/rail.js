@@ -1,5 +1,5 @@
-// ticket/view/rail: the bakers button with the needs-you count; it opens the Tickets tab on
-// Needs me. The shell's rail draws it (rail.item "ticket").
+// ticket/view/rail: the bakers button with the My runs count; it opens the Tickets tab on
+// My runs. The shell's rail draws it (rail.item "ticket").
 import { shared } from "herdr";
 import { square } from "../../ui/components/square.js";
 import { tokens } from "../../ui/theme.js";
@@ -10,7 +10,7 @@ import { ensureTicketsTab } from "../tabs.js";
 export default class TicketRail {
   render() {
     const t = tokens();
-    const label = railLabel(/** @type {any} */ (shared("bakers.needs"))?.count ?? 0);
+    const label = railLabel(/** @type {any} */ (shared("bakers.myRuns"))?.count ?? 0);
     return square()
       .id("rail-bakers")
       .border_color(t.accent)
@@ -19,7 +19,7 @@ export default class TicketRail {
       .text_color(t[label.tone])
       .accessibility_label(label.aria)
       .on_click(() => {
-        setFilter({ ...DEFAULT_FILTER, needsMe: true });
+        setFilter({ ...DEFAULT_FILTER, myRuns: true });
         ensureTicketsTab();
       })
       .child(label.text);

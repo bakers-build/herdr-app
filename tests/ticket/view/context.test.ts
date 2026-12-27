@@ -405,7 +405,7 @@ test("AC4: after a refresh, the panel shows the newest acceptance", async () => 
     },
   ];
   try {
-    env.shared["bakers.needs"] = { count: 0, ids: [], updated: Date.now() };
+    env.shared["bakers.myRuns"] = { count: 0, ids: [], updated: Date.now() };
     fireTimers();
     await flush();
     expect(markdownOf(find(copy.render(), "section-acceptance"))).toBe("Saved.");
@@ -843,7 +843,7 @@ test("AC7: when ready-to-test goes away, the panel shows the Overview", async ()
     click(find(copy.render(), "tab-testing"));
     expect(shownTab(copy.render())).toBe("testing");
     row.labels = row.labels.filter((l: string) => l !== "ready-to-test");
-    env.shared["bakers.needs"] = { count: 0, ids: [], updated: Date.now() };
+    env.shared["bakers.myRuns"] = { count: 0, ids: [], updated: Date.now() };
     fireTimers();
     await flush();
     const root = copy.render();
@@ -861,7 +861,7 @@ test("F5: once ready-to-test went away, its return keeps the Overview until Test
     // Returns nothing: a drawn element answers every call, then too, so it cannot be awaited.
     let n = 0;
     const refresh = async () => {
-      env.shared["bakers.needs"] = { count: 0, ids: [], updated: Date.now() + ++n };
+      env.shared["bakers.myRuns"] = { count: 0, ids: [], updated: Date.now() + ++n };
       fireTimers();
       await flush();
     };

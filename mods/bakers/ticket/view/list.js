@@ -28,7 +28,7 @@ import {
   loadExpired,
   menuCatalog,
   needsLoad,
-  publishNeeds,
+  publishMyRuns,
   ready,
   refresh,
   refreshRequested,
@@ -109,8 +109,8 @@ export default class TicketList {
   server = { key: null, rows: [], more: false, page: -1 };
   /** @type {any[]} the header.tool views */
   tools = [];
-  /** @type {string | null} the project choice whose needs count was last published */
-  needsFor = null;
+  /** @type {string | null} the project choice and user whose My runs count was last published */
+  myRunsFor = null;
   /** @type {string | null} the project counts last shared with the Projects popup */
   countsShared = null;
 
@@ -147,12 +147,12 @@ export default class TicketList {
     cx.timer.every(CHECK_MS, (cx) => this.check(cx));
   }
 
-  /** Loads the tickets and shares the needs count. @param {import("gpui-kit").Context} cx */
+  /** Loads the tickets and shares the My runs count. @param {import("gpui-kit").Context} cx */
   follow(cx) {
     cx.notify();
     cx.spawn(async (cx) => {
       await ready();
-      publishNeeds();
+      publishMyRuns();
       cx.notify();
     });
   }
@@ -184,11 +184,13 @@ export default class TicketList {
         await serveRequested();
         cx.notify();
       });
-    // The rail and the status count who needs you among the chosen projects.
+    // The rail counts My runs among the chosen projects; the signed-in user may answer after
+    // the tickets, so a user newly known counts anew.
     const scope = JSON.stringify(projects);
-    if (scope !== this.needsFor && getStore().updated !== null) {
-      this.needsFor = scope;
-      publishNeeds();
+    const countedFor = JSON.stringify([projects, getStore().user?.uuid ?? null]);
+    if (countedFor !== this.myRunsFor && getStore().updated !== null) {
+      this.myRunsFor = countedFor;
+      publishMyRuns();
     }
     this.shareCounts();
     // The server list's rows belong to a project choice: a new choice starts over.
@@ -362,7 +364,7 @@ export default class TicketList {
       .child(this.filterBar());
   }
 
-  /** Projects, Needs me, Mine, State, Label, Type and Clear; each count is what its choice
+  /** Projects, My runs, Mine, State, Label, Type and Clear; each count is what its choice
    *  would show with the other active parts of the filter and the chosen projects. */
   filterBar() {
     const t = tokens();
@@ -434,7 +436,7 @@ export default class TicketList {
           () => openRoute("project.filter"),
         ).child(svg(icons.down).size(10)),
       )
-      .child(toggle("filter-needs-me", f.needsMe, "Needs me", n.needsMe, { needsMe: !f.needsMe }))
+      .child(toggle("filter-my-runs", f.myRuns, "My runs", n.myRuns, { myRuns: !f.myRuns }))
       .child(mine)
       .child(
         menu("filter-state", `State: ${stateLabel(f.state)}`, f.state !== "open", [

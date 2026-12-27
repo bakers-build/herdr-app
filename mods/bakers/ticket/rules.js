@@ -71,6 +71,25 @@ export const activeRun = (runs) =>
       null,
     );
 
+/** Whose runners the active runs are on: each owner's uuid once, unknown owners left out.
+ *  @param {any[]} runs @returns {string[]} */
+export const runOwners = (runs) => [
+  ...new Set(
+    (runs ?? [])
+      .filter((r) => !r.closed)
+      .map((r) => r.owner)
+      .filter(Boolean),
+  ),
+];
+
+/**
+ * Whether a ticket has an active run on a runner of the user (My runs). Without a known user, or
+ * a run whose runner's owner could not be read, it has none.
+ * @param {any} record a list record (store.row) @param {{ uuid?: string } | null} user
+ */
+export const onMyRunner = (record, user) =>
+  Boolean(user?.uuid) && (record?.runOwners ?? []).includes(user?.uuid);
+
 /**
  * Whether a ticket waits for its runner to run: open, not frozen, on a runner, without an active
  * run, not waiting for you (a question, a plan to approve, a review) and without an open blocker.

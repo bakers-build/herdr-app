@@ -38,6 +38,7 @@ const rec = (id: string, state: string, extra: any = {}) => ({
   labels: [],
   assignee: null,
   type: null,
+  runOwners: [],
   ...extra,
 });
 const records = [
@@ -47,6 +48,7 @@ const records = [
     labels: ["Question", "auto"],
     assignee: "pg",
     type: "bug",
+    runOwners: ["u1"],
   }),
   rec("SHOP-56", "plan", {
     why: "Plan ready for approval",
@@ -55,8 +57,8 @@ const records = [
     assignee: "jo",
     type: "feature",
   }),
-  rec("SHOP-57", "qualification", { type: "feature", assignee: "pg" }),
-  rec("SHOP-58", "working", { labels: ["ui"], type: "chore" }),
+  rec("SHOP-57", "qualification", { type: "feature", assignee: "pg", runOwners: ["u2", "u1"] }),
+  rec("SHOP-58", "working", { labels: ["ui"], type: "chore", runOwners: ["u2"] }),
   rec("SHOP-60", "review", { why: "Ready for review", since: 100, assignee: "pg", type: "bug" }),
 ];
 const user = { uuid: "u1", name: "pg" };
@@ -66,7 +68,7 @@ const run = (patch: any, u: any = user) =>
 
 test("each filter alone", () => {
   expect(run({})).toEqual(["SHOP-41", "SHOP-56", "SHOP-57", "SHOP-58", "SHOP-60"]);
-  expect(run({ needsMe: true })).toEqual(["SHOP-41", "SHOP-56", "SHOP-60"]);
+  expect(run({ myRuns: true })).toEqual(["SHOP-41", "SHOP-57"]);
   expect(run({ mine: true })).toEqual(["SHOP-41", "SHOP-57", "SHOP-60"]);
   expect(run({ state: "working" })).toEqual(["SHOP-41", "SHOP-58"]);
   expect(run({ state: "open" })).toHaveLength(5);
@@ -75,8 +77,11 @@ test("each filter alone", () => {
 });
 
 test("filters AND each other and the / text", () => {
-  expect(run({ needsMe: true, mine: true })).toEqual(["SHOP-41", "SHOP-60"]);
-  expect(run({ needsMe: true, mine: true, state: "review" })).toEqual(["SHOP-60"]);
+  expect(run({ myRuns: true, mine: true })).toEqual(["SHOP-41", "SHOP-57"]);
+  expect(run({ myRuns: true, state: "working" })).toEqual(["SHOP-41"]);
+  expect(run({ myRuns: true, state: "review" })).toEqual([]);
+  expect(run({ myRuns: true, type: "feature" })).toEqual(["SHOP-57"]);
+  expect(run({ myRuns: true, label: "auto", mine: true })).toEqual(["SHOP-41"]);
   expect(run({ label: "auto", type: "bug" })).toEqual(["SHOP-41"]);
   const l = listForFilter({ ...DEFAULT_FILTER, mine: true, type: "bug" });
   const rows = applyFilter(records, { ...DEFAULT_FILTER, mine: true, type: "bug" }, { user });
@@ -86,7 +91,7 @@ test("filters AND each other and the / text", () => {
 test("isActive and clearFilter", () => {
   expect(currentFilter()).toEqual(DEFAULT_FILTER);
   expect(DEFAULT_FILTER).toEqual({
-    needsMe: false,
+    myRuns: false,
     mine: false,
     state: "open",
     label: null,
@@ -94,7 +99,7 @@ test("isActive and clearFilter", () => {
   });
   expect(isActive(DEFAULT_FILTER, user)).toBe(false);
   for (const p of [
-    { needsMe: true },
+    { myRuns: true },
     { mine: true },
     { state: "plan" },
     { state: "closed" },
@@ -102,17 +107,36 @@ test("isActive and clearFilter", () => {
     { type: "bug" },
   ])
     expect(isActive({ ...DEFAULT_FILTER, ...p }, user)).toBe(true);
-  setFilter({ needsMe: true });
+  setFilter({ myRuns: true });
   setFilter({ label: "ui" });
-  expect(currentFilter()).toEqual({ ...DEFAULT_FILTER, needsMe: true, label: "ui" });
-  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT_FILTER, needsMe: true, label: "ui" });
+  expect(currentFilter()).toEqual({ ...DEFAULT_FILTER, myRuns: true, label: "ui" });
+  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT_FILTER, myRuns: true, label: "ui" });
   clearFilter();
   expect(currentFilter()).toEqual(DEFAULT_FILTER);
 });
 
-test("counts: Needs me, Mine, Open, each state, label and type", () => {
+test("My runs matches nothing without the signed-in user, unlike Mine", () => {
+  expect(run({ myRuns: true }, null)).toEqual([]);
+  expect(counts(records, null).myRuns).toBe(0);
+  expect(isActive({ ...DEFAULT_FILTER, myRuns: true }, null)).toBe(true);
+});
+
+test("a filter the old version shared, with needsMe, filters nothing", () => {
+  env.shared["bakers.filter"] = {
+    needsMe: true,
+    mine: false,
+    state: "open",
+    label: null,
+    type: null,
+  };
+  expect(isActive(currentFilter(), user)).toBe(false);
+  expect(applyFilter(records, currentFilter(), { user })).toHaveLength(5);
+  expect(listForFilter(currentFilter()).def.id).toBe("open");
+});
+
+test("counts: My runs, Mine, Open, each state, label and type", () => {
   const today = {
-    needsMe: 3,
+    myRuns: 2,
     mine: 3,
     open: 5,
     states: { qualification: 1, plan: 1, working: 2, review: 1 },
@@ -124,25 +148,25 @@ test("counts: Needs me, Mine, Open, each state, label and type", () => {
   expect(counts(records, user, DEFAULT_FILTER)).toEqual(today);
 });
 
-test("Mine counts 0 under Needs me when none of my tickets needs me", () => {
+test("Mine counts 0 under My runs when none of my tickets runs on my runner", () => {
   const recs = [
     rec("SHOP-70", "working", { assignee: "pg" }),
-    rec("SHOP-71", "plan", { why: "Plan ready for approval", assignee: "jo" }),
+    rec("SHOP-71", "plan", { assignee: "jo", runOwners: ["u1"] }),
   ];
-  const f = { ...DEFAULT_FILTER, needsMe: true, mine: true };
+  const f = { ...DEFAULT_FILTER, myRuns: true, mine: true };
   expect(counts(recs, user, f).mine).toBe(0);
   expect(applyFilter(recs, f, { user })).toHaveLength(0);
 });
 
 test("a toggle counts with the other active parts", () => {
-  expect(counts(records, user, { ...DEFAULT_FILTER, mine: true }).needsMe).toBe(2);
-  expect(counts(records, user, { ...DEFAULT_FILTER, needsMe: true }).mine).toBe(2);
+  expect(counts(records, user, { ...DEFAULT_FILTER, mine: true }).myRuns).toBe(2);
+  expect(counts(records, user, { ...DEFAULT_FILTER, myRuns: true }).mine).toBe(2);
 });
 
 test("State, Label and Type entries count with the other active parts", () => {
-  const byNeedsMe = counts(records, user, { ...DEFAULT_FILTER, needsMe: true });
-  expect(byNeedsMe.open).toBe(3);
-  expect(byNeedsMe.states).toEqual({ qualification: 0, plan: 1, working: 1, review: 1 });
+  const byMyRuns = counts(records, user, { ...DEFAULT_FILTER, myRuns: true });
+  expect(byMyRuns.open).toBe(2);
+  expect(byMyRuns.states).toEqual({ qualification: 1, plan: 0, working: 1, review: 0 });
   expect(counts(records, user, { ...DEFAULT_FILTER, type: "feature" }).labels).toEqual({
     Question: 0,
     auto: 1,
@@ -155,8 +179,8 @@ test("State, Label and Type entries count with the other active parts", () => {
   });
 });
 
-test("with Needs me and Mine on, every count is what its choice shows", () => {
-  const f = { ...DEFAULT_FILTER, needsMe: true, mine: true, state: "open" };
+test("with My runs and Mine on, every count is what its choice shows", () => {
+  const f = { ...DEFAULT_FILTER, myRuns: true, mine: true, state: "open" };
   const n = counts(records, user, f);
   const shown = (patch: any) => {
     const g = { ...f, ...patch };
@@ -165,7 +189,7 @@ test("with Needs me and Mine on, every count is what its choice shows", () => {
   };
   const { labels, types } = choices(records);
   const pairs: [number | null, any][] = [
-    [n.needsMe, { needsMe: true }],
+    [n.myRuns, { myRuns: true }],
     [n.mine, { mine: true }],
     [n.open, { state: "open" }],
     ...Object.entries(n.states).map(([s, c]): [number, any] => [c as number, { state: s }]),
@@ -195,10 +219,10 @@ test("counts: a catalog value no open ticket carries counts 0, under the same ru
 });
 
 test("Recently closed keeps today's counts", () => {
-  expect(counts(records, user, { ...DEFAULT_FILTER, state: "closed", needsMe: true })).toEqual(
+  expect(counts(records, user, { ...DEFAULT_FILTER, state: "closed", myRuns: true })).toEqual(
     counts(records, user),
   );
-  expect(counts(records, null, { ...DEFAULT_FILTER, needsMe: true }).mine).toBeNull();
+  expect(counts(records, null, { ...DEFAULT_FILTER, myRuns: true }).mine).toBeNull();
 });
 
 test("closed runs the server list: 50 per page, newest closing first", () => {
@@ -210,7 +234,7 @@ test("closed runs the server list: 50 per page, newest closing first", () => {
   });
   expect(listForFilter(DEFAULT_FILTER).def.id).toBe("open");
   expect(listForFilter({ ...DEFAULT_FILTER, state: "plan" }).def.id).toBe("open");
-  expect(listForFilter({ ...DEFAULT_FILTER, needsMe: true }).def.id).toBe("needs-me");
+  expect(listForFilter({ ...DEFAULT_FILTER, myRuns: true }).def.id).toBe("my-runs");
   // a closed ticket in a closed list is never dropped by the state part
   const done = [rec("SHOP-49", "done", { closed: true })];
   expect(
@@ -244,13 +268,13 @@ test("the empty text names the filters while one is active", () => {
   expect(emptyText(listForFilter(DEFAULT_FILTER), "", false)).toBe("No other open tickets.");
 });
 
-test("the ticket.filter action patches the filter; the status click shows Needs me", async () => {
+test("the ticket.filter action patches the filter; the status click shows My runs", async () => {
   const actions: any = await import("../../mods/bakers/core/actions.js");
   await actions.perform(["ticket.filter", { label: "ui" }]);
   expect(currentFilter()).toEqual({ ...DEFAULT_FILTER, label: "ui" });
   const Status = (await import("../../mods/bakers/ticket/view/status.js")).default;
   new Status().click();
-  expect(currentFilter()).toEqual({ ...DEFAULT_FILTER, needsMe: true });
+  expect(currentFilter()).toEqual({ ...DEFAULT_FILTER, myRuns: true });
 });
 
 test("Mine matches the assignee by either of the user's names", () => {
@@ -296,7 +320,7 @@ test("choices sort without regard to case also where localeCompare ignores its o
 const multi = [
   rec("SHOP-1", "working", {
     project: "p1",
-    why: "Asked a question",
+    runOwners: ["u1"],
     since: 1,
     labels: ["shop"],
     type: "bug",
@@ -304,7 +328,7 @@ const multi = [
   rec("SHOP-2", "plan", { project: "p1", assignee: "pg", type: "feature" }),
   rec("API-1", "working", {
     project: "p2",
-    why: "Ready for review",
+    runOwners: ["u1"],
     since: 2,
     labels: ["api"],
     type: "chore",
@@ -324,8 +348,8 @@ test("AC2: chosen projects let only their tickets through", () => {
   expect(inProjects(["p2"])).toEqual(["API-1"]);
 });
 
-test("AC4: the project choice ANDs with Needs me, Mine, State, Label and Type", () => {
-  expect(inProjects(["p1", "p2"], { needsMe: true })).toEqual(["SHOP-1", "API-1"]);
+test("AC4: the project choice ANDs with My runs, Mine, State, Label and Type", () => {
+  expect(inProjects(["p1", "p2"], { myRuns: true })).toEqual(["SHOP-1", "API-1"]);
   expect(inProjects(["p1", "p3"], { mine: true })).toEqual(["SHOP-2", "OPS-1"]);
   expect(inProjects(["p1", "p2"], { state: "working" })).toEqual(["SHOP-1", "API-1"]);
   expect(inProjects(["p2", "p3"], { label: "ops" })).toEqual(["OPS-1"]);
@@ -334,13 +358,13 @@ test("AC4: the project choice ANDs with Needs me, Mine, State, Label and Type", 
 
 test("AC4: each count reflects the chosen projects and the other active filters", () => {
   const n = counts(multi, user, DEFAULT_FILTER, null, ["p1", "p2"]);
-  expect(n.needsMe).toBe(2);
+  expect(n.myRuns).toBe(2);
   expect(n.mine).toBe(1);
   expect(n.open).toBe(3);
   expect(n.states).toMatchObject({ working: 2, plan: 1, review: 0 });
   // a project's count is what choosing that one project alone shows, the other filters active
   expect(n.projects).toEqual({ p1: 2, p2: 1, p3: 1 });
-  expect(counts(multi, user, { ...DEFAULT_FILTER, needsMe: true }, null, ["p1"]).projects).toEqual({
+  expect(counts(multi, user, { ...DEFAULT_FILTER, myRuns: true }, null, ["p1"]).projects).toEqual({
     p1: 1,
     p2: 1,
     p3: 0,
@@ -365,7 +389,7 @@ test("the project choice is shared apart from the filter; Clear keeps it", () =>
   toggleProject("p1");
   toggleProject("p3");
   expect(currentProjects()).toEqual(["p2", "p3"]);
-  setFilter({ needsMe: true });
+  setFilter({ myRuns: true });
   clearFilter();
   expect(currentProjects()).toEqual(["p2", "p3"]);
   expect(env.shared["bakers.filter"]).toEqual(DEFAULT_FILTER);

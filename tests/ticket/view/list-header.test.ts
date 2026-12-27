@@ -11,7 +11,7 @@ beforeEach(() => {
   resetMod();
 });
 
-const DEFAULT = { needsMe: false, mine: false, state: "open", label: null, type: null };
+const DEFAULT = { myRuns: false, mine: false, state: "open", label: null, type: null };
 const TWO = [
   { id: "p0", name: "infra" },
   { id: "p1", name: "acme-shop" },
@@ -51,11 +51,11 @@ test("row 1: / text field, ..., New ticket, in that order; no project button", a
   expect(find(root, "project-button")).toBeUndefined();
 });
 
-test("the filter bar starts with Projects: all, then Needs me", async () => {
+test("the filter bar starts with Projects: all, then My runs", async () => {
   const root = (await list()).render();
   const ids: string[] = [];
   for (const n of find(root, "filter-bar").nodes) if (n?.calls?.id) ids.push(n.calls.id[0]);
-  expect(ids.slice(0, 2)).toEqual(["filter-projects", "filter-needs-me"]);
+  expect(ids.slice(0, 2)).toEqual(["filter-projects", "filter-my-runs"]);
   expect(texts(find(root, "filter-projects"))).toEqual(["Projects: all"]);
   expect(find(root, "filter-projects").calls.border_color).toEqual(["border"]);
 });
@@ -103,16 +103,16 @@ test("header tools are launched once, drawn every render and stopped on close", 
   expect(closes).toBe(1);
 });
 
-test("clicking Needs me sets the shared filter; the active control shows; Clear resets", async () => {
+test("clicking My runs sets the shared filter; the active control shows; Clear resets", async () => {
   const copy = await list();
   let root = copy.render();
   expect(find(root, "filter-clear")).toBeUndefined();
-  click(find(root, "filter-needs-me"));
-  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT, needsMe: true });
+  click(find(root, "filter-my-runs"));
+  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT, myRuns: true });
   root = copy.render();
-  const needs = find(root, "filter-needs-me");
-  expect(needs.calls.border_color).toEqual(["accent"]);
-  expect(needs.calls.bg).toEqual(["selected"]);
+  const mine = find(root, "filter-my-runs");
+  expect(mine.calls.border_color).toEqual(["accent"]);
+  expect(mine.calls.bg).toEqual(["selected"]);
   expect(find(root, "filter-mine").calls.border_color).toEqual(["border"]);
   copy.inner.filter.type("delivery");
   click(find(copy.render(), "filter-clear"));
@@ -128,14 +128,14 @@ test("Clear also shows while only the / text is set", async () => {
 });
 
 test("a second click on an active toggle turns it off", async () => {
-  const copy = await list({ needsMe: true });
-  click(find(copy.render(), "filter-needs-me"));
+  const copy = await list({ myRuns: true });
+  click(find(copy.render(), "filter-my-runs"));
   expect(env.shared["bakers.filter"]).toEqual(DEFAULT);
 });
 
 test("the toggles carry their counts; State, Label and Type say their value", async () => {
   const root = (await list()).render();
-  expect(texts(find(root, "filter-needs-me"))).toEqual(["Needs me", "2"]);
+  expect(texts(find(root, "filter-my-runs"))).toEqual(["My runs", "1"]);
   expect(texts(find(root, "filter-mine"))).toEqual(["Mine", "0"]);
   expect(texts(find(root, "filter-state"))).toEqual(["State: Open"]);
   expect(texts(find(root, "filter-label"))).toEqual(["Label: any"]);
@@ -161,6 +161,22 @@ test("without a signed-in user Mine is disabled with the API chip", async () => 
   expect(texts(mine)).toEqual(["Mine", "API"]);
   expect(mine.calls.on_click).toBeUndefined();
   expect(mine.calls.opacity).toEqual([0.5]);
+});
+
+test("without a signed-in user My runs counts 0, stays clickable and lists no row", async () => {
+  const copy = await list({}, { users: [] });
+  const control = find(copy.render(), "filter-my-runs");
+  expect(texts(control)).toEqual(["My runs", "0"]);
+  click(control);
+  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT, myRuns: true });
+  const root = copy.render();
+  expect(texts(root).some((t) => /^SHOP-/.test(t))).toBe(false);
+  expect(findText(root, "Nothing matches these filters.")).toBeDefined();
+});
+
+test("a run on someone else's runner is not in My runs", async () => {
+  const copy = await list({}, { runners: [{ id: "c1", label: "vps runner", owner: "u-pg" }] });
+  expect(texts(find(copy.render(), "filter-my-runs"))).toEqual(["My runs", "0"]);
 });
 
 test("the State menu: Open and each state with counts, then Recently closed; it patches the filter", async () => {

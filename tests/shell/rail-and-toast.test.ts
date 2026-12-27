@@ -27,7 +27,7 @@ function storeWith(asking: string[]) {
 
 test("rail: 56 px column with the bakers button 36x36 labelled b 2", async () => {
   const Bakers = await load("bakers/main.js");
-  env.shared["bakers.needs"] = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: NOW };
+  env.shared["bakers.myRuns"] = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: NOW };
   activeSpace();
   const root = mount(Bakers, { view: "shell.rail" }).render();
   expect(root.calls.w).toEqual([56]);
@@ -36,10 +36,10 @@ test("rail: 56 px column with the bakers button 36x36 labelled b 2", async () =>
   expect(b.calls.size).toEqual([36]);
   expect(b.calls.text_size).toEqual([10]);
   expect(b.calls.border_color).toEqual(["accent"]);
-  expect(b.calls.accessibility_label).toEqual(["bakers, 2 tickets need you"]);
+  expect(b.calls.accessibility_label).toEqual(["bakers, My runs: 2 tickets"]);
   click(b);
   expect(env.shared["bakers.filter"]).toEqual({
-    needsMe: true,
+    myRuns: true,
     mine: false,
     state: "open",
     label: null,
@@ -64,6 +64,14 @@ test("watchNeeds posts one toast per newly asking ticket, never on start or twic
   expect(n.action).toEqual({ name: "bakers.open:SHOP-58" });
   watchNeeds(asked, storeWith(["SHOP-41", "SHOP-58"]));
   expect(env.calls.filter((c) => c.fn === "notify").length).toBe(1);
+});
+
+test("watchNeeds posts the toast also for a ticket whose run is not on my runner", () => {
+  const rows = [{ id: "SHOP-58", why: "Asked a question", runOwners: ["u-pg"] }];
+  watchNeeds([], { records: () => rows, cached: () => ({ comments: [] }) });
+  expect(env.calls.filter((c) => c.fn === "notify").map((c: any) => c.args[0].title)).toEqual([
+    "SHOP-58 asks a question",
+  ]);
 });
 
 // HERDRAPP-51: the store holds every readable project; toasts follow the project choice.

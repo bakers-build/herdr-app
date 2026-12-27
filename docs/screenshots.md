@@ -21,7 +21,7 @@ Take each shot with `herdr-app shot r2-4.png` and `herdr-app shot r2-3.png`.
 ## R2-4: Tickets tab
 
 - Sidebar closed (cmd-B), Ticket panel closed.
-- Click the bakers button in the rail: it opens the Tickets tab with the filter Needs me
+- Click the bakers button in the rail: it opens the Tickets tab with the filter My runs
   (cmd-shift-B opens the tab with the filter as it was, by default Open).
 - Select the first row; press Enter once, so the panel shows it; hide the panel again (cmd-shift-T).
 - Open the "..." menu.
@@ -43,7 +43,7 @@ Take each shot with `herdr-app shot r2-4.png` and `herdr-app shot r2-3.png`.
 | Rail | 56 px wide; bakers button 36 x 36, 10 px semibold |
 | Sidebar | 220 px; Herdr's Spaces and Agents only, no bakers box |
 | Tab bar | 40 px; tabs 26 px high, 10 px padding, 12 px text, 6 px apart |
-| Status bar | 28 px; 11 px text; "2 need you" semibold in the blocked color |
+| Status bar | 28 px; 11 px text; "My runs 2" semibold in the blocked color |
 | List header | 10/12 px padding; buttons 28 px; filter 220 px |
 | List cards | 8 px apart; 10/12 px padding, 6 px corners, 2 px border; identifier monospace 12 px; title 13 px semibold, at most two lines; selected card accent border on the selected color |
 | Go to ticket | 480 px wide, 120 px from the top, 10 px padding, field 32 px with a 2 px accent border |

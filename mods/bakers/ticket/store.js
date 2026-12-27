@@ -1,10 +1,10 @@
 // ticket/store: the open tickets of every readable project, in memory, shared by every copy of
 // the mod (created on first use, never at module top level, AGENTS.md). The project choice
 // (ticket/filter.js) filters them on the client. A refresh reads the open tickets with the
-// selected one (also when closed), and the open tickets' plan comments, and derives who needs you
-// from them. Beside them it reads the catalogs (labels and ticket types) of every readable
-// workspace, for the menus (narrowed to the chosen projects) and the label picker, in the background:
-// the tickets never wait for them, a failed read is kept as its error, and onCatalog tells when
+// selected one (also when closed), and the open tickets' plan comments, and derives from them
+// who needs you and whose runners the active runs are on. Beside them it reads the catalogs
+// (labels and ticket types) of every readable workspace, for the menus (narrowed to the chosen
+// projects) and the label picker, in the background: the tickets never wait for them, a failed read is kept as its error, and onCatalog tells when
 // one lands. Loads run in the long-lived copies (the list, the window task): Herdr ends a closed
 // overlay's tasks, so a load started there may never answer; an overlay asks (requestRefresh).
 import { setShared } from "herdr";
@@ -19,7 +19,15 @@ import {
 import { currentProjects } from "./filter.js";
 import * as repository from "./repository.js";
 import { named } from "./model.js";
-import { activeRun, deriveWhy, isClosed, since, waitsForRunner } from "./rules.js";
+import {
+  activeRun,
+  deriveWhy,
+  isClosed,
+  onMyRunner,
+  runOwners,
+  since,
+  waitsForRunner,
+} from "./rules.js";
 
 export { LOAD_TIMEOUT_MS };
 
@@ -209,7 +217,12 @@ export function createStore(api, options = {}) {
         for (const t of list) {
           const comments = plans.get(t.id) ?? [];
           const why = deriveWhy(t, comments, t.runs);
-          facts.set(t.id, { why, since: since(t, comments, t.runs, why), run: activeRun(t.runs) });
+          facts.set(t.id, {
+            why,
+            since: since(t, comments, t.runs, why),
+            run: activeRun(t.runs),
+            runOwners: runOwners(t.runs),
+          });
         }
         const known = names();
         store.tickets = list.map((/** @type {any} */ t) => named(t, known));
@@ -335,6 +348,7 @@ export function createStore(api, options = {}) {
         why: closed ? null : (f?.why ?? null),
         since: f?.since ?? null,
         run: f?.run ?? null,
+        runOwners: closed ? [] : (f?.runOwners ?? []),
         machine: t.claim_machine ?? null,
         runner: t.runner ?? null,
         assignee: t.assignee ?? null,
@@ -360,13 +374,14 @@ export function createStore(api, options = {}) {
       return store.tickets.map((/** @type {any} */ t) => store.row(t));
     },
 
-    /** Who needs you among the chosen projects' tickets; every project's when none is chosen.
-     *  @param {string[]} [projects] */
-    needs(projects = []) {
+    /** The tickets with an active run on a runner of the signed-in user, oldest `since` first:
+     *  the chosen projects', every project's when none is chosen. @param {string[]} [projects] */
+    myRuns(projects = []) {
       const ids = store
         .records()
         .filter(
-          (/** @type {any} */ r) => r.why && (!projects.length || projects.includes(r.project)),
+          (/** @type {any} */ r) =>
+            onMyRunner(r, store.user) && (!projects.length || projects.includes(r.project)),
         )
         .sort((/** @type {any} */ a, /** @type {any} */ b) => (a.since ?? 0) - (b.since ?? 0))
         .map((/** @type {any} */ r) => r.id);
@@ -470,11 +485,11 @@ export function menuCatalog(projects) {
 /** The failure to show: the last refresh's. */
 export const loadError = () => getStore().error;
 
-/** Reads the tickets again and shares the needs-you count with every copy (rail, tab bar,
+/** Reads the tickets again and shares the My runs count with every copy (rail, tab bar,
  *  status). It reads anew rather than wait for a load under way, which may never answer. */
 export async function refresh() {
   await getStore().refresh();
-  publishNeeds();
+  publishMyRuns();
 }
 
 /** Asks for a refresh, for the overlays (dialogs, menus, pickers) and what they run: a read
@@ -493,9 +508,9 @@ export async function serveRequested() {
   await refresh();
 }
 
-/** Shares who needs you among the chosen projects' tickets. */
-export function publishNeeds() {
+/** Shares My runs among the chosen projects' tickets. */
+export function publishMyRuns() {
   const s = getStore();
-  const needs = s.needs(currentProjects());
-  setShared("bakers.needs", { count: needs.count, ids: needs.ids, updated: s.updated });
+  const { count, ids } = s.myRuns(currentProjects());
+  setShared("bakers.myRuns", { count, ids, updated: s.updated });
 }

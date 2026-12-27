@@ -196,7 +196,7 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
     const runs: Map<string, any[]> = await tickets.listRuns();
     const full = await api.search("bb_ticket", "bb_ticket", {
       filter: [["identifier", "IN", some.map((t: any) => t.identifier)]],
-      include: ["runs"],
+      include: ["runs", "runs.conductor_id"],
       limit: 50,
     });
     expect(full).toHaveLength(some.length);
@@ -210,6 +210,7 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
           agent: r.agent ?? r.harness ?? null,
           started_at: r.started_at ?? null,
           closed: Boolean(r.closed),
+          owner: r.conductor_id?.owner_user_id?.id ?? null,
         }))
         .sort(byUuid);
       if (expected.length) withRuns++;
@@ -229,8 +230,18 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
         ["ticket_id.identifier", "IN", ids],
       ],
       fields: {
-        "bb_run--bb_run": ["state", "agent", "harness", "started_at", "closed", "ticket_id"],
+        "bb_run--bb_run": [
+          "state",
+          "agent",
+          "harness",
+          "started_at",
+          "closed",
+          "ticket_id",
+          "conductor_id",
+        ],
+        "bb_conductor--bb_conductor": ["owner_user_id"],
       },
+      include: ["conductor_id"],
       limit: 50,
       all: true,
     });

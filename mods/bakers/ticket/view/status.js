@@ -1,6 +1,6 @@
 // ticket/view/status: the status item of the ticket module: the project choice (All projects,
-// the one chosen, or how many), the need-you count among them and the last update (or "bakers
-// offline"); a click opens the Tickets tab on Needs me. The shell's status block draws it
+// the one chosen, or how many), the My runs count among them and the last update (or "bakers
+// offline"); a click opens the Tickets tab on My runs. The shell's status block draws it
 // (status.item "ticket").
 import { div } from "gpui-kit";
 import { classify } from "../../core/errors.js";
@@ -23,7 +23,7 @@ export default class TicketStatus {
     const chosen = currentProjects();
     const parts = statusParts({
       scope: scopeLabel(chosen, projectChoices()),
-      count: store.needs(chosen).count,
+      count: store.myRuns(chosen).count,
       updated: store.updated,
       failure: classify(loadError()),
       now: Date.now(),
@@ -38,7 +38,7 @@ export default class TicketStatus {
   }
 
   click() {
-    setFilter({ ...DEFAULT_FILTER, needsMe: true });
+    setFilter({ ...DEFAULT_FILTER, myRuns: true });
     ensureTicketsTab();
   }
 }

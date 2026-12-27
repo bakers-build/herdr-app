@@ -10,24 +10,24 @@ beforeEach(() => {
   resetMod();
 });
 
-test("status: project choice, need-you count and last update; a click opens the Tickets tab", async () => {
+test("status: project choice, My runs count and last update; a click opens the Tickets tab", async () => {
   const Bakers = await load("bakers/main.js");
   activeSpace();
   backend();
   const view = mount(Bakers, { view: "shell.status" });
   await flush();
   const root = view.render();
-  expect(texts(root)).toEqual(["All projects", "2 need you", "updated 1m ago"]);
-  const need = findText(root, "2 need you");
-  expect(need.calls.text_color).toEqual(["blocked"]);
-  expect(need.calls.font_semibold).toBeDefined();
+  expect(texts(root)).toEqual(["All projects", "My runs 1", "updated 1m ago"]);
+  const mine = findText(root, "My runs 1");
+  expect(mine.calls.text_color).toEqual(["blocked"]);
+  expect(mine.calls.font_semibold).toBeDefined();
   expect(root.calls.text_size).toEqual([11]);
-  expect(env.shared["bakers.needs"]).toMatchObject({ count: 2, ids: ["SHOP-41", "SHOP-56"] });
+  expect(env.shared["bakers.myRuns"]).toMatchObject({ count: 1, ids: ["SHOP-41"] });
   env.calls.length = 0;
   env.shared["bakers.filter"] = { ...DEFAULT_FILTER, label: "ui", state: "plan" };
   click(root);
   expect(runs()).toEqual([["tab.select", { id: "t0" }]]);
-  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT_FILTER, needsMe: true });
+  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT_FILTER, myRuns: true });
 });
 
 test("status: bakers offline when the CLI is missing", async () => {

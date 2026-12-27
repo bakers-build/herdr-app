@@ -199,6 +199,7 @@ export function resources(
               agent: "claude",
               started_at: iso(NOW - 3600000),
               closed: false,
+              runner: "c1",
             },
           ]
         : (t.runs ?? []);
@@ -287,7 +288,7 @@ export function resources(
   }
   out.push(...terms.values());
   for (const c of o.runners ?? [
-    { id: "c1", label: "studio-mac runner", status: "online", project: "p1" },
+    { id: "c1", label: "studio-mac runner", status: "online", project: "p1", owner: "u-me" },
   ])
     out.push({
       type: "bb_conductor--bb_conductor",

@@ -391,16 +391,21 @@ test("context: every link, titled by its uri when it has no title", () => {
 test("counts: rail and status", () => {
   expect(railLabel(2)).toEqual({
     text: "b 2",
-    aria: "bakers, 2 tickets need you",
+    aria: "bakers, My runs: 2 tickets",
     tone: "blocked",
   });
+  expect(railLabel(1).aria).toBe("bakers, My runs: 1 ticket");
+  expect(railLabel(0)).toEqual({ text: "b", aria: "bakers, My runs: 0 tickets", tone: "accent" });
   expect(
     statusParts({ scope: "acme-shop", count: 2, updated: min(1), failure: null, now: NOW }),
   ).toEqual([
     { text: "acme-shop" },
-    { text: "2 need you", tone: "blocked", strong: true },
+    { text: "My runs 2", tone: "blocked", strong: true },
     { text: "updated 1m ago" },
   ]);
+  expect(
+    statusParts({ scope: "acme-shop", count: 0, updated: min(1), failure: null, now: NOW }),
+  ).toEqual([{ text: "acme-shop" }, { text: "updated 1m ago" }]);
   expect(
     statusParts({
       scope: "All projects",

@@ -113,7 +113,7 @@ export default class Panel {
     const showing = Boolean(note);
     const flipped = showing !== this.noteShowing;
     this.noteShowing = showing;
-    const key = `${id}|${/** @type {any} */ (shared("bakers.needs"))?.updated ?? null}|${last?.field ?? ""}|${last?.at ?? ""}`;
+    const key = `${id}|${/** @type {any} */ (shared("bakers.myRuns"))?.updated ?? null}|${last?.field ?? ""}|${last?.at ?? ""}`;
     if (key === this.key) {
       if (flipped) cx.notify();
       return;

@@ -1,4 +1,4 @@
-// ticket/filter: the Tickets tab's filter: Projects, Needs me, Mine, State, Label and Type, AND-ed.
+// ticket/filter: the Tickets tab's filter: Projects, My runs, Mine, State, Label and Type, AND-ed.
 // The chosen filter is shared (so the rail, status item and menus agree); it holds names and
 // flags only, no ticket content. The project choice is shared apart from it (bakers.projects,
 // project uuids, none = every project): Clear, the rail and the status click keep it. This
@@ -6,16 +6,16 @@
 import { setShared, shared } from "herdr";
 import { currentProjects, pruneProjects, setProjects, toggleProject } from "../project/state.js";
 import { listFor } from "./list/index.js";
-import { STATES } from "./rules.js";
+import { onMyRunner, STATES } from "./rules.js";
 
 /**
- * @typedef {{ needsMe: boolean, mine: boolean, state: string, label: string | null, type: string | null }} Filter
+ * @typedef {{ myRuns: boolean, mine: boolean, state: string, label: string | null, type: string | null }} Filter
  * state is "open" (all open), one of STATES or "closed" (the server list).
  */
 
 /** @type {Filter} */
 export const DEFAULT_FILTER = {
-  needsMe: false,
+  myRuns: false,
   mine: false,
   state: "open",
   label: null,
@@ -38,7 +38,7 @@ export { currentProjects, pruneProjects, setProjects, toggleProject };
 /** Whether a record belongs to the chosen projects. @param {any} r @param {string[]} projects */
 const inProjects = (r, projects) => !projects.length || projects.includes(r.project);
 
-/** @typedef {{ name: string, names?: string[] }} User the signed-in user; names: every name the assignee may show */
+/** @typedef {{ uuid?: string, name: string, names?: string[] }} User the signed-in user; names: every name the assignee may show */
 /**
  * @typedef {{ labels: string[], types: string[], names?: Record<string, string>, error: unknown }} Catalog
  * the workspace's labels and ticket types (ticket/repository.js listCatalog), names: term uuid
@@ -49,20 +49,21 @@ const inProjects = (r, projects) => !projects.length || projects.includes(r.proj
 const assignedTo = (r, user) =>
   r.assignee != null && (user.names ?? [user.name]).includes(r.assignee);
 
-/** Mine is disabled without a signed-in user, so it neither filters nor counts as active.
+/** Mine is disabled without a signed-in user, so it neither filters nor counts as active; My runs
+ *  then matches nothing.
  *  @param {Filter} f @param {User | null} user @param {string[]} [projects] the chosen projects */
 export const isActive = (f, user, projects = []) =>
   projects.length > 0 ||
-  f.needsMe ||
+  f.myRuns ||
   (f.mine && user != null) ||
   f.state !== DEFAULT_FILTER.state ||
   f.label !== DEFAULT_FILTER.label ||
   f.type !== DEFAULT_FILTER.type;
 
-/** The list that runs for a filter: the closed server list, Needs me for its sort, else open. @param {Filter} f */
+/** The list that runs for a filter: the closed server list, My runs for its sort, else open. @param {Filter} f */
 export function listForFilter(f) {
   if (f.state === "closed") return listFor("closed");
-  return listFor(f.needsMe ? "needs-me" : "open");
+  return listFor(f.myRuns ? "my-runs" : "open");
 }
 
 /**
@@ -73,7 +74,7 @@ export function applyFilter(records, f, { user, projects = [] }) {
   return records.filter(
     (r) =>
       inProjects(r, projects) &&
-      (!f.needsMe || r.why !== null) &&
+      (!f.myRuns || onMyRunner(r, user)) &&
       (!f.mine || user == null || assignedTo(r, user)) &&
       (f.state === "open" || f.state === "closed" || r.state === f.state) &&
       (f.label === null || (r.labels ?? []).includes(f.label)) &&
@@ -97,7 +98,7 @@ export function counts(records, user, filter = DEFAULT_FILTER, catalog = null, p
   const { labels, types } = choices(records, catalog, projects);
   const own = [...new Set(open.map((r) => r.project).filter(Boolean))];
   return {
-    needsMe: n({ needsMe: true }),
+    myRuns: n({ myRuns: true }),
     mine: user ? n({ mine: true }) : null,
     open: n({ state: "open" }),
     states: Object.fromEntries(STATES.map((s) => [s, n({ state: s })])),

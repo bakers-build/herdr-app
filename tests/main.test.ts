@@ -52,7 +52,7 @@ test('an unknown view draws "bakers: unknown view"', async () => {
 test("registerAll fills lists, forms and actions", () => {
   _resetForTests();
   registerAll();
-  expect(all("list").map((d: any) => d.id)).toEqual(["needs-me", "open", "closed"]);
+  expect(all("list").map((d: any) => d.id)).toEqual(["my-runs", "open", "closed"]);
   expect(get("form", "create")).toBeTruthy();
   expect(get("form", "cancel")).toBeTruthy();
   expect(get("action", "project.choose")).toBeNull();

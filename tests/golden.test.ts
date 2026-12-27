@@ -73,7 +73,7 @@ async function tabsR24() {
     },
   ];
   env.panes = [{ id: "p8", tab: "t8", program: { name: "zsh" } }];
-  env.shared["bakers.needs"] = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: NOW };
+  env.shared["bakers.myRuns"] = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: NOW };
   env.shared["bakers.preview"] = { id: "SHOP-56", index: null };
   env.shared["workspace.panels"] = ["files", "changes"];
   env.layout = panelLayout(true, "files");
@@ -90,14 +90,14 @@ async function tabsR23() {
       tabs: [tab("t0", "Tickets", 1), tab("t5", "SHOP-41 working", 2, { active: true })],
     },
   ];
-  env.shared["bakers.needs"] = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: NOW };
+  env.shared["bakers.myRuns"] = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: NOW };
   env.layout = panelLayout(false, "ticket");
   return mount(Bakers, { view: "shell.tabs" });
 }
 
 test("golden: shell.rail", async () => {
   const Bakers = await load("bakers/main.js");
-  env.shared["bakers.needs"] = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: NOW };
+  env.shared["bakers.myRuns"] = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: NOW };
   activeSpace();
   expect(serialise(mount(Bakers, { view: "shell.rail" }).render())).toMatchSnapshot();
 });
@@ -128,7 +128,7 @@ test("golden: ticket.list R2-4", async () => {
   activeSpace();
   backend();
   env.shared["bakers.filter"] = {
-    needsMe: true,
+    myRuns: true,
     mine: false,
     state: "open",
     label: null,
@@ -148,7 +148,7 @@ test("golden: ticket.context, the whole ticket in the panel", async () => {
 
 test("golden calls: rail click", async () => {
   const Bakers = await load("bakers/main.js");
-  env.shared["bakers.needs"] = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: NOW };
+  env.shared["bakers.myRuns"] = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: NOW };
   activeSpace();
   const root = mount(Bakers, { view: "shell.rail" }).render();
   click(find(root, "rail-bakers"));

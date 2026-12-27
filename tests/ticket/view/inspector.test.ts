@@ -765,7 +765,7 @@ const noteNow = (field: string, text = "Saved", error = false, ticket = "SHOP-41
 
 /** The tickets read again: the shared refresh time moves, the panel's check runs. */
 async function refreshed(updated: number) {
-  env.shared["bakers.needs"] = { ...(env.shared["bakers.needs"] as object), updated };
+  env.shared["bakers.myRuns"] = { ...(env.shared["bakers.myRuns"] as object), updated };
   fireTimers();
   await flush();
 }

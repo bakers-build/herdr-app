@@ -27,21 +27,21 @@ import { createForm } from "./form/create.js";
 import { ticketEditForm } from "./form/edit.js";
 import { sectionForm, sectionNow } from "./form/section.js";
 import closed from "./list/closed.js";
-import needsMe from "./list/needs-me.js";
+import myRuns from "./list/my-runs.js";
 import open from "./list/open.js";
 import { setFilter } from "./filter.js";
 import { requestRefresh, serveRequested } from "./store.js";
 import { shared } from "herdr";
 
 /**
- * The tab bar decoration of the kind ticket: "Tickets <n>" on the home tab while tickets need you.
+ * The tab bar decoration of the kind ticket: "Tickets <n>" on the home tab while My runs has tickets.
  * @param {any} _tab @param {{ kind: string | null, home: string | null }} info
  * @returns {{ label?: string } | null}
  */
 function decorate(_tab, { kind, home }) {
   if (kind !== "ticket" || !home) return null;
-  const needs = /** @type {any} */ (shared("bakers.needs")) ?? { count: 0 };
-  return needs.count ? { label: `Tickets ${needs.count}` } : null;
+  const mine = /** @type {any} */ (shared("bakers.myRuns")) ?? { count: 0 };
+  return mine.count ? { label: `Tickets ${mine.count}` } : null;
 }
 
 export function register() {
@@ -84,7 +84,7 @@ export function register() {
   define("command", "panel", commands.panel);
   define("command", "open", commands.open);
   define("command", "actions", commands.actions);
-  for (const list of [needsMe, open, closed]) define("list", list.id, list);
+  for (const list of [myRuns, open, closed]) define("list", list.id, list);
   define("form", "create", { build: createForm });
   define("form", "state", { build: stateForm, now: stateNow });
   define("form", "freeze", { build: freezeForm });
