@@ -219,6 +219,11 @@ per shell, the address with `/` as `-`), 1:1, so Herdr's divider between them is
   the mod nothing about other refusals. The test harness enforces that limit on every host call.
   One write runs at a time; its answer syncs again, so the last selection wins. An answer that
   never comes (its popup closed) is given up after 3.5 s.
+- **The panel opened or hidden during a write.** The written tree is a copy from before the
+  command ran. So no tree is written while the panel is hidden, and the run follows once it is
+  shown. A panel hidden during a write is hidden again after the answer. For that every place in
+  the mod shows and hides the panel with `showPanel` and `hidePanel` (`core/herdr.js`), which
+  keep the time of the last hide in `shared("bakers.panelHiddenAt")`.
 - **A failed write** shows one toast, *Run area not updated*, with the reason, drops the focus
   request, and hides the area unless it holds the ticket's own agent. It is tried again when
   something else is wanted or on Show agent, never on a timer.
@@ -389,7 +394,8 @@ updates.
 - **Shared between copies (`setShared`):** identifiers, counts and flags only
   (`bakers.projects` (the chosen projects' uuids, none = every project; Clear keeps it),
   `bakers.projectCounts` (each project's count for the Projects popup), `bakers.filter`,
-  `bakers.selected`, `bakers.needs`, `bakers.runHidden`, `bakers.runFocus`, `bakers.panelTicket` (the
+  `bakers.selected`, `bakers.needs`, `bakers.runHidden`, `bakers.runFocus`,
+  `bakers.panelAt`, `bakers.panelHiddenAt`, `bakers.panelTicket` (the
   identifier and state of the ticket the panel shows; the E2E test reads it), and core's
   `bakers.preview` for keyed tabs). No other ticket content.
 - **Per copy:** a view's own state, such as the selection, the page, a form's values and

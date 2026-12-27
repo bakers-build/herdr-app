@@ -6,7 +6,7 @@
 // over and nothing ends or relabels the run. Below its header, the stack "run-stack" holds the run
 // ("run-terminal") and one block per Execute shell of the ticket (ticket/exec), one of them shown.
 import { layout, machines, notify, run, setShared, shared, terminals } from "herdr";
-import { findNode, setLayout, withNode, withoutNode } from "../core/herdr.js";
+import { findNode, hidePanel, setLayout, withNode, withoutNode } from "../core/herdr.js";
 import { childId, selectTab, shells, shownShell } from "./exec.js";
 import { activeRun } from "./rules.js";
 import { getStore } from "./store.js";
@@ -85,7 +85,8 @@ function refused(key, id, reason) {
 }
 
 /** Writes the tree, then syncs again: the selection may have moved meanwhile, and a refused
- *  write may have left the wrong terminal. @param {any} tree @param {string} key
+ *  write may have left the wrong terminal. A panel hidden meanwhile is hidden again: the tree is a
+ *  copy from before. @param {any} tree @param {string} key
  *  @param {string | null} id identifier @param {number} now */
 async function writeTree(tree, key, id, now) {
   const mine = { at: now };
@@ -95,6 +96,7 @@ async function writeTree(tree, key, id, now) {
   pending = null;
   if (reason === null) last = { key, at: Date.now() };
   else refused(key, id, reason);
+  if (Number(shared("bakers.panelHiddenAt") ?? 0) >= now) hidePanel();
   syncRun();
 }
 
@@ -174,8 +176,8 @@ function column(col, stack) {
  * The window task's tick: the run area below the panel body shows the selected ticket's live
  * run and its shells, or hides. Synchronous; it writes the tree only on a real change
  * (it rewrites the layout file): other stack children, a missing stack or a misplaced
- * column; else layout.show or layout.hide, or (the column shown) layout.select for another
- * shown tab. The tree is written by a command (setLayout), one at a time; its answer syncs again.
+ * column, and only while the panel is shown; else layout.show or layout.hide, or (the column
+ * shown) layout.select for another shown tab. The tree is written by a command (setLayout), one at a time; its answer syncs again.
  * When it cannot be written, the reason shows once and the area hides unless it holds the
  * ticket's own agent.
  * It never resizes the panel (a written tree copies its size as read), never shows or hides it,
@@ -190,6 +192,10 @@ export function syncRun(now = Date.now()) {
   // A selection shown in the panel this moment (selectTicket) may not be in layout() yet: the
   // write keeps the panel shown on its ticket child instead of copying the stale tree back.
   const fresh = now - Number(shared("bakers.panelAt") ?? 0) < 2000;
+  // Hidden, or just hidden and still shown in layout(): no tree is written then. It is a copy that
+  // lands later, and would hide a panel opened meanwhile or show one just hidden.
+  const hiding = now - Number(shared("bakers.panelHiddenAt") ?? 0) < 2000;
+  const closed = hiding || (panel.hidden && !fresh);
   const onTicket = body.active === "ticket" || fresh;
   const want = shared("bakers.runHidden") || !onTicket ? null : selectedRun();
   const id = selectedTicket();
@@ -201,7 +207,7 @@ export function syncRun(now = Date.now()) {
   const placed = (panel.children ?? []).some((/** @type {any} */ c) => c.id === RUN);
   const inStack = findNode(col, STACK);
   const stale = !placed || (stack && !holds(inStack, stack.kids));
-  if (stale && failed === null) {
+  if (stale && failed === null && !closed) {
     const base = placed ? root : withoutNode(root, RUN);
     const next = withNode(base, column(placed ? col : null, stack), PANEL, PANEL_BODY);
     if (next) {
@@ -229,7 +235,7 @@ export function syncRun(now = Date.now()) {
   else if (col && !show && !hidden) write("layout.hide", { id: RUN }, now);
   else if (stack && otherTab && findNode(inStack, stack.active))
     write("layout.select", { stack: STACK, child: stack.active }, now);
-  const shown = !stale && !(hidden && otherTab) && (!panel.hidden || fresh);
+  const shown = !stale && !(hidden && otherTab) && !closed;
   settleFocus(want, shown, now);
 }
 

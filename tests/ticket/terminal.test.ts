@@ -4,7 +4,11 @@ import { activeSpace, applies, live, resetMod, ticketPanel } from "../fixtures/s
 import { env, flush, reset, sent } from "../harness";
 
 const terminal: any = await import("../../mods/bakers/ticket/terminal.js");
-const { findNode, withoutNode }: any = await import("../../mods/bakers/core/herdr.js");
+const { findNode, hidePanel, showPanel, withoutNode }: any = await import(
+  "../../mods/bakers/core/herdr.js"
+);
+const commands: any = await import("../../mods/bakers/ticket/view/commands.js");
+const tabs: any = await import("../../mods/bakers/ticket/tabs.js");
 const registry: any = await import("../../mods/bakers/core/registry.js");
 const main = await Bun.file(new URL("../fixtures/herdr-main.json", import.meta.url)).json();
 const main21 = await Bun.file(
@@ -891,4 +895,123 @@ test("a panel whose stack sits in a row of its own has no place for the run: it 
   ]);
   expect(sets()).toEqual([]);
   expect(focuses()).toEqual([]);
+});
+
+// The panel opened or hidden while a tree is being written: the written tree is a copy from before
+// the command ran, so it must not undo what the user did meanwhile.
+
+/** The panel hidden on SHOP-41's run, then SHOP-56 (with a run too) selected; one tick. */
+function hiddenThenSelected() {
+  panel().hidden = true;
+  env.shared["bakers.selected"] = "SHOP-56";
+  env.terminals = [live("t7"), live("t9", "SHOP-56")];
+  terminal.syncRun();
+}
+
+/** Applies every command sent so far, the written trees last: their command takes longer. */
+async function landsLate() {
+  const trees = sets();
+  env.calls = env.calls.filter((c) => c.fn !== "exec");
+  await applies();
+  for (const [, a] of trees) env.layout = structuredClone(a.layout);
+}
+
+test("a ticket opened right after a tick with the panel hidden stays open and shows its run", async () => {
+  const answer = slow();
+  await shown();
+  await answer();
+  hiddenThenSelected();
+  tabs.selectTicket("SHOP-56");
+  await landsLate();
+  await answer();
+  terminal.syncRun();
+  await applies();
+  await answer();
+  expect(panel().hidden).toBe(false);
+  expect(kids(stack())).toEqual([["run-terminal", "t9"]]);
+});
+
+test("Show agent right after a tick with the panel hidden focuses the run in the open panel", async () => {
+  const answer = slow();
+  await shown();
+  await answer();
+  hiddenThenSelected();
+  terminal.showAgent("SHOP-56");
+  expect(focuses()).toEqual([]);
+  await landsLate();
+  await answer();
+  terminal.syncRun();
+  expect(panel().hidden).toBe(false);
+  expect(kids(stack())).toEqual([["run-terminal", "t9"]]);
+  expect(focuses()).toEqual([["pane.focus", { terminal: "t9" }]]);
+});
+
+test("a panel hidden while a tree is being written is hidden again once it landed", async () => {
+  const answer = slow();
+  select("SHOP-41");
+  env.terminals = [live("t7")];
+  terminal.syncRun();
+  commands.panel.run();
+  await landsLate();
+  expect(panel().hidden).toBe(false);
+  await answer();
+  expect(sent()).toEqual([["layout.hide", { id: "panel" }]]);
+  await applies();
+  terminal.syncRun();
+  expect(sent()).toEqual([]);
+  expect(panel().hidden).toBe(true);
+});
+
+test("a panel hidden and opened again while a tree is being written stays open", async () => {
+  const answer = slow();
+  select("SHOP-41");
+  env.terminals = [live("t7")];
+  terminal.syncRun();
+  hidePanel();
+  showPanel("ticket");
+  await landsLate();
+  await answer();
+  expect(sent()).toEqual([]);
+  expect(panel().hidden).toBe(false);
+});
+
+test("a panel hidden right after its ticket was opened gets no tree that opens it again", async () => {
+  select("SHOP-41");
+  env.terminals = [live("t7")];
+  tabs.selectTicket("SHOP-41");
+  hidePanel();
+  // layout() lags, then shows it hidden
+  terminal.syncRun();
+  expect(sets()).toEqual([]);
+  await applies();
+  terminal.syncRun();
+  expect(sets()).toEqual([]);
+  expect(panel().hidden).toBe(true);
+});
+
+test("a late answer to a write given up starts nothing while the next one is under way", async () => {
+  const answer = slow();
+  select("SHOP-41");
+  env.terminals = [live("t7"), live("t9", "SHOP-56"), live("t11", "SHOP-57")];
+  const t0 = Date.now() - 3600;
+  terminal.syncRun(t0);
+  select("SHOP-56");
+  terminal.syncRun(t0 + 3600);
+  expect(sets()).toHaveLength(2);
+  select("SHOP-57");
+  await answer(); // the first one, given up
+  expect(sets()).toHaveLength(2);
+  await answer();
+  expect(sets()).toHaveLength(3);
+});
+
+test("a focus request waits while the panel is hidden", async () => {
+  await shown();
+  panel().hidden = true;
+  env.shared["bakers.runFocus"] = { id: "SHOP-41", at: Date.now() };
+  terminal.syncRun();
+  expect(focuses()).toEqual([]);
+  panel().hidden = false;
+  terminal.syncRun();
+  expect(focuses()).toEqual([["pane.focus", { terminal: "t7" }]]);
 });

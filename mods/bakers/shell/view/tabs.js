@@ -13,6 +13,7 @@
 import { div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
 import { spaces, panes, run, openOverlay, window, layout, settings, shared } from "herdr";
+import { hidePanel, showPanel } from "../../core/herdr.js";
 import { all } from "../../core/registry.js";
 import { isHome, parseName, preview, reconcile } from "../../core/tabs.js";
 import { tokens } from "../../ui/theme.js";
@@ -82,10 +83,8 @@ export default class BakersTabs {
           want = enabled.includes(stored) ? stored : null;
         if (want !== now) {
           this.pending = { want, until: Date.now() + 1000 };
-          if (want) {
-            run("layout.select", { stack: "panel-body", child: want });
-            run("layout.show", { id: "panel" });
-          } else run("layout.hide", { id: "panel" });
+          if (want) showPanel(want);
+          else hidePanel();
           return;
         }
       }
@@ -282,11 +281,8 @@ export default class BakersTabs {
         .hover((s) => s.bg(t.hover))
         .on_mouse_down("left", stop)
         .on_click(() => {
-          if (on) run("layout.hide", { id: "panel" });
-          else {
-            run("layout.select", { stack: "panel-body", child: id });
-            run("layout.show", { id: "panel" });
-          }
+          if (on) hidePanel();
+          else showPanel(id);
         })
         .child(label);
     };
