@@ -178,7 +178,9 @@ test("the picker's rows scroll inside a bounded height", async () => {
   const copy = await open(LABELS, { jsonapi: { catalog: { labels: ["auto"] } } });
   const rows = find(copy.render(), "rows");
   expect(rows.calls.max_h).toBeDefined();
-  expect(rows.calls.overflow_y_scrollbar).toBeDefined();
+  expect(rows.calls.overflow_y_scroll).toBeDefined();
+  // with max_h Herdr's overflow_y_scrollbar wrapper never scrolls (tests/e2e/popup-scroll)
+  expect(rows.calls.overflow_y_scrollbar).toBeUndefined();
 });
 
 test("without a catalog and without labels on the ticket, the picker shows only why", async () => {
