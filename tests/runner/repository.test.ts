@@ -30,6 +30,7 @@ test("every page is read, each runner with its machine, project, owner and folde
   expect(all.length).toBe(55);
   expect(fetched().filter((u) => u.includes("/bb_conductor/")).length).toBe(2);
   expect(all[0]).toEqual({
+    silent: false,
     uuid: "c0",
     label: "box · shop 0",
     name: "qa",

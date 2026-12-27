@@ -142,7 +142,7 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `palette.rows` | e.g. `runner.start` | `{ rows(query) → { key, label, reason, action }[] }`: rows of the actions palette under Bakers | `runner` |
 | `header.tool` | none today | `{ order, route }`: a button in the Tickets list header | none |
 | `status.item` | e.g. `ticket` | `{ order, route }` | `ticket` |
-| `window.task` | `ticket.refresh`, `ticket.requested`, `ticket.run`, `ticket.waiting`, `runner.load`, `runner.requested`, `runner.jobs`, `project.load` | `{ every, run() }` | `ticket`, `runner`, `project` |
+| `window.task` | `ticket.refresh`, `ticket.requested`, `ticket.run`, `ticket.waiting`, `runner.load`, `runner.requested`, `runner.jobs`, `project.load`, `project.requested` | `{ every, run() }` | `ticket`, `runner`, `project` |
 | `command` | a key command's name (`goto`, `new`, `tickets`, `panel`, `open`, `actions`, `manage`) | `{ label?, run(arg, ctx) }`: `arg` is the text after the name, `ctx = { width, left }` (the status bar width, the x of its left edge); a command with a `label` is listed in the actions palette, in registry order | `ticket`, `shell` (`manage`) |
 | `tabs.decorate` | e.g. `ticket` | `{ decorate(tab, info) → { label?, dot? } \| null }`: `info = { kind, key, rest, home }` (`kind`, `key` and `rest` are null on a plain tab); `dot` is a theme token | `ticket` |
 | `tabs.panel` | panel child id (`files`, `changes`, `ticket`) | `{ order, label, bordered, enabled?() }` | `shell` (Files, Changes), `ticket` (Ticket) |
@@ -432,7 +432,7 @@ offline.
   identifier and state of the ticket the panel shows; the E2E test reads it), `bakers.manageList` (the overlay's last
   list), `bakers.machineIds` (the `machine_id` by Herdr machine name), `bakers.waitingOffline`
   (uuid and label of your offline runners with waiting tickets), `bakers.runnersAt` (a counter
-  that redraws the copies), and core's `bakers.preview` for keyed tabs). No other ticket content.
+  that redraws the copies), `bakers.projectsAt` (the same for the projects), and core's `bakers.preview` for keyed tabs). No other ticket content.
 - **Per copy:** a view's own state, such as the selection, the page, a form's values and
   the open comment folds.
 - **Who loads:** module state is shared by every copy, but a copy's tasks end with it.

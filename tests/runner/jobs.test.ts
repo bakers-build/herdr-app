@@ -240,3 +240,51 @@ test("a failed start is forgotten once the runner is online after all", async ()
   await store.load();
   expect(store.getRunners().job("c1")).toBeNull();
 });
+
+const stopping = async () => {
+  w.runner = async () => ok("stopped runner x (SIGTERM to pid 7)\n");
+  store.enqueue("stop", "c2");
+  await run(4);
+  expect(store.getRunners().job("c2")?.state).toBe("running");
+};
+
+test("stop: a runner that crashed while stopping ends the job, so it can be started", async () => {
+  await stopping();
+  runner("c2").last_seen = new Date(now - 700_000).toISOString();
+  runner("c2").lease = new Date(now - 600_000).toISOString();
+  await run(3);
+  expect(store.getRunners().job("c2")).toMatchObject({
+    state: "failed",
+    error: "It stopped reporting before it was offline",
+  });
+  expect(store.getRunners().runner("c2").online).toBe(false);
+  expect(store.whyNoStart("c2")).toBeNull();
+});
+
+test("a job ends when its runner is gone from bakers", async () => {
+  await stopping();
+  w.runners.splice(1, 1);
+  await store.load();
+  expect(store.getRunners().job("c2")).toBeNull();
+});
+
+test("stop: after ten minutes still online, Stop can be pressed again", async () => {
+  await stopping();
+  store.enqueue("stop", "c2");
+  await run(2);
+  expect(w.started.length).toBe(1);
+  const { runnerStatus }: any = await import("../../mods/bakers/runner/presenter/detail.js");
+  expect(runnerStatus("c2").reason).not.toBeNull();
+  now += 600_000;
+  setSystemTime(new Date(now));
+  runner("c2").last_seen = new Date(now).toISOString();
+  runner("c2").lease = new Date(now + 60_000).toISOString();
+  await run(3);
+  expect(runnerStatus("c2")).toMatchObject({
+    busy: "Stopping, it finishes its queued steps",
+    reason: null,
+  });
+  store.enqueue("stop", "c2");
+  await run(1);
+  expect(w.started.length).toBe(2);
+});

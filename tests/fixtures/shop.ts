@@ -300,7 +300,7 @@ export function resources(
         last_seen: c.last_seen ?? iso(Date.now() - 5000),
         lease_expires_at: c.lease ?? iso(Date.now() + 60000),
         workspace_root: c.folder ?? null,
-        autostart: Boolean(c.autostart),
+        autostart: c.autostart === undefined ? false : c.autostart,
         assignment: c.assignment ?? null,
       },
       relationships: {

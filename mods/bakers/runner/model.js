@@ -1,15 +1,16 @@
 // runner/model: a runner (the server's bb_conductor) as the mod uses it, and which of its fields
 // may be changed.
-import { isOnline } from "../core/liveness.js";
+import { isOnline, isSilent } from "../core/liveness.js";
 import { lockedBy, ownerOf } from "../machine/model.js";
 
 /**
  * @typedef {{ uuid: string, label: string, name: string | null, status: string | null,
- *   online: boolean, folder: string | null, autostart: boolean, assignment: string | null,
+ *   online: boolean, silent: boolean, folder: string | null, autostart: boolean | null, assignment: string | null,
  *   machine: string | null, project: { uuid: string, name: string } | null,
  *   owner: import("../machine/model.js").Owner | null }} Runner
  *   name: its variant (conductor_name); status: the server's word, which a crash leaves at online;
- *   online: by the CLI's rule; folder: its checkout; machine: the machine's uuid
+ *   online: by the CLI's rule; silent: heartbeat and
+ *   lease have both lapsed; autostart: null when the server does not tell; folder: its checkout; machine: the machine's uuid
  */
 
 /** The runner fields the owner may change: autostart has a bakers tool. The assignment joins once
@@ -23,8 +24,9 @@ export const toRunner = (c) => ({
   name: c.conductor_name ?? null,
   status: c.status ?? null,
   online: isOnline(c, Date.now()),
+  silent: isSilent(c, Date.now()),
   folder: c.workspace_root || null,
-  autostart: Boolean(c.autostart),
+  autostart: c.autostart == null ? null : Boolean(c.autostart),
   assignment: c.assignment ?? null,
   machine: c.machine?.id ?? null,
   project: c.project_id?.id

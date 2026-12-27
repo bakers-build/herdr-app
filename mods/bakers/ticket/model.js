@@ -121,7 +121,8 @@ export function toDetail(t) {
     runnerInfo: c?.type
       ? {
           label: c.label ?? null,
-          online: isOnline(c, Date.now()),
+          // a runner the reader may not see comes without its fields
+          online: c.status == null ? null : isOnline(c, Date.now()),
           load: c.node_load_label ?? null,
           machine: nameOf(c.machine),
         }

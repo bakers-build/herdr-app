@@ -5,7 +5,7 @@
 // runner's state says so, never because the command returned. Every change moves shared
 // bakers.runnersAt, so every copy redraws.
 import { exec, notify, setShared } from "herdr";
-import { onlyOwner } from "../machine/model.js";
+import { onlyOwner, UNKNOWN_USER } from "../machine/model.js";
 import {
   connectionTo,
   getMachines,
@@ -30,6 +30,8 @@ const LOAD_TIMEOUT_MS = 30_000;
 /** How long a started runner may take to come online. */
 const ONLINE_MS = 30_000;
 const POLL_MS = 2000;
+/** After this a runner still online may have been restarted: Stop works again. */
+const STOP_AGAIN_MS = 600_000;
 /** Longer than the command's own timeout: its copy is gone and never answers. */
 const BUSY_MS = 150_000;
 
@@ -64,6 +66,17 @@ function jobOf(uuid) {
   return j ? { kind: j.kind, state: j.state, error: j.error } : null;
 }
 
+/** Whether a stop has run so long that it may be asked for again. @param {string} uuid */
+export function stopOverdue(uuid) {
+  const j = jobs.get(uuid);
+  return (
+    j?.kind === "stop" &&
+    j.state === "running" &&
+    j.called !== null &&
+    Date.now() - j.called >= STOP_AGAIN_MS
+  );
+}
+
 export const getRunners = () => ({
   ...getMachines(),
   runners,
@@ -89,6 +102,8 @@ export async function load() {
     if (seq !== loads) return;
     runners = r;
     setMachines({ machines: m, me: u, error: null, updated: Date.now() });
+    // gone from bakers: nothing is left to wait for
+    for (const uuid of jobs.keys()) if (!runnerOf(uuid)) jobs.delete(uuid);
     for (const [uuid, j] of jobs)
       if (j.state === "failed" && runnerOf(uuid)?.online === (j.kind === "start"))
         jobs.delete(uuid);
@@ -127,7 +142,7 @@ function whyNot(uuid, kind) {
   const r = runnerOf(uuid);
   if (!r) return "This runner is not known";
   const { me } = getMachines();
-  if (!me) return "Who you are in bakers is not known yet";
+  if (!me) return UNKNOWN_USER;
   if (r.owner?.uuid !== me.uuid) return `${onlyOwner(r)} can ${kind} it`;
   if (!r.folder) return "Its folder is not known";
   const m = machineOf(r.machine);
@@ -142,10 +157,10 @@ export const whyNoStart = (uuid) => whyNot(uuid, "start");
 /** @param {string} uuid */
 export const whyNoStop = (uuid) => whyNot(uuid, "stop");
 
-/** Asks for a start or stop; nothing while one of the runner is under way.
+/** Asks for a start or stop; nothing while one of the runner is under way, unless it is overdue.
  *  @param {Kind} kind @param {string} uuid @param {{ toast?: boolean }} [o] toast: say the result */
 export function enqueue(kind, uuid, o = {}) {
-  if (jobs.get(uuid)?.state === "running") return;
+  if (jobs.get(uuid)?.state === "running" && !(kind === "stop" && stopOverdue(uuid))) return;
   jobs.set(uuid, {
     kind,
     state: "running",
@@ -220,8 +235,11 @@ async function watch(uuid, job) {
     // A stop ends with the server's word: a heartbeat only lapses, the runner may still work.
     if (job.kind === "start" ? fresh.online : fresh.status === "offline")
       return finish(uuid, job, null);
+    // It crashed while stopping: neither heartbeat nor lease is alive, nobody will say offline.
+    if (job.kind === "stop" && fresh.silent)
+      return finish(uuid, job, "It stopped reporting before it was offline");
   } catch {
-    // the next read may answer
+    // the next read may answer; a runner that is gone leaves with the next load
   }
   if (job.kind === "start" && Date.now() - (job.called ?? 0) >= ONLINE_MS)
     finish(uuid, job, "It did not come online within 30 s");

@@ -420,7 +420,7 @@ function runner(r) {
             .on_click(() => openRunner(r.uuid))
             .child(r.name),
         )
-        .child(small(r.online ? "online" : "offline")),
+        .child(small(r.text)),
     )
     .when(r.waits, (el) => el.child(small("The ticket waits until it runs.")))
     .when(Boolean(s), (el) =>

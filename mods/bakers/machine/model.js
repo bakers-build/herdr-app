@@ -33,6 +33,9 @@ export const toMachine = (m) => ({
   privateNetwork: m.private_network ?? null,
 });
 
+/** Without it nobody can say whose a machine or runner is. */
+export const UNKNOWN_USER = "Who you are in bakers is not known yet";
+
 /** Who may do it instead: "Only pg". @param {{ owner: Owner | null }} entity */
 export const onlyOwner = (entity) => `Only ${entity.owner?.name ?? "its owner"}`;
 
@@ -43,7 +46,8 @@ export const onlyOwner = (entity) => `Only ${entity.owner?.name ?? "its owner"}`
  * @returns {string | null}
  */
 export function lockedBy(writable, field, entity, me) {
-  if (entity.owner?.uuid !== me?.uuid) return `${onlyOwner(entity)} can change it`;
+  if (!me) return UNKNOWN_USER;
+  if (entity.owner?.uuid !== me.uuid) return `${onlyOwner(entity)} can change it`;
   return writable.includes(field) ? null : "Can only be changed on the web";
 }
 

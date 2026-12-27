@@ -1,5 +1,5 @@
 // runner/presenter/detail: a runner in words, for its list row, its detail and the ticket.
-import { getRunners, whyNoStart, whyNoStop } from "../store.js";
+import { getRunners, stopOverdue, whyNoStart, whyNoStop } from "../store.js";
 
 /** @typedef {import("../model.js").Runner} Runner */
 
@@ -31,7 +31,7 @@ export function runnerStatus(uuid) {
     error: job?.state === "failed" ? `Could not ${job.kind}: ${job.error}` : null,
     kind,
     label: online ? "Stop runner" : "Start runner",
-    reason: busy ?? (online ? whyNoStop(uuid) : whyNoStart(uuid)),
+    reason: (stopOverdue(uuid) ? null : busy) ?? (online ? whyNoStop(uuid) : whyNoStart(uuid)),
   };
 }
 

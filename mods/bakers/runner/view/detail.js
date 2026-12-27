@@ -75,7 +75,7 @@ export default class RunnerDetail {
         name: "autostart",
         label: "Autostart",
         value: r.autostart,
-        text: r.autostart ? "On" : "Off",
+        text: r.autostart === null ? null : r.autostart ? "On" : "Off",
         locked: autostart,
         hint: AUTOSTART_HINT,
         options: [
@@ -133,6 +133,14 @@ export default class RunnerDetail {
               { h: 24, size: 12, ...(s.reason ? { disabled: true, reason: s.reason } : {}) },
             ),
           ),
+      )
+      .when(Boolean(s.busy && s.busy !== s.reason), (el) =>
+        el.child(
+          div()
+            .text_size(11)
+            .text_color(t.muted)
+            .child(s.busy ?? ""),
+        ),
       )
       .when(Boolean(s.reason), (el) =>
         el.child(

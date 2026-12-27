@@ -40,3 +40,45 @@ test("the server's own path of the project wins; without a web address the butto
   expect(projectUrl({ path: null, key: null, workspace: null }, "https://b.test")).toBeNull();
   expect(projectUrl({ path: "/x", key: "X", workspace: null }, null)).toBeNull();
 });
+
+const registry: any = await import("../../mods/bakers/core/registry.js");
+const section = () => registry.get("manage.section", "projects");
+const task = (id: string) => registry.all("window.task").find((t: any) => t.id === id);
+
+test("the list is read again every minute and on request; none is not loading", async () => {
+  const names = () =>
+    section()
+      .rows()
+      .map((r: any) => r.label);
+  const all = [{ id: "p1", name: "one", key: "ONE", workspace: null }];
+  world({ jsonapi: { projects: all } });
+  expect(section().state().loaded).toBe(false);
+  await task("project.load").run();
+  expect(names()).toEqual(["one"]);
+  all[0].name = "renamed";
+  await task("project.load").run();
+  expect(names()).toEqual(["renamed"]);
+  all.length = 0;
+  await task("project.requested").run();
+  expect(names()).toEqual(["renamed"]);
+  section().request();
+  await task("project.requested").run();
+  expect(names()).toEqual([]);
+  expect(section().state()).toEqual({ loaded: true, error: null });
+});
+
+test("a failed refresh keeps the projects and says so; Retry reads them again", async () => {
+  world();
+  await task("project.load").run();
+  const good = env.fetch;
+  env.fetch = async () => {
+    throw new Error("network down");
+  };
+  await task("project.load").run();
+  expect(section().rows().length).toBe(1);
+  expect(String(section().state().error.message)).toContain("network down");
+  env.fetch = good;
+  section().request();
+  await task("project.requested").run();
+  expect(section().state().error).toBeNull();
+});

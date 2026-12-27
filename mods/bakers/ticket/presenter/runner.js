@@ -8,16 +8,18 @@ import { getStore } from "../store.js";
 export function runnerLine(tk) {
   if (!tk.runner) return null;
   const known = getRunners().runner(tk.runner);
-  const online = known?.online ?? Boolean(tk.runnerInfo?.online);
+  const online = known?.online ?? tk.runnerInfo?.online ?? null;
   const store = getStore();
   const row = store.byId(tk.identifier);
   // before the runners were read nothing can be started
-  const status = known && !online ? runnerStatus(tk.runner) : null;
+  const status = known && online === false ? runnerStatus(tk.runner) : null;
   return {
     uuid: tk.runner,
     name: known?.label ?? tk.runnerInfo?.label ?? "Runner",
+    /** null when neither read tells it */
     online,
-    waits: !online && Boolean(row) && store.waitsForRunner(row),
+    text: online === null ? "state not known" : online ? "online" : "offline",
+    waits: online === false && Boolean(row) && store.waitsForRunner(row),
     status,
   };
 }

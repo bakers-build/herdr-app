@@ -156,3 +156,40 @@ test("a runner that is gone says so", async () => {
 });
 
 void [load, mount];
+
+test("while a change is saved the choices are off, so none is dropped unsaid", async () => {
+  const d = await detail("c1", { bakers_conductor_update: {} });
+  const cli = env.exec;
+  let release = () => {};
+  const gate = new Promise<void>((r) => {
+    release = r;
+  });
+  env.exec = async (c, a, o) => {
+    await gate;
+    return cli(c, a, o);
+  };
+  click(find(d.root(), "field-autostart-on"));
+  await flush(3);
+  d.view.show("c2");
+  const off = find(d.root(), "field-autostart-off");
+  expect(off.calls.on_click).toBeUndefined();
+  expect(off.calls.disabled).toEqual([true]);
+  expect(field(d.root(), "autostart")).toContain("Another change is being saved…");
+  release();
+  await flush();
+  expect(find(d.root(), "field-autostart-off").calls.on_click).toBeDefined();
+});
+
+test("while it is not known who you are, a field says that, not another owner", async () => {
+  const { whyLocked }: any = await import("../../mods/bakers/runner/model.js");
+  const text = "Who you are in bakers is not known yet";
+  expect(whyLocked("autostart", { owner: { uuid: "u", name: "me" } }, null)).toBe(text);
+  expect(whyLocked("autostart", { owner: null }, null)).toBe(text);
+});
+
+test("autostart the server does not tell is not shown as Off", async () => {
+  const d = await detail("c3");
+  d.w.runners[2].autostart = null;
+  await store.load();
+  expect(field(d.root(), "autostart")[1]).toBe("Not reported by bakers");
+});

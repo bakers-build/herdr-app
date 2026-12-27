@@ -149,7 +149,11 @@ to the server). Built accordingly:
 
 - `WRITABLE` lists only autostart. Name, parallel runs, *Private network*, *SSH user* and assignment are read
   only until the live check of task 1; a field that passes joins the table, nothing else changes.
-- `ssh_user`, `private_network` and `assignment` are assumed attribute names. A field the server does not
-  serve shows "Not reported by bakers".
+- The contract test against the pinned server 0.11.0 confirms `connection_url`, `assignment`, `max_parallel`, `current_load`,
+  `host_key`, `workspace_root` and `conductor_name`. That server has no `autostart`, `ssh_user` or `private_network`: the last two
+  stay assumed names. A field the server does not serve shows "Not reported by bakers".
 - An SSH address the server does not serve counts as unknown, not as missing: such a machine is "Not set up in Herdr".
 - A project's web page is the server's own path, else `/<workspace>/project/<key>` by analogy with tickets.
+- A stop does not wait for ever, unlike decision 9: it ends with an error when heartbeat and lease have both lapsed
+  (the runner crashed while stopping) or the runner is gone from bakers, and after ten minutes Stop can be pressed
+  again. Otherwise a crashed runner could not be started until Herdr restarts, against decision 18.

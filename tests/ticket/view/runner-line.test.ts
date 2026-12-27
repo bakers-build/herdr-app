@@ -90,3 +90,8 @@ test("its name and Open beside Runner open it in the overlay; the value opens th
   click(find(p.root(), "value-conductor_id"));
   expect(opened().at(-1)).toMatchObject({ view: "ticket.field-picker", field: "conductor_id" });
 });
+
+test("a runner nobody can read is not called offline", async () => {
+  const p = await panel({ runner: "hidden" });
+  expect(line(p.root())).toEqual(["Runner", "state not known"]);
+});

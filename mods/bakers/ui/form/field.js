@@ -108,6 +108,8 @@ export class Fields {
     const under = [f.locked || f.hint || null];
     const error = this.open?.field.name === f.name ? this.open.error : null;
     const note = this.note?.name === f.name ? this.note : null;
+    // one change at a time; the last object's may still be on its way
+    if (this.saving && editable && !note) under.push("Another change is being saved…");
     return v_flex()
       .id(`field-${f.name}`)
       .gap(2)
@@ -195,11 +197,13 @@ export class Fields {
             .border_color(on ? t.accent : t.border)
             .bg(on ? t.selected : t.surface)
             .selected(on)
-            .cursor_pointer()
-            .on_click((_e, cx) => {
-              if (!on) this.save(f, o.value, cx);
-              cx.notify();
-            })
+            .when(this.saving, (el) => el.disabled(true).opacity(0.5))
+            .when(!this.saving, (el) =>
+              el.cursor_pointer().on_click((_e, cx) => {
+                if (!on) this.save(f, o.value, cx);
+                cx.notify();
+              }),
+            )
             .child(o.label);
         }),
       );
