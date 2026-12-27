@@ -6,12 +6,18 @@
 // bakers.runnersAt, so every copy redraws.
 import { exec, notify, setShared } from "herdr";
 import { onlyOwner } from "../machine/model.js";
-import { connectionOf, identities, listMachines, readIdentities } from "../machine/state.js";
+import {
+  connectionTo,
+  getMachines,
+  listMachines,
+  machineOf,
+  readIdentities,
+  setMachines,
+} from "../machine/state.js";
 import { runnerCall } from "./commands.js";
 import { currentUser, listRunners, readRunner } from "./repository.js";
 
 /** @typedef {import("./model.js").Runner} Runner */
-/** @typedef {import("../machine/model.js").Machine} Machine */
 /** @typedef {"start" | "stop"} Kind */
 /**
  * @typedef {{ kind: Kind, state: "running" | "failed", error: string | null, toast: boolean,
@@ -29,14 +35,6 @@ const BUSY_MS = 150_000;
 
 /** @type {Runner[]} */
 let runners = [];
-/** @type {Machine[]} */
-let machines = [];
-/** @type {{ uuid: string } | null} */
-let me = null;
-/** @type {any} */
-let error = null;
-/** @type {number | null} */
-let updated = null;
 let requested = false;
 /** The newest load; an older one answering later is dropped. */
 let loads = 0;
@@ -48,10 +46,6 @@ let touched = 0;
 
 export function _resetForTests() {
   runners = [];
-  machines = [];
-  me = null;
-  error = null;
-  updated = null;
   requested = false;
   loads = 0;
   started = null;
@@ -64,13 +58,6 @@ const touch = () => setShared("bakers.runnersAt", ++touched);
 
 /** @param {string | null | undefined} uuid */
 const runnerOf = (uuid) => runners.find((r) => r.uuid === uuid) ?? null;
-/** @param {string | null | undefined} uuid */
-const machineOf = (uuid) => machines.find((m) => m.uuid === uuid) ?? null;
-/** How Herdr reaches a machine; null for one the user does not see. @param {string | null | undefined} uuid */
-function connection(uuid) {
-  const m = machineOf(uuid);
-  return m ? connectionOf(m, machines, identities()) : null;
-}
 /** @param {string} uuid */
 function jobOf(uuid) {
   const j = jobs.get(uuid);
@@ -78,14 +65,11 @@ function jobOf(uuid) {
 }
 
 export const getRunners = () => ({
+  ...getMachines(),
   runners,
-  machines,
-  me,
-  error,
-  updated,
   runner: runnerOf,
   machine: machineOf,
-  connection,
+  connection: connectionTo,
   job: jobOf,
 });
 
@@ -97,19 +81,20 @@ export async function load() {
   // beside the rows: a machine that answers slowly must not hold them up
   const ids = readIdentities();
   try {
-    const [r, m, u] = await Promise.all([listRunners(), listMachines(), me ?? currentUser()]);
+    const [r, m, u] = await Promise.all([
+      listRunners(),
+      listMachines(),
+      getMachines().me ?? currentUser(),
+    ]);
     if (seq !== loads) return;
     runners = r;
-    machines = m;
-    me = u;
-    error = null;
-    updated = Date.now();
+    setMachines({ machines: m, me: u, error: null, updated: Date.now() });
     for (const [uuid, j] of jobs)
       if (j.state === "failed" && runnerOf(uuid)?.online === (j.kind === "start"))
         jobs.delete(uuid);
   } catch (e) {
     if (seq !== loads) return;
-    error = e;
+    setMachines({ error: e });
   }
   started = null;
   touch();
@@ -125,8 +110,10 @@ export function requestLoad() {
 export async function serveRequested() {
   if (started !== null && Date.now() - started >= LOAD_TIMEOUT_MS) {
     started = null;
-    error = Object.assign(new Error("bakers offline: the runners did not load within 30 s"), {
-      offline: true,
+    setMachines({
+      error: Object.assign(new Error("bakers offline: the runners did not load within 30 s"), {
+        offline: true,
+      }),
     });
     touch();
   }
@@ -139,11 +126,12 @@ export async function serveRequested() {
 function whyNot(uuid, kind) {
   const r = runnerOf(uuid);
   if (!r) return "This runner is not known";
+  const { me } = getMachines();
   if (!me) return "Who you are in bakers is not known yet";
   if (r.owner?.uuid !== me.uuid) return `${onlyOwner(r)} can ${kind} it`;
   if (!r.folder) return "Its folder is not known";
   const m = machineOf(r.machine);
-  const c = connection(r.machine);
+  const c = connectionTo(r.machine);
   if (!m || !c) return "Its machine is not known";
   if (c.state !== "connected") return `${m.name}: ${c.text}`;
   if (!c.verified) return `Herdr is not signed in to ${m.name} as the user its runners run as`;
@@ -205,7 +193,7 @@ async function callBakers(uuid, job) {
   const why = whyNot(uuid, job.kind);
   const r = runnerOf(uuid);
   if (why || !r) return finish(uuid, job, why ?? "This runner is not known");
-  const c = runnerCall(r, job.kind, connection(r.machine)?.herdr ?? null);
+  const c = runnerCall(r, job.kind, connectionTo(r.machine)?.herdr ?? null);
   let out;
   try {
     out = await exec(c.cmd, c.args, c.options);

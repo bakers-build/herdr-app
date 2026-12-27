@@ -1,9 +1,9 @@
 // openUrl: a ticket's link opens with the system opener, web addresses only (review F7).
 import { beforeEach, expect, test } from "bun:test";
-import { resetMod } from "../../fixtures/shop";
-import { env, reset } from "../../harness";
+import { resetMod } from "../fixtures/shop";
+import { env, reset } from "../harness";
 
-const { openUrl }: any = await import("../../../mods/bakers/ticket/view/inspector.js");
+const { openUrl }: any = await import("../../mods/bakers/ui/open-url.js");
 const execs = () => env.calls.filter((c) => c.fn === "exec").map((c: any) => c.args.slice(0, 2));
 
 beforeEach(() => {

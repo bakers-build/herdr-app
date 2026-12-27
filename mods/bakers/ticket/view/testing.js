@@ -8,7 +8,7 @@ import { h_flex, v_flex } from "gpui-base";
 import { tokens } from "../../ui/theme.js";
 import { markdown } from "../../ui/components/markdown.js";
 import { heading } from "../../ui/components/text.js";
-import { openUrl } from "./inspector.js";
+import { openUrl } from "../../ui/open-url.js";
 
 /** The tab names, in the placement's order. */
 const LABELS = { overview: "Overview", testing: "Testing", runs: "Runs" };

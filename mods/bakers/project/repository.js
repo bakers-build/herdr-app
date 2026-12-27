@@ -1,6 +1,8 @@
 // project/repository: reading projects through JSON:API (bb_project).
 import { read, search } from "../core/api.js";
 
+export { baseUrl } from "../core/api.js";
+
 const INCLUDE = ["group_id", "group_id.workspace_id"];
 
 export const listProjects = () =>

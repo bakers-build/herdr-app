@@ -5,7 +5,6 @@
 // Links, Status (Frozen) and Agent and runner. Each group is `group-<slug>`.
 import { div } from "gpui-kit";
 import { h_flex, Input, v_flex } from "gpui-base";
-import { exec, window } from "herdr";
 import { perform } from "../../core/actions.js";
 import { openRoute } from "../../core/router.js";
 import { PANEL_PLACEMENT, slug } from "../placement.js";
@@ -15,21 +14,11 @@ import { tokens } from "../../ui/theme.js";
 import { button } from "../../ui/components/button.js";
 import { entry } from "../../ui/components/entry.js";
 import { openForm } from "../../ui/form/dialog.js";
+import { openUrl } from "../../ui/open-url.js";
 import { statusLine } from "../../ui/components/status-line.js";
 import { heading, mono } from "../../ui/components/text.js";
 
 /** @typedef {(panel: any, vm: any, page: any) => any} Renderer */
-
-/** Opens a web link (http or https) with the system's opener (Herdr has no URL command); any
- *  other scheme, such as file: or a script, opens nothing. On Windows the link goes to the URL
- *  handler directly, since cmd would read & in it as a command separator. @param {string} url */
-export function openUrl(url) {
-  if (!/^https?:\/\/[^\s]+$/i.test(String(url ?? ""))) return;
-  const platform = window()?.platform;
-  if (platform === "macos") exec("open", [url]);
-  else if (platform === "windows") exec("rundll32", ["url.dll,FileProtocolHandler", url]);
-  else exec("xdg-open", [url]);
-}
 
 /** A group of the inspector, `group-<slug>`, ruled off above. @param {string} item @param {any} content */
 const group = (item, content) =>

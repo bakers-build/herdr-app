@@ -1,10 +1,44 @@
 // runner/register: what the runner module contributes to the registry: the window tasks that load
-// the runners and machines and run the starts and stops.
+// the runners and machines and run the starts and stops, its list and detail in the overlay, and
+// the runners of a machine and of a project.
 import { define } from "../core/registry.js";
-import { load, serveJobs, serveRequested } from "./store.js";
+import { runnerRow } from "./presenter/detail.js";
+import { getRunners, load, requestLoad, serveJobs, serveRequested } from "./store.js";
+import RunnerDetail from "./view/detail.js";
 
 export function register() {
   define("window.task", "runner.load", { every: 60000, run: load });
   define("window.task", "runner.requested", { every: 1000, run: serveRequested });
   define("window.task", "runner.jobs", { every: 1000, run: serveJobs });
+  define("route", "runner.detail", { view: RunnerDetail }); // drawn by shell.manage
+  define("manage.section", "runners", {
+    order: 0,
+    label: "Runners",
+    route: "runner.detail",
+    rows: () => getRunners().runners.map(runnerRow),
+    state: () => {
+      const { updated, error } = getRunners();
+      return { loaded: updated !== null, error };
+    },
+    request: requestLoad,
+  });
+  define("manage.related", "machine-runners", {
+    of: "machines",
+    label: "Runners",
+    list: "runners",
+    rows: (/** @type {string} */ uuid) =>
+      getRunners()
+        .runners.filter((r) => r.machine === uuid)
+        .map(runnerRow),
+  });
+  define("manage.related", "project-runners", {
+    of: "projects",
+    label: "Runners",
+    list: "runners",
+    rows: (/** @type {string} */ uuid) =>
+      getRunners()
+        .runners.filter((r) => r.project?.uuid === uuid)
+        .map(runnerRow),
+  });
+  define("action", "manage.refresh", { run: requestLoad });
 }

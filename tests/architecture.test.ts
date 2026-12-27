@@ -120,8 +120,7 @@ test("every route is named after its module and reaches the router", async () =>
   const { registerAll } = await import("../mods/bakers/main.js");
   registerAll();
   const bad: string[] = [];
-  // runner/ and machine/ get their routes with the overlay
-  for (const m of MODULES.filter((x) => x !== "runner" && x !== "machine")) {
+  for (const m of MODULES) {
     const src = await readFile(join(ROOT, m, "register.js"), "utf8");
     const names = [...src.matchAll(/define\("route", "([^"]+)"/g)].map((x) => x[1]);
     expect(names.length).toBeGreaterThan(0);

@@ -3,7 +3,7 @@
 // chosen: shared bakers.projects, project uuids only, none = every project. ticket/filter.js
 // ANDs the choice with its other parts.
 import { setShared, shared } from "herdr";
-import { listProjects } from "./repository.js";
+import { baseUrl, listProjects } from "./repository.js";
 import { asProject } from "./model.js";
 
 /** @typedef {import("./model.js").Project} Project */
@@ -34,6 +34,8 @@ export function _resetForTests() {
 }
 
 export const projectChoices = () => choices;
+/** The bakers server's web address, once known. */
+export const serverUrl = () => baseUrl();
 /** Why the projects could not be listed; null after a listing that answered. */
 export const projectError = () => lastError;
 

@@ -9,6 +9,25 @@ import { exec, home, machines, readTextFile, setShared, shared, window } from "h
 export { listMachines } from "./repository.js";
 
 /** @typedef {import("./model.js").Machine} Machine */
+
+/**
+ * The machines last read, who you are, and the last read's error. runner/store.js reads them with
+ * the runners and puts them here.
+ * @type {{ machines: Machine[], me: { uuid: string } | null, error: any, updated: number | null }}
+ */
+let known = { machines: [], me: null, error: null, updated: null };
+/** Reading the counter redraws the reading view when a load or a start changed something. */
+export const getMachines = () => {
+  shared("bakers.runnersAt");
+  return known;
+};
+/** @param {Partial<typeof known>} patch */
+export const setMachines = (patch) => {
+  known = { ...known, ...patch };
+};
+/** @param {string | null | undefined} uuid */
+export const machineOf = (uuid) => getMachines().machines.find((m) => m.uuid === uuid) ?? null;
+
 /**
  * @typedef {{ state: "connected" | "connecting" | "unreachable" | "no-address" | "not-set-up",
  *   herdr: string | null | undefined, verified: boolean, reason: string | null, text: string }} Connection
@@ -24,6 +43,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 /** Why Herdr could not run anything on a machine, by Herdr name. @type {Map<string, string>} */
 let failures = new Map();
 export function _resetForTests() {
+  known = { machines: [], me: null, error: null, updated: null };
   failures = new Map();
 }
 
@@ -103,6 +123,12 @@ function whyUnmatched(name, all, ids) {
   if (name === null) return `${shown} (its machine_id could not be read)`;
   const n = named(name, all).length;
   return `${shown} (${n ? `${n} bakers machines have` : "no bakers machine has"} this name)`;
+}
+
+/** How Herdr reaches a machine; null for one the user does not see. @param {string | null | undefined} uuid */
+export function connectionTo(uuid) {
+  const m = machineOf(uuid);
+  return m ? connectionOf(m, known.machines, identities()) : null;
 }
 
 const RANK = { ready: 0, loading: 1, unavailable: 2 };
