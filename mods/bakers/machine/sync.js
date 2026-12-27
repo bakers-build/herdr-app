@@ -36,8 +36,11 @@ import {
 /** @typedef {import("./entries.js").Entry} Entry */
 /** @typedef {import("./entries.js").Refusal} Refusal */
 
-/** A window that changes entries keeps others from it so long; longer means it is gone. */
+/** A window that changes entries keeps others from it so long; longer means it is gone, or that an
+ *  answer it waits for never comes. */
 const LEASE_MS = 90_000;
+/** How long a sync waits for the login servers: fetch itself never gives up. */
+const LOGINS_MS = 10_000;
 /** After the sign-in was opened, tailscale is asked so long and so often whether it is done. */
 const FOLLOW_MS = 600_000;
 const FOLLOW_EVERY_MS = 3000;
@@ -52,7 +55,13 @@ const WSL = "Herdr with its core in WSL is not connected automatically";
 /** This window, among those that share the lease. */
 const WINDOW = `${Date.now()}-${Math.random()}`;
 
-let busy = false;
+/** Since when a turn (a sync or a connect again) is under way; null when none is.
+ *  @type {number | null} */
+let busy = null;
+/** The turn under way; one that was given up changes nothing any more. */
+let turn = 0;
+/** Ends the wait for the login servers. @type {{ at: number, end: () => void } | null} */
+let deadline = null;
 /** The load (its time) the last sync was for. @type {number | null} */
 let synced = null;
 /** How many loads running told of no machine at all, up to the load `load`. */
@@ -66,7 +75,9 @@ const again = new Set();
 const mine = new Set();
 
 export function _resetForTests() {
-  busy = false;
+  busy = null;
+  turn++;
+  deadline = null;
   synced = null;
   empty = { load: null, count: 0 };
   followed = 0;
@@ -96,27 +107,55 @@ function setAdding(uuid, on) {
   publish({ adding });
 }
 
-/** Runs `work` while no other window changes entries; false when one does. @param {() => Promise<void>} work */
-async function alone(work) {
+/** Runs one turn, which gets its number. The runtime has no timers, so tick gives up one that takes
+ *  too long. @param {(own: number) => Promise<void>} work */
+async function takeTurn(work) {
+  const own = ++turn;
+  busy = Date.now();
+  try {
+    await work(own);
+  } finally {
+    if (turn === own) busy = null;
+  }
+}
+
+/** Throws when the turn was given up: asked right before every change. @param {number} own */
+function stillOn(own) {
+  if (turn !== own) throw new Error("This try took too long");
+}
+
+/** Runs `work` while no other window changes entries. @param {number} own @param {() => Promise<void>} work */
+async function alone(own, work) {
   const held = /** @type {{ by: string, at: number } | null | undefined} */ (shared(LEASE));
-  if (held && held.by !== WINDOW && Date.now() - held.at < LEASE_MS) return false;
+  if (held && held.by !== WINDOW && Date.now() - held.at < LEASE_MS) return;
   setShared(LEASE, { by: WINDOW, at: Date.now() });
   try {
     await work();
   } finally {
-    if (/** @type {any} */ (shared(LEASE))?.by === WINDOW) setShared(LEASE, null);
+    if (turn === own) setShared(LEASE, null);
   }
-  return true;
+}
+
+/** The workspaces' login servers; the ones read before when they do not answer in time. */
+async function readLogins() {
+  const before = getMachines().logins;
+  /** @type {Promise<typeof before>} */
+  const late = new Promise((resolve) => {
+    deadline = { at: Date.now() + LOGINS_MS, end: () => resolve(before) };
+  });
+  return Promise.race([listLogins().catch(() => before), late]);
 }
 
 /** Reads Herdr's list and this computer's network; entries: null when Herdr's list did not answer. */
 async function readAll() {
-  const logins = await listLogins().catch(() => getMachines().logins);
+  const logins = await readLogins();
+  deadline = null;
   const [network, entries] = await Promise.all([
     readNetwork(logins?.map((l) => l.login) ?? null),
     listEntries().catch(() => null),
   ]);
-  looked = { at: Date.now(), machines: JSON.stringify(herdrMachines()) };
+  // a change of Herdr's machines since stays for look, which reads their identity
+  looked = { at: Date.now(), machines: looked.machines || JSON.stringify(herdrMachines()) };
   publish({ logins, network, ...(entries ? { entries } : {}) });
   return { network, entries };
 }
@@ -153,11 +192,19 @@ function forget(name) {
   if (gone !== undefined) setShared("bakers.machineIds", rest);
 }
 
-/** @param {string} name */
-async function drop(name) {
-  await removeEntry(name);
-  forget(name);
+/** Removes an entry of the mod; not when the user has put another one under its name since.
+ *  @param {Entry} entry @param {number} own @returns {Promise<boolean>} whether the name is free */
+async function drop(entry, own) {
+  const there = (await listEntries()).find((e) => e.name === entry.name);
+  if (there && there.target !== entry.target) return false;
+  stillOn(own);
+  if (there) await removeEntry(entry.name);
+  forget(entry.name);
+  return true;
 }
+
+/** @typedef {{ used: Set<string>, own: number }} Job used: the names in use, also by adds under way;
+ *    own: the turn */
 
 /** The names Herdr has, for finding a free one. */
 const usedNames = () =>
@@ -168,14 +215,14 @@ const usedNames = () =>
 
 /**
  * Adds a machine under a free name, the next one while herdr-core calls it taken.
- * @param {Machine} m @param {string} via @param {Set<string>} used the names in use, also by adds
- *   under way
+ * @param {Machine} m @param {string} via @param {Job} job
  * @returns {Promise<{ name: string, refusal: Refusal | null }>}
  */
-async function addUnderFreeName(m, via, used) {
+async function addUnderFreeName(m, via, { used, own }) {
   for (let n = 1; ; n++) {
     const name = herdrName(m.name, (x) => used.has(x));
     used.add(name);
+    stillOn(own);
     const r = await addEntry(name, via);
     if (r.ok) return { name, refusal: null };
     if (r.kind !== "name_taken" || n === NAME_TRIES) return { name, refusal: r };
@@ -220,42 +267,39 @@ async function settle(m, refusal) {
 /**
  * Connects a machine; with an entry of the mod, that one goes only once the new one, or the core's
  * answer that it is the same, shows that the machine answers.
- * @param {Machine} m @param {string} via @param {Entry | null} old @param {Set<string>} used
+ * @param {Machine} m @param {string} via @param {Entry | null} old @param {Job} job
  * @returns {Promise<string | null>} the reason it is not connected; null when there is none
  */
-async function connect(m, via, old, used) {
-  const { name, refusal } = await addUnderFreeName(m, via, used);
+async function connect(m, via, old, job) {
+  const { name, refusal } = await addUnderFreeName(m, via, job);
   if (!old) return refusal && settle(m, refusal);
   if (!refusal) {
-    await drop(old.name);
-    await renameEntry(name, old.name);
-    forget(name);
+    if (await drop(old, job.own)) {
+      await renameEntry(name, old.name);
+      forget(name);
+    }
     return null;
   }
-  if (refusal.as !== old.name) return settle(m, refusal);
-  await drop(old.name);
+  if (refusal.as !== old.name || !(await drop(old, job.own))) return settle(m, refusal);
   const r = await addEntry(old.name, via);
   return r.ok ? null : settle(m, r);
 }
 
-/** connect, shown as "Connecting" meanwhile and its reason afterwards. @param {Machine} m
- *  @param {string} via @param {Entry | null} old @param {Set<string>} used */
-async function connectShown(m, via, old, used) {
+/** connect, shown as "Connecting" meanwhile and its result at once: others may take longer.
+ *  @param {Machine} m @param {string} via @param {Entry | null} old @param {Job} job */
+async function connectShown(m, via, old, job) {
   setAdding(m.uuid, true);
-  const reason = await connect(m, via, old, used).catch((e) => String(e?.message ?? e));
+  const reason = await connect(m, via, old, job).catch((e) => String(e?.message ?? e));
+  await readEntries();
+  if (turn !== job.own) return;
   setAdding(m.uuid, false);
   setProblem(m.uuid, reason);
 }
 
 /** One sync of Herdr's machines; nothing while one runs. */
 export async function sync() {
-  if (busy || checking()) return;
-  busy = true;
-  try {
-    await pass();
-  } finally {
-    busy = false;
-  }
+  if (busy !== null || checking()) return;
+  await takeTurn(pass);
 }
 
 /** Whether the machines last read may be acted on: one answer without any is not believed. */
@@ -267,17 +311,19 @@ function believable() {
   return machines.length > 0 || empty.count > 1;
 }
 
-async function pass() {
-  synced = getMachines().updated;
+/** @param {number} own */
+async function pass(own) {
+  // these machines to the end: a later load has its own sync, and its own right to be believed
+  const { machines, updated } = getMachines();
+  synced = updated;
   const ok = believable();
   if (window()?.platform === "windows" && settings().wsl) {
-    const all = getMachines().machines.filter((m) => m.address);
+    const all = machines.filter((m) => m.address);
     publish({ problems: new Map(all.map((m) => [m.uuid, WSL])) });
     return;
   }
   const { network, entries } = await readAll();
-  if (!entries || !ok) return;
-  const { machines } = getMachines();
+  if (!entries || !ok || turn !== own) return;
   const ids = identities();
   /** @param {Map<string, string[]>} known */
   const plan = (known) =>
@@ -294,8 +340,9 @@ async function pass() {
   const self = machines.find((m) => mine.has(m.uuid) || isThisComputer(m, ids, network));
   publish({ problems: wanted.problems, self: self?.uuid ?? null });
   const add = wanted.add.filter((m) => !mine.has(m.uuid));
-  await alone(async () => {
-    for (const name of wanted.remove) await drop(name).catch(() => null); // the next sync tries again
+  await alone(own, async () => {
+    for (const e of entries.filter((x) => wanted.remove.includes(x.name)))
+      await drop(e, own).catch(() => null); // the next sync tries again
     const todo = [...add.map((machine) => ({ machine, entry: null })), ...wanted.replace];
     try {
       await writeKeys((known) => plan(known).keys);
@@ -303,14 +350,14 @@ async function pass() {
       for (const { machine } of todo) setProblem(machine.uuid, e.message);
       return;
     }
-    const used = usedNames();
+    const job = { used: usedNames(), own };
     await Promise.all(
       todo.map(({ machine, entry }) => {
         const way = wayTo(machine, network, [], file());
-        return "via" in way ? connectShown(machine, way.via, entry, used) : null;
+        return "via" in way ? connectShown(machine, way.via, entry, job) : null;
       }),
     );
-    if (todo.length || wanted.remove.length) await readEntries();
+    if (wanted.remove.length) await readEntries();
   });
 }
 
@@ -338,11 +385,13 @@ export function connectAgain(uuid) {
   setAdding(uuid, true);
 }
 
-/** @param {string} uuid */
-async function reconnect(uuid) {
+/** @param {string} uuid @param {number} own */
+async function reconnect(uuid, own) {
   const { network, entries } = await readAll();
   const m = machineOf(uuid);
-  if (!m || !entries) return;
+  if (!m || !entries || turn !== own) return;
+  const old = entries.find((e) => ownerUuid(e) === uuid) ?? null;
+  if (old && connectionTo(uuid)?.state === "connected") return; // it came back meanwhile
   // the user's word that a changed host key is right: the known ones do not count
   const way = wayTo(m, network, [], file());
   if ("reason" in way) return setProblem(uuid, way.reason);
@@ -351,25 +400,20 @@ async function reconnect(uuid) {
   } catch (/** @type {any} */ e) {
     return setProblem(uuid, e.message);
   }
-  const old = entries.find((e) => ownerUuid(e) === uuid) ?? null;
-  await connectShown(m, way.via, old, usedNames());
-  await readEntries();
+  await connectShown(m, way.via, old, { used: usedNames(), own });
 }
 
 /** Serves what connectAgain asked for; it waits while another window changes entries. */
-async function serveAgain() {
-  busy = true;
-  try {
-    await alone(async () => {
+const serveAgain = () =>
+  takeTurn((own) =>
+    alone(own, async () => {
       for (const uuid of [...again]) {
+        if (turn !== own) return;
         again.delete(uuid);
-        await reconnect(uuid).finally(() => setAdding(uuid, false));
+        await reconnect(uuid, own).finally(() => setAdding(uuid, false));
       }
-    });
-  } finally {
-    busy = false;
-  }
-}
+    }),
+  );
 
 /** Opens the sign-in to the private network in a tab. @param {string | null} workspace whose
  *  network, when the user's workspaces have several */
@@ -411,7 +455,14 @@ async function look(now) {
 
 /** The window task, every second. @param {number} [now] */
 export async function tick(now = Date.now()) {
-  if (busy || checking()) return;
+  if (checking()) return;
+  if (deadline && now >= deadline.at) deadline.end();
+  if (busy !== null && now - busy >= LEASE_MS) {
+    turn++;
+    busy = null;
+    publish({ adding: new Set(again) });
+  }
+  if (busy !== null) return look(now);
   const { updated } = getMachines();
   if (updated !== null && updated !== synced) return sync();
   if (again.size) return serveAgain();

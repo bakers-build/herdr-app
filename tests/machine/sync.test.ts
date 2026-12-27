@@ -453,3 +453,151 @@ test("the sign-in names the workspace only when the login servers differ", async
   expect(signInArgs([a, b], "w9")).toEqual(plain);
   expect(signInArgs([a, b], null)).toEqual(plain);
 });
+
+// What happens while a sync waits for an answer
+
+/** Runs `then` once, right before Herdr's list is answered. */
+function duringList(then: () => void) {
+  const hc = env.hc;
+  let done = false;
+  env.hc = async (args) => {
+    if (args[1] === "ls" && !done) {
+      done = true;
+      then();
+    }
+    return hc(args);
+  };
+}
+
+test("AC2: an empty load that lands during a sync removes nothing", async () => {
+  const w = hcWorld([own(fw)]);
+  loaded([fw]);
+  duringList(() => loaded([]));
+  await s.tick();
+  expect(w.changed()).toEqual([]);
+  await s.tick(); // the empty load's own sync
+  expect(w.changed()).toEqual([]);
+});
+
+test("AC5: login servers that are never answered do not stop the sync", async () => {
+  const w = hcWorld();
+  const fetch = env.fetch;
+  env.exec = (
+    (exec) => async (cmd: string, args: string[], o: any) =>
+      args[0] === "auth"
+        ? { code: 0, stdout: JSON.stringify({ base_url: "https://x", token: "t" }), stderr: "" }
+        : exec(cmd, args, o)
+  )(env.exec);
+  env.fetch = () => new Promise(() => {});
+  loaded([fw]);
+  const now = Date.now();
+  void s.tick(now);
+  await flush(20);
+  expect(names(w)).toEqual([]); // they may still come
+  void s.tick(now + 11_000);
+  await flush(20);
+  expect(names(w)).toEqual(["cw-framework"]);
+  loaded([fw, machine(2, "vps")]);
+  void s.tick(now + 12_000);
+  await flush(20);
+  void s.tick(now + 24_000);
+  await flush(20);
+  expect(names(w)).toEqual(["cw-framework", "vps"]);
+  env.fetch = fetch;
+});
+
+test("an hc that never answers ends with the lease; what it was about to do is not done later", async () => {
+  const w = hcWorld([own(machine(3, "gone"))]);
+  let go = () => {};
+  w.slow["bb-1"] = new Promise((r) => {
+    go = r;
+  });
+  w.refuse["cw-framework"] = { kind: "name_taken", message: "taken" };
+  loaded([fw]);
+  const now = Date.now();
+  void s.tick(now);
+  await flush(20);
+  expect(w.changed()).toEqual([
+    ["rm", "gone"],
+    ["add", "cw-framework", "bb-1"],
+  ]);
+  loaded([machine(2, "vps")]);
+  void s.tick(now + 80_000);
+  await flush(20);
+  expect(names(w)).toEqual([]);
+  void s.tick(now + 91_000);
+  await flush(20);
+  expect(names(w)).toEqual(["vps"]);
+  go();
+  await flush(20);
+  // the old sync does not try cw-framework-2
+  expect(w.changed().filter((c) => c[0] === "add")).toHaveLength(2);
+});
+
+test("AC5: a machine that connected is shown and read while another is still dialled", async () => {
+  const w = hcWorld();
+  w.slow["bb-1"] = new Promise(() => {});
+  const vps = machine(2, "Krew Prod");
+  loaded([fw, vps]);
+  void s.tick();
+  await flush(20);
+  herdr("krew-prod");
+  const exec = env.exec;
+  env.exec = async (cmd, args, o: any) =>
+    cmd === "sh" && o?.on === "krew-prod"
+      ? { code: 0, stdout: "key-2\n", stderr: "" }
+      : exec(cmd, args, o);
+  expect(state.connectionTo(vps.uuid)).toMatchObject({ state: "connected", herdr: "krew-prod" });
+  await s.tick();
+  expect(state.connectionTo(vps.uuid)).toMatchObject({ state: "connected", verified: true });
+});
+
+test("connect again on a machine that is connected meanwhile leaves it alone", async () => {
+  const w = hcWorld([own(fw)]);
+  herdr("cw-framework");
+  loaded([fw]);
+  await s.tick();
+  s.connectAgain(fw.uuid);
+  await s.tick();
+  expect(w.changed()).toEqual([]);
+  expect(state.connectionTo(fw.uuid).state).toBe("connected");
+});
+
+test("AC3: an entry the user made under the old name while the new address was dialled stays", async () => {
+  const mineNow = {
+    name: "my-box",
+    target: "me@box",
+    via: false,
+    id: "core-x",
+    state: "connected",
+  };
+  const w = hcWorld([own(fw, "my-box")]);
+  let go = () => {};
+  w.slow["bb-2"] = new Promise((r) => {
+    go = r;
+  });
+  loaded([moved]);
+  const running = s.sync();
+  await flush(20);
+  w.entries = [mineNow];
+  go();
+  await running;
+  expect(w.changed()).toEqual([["add", "cw-framework", "bb-2"]]);
+  expect(names(w)).toEqual(["my-box", "cw-framework"]);
+});
+
+test("AC3: an entry to remove that the user replaced meanwhile stays", async () => {
+  const w = hcWorld([own(fw, "my-box")]);
+  loaded([machine(2, "vps")]);
+  const hc = env.hc;
+  let lists = 0;
+  env.hc = async (args) => {
+    if (args[1] === "ls" && ++lists === 2)
+      w.entries = [
+        { name: "my-box", target: "me@box", via: false, id: "core-x", state: "connected" },
+      ];
+    return hc(args);
+  };
+  await s.sync();
+  expect(names(w)).toEqual(["my-box", "vps"]);
+});
