@@ -1,7 +1,7 @@
 // list/run: runs a list definition over records, the way Drupal Views runs a view.
 // A definition has these parts, each optional:
 //   filters   [{ field, op, value }]   conditions on record fields; value may be (ctx) => value
-//   derived   [(record, ctx) => bool]  conditions on derived facts (who needs you)
+//   derived   [(record, ctx) => bool]  conditions on derived facts (is it closed)
 //   exposed   { fields }                the filter field of the screen, case-insensitive contains
 //   sort      [{ field, dir }]          asc or desc, empty values last
 //   group     { by, order }             groups in the given order, others after

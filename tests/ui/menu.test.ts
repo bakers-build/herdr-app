@@ -32,7 +32,7 @@ test("a menu runs its item's action and closes", async () => {
     view: "menu",
     items: [
       { label: "Refresh", action: ["ticket.refresh"] },
-      { label: "Needs me", action: ["ticket.filter", { myRuns: true }] },
+      { label: "My runs", action: ["ticket.filter", { myRuns: true }] },
     ],
   });
   click(find(copy.render(), "pick-1"));

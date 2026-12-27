@@ -156,7 +156,7 @@ exports[`golden: shell.rail 1`] = `
       "calls": {
         "accessibility_label": [
           [
-            "bakers, 2 tickets need you",
+            "bakers, My runs: 2 tickets",
           ],
         ],
         "bg": [
@@ -446,7 +446,7 @@ exports[`golden: shell.status 1`] = `
       },
       "kind": "div",
       "nodes": [
-        "2 need you",
+        "My runs 1",
       ],
     },
     {
@@ -2528,7 +2528,7 @@ exports[`golden: ticket.list R2-4 1`] = `
                 ],
                 "id": [
                   [
-                    "filter-needs-me",
+                    "filter-my-runs",
                   ],
                 ],
                 "items_center": [
@@ -2557,7 +2557,7 @@ exports[`golden: ticket.list R2-4 1`] = `
               },
               "kind": "h_flex",
               "nodes": [
-                "Needs me",
+                "My runs",
                 {
                   "arg": undefined,
                   "calls": {
@@ -2569,7 +2569,7 @@ exports[`golden: ticket.list R2-4 1`] = `
                   },
                   "kind": "div",
                   "nodes": [
-                    "2",
+                    "1",
                   ],
                 },
               ],
@@ -3450,334 +3450,6 @@ exports[`golden: ticket.list R2-4 1`] = `
         {
           "arg": undefined,
           "calls": {
-            "border": [
-              [
-                2,
-              ],
-            ],
-            "border_color": [
-              [
-                "border",
-              ],
-            ],
-            "cursor_pointer": [
-              [],
-            ],
-            "gap": [
-              [
-                6,
-              ],
-            ],
-            "hover": [
-              [
-                "[fn]",
-              ],
-            ],
-            "id": [
-              [
-                "row-SHOP-56",
-              ],
-            ],
-            "on_click": [
-              [
-                "[fn]",
-              ],
-            ],
-            "px": [
-              [
-                12,
-              ],
-            ],
-            "py": [
-              [
-                10,
-              ],
-            ],
-            "rounded": [
-              [
-                6,
-              ],
-            ],
-            "selected": [
-              [
-                false,
-              ],
-            ],
-          },
-          "kind": "v_flex",
-          "nodes": [
-            {
-              "arg": undefined,
-              "calls": {
-                "gap": [
-                  [
-                    8,
-                  ],
-                ],
-                "items_center": [
-                  [],
-                ],
-              },
-              "kind": "h_flex",
-              "nodes": [
-                {
-                  "arg": undefined,
-                  "calls": {
-                    "font_family": [
-                      [
-                        "JetBrains Mono",
-                      ],
-                    ],
-                    "text_size": [
-                      [
-                        12,
-                      ],
-                    ],
-                  },
-                  "kind": "div",
-                  "nodes": [
-                    "SHOP-56",
-                  ],
-                },
-                {
-                  "arg": undefined,
-                  "calls": {
-                    "border": [
-                      [
-                        1,
-                      ],
-                    ],
-                    "border_color": [
-                      [
-                        "border",
-                      ],
-                    ],
-                    "gap": [
-                      [
-                        4,
-                      ],
-                    ],
-                    "h": [
-                      [
-                        24,
-                      ],
-                    ],
-                    "items_center": [
-                      [],
-                    ],
-                    "px": [
-                      [
-                        8,
-                      ],
-                    ],
-                    "rounded": [
-                      [
-                        12,
-                      ],
-                    ],
-                    "text_size": [
-                      [
-                        11,
-                      ],
-                    ],
-                  },
-                  "kind": "h_flex",
-                  "nodes": [
-                    "plan",
-                  ],
-                },
-                {
-                  "arg": undefined,
-                  "calls": {
-                    "text_color": [
-                      [
-                        "muted",
-                      ],
-                    ],
-                    "text_size": [
-                      [
-                        12,
-                      ],
-                    ],
-                  },
-                  "kind": "div",
-                  "nodes": [
-                    "",
-                  ],
-                },
-                {
-                  "arg": undefined,
-                  "calls": {
-                    "flex_1": [
-                      [],
-                    ],
-                  },
-                  "kind": "div",
-                  "nodes": [],
-                },
-                {
-                  "arg": undefined,
-                  "calls": {
-                    "text_color": [
-                      [
-                        "muted",
-                      ],
-                    ],
-                    "text_size": [
-                      [
-                        12,
-                      ],
-                    ],
-                  },
-                  "kind": "div",
-                  "nodes": [
-                    "12m",
-                  ],
-                },
-              ],
-            },
-            {
-              "arg": undefined,
-              "calls": {
-                "font_semibold": [
-                  [],
-                ],
-                "max_h": [
-                  [
-                    36,
-                  ],
-                ],
-                "overflow_hidden": [
-                  [],
-                ],
-                "text_size": [
-                  [
-                    13,
-                  ],
-                ],
-              },
-              "kind": "div",
-              "nodes": [
-                "Show delivery date on the product page",
-              ],
-            },
-            {
-              "arg": undefined,
-              "calls": {
-                "font_semibold": [
-                  [],
-                ],
-                "text_color": [
-                  [
-                    "blocked",
-                  ],
-                ],
-                "text_size": [
-                  [
-                    12,
-                  ],
-                ],
-              },
-              "kind": "div",
-              "nodes": [
-                "Plan ready for approval",
-              ],
-            },
-            {
-              "arg": undefined,
-              "calls": {
-                "flex_wrap": [
-                  [],
-                ],
-                "gap": [
-                  [
-                    8,
-                  ],
-                ],
-                "items_center": [
-                  [],
-                ],
-              },
-              "kind": "h_flex",
-              "nodes": [
-                {
-                  "arg": undefined,
-                  "calls": {
-                    "flex_wrap": [
-                      [],
-                    ],
-                    "gap": [
-                      [
-                        6,
-                      ],
-                    ],
-                    "items_center": [
-                      [],
-                    ],
-                    "text_color": [
-                      [
-                        "muted",
-                      ],
-                    ],
-                    "text_size": [
-                      [
-                        12,
-                      ],
-                    ],
-                  },
-                  "kind": "h_flex",
-                  "nodes": [
-                    {
-                      "arg": undefined,
-                      "calls": {
-                        "border": [
-                          [
-                            1,
-                          ],
-                        ],
-                        "border_color": [
-                          [
-                            "muted",
-                          ],
-                        ],
-                        "flex_none": [
-                          [],
-                        ],
-                        "rounded": [
-                          [
-                            4,
-                          ],
-                        ],
-                        "size": [
-                          [
-                            8,
-                          ],
-                        ],
-                      },
-                      "kind": "div",
-                      "nodes": [],
-                    },
-                    {
-                      "arg": undefined,
-                      "calls": {
-                        "truncate": [
-                          [],
-                        ],
-                      },
-                      "kind": "div",
-                      "nodes": [
-                        "No active run, no runner",
-                      ],
-                    },
-                  ],
-                },
-              ],
-            },
-          ],
-        },
-        {
-          "arg": undefined,
-          "calls": {
             "gap": [
               [
                 4,
@@ -3806,7 +3478,7 @@ exports[`golden: ticket.list R2-4 1`] = `
               "calls": {},
               "kind": "div",
               "nodes": [
-                "Nothing else needs you.",
+                "No other active runs on your runners.",
               ],
             },
             {

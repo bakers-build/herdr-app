@@ -1,5 +1,5 @@
-// ticket/view/rail: the bakers button with the needs-you count; it opens the Tickets tab on
-// Needs me. The shell's rail draws it (rail.item "ticket").
+// ticket/view/rail: the bakers button with the My runs count; it opens the Tickets tab on
+// My runs. The shell's rail draws it (rail.item "ticket").
 import { shared } from "herdr";
 import { square } from "../../ui/components/square.js";
 import { tokens } from "../../ui/theme.js";

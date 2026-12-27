@@ -34,15 +34,37 @@ afterEach(() => setSystemTime());
 
 const DEFAULT = { myRuns: false, mine: false, state: "open", label: null, type: null };
 
-async function list(patch: any = { myRuns: true }) {
+async function list(patch: any = { myRuns: true }, jsonapi: any = {}) {
   activeSpace();
-  backend();
+  backend({ jsonapi });
   env.shared["bakers.filter"] = { ...DEFAULT, ...patch };
   const Bakers = await load("bakers/main.js");
   const copy = mount(Bakers, { view: "ticket.list" });
   await flush();
   return copy;
 }
+
+/** My runs with two rows: SHOP-41, then SHOP-56, whose run on my runner started 12 min ago. */
+const listOfTwo = () =>
+  list(undefined, {
+    tickets: shop.map((t) =>
+      t.id === "u56"
+        ? {
+            ...t,
+            runs: [
+              {
+                id: "r56",
+                state: "running",
+                agent: "claude",
+                started_at: new Date(NOW - 12 * 60000).toISOString(),
+                closed: false,
+                runner: "c1",
+              },
+            ],
+          }
+        : t,
+    ),
+  });
 
 test("header: filter, ... and New ticket as drawn; the filter bar below", async () => {
   const root = (await list()).render();
@@ -59,8 +81,8 @@ test("header: filter, ... and New ticket as drawn; the filter bar below", async 
   expect(create.calls.px).toEqual([12]);
   expect(texts(find(root, "filter-bar"))).toEqual([
     "Projects: all",
-    "Needs me",
-    "2",
+    "My runs",
+    "1",
     "Mine",
     "0",
     "State: Open",
@@ -70,8 +92,14 @@ test("header: filter, ... and New ticket as drawn; the filter bar below", async 
   ]);
 });
 
-test("cards of Needs me as drawn, 8 px apart, no table columns", async () => {
+test("My runs lists only the ticket with a run on my runner, not a plan to approve", async () => {
   const root = (await list()).render();
+  expect(find(root, "row-SHOP-41")).toBeDefined();
+  expect(find(root, "row-SHOP-56")).toBeUndefined();
+});
+
+test("cards as drawn, 8 px apart, no table columns", async () => {
+  const root = (await list({})).render();
   expect(find(root, "columns")).toBeUndefined();
   expect(find(root, "rows").calls.gap).toEqual([8]);
   const r41 = find(root, "row-SHOP-41");
@@ -131,7 +159,7 @@ const PANEL_SHOW = [
 ];
 
 test("Down moves the selection and the panel follows; Enter shows the ticket in the panel", async () => {
-  const copy = await list();
+  const copy = await listOfTwo();
   key(copy.render(), "down");
   expect(env.shared["bakers.selected"]).toBe("SHOP-56");
   key(copy.render(), "up");
@@ -143,7 +171,7 @@ test("Down moves the selection and the panel follows; Enter shows the ticket in 
 });
 
 test("cmd-Enter and double-click show the ticket in the panel, no tab", async () => {
-  const copy = await list();
+  const copy = await listOfTwo();
   key(copy.render(), "cmd-enter");
   expect(runs()).toEqual(PANEL_SHOW);
   env.calls.length = 0;
@@ -154,7 +182,7 @@ test("cmd-Enter and double-click show the ticket in the panel, no tab", async ()
 });
 
 test("a selection made outside the list (goto, create) survives a refresh of its rows", async () => {
-  const copy = await list();
+  const copy = await listOfTwo();
   env.shared["bakers.selected"] = "SHOP-70";
   copy.render();
   expect(env.shared["bakers.selected"]).toBe("SHOP-70");
@@ -164,7 +192,7 @@ test("a selection made outside the list (goto, create) survives a refresh of its
 });
 
 test("a single click selects a row", async () => {
-  const copy = await list();
+  const copy = await listOfTwo();
   click(find(copy.render(), "row-SHOP-56"));
   expect(env.shared["bakers.selected"]).toBe("SHOP-56");
   expect(runs()).toEqual([]);
@@ -316,7 +344,7 @@ test("New ticket button opens the dialog", async () => {
 
 test("empty hint and key hint as drawn", async () => {
   const root = (await list()).render();
-  expect(findText(root, "Nothing else needs you.")).toBeDefined();
+  expect(findText(root, "No other active runs on your runners.")).toBeDefined();
   const hint = findText(
     root,
     "Enter or a double click shows the ticket in the panel, N a new ticket, / the filter, R refreshes, cmd-K the actions of the selected ticket. The filter bar narrows the list. Up and down move the selection; the panel, when shown, follows it.",
@@ -511,6 +539,34 @@ test("AC8 a user read that hangs is no ticket failure: the rows stay, no offline
   expect(find(copy.render(), "row-SHOP-41")).toBeDefined();
   const { loadError } = await import("../../../mods/bakers/ticket/store.js");
   expect(loadError()).toBeNull();
+});
+
+test("a user read that answers late: the shared My runs count follows without another ticket read", async () => {
+  activeSpace();
+  backend();
+  const serve = env.fetch;
+  let answer = () => {};
+  env.fetch = (url: string, o?: any) =>
+    url.includes("/user/user")
+      ? new Promise((ok) => (answer = () => ok(serve?.(url, o) as any)))
+      : (serve?.(url, o) as any);
+  const copy = await mountWith({ myRuns: true });
+  const count = () => (env.shared["bakers.myRuns"] as any)?.count;
+  fireTimers(300);
+  expect(count()).toBe(0); // the tickets are there, the user is not
+  expect(find(copy.render(), "row-SHOP-41")).toBeUndefined();
+  setSystemTime(new Date(Date.now() + 31_000));
+  fireTimers(300); // the deadline releases who waits for the user
+  await flush();
+  expect(count()).toBe(0);
+  const reads = () => fetched().filter((u) => u.includes("/bb_ticket/bb_ticket?")).length;
+  const before = reads();
+  answer();
+  await flush();
+  fireTimers(300);
+  expect(count()).toBe(1);
+  expect(find(copy.render(), "row-SHOP-41")).toBeDefined();
+  expect(reads()).toBe(before);
 });
 
 test("AC8 an unreadable chosen project with a failed project list shows the failure", async () => {

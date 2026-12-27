@@ -1,5 +1,5 @@
 // ticket/window: what the ticket module does once per window, every 60 s: refresh the store,
-// publish the needs-you count and toast new questions. On its first run it closes the ticket
+// publish the My runs count and toast new questions. On its first run it closes the ticket
 // tabs left from versions that opened tickets as tabs; a ticket now shows in the panel. Every two
 // seconds it also tells which of your offline runners have waiting tickets.
 import { setShared, shared } from "herdr";
