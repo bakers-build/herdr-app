@@ -12,9 +12,29 @@ that ticket with its terminal, 50/50 and resizable. A ticket never opens as a ta
 the mod in several blocks, tabs and overlays; each copy gets a route (`ticket.list`,
 `ticket.context`, `ticket.run`, `ticket.actions`,
 `project.filter`, ...), and the router runs that route's view. The code is split into a
-small framework (logic: `core`, `form`, `list`; drawing: `ui`) and modules (`ticket`, `project`,
-`shell`), each with its model, repository, commands, store, lists, view modes, forms,
+small framework (logic: `core`, `form`, `list`; drawing: `ui`) and modules (`ticket`, `runner`,
+`machine`, `project`, `shell`), each with its model, repository, commands, store, lists, view modes, forms,
 operations, views and routes. See [docs/architecture.md](docs/architecture.md).
+
+## Manage bakers
+
+One window lists the runners and machines you see in bakers. The gear at the rail's foot
+opens it, as do "Manage bakers" in cmd-K and a ticket's runner. Type to search, Up and Down
+select, Esc ends an edit or closes the window; the selected ticket stays selected.
+
+- **Runners:** online or offline, Start and Stop, autostart, assignment, folder. Stop names the
+  tickets with an active run and asks in place. Start and Stop work for your own runners on
+  machines Herdr is connected to; otherwise the button is off and says why.
+- **Machines:** how Herdr reaches each: Connected, Connecting, Not reachable, Not set up in Herdr or
+  No SSH address. Herdr's name for a machine may differ: the mod compares the `machine_id` in
+  the machine's `~/.bakers/machine.config.js`, and only that value leaves the machine.
+
+On your own machines you change the name, parallel runs, *Private network* and *SSH user* in place, on
+your own runners autostart and assignment. Another's fields are read only, and so is a field an
+older bakers server does not know.
+
+The gear carries a dot while tickets wait for an offline runner of yours. Such a ticket says so
+under *Agent and runner* and offers Start runner; cmd-K offers it too once you type.
 
 ## Releases
 
@@ -137,7 +157,7 @@ missing here or no longer true):
 - `inspector:billing` — the mod does not read billing
 - `inspector:links` — the web shows links elsewhere; the panel lists every link to open it
 - `inspector:status` — Frozen with Freeze... or Unfreeze..., which the web has in its header
-- `inspector:agent-and-conductor` — the live agent's line and Show agent, Move to..., Cancel run...
+- `inspector:agent-and-runner` — the live agent's line and Show agent, Move to..., Cancel run...; the ticket's runner, online or offline, with Start runner
 - `reviews:write` — reviews are not written from the panel
 - `code:environments` — the mod does not read environments
 - `code:env-vars` — the mod does not read environment variables
@@ -149,11 +169,11 @@ missing here or no longer true):
 - `actions:copy-link` — the mod does not know the ticket's web address
 - `actions:show-agent` — the panel's own: the live agent of the run
 - `actions:change-state` — the panel's own: the web changes state from its state pill
-- `actions:move-to` — the panel's own: another conductor runs the ticket
+- `actions:move-to` — the panel's own: another runner runs the ticket
 - `actions:cancel-run` — the panel's own: cancels the active run only
 - `edit:assignee` — the inspector's Assignee row sets it; the Edit... dialog has no user picker
 - `edit:reviewers` — the inspector's Reviewers row sets them; the Edit... dialog has no user picker
-- `edit:runner` — Move to... sets the conductor
+- `edit:runner` — Move to... sets the runner
 - `edit:spent` — the bakers tool writes no time spent
 - `edit:labels` — labels are removed with × and added with + under Properties
 
@@ -162,14 +182,15 @@ missing here or no longer true):
 Reads go to the bakers JSON:API with your own sign-in: the mod asks `bakers auth token` (CLI
 0.10.1-next.11 or later) for a short-lived token, keeps it in memory only and asks again
 after a 401. With an older CLI it reads through `bakers dropsh` instead. Writes (comment,
-edit, state, freeze, move, cancel, classify, labels) go through `bakers tools`.
+edit, state, freeze, move, cancel, classify, labels, autostart) go through `bakers tools`. Starting
+and stopping a runner runs `bakers runner start` or `stop` in its folder, on its machine.
 The mod puts no ticket content into Herdr's shared state; an inspector save shares its outcome
 (identifier, field, "Saved" or the server's reason) so the panel shows it at the field.
 
 Mine is the tickets assigned to you: the mod reads the signed-in user from the API. Only when
 that fails is Mine disabled and shown with the "API" chip. Still shown with the chip: the
 allowed transitions (the state menu lists every state; the server refuses what the workflow
-forbids). Assignee, reviewers, the closing date, the conductor list, the machine and activity
+forbids). Assignee, reviewers, the closing date, the runner list, the machine and activity
 come from JSON:API.
 
 Screenshots for the pixel comparison: [docs/screenshots.md](docs/screenshots.md). The Herdr
@@ -200,8 +221,8 @@ bun run check   # every check below, as CI runs them; or `just check`
   `coverage/`, `mods/**/gpui-kit.d.ts`, ...).
 - `bun run herdr-types`: the vendored Herdr types match `types/herdr-version.json`, and so does an
   installed `herdr-app`.
-- `bun run test:contract` (CI job `contract`; needs Docker, not part of `check`): starts the bakers
-  server from its release image on SQLite, seeds its e2e test world, and runs
+- `bun run test:contract` (CI job `contract`; needs Docker, not part of `check`): starts the
+  newest bakers dev server (`php:next`) on SQLite, seeds its e2e test world, and runs
   `tests/contract/*.test.ts`, the mod's JSON:API reads, against it with a real token.
 - `bun run herdr-check` (CI job `herdr-check`, not part of `check`): loads each mod in the pinned
   Herdr (`herdr-app check`), which renders its eager elements in a hidden window. Uses `HERDR_APP`

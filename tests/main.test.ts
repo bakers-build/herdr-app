@@ -12,8 +12,12 @@ test("bakers routes each placement to its view by props().view", async () => {
   const names = all("route").map((d: any) => d.id);
   expect([...names].sort()).toEqual([
     "dialog",
+    "machine.detail",
     "menu",
     "project.filter",
+    "runner.detail",
+    "shell.gear",
+    "shell.manage",
     "shell.rail",
     "shell.status",
     "shell.tabs",

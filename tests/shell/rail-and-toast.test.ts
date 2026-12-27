@@ -144,3 +144,33 @@ test("the rail draws registered contributions only", async () => {
   expect(texts(rail)).toContain("y");
   expect(texts(rail)).not.toContain("Tickets");
 });
+
+test("rail: the gear sits at the foot, is called Manage bakers and opens the overlay", async () => {
+  const Bakers = await load("bakers/main.js");
+  const root = mount(Bakers, { view: "shell.rail" }).render();
+  const foot = find(root, "rail-bottom");
+  const gear = find(foot, "rail-manage");
+  expect(gear.calls.accessibility_label).toEqual(["Manage bakers"]);
+  expect(gear.calls.tooltip).toEqual(["Manage bakers"]);
+  expect(find(foot, "rail-bakers")).toBeUndefined();
+  click(gear);
+  await flush();
+  const spec = env.calls.find((c) => c.fn === "openOverlay")?.args[0] as any;
+  expect(spec.props).toEqual({ view: "shell.manage" });
+});
+
+test("the gear's dot shows exactly while an offline runner has waiting tickets, and names it", async () => {
+  const Bakers = await load("bakers/main.js");
+  const view = mount(Bakers, { view: "shell.rail" });
+  expect(find(view.render(), "rail-manage-dot")).toBeUndefined();
+  env.shared["bakers.waitingOffline"] = [
+    { id: "c1", label: "box · shop" },
+    { id: "c2", label: "box · api" },
+  ];
+  expect(find(view.render(), "rail-manage-dot")).toBeDefined();
+  expect(find(view.render(), "rail-manage").calls.tooltip).toEqual([
+    "Manage bakers. Tickets wait for an offline runner: box · shop, box · api",
+  ]);
+  env.shared["bakers.waitingOffline"] = [];
+  expect(find(view.render(), "rail-manage-dot")).toBeUndefined();
+});

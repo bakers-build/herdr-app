@@ -1,6 +1,7 @@
 // ticket/view/actions: the actions palette (cmd-K, route ticket.actions, a window Herdr centres),
 // navigated like Raycast: a stack of pages, each with its own field. The first page lists the
-// target's actions (props.ticket, from frontTicket), the commands that carry a label and, with
+// target's actions (props.ticket, from frontTicket), the commands that carry a label with the rows
+// other modules add (palette.rows) and, with
 // text typed, the matching tickets. Change state, Move to, Go to ticket and a ticket's actions are
 // pages; nothing opens a popup elsewhere, only the confirming dialogs. Typing matches fuzzily
 // (core/fuzzy.js), best first. An action that cannot run stays listed with its reason and is
@@ -15,7 +16,7 @@ import { all, get } from "../../core/registry.js";
 import { ticketActions } from "../operations/actions.js";
 import { STATE_MENU_FOOTER, stateItems } from "../operations/state.js";
 import { search } from "../presenter/search.js";
-import { listConductors, searchTickets } from "../repository.js";
+import { listRunners, searchTickets } from "../repository.js";
 import { currentProjects } from "../filter.js";
 import { loadChoices } from "../../project/state.js";
 import { getStore, ready } from "../store.js";
@@ -34,7 +35,7 @@ const TITLES = { state: "Change state", move: "Move to", tickets: "Go to ticket"
 const PLACEHOLDERS = {
   root: "Search actions and tickets...",
   state: "Search states...",
-  move: "Search conductors...",
+  move: "Search runners...",
   tickets: "Search tickets...",
   ticket: "Search actions...",
 };
@@ -89,11 +90,11 @@ export default class Actions {
   details = new Map();
   /** Why a ticket did not load, by identifier. @type {Map<string, string>} */
   failures = new Map();
-  /** The conductors of the moved ticket's project for Move to; null until loaded. @type {any[] | null} */
-  conductors = null;
-  /** @type {string | null} the ticket whose project's conductors are loaded */
-  conductorsOf = null;
-  conductorsServed = true;
+  /** The runners of the moved ticket's project for Move to; null until loaded. @type {any[] | null} */
+  runners = null;
+  /** @type {string | null} the ticket whose project's runners are loaded */
+  runnersOf = null;
+  runnersServed = true;
   /** The server search's tickets for the current text. @type {any[]} */
   remote = [];
   /** Counts keystrokes; a server search answers only if no newer keystroke came. */
@@ -117,7 +118,7 @@ export default class Actions {
       this.schedule(cx);
     }
     if (id) this.load(id, cx);
-    if (this.top().page === "move") this.loadConductors(cx);
+    if (this.top().page === "move") this.loadRunners(cx);
     // New ticket, one of the commands, draws its project choice from the project list
     loadChoices().catch(() => null);
     cx.spawn(async (cx) => {
@@ -178,20 +179,20 @@ export default class Actions {
   }
 
   /** @param {any} cx */
-  loadConductors(cx) {
+  loadRunners(cx) {
     const id = this.top().id ?? null;
-    if (this.conductors && this.conductorsOf === id) return;
-    this.conductors = null;
-    this.conductorsOf = id;
+    if (this.runners && this.runnersOf === id) return;
+    this.runners = null;
+    this.runnersOf = id;
     cx.spawn(async (/** @type {any} */ cx) => {
       try {
         await ready();
         // the ticket's own project: the list holds every project's tickets
-        const found = await listConductors(await getStore().projectOf(id ?? ""));
-        if (this.conductorsOf === id) this.conductors = found;
+        const found = await listRunners(await getStore().projectOf(id ?? ""));
+        if (this.runnersOf === id) this.runners = found;
       } catch (e) {
-        this.conductors = [];
-        this.conductorsServed = classify(e)?.kind !== "api";
+        this.runners = [];
+        this.runnersServed = classify(e)?.kind !== "api";
       }
       cx.notify();
     });
@@ -231,7 +232,7 @@ export default class Actions {
     this.moved = false;
     this.remote = [];
     if (page.page === "ticket" && page.id) this.load(page.id, cx);
-    if (page.page === "move") this.loadConductors(cx);
+    if (page.page === "move") this.loadRunners(cx);
   }
 
   /** Back to the page below, with its text; false on the first page. */
@@ -319,23 +320,22 @@ export default class Actions {
   }
 
   /** @param {string} id @returns {Row[]} */
-  conductorRows(id) {
-    if (!this.conductors) return [{ key: "conductor-loading", label: "Loading conductors..." }];
-    if (!this.conductorsServed)
-      return [{ key: "conductor-none", label: "The conductor list needs the bakers API." }];
-    if (!this.conductors.length)
-      return [{ key: "conductor-none", label: "No conductor in this project." }];
-    return this.conductors.map((c) => {
+  runnerRows(id) {
+    if (!this.runners) return [{ key: "runner-loading", label: "Loading runners..." }];
+    if (!this.runnersServed)
+      return [{ key: "runner-none", label: "The runner list needs the bakers API." }];
+    if (!this.runners.length) return [{ key: "runner-none", label: "No runner in this project." }];
+    return this.runners.map((c) => {
       const uuid = c.uuid ?? c.id;
       const name = c.name ?? uuid;
       return {
-        key: `conductor-${uuid}`,
+        key: `runner-${uuid}`,
         label: name,
         note: [c.machine, c.online === false ? "offline" : null].filter(Boolean).join(", "),
         enter: "Move",
         run: () => {
           this.close();
-          openForm("move", { ticket: id, conductor: uuid, name });
+          openForm("move", { ticket: id, runner: uuid, name });
         },
       };
     });
@@ -355,7 +355,7 @@ export default class Actions {
       }));
       return [{ title: null, rows: filter(rows, q) }];
     }
-    if (page === "move" && id) return [{ title: null, rows: filter(this.conductorRows(id), q) }];
+    if (page === "move" && id) return [{ title: null, rows: filter(this.runnerRows(id), q) }];
     if (page === "tickets") return [{ title: null, rows: this.ticketRows(q, MAX_PAGE_TICKETS) }];
     if (page === "ticket" && id) {
       const rows = this.actionRows(id);
@@ -382,7 +382,15 @@ export default class Actions {
               : () => this.command(c.id),
         };
       });
-    out.push({ title: "Bakers", rows: filter(commands, q) });
+    const more = all("palette.rows").flatMap((p) =>
+      p.rows(q).map((/** @type {any} */ r) => ({
+        key: r.key,
+        label: r.label,
+        reason: r.reason,
+        run: (/** @type {any} */ cx) => this.perform(r.action, cx),
+      })),
+    );
+    out.push({ title: "Bakers", rows: filter([...commands, ...more], q) });
     if (q) out.push({ title: "Tickets", rows: this.ticketRows(q, MAX_TICKETS) });
     return out.filter((s) => s.rows.length);
   }

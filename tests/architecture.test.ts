@@ -1,7 +1,7 @@
 // The bakers mod's architecture (docs/architecture.md):
 //   framework  core/ form/ list/ — logic: technique, form handling, list engine;
 //              ui/ — drawing: components, form drawing, theme, icons; knows no module
-//   modules    ticket/ project/ shell/ — each with model, repository (reads), commands
+//   modules    ticket/ runner/ machine/ project/ shell/ — each with model, repository (reads), commands
 //              (writes), store, state, presenter/, list/, form/, operations/, view/,
 //              register.js (the module's routes and contributions)
 // Module logic draws nothing; views compose and draw; modules meet through each other's
@@ -13,7 +13,7 @@ import "./harness";
 
 const ROOT = resolve(import.meta.dir, "../mods/bakers");
 const FRAMEWORK = ["core", "form", "list", "ui"];
-const MODULES = ["ticket", "project", "shell"];
+const MODULES = ["ticket", "runner", "machine", "project", "shell"];
 const PUBLIC = ["model.js", "state.js", "store.js", "presenter", "list"];
 
 async function files(dir: string): Promise<string[]> {
@@ -52,9 +52,11 @@ test("the mod is main.js, the framework and the modules", async () => {
     "core",
     "form",
     "list",
+    "machine",
     "main.js",
     "mod.json",
     "project",
+    "runner",
     "shell",
     "ticket",
     "ui",
@@ -231,4 +233,26 @@ test("one registry: no other define/register exports, define( only in register.j
 
 test("there is one mod", async () => {
   expect(await readdir(resolve(import.meta.dir, "../mods"))).toEqual(["bakers"]);
+});
+
+test('the mod says runner: "conductor" appears only in names the server owns', async () => {
+  const server = [
+    "bb_conductor",
+    "conductor_id",
+    "conductor_name",
+    "bakers_conductor_list",
+    "bakers_conductor_update",
+  ];
+  const bad: string[] = [];
+  for (const f of await files(ROOT)) {
+    const src = await readFile(f, "utf8");
+    src.split("\n").forEach((line, i) => {
+      for (const [word] of line.matchAll(/\w*conductor\w*/gi)) {
+        // the tools' argument is named conductor; only a commands.js sends it
+        const argument = word === "conductor" && /\/commands\.js$/.test(f);
+        if (!server.includes(word) && !argument) bad.push(`${rel(f)}:${i + 1} says ${word}`);
+      }
+    });
+  }
+  expect(bad).toEqual([]);
 });

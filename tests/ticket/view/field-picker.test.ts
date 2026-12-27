@@ -207,9 +207,9 @@ const OUTSIDE = {
   ],
   catalog: { labels: ["acme-only"] },
   foreign: { labels: ["elsewhere"] },
-  conductors: [
-    { id: "c1", label: "studio-mac conductor", project: "p1" },
-    { id: "c2", label: "api conductor", project: "p2" },
+  runners: [
+    { id: "c1", label: "studio-mac runner", project: "p1" },
+    { id: "c2", label: "api runner", project: "p2" },
   ],
 };
 
@@ -235,7 +235,7 @@ test("a ticket in a workspace outside the chosen projects offers its own workspa
 
 // HERDRAPP-51 review F1: Runner, people and Parent ask for the ticket's own project.
 test("a ticket outside the chosen projects offers its own project's runners, people and tickets", async () => {
-  expect(labelsOf(await outside("conductor_id"))).toEqual(["api conductor"]);
+  expect(labelsOf(await outside("conductor_id"))).toEqual(["api runner"]);
   for (const field of ["assignee_user_id", "reviewers"]) {
     const copy = await outside(field, field === "reviewers" ? [] : null);
     expect(labelsOf(copy)).toContain("Bo");

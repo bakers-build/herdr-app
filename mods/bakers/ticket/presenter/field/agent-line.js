@@ -5,14 +5,14 @@ import { age, agentName, toMs } from "../../../core/format.js";
 import { machineOf } from "../../../core/herdr.js";
 
 /**
- * @param {{ run: any, why: string | null, since: number | null, conductor?: string | null }} r
+ * @param {{ run: any, why: string | null, since: number | null, runner?: string | null }} r
  * @param {any} terminal the run's terminal on this computer, if Herdr shows it
  * @param {number} now
  * @returns {{ tone: string, ring: boolean, text: string, where: string | null, age: string | null, rest: string | null, line: string }}
  */
 export function agentLine(r, terminal, now) {
   let tone = "muted";
-  let text = r.conductor ? "No active run" : "No active run, no conductor";
+  let text = r.runner ? "No active run" : "No active run, no runner";
   if (r.run) {
     const name = agentName(r.run.agent);
     const asking = r.why === "Asked a question";

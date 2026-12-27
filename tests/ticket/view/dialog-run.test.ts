@@ -40,19 +40,19 @@ async function open(props: any, extra: Record<string, unknown> = {}) {
 
 const closed = () => env.calls.some((c) => c.fn === "closeOverlay" && c.args[0] === "overlay-7");
 
-test("Move to dialog: cancel the run, then set the conductor", async () => {
+test("Move to dialog: cancel the run, then set the runner", async () => {
   const copy = await open({
     view: "dialog",
     form: "move",
     ticket: "SHOP-41",
-    conductor: "k2",
+    runner: "k2",
     name: "ci-box",
   });
   const root = copy.render();
   expect(findText(root, "Move SHOP-41 to ci-box?")).toBeDefined();
   expect(texts(find(root, "dialog-footer"))).toEqual([
-    "Esc keeps it on its conductor",
-    "Keep on its conductor",
+    "Esc keeps it on its runner",
+    "Keep on its runner",
     "Cancel and run on ci-box",
   ]);
   copy.inner.inputs.input("reason").type("Needs the build-vps toolchain");
@@ -64,25 +64,25 @@ test("Move to dialog: cancel the run, then set the conductor", async () => {
   ]);
 });
 
-test("Move to: when setting the conductor fails, it says the run was cancelled", async () => {
+test("Move to: when setting the runner fails, it says the run was cancelled", async () => {
   const copy = await open(
-    { view: "dialog", form: "move", ticket: "SHOP-41", conductor: "k2", name: "ci-box" },
-    { bakers_ticket_update: new Error("Conductor offline") },
+    { view: "dialog", form: "move", ticket: "SHOP-41", runner: "k2", name: "ci-box" },
+    { bakers_ticket_update: new Error("Runner offline") },
   );
   click(find(copy.render(), "primary"));
   await flush();
   expect(
-    findText(copy.render(), "Run cancelled, not started on ci-box: Conductor offline"),
+    findText(copy.render(), "Run cancelled, not started on ci-box: Runner offline"),
   ).toBeDefined();
   expect(closed()).toBe(false);
 });
 
-test("Move to: a retry after setting the conductor failed sets it without cancelling again", async () => {
+test("Move to: a retry after setting the runner failed sets it without cancelling again", async () => {
   let failures = 1;
   const copy = await open(
-    { view: "dialog", form: "move", ticket: "SHOP-41", conductor: "k2", name: "ci-box" },
+    { view: "dialog", form: "move", ticket: "SHOP-41", runner: "k2", name: "ci-box" },
     {
-      bakers_ticket_update: () => (failures-- > 0 ? new Error("Conductor offline") : {}),
+      bakers_ticket_update: () => (failures-- > 0 ? new Error("Runner offline") : {}),
     },
   );
   click(find(copy.render(), "primary"));

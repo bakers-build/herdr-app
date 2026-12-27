@@ -2,9 +2,12 @@
 // closed once per window; the Tickets tab stays.
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { activeSpace, backend, resetMod } from "../fixtures/shop";
+import { world } from "../fixtures/runners";
 import { env, flush, reset, runs } from "../harness";
 
-const { windowTask } = await import("../../mods/bakers/ticket/window.js");
+const { publishWaiting, waitingOffline, windowTask }: any = await import(
+  "../../mods/bakers/ticket/window.js"
+);
 
 const modPane = (tab: string) => ({
   pane: `p-${tab}`,
@@ -124,3 +127,72 @@ for (const [name, broken] of [
     expect((env.shared["bakers.needs"] as any).count).toBeGreaterThan(0);
   });
 }
+
+const mine = { uuid: "u-me" };
+const offline = { uuid: "c1", label: "box · shop", online: false, owner: { uuid: "u-me" } };
+const row = (id: string, extra: any = {}) => ({
+  id,
+  uuid: `u-${id}`,
+  closed: false,
+  frozen: false,
+  run: null,
+  why: null,
+  runner: "c1",
+  project: "p1",
+  blockers: [],
+  ...extra,
+});
+const waiting = (rows: any[], runners: any[] = [offline], projects: string[] = []) =>
+  waitingOffline(rows, runners, projects, mine).map((r: any) => r.id);
+
+test("waitingOffline: counts an open ticket without a run on your offline runner", () => {
+  expect(waitingOffline([row("A-1"), row("A-2")], [offline], [], mine)).toEqual([
+    { id: "c1", label: "box · shop" },
+  ]);
+});
+
+test("waitingOffline: not a frozen, closed or running one, nor one that asks you", () => {
+  expect(waiting([row("A-1", { frozen: true })])).toEqual([]);
+  expect(waiting([row("A-1", { closed: true })])).toEqual([]);
+  expect(waiting([row("A-1", { run: { uuid: "r" } })])).toEqual([]);
+  expect(waiting([row("A-1", { why: "Ready for review" })])).toEqual([]);
+});
+
+test("waitingOffline: a blocker counts only while it is open", () => {
+  const blocked = row("A-1", { blockers: ["u-A-2"] });
+  expect(waiting([blocked, row("A-2", { runner: null })])).toEqual([]);
+  expect(waiting([blocked])).toEqual(["c1"]);
+});
+
+test("waitingOffline: only your offline runners, only the chosen projects", () => {
+  expect(waiting([row("A-1")], [offline], ["p2"])).toEqual([]);
+  expect(waiting([row("A-1")], [offline], ["p1"])).toEqual(["c1"]);
+  expect(waiting([row("A-1")], [{ ...offline, online: true }])).toEqual([]);
+  expect(waiting([row("A-1")], [{ ...offline, owner: { uuid: "u-pg" } }])).toEqual([]);
+});
+
+test("the dot's data is published once both lists are read, and only when it changes", async () => {
+  const tickets: any = await import("../../mods/bakers/ticket/store.js");
+  const runners: any = await import("../../mods/bakers/runner/store.js");
+  activeSpace();
+  world({
+    jsonapi: {
+      tickets: [
+        { id: "t1", identifier: "SHOP-1", title: "x", state: "working", runner: "c1" },
+        { id: "t2", identifier: "SHOP-2", title: "y", state: "working", runner: "c3" },
+      ],
+    },
+  });
+  await tickets.ready();
+  publishWaiting();
+  expect(env.shared["bakers.waitingOffline"]).toBeUndefined();
+  await runners.load();
+  publishWaiting();
+  publishWaiting();
+  expect(env.shared["bakers.waitingOffline"]).toEqual([
+    { id: "c1", label: "cw-framework · acme-shop" },
+  ]);
+  const writes = env.calls.filter((c) => c.args[0] === "bakers.waitingOffline");
+  expect(writes.length).toBe(1);
+  expect(tickets.getStore().waitsForRunner(tickets.getStore().byId("SHOP-1"))).toBe(true);
+});

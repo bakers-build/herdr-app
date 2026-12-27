@@ -42,10 +42,14 @@ function parseOutput(text) {
   return value;
 }
 
-/** @param {string} stderr */
+/** What went wrong: the server's reason when it refused a write (dropsh only says "HTTP 422" and
+ *  puts the answer in the details), without the field path before it; else the CLI's message.
+ *  @param {string} stderr */
 function errorMessage(stderr) {
   try {
     const e = JSON.parse(stderr);
+    const reason = e?.error?.details?.body?.errors?.[0]?.detail;
+    if (reason) return String(reason).replace(/^\w+(\.\w+)*: /, "");
     if (e?.error?.message) return String(e.error.message).split("\nInput schema:")[0];
   } catch {
     // plain text

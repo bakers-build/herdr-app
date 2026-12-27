@@ -62,7 +62,7 @@ function rows(root: any): string[] {
   const out: string[] = [];
   walk(root, (n) => {
     const id = n.calls.id?.[0];
-    if (typeof id === "string" && /^(action|cmd|state|ticket|conductor)-/.test(id)) out.push(id);
+    if (typeof id === "string" && /^(action|cmd|state|ticket|runner)-/.test(id)) out.push(id);
   });
   return out;
 }
@@ -88,6 +88,7 @@ test("the ticket's actions in the web's order, then the bakers commands, with th
     "cmd-new",
     "cmd-tickets",
     "cmd-panel",
+    "cmd-manage",
   ]);
   expect(texts(row(root, "action-freeze"))).toContain("Unfreeze...");
   expect(texts(row(root, "action-agent"))).toContain("G");
@@ -103,7 +104,7 @@ test("the ticket's actions in the web's order, then the bakers commands, with th
 test("without a ticket only the bakers commands", async () => {
   const root = (await palette(null)).render();
   expect(texts(find(root, "actions-target"))).toEqual(["No ticket in front"]);
-  expect(rows(root)).toEqual(["cmd-goto", "cmd-new", "cmd-tickets", "cmd-panel"]);
+  expect(rows(root)).toEqual(["cmd-goto", "cmd-new", "cmd-tickets", "cmd-panel", "cmd-manage"]);
 });
 
 test("Show agent without a live run says why, and Enter skips it", async () => {
@@ -151,10 +152,10 @@ test("a run that ends before Enter: nothing runs, and the reason shows", async (
 });
 
 const ciBox = {
-  jsonapi: { conductors: [{ id: "k2", label: "ci-box", machine: "build-vps", status: "online" }] },
+  jsonapi: { runners: [{ id: "k2", label: "ci-box", machine: "build-vps", status: "online" }] },
 };
 
-test("Move to opens the conductors page; choosing one asks in the move dialog", async () => {
+test("Move to opens the runners page; choosing one asks in the move dialog", async () => {
   const copy = await palette("SHOP-41", true, ciBox);
   copy.inner.input.type("move to");
   env.calls.length = 0;
@@ -163,7 +164,7 @@ test("Move to opens the conductors page; choosing one asks in the move dialog", 
   const root = copy.render();
   expect(closed()).toEqual([]);
   expect(texts(find(root, "actions-target")).join(" ")).toContain("Move to");
-  expect(texts(row(root, "conductor-k2"))).toEqual(["ci-box", "build-vps"]);
+  expect(texts(row(root, "runner-k2"))).toEqual(["ci-box", "build-vps"]);
   expect(texts(root)).toContain("↵ Move · Esc Back");
   key(root, "enter");
   expect(closed()).toEqual(["overlay-9"]);
@@ -171,17 +172,17 @@ test("Move to opens the conductors page; choosing one asks in the move dialog", 
     view: "dialog",
     form: "move",
     ticket: "SHOP-41",
-    conductor: "k2",
+    runner: "k2",
     name: "ci-box",
   });
 });
 
-test("the conductors page of a project without conductors says so", async () => {
-  const copy = await palette("SHOP-41", true, { jsonapi: { conductors: [] } }, { page: "move" });
-  expect(texts(copy.render())).toContain("No conductor in this project.");
+test("the runners page of a project without runners says so", async () => {
+  const copy = await palette("SHOP-41", true, { jsonapi: { runners: [] } }, { page: "move" });
+  expect(texts(copy.render())).toContain("No runner in this project.");
 });
 
-test("Move to reads the conductors of the ticket's own project", async () => {
+test("Move to reads the runners of the ticket's own project", async () => {
   const other = [
     {
       id: "u77",
@@ -436,7 +437,14 @@ test("while the ticket loads, and when it fails, the bakers commands still work"
   await flush();
   const root = copy.render();
   expect(row(root, "action-failure")).toBeDefined();
-  expect(rows(root)).toEqual(["action-failure", "cmd-goto", "cmd-new", "cmd-tickets", "cmd-panel"]);
+  expect(rows(root)).toEqual([
+    "action-failure",
+    "cmd-goto",
+    "cmd-new",
+    "cmd-tickets",
+    "cmd-panel",
+    "cmd-manage",
+  ]);
   expect(row(root, "cmd-goto").calls.on_click).toBeDefined();
 });
 
@@ -482,7 +490,7 @@ test("opened on Move to, it takes the keyboard; Esc goes back, then closes, writ
   copy.inner.input.focused = false;
   await flush();
   fireTimers();
-  expect(copy.inner.input.placeholder).toBe("Search conductors...");
+  expect(copy.inner.input.placeholder).toBe("Search runners...");
   expect(copy.inner.input.focused).toBe(true);
   env.calls.length = 0;
   key(copy.render(), "escape");

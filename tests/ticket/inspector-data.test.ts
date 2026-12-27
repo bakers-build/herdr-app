@@ -29,7 +29,7 @@ test("the detail carries the uuids and names of assignee, reviewers, runner and 
   });
   expect(d.assigneeUser).toEqual({ uuid: "usr-pat", name: "Pat" });
   expect(d.reviewerUsers).toEqual([{ uuid: "usr-kim", name: "Kim" }]);
-  expect(d.conductor).toBe("c1");
+  expect(d.runner).toBe("c1");
   expect(d.blockedBy).toEqual([{ uuid: "u7", identifier: "SHOP-7", title: "Cart" }]);
   expect(d.time_logged).toBe(5400);
 });

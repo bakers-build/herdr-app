@@ -1,5 +1,5 @@
 // ticket/terminal: a ticket's live run terminal and the run area in the panel. The herdr-core
-// conductor addon labels run terminals bakers.ticket=<identifier> (and bakers.run); labels match
+// runner addon labels run terminals bakers.ticket=<identifier> (and bakers.run); labels match
 // case-sensitively, by identifier or UUID. Only a live terminal counts, on this computer (t12) or
 // on a machine Herdr is connected to (vps/t7). The run area (column "run" below the panel's stack
 // "panel-body") shows the selected ticket's terminal as a layout block, so Herdr never takes it

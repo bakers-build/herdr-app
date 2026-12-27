@@ -2,34 +2,26 @@
 // the canvas, or below it in a narrow panel, in the order of ticket/placement.js): Reviews,
 // Properties (the placement's rows; Type and Recipe menus, label × and +), Relations and Code
 // (collapsed, with their summary), then the panel's own
-// Links, Status (Frozen) and Agent and conductor. Each group is `group-<slug>`.
+// Links, Status (Frozen) and Agent and runner. Each group is `group-<slug>`.
 import { div } from "gpui-kit";
 import { h_flex, Input, v_flex } from "gpui-base";
-import { exec, window } from "herdr";
 import { perform } from "../../core/actions.js";
 import { openRoute } from "../../core/router.js";
 import { PANEL_PLACEMENT, slug } from "../placement.js";
 import { clearNote, fieldNote, PICKS, saveField } from "../fields.js";
+import { runnerLine } from "../presenter/runner.js";
+import { enqueue } from "../../runner/store.js";
 import { runTerminal, showAgent } from "../terminal.js";
 import { tokens } from "../../ui/theme.js";
 import { button } from "../../ui/components/button.js";
 import { entry } from "../../ui/components/entry.js";
 import { openForm } from "../../ui/form/dialog.js";
+import { openUrl } from "../../ui/open-url.js";
+import { dot } from "../../ui/components/dot.js";
 import { statusLine } from "../../ui/components/status-line.js";
 import { heading, mono } from "../../ui/components/text.js";
 
 /** @typedef {(panel: any, vm: any, page: any) => any} Renderer */
-
-/** Opens a web link (http or https) with the system's opener (Herdr has no URL command); any
- *  other scheme, such as file: or a script, opens nothing. On Windows the link goes to the URL
- *  handler directly, since cmd would read & in it as a command separator. @param {string} url */
-export function openUrl(url) {
-  if (!/^https?:\/\/[^\s]+$/i.test(String(url ?? ""))) return;
-  const platform = window()?.platform;
-  if (platform === "macos") exec("open", [url]);
-  else if (platform === "windows") exec("rundll32", ["url.dll,FileProtocolHandler", url]);
-  else exec("xdg-open", [url]);
-}
 
 /** A group of the inspector, `group-<slug>`, ruled off above. @param {string} item @param {any} content */
 const group = (item, content) =>
@@ -189,16 +181,25 @@ function drawField(panel, vm, p) {
   if (p.field === "labels") return field(vm, p, labels(panel, vm, p));
   if (INLINE.includes(p.field) && !p.reason) return field(vm, p, inline(panel, vm, p));
   if (p.reason) return field(vm, p, value(p).tooltip(p.reason));
-  if (PICKS[p.field])
-    return field(
-      vm,
-      p,
-      value(p)
-        .cursor_pointer()
-        .on_click(() => openPicker(vm, p)),
-    );
+  if (PICKS[p.field]) {
+    const picked = value(p)
+      .cursor_pointer()
+      .on_click(() => openPicker(vm, p));
+    if (p.field !== "conductor_id" || !p.base) return field(vm, p, picked);
+    const open = div()
+      .id("runner-open")
+      .text_size(11)
+      .text_color(tokens().accent)
+      .cursor_pointer()
+      .on_click(() => openRunner(p.base))
+      .child("Open");
+    return field(vm, p, h_flex().gap(6).min_w(0).child(picked).child(open));
+  }
   return field(vm, p, value(p));
 }
+
+/** Shows a runner in the overlay Manage bakers. @param {string} uuid */
+const openRunner = (uuid) => void perform(["manage.open", "runners", uuid]);
 
 /** The fields edited in place. */
 const INLINE = ["time_estimate", "origin"];
@@ -396,15 +397,64 @@ function status(vm) {
     );
 }
 
+/** The ticket's runner: its name (opens it), online or offline, and while offline whether the
+ *  ticket waits for it and Start runner. @param {NonNullable<ReturnType<typeof runnerLine>>} r */
+function runner(r) {
+  const t = tokens();
+  const s = r.status;
+  const small = (/** @type {string} */ text, color = t.muted) =>
+    div().text_size(11).text_color(color).child(text);
+  return v_flex()
+    .id("ticket-runner")
+    .gap(4)
+    .child(
+      h_flex()
+        .gap(6)
+        .items_center()
+        .child(dot(r.online ? "done" : "muted", !r.online))
+        .child(
+          div()
+            .id("ticket-runner-name")
+            .cursor_pointer()
+            .text_color(t.accent)
+            .on_click(() => openRunner(r.uuid))
+            .child(r.name),
+        )
+        .child(small(r.text)),
+    )
+    .when(r.waits, (el) => el.child(small("The ticket waits until it runs.")))
+    .when(Boolean(s), (el) =>
+      s
+        ? el
+            .child(
+              h_flex().child(
+                button(
+                  "ticket-runner-start",
+                  s.label,
+                  (_e, cx) => {
+                    enqueue("start", r.uuid);
+                    cx.notify();
+                  },
+                  { h: 24, size: 11, ...(s.reason ? { disabled: true, reason: s.reason } : {}) },
+                ),
+              ),
+            )
+            .children(s.reason ? [small(s.reason)] : [])
+            .children(s.error ? [small(s.error, t.blocked)] : [])
+        : el,
+    );
+}
+
 /** @param {any} panel @param {any} vm */
 function agent(panel, vm) {
+  const line = runnerLine(panel.doc.detail.ticket);
   const t = tokens();
   const small = { h: 24, size: 11 };
   const term = runTerminal(vm.id, panel.doc?.detail?.ticket?.id);
   return v_flex()
     .id("agent-section")
     .gap(6)
-    .child(heading("Agent and conductor"))
+    .child(heading("Agent and runner"))
     .child(
       statusLine(null, {
         tone: vm.agent.tone,
@@ -414,6 +464,7 @@ function agent(panel, vm) {
         colored: true,
       }),
     )
+    .children(line ? [runner(line)] : [])
     .child(
       h_flex()
         .gap(6)
@@ -447,5 +498,5 @@ export const INSPECTOR = {
   Code: (panel, vm) => group("Code", code(panel, vm)),
   Links: (_panel, vm) => group("Links", links(vm)),
   Status: (_panel, vm) => group("Status", status(vm)),
-  "Agent and conductor": (panel, vm) => group("Agent and conductor", agent(panel, vm)),
+  "Agent and runner": (panel, vm) => group("Agent and runner", agent(panel, vm)),
 };

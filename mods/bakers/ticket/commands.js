@@ -21,7 +21,7 @@ export const edit = (ticket, fields) => call("bakers_ticket_update", { ticket, .
 export const setFields = (ticket, fields) => call("bakers_ticket_update", { ticket, ...fields });
 /** Type or recipe by name, without a refresh: the caller refreshes. @param {string} ticket @param {{ type?: string, recipe?: string }} fields */
 export const setTerms = (ticket, fields) => call("bakers_ticket_classify", { ticket, ...fields });
-/** Ends the active runs, or the newest failed one; the conductor starts one fresh run. @param {string} ticket @param {string} reason */
+/** Ends the active runs, or the newest failed one; the runner starts one fresh run. @param {string} ticket @param {string} reason */
 export const restartRuns = (ticket, reason) =>
   call("bakers_ticket_restart", { tickets: [ticket], reason });
 /** @param {string} ticket @param {string} state */
@@ -30,9 +30,9 @@ export const transition = (ticket, state) => call("bakers_ticket_transition", { 
 export const setFrozen = (ticket, frozen) => call("bakers_ticket_update", { ticket, frozen });
 /** @param {string} ticket @param {string} reason */
 export const cancelRun = (ticket, reason) => call("bakers_run_cancel", { ticket, reason });
-/** @param {string} ticket @param {string} conductor */
-export const setConductor = (ticket, conductor) =>
-  call("bakers_ticket_update", { ticket, conductor });
+/** @param {string} ticket @param {string} runner */
+export const setRunner = (ticket, runner) =>
+  call("bakers_ticket_update", { ticket, conductor: runner });
 /** @param {Record<string, unknown>} fields */
 export const create = (fields) => call("bakers_ticket_create", fields);
 

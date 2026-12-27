@@ -19,7 +19,7 @@ import {
 import { currentProjects } from "./filter.js";
 import * as repository from "./repository.js";
 import { named } from "./model.js";
-import { activeRun, deriveWhy, isClosed, since } from "./rules.js";
+import { activeRun, deriveWhy, isClosed, since, waitsForRunner } from "./rules.js";
 
 export { LOAD_TIMEOUT_MS };
 
@@ -336,15 +336,23 @@ export function createStore(api, options = {}) {
         since: f?.since ?? null,
         run: f?.run ?? null,
         machine: t.claim_machine ?? null,
-        conductor: t.conductor ?? null,
+        runner: t.runner ?? null,
         assignee: t.assignee ?? null,
         type: t.type ?? null,
         project: t.project ?? null,
+        blockers: t.blockers ?? [],
         comments: d?.comments ?? [],
         closed,
         closedDate: t.closed_date ?? null,
         frozen: Boolean(t.frozen),
       };
+    },
+
+    /** Whether the ticket waits only for its runner (rules.js). @param {any} row a record */
+    waitsForRunner(row) {
+      return waitsForRunner(row, (uuid) =>
+        store.tickets.some((/** @type {any} */ t) => t.id === uuid && !isClosed(t)),
+      );
     },
 
     /** Every record of the open tickets; lists (ticket/list) select from these. */

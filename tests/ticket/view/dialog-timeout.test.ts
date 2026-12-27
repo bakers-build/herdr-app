@@ -65,7 +65,7 @@ test("Move whose ticket read never answers shows its form after the bound, witho
   const dialog = await hanging({
     form: "move",
     ticket: "SHOP-41",
-    conductor: "k2",
+    runner: "k2",
     name: "ci-box",
   });
   fireTimers(FORM_TIMEOUT_MS);

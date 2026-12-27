@@ -82,14 +82,16 @@ function onTicket() {
   findNode(env.layout, "panel-body").active = "ticket";
 }
 
-test("Agent and conductor: the line, three actions and the key hint", async () => {
+test("Agent and runner: the line, three actions and the key hint", async () => {
   env.terminals = [live("t7")];
   const root = (await panel()).render();
   const s = find(root, "agent-section");
   expect(texts(s)).toEqual([
-    "AGENT AND CONDUCTOR",
+    "AGENT AND RUNNER",
     "Claude Code needs you",
     "on this computer, 35m",
+    "studio-mac runner",
+    "online",
     "Show agent",
     "Move to...",
     "Cancel run...",
@@ -171,7 +173,8 @@ test("Properties as drawn, in the web's rows; assignee and reviewers come from J
     "×",
     "+",
     "Runner",
-    "studio-mac conductor",
+    "studio-mac runner",
+    "Open",
     "Recipe",
     "matt",
     "Estimate",

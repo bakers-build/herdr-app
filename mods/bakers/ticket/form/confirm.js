@@ -40,7 +40,7 @@ export function consequence(id, from, to, branch) {
   if (CLOSING.includes(to)) return `This closes ${id}. A closed ticket cannot be changed any more.`;
   const back = from ? ` You can move it back to ${from} later.` : "";
   if (to === "working")
-    return `A conductor picks ${id} up and the agent starts coding${branch ? ` on branch ${branch}` : ""}.${back}`;
+    return `A runner picks ${id} up and the agent starts coding${branch ? ` on branch ${branch}` : ""}.${back}`;
   if (to === "qualification")
     return `The agent qualifies ${id} again before anything else happens.${back}`;
   if (to === "plan")
@@ -95,7 +95,7 @@ export const freezeForm = (p) => ({
   kind: "dialog",
   title: `Freeze ${p.ticket}?`,
   size: 15,
-  text: "No conductor picks it up while it is frozen. A run that is already running continues until it ends.",
+  text: "No runner picks it up while it is frozen. A run that is already running continues until it ends.",
   fields: [],
   keep: "Keep",
   submit: "Freeze",
@@ -111,7 +111,7 @@ export const unfreezeForm = (p) => ({
   kind: "dialog",
   title: `Unfreeze ${p.ticket}?`,
   size: 15,
-  text: "A conductor can pick it up again. The label Question stays until you remove it.",
+  text: "A runner can pick it up again. The label Question stays until you remove it.",
   fields: [],
   keep: "Keep frozen",
   submit: "Unfreeze",
@@ -122,24 +122,24 @@ export const unfreezeForm = (p) => ({
   after: requestRefresh,
 });
 
-/** Move to (R3-2): cancel the run, then set the conductor. @param {{ ticket: string, conductor: string, name: string }} p */
+/** Move to (R3-2): cancel the run, then set the runner. @param {{ ticket: string, runner: string, name: string }} p */
 export const moveForm = async (/** @type {any} */ p) => moveDef(p, await facts(p));
 /** The move form from what is known, for a build that did not finish. @param {any} p */
 export const moveNow = (p) => moveDef(p, known(p));
 
-/** @param {{ ticket: string, conductor: string, name: string }} p @param {Facts} f */
+/** @param {{ ticket: string, runner: string, name: string }} p @param {Facts} f */
 function moveDef(p, f) {
   return {
     kind: "dialog",
     title: `Move ${p.ticket} to ${p.name}?`,
     size: 16,
-    pills: ["its conductor", p.name],
+    pills: ["its runner", p.name],
     text: `First the running run is cancelled; its work stays in the worktree${f.branch ? ` on branch ${f.branch}` : ""}. Then a run starts on ${p.name}. The agent there begins from the branch, not from the old run's conversation.`,
     fields: [
       { name: "reason", type: "input", label: "Reason, optional, recorded on the cancelled run" },
     ],
-    hint: "Esc keeps it on its conductor",
-    keep: "Keep on its conductor",
+    hint: "Esc keeps it on its runner",
+    keep: "Keep on its runner",
     submit: `Cancel and run on ${p.name}`,
     join: ", ",
     steps: [
@@ -150,7 +150,7 @@ function moveDef(p, f) {
         failed: "Run not cancelled",
       },
       {
-        run: () => actions.setConductor(p.ticket, p.conductor),
+        run: () => actions.setRunner(p.ticket, p.runner),
         failed: `not started on ${p.name}`,
       },
     ],
@@ -164,7 +164,7 @@ export const cancelForm = (p) => ({
   kind: "dialog",
   title: `Cancel the run of ${p.ticket}?`,
   size: 16,
-  text: "The run stops now. Its work stays in the worktree on its branch; no new run starts until a conductor picks the ticket up again.",
+  text: "The run stops now. Its work stays in the worktree on its branch; no new run starts until a runner picks the ticket up again.",
   fields: [
     { name: "reason", type: "input", label: "Reason, optional, recorded on the cancelled run" },
   ],
@@ -187,7 +187,7 @@ export const restartForm = (p) => ({
   kind: "dialog",
   title: `Restart the runs of ${p.ticket}?`,
   size: 16,
-  text: "Its active runs, or its newest failed run, end now, and the conductor then starts one fresh run. The work stays in the worktree on its branch.",
+  text: "Its active runs, or its newest failed run, end now, and the runner then starts one fresh run. The work stays in the worktree on its branch.",
   fields: [
     { name: "reason", type: "input", label: "Reason, optional, recorded on the ended runs" },
   ],

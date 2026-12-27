@@ -1,5 +1,6 @@
 // ticket/model: the shape of a ticket and how JSON:API entities (core/jsonapi.js normalized)
 // become one. Plain objects, typed with JSDoc; no calls, no drawing.
+import { isOnline } from "../core/liveness.js";
 
 /**
  * @typedef {{ uuid: string, state: string, agent: string | null, started_at: string | null, closed: boolean }} Run
@@ -8,13 +9,14 @@
  * @typedef {{ id: string, identifier: string, title: string, state: string | null, labels: string[],
  *   frozen: boolean, frozen_at: string | null, closed: boolean, closed_date: string | null,
  *   changed: string | null, assignee: string | null, claim_machine: string | null,
- *   conductor: string | null, project: string | null, type: string | null, runs: Run[],
+ *   runner: string | null, project: string | null, type: string | null, runs: Run[],
+ *   blockers: string[],
  *   unnamed?: { labels: string[], type: string | null } }} Ticket
  *   unnamed: the uuids of label and type terms the server related without their names (it
  *   leaves out of `included` what the reader may not view); the catalog names them (named)
  * @typedef {Ticket & { workflow: string | null, description: string, branch_name: string | null,
  *   links: any[], recipe: string | null, parent: string | null,
- *   reviewers: string[], conductorInfo: any, comments: Comment[],
+ *   reviewers: string[], runnerInfo: any, comments: Comment[],
  *   priority: number | null, time_estimate: number | null, origin: string | null,
  *   base_branch: string | null }} TicketDetail
  *   priority: 1 High, 2 Medium, 3 Low; time_estimate: seconds; origin: where the ticket came from
@@ -64,8 +66,9 @@ export function toTicket(t) {
     assignee: t.assignee_name ?? null,
     type: nameOf(t.ticket_type),
     claim_machine: t.claim_machine ?? null,
-    conductor: t.conductor_id?.id ?? null,
+    runner: t.conductor_id?.id ?? null,
     project: t.project_id?.id ?? null,
+    blockers: (t.blocked_by ?? []).map((/** @type {any} */ b) => b?.id).filter(Boolean),
     runs: (t.runs ?? []).filter((/** @type {any} */ r) => r.state).map(toRun),
     ...(labels.length || type ? { unnamed: { labels, type } } : {}),
   };
@@ -115,10 +118,11 @@ export function toDetail(t) {
         title: b.title ?? null,
       })),
     time_logged: t.time_logged ?? null,
-    conductorInfo: c?.type
+    runnerInfo: c?.type
       ? {
           label: c.label ?? null,
-          online: c.status === "online",
+          // a runner the reader may not see comes without its fields
+          online: c.status == null ? null : isOnline(c, Date.now()),
           load: c.node_load_label ?? null,
           machine: nameOf(c.machine),
         }

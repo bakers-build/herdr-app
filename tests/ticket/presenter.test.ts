@@ -33,15 +33,13 @@ test("agent line: asking, working, no run", () => {
   expect(agentLine({ run: running, why: null, since: null }, { address: "t7" }, NOW).line).toBe(
     "Claude Code working on this computer, 1h",
   );
-  expect(
-    agentLine({ run: null, why: null, since: null, conductor: null }, null, NOW),
-  ).toMatchObject({
+  expect(agentLine({ run: null, why: null, since: null, runner: null }, null, NOW)).toMatchObject({
     tone: "muted",
     ring: true,
-    text: "No active run, no conductor",
-    line: "No active run, no conductor",
+    text: "No active run, no runner",
+    line: "No active run, no runner",
   });
-  expect(agentLine({ run: null, why: null, since: null, conductor: "c1" }, null, NOW).text).toBe(
+  expect(agentLine({ run: null, why: null, since: null, runner: "c1" }, null, NOW).text).toBe(
     "No active run",
   );
 });
@@ -56,7 +54,7 @@ const base = {
   why: null,
   since: min(120),
   run: null,
-  conductor: "c1",
+  runner: "c1",
 };
 
 test("card: the fields in the order of the rows", () => {
@@ -124,7 +122,7 @@ const detail = {
     assignee: "cw",
     reviewers: [],
     links: [{ uri: "u", title: "MR !91" }],
-    conductor: "c1",
+    runner: "c1",
   },
   comments: [
     {
@@ -341,9 +339,7 @@ test("context: properties read like the web; an older server's missing values ar
   expect(value({ time_estimate: 28800 }, "time_estimate").value).toBe("8h");
   expect(value({ time_estimate: 1800 }, "time_estimate").value).toBe("30m");
   expect(value({ time_estimate: 5400 }, "time_estimate").value).toBe("1h 30m");
-  expect(value({ conductorInfo: { label: "studio-mac" } }, "conductor_id").value).toBe(
-    "studio-mac",
-  );
+  expect(value({ runnerInfo: { label: "studio-mac" } }, "conductor_id").value).toBe("studio-mac");
   expect(value({ reviewers: ["pg", "cw"] }, "reviewers").value).toBe("pg, cw");
   expect(
     value({ reviewerUsers: [{ uuid: "a", name: "Kim" }], reviewers: ["kim"] }, "reviewers").value,

@@ -1,0 +1,41 @@
+// runner/register: what the runner module contributes to the registry: the window tasks that load
+// the runners and machines and run the starts and stops, its list and detail in the overlay, the
+// runners of a machine, and the palette's Start runner rows.
+import { define } from "../core/registry.js";
+import { runnerRow } from "./presenter/detail.js";
+import { startRows } from "./presenter/palette.js";
+import { enqueue, getRunners, load, requestLoad, serveJobs, serveRequested } from "./store.js";
+import RunnerDetail from "./view/detail.js";
+
+export function register() {
+  define("window.task", "runner.load", { every: 60000, run: load });
+  define("window.task", "runner.requested", { every: 1000, run: serveRequested });
+  define("window.task", "runner.jobs", { every: 1000, run: serveJobs });
+  define("route", "runner.detail", { view: RunnerDetail }); // drawn by shell.manage
+  define("manage.section", "runners", {
+    order: 0,
+    label: "Runners",
+    route: "runner.detail",
+    rows: () => getRunners().runners.map(runnerRow),
+    state: () => {
+      const { updated, error } = getRunners();
+      return { loaded: updated !== null, error };
+    },
+    request: requestLoad,
+  });
+  define("manage.related", "machine-runners", {
+    of: "machines",
+    label: "Runners",
+    list: "runners",
+    rows: (/** @type {string} */ uuid) =>
+      getRunners()
+        .runners.filter((r) => r.machine === uuid)
+        .map(runnerRow),
+  });
+  define("palette.rows", "runner.start", { rows: startRows });
+  define("action", "runner.start", {
+    run: (/** @type {string} */ uuid, /** @type {{ toast?: boolean }} */ o) =>
+      enqueue("start", uuid, o),
+  });
+  define("action", "manage.refresh", { run: requestLoad });
+}

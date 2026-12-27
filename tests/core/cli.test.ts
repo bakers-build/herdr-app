@@ -58,3 +58,25 @@ test("call passes a 30 s timeout to exec", async () => {
   await api.call("bakers_ticket_read", { ticket: "X-1" });
   expect(seen).toEqual({ timeout: 30000 });
 });
+
+test("a write the server refuses gives the server's reason, not the HTTP status", async () => {
+  const refuse = (body: unknown) => {
+    env.exec = async () => ({
+      code: 5,
+      stdout: "",
+      stderr: JSON.stringify({
+        error: { code: "E_HTTP", message: "HTTP 422", details: { status: 422, body } },
+      }),
+    });
+    return api.run(["dropsh", "update"], "machine sshUser").catch((e: any) => e.message);
+  };
+  const detail = "ssh_user.0.value: The SSH user is a plain local user name other than root.";
+  expect(await refuse({ errors: [{ status: "422", detail }] })).toBe(
+    "The SSH user is a plain local user name other than root.",
+  );
+  expect(await refuse({ errors: [{ detail: "Only the owner may change this field." }] })).toBe(
+    "Only the owner may change this field.",
+  );
+  for (const body of [null, "<html>", { errors: [] }, { errors: [{}] }])
+    expect(await refuse(body)).toBe("HTTP 422");
+});

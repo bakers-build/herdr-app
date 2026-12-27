@@ -47,7 +47,7 @@ test("Freeze: Keep is the default; Freeze writes frozen true", async () => {
   expect(
     findText(
       root,
-      "No conductor picks it up while it is frozen. A run that is already running continues until it ends.",
+      "No runner picks it up while it is frozen. A run that is already running continues until it ends.",
     ),
   ).toBeDefined();
   expect(texts(find(root, "dialog-footer"))).toEqual(["Freeze", "Keep"]);

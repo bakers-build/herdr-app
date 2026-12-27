@@ -128,7 +128,7 @@ test("Restart runs... asks first, then restarts with the reason", async () => {
   const copy = await open({ view: "dialog", form: "restart", ticket: "SHOP-41" });
   const root = copy.render();
   expect(findText(root, "Restart the runs of SHOP-41?")).toBeDefined();
-  expect(texts(root).join(" ")).toContain("the conductor then starts one fresh run");
+  expect(texts(root).join(" ")).toContain("the runner then starts one fresh run");
   expect(writes()).toEqual([]);
   copy.inner.inputs.input("reason").type("Stuck on the build");
   click(find(copy.render(), "primary"));

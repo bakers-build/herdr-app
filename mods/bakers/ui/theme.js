@@ -15,6 +15,7 @@ export const icons = {
   down: "mods/bakers/ui/icons/chevron-down.svg",
   right: "mods/bakers/ui/icons/chevron-right.svg",
   arrow: "mods/bakers/ui/icons/arrow-right.svg",
+  gear: "mods/bakers/ui/icons/gear.svg",
 };
 
 /** Herdr's theme colors. herdr.d.ts types them as plain strings, gpui-kit's style methods

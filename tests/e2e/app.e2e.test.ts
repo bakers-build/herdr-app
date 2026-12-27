@@ -186,4 +186,17 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
     await area({ hidden: false, active: "run-terminal", terminals: [a] });
     expect(statusErrors(herdr("status").json)).toEqual([]);
   });
+
+  test("Manage bakers opens as a window", async () => {
+    // herdr-app status names an overlay by its mod
+    const overlays = () => (herdr("status").json as any).overlays as string[];
+    expect(overlays()).not.toContain("bakers");
+    run("bakers.manage");
+    await waitFor(
+      async () => (overlays().includes("bakers") ? true : null),
+      30_000,
+      "bakers among the overlays of herdr-app status",
+    );
+    expect(statusErrors(herdr("status").json)).toEqual([]);
+  });
 });

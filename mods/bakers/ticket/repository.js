@@ -1,6 +1,7 @@
 // ticket/repository: reading tickets and what belongs to them through JSON:API
 // (core/api.js), the only place in the module that reads. Returns model objects.
 import { me, read, search } from "../core/api.js";
+import { isOnline } from "../core/liveness.js";
 import { nameOf, toComment, toDetail, toRun, toTicket } from "./model.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -24,6 +25,7 @@ const LIST_FIELDS = {
     "claim_machine",
     "conductor_id",
     "project_id",
+    "blocked_by",
   ],
 };
 const RUN_FIELDS = {
@@ -126,7 +128,7 @@ export async function planComments() {
 }
 
 /**
- * One ticket with comments, runs, terms, conductor and reviewers. The comments are read apart: the
+ * One ticket with comments, runs, terms, runner and reviewers. The comments are read apart: the
  * others in full, the plan, spec and summary comments as metadata, then the body of the newest
  * of each; an older one has none until commentBody reads it.
  * @param {string} idOrUuid identifier or UUID
@@ -239,8 +241,8 @@ export async function searchTickets(query, projects) {
     .map((t) => ({ identifier: t.identifier, title: t.title, state: t.state, closed: t.closed }));
 }
 
-/** The project's conductors with their machine and load. @param {string} project */
-export async function listConductors(project) {
+/** The project's runners with their machine and load. @param {string} project */
+export async function listRunners(project) {
   const rows = await search("bb_conductor", "bb_conductor", {
     filter: [["project_id.id", "=", project]],
     include: ["machine"],
@@ -250,7 +252,7 @@ export async function listConductors(project) {
     uuid: c.id,
     name: c.label ?? c.conductor_name ?? c.id,
     machine: nameOf(c.machine),
-    online: c.status === "online",
+    online: isOnline(c, Date.now()),
     load: c.node_load_label ?? null,
   }));
 }

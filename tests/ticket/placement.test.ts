@@ -13,7 +13,7 @@ test("the panel differs from the web ticket page only by the README's Terminal d
 test("a slug is lowercase, runs of other characters become one dash, trimmed", () => {
   expect(slug("Acceptance criteria")).toBe("acceptance-criteria");
   expect(slug("TICKET_OVERVIEW_SIDEBAR")).toBe("ticket-overview-sidebar");
-  expect(slug(" Agent and conductor! ")).toBe("agent-and-conductor");
+  expect(slug(" Agent and runner! ")).toBe("agent-and-runner");
 });
 
 test("an item on one side only is reported unless the README names it", () => {

@@ -86,7 +86,7 @@ test("Move to working: from and to, the consequence, an optional comment, and Ke
   expect(
     findText(
       root,
-      "A conductor picks SHOP-41 up and the agent starts coding on branch shop-41-checkout-empty-cart. You can move it back to review later.",
+      "A runner picks SHOP-41 up and the agent starts coding on branch shop-41-checkout-empty-cart. You can move it back to review later.",
     ),
   ).toBeDefined();
   expect(findText(root, "Comment, optional, posted with the change")).toBeDefined();

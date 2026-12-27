@@ -13,7 +13,7 @@ export function full(detail, o) {
     run: activeRun(detail.runs),
     why: detail.why,
     since: detail.since,
-    conductor: tk.conductor,
+    runner: tk.runner,
   };
   return {
     id: tk.identifier,

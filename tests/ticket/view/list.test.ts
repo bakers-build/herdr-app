@@ -98,7 +98,7 @@ test("cards of Needs me as drawn, 8 px apart, no table columns", async () => {
     "12m",
     "Show delivery date on the product page",
     "Plan ready for approval",
-    "No active run, no conductor",
+    "No active run, no runner",
   ]);
 });
 
@@ -111,7 +111,7 @@ test("in every view a card shows its why only while the ticket needs you", async
     "",
     "",
     "Q one",
-    "No active run, no conductor",
+    "No active run, no runner",
   ]);
 });
 

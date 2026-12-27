@@ -74,7 +74,7 @@ export const read: Record<string, any> = {
   u41: {
     type: "bug",
     recipe: "matt",
-    conductor: "c1",
+    runner: "c1",
     branch_name: "shop-41-checkout-empty-cart",
     base_branch: "main",
     priority: 2,
@@ -125,13 +125,14 @@ const iso = (ms: number) => new Date(ms).toISOString();
 
 /**
  * The project as JSON:API resources, as the bakers server serves them.
- * @param o tickets, activity, conductors or projects to use instead of the defaults
+ * @param o tickets, activity, runners or projects to use instead of the defaults
  */
 export function resources(
   o: {
     tickets?: any[];
     activity?: any[];
-    conductors?: any[];
+    runners?: any[];
+    machines?: any[]; // { id, name, host_key?, address?, max?, taken?, owner?, ... }
     projects?: any[]; // { id, name, key, workspace?: { id, name } | null }
     users?: any[];
     // terms of the project's workspace w1 no ticket carries, and terms of another workspace
@@ -218,7 +219,10 @@ export function resources(
         type: "bb_run--bb_run",
         id: r.id,
         attributes: { state: r.state, agent: r.agent, started_at: r.started_at, closed: r.closed },
-        relationships: { ticket_id: { data: ref("bb_ticket--bb_ticket", t.id) } },
+        relationships: {
+          ticket_id: { data: ref("bb_ticket--bb_ticket", t.id) },
+          conductor_id: { data: r.runner ? ref("bb_conductor--bb_conductor", r.runner) : null },
+        },
       });
     out.push({
       type: "bb_ticket--bb_ticket",
@@ -250,7 +254,10 @@ export function resources(
         ticket_type: { data: extra.type ? term("type", extra.type) : null },
         recipe: { data: extra.recipe ? term("recipe", extra.recipe) : null },
         conductor_id: {
-          data: extra.conductor ? ref("bb_conductor--bb_conductor", extra.conductor) : null,
+          data:
+            (t.runner ?? extra.runner)
+              ? ref("bb_conductor--bb_conductor", t.runner ?? extra.runner)
+              : null,
         },
         parent_id: {
           data: extra.parent
@@ -260,7 +267,9 @@ export function resources(
         assignee_user_id: { data: extra.assignee ? ref("user--user", extra.assignee) : null },
         reviewers: { data: (extra.reviewers ?? []).map((u: string) => ref("user--user", u)) },
         blocked_by: {
-          data: (extra.blocked_by ?? []).map((t: string) => ref("bb_ticket--bb_ticket", t)),
+          data: (t.blocked_by ?? extra.blocked_by ?? []).map((t: string) =>
+            ref("bb_ticket--bb_ticket", t),
+          ),
         },
         comments: { data: comments.map((c: any) => ref("bb_comment--bb_comment", c.id)) },
         runs: { data: runs.map((r: any) => ref("bb_run--bb_run", r.id)) },
@@ -277,25 +286,59 @@ export function resources(
       });
   }
   out.push(...terms.values());
-  for (const c of o.conductors ?? [
-    { id: "c1", label: "studio-mac conductor", status: "online", project: "p1" },
+  for (const c of o.runners ?? [
+    { id: "c1", label: "studio-mac runner", status: "online", project: "p1" },
   ])
     out.push({
       type: "bb_conductor--bb_conductor",
       id: c.id,
-      attributes: { label: c.label, status: c.status ?? "online", node_load_label: c.load ?? null },
+      attributes: {
+        label: c.label,
+        conductor_name: c.name ?? null,
+        status: c.status ?? "online",
+        node_load_label: c.load ?? null,
+        last_seen: c.last_seen ?? iso(Date.now() - 5000),
+        lease_expires_at: c.lease ?? iso(Date.now() + 60000),
+        workspace_root: c.folder ?? null,
+        autostart: c.autostart === undefined ? false : c.autostart,
+        assignment: c.assignment ?? null,
+      },
       relationships: {
         project_id: { data: ref("bb_project--bb_project", c.project ?? "p1") },
-        machine: { data: c.machine ? ref("bb_machine--bb_machine", `m-${c.id}`) : null },
+        machine: {
+          data:
+            c.machine || c.machineId
+              ? ref("bb_machine--bb_machine", c.machineId ?? `m-${c.id}`)
+              : null,
+        },
+        owner_user_id: { data: c.owner ? ref("user--user", c.owner) : null },
       },
     });
-  for (const c of o.conductors ?? [])
+  for (const c of o.runners ?? [])
     if (c.machine)
       out.push({
         type: "bb_machine--bb_machine",
         id: `m-${c.id}`,
         attributes: { label: c.machine },
       });
+  for (const m of o.machines ?? [])
+    out.push({
+      type: "bb_machine--bb_machine",
+      id: m.id,
+      attributes: {
+        name: m.name,
+        host_key: m.host_key ?? m.name,
+        max_parallel: m.max ?? null,
+        tickets_taken: m.taken ?? null,
+        ssh_user: m.ssh_user ?? null,
+        vpn_opt_in: m.vpn_opt_in ?? null,
+        // address: undefined models a server that does not serve the field to this reader
+        ...("address" in m && m.address === undefined ? {} : { connection_url: m.address ?? null }),
+      },
+      relationships: {
+        owner_user_id: { data: m.owner ? ref("user--user", m.owner) : null },
+      },
+    });
   for (const a of o.activity ?? [])
     out.push({
       type: "bb_activity--bb_activity",
@@ -370,7 +413,7 @@ export function activeSpace(folder = "/work/acme-shop") {
     "export default {\n  schema_version: 1,\n  project: { name: 'acme-shop' },\n};\n";
 }
 
-/** A live run terminal, as herdr-core labels the conductor's: local `t7` or remote `vps/t7`. */
+/** A live run terminal, as herdr-core labels the runner's: local `t7` or remote `vps/t7`. */
 export const live = (address: string, id = "SHOP-41", extra: any = {}) => ({
   address,
   state: "live",
@@ -397,6 +440,8 @@ const projectData: any = await import("../../mods/bakers/project/state.js");
 const ticketData: any = await import("../../mods/bakers/ticket/store.js");
 const tabsModel: any = await import("../../mods/bakers/core/tabs.js");
 const api: any = await import("../../mods/bakers/core/api.js");
+const runnerData: any = await import("../../mods/bakers/runner/store.js");
+const machineData: any = await import("../../mods/bakers/machine/state.js");
 const runColumn: any = await import("../../mods/bakers/ticket/terminal.js");
 
 /** Forgets the window's project, store, pending tabs and API session between tests. */
@@ -404,6 +449,8 @@ export function resetMod() {
   api._resetForTests();
   projectData._resetForTests();
   ticketData._resetForTests();
+  runnerData._resetForTests();
+  machineData._resetForTests();
   tabsModel._resetForTests();
   runColumn._resetForTests();
 }
