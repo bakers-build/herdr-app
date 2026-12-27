@@ -88,6 +88,41 @@ export function readShared(home: string): Record<string, unknown> {
   }
 }
 
+function readJson(path: string): any {
+  try {
+    return JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function findNode(node: any, id: string): any {
+  if (node?.id === id) return node;
+  for (const c of node?.children ?? []) {
+    const f = findNode(c, id);
+    if (f) return f;
+  }
+  return null;
+}
+
+export type RunArea = { hidden: boolean; active: string | null; terminals: string[] };
+
+/**
+ * The run area of the bakers layout as Herdr stored it: layouts/bakers.json, and over it the
+ * clicks (show, hide, select) in layouts/.state/bakers.json. Null without a layout or a run column.
+ */
+export function runArea(home: string): RunArea | null {
+  const run = findNode(readJson(join(home, "layouts", "bakers.json")), "run");
+  if (!run) return null;
+  const clicks = readJson(join(home, "layouts", ".state", "bakers.json"))?.nodes ?? {};
+  const stack = findNode(run, "run-stack");
+  return {
+    hidden: clicks.run?.hidden ?? run.hidden === true,
+    active: clicks["run-stack"]?.active ?? stack?.active ?? null,
+    terminals: (stack?.children ?? []).map((c: any) => String(c.content?.terminal)),
+  };
+}
+
 /** Runs `herdr-app <args>` (or any binary) and parses its JSON answer; json is null when none. */
 export function herdrCli(
   bin: string,

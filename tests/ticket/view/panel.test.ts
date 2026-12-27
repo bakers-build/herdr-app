@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
-import { list, live, read, ticketPanel, resetMod } from "../../fixtures/shop";
+import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
+import { applies, list, live, read, ticketPanel, NOW, resetMod } from "../../fixtures/shop";
 import { bakersLayout } from "../../../scripts/layout.js";
 import {
   click,
@@ -13,6 +13,7 @@ import {
   key,
   reset,
   runs,
+  sent,
   texts,
   tools,
   walk,
@@ -24,7 +25,10 @@ const { findNode }: any = await import("../../../mods/bakers/core/herdr.js");
 beforeEach(() => {
   reset();
   resetMod();
+  setSystemTime(new Date(NOW)); // ages do not depend on how long the suite has run
 });
+
+afterEach(() => setSystemTime());
 
 test("header: identifier, state pill, Frozen, agent line, Edit... and ... (no Actions button)", async () => {
   env.terminals = [live("studio-mac/t7")];
@@ -268,6 +272,8 @@ test("A with a question shows and focuses the run; nothing is sent", async () =>
   findNode(env.layout, "panel-body").active = "ticket";
   env.calls.length = 0;
   key(copy.render(), "a");
+  expect(tools().filter(([t]) => t === "bakers_comment_publish")).toEqual([]);
+  await applies();
   expect(runs().filter(([c]) => c === "pane.focus")).toEqual([["pane.focus", { terminal: "t7" }]]);
   expect(tools().filter(([t]) => t === "bakers_comment_publish")).toEqual([]);
 });
@@ -290,12 +296,14 @@ test("Answer in the run and G show and focus the run", async () => {
   env.shared["bakers.runHidden"] = true;
   env.calls.length = 0;
   click(find(copy.render(), "answer-in-run"));
+  expect(sent().filter(([c]) => c === "layout.set")).toHaveLength(1);
+  await applies();
   key(copy.render(), "g");
   expect(runs().filter(([c]) => c === "pane.focus")).toEqual([
     ["pane.focus", { terminal: "t7" }],
     ["pane.focus", { terminal: "t7" }],
   ]);
-  expect(runs().filter(([c]) => c === "layout.set")).toHaveLength(1);
+  expect(sent().filter(([c]) => c === "layout.set")).toEqual([]);
   expect(runs().filter(([c]) => c === "agent.focus")).toEqual([]);
   expect(env.shared["bakers.runHidden"]).toBe(false);
 });

@@ -1,5 +1,5 @@
 // The acme-shop project of the wireframe frames, served by a fake bakers CLI.
-import { cli, env, flush, load, mount } from "../harness";
+import { cli, env, flush, load, mount, sent } from "../harness";
 import { jsonapiServer, ref, type Resource } from "./jsonapi-server";
 
 export const NOW = Date.now();
@@ -339,6 +339,21 @@ export function backend(extra: Record<string, any> = {}) {
       "u-me",
       { omit },
     )(url, opts);
+}
+
+const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
+
+/** Plays the recorded layout commands into env.layout the way Herdr does, forgets every recorded
+ *  call and lets a layout.set's answer arrive. */
+export async function applies() {
+  for (const [c, a] of sent() as [string, any][]) {
+    if (c === "layout.set") env.layout = structuredClone(a.layout);
+    if (c === "layout.show") findNode(env.layout, a.id).hidden = false;
+    if (c === "layout.hide") findNode(env.layout, a.id).hidden = true;
+    if (c === "layout.select") findNode(env.layout, a.stack).active = a.child;
+  }
+  env.calls.length = 0;
+  await flush(2);
 }
 
 export function activeSpace(folder = "/work/acme-shop") {
