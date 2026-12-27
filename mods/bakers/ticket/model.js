@@ -3,7 +3,9 @@
 import { isOnline } from "../core/liveness.js";
 
 /**
- * @typedef {{ uuid: string, state: string, agent: string | null, started_at: string | null, closed: boolean }} Run
+ * @typedef {{ uuid: string, state: string, agent: string | null, started_at: string | null, closed: boolean,
+ *   owner: string | null }} Run
+ *   owner: the uuid of its runner's owner; null when not read or not readable
  * @typedef {{ id: string, type: string, author: string, created: string, body: string,
  *   loaded: boolean }} Comment
  * @typedef {{ id: string, identifier: string, title: string, state: string | null, labels: string[],
@@ -32,6 +34,7 @@ export const toRun = (r) => ({
   agent: r.agent ?? r.harness ?? null,
   started_at: r.started_at ?? null,
   closed: Boolean(r.closed),
+  owner: r.conductor_id?.owner_user_id?.id ?? null,
 });
 
 /** @param {any} c a bb_comment */

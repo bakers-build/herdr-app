@@ -71,7 +71,8 @@ const TWO_PROJECTS = {
 
 const TICKET_FIELDS =
   "fields[bb_ticket--bb_ticket]=identifier,title,state,labels,frozen,frozen_at,closed,closed_date,changed,assignee_name,ticket_type,claim_machine,conductor_id,project_id,blocked_by";
-const RUN_FIELDS = "fields[bb_run--bb_run]=state,agent,harness,started_at,closed,ticket_id";
+const RUN_FIELDS =
+  "fields[bb_run--bb_run]=state,agent,harness,started_at,closed,ticket_id,conductor_id";
 
 test("the list asks for a sparse fieldset and leaves the runs to a search of their own", async () => {
   await repository.listOpen(["SHOP-49"]);
@@ -94,7 +95,8 @@ test("listRuns searches the runs of the open tickets and of the tabs, sparse", a
   for (const u of urls) {
     expect(u).toContain(RUN_FIELDS);
     expect(u).not.toContain("project_id");
-    expect(u).not.toContain("include=");
+    expect(u).toContain("include=conductor_id");
+    expect(u).toContain("fields[bb_conductor--bb_conductor]=owner_user_id");
   }
   expect(urls[0]).toContain("[condition][path]=ticket_id.closed");
   expect(urls[1]).toContain("[condition][path]=ticket_id.identifier");
@@ -113,6 +115,44 @@ test("listRuns maps each ticket's runs by the ticket's uuid", async () => {
     expect.objectContaining({ uuid: "r1", state: "running", agent: "claude", closed: false }),
   ]);
   expect(runs.get("u56")).toBeUndefined();
+});
+
+/** One ticket on runner c2 with one open run, on the given runner. */
+const oneRun = (runner: string | null, runners: any[]) => ({
+  tickets: [
+    {
+      id: "a1",
+      identifier: "SHOP-1",
+      title: "One",
+      state: "working",
+      labels: [],
+      runner: "c2",
+      runs: [
+        { id: "ra", state: "running", agent: "claude", started_at: null, closed: false, runner },
+      ],
+    },
+  ],
+  runners,
+});
+const MINE = { id: "c1", label: "mine", owner: "u-me" };
+const THEIRS = { id: "c2", label: "theirs", owner: "u-pg" };
+
+test("listRuns gives each run the owner of its own conductor, not of the ticket's", async () => {
+  backend({ jsonapi: oneRun("c1", [MINE, THEIRS]) });
+  expect((await repository.listRuns()).get("a1")?.[0].owner).toBe("u-me");
+  backend({ jsonapi: oneRun("c2", [MINE, THEIRS]) });
+  expect((await repository.listRuns()).get("a1")?.[0].owner).toBe("u-pg");
+});
+
+test("a run whose conductor or owner cannot be read has no owner and still lists", async () => {
+  const owner = async (jsonapi: any) => {
+    backend({ jsonapi });
+    return (await repository.listRuns()).get("a1")?.[0].owner;
+  };
+  const omit = ["bb_conductor--bb_conductor"];
+  expect(await owner({ ...oneRun("c1", [MINE, THEIRS]), omit })).toBeNull();
+  expect(await owner(oneRun(null, [MINE, THEIRS]))).toBeNull();
+  expect(await owner(oneRun("c1", [{ id: "c1", label: "nobody's" }]))).toBeNull();
 });
 
 test("plan comments and the closed list ask for sparse fields too", async () => {
@@ -137,6 +177,7 @@ test("the store sees the runs of each ticket as the include gave them", async ()
       agent: "claude",
       started_at: expect.anything(),
       closed: false,
+      owner: "u-me",
     },
   ]);
   expect(getStore().byId("SHOP-41")?.run?.uuid).toBe("r1");

@@ -28,8 +28,19 @@ const LIST_FIELDS = {
     "blocked_by",
   ],
 };
+/** A run's own runner tells whose run it is; the ticket may be on another one by now. */
+const RUN_INCLUDE = ["conductor_id"];
 const RUN_FIELDS = {
-  "bb_run--bb_run": ["state", "agent", "harness", "started_at", "closed", "ticket_id"],
+  "bb_run--bb_run": [
+    "state",
+    "agent",
+    "harness",
+    "started_at",
+    "closed",
+    "ticket_id",
+    "conductor_id",
+  ],
+  "bb_conductor--bb_conductor": ["owner_user_id"],
 };
 const PLAN_FIELDS = { "bb_comment--bb_comment": ["created", "ticket_id"] };
 /** The comments the panel folds: its newest of each is read with its body, older ones when opened. */
@@ -82,14 +93,21 @@ export async function listOpen(tabs = []) {
 
 /**
  * The runs of the open tickets and of the tickets of open tabs, all of them (the newest start
- * counts), by ticket uuid. A search of their own: reading them with the tickets is by far the
+ * counts), by ticket uuid, each with the owner of its runner. A search of their own: reading them with the tickets is by far the
  * slowest part of the list.
  * @param {string[]} [tabs] identifiers, as for listOpen
  * @returns {Promise<Map<string, any[]>>}
  */
 export async function listRuns(tabs = []) {
   const find = (/** @type {import("../core/api.js").Query["filter"]} */ filter) =>
-    search("bb_run", "bb_run", { filter, fields: RUN_FIELDS, sort: "id", limit: 50, all: true });
+    search("bb_run", "bb_run", {
+      filter,
+      include: RUN_INCLUDE,
+      fields: RUN_FIELDS,
+      sort: "id",
+      limit: 50,
+      all: true,
+    });
   const [open, tabbed] = await Promise.all([
     find([["ticket_id.closed", "=", false]]),
     tabs.length ? find([["ticket_id.identifier", "IN", tabs]]) : [],
