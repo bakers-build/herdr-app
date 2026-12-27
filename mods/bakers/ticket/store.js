@@ -2,9 +2,9 @@
 // the mod (created on first use, never at module top level, AGENTS.md). The project choice
 // (ticket/filter.js) filters them on the client. A refresh reads the open tickets with the
 // selected one (also when closed), and the open tickets' plan comments, and derives from them
-// who needs you and whose runners the active runs are on. Beside them it reads the catalogs (labels and ticket types) of every readable
-// workspace, for the menus (narrowed to the chosen projects) and the label picker, in the background:
-// the tickets never wait for them, a failed read is kept as its error, and onCatalog tells when
+// who needs you and whose runners the active runs are on. Beside them it reads the catalogs
+// (labels and ticket types) of every readable workspace, for the menus (narrowed to the chosen
+// projects) and the label picker, in the background: the tickets never wait for them, a failed read is kept as its error, and onCatalog tells when
 // one lands. Loads run in the long-lived copies (the list, the window task): Herdr ends a closed
 // overlay's tasks, so a load started there may never answer; an overlay asks (requestRefresh).
 import { setShared } from "herdr";

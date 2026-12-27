@@ -93,8 +93,8 @@ export async function listOpen(tabs = []) {
 
 /**
  * The runs of the open tickets and of the tickets of open tabs, all of them (the newest start
- * counts), by ticket uuid, each with the owner of its runner. A search of their own: reading them with the tickets is by far the
- * slowest part of the list.
+ * counts), by ticket uuid, each with the owner of its runner. A search of their own: reading
+ * them with the tickets is by far the slowest part of the list.
  * @param {string[]} [tabs] identifiers, as for listOpen
  * @returns {Promise<Map<string, any[]>>}
  */
