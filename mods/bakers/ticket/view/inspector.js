@@ -9,6 +9,7 @@ import { perform } from "../../core/actions.js";
 import { openRoute } from "../../core/router.js";
 import { PANEL_PLACEMENT, slug } from "../placement.js";
 import { clearNote, fieldNote, PICKS, saveField } from "../fields.js";
+import { machineLine } from "../presenter/machine.js";
 import { runnerLine } from "../presenter/runner.js";
 import { enqueue } from "../../runner/store.js";
 import { runTerminal, showAgent } from "../terminal.js";
@@ -445,12 +446,40 @@ function runner(r) {
     );
 }
 
+/** The run's machine while Herdr does not reach it: why, and the sign-in to the private network
+ *  where that helps. @param {NonNullable<ReturnType<typeof machineLine>>} m */
+function machine(m) {
+  const t = tokens();
+  return v_flex()
+    .id("ticket-machine")
+    .gap(4)
+    .child(m.text)
+    .when(Boolean(m.reason), (el) =>
+      el.child(div().text_size(11).text_color(t.muted).child(m.reason)),
+    )
+    .when(m.join, (el) =>
+      el.child(
+        h_flex().child(
+          button(
+            "ticket-join",
+            "Join private network",
+            () => void perform(["machine.signin", m.workspace]),
+            { h: 24, size: 11 },
+          ),
+        ),
+      ),
+    );
+}
+
 /** @param {any} panel @param {any} vm */
 function agent(panel, vm) {
-  const line = runnerLine(panel.doc.detail.ticket);
+  const detail = panel.doc.detail;
+  const line = runnerLine(detail.ticket);
   const t = tokens();
   const small = { h: 24, size: 11 };
-  const term = runTerminal(vm.id, panel.doc?.detail?.ticket?.id);
+  const term = runTerminal(vm.id, detail.ticket.id);
+  const { claim_machine, project } = detail.ticket;
+  const where = machineLine({ runs: detail.runs, claim_machine, project }, term);
   return v_flex()
     .id("agent-section")
     .gap(6)
@@ -464,6 +493,7 @@ function agent(panel, vm) {
         colored: true,
       }),
     )
+    .children(where ? [machine(where)] : [])
     .children(line ? [runner(line)] : [])
     .child(
       h_flex()

@@ -4,8 +4,9 @@ import { isOnline } from "../core/liveness.js";
 
 /**
  * @typedef {{ uuid: string, state: string, agent: string | null, started_at: string | null, closed: boolean,
- *   owner: string | null, executor: string | null }} Run
- *   owner: the uuid of its runner's owner; null when not read or not readable
+ *   owner: string | null, runner: string | null, executor: string | null }} Run
+ *   owner: the uuid of its runner's owner; runner: the uuid of the runner it started on, which the
+ *   ticket may have left since; each null when not read or not readable
  *   executor: the plugin that holds its terminal; null when unknown, and in the lists, which do not read it
  * @typedef {{ id: string, type: string, author: string, created: string, body: string,
  *   loaded: boolean }} Comment
@@ -36,6 +37,7 @@ export const toRun = (r) => ({
   started_at: r.started_at ?? null,
   closed: Boolean(r.closed),
   owner: r.conductor_id?.owner_user_id?.id ?? null,
+  runner: r.conductor_id?.id ?? null,
   executor: r.executor ?? null,
 });
 

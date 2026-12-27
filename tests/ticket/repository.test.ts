@@ -178,6 +178,7 @@ test("the store sees the runs of each ticket as the include gave them", async ()
       started_at: expect.anything(),
       closed: false,
       owner: "u-me",
+      runner: "c1",
       executor: null,
     },
   ]);

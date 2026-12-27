@@ -11,6 +11,7 @@ import { exec, home, machines, readTextFile, setShared, shared, window } from "h
 import { herdrName, ownerUuid, parseAddress } from "./address.js";
 import { wordsOf } from "./entries.js";
 
+export { ownerUuid, parseAddress } from "./address.js";
 export { listMachines } from "./repository.js";
 
 /** @typedef {import("./model.js").Machine} Machine */
