@@ -2,7 +2,7 @@
 // menu, Type and Recipe). Items carry actions (core/actions.js). Up, Down, Enter and Esc
 // as in Herdr's menu mod (v0.1.15 defaults/mods/menu).
 import { div } from "gpui-kit";
-import { h_flex, ScrollHandle, v_flex } from "gpui-base";
+import { h_flex, Scrollbar, ScrollHandle, v_flex } from "gpui-base";
 import { closeOverlay, props } from "herdr";
 import { perform } from "../../core/actions.js";
 import { openRoute } from "../../core/router.js";
@@ -64,11 +64,16 @@ export function menuRow(t, it, hot, choose) {
 /** The rows' height before they scroll: about twelve rows. */
 const ROWS_MAX_H = 320;
 
+/** The room the scrollbar takes right of the rows, so it covers no hint. */
+const BAR_W = 12;
+
 /** A popup frame with keyboard choice over `rows`; the slices' pickers use it too. */
 export class PopupList {
   /** @type {any} */ handle = null;
   /** @type {import("gpui-base").ScrollHandle} the rows' scroll position; init makes it */
   scroll = /** @type {any} */ (null);
+  /** True while the rows are higher than their area: some are hidden. */
+  overflows = false;
   /** The popup's width; a picker with long rows takes more. */
   width = 220;
   /** The keyboard-selected row among the choosable ones. */
@@ -86,6 +91,7 @@ export class PopupList {
   /** @param {unknown} _props @param {any} cx */
   init(_props, cx) {
     this.scroll = ScrollHandle.new();
+    this.overflows = false;
     this.handle = cx.focus_handle();
     this.handle.focus();
     this.at = 0;
@@ -125,6 +131,14 @@ export class PopupList {
   /** @returns {any[]} rows with key, label and choose(cx) */
   items() {
     return [];
+  }
+
+  /** After the rows' layout: makes or takes back the room for the bar. @param {any} cx */
+  measure(cx) {
+    const overflows = this.scroll.content_size().height > this.scroll.viewport_size().height;
+    if (overflows === this.overflows) return;
+    this.overflows = overflows;
+    cx.notify();
   }
 
   /** Scrolls the keyboard-selected row into view; the scroll area counts headings too. */
@@ -192,14 +206,22 @@ export class PopupList {
       .child(
         // a long list (a workspace's labels) scrolls instead of running off the window; not with
         // overflow_y_scrollbar, whose wrapper gives max_h's area nothing to scroll (Herdr 0.1.21)
-        v_flex()
-          .id("rows")
-          .max_h(ROWS_MAX_H)
-          .overflow_y_scroll()
-          .track_scroll(this.scroll)
-          .children(
-            items.map((it) => menuRow(t, it, choosable[this.at] === it, (cx) => it.choose(cx))),
-          ),
+        div()
+          .relative()
+          .child(
+            v_flex()
+              .id("rows")
+              .max_h(ROWS_MAX_H)
+              .overflow_y_scroll()
+              .track_scroll(this.scroll)
+              .on_size_change((_size, cx) => this.measure(cx))
+              .when(this.overflows, (el) => el.pr(BAR_W))
+              .children(
+                items.map((it) => menuRow(t, it, choosable[this.at] === it, (cx) => it.choose(cx))),
+              ),
+          )
+          // always drawn while rows are hidden: it shows that the list goes on
+          .child(Scrollbar.vertical("rows").mode("always").absolute().inset_0()),
       )
       .when(Boolean(bottom), (el) => el.child(bottom));
   }
