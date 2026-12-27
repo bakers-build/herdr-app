@@ -229,7 +229,7 @@ per shell, the address with `/` as `-`), 1:1, so Herdr's divider between them is
   else its address; absent means the agent's tab. The stack's child ids are `run-x-<address>`
   (the address with `/` as `-`), while `bakers.runTab` and the header's element ids
   (`run-tab-<key>`, `run-close-<key>`) use the tab key. `syncRun` writes the tree only when
-  the children (or the column's place) or the width change, `layout.show`/`layout.hide` for
+  the children (or the column's place) change, `layout.show`/`layout.hide` for
   visibility, and `layout.select` when only the active tab changes; a hidden column gets only
   `layout.show`, its `layout.select` follows on a later tick once `layout()` shows it. A column
   without the stack (an older install) is rebuilt once.
