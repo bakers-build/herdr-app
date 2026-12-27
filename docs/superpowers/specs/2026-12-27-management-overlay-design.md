@@ -1,12 +1,12 @@
-# Management overlay for conductors, machines and projects (HERDRAPP-53)
+# Management overlay for runners, machines and projects (HERDRAPP-53)
 
-Status: proposed, awaiting approval.
+Status: approved on 2026-12-27.
 
 ## Intent
 
-The mod shows everything through tickets. A ticket on an offline conductor just waits: Herdr says
-"No active run", not why, and offers no way to start the conductor. This adds one overlay where
-conductors, machines and projects are listed and edited, and lets a developer start a conductor
+The mod shows everything through tickets. A ticket on an offline runner just waits: Herdr says
+"No active run", not why, and offers no way to start the runner. This adds one overlay where
+runners, machines and projects are listed and edited, and lets a developer start a runner
 from there, from its ticket and from cmd-K.
 
 Acceptance criteria: AC1 to AC14 of the ticket's qualification comment
@@ -27,7 +27,7 @@ creating, deleting, access rights; other list views; a way in from the filters.
 
 - A second main view, or a dialog on top of the overlay.
 - Taking a machine for another because the names are alike.
-- Saying "started" or "stopped" because a command returned, not because the conductor's state changed.
+- Saying "started" or "stopped" because a command returned, not because the runner's state changed.
 
 ## What the bakers CLI does (read in the installed CLI 0.34.1-next.5)
 
@@ -41,25 +41,27 @@ creating, deleting, access rights; other list views; a way in from the filters.
   shuts down its tool server and reports itself offline. It does not end the agents. They keep
   running in their terminals but lose the runner's tools (push, pull request, ports).
 - **Autostart:** the daemon looks every 30 seconds. A newly set autostart therefore starts an offline
-  conductor within 30 seconds, without a new login. A conductor stopped on purpose stays off until the next boot or login.
+  runner within 30 seconds, without a new login. A runner stopped on purpose stays off until the next boot or login.
   Without an installed daemon nothing starts it.
 - **Online** on the server can be out of date after a crash; the CLI also checks the last heartbeat (600 seconds) and the lease.
 
 ## Decisions
 
-1. **One module per entity**, as the architecture asks: new `machine/` and `conductor/`, and the existing `project/`.
+1. **One module per entity**, as the architecture asks: new `machine/` and `runner/`, and the existing `project/`.
    Each brings its model, reads, writes, presenter and detail view. The overlay and the gear are frame and belong to
    `shell/`, which knows no module: each module registers its list as `manage.section`. Dependencies point one way:
-   `ticket/` to `conductor/` to `machine/`. Which offline conductors have waiting tickets is worked out in `ticket/`.
+   `ticket/` to `runner/` to `machine/`. Which offline runners have waiting tickets is worked out in `ticket/`.
 2. **Overlay:** route `shell.manage`, a Herdr window (`kind: "window"`, key `bakers.manage`, 80 % of
    the width and height). A window gives Esc to the mod, so Esc first cancels an edit or a pending
    stop and only then closes. A click beside it does not close it. The selected ticket is not touched.
-3. **Names:** the overlay, the gear and the cmd-K entry are called **Manage bakers**.
-4. **Layout:** left 280 px: the lists Conductors, Machines, Projects as a switch, a search field and the
+3. **Names:** the overlay, the gear and the cmd-K entry are called **Manage bakers**. It is always **runner**, never
+   "conductor", in every text, module, file and identifier of the mod, also the existing ones (*Agent and runner*, Move to,
+   the dialogs). Only names the server owns stay, such as `bb_conductor` and `bakers_conductor_update`.
+4. **Layout:** left 280 px: the lists Runners, Machines, Projects as a switch, a search field and the
    rows; right: the chosen object. Up and Down move in the list; typing searches (`core/fuzzy.js`).
-   The last list is remembered (`bakers.manageList`).
+   The first time it opens on Runners, then on the last list used (`bakers.manageList`).
 5. **Who loads and who acts:** Herdr ends a closed overlay's tasks. The window tasks therefore load
-   the data (every 60 seconds and on request) and run start and stop from a queue in `conductor/store.js`. Overlay,
+   the data (every 60 seconds and on request) and run start and stop from a queue in `runner/store.js`. Overlay,
    ticket and cmd-K only ask, and draw the store's state. A start survives a closed palette.
 6. **Matching Herdr machines to bakers machines** (`machine/state.js`, the module HERDRAPP-52 extends):
    1. Herdr reads `machine_id` on this computer and on each connected machine. Only that value leaves the
@@ -83,42 +85,42 @@ creating, deleting, access rights; other list views; a way in from the filters.
    For `not-set-up` the detail names the Herdr machines that could not be matched and why. They are
    not listed as rows of their own. The reason for `unreachable` is Herdr's own error, else "Herdr cannot reach it".
 8. **Start and stop** are offered when all hold; otherwise the button is off and says the first that fails:
-   the conductor is yours ("Only <owner> can start it"); its folder is known; its machine is connected
+   the runner is yours ("Only <owner> can start it"); its folder is known; its machine is connected
    ("<machine>: <state text>"); the match is verified ("Herdr is not signed in to <machine> as the
-   user its conductors run as"). The last covers Coder boxes: signed in as `bakers`, Herdr
+   user its runners run as"). The last covers Coder boxes: signed in as `bakers`, Herdr
    cannot read the identity in `coder`'s home.
 9. **Running them:** `bakers [--runner <conductor_name>] runner start --no-update-check` or `runner stop`, in the
-   conductor's folder. On this computer directly, elsewhere through that user's login shell, so that
-   `bakers` is on the PATH. Afterwards the conductor is read every 2 seconds.
+   runner's folder. On this computer directly, elsewhere through that user's login shell, so that
+   `bakers` is on the PATH. Afterwards the runner is read every 2 seconds.
    - Start: online is success. Exit 1, or not online within 30 seconds, shows the last output line as the error.
    - Stop: an output without "stopped runner" is the error at once. Otherwise "Stopping, it finishes its queued steps"
      stays, without a limit, until the server says `offline`; Start and Stop are off meanwhile.
 10. **Stop asks in place**, always. It reads the active runs first and names their tickets:
     "2 runs are active: SHOP-41, SHOP-56. Their agents keep running but cannot push or use the bakers tools
-    until the conductor runs again. No new ticket is picked up." Buttons **Stop conductor** and **Keep running**.
+    until the runner runs again. No new ticket is picked up." Buttons **Stop runner** and **Keep running**.
     If the runs cannot be read, it says so. No run is cancelled.
 11. **Autostart** is saved with `bakers_conductor_update`, then read back. Its hint: "With the bakers daemon, an
-    offline conductor starts within 30 seconds, and after each boot or login."
+    offline runner starts within 30 seconds, and after each boot or login."
 12. **Machine fields and assignment:** no bakers tool writes them. If the live check (plan, task 1) shows that the
     owner may change them through `bakers dropsh update`, they are edited in place; a field that
     fails the check is read only with "Can only be changed on the web". This is the one deviation from "writes
-    use bakers tools". The evidence decides per field, in one table per module (`WRITABLE` in `machine/model.js` and `conductor/model.js`).
+    use bakers tools". The evidence decides per field, in one table per module (`WRITABLE` in `machine/model.js` and `runner/model.js`).
 13. **Fields you may not change** are shown read only with the reason, never hidden.
-14. **Ticket:** *Agent and conductor* gets a conductor line: name, online or offline. Offline adds
-    "The ticket waits until it runs." and **Start conductor** (off with the reason, "Starting…", or the error). "The ticket waits" shows only when decision 17 holds. The conductor's name there, and
+14. **Ticket:** *Agent and runner* gets a runner line: name, online or offline. Offline adds
+    "The ticket waits until it runs." and **Start runner** (off with the reason, "Starting…", or the error). "The ticket waits" shows only when decision 17 holds. The runner's name there, and
     **Open** beside *Runner* in Properties, open it in the overlay; the Runner value still opens its picker.
-15. **cmd-K:** "Manage bakers" is always listed. "Start conductor <project> · <machine>" appears once text is typed, for your own
-    offline conductors; one that cannot start shows its reason and is skipped. Two with the same words add the conductor's label.
+15. **cmd-K:** "Manage bakers" is always listed. "Start runner <project> · <machine>" appears once text is typed, for your own
+    offline runners; one that cannot start shows its reason and is skipped. Two with the same words add the runner's label.
     Modules add such rows through a new registry type `palette.rows`. The palette closes at once, so the result comes as a
-    toast, success or failure; a click on it opens the conductor.
+    toast, success or failure; a click on it opens the runner.
 16. **Gear:** at the bottom of the rail (`rail.item` gets `bottom: true`). The dot shows while an offline
-    conductor **of yours** has waiting tickets among the chosen projects; its tooltip names them. A colleague's
+    runner **of yours** has waiting tickets among the chosen projects; its tooltip names them. A colleague's
     switched-off laptop does not light it: you could not start it. It follows the data, so it can be up to 60 seconds late.
-17. **Waiting** means open, unfrozen, on that conductor, no active run, **not waiting for you** (a question, a plan
+17. **Waiting** means open, unfrozen, on that runner, no active run, **not waiting for you** (a question, a plan
     to approve, a review) **and without an open blocker**. The last two are new against the qualification: without them
-    every ticket in review would light the dot although no conductor is needed. One rule in `ticket/` serves dot and ticket.
+    every ticket in review would light the dot although no runner is needed. One rule in `ticket/` serves dot and ticket.
 18. **Online means the CLI's rule everywhere**: status `online`, heartbeat at most 600 seconds old, lease not lapsed.
-    The Runner picker and Move to change to it too, so all screens agree. A crashed conductor can then be started.
+    The Runner picker and Move to change to it too, so all screens agree. A crashed runner can then be started.
 
 ## Constraints
 
@@ -138,4 +140,4 @@ This run has no user session, no Herdr and no network. Task 1 checks these befor
 - The JSON:API names of *Private network*, *SSH user*, the SSH address and *assignment*, and whether the owner may write them.
 - That `exec` with `on` reaches `bakers` through the login shell, and that the runner outlives that call.
 - What `machines()` reports for an unreachable machine.
-- What the server does with a run whose conductor stays offline for long; the stop text promises nothing about it.
+- What the server does with a run whose runner stays offline for long; the stop text promises nothing about it.
