@@ -1,15 +1,16 @@
 // The self-hosted bakers server for the contract and E2E runs: starts the release image, installs
 // it on SQLite, seeds the server's own e2e test world (scripts/e2e/seed-test-world.sh), creates an
 // API key for the seeded user fixture-agent and two plan comments on the fixture ticket. Needs
-// Docker; the image is public. The contract and E2E runs use different container names and ports,
+// Docker; the image is public. It is always the newest dev image, so a change of the server that
+// breaks the mod shows here first; BAKERS_SERVER_IMAGE picks another, e.g. to compare versions. The contract and E2E runs use different container names and ports,
 // so both can run at once.
 
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 
-/** bakers-build 0.11.0, the php image (Drupal and drush; linux/amd64 only). */
+/** The php image (Drupal and drush; linux/amd64 only) of bakers-build's branch `next`. */
 export const IMAGE =
-  "ghcr.io/bakers-build/bakers-build/php:0.11.0@sha256:80d8f4979c97577d8613de71044f68a7a9d40d5ec53a528daa05dc651ae8e8e2";
+  process.env.BAKERS_SERVER_IMAGE || "ghcr.io/bakers-build/bakers-build/php:next";
 export const CONTRACT_SERVER = { name: "herdr-contract", port: 18080 };
 export const E2E_SERVER = { name: "herdr-e2e", port: 18081 };
 
@@ -60,12 +61,14 @@ export async function startServer(o: {
     Bun.spawnSync(["docker", "rm", "-f", name]);
   };
   stop();
-  step(`starting ${IMAGE.split("@")[0]}`);
+  step(`starting ${IMAGE}`);
   sh(
     [
       "docker",
       "run",
       "-d",
+      "--pull",
+      "always",
       "--name",
       name,
       "--platform",
@@ -87,6 +90,9 @@ export async function startServer(o: {
     ],
     "docker run",
   );
+  // the tag moves: the log keeps which build this run saw
+  const digest = '{{join .RepoDigests " "}} created {{.Created}}';
+  step(sh(["docker", "image", "inspect", "-f", digest, IMAGE], "docker image inspect").trim());
   exec(
     "mkdir -p /var/www/oauth-keys /tmp/private && chown wodby:wodby /var/www/oauth-keys /tmp/private",
     "key folders",

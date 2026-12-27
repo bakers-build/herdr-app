@@ -7,7 +7,7 @@ import { related } from "../../ui/components/related.js";
 import { Fields } from "../../ui/form/field.js";
 import { setField } from "../commands.js";
 import { whyLocked } from "../model.js";
-import { loadText, readMax, readName } from "../presenter/detail.js";
+import { loadText, readMax, readName, readUser } from "../presenter/detail.js";
 import { connectionTo, getMachines, machineOf } from "../state.js";
 
 export default class MachineDetail {
@@ -66,7 +66,7 @@ export default class MachineDetail {
           { key: "no", label: "No", value: false },
         ],
       },
-      { ...own("sshUser"), label: "SSH user", value: m.sshUser },
+      { ...own("sshUser"), label: "SSH user", value: m.sshUser, read: readUser },
       { name: "owner", label: "Owner", value: m.owner?.name ?? null },
     ];
   }

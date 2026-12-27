@@ -13,8 +13,11 @@ export function readMax(text) {
   return /^[1-9]\d*$/.test(s) ? { value: Number(s) } : { error: "Enter a whole number from 1." };
 }
 
-/** @param {string} text @returns {{ value: string } | { error: string }} */
-export function readName(text) {
+/** Any text but none: the server refuses what it does not take. @param {string} what
+ *  @returns {(text: string) => { value: string } | { error: string }} */
+const required = (what) => (text) => {
   const s = text.trim();
-  return s ? { value: s } : { error: "Enter a name." };
-}
+  return s ? { value: s } : { error: `Enter a ${what}.` };
+};
+export const readName = required("name");
+export const readUser = required("user name");

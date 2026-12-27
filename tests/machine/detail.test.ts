@@ -1,20 +1,16 @@
 // The machine in the overlay: its connection, load and runners, and its fields.
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { beforeEach, expect, test } from "bun:test";
 import { world } from "../fixtures/runners";
 import { resetMod } from "../fixtures/shop";
 import { click, env, find, flush, reset, texts } from "../harness";
 
 const store: any = await import("../../mods/bakers/runner/store.js");
 const View: any = await import("../../mods/bakers/machine/view/detail.js");
-const { WRITABLE }: any = await import("../../mods/bakers/machine/model.js");
 const registry: any = await import("../../mods/bakers/core/registry.js");
 
 beforeEach(() => {
   reset();
   resetMod();
-});
-afterEach(() => {
-  WRITABLE.length = 0;
 });
 
 async function detail(id: string, extra: any = {}) {
@@ -34,8 +30,8 @@ test("connection, load, runners, name, parallel runs, private network, SSH user"
   const { root } = await detail("m1");
   expect(field(root(), "connection")).toEqual(["Connection in Herdr", "Connected as worker"]);
   expect(field(root(), "load")).toEqual(["Load", "7 of 20"]);
-  expect(field(root(), "name")).toEqual(["Name", "cw-framework", WEB]);
-  expect(field(root(), "max")).toEqual(["Parallel runs", "20", WEB]);
+  expect(field(root(), "name")).toEqual(["Name", "cw-framework"]);
+  expect(field(root(), "max")).toEqual(["Parallel runs", "20"]);
   expect(field(root(), "privateNetwork")).toEqual([
     "Private network",
     "Not reported by bakers",
@@ -58,7 +54,6 @@ test("another's machine is read only and names its owner; why it is not set up i
 });
 
 test("a writable field of my machine is edited in place, saved and read back", async () => {
-  WRITABLE.push("name");
   const d = await detail("m1");
   const cli = env.exec;
   env.exec = async (cmd, args, o) =>
@@ -76,8 +71,34 @@ test("a writable field of my machine is edited in place, saved and read back", a
   expect(field(d.root(), "name")[1]).toBe("framework 13");
 });
 
+test("private network and SSH user are changed under the server's names", async () => {
+  const d = await detail("m1", {
+    jsonapi: {
+      machines: [
+        { id: "m1", name: "box", max: 5, ssh_user: "bakers", vpn_opt_in: false, owner: "u-me" },
+      ],
+    },
+  });
+  const cli = env.exec;
+  env.exec = async (cmd, args, o) =>
+    args[1] === "update" ? { code: 0, stdout: "{}", stderr: "" } : cli(cmd, args, o);
+  click(find(d.root(), "field-privateNetwork-yes"));
+  await flush();
+  click(find(d.root(), "field-value-sshUser"));
+  d.view.fields.input.text = " ";
+  d.view.fields.input.submit();
+  expect(field(d.root(), "sshUser")).toContain("Enter a user name.");
+  d.view.fields.input.text = "dev";
+  d.view.fields.input.submit();
+  await flush();
+  const to = ["dropsh", "update", "bb_machine/bb_machine/m1", "--json"];
+  expect(updates()).toEqual([
+    [...to, "vpn_opt_in=true"],
+    [...to, 'ssh_user="dev"'],
+  ]);
+});
+
 test("unchanged text and Esc write nothing", async () => {
-  WRITABLE.push("name");
   const d = await detail("m1");
   click(find(d.root(), "field-value-name"));
   d.view.fields.input.submit();
@@ -90,7 +111,6 @@ test("unchanged text and Esc write nothing", async () => {
 });
 
 test("parallel runs takes a whole number from 1; other text writes nothing and says so", async () => {
-  WRITABLE.push("max");
   const d = await detail("m1");
   for (const text of ["0", "2.5", "many", ""]) {
     click(find(d.root(), "field-value-max") ?? find(d.root(), "field-input-max") ?? {});

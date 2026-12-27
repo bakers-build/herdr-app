@@ -7,10 +7,10 @@ const FIELDS = {
   name: "name",
   max: "max_parallel",
   sshUser: "ssh_user",
-  privateNetwork: "private_network",
+  privateNetwork: "vpn_opt_in",
 };
 
-/** @param {string} uuid @param {string} field one of WRITABLE (model.js) @param {unknown} value */
+/** @param {string} uuid @param {string} field a key of FIELDS @param {unknown} value */
 export const setField = (uuid, field, value) =>
   run(
     [

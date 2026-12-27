@@ -25,11 +25,7 @@ test("online, assignment, autostart, folder, and Start or Stop", async () => {
   expect(texts(find(off, "runner-status"))).toContain("Offline");
   expect(texts(find(off, "runner-start"))).toEqual(["Start runner"]);
   expect(find(off, "runner-stop")).toBeUndefined();
-  expect(field(off, "assignment")).toEqual([
-    "Assignment",
-    "Allowed",
-    "Can only be changed on the web",
-  ]);
+  expect(field(off, "assignment")).toEqual(["Assignment", "Allowed", "Not allowed"]);
   expect(field(off, "folder")).toEqual(["Folder", "/projects/acme-shop"]);
   expect(field(off, "machine")).toEqual(["Machine", "cw-framework", "Connected as worker"]);
   expect(field(off, "autostart")).toEqual([

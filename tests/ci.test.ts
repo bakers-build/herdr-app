@@ -113,7 +113,7 @@ test("the e2e job runs the real app against the seeded server", () => {
   expect(job["timeout-minutes"]).toBeLessThanOrEqual(25);
   expect(job.permissions ?? ci.permissions).toEqual({ contents: "read" });
   const all = runs("e2e");
-  expect(all).toContain("npm install -g @bakers-build/bakers@0.11.0");
+  expect(all).toContain("npm install -g @bakers-build/bakers@next && bakers --version");
   expect(all).toContain("xvfb-run -a bun run test:e2e");
   // The same runtime libraries as herdr-check.
   const libs = (j: string) => runs(j).find((r) => r.includes("apt-get install"));

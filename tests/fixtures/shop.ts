@@ -331,7 +331,7 @@ export function resources(
         max_parallel: m.max ?? null,
         tickets_taken: m.taken ?? null,
         ssh_user: m.ssh_user ?? null,
-        private_network: m.private_network ?? null,
+        vpn_opt_in: m.vpn_opt_in ?? null,
         // address: undefined models a server that does not serve the field to this reader
         ...("address" in m && m.address === undefined ? {} : { connection_url: m.address ?? null }),
       },

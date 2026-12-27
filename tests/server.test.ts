@@ -8,6 +8,6 @@ test("contract and e2e servers can run side by side", () => {
   expect(CONTRACT_SERVER).toEqual({ name: "herdr-contract", port: 18080 });
 });
 
-test("the server image is pinned by version and digest", () => {
-  expect(IMAGE).toMatch(/:\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$/);
+test("the server image is the newest dev build", () => {
+  expect(IMAGE).toBe("ghcr.io/bakers-build/bakers-build/php:next");
 });

@@ -1,0 +1,85 @@
+// The fields the overlay edits, written as it writes them: the mod's commands through the real
+// bakers CLI to the seeded bakers server, by the owner of a machine and a runner, and read back
+// with the mod's own reads. Runs only from tests/e2e/run.ts; the server is a throwaway container.
+import { beforeAll, describe, expect, test } from "bun:test";
+
+const ON = Boolean(process.env.BAKERS_E2E_URL);
+
+// The harness replaces the global fetch with a stub; keep the real one for the server.
+const realFetch = globalThis.fetch;
+const { env } = await import("../harness");
+const machines: any = await import("../../mods/bakers/machine/repository.js");
+const machine: any = await import("../../mods/bakers/machine/model.js");
+const machineCommands: any = await import("../../mods/bakers/machine/commands.js");
+const runners: any = await import("../../mods/bakers/runner/repository.js");
+const runner: any = await import("../../mods/bakers/runner/model.js");
+const runnerCommands: any = await import("../../mods/bakers/runner/commands.js");
+
+describe.skipIf(!ON)("the overlay's writes on the bakers server", () => {
+  let me: { uuid: string };
+  beforeAll(async () => {
+    env.fetch = (url: string, opts?: any) => realFetch(url, opts);
+    env.exec = async (cmd: string, args: string[]) => {
+      const p = Bun.spawn([cmd, ...args], { stdout: "pipe", stderr: "pipe" });
+      const [stdout, stderr] = await Promise.all([
+        new Response(p.stdout).text(),
+        new Response(p.stderr).text(),
+      ]);
+      return { code: await p.exited, stdout, stderr };
+    };
+    me = await runners.currentUser();
+  });
+
+  const myMachine = async () =>
+    (await machines.listMachines()).find((m: any) => m.owner?.uuid === me.uuid);
+  const myRunner = async () =>
+    (await runners.listRunners()).find((r: any) => r.owner?.uuid === me.uuid);
+
+  test("the server tells every field the overlay shows", async () => {
+    const m = await myMachine();
+    expect(typeof m.max).toBe("number");
+    expect(typeof m.taken).toBe("number");
+    expect(typeof m.sshUser).toBe("string");
+    expect(typeof m.privateNetwork).toBe("boolean");
+    const r = await myRunner();
+    expect(["allow", "forbid"]).toContain(r.assignment);
+    expect(typeof r.autostart).toBe("boolean");
+  });
+
+  test.each([
+    ["name", () => "framework 13"],
+    ["max", (was: number) => was + 1],
+    ["privateNetwork", (was: boolean) => !was],
+    ["sshUser", () => "e2e-dev"],
+  ])("a machine's owner changes %s", async (field, next: (was: any) => unknown) => {
+    const m = await myMachine();
+    expect(machine.whyLocked(field, m, me)).toBeNull();
+    const value = next(m[field]);
+    await machineCommands.setField(m.uuid, field, value);
+    expect((await myMachine())[field]).toBe(value);
+    await machineCommands.setField(m.uuid, field, m[field]);
+    expect(await myMachine()).toEqual(m);
+  });
+
+  test("a runner's owner changes its assignment", async () => {
+    const r = await myRunner();
+    expect(runner.whyLocked("assignment", r, me)).toBeNull();
+    const value = r.assignment === "allow" ? "forbid" : "allow";
+    await runnerCommands.setField(r.uuid, "assignment", value);
+    expect((await myRunner()).assignment).toBe(value);
+    await runnerCommands.setField(r.uuid, "assignment", r.assignment);
+  });
+
+  test("a runner's owner changes autostart", async () => {
+    const r = await myRunner();
+    await runnerCommands.setAutostart(r.uuid, !r.autostart);
+    expect((await myRunner()).autostart).toBe(!r.autostart);
+    await runnerCommands.setAutostart(r.uuid, r.autostart);
+  });
+
+  test("a user the server refuses is an error in its words, and nothing changes", async () => {
+    const m = await myMachine();
+    await expect(machineCommands.setField(m.uuid, "sshUser", "root")).rejects.toThrow(/SSH user/);
+    expect((await myMachine()).sshUser).toBe(m.sshUser);
+  });
+});

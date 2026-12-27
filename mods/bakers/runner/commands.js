@@ -42,7 +42,7 @@ export const setAutostart = (uuid, autostart) =>
 /** The server's name of each field `bakers dropsh update` writes. @type {Record<string, string>} */
 const FIELDS = { assignment: "assignment" };
 
-/** Writes a field that has no bakers tool (WRITABLE in model.js). @param {string} uuid @param {string} field @param {unknown} value */
+/** Writes a field that has no bakers tool (a key of FIELDS). @param {string} uuid @param {string} field @param {unknown} value */
 export const setField = (uuid, field, value) =>
   run(
     [

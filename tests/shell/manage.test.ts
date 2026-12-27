@@ -80,32 +80,26 @@ test("lists on the left, the object on the right; typing filters; Up and Down se
 });
 
 test("Esc cancels an edit, then a pending stop, then closes; the selected ticket stays; a press outside does not close", async () => {
-  const model: any = await import("../../mods/bakers/machine/model.js");
-  model.WRITABLE.push("name");
-  try {
-    env.shared["bakers.selected"] = "SHOP-41";
-    const m = await manage({ list: "machines", id: "m1" });
-    click(find(m.root(), "field-value-name"));
-    expect(find(m.root(), "field-input-name")).toBeDefined();
-    key(m.root(), "escape");
-    expect(find(m.root(), "field-input-name")).toBeUndefined();
-    expect(closed()).toEqual([]);
-    expect(m.copy.inner.input.focused).toBe(true);
-    click(find(m.root(), "manage-list-runners"));
-    click(find(m.root(), "manage-row-c2"));
-    click(find(m.root(), "runner-stop"));
-    await flush();
-    expect(find(m.root(), "runner-stop-ask")).toBeDefined();
-    key(m.root(), "escape");
-    expect(find(m.root(), "runner-stop-ask")).toBeUndefined();
-    expect(closed()).toEqual([]);
-    expect(m.root().calls.on_mouse_down_out).toBeUndefined();
-    key(m.root(), "escape");
-    expect(closed()).toEqual(["o1"]);
-    expect(env.shared["bakers.selected"]).toBe("SHOP-41");
-  } finally {
-    model.WRITABLE.length = 0;
-  }
+  env.shared["bakers.selected"] = "SHOP-41";
+  const m = await manage({ list: "machines", id: "m1" });
+  click(find(m.root(), "field-value-name"));
+  expect(find(m.root(), "field-input-name")).toBeDefined();
+  key(m.root(), "escape");
+  expect(find(m.root(), "field-input-name")).toBeUndefined();
+  expect(closed()).toEqual([]);
+  expect(m.copy.inner.input.focused).toBe(true);
+  click(find(m.root(), "manage-list-runners"));
+  click(find(m.root(), "manage-row-c2"));
+  click(find(m.root(), "runner-stop"));
+  await flush();
+  expect(find(m.root(), "runner-stop-ask")).toBeDefined();
+  key(m.root(), "escape");
+  expect(find(m.root(), "runner-stop-ask")).toBeUndefined();
+  expect(closed()).toEqual([]);
+  expect(m.root().calls.on_mouse_down_out).toBeUndefined();
+  key(m.root(), "escape");
+  expect(closed()).toEqual(["o1"]);
+  expect(env.shared["bakers.selected"]).toBe("SHOP-41");
 });
 
 test("it opens on Runners first, then on the last list; list and id in the props win", async () => {

@@ -30,7 +30,7 @@ test("a machine's fields, its owner by name", async () => {
           max: 20,
           taken: 7,
           ssh_user: "dev",
-          private_network: true,
+          vpn_opt_in: true,
           owner: "u-me",
         },
         { id: "m2", name: "vps", address: undefined },
@@ -52,13 +52,11 @@ test("a machine's fields, its owner by name", async () => {
   expect(b).toMatchObject({ address: undefined, owner: null, max: null, privateNetwork: null });
 });
 
-test("whyLocked: another's machine names its owner; an unproven field is for the web", () => {
-  const m = { owner: { uuid: "u2", name: "pg" } };
+test("whyLocked: another's machine names its owner; a field the server does not tell is for the web", () => {
+  const m = { name: "box", owner: { uuid: "u2", name: "pg" } };
   expect(model.whyLocked("name", m, { uuid: "u-me" })).toBe("Only pg can change it");
-  expect(model.whyLocked("name", { owner: { uuid: "u-me", name: "me" } }, { uuid: "u-me" })).toBe(
-    "Can only be changed on the web",
-  );
-  expect(
-    model.lockedBy(["name"], "name", { owner: { uuid: "u-me" } }, { uuid: "u-me" }),
-  ).toBeNull();
+  const mine = { name: "box", sshUser: null, privateNetwork: false, owner: { uuid: "u-me" } };
+  expect(model.whyLocked("name", mine, { uuid: "u-me" })).toBeNull();
+  expect(model.whyLocked("privateNetwork", mine, { uuid: "u-me" })).toBeNull();
+  expect(model.whyLocked("sshUser", mine, { uuid: "u-me" })).toBe("Can only be changed on the web");
 });
