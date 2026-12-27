@@ -2,7 +2,7 @@
 // menu, Type and Recipe). Items carry actions (core/actions.js). Up, Down, Enter and Esc
 // as in Herdr's menu mod (v0.1.15 defaults/mods/menu).
 import { div } from "gpui-kit";
-import { h_flex, v_flex } from "gpui-base";
+import { h_flex, ScrollHandle, v_flex } from "gpui-base";
 import { closeOverlay, props } from "herdr";
 import { perform } from "../../core/actions.js";
 import { openRoute } from "../../core/router.js";
@@ -67,6 +67,8 @@ const ROWS_MAX_H = 320;
 /** A popup frame with keyboard choice over `rows`; the slices' pickers use it too. */
 export class PopupList {
   /** @type {any} */ handle = null;
+  /** @type {import("gpui-base").ScrollHandle} the rows' scroll position; init makes it */
+  scroll = /** @type {any} */ (null);
   /** The popup's width; a picker with long rows takes more. */
   width = 220;
   /** The keyboard-selected row among the choosable ones. */
@@ -83,6 +85,7 @@ export class PopupList {
 
   /** @param {unknown} _props @param {any} cx */
   init(_props, cx) {
+    this.scroll = ScrollHandle.new();
     this.handle = cx.focus_handle();
     this.handle.focus();
     this.at = 0;
@@ -176,11 +179,13 @@ export class PopupList {
       })
       .when(Boolean(top), (el) => el.child(top))
       .child(
-        // a long list (a workspace's labels) scrolls instead of running off the window
+        // a long list (a workspace's labels) scrolls instead of running off the window; not with
+        // overflow_y_scrollbar, whose wrapper gives max_h's area nothing to scroll (Herdr 0.1.21)
         v_flex()
           .id("rows")
           .max_h(ROWS_MAX_H)
-          .overflow_y_scrollbar()
+          .overflow_y_scroll()
+          .track_scroll(this.scroll)
           .children(
             items.map((it) => menuRow(t, it, choosable[this.at] === it, (cx) => it.choose(cx))),
           ),

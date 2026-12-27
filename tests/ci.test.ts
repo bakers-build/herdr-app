@@ -115,8 +115,8 @@ test("the e2e job runs the real app against the seeded server", () => {
   const all = runs("e2e");
   expect(all).toContain("npm install -g @bakers-build/bakers@next && bakers --version");
   expect(all).toContain("xvfb-run -a bun run test:e2e");
-  // The same runtime libraries as herdr-check.
+  // The same runtime libraries as herdr-check, and xdotool for real wheel and key events.
   const libs = (j: string) => runs(j).find((r) => r.includes("apt-get install"));
-  expect(libs("e2e")).toBe(libs("herdr-check"));
+  expect(libs("e2e")?.trim()).toBe(`${libs("herdr-check")?.trim()} xdotool`);
   expect(all.some((r) => r.includes("bun install --frozen-lockfile"))).toBe(true);
 });
