@@ -15,7 +15,7 @@
 - `core/`, `form/`, `list/`, `ui/` name no module, not even in comments (words ticket, runner, machine, project, shell). `project/` imports neither `ticket/` nor `runner/`. `define(` only in `register.js`. Reads only in `repository.js`.
 - Texts, exact: `Projects`, `Show tickets`, `Open on the web`, `None`, `None that you can see`, `Not readable for you`, `Loading projects…`, `No readable projects`, `‹ <project name>`.
 - Counts: `3 open`, `1 run`, `2 runs`; not read yet `…`; read failed without earlier numbers `–`.
-- Shared state holds uuids, times and flags only: `bakers.project` (uuid), `bakers.projectAt` (ms), `bakers.panelShown` (`{ child, at }`).
+- Shared state holds uuids, times and flags only: `bakers.project` (uuid), `bakers.projectAt` (ms), `bakers.panelShown` (`{ child, at }`), `bakers.searchCleared` (ms).
 - Never keep or show `env_vars`. No new dependency, default key, CI or `mod.json` change. No trace of threads in the app.
 - Herdr's runtime has no `setTimeout`, and its `localeCompare` ignores options.
 
@@ -89,7 +89,7 @@ expect(webUrl({ ...project, workspace: null })).toBeNull();
 ### Task 3: Tickets and runners contribute to projects
 
 **Files:**
-- Modify: `mods/bakers/ui/components/related.js`, `mods/bakers/runner/register.js`, `mods/bakers/ticket/register.js`
+- Modify: `mods/bakers/ui/components/related.js`, `mods/bakers/runner/register.js`, `mods/bakers/ticket/register.js`, `mods/bakers/ticket/view/list.js` (`check`)
 - Create: `mods/bakers/ticket/presenter/project.js`, `mods/bakers/ticket/operations/project.js`
 - Test: `tests/ui/related.test.ts` (new), `tests/ticket/project.test.ts` (new), `tests/runner/detail.test.ts`
 
@@ -100,7 +100,7 @@ expect(webUrl({ ...project, workspace: null })).toBeNull();
   - `project.count` definition: `{ order, state(): { loaded, error }, of(uuid): number, text(n: number): string }`; ids `open-tickets` (order 0, `` `${n} open` ``) and `active-runs` (order 1, `1 run`, else `` `${n} runs` ``).
   - `manage.related` ids `project-runners` (order 0, label `Runners`, list `runners`, retry `["manage.refresh"]`) and `project-tickets` (order 1, label `Open tickets`, `open: (id) => ["ticket.open", id]`, retry `["ticket.refresh"]`).
   - `ticket/presenter/project.js`: `projectCounts(tickets): Map<string, { open: number, runs: number }>` (one pass, remembered per `store.tickets` array); `ticketRows(records, project): { id, label, note }[]` (label `` `${id} ${title}` ``, note state, sorted by `STATES`, then as in the store).
-  - Actions: `ticket.open` (`selectTicket(id)`), `ticket.ofProject` (`showTicketsOf(uuid)` in `operations/project.js`: `setProjects([uuid])`, `clearFilter()`, `ensureTicketsTab()`).
+  - Actions: `ticket.open` (`selectTicket(id)`), `ticket.ofProject` (`showTicketsOf(uuid)` in `operations/project.js`: `setProjects([uuid])`, `clearFilter()`, shared `bakers.searchCleared = Date.now()`, `ensureTicketsTab()`). The Tickets list's `check` empties its search field when `bakers.searchCleared` is newer than the one it last saw; a list just mounted takes the present value as seen.
   - The ticket contributions' `state()` calls `loadExpired()` first and returns `{ loaded: updated !== null, error: loadError() }`; the runners' returns the same from `getRunners()`.
 
 - [ ] **Step 1: Write the failing tests**
@@ -112,7 +112,7 @@ expect(projectCounts(tickets).get("p3")).toBeUndefined(); // of("p3") is 0
 expect(ticketRows(records, "p1").map((r) => r.note)).toEqual(["plan", "working"]);
 ```
 
-  Further tests: `showTicketsOf("p2")` with `bakers.projects = ["p1", "p3"]` and My runs on leaves `bakers.projects` `["p2"]`, the default filter, and opens or selects the Tickets tab; `related` draws the four states of `state()`, an error with rows shows both, Retry performs `retry`, `open` wins over `list`; the machine detail's related list draws as before (existing test unchanged); a runner of another project is not in `project-runners`; its click performs `manage.open` with `runners` and its uuid.
+  Further tests: `showTicketsOf("p2")` with `bakers.projects = ["p1", "p3"]` and My runs on leaves `bakers.projects` `["p2"]`, the default filter, and opens or selects the Tickets tab; an open Tickets list with `xyz` in its search field has it emptied at the next check; `related` draws the four states of `state()`, an error with rows shows both, Retry performs `retry`, `open` wins over `list`; the machine detail's related list draws as before (existing test unchanged); a runner of another project is not in `project-runners`; its click performs `manage.open` with `runners` and its uuid.
 - [ ] **Step 2: Run** `bun test tests/ui tests/ticket/project.test.ts tests/runner`. Expected: the new tests FAIL.
 - [ ] **Step 3: Implement**, run again. Expected: PASS.
 - [ ] **Step 4: Commit** `feat(ticket): tell a project's tickets, runs and runners through the registry`

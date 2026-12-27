@@ -9,7 +9,23 @@ The mod knows projects only as a filter and as a choice in *New ticket*. A devel
 to see them, to open one, or to get from a project to its tickets and runners. Threads (BAKERS-703) will live inside
 a project and need that place. Projects are like tickets: a list, and one opens beside it.
 
-Acceptance criteria: AC1 to AC12 of the ticket's qualification comment `89831d0d-5a93-4073-9ddd-1dd4085b22d5`.
+## Acceptance criteria
+
+From the ticket's qualification comment `89831d0d-5a93-4073-9ddd-1dd4085b22d5`, shortened; the comment decides.
+
+- **AC1** an own rail entry beside Tickets opens the project list.
+- **AC2** it shows every project I can read, grouped by workspace as in the Projects filter.
+- **AC3** a row shows name, key, workspace, number of open tickets and of active runs.
+- **AC4** search, selection by mouse and keyboard, scrolling to the last of 37 or more; the selected row always visible.
+- **AC5** a project opens in the right panel, the list still beside it.
+- **AC6** it shows description, repository with default branch, environments, runners with state, open tickets, and says
+  so where bakers holds nothing.
+- **AC7** a ticket there opens as from the Tickets list; one visible action leads back to the project.
+- **AC8** a runner there opens in the existing overlay on that runner.
+- **AC9** Show tickets opens the Tickets list with exactly this project chosen, so that I see only its tickets.
+- **AC10** the project is read only, with a link to its web page.
+- **AC11** a failed read shows its error, never an empty list or a count of 0.
+- **AC12** `bun run check` and CI pass; this document names where threads will go; no placeholder in the app.
 
 ## Non-goals
 
@@ -40,7 +56,7 @@ not "none". `bb_project` also holds `env_vars`. The mod never keeps or shows the
 ## The list
 
 - **Way in:** a rail button below the bakers button (`rail.item` `project`, icon, tooltip "Projects"). It opens the tab
-  **Projects**, or selects it when open. The tab is a home tab like Tickets and stands right after it.
+  **Projects**, or selects it when open. The tab is a home tab like Tickets and stands right after it, or first while Tickets is closed.
 - **Rows:** grouped under a workspace heading, as in the Projects filter (workspaces by name, "Other" last, projects by
   name). Line 1: name, key. Line 2: workspace, `3 open`, `1 run` / `2 runs`.
 - **Keys and mouse, as in Tickets:** Up and Down select, Enter, cmd-Enter or a double click open, a click selects,
@@ -66,8 +82,10 @@ A third bakers view beside the list: **a panel child of its own**, `project`, in
 - Runners with their state, then Open tickets in workflow order (identifier, title, state).
 - What bakers does not hold reads "None"; what the reader may not see, "Not readable for you". **Call:** environments
   read "None that you can see", since the server only leaves hidden ones out.
-- Each part fails alone: the project, its environments, the runners, the tickets. Its error stands in its place, with
-  Retry. A read without an answer for 30 s has failed.
+- Each part fails alone: the project, its environments, the runners, the tickets. Its error stands in its section, with
+  Retry. After a failed refresh the rows read before stay below the error. A read without an answer for 30 s has failed.
+  **Call:** runners and machines stay one load, as in `runner/store.js`; a failed machines read therefore shows as an
+  error of the runners.
 - The project and its environments are read when the panel shows a project it has not read, when one is opened, and on R.
   Not while the panel is hidden or on another child.
 - **Open on the web** is disabled with its reason when the address is not known (an old CLI without a token, or a
@@ -83,9 +101,11 @@ A third bakers view beside the list: **a panel child of its own**, `project`, in
   it, so the way back needs no memory and cannot lead to the wrong place.
 - A ticket in the project opens as from the Tickets list (`selectTicket`). A runner opens in Manage bakers on that runner.
 - **Show tickets** chooses exactly this project, sets the other filters back to their defaults (**call:** else the My runs filter the
-  rail sets would hide most of them) and opens the Tickets tab. The panel stays on the project.
+  rail sets would hide most of them), empties the Tickets list's search field for the same reason, and opens the Tickets tab. The panel stays on the project.
 - **The panel must not jump back.** For two seconds after a ticket is selected, and while a layout tree is being
   written, the run area's code puts the panel on `ticket`. The last child asked for now decides instead.
+  **Call:** a write under way cannot be recalled, so the panel may show the ticket for a moment, at most the 3 s such a
+  write takes; when it answers, the project is shown again.
 
 ## How the modules meet
 
