@@ -267,6 +267,7 @@ mock.module("gpui-base", () => ({
   h_flex: () => el("h_flex"),
   v_flex: () => el("v_flex"),
   ScrollHandle: { new: () => ({ scroll_to_item() {} }) },
+  Scrollbar: { vertical: (id: string) => el("Scrollbar", id) },
   InputState: { new: (o?: any) => new InputStub(o) },
   TextareaState: { new: (o?: any) => new InputStub(o) },
   Input: { new: (state: unknown) => el("Input", rendered(state)) },

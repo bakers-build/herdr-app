@@ -171,3 +171,51 @@ test("after a press inside the menu, its late claim leaves the keyboard where th
   fireTimers();
   expect(copy.inner.handle.focused).toBe(false);
 });
+
+// HERDRAPP-56: the list follows the keyboard. Headings are rows of the scroll area but not choosable.
+const GROUPED = [
+  { label: "One", heading: true, disabled: true },
+  { label: "a", action: ["ticket.refresh"] },
+  { label: "b", action: ["ticket.refresh"] },
+  { label: "Two", heading: true, disabled: true },
+  { label: "c", action: ["ticket.refresh"] },
+];
+
+/** The grouped menu, and the child indexes its scroll area is asked to show. */
+async function openGrouped() {
+  const copy = await open({ view: "menu", items: GROUPED });
+  const shown: number[] = [];
+  copy.inner.scroll.scroll_to_item = (i: number) => shown.push(i);
+  return { copy, shown };
+}
+
+test("Down scrolls to the selected row, headings counted, wrap-around included", async () => {
+  const { copy, shown } = await openGrouped();
+  for (let i = 0; i < 3; i++) key(copy.render(), "down");
+  expect(shown).toEqual([2, 4, 1]);
+});
+
+test("Up from the first row scrolls to the last", async () => {
+  const { copy, shown } = await openGrouped();
+  key(copy.render(), "up");
+  expect(shown).toEqual([4]);
+});
+
+test("Enter scrolls to the selected row before it chooses it", async () => {
+  const { copy, shown } = await openGrouped();
+  let closedFirst: boolean | null = null;
+  copy.inner.scroll.scroll_to_item = (i: number) => {
+    shown.push(i);
+    closedFirst = closed();
+  };
+  key(copy.render(), "enter");
+  expect(shown).toEqual([1]);
+  expect(closedFirst as boolean | null).toBe(false);
+  expect(closed()).toBe(true);
+});
+
+test("Esc scrolls nothing", async () => {
+  const { copy, shown } = await openGrouped();
+  key(copy.render(), "escape");
+  expect(shown).toEqual([]);
+});

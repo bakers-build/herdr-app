@@ -127,6 +127,13 @@ export class PopupList {
     return [];
   }
 
+  /** Scrolls the keyboard-selected row into view; the scroll area counts headings too. */
+  reveal() {
+    const items = this.items();
+    const row = items.filter((i) => !i.disabled)[this.at];
+    if (row) this.scroll.scroll_to_item(items.indexOf(row));
+  }
+
   /** A picker's own keys, tried before the list's; true when it took the key.
    *  @param {any} _e @returns {boolean} */
   onKey(_e) {
@@ -172,8 +179,12 @@ export class PopupList {
         if (e.key === "escape") this.close();
         else if (e.key === "down" && n) this.at = (this.at + 1) % n;
         else if (e.key === "up" && n) this.at = (this.at + n - 1) % n;
-        else if (e.key === "enter" && n && !this.typing) choosable[this.at].choose(cx);
-        else return;
+        else if (e.key === "enter" && n && !this.typing) {
+          // first: the choice can close the popup, and a list may have been wheeled away
+          this.reveal();
+          choosable[this.at].choose(cx);
+        } else return;
+        if (e.key === "down" || e.key === "up") this.reveal();
         cx.stop_propagation();
         cx.notify();
       })

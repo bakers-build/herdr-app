@@ -248,3 +248,16 @@ test("a ticket outside the chosen projects offers its own project's runners, peo
   }
   expect(labelsOf(await outside("parent_id"))).toEqual(["No parent", "API-2 · Limit"]);
 });
+
+// HERDRAPP-56: after wheeling away, the search brings the selected row back into view.
+test("typing in the search and submitting it each scroll to the selected row", async () => {
+  const copy = await open(LABELS, { jsonapi: { catalog: { labels: ["auto", "idea"] } } });
+  const shown: number[] = [];
+  copy.inner.scroll.scroll_to_item = (i: number) => shown.push(i);
+  copy.inner.at = 2;
+  copy.inner.input.type("i");
+  expect(shown).toEqual([0]);
+  copy.inner.at = 1;
+  copy.inner.input.submit();
+  expect(shown).toEqual([0, 1]);
+});
