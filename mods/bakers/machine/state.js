@@ -65,6 +65,9 @@ export const machineOf = (uuid) => getMachines().machines.find((m) => m.uuid ===
  *   read last time: the remembered one may be out of date, so nothing is started or stopped there
  */
 
+/** In the machine choice: the tickets without a runner. */
+export const NO_MACHINE = "none";
+
 const ID_LINE = /machine_id["']*\s*:\s*["']([^"']*)["']/;
 /** Prints the machine_id alone: nothing else of the file leaves the machine. */
 const READ_ID =

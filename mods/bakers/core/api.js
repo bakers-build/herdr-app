@@ -12,7 +12,8 @@ import { normalize } from "./jsonapi.js";
 
 /** A condition value as Drupal reads it: booleans as 1 or 0. @param {string | number | boolean} v */
 const value = (v) => (typeof v === "boolean" ? (v ? "1" : "0") : String(v));
-/** @typedef {{ filter?: Condition[], include?: string[], fields?: Record<string, string[]>, sort?: string, limit?: number, offset?: number, all?: boolean }} Query */
+/** The conditions of `filter` hold all together; of those of `any`, one must hold.
+ *  @typedef {{ filter?: Condition[], any?: Condition[], include?: string[], fields?: Record<string, string[]>, sort?: string, limit?: number, offset?: number, all?: boolean }} Query */
 
 /** @typedef {{ base: string, token: string, client: string | null }} Session client: the CLI's version */
 
@@ -124,14 +125,23 @@ async function get(path, params) {
   return null;
 }
 
+/** The conditions that all must hold and those of which one must; a single one of these simply must
+ *  hold. @param {Query} q @returns {{ all: Condition[], any: Condition[] }} */
+function conditions({ filter = [], any = [] }) {
+  return any.length > 1 ? { all: filter, any } : { all: [...filter, ...any], any: [] };
+}
+
 /** @param {Query} q @param {number} offset */
 function params(q, offset) {
   const p = new URLSearchParams();
-  (q.filter ?? []).forEach(([path, op, v], i) => {
+  const { all, any } = conditions(q);
+  if (any.length) p.set("filter[any][group][conjunction]", "OR");
+  [...all, ...any].forEach(([path, op, v], i) => {
     p.set(`filter[f${i}][condition][path]`, path);
     p.set(`filter[f${i}][condition][operator]`, op);
     if (Array.isArray(v)) for (const x of v) p.append(`filter[f${i}][condition][value][]`, x);
     else if (v !== undefined) p.set(`filter[f${i}][condition][value]`, value(v));
+    if (i >= all.length) p.set(`filter[f${i}][condition][memberOf]`, "any");
   });
   if (q.sort) p.set("sort", q.sort);
   if (q.include?.length) p.set("include", q.include.join(","));
@@ -147,7 +157,15 @@ function params(q, offset) {
 /** The same query for `bakers dropsh search`; it has no sparse fieldsets, so `fields` is not sent. @param {string} type @param {string} bundle @param {Query} q @param {number} offset */
 function dropshArgs(type, bundle, q, offset) {
   const a = ["dropsh", "search", type, "--bundle", bundle];
-  for (const [path, op, v] of q.filter ?? []) {
+  const { all, any } = conditions(q);
+  // it only ANDs; the one list that asks for either is the closed tickets by machine
+  if (any.length)
+    throw new BakersError(
+      `${type} search`,
+      null,
+      "Filtering by machine and No machine together needs a newer bakers CLI",
+    );
+  for (const [path, op, v] of all) {
     const val = Array.isArray(v) ? v.join(",") : v === undefined ? undefined : value(v);
     a.push(
       "--filter",

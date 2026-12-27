@@ -117,3 +117,11 @@ test("toQuery skips a condition whose value is undefined", () => {
   };
   expect(toQuery(def, {}, 0).filter).toEqual([["closed", "=", true]]);
 });
+
+test("toQuery passes the conditions of which one must hold, from the context", () => {
+  const def = {
+    query: { any: (ctx: any) => (ctx.ids ? [["x.id", "IN", ctx.ids]] : undefined) },
+  };
+  expect(toQuery(def, { ids: ["a"] }, 0).any).toEqual([["x.id", "IN", ["a"]]]);
+  expect("any" in toQuery(def, {}, 0)).toBe(false);
+});

@@ -77,3 +77,15 @@ test("Recently closed with no project chosen has no project condition", () => {
   const l = listFor("closed");
   expect(toQuery(l.def, { projects: [], args: [] }, 0).filter).toEqual([["closed", "=", true]]);
 });
+
+test("Recently closed by machine: on the chosen machines, without a runner, or either", () => {
+  const l = listFor("closed");
+  const any = (machines: string[]): any =>
+    toQuery(l.def, { projects: [], machines, args: [] }, 0).any;
+  const on = (...ids: string[]) => ["conductor_id.machine.id", "IN", ids];
+  const without = ["conductor_id.id", "IS NULL"];
+  expect(any(["m1", "m2"])).toEqual([on("m1", "m2")]);
+  expect(any(["none"])).toEqual([without]);
+  expect(any(["m1", "none"])).toEqual([on("m1"), without]);
+  expect(any([])).toBeUndefined();
+});

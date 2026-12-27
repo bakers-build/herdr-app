@@ -1,6 +1,18 @@
 // ticket/list/closed: closed tickets, newest closing first. Closed tickets grow without end,
 // so the server filters, sorts and pages them (50 at a time).
+import { NO_MACHINE } from "../../machine/state.js";
 import { query } from "../repository.js";
+
+/** On one of the chosen machines, or without a runner when No machine is chosen; every ticket when
+ *  nothing is. @param {{ machines?: string[] }} ctx */
+function onMachines({ machines = [] }) {
+  if (!machines.length) return undefined;
+  const ids = machines.filter((m) => m !== NO_MACHINE);
+  return [
+    ...(ids.length ? [["conductor_id.machine.id", "IN", ids]] : []),
+    ...(machines.includes(NO_MACHINE) ? [["conductor_id.id", "IS NULL"]] : []),
+  ];
+}
 
 export default {
   id: "closed",
@@ -16,6 +28,7 @@ export default {
       },
       { field: "closed", op: "=", value: true },
     ],
+    any: onMachines,
     sort: "-closed_date",
   },
   load: query,

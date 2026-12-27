@@ -1,6 +1,6 @@
 // A small JSON:API server for the tests: answers the mod's fetch with documents shaped like
 // Drupal's JSON:API (the real bb_ticket read in jsonapi/bb_ticket-read.json). It understands
-// condition filters (=, <>, CONTAINS, STARTS_WITH, IN, NOT IN, IS NULL, IS NOT NULL) on attributes
+// the OR group "any" and condition filters (=, <>, CONTAINS, STARTS_WITH, IN, NOT IN, IS NULL, IS NOT NULL) on attributes
 // and on relationship paths (ticket_id.project_id.id), sort, include (also dotted), sparse fieldsets (fields[type]=a,b) and paging.
 // Strict like Drupal: a boolean matches only 1 or 0, and IN takes a list (value[]=a&value[]=b).
 
@@ -145,16 +145,22 @@ export function jsonapiServer(
       });
     }
     let rows = resources.filter((r) => r.type === type);
-    for (let i = 0; p.has(`filter[f${i}][condition][path]`); i++)
-      rows = rows.filter((r) =>
+    const either: ((r: Resource) => boolean)[] = [];
+    for (let i = 0; p.has(`filter[f${i}][condition][path]`); i++) {
+      const holds = (r: Resource) =>
         test(
           r,
           p.get(`filter[f${i}][condition][path]`) as string,
           p.get(`filter[f${i}][condition][operator]`) ?? "=",
           p.get(`filter[f${i}][condition][value]`),
           p.getAll(`filter[f${i}][condition][value][]`),
-        ),
-      );
+        );
+      const group = p.get(`filter[f${i}][condition][memberOf]`);
+      if (!group) rows = rows.filter(holds);
+      else if (p.get(`filter[${group}][group][conjunction]`) === "OR") either.push(holds);
+      else throw new Error(`fake server: no OR group ${group}`);
+    }
+    if (either.length) rows = rows.filter((r) => either.some((holds) => holds(r)));
     const sort = p.get("sort");
     if (sort) {
       const desc = sort.startsWith("-");
