@@ -14,6 +14,8 @@ const { env } = await import("../harness");
 const api: any = await import("../../mods/bakers/core/api.js");
 const tickets: any = await import("../../mods/bakers/ticket/repository.js");
 const projects: any = await import("../../mods/bakers/project/repository.js");
+const runners: any = await import("../../mods/bakers/runner/repository.js");
+const machines: any = await import("../../mods/bakers/machine/repository.js");
 const { asProject }: any = await import("../../mods/bakers/project/model.js");
 
 /** What `bakers auth token` does: the key's client credentials for an access token. */
@@ -382,6 +384,26 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
       expect(p.workspace.uuid).not.toBe("");
       expect(p.workspace.name).toBeString();
       expect(p.workspace.name).not.toBe("");
+    }
+  });
+
+  test("listRunners and listMachines: the server takes both reads, includes and filters", async () => {
+    const found = await runners.listRunners();
+    for (const r of found) {
+      expect(r.uuid).toBeString();
+      expect(r.label).toBeString();
+      expect(typeof r.online).toBe("boolean");
+      expect(Array.isArray(await runners.activeRuns(r.uuid))).toBe(true);
+    }
+    const all = await machines.listMachines();
+    for (const m of all) {
+      expect(m.uuid).toBeString();
+      expect(m.name).toBeString();
+    }
+    // The field names the server serves, for the record: names only, no values.
+    for (const type of ["bb_conductor", "bb_machine"]) {
+      const [one] = await api.search(type, type, { limit: 1 });
+      console.log(`HERDRAPP-53 ${type} fields:`, JSON.stringify(one ? Object.keys(one) : null));
     }
   });
 });

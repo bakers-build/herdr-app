@@ -186,4 +186,18 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
     await area({ hidden: false, active: "run-terminal", terminals: [a] });
     expect(statusErrors(herdr("status").json)).toEqual([]);
   });
+
+  test("Manage bakers opens as a window", async () => {
+    run("bakers.manage");
+    await waitFor(
+      async () => {
+        const status = JSON.stringify(herdr("status").json);
+        if (status.includes("shell.manage")) return true;
+        throw new Error(`status was ${status.slice(0, 1500)}`);
+      },
+      30_000,
+      "shell.manage in herdr-app status",
+    );
+    expect(statusErrors(herdr("status").json)).toEqual([]);
+  });
 });

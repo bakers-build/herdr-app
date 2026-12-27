@@ -2,7 +2,7 @@
 
 `mods/bakers` is one Herdr mod. Herdr places it in several blocks, tabs and overlays, and
 gives each copy a **route name** in `props().view`. The router (`main.js`) runs that route's
-**view**. Views belong to **modules** (ticket, project, shell). The modules build
+**view**. Views belong to **modules** (ticket, runner, machine, project, shell). The modules build
 on a small **framework**: logic (core, form, list) and drawing (ui). The structure follows Drupal: a
 module brings its entity's model, its lists (Views), its view modes, its forms, its
 operations, its views and its routes, and registers them in the framework's registry.
@@ -11,7 +11,7 @@ operations, its views and its routes, and registers them in the framework's regi
 
 **Bottom-up: the generic part never knows a domain module.** The generic part is `core/`,
 `form/`, `list/`, `ui/` and the `shell` frame with its regions. The domain modules are
-`ticket/`, `project/` and any later one. Dependencies point only from a domain module to the
+`ticket/`, `runner/`, `machine/`, `project/` and any later one. Dependencies point only from a domain module to the
 generic part. The generic part offers extension points, and the modules register into them, as
 Drupal modules fill plugin types, hooks and theme regions.
 
@@ -44,7 +44,8 @@ mods/bakers/
   ui/        framework drawing  generic drawing, knows no entity
     components/                   button, card, chip, dot, pill, text, status-line, pager,
                                   callout, entry, markdown, menu, state
-    form/                         drawing forms: inputs, the inline form, the dialog frame
+    form/                         drawing forms: inputs, the inline form, the dialog frame,
+                                  field (an object's fields edited in place, one at a time)
     register.js                   the routes menu and dialog, the action form.open
     keyboard.js                   the late keyboard claim of popups, dialogs and the palette
     theme.js                      the wireframe's grays mapped onto Herdr's theme tokens, fonts
@@ -91,14 +92,28 @@ mods/bakers/
                                   actions (the cmd-K palette, also cmd-shift-O and Move to),
                                   field-picker;
                                   commands (key commands)
+  runner/    module             a runner (the server's bb_conductor)
+    model.js, repository.js       its shape and WRITABLE; runners and their active runs
+    commands.js                   the bakers call that starts or stops it, here or on its machine;
+                                  autostart (bakers tool), assignment (dropsh update)
+    store.js                      runners in memory; the queue of starts and stops, run by the
+                                  window task and confirmed by the state read back
+    presenter/, view/detail       its status, stop text, cmd-K rows; its detail in the overlay
+  machine/   module             a bakers machine
+    model.js, repository.js       its shape and WRITABLE; every machine the user sees
+    state.js                      the one answer to "how does Herdr reach it" (connectionOf);
+                                  the machines last read
+    commands.js                   its fields (dropsh update)
+    presenter/, view/detail       its detail in the overlay
   project/   module             register.js (route project.filter), model, repository,
                                   state (the readable projects by workspace and the chosen
                                   ones, bakers.projects), presenter/filter, view/filter
-                                  (the Projects popup)
+                                  (the Projects popup), view/detail (in the overlay)
   shell/     module             the bakers part of Herdr's frame: register.js (routes
-                                  shell.rail, shell.tabs, shell.status),
-                                  view/ (the three regions and contributions.js, which
-                                  draws what modules contribute); knows no other module
+                                  shell.rail, shell.tabs, shell.status, shell.gear,
+                                  shell.manage), view/ (the three regions, contributions.js,
+                                  which draws what modules contribute, the gear and the
+                                  overlay Manage bakers); knows no other module
 ```
 
 ## Registry and extension points
@@ -121,11 +136,14 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `form` | form kind (`create`, `state`, …) | `{ build(props) }` | `ticket` |
 | `action` | action name (`ticket.refresh`, `form.open`, …) | `{ run(...args) }` | `ticket`, `ui` |
 | `tab` | kind (`ticket`) | `{ route, props(key), match, home? }`: a keyed tab of the kind; `match` reads the key (group 1) and the rest of the name (group 2), must accept `<key> <word>` (the key alone is tried as `<key> x`), and the kinds must not overlap; `home` is `{ name, route, index }` | `ticket` |
-| `rail.item` | e.g. `ticket` | `{ order, route }` | `ticket` |
+| `rail.item` | e.g. `ticket` | `{ order, route, bottom? }`; `bottom` puts it at the rail's foot | `ticket`, `shell` (the gear) |
+| `manage.section` | list id (`runners`, `machines`, `projects`) | `{ order, label, route, rows() → { id, label, note }[], state() → { loaded, error }, request?() }`: a list of the overlay; `route` is its detail view, which has `show(id)`, `typing()`, `escape()` and `render()` | `runner`, `machine`, `project` |
+| `manage.related` | e.g. `machine-runners` | `{ of, label, list, rows(id) }`: a list another module adds to the details of the list `of` | `runner` |
+| `palette.rows` | e.g. `runner.start` | `{ rows(query) → { key, label, reason, action }[] }`: rows of the actions palette under Bakers | `runner` |
 | `header.tool` | none today | `{ order, route }`: a button in the Tickets list header | none |
 | `status.item` | e.g. `ticket` | `{ order, route }` | `ticket` |
-| `window.task` | `ticket.refresh`, `ticket.requested`, `ticket.run` | `{ every, run() }` | `ticket` |
-| `command` | a key command's name (`goto`, `new`, `tickets`, `panel`, `open`, `actions`) | `{ label?, run(arg, ctx) }`: `arg` is the text after the name, `ctx = { width, left }` (the status bar width, the x of its left edge); a command with a `label` is listed in the actions palette, in registry order | `ticket` |
+| `window.task` | `ticket.refresh`, `ticket.requested`, `ticket.run`, `ticket.waiting`, `runner.load`, `runner.requested`, `runner.jobs`, `project.load` | `{ every, run() }` | `ticket`, `runner`, `project` |
+| `command` | a key command's name (`goto`, `new`, `tickets`, `panel`, `open`, `actions`, `manage`) | `{ label?, run(arg, ctx) }`: `arg` is the text after the name, `ctx = { width, left }` (the status bar width, the x of its left edge); a command with a `label` is listed in the actions palette, in registry order | `ticket`, `shell` (`manage`) |
 | `tabs.decorate` | e.g. `ticket` | `{ decorate(tab, info) → { label?, dot? } \| null }`: `info = { kind, key, rest, home }` (`kind`, `key` and `rest` are null on a plain tab); `dot` is a theme token | `ticket` |
 | `tabs.panel` | panel child id (`files`, `changes`, `ticket`) | `{ order, label, bordered, enabled?() }` | `shell` (Files, Changes), `ticket` (Ticket) |
 
@@ -160,7 +178,7 @@ optional and holds the overlay fields the route always has when it is opened as 
 `width`, `height`, `modal`, `frame`, `key`, `keep`. There is no `routes.js`.
 
 Nothing registers as a side effect of an import. `main.js` exports
-`registerAll()`, which calls `ui`, `project`, `ticket` and `shell` in this order, and calls it
+`registerAll()`, which calls `ui`, `project`, `machine`, `runner`, `ticket` and `shell` in this order, and calls it
 once when it loads, so every copy of the mod has a full registry. The tests call it after a
 registry reset.
 
@@ -192,6 +210,9 @@ such as `at`, and wins over `open`. Herdr's own `menu` mod (the tab context menu
 | `ticket.field-picker` | `ticket/view/field-picker.js` | a popup: the choices of one inspector field, asked of the ticket's own project |
 | `project.filter` | `project/view/filter.js` | a popup from the Projects control of the Tickets list's filter bar: every readable project under its workspace (a muted heading); a click or Enter chooses or unchooses a project and keeps it open, All projects clears and closes |
 | `shell.rail`, `shell.tabs`, `shell.status` | `shell/view/…` | layout blocks (`scripts/layout.js`) |
+| `shell.gear` | `shell/view/gear.js` | the rail's button at the foot (`rail.item`) |
+| `shell.manage` | `shell/view/manage.js` | the overlay Manage bakers: a window (key `bakers.manage`, 80 %) that a press outside does not close and whose Esc first ends an edit or a pending stop; props `list?`, `id?` |
+| `runner.detail`, `machine.detail`, `project.detail` | `<module>/view/detail.js` | the right half of `shell.manage` |
 | `menu`, `dialog` | `ui/components/menu.js`, `ui/form/dialog.js` | popup menus, form dialogs; each popup and dialog takes the keyboard again on its first layout and once more after 600 ms (`ui/keyboard.js`, unless it closed or was pressed), so Herdr's and the mod's Esc reach it also as the first one after a start or after R |
 
 Herdr stores route names in its open tabs and layouts, so a route is never renamed. A route
@@ -343,12 +364,22 @@ developer's own sign-in:
 moving or cancelling a run and classifying are operations with workflow rules, not field
 updates.
 
+There is one deviation: no bakers tool writes a machine's fields or a runner's assignment, so
+their `commands.js` use `bakers dropsh update`. A field is written only when `WRITABLE` in the
+module's `model.js` lists it, after a check against the live server; today none of these is.
+
+**Starting and stopping a runner** is a `bakers runner` command in the runner's folder, run on its
+machine through Herdr (`exec` with `on`) and the user's login shell. It is offered only when the
+machine's `machine_id` was read there, so never on a machine that only has the same name. The exit
+code is not trusted: a start succeeded once the runner is online, a stop once the server says
+offline.
+
 ## The rules
 
 `tests/architecture.test.ts` checks, one test each:
 
 1. **The mod is `main.js`, the framework and the modules.** The top level is `core`, `form`,
-   `list`, `main.js`, `mod.json`, `project`, `shell`, `ticket`, `ui`.
+   `list`, `machine`, `main.js`, `mod.json`, `project`, `runner`, `shell`, `ticket`, `ui`.
 2. **The framework never imports a module, and its layers point down.** core ← form, list ←
    ui. The logic (core, form, list) never imports ui.
 3. **Module logic draws nothing: no gpui, no ui, no views.** Model, rules, repository,
@@ -359,7 +390,7 @@ updates.
    reaches another module's view only through route names.
 5. **Reads only in `repository.js` (JSON:API), writes only in `commands.js` (bakers tools).**
 6. **Every route is named after its module and reaches the router.** Each module's
-   `register.js` defines routes with its own prefix (`ticket.`, `project.`, `shell.`), and
+   `register.js` defines routes with its own prefix (`ticket.`, `runner.`, `machine.`, `project.`, `shell.`), and
    `viewOf` finds a view class for each.
 7. **Every route is `menu`, `dialog` or named after a domain module.**
 8. **Only `core/router.js` opens a bakers overlay.** No other file calls `openOverlay` with
@@ -371,6 +402,7 @@ updates.
     except each `register.js` (`register`) and `main.js` (`registerAll`). `define(` is called
     only in `register.js`. `list/registry.js` and `form/registry.js` are gone.
 13. **There is one mod.**
+14. **The mod says runner.** The word "conductor" appears only in names the server owns.
 
 ## Errors
 
@@ -388,7 +420,8 @@ updates.
 ## Where state lives
 
 - **Per window, in memory:** the readable projects (`project/state.js`), the open tickets of
-  every readable project, the workspace catalogs and the signed-in user (`ticket/store.js`)
+  every readable project, the workspace catalogs and the signed-in user (`ticket/store.js`), the runners and their starts and
+  stops (`runner/store.js`), the machines (`machine/state.js`)
   and the token (`core/api.js`). All are created on first use, never at module top level
   (Herdr's `AGENTS.md`).
 - **Shared between copies (`setShared`):** identifiers, counts and flags only
@@ -396,8 +429,10 @@ updates.
   `bakers.projectCounts` (each project's count for the Projects popup), `bakers.filter`,
   `bakers.selected`, `bakers.needs`, `bakers.runHidden`, `bakers.runFocus`,
   `bakers.panelAt`, `bakers.panelHiddenAt`, `bakers.panelTicket` (the
-  identifier and state of the ticket the panel shows; the E2E test reads it), and core's
-  `bakers.preview` for keyed tabs). No other ticket content.
+  identifier and state of the ticket the panel shows; the E2E test reads it), `bakers.manageList` (the overlay's last
+  list), `bakers.machineIds` (the `machine_id` by Herdr machine name), `bakers.waitingOffline`
+  (uuid and label of your offline runners with waiting tickets), `bakers.runnersAt` (a counter
+  that redraws the copies), and core's `bakers.preview` for keyed tabs). No other ticket content.
 - **Per copy:** a view's own state, such as the selection, the page, a form's values and
   the open comment folds.
 - **Who loads:** module state is shared by every copy, but a copy's tasks end with it.
@@ -442,7 +477,7 @@ The tests mirror the structure:
 | `tests/list/` | the list engine: filters, derived filters, exposed filter, sort, group, pager, server query |
 | `tests/ui/` | generic drawing |
 | `tests/ticket/` | store, presenters (pure), list definitions, form definitions; `view/` drives each route over stubbed Herdr and a JSON:API test server (`tests/fixtures/jsonapi-server.ts`), pins the frames' copy and px, and ties clicks and keys to Herdr commands and bakers calls |
-| `tests/project/`, `tests/shell/` | the same for those modules |
+| `tests/runner/`, `tests/machine/`, `tests/project/`, `tests/shell/` | the same for those modules |
 | `tests/architecture.test.ts`, `main.test.ts`, `install.test.ts` | the rules, the router, the layout transform and installer |
 
 ## Outside the mod

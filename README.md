@@ -12,9 +12,30 @@ that ticket with its terminal, 50/50 and resizable. A ticket never opens as a ta
 the mod in several blocks, tabs and overlays; each copy gets a route (`ticket.list`,
 `ticket.context`, `ticket.run`, `ticket.actions`,
 `project.filter`, ...), and the router runs that route's view. The code is split into a
-small framework (logic: `core`, `form`, `list`; drawing: `ui`) and modules (`ticket`, `project`,
-`shell`), each with its model, repository, commands, store, lists, view modes, forms,
+small framework (logic: `core`, `form`, `list`; drawing: `ui`) and modules (`ticket`, `runner`,
+`machine`, `project`, `shell`), each with its model, repository, commands, store, lists, view modes, forms,
 operations, views and routes. See [docs/architecture.md](docs/architecture.md).
+
+## Manage bakers
+
+One window lists the runners, machines and projects you see in bakers. The gear at the rail's foot
+opens it, as do "Manage bakers" in cmd-K and a ticket's runner. Type to search, Up and Down
+select, Esc ends an edit or closes the window; the selected ticket stays selected.
+
+- **Runners:** online or offline, Start and Stop, autostart, assignment, folder. Stop names the
+  tickets with an active run and asks in place. Start and Stop work for your own runners on
+  machines Herdr is connected to; otherwise the button is off and says why.
+- **Machines:** how Herdr reaches each: Connected, Connecting, Not reachable, Not set up in Herdr or
+  No SSH address. Herdr's name for a machine may differ: the mod compares the `machine_id` in
+  the machine's `~/.bakers/machine.config.js`, and only that value leaves the machine.
+- **Projects:** name, workspace, runners and the page on the web; read only.
+
+Autostart can be changed here. The other fields are read only until a check against the live server
+shows that the bakers API takes them; `WRITABLE` in `machine/model.js` and `runner/model.js` lists
+those that can be written.
+
+The gear carries a dot while tickets wait for an offline runner of yours. Such a ticket says so
+under *Agent and runner* and offers Start runner; cmd-K offers it too once you type.
 
 ## Releases
 
@@ -137,7 +158,7 @@ missing here or no longer true):
 - `inspector:billing` — the mod does not read billing
 - `inspector:links` — the web shows links elsewhere; the panel lists every link to open it
 - `inspector:status` — Frozen with Freeze... or Unfreeze..., which the web has in its header
-- `inspector:agent-and-runner` — the live agent's line and Show agent, Move to..., Cancel run...
+- `inspector:agent-and-runner` — the live agent's line and Show agent, Move to..., Cancel run...; the ticket's runner, online or offline, with Start runner
 - `reviews:write` — reviews are not written from the panel
 - `code:environments` — the mod does not read environments
 - `code:env-vars` — the mod does not read environment variables
@@ -162,7 +183,8 @@ missing here or no longer true):
 Reads go to the bakers JSON:API with your own sign-in: the mod asks `bakers auth token` (CLI
 0.10.1-next.11 or later) for a short-lived token, keeps it in memory only and asks again
 after a 401. With an older CLI it reads through `bakers dropsh` instead. Writes (comment,
-edit, state, freeze, move, cancel, classify, labels) go through `bakers tools`.
+edit, state, freeze, move, cancel, classify, labels, autostart) go through `bakers tools`. Starting
+and stopping a runner runs `bakers runner start` or `stop` in its folder, on its machine.
 The mod puts no ticket content into Herdr's shared state; an inspector save shares its outcome
 (identifier, field, "Saved" or the server's reason) so the panel shows it at the field.
 

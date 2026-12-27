@@ -141,3 +141,15 @@ This run has no user session, no Herdr and no network. Task 1 checks these befor
 - That `exec` with `on` reaches `bakers` through the login shell, and that the runner outlives that call.
 - What `machines()` reports for an unreachable machine.
 - What the server does with a run whose runner stays offline for long; the stop text promises nothing about it.
+
+## State of the checks after building (2026-12-27)
+
+Nothing under *Unverified* could be checked in the building run (no user session, no Herdr, no network
+to the server). Built accordingly:
+
+- `WRITABLE` lists only autostart. Name, parallel runs, *Private network*, *SSH user* and assignment are read
+  only until the live check of task 1; a field that passes joins the table, nothing else changes.
+- `ssh_user`, `private_network` and `assignment` are assumed attribute names. A field the server does not
+  serve shows "Not reported by bakers".
+- An SSH address the server does not serve counts as unknown, not as missing: such a machine is "Not set up in Herdr".
+- A project's web page is the server's own path, else `/<workspace>/project/<key>` by analogy with tickets.
