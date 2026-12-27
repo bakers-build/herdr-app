@@ -133,7 +133,7 @@ export function resources(
     activity?: any[];
     runners?: any[];
     machines?: any[]; // { id, name, host_key?, address?, max?, taken?, owner?, ... }
-    // { id, name, key, workspace?: { id, name, slug? } | null, description?, repository?, env_vars?,
+    // { id, name, key, workspace?: { id, name, slug?, login? } | null, description?, repository?, env_vars?,
     //   leaveOut?: attributes the server does not serve to this reader }
     projects?: any[];
     environments?: any[]; // { id, name, project, tier?, branch?, base_url? }
@@ -193,7 +193,11 @@ export function resources(
     out.push({
       type: "bb_workspace--bb_workspace",
       id,
-      attributes: { name: w.name, slug: w.slug ?? w.name },
+      attributes: {
+        name: w.name,
+        slug: w.slug ?? w.name,
+        ...(w.login ? { vpn_login_server: w.login } : {}),
+      },
     });
   }
   const terms = new Map<string, Resource>();
@@ -507,6 +511,7 @@ const tabsModel: any = await import("../../mods/bakers/core/tabs.js");
 const api: any = await import("../../mods/bakers/core/api.js");
 const runnerData: any = await import("../../mods/bakers/runner/store.js");
 const machineData: any = await import("../../mods/bakers/machine/state.js");
+const machineSync: any = await import("../../mods/bakers/machine/sync.js");
 const runColumn: any = await import("../../mods/bakers/ticket/terminal.js");
 const threadData: any = await import("../../mods/bakers/thread/store.js");
 
@@ -517,6 +522,7 @@ export function resetMod() {
   ticketData._resetForTests();
   runnerData._resetForTests();
   machineData._resetForTests();
+  machineSync._resetForTests();
   tabsModel._resetForTests();
   runColumn._resetForTests();
   threadData._resetForTests();
