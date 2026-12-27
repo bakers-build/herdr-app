@@ -80,6 +80,27 @@ test("bakers-tabs shows Files, Changes and Ticket; Ticket opens the ticket panel
   ]);
 });
 
+test("the shown panel's own button hides it, noting when, until a button shows it again", async () => {
+  const Tabs = await load("bakers/main.js");
+  space(tab("t0", "Tickets", 1, { active: true }));
+  const panel = {
+    id: "panel",
+    hidden: false,
+    children: [{ id: "panel-body", active: "ticket", children: [] }],
+  };
+  env.layout = { id: "root", children: [panel] };
+  const view = mount(Tabs, { view: "shell.tabs" });
+  const root = view.render();
+  env.calls.length = 0;
+  const before = Date.now();
+  click(find(root, "panel-ticket"));
+  expect(runs()).toEqual([["layout.hide", { id: "panel" }]]);
+  expect(env.shared["bakers.panelHiddenAt"]).toBeGreaterThanOrEqual(before);
+  panel.hidden = true;
+  click(find(view.render(), "panel-ticket"));
+  expect(env.shared["bakers.panelHiddenAt"]).toBe(null);
+});
+
 test("bakers-tabs selects a tab on mouse up", async () => {
   const Tabs = await load("bakers/main.js");
   space(tab("t0", "Tickets", 1, { active: true }), tab("t5", "SHOP-41 working", 2));

@@ -57,6 +57,12 @@ export type Env = {
     args: string[],
     opts?: unknown,
   ) => Promise<{ code: number; stdout: string; stderr: string }>;
+  /** Answers `herdr-app do layout.set <json>`; {"ok": true} unless a test sets it. */
+  herdrApp: (
+    cmd: string,
+    args: string[],
+    opts?: any,
+  ) => Promise<{ code: number; stdout: string; stderr: string }>;
   hc: (
     args: string[],
   ) =>
@@ -160,6 +166,7 @@ export function reset() {
     tasks: [],
     timers: [],
     exec: async () => ({ code: 127, stdout: "", stderr: "bakers: not found" }),
+    herdrApp: async () => ({ code: 0, stdout: '{"ok":true}', stderr: "" }),
     hc: () => ({ code: 0, stdout: "{}", stderr: "" }),
     fetch: async () => {
       throw new Error("no network in tests");
@@ -182,9 +189,20 @@ export function reset() {
 }
 reset();
 
+/** Herdr's limit on the arguments of a host call (v0.1.21, crates/herdr-shell/src/engine/quickjs/
+ *  host_modules.rs, MAX_DEPTH): the argument itself is level 0 and leaves count. */
+const MAX_DEPTH = 16;
+function checkDepth(value: unknown, depth = 0) {
+  if (depth > MAX_DEPTH)
+    throw new TypeError(`a host argument may not nest more than ${MAX_DEPTH} levels deep`);
+  if (typeof value === "object" && value !== null)
+    for (const v of Object.values(value)) checkDepth(v, depth + 1);
+}
+
 const record =
   (fn: string, result?: (...args: any[]) => unknown) =>
   (...args: unknown[]) => {
+    for (const a of args) checkDepth(a);
     env.calls.push({ fn, args });
     return result ? result(...args) : null;
   };
@@ -257,6 +275,10 @@ mock.module("gpui-base", () => ({
   Checkbox: (props?: unknown) => el("Checkbox", props),
 }));
 
+/** Whether an exec is `herdr-app do layout.set`, by name or by path. */
+const isLayoutSet = (cmd: unknown, args: any) =>
+  /(^|\/)herdr-app$/.test(String(cmd)) && args?.[0] === "do" && args[1] === "layout.set";
+
 mock.module("herdr", () => ({
   run: record("run"),
   notify: record("notify", () => "toast-1"),
@@ -266,11 +288,14 @@ mock.module("herdr", () => ({
     env.shared[k] = v;
   }),
   hc: (args: string[]) => {
+    checkDepth(args);
     env.calls.push({ fn: "hc", args: [args] });
     return Promise.resolve(env.hc(args));
   },
   exec: (cmd: string, args: string[], opts?: unknown) => {
+    for (const a of [args, opts]) checkDepth(a);
     env.calls.push({ fn: "exec", args: [cmd, args] });
+    if (isLayoutSet(cmd, args)) return env.herdrApp(cmd, args, opts);
     return env.exec(cmd, args, opts);
   },
   shared: (k: string) => env.shared[k],
@@ -487,6 +512,17 @@ export function key(node: any, keystroke: string) {
     c,
   );
   return c;
+}
+
+/** Every command sent to Herdr, in order, as [name, args] pairs: run() and the layout trees written
+ *  with `herdr-app do layout.set`. */
+export function sent(): unknown[][] {
+  return env.calls.flatMap(({ fn, args }) => {
+    if (fn === "run") return [args];
+    if (fn === "exec" && isLayoutSet(args[0], args[1]))
+      return [["layout.set", JSON.parse((args[1] as string[])[2])]];
+    return [];
+  });
 }
 
 /** The commands sent with run(), as [name, args] pairs. */

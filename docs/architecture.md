@@ -210,17 +210,31 @@ per shell, the address with `/` as `-`), 1:1, so Herdr's divider between them is
   ticket, a new ticket and a toast click use it. Arrows only move the selection.
 - **The run follows the selection.** The window task `ticket.run` (every second,
   `ticket/terminal.js` `syncRun`) shows the selected ticket's live run (local `t7` or remote
-  `vps/t7`) while the panel is on `ticket`, else hides the run area. It calls `layout.set` only
-  when the terminal, the column's place or the panel's width changes, otherwise `layout.show`
+  `vps/t7`) while the panel is on `ticket`, else hides the run area. It writes the layout tree only
+  when the terminal, the shells or the column's place change, otherwise `layout.show`
   or `layout.hide`, and never focuses, ends or relabels a run.
+- **Writing the tree.** `core/herdr.js` `setLayout` runs `herdr-app do layout.set <json>` (from
+  the `PATH`, else `~/.local/bin`), never `run("layout.set")`: Herdr refuses a host argument
+  nested deeper than 16 levels, which its own 0.1.21 layout with a run in the panel is, and tells
+  the mod nothing about other refusals. The test harness enforces that limit on every host call.
+  One write runs at a time; its answer syncs again, so the last selection wins. An answer that
+  never comes (its popup closed) is given up after 3.5 s.
+- **The panel opened or hidden during a write.** The written tree is a copy from before the
+  command ran. So no tree is written while the panel is hidden, and the run follows once it is
+  shown. A panel hidden during a write is hidden again after the answer. For that every place in
+  the mod shows and hides the panel with `showPanel` and `hidePanel` (`core/herdr.js`), which
+  keep the time of the last hide in `shared("bakers.panelHiddenAt")`.
+- **A failed write** shows one toast, *Run area not updated*, with the reason, drops the focus
+  request, and hides the area unless it holds the ticket's own agent. It is tried again when
+  something else is wanted or on Show agent, never on a timer.
 - **Tabs.** `run-header` is a tab bar: the agent's `Run <n>` first (no close), `Shell 1...`
   with a close control, Execute (only with a live run with a known cwd) and Hide. It shows the
   shown terminal's address and machine. `run-stack`'s `active` is the shown tab.
   `shared("bakers.runTab")` is `{[identifier]: tab key}`, the shell's `bakers.opened` label,
   else its address; absent means the agent's tab. The stack's child ids are `run-x-<address>`
   (the address with `/` as `-`), while `bakers.runTab` and the header's element ids
-  (`run-tab-<key>`, `run-close-<key>`) use the tab key. `syncRun` calls `layout.set` only when
-  the children (or the column's place) or the width change, `layout.show`/`layout.hide` for
+  (`run-tab-<key>`, `run-close-<key>`) use the tab key. `syncRun` writes the tree only when
+  the children (or the column's place) change, `layout.show`/`layout.hide` for
   visibility, and `layout.select` when only the active tab changes; a hidden column gets only
   `layout.show`, its `layout.select` follows on a later tick once `layout()` shows it. A column
   without the stack (an older install) is rebuilt once.
@@ -233,8 +247,8 @@ per shell, the address with `/` as `-`), 1:1, so Herdr's divider between them is
 - **Width.** The panel keeps its size (half of the work area as installed, or the user's drag);
   the run takes the lower half of the panel.
 - **Show agent** (G, the buttons) selects the ticket, shows the panel and the run, even after
-  Hide, switches the run area back to the agent's tab and focuses the run's terminal once it
-  shows. Hide goes through the same write memo, so a
+  Hide, switches the run area back to the agent's tab and focuses the run's terminal once
+  `layout()` shows it, or drops the request after 5 s. Hide goes through the same write memo, so a
   Show agent right after it is never taken for a repeat.
 
 ## How a screen comes about
@@ -380,7 +394,8 @@ updates.
 - **Shared between copies (`setShared`):** identifiers, counts and flags only
   (`bakers.projects` (the chosen projects' uuids, none = every project; Clear keeps it),
   `bakers.projectCounts` (each project's count for the Projects popup), `bakers.filter`,
-  `bakers.selected`, `bakers.needs`, `bakers.runHidden`, `bakers.runFocus`, `bakers.panelTicket` (the
+  `bakers.selected`, `bakers.needs`, `bakers.runHidden`, `bakers.runFocus`,
+  `bakers.panelAt`, `bakers.panelHiddenAt`, `bakers.panelTicket` (the
   identifier and state of the ticket the panel shows; the E2E test reads it), and core's
   `bakers.preview` for keyed tabs). No other ticket content.
 - **Per copy:** a view's own state, such as the selection, the page, a form's values and

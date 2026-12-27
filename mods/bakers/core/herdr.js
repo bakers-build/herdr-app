@@ -1,5 +1,6 @@
 // core/herdr: reading Herdr's live data: a terminal's machine, the layout tree (find, put and
-// remove a node).
+// remove a node) and writing it.
+import { exec, home, run, setShared } from "herdr";
 
 /** "this computer" for a bare address, else the machine before the slash. @param {any} terminal */
 export function machineOf(terminal) {
@@ -57,4 +58,55 @@ export function withoutNode(root, id) {
   const at = parentOf(copy, id);
   if (at) at.children = at.children.filter((/** @type {any} */ c) => c.id !== id);
   return copy;
+}
+
+/** Asks the open window to take the tree. Rejects when the command cannot start or is stopped.
+ *  @param {string} command @param {any} tree @returns {Promise<string | null>} */
+async function layoutSet(command, tree) {
+  const args = ["do", "layout.set", JSON.stringify({ layout: tree })];
+  const r = await exec(command, args, { timeout: 3000 });
+  if (r.code === 0) return null;
+  let error;
+  try {
+    error = JSON.parse(r.stdout)?.error;
+  } catch {
+    // no answer from the window: stderr says why
+  }
+  return String(error || r.stderr.trim() || `herdr-app exited with ${r.code}`);
+}
+
+/**
+ * Replaces the shown layout's tree, through the `herdr-app` command: run("layout.set") refuses a
+ * tree nested deeper than 16 levels, which Herdr's own layout with a run in the panel is, and
+ * tells the mod nothing about any other refusal. Resolves to null, or to the reason it failed.
+ * @param {any} tree @returns {Promise<string | null>}
+ */
+export async function setLayout(tree) {
+  const reason = (/** @type {any} */ e) => String(e?.message ?? e);
+  try {
+    return await layoutSet("herdr-app", tree);
+  } catch (e) {
+    if (/took longer than/.test(reason(e))) return reason(e);
+    // Not on the PATH of an app started from a launcher: Herdr's installers put it here.
+    try {
+      return await layoutSet(`${home()}/.local/bin/herdr-app`, tree);
+    } catch (again) {
+      return /took longer than/.test(reason(again)) ? reason(again) : reason(e);
+    }
+  }
+}
+
+/** Shows the right panel on one of its children. @param {string} child */
+export function showPanel(child) {
+  setShared("bakers.panelHiddenAt", null);
+  run("layout.select", { stack: "panel-body", child });
+  run("layout.show", { id: "panel" });
+}
+
+/** Hides the right panel. The time is kept for a layout tree copied before it was hidden, which
+ *  would show the panel again; the last selection's "keep it shown" ends. */
+export function hidePanel() {
+  setShared("bakers.panelAt", null);
+  setShared("bakers.panelHiddenAt", Date.now());
+  run("layout.hide", { id: "panel" });
 }

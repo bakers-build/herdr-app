@@ -1,6 +1,15 @@
-import { beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { bakersLayout } from "../../../scripts/layout.js";
-import { activeSpace, backend, list, live, read, resetMod } from "../../fixtures/shop";
+import {
+  activeSpace,
+  applies,
+  backend,
+  list,
+  live,
+  read,
+  NOW,
+  resetMod,
+} from "../../fixtures/shop";
 import {
   click,
   env,
@@ -13,6 +22,7 @@ import {
   mount,
   reset,
   runs,
+  sent,
   texts,
   tools,
   walk,
@@ -28,7 +38,10 @@ const writes = () => tools().filter(([t]) => !/_(read|list|search)$/.test(t));
 beforeEach(() => {
   reset();
   resetMod();
+  setSystemTime(new Date(NOW)); // ages do not depend on how long the suite has run
 });
+
+afterEach(() => setSystemTime());
 
 /** The panel on the selected ticket, SHOP-41 unless a test selected another; none when select is false. */
 async function panel(select = true, extra: Record<string, unknown> = {}) {
@@ -89,13 +102,9 @@ test("Agent and conductor: the line, three actions and the key hint", async () =
   onTicket();
   env.calls.length = 0;
   click(find(s, "show-agent"));
-  expect(runs().map(([c]) => c)).toEqual([
-    "layout.select",
-    "layout.show",
-    "layout.set",
-    "pane.focus",
-  ]);
-  expect(runs()[3]).toEqual(["pane.focus", { terminal: "t7" }]);
+  expect(sent().map(([c]) => c)).toEqual(["layout.select", "layout.show", "layout.set"]);
+  await applies();
+  expect(sent()).toEqual([["pane.focus", { terminal: "t7" }]]);
 });
 
 test("Show agent never opens a tab; it shows the panel with the run and focuses it", async () => {
@@ -106,9 +115,10 @@ test("Show agent never opens a tab; it shows the panel with the run and focuses 
   env.calls.length = 0;
   click(find(copy.render(), "show-agent"));
   expect(runs().some(([c]) => c === "tab.new")).toBe(false);
-  const set: any = runs().find(([c]) => c === "layout.set")?.[1];
+  const set: any = sent().find(([c]) => c === "layout.set")?.[1];
   expect(findNode(set.layout, "panel").hidden).toBe(false);
   expect(findNode(set.layout, "panel-body").active).toBe("ticket");
+  await applies();
   expect(runs().filter(([c]) => c === "pane.focus")).toEqual([["pane.focus", { terminal: "t9" }]]);
   expect(env.shared["bakers.runFocus"]).toBe(null);
 });
@@ -118,7 +128,7 @@ test("Show agent after Hide shows the run again", async () => {
   const copy = await panel();
   onTicket();
   terminal.syncRun();
-  env.layout = (runs()[0][1] as any).layout;
+  await applies();
   findNode(env.layout, "run").hidden = true;
   env.shared["bakers.runHidden"] = true;
   env.calls.length = 0;

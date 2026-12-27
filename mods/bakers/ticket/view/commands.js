@@ -2,7 +2,7 @@
 // bakers.goto, .tickets, .panel, .new, .open:<id>, .actions). They open overlays, the Tickets tab
 // and the panel, so they live with the views. A command with a label is listed in the actions
 // palette.
-import { run } from "herdr";
+import { hidePanel, showPanel } from "../../core/herdr.js";
 import { openRoute } from "../../core/router.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { getStore, ready } from "../store.js";
@@ -33,11 +33,8 @@ export const tickets = { label: "Tickets", run: () => ensureTicketsTab() };
 export const panel = {
   label: "Ticket panel",
   run() {
-    if (panelShowsTicket()) run("layout.hide", { id: "panel" });
-    else {
-      run("layout.select", { stack: "panel-body", child: "ticket" });
-      run("layout.show", { id: "panel" });
-    }
+    if (panelShowsTicket()) hidePanel();
+    else showPanel("ticket");
   },
 };
 
