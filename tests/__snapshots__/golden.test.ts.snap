@@ -225,6 +225,120 @@ exports[`golden: shell.rail 1`] = `
         "b 2",
       ],
     },
+    {
+      "arg": undefined,
+      "calls": {
+        "gap": [
+          [
+            10,
+          ],
+        ],
+        "id": [
+          [
+            "rail-bottom",
+          ],
+        ],
+        "items_center": [
+          [],
+        ],
+        "mt_auto": [
+          [],
+        ],
+        "pb": [
+          [
+            12,
+          ],
+        ],
+      },
+      "kind": "v_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "accessibility_label": [
+              [
+                "Manage bakers",
+              ],
+            ],
+            "bg": [
+              [
+                "surface",
+              ],
+            ],
+            "border": [
+              [
+                1,
+              ],
+            ],
+            "border_color": [
+              [
+                "border",
+              ],
+            ],
+            "cursor_pointer": [
+              [],
+            ],
+            "flex": [
+              [],
+            ],
+            "id": [
+              [
+                "rail-manage",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "justify_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "relative": [
+              [],
+            ],
+            "rounded": [
+              [
+                6,
+              ],
+            ],
+            "size": [
+              [
+                36,
+              ],
+            ],
+            "tooltip": [
+              [
+                "Manage bakers",
+              ],
+            ],
+          },
+          "kind": "div",
+          "nodes": [
+            {
+              "arg": "mods/bakers/ui/icons/gear.svg",
+              "calls": {
+                "size": [
+                  [
+                    18,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "muted",
+                  ],
+                ],
+              },
+              "kind": "svg",
+              "nodes": [],
+            },
+          ],
+        },
+      ],
+    },
   ],
 }
 `;
@@ -6224,23 +6338,73 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
                                 {
                                   "arg": undefined,
                                   "calls": {
-                                    "cursor_pointer": [
-                                      [],
-                                    ],
-                                    "id": [
+                                    "gap": [
                                       [
-                                        "value-conductor_id",
+                                        6,
                                       ],
                                     ],
-                                    "on_click": [
+                                    "min_w": [
                                       [
-                                        "[fn]",
+                                        0,
                                       ],
                                     ],
                                   },
-                                  "kind": "div",
+                                  "kind": "h_flex",
                                   "nodes": [
-                                    "studio-mac runner",
+                                    {
+                                      "arg": undefined,
+                                      "calls": {
+                                        "cursor_pointer": [
+                                          [],
+                                        ],
+                                        "id": [
+                                          [
+                                            "value-conductor_id",
+                                          ],
+                                        ],
+                                        "on_click": [
+                                          [
+                                            "[fn]",
+                                          ],
+                                        ],
+                                      },
+                                      "kind": "div",
+                                      "nodes": [
+                                        "studio-mac runner",
+                                      ],
+                                    },
+                                    {
+                                      "arg": undefined,
+                                      "calls": {
+                                        "cursor_pointer": [
+                                          [],
+                                        ],
+                                        "id": [
+                                          [
+                                            "runner-open",
+                                          ],
+                                        ],
+                                        "on_click": [
+                                          [
+                                            "[fn]",
+                                          ],
+                                        ],
+                                        "text_color": [
+                                          [
+                                            "accent",
+                                          ],
+                                        ],
+                                        "text_size": [
+                                          [
+                                            11,
+                                          ],
+                                        ],
+                                      },
+                                      "kind": "div",
+                                      "nodes": [
+                                        "Open",
+                                      ],
+                                    },
                                   ],
                                 },
                               ],
@@ -7163,6 +7327,111 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
                           "kind": "div",
                           "nodes": [
                             "on studio-mac, 35m",
+                          ],
+                        },
+                      ],
+                    },
+                    {
+                      "arg": undefined,
+                      "calls": {
+                        "gap": [
+                          [
+                            4,
+                          ],
+                        ],
+                        "id": [
+                          [
+                            "ticket-runner",
+                          ],
+                        ],
+                      },
+                      "kind": "v_flex",
+                      "nodes": [
+                        {
+                          "arg": undefined,
+                          "calls": {
+                            "gap": [
+                              [
+                                6,
+                              ],
+                            ],
+                            "items_center": [
+                              [],
+                            ],
+                          },
+                          "kind": "h_flex",
+                          "nodes": [
+                            {
+                              "arg": undefined,
+                              "calls": {
+                                "bg": [
+                                  [
+                                    "done",
+                                  ],
+                                ],
+                                "flex_none": [
+                                  [],
+                                ],
+                                "rounded": [
+                                  [
+                                    4,
+                                  ],
+                                ],
+                                "size": [
+                                  [
+                                    8,
+                                  ],
+                                ],
+                              },
+                              "kind": "div",
+                              "nodes": [],
+                            },
+                            {
+                              "arg": undefined,
+                              "calls": {
+                                "cursor_pointer": [
+                                  [],
+                                ],
+                                "id": [
+                                  [
+                                    "ticket-runner-name",
+                                  ],
+                                ],
+                                "on_click": [
+                                  [
+                                    "[fn]",
+                                  ],
+                                ],
+                                "text_color": [
+                                  [
+                                    "accent",
+                                  ],
+                                ],
+                              },
+                              "kind": "div",
+                              "nodes": [
+                                "studio-mac runner",
+                              ],
+                            },
+                            {
+                              "arg": undefined,
+                              "calls": {
+                                "text_color": [
+                                  [
+                                    "muted",
+                                  ],
+                                ],
+                                "text_size": [
+                                  [
+                                    11,
+                                  ],
+                                ],
+                              },
+                              "kind": "div",
+                              "nodes": [
+                                "online",
+                              ],
+                            },
                           ],
                         },
                       ],

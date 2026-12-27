@@ -9,12 +9,15 @@ import { perform } from "../../core/actions.js";
 import { openRoute } from "../../core/router.js";
 import { PANEL_PLACEMENT, slug } from "../placement.js";
 import { clearNote, fieldNote, PICKS, saveField } from "../fields.js";
+import { runnerLine } from "../presenter/runner.js";
+import { enqueue } from "../../runner/store.js";
 import { runTerminal, showAgent } from "../terminal.js";
 import { tokens } from "../../ui/theme.js";
 import { button } from "../../ui/components/button.js";
 import { entry } from "../../ui/components/entry.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { openUrl } from "../../ui/open-url.js";
+import { dot } from "../../ui/components/dot.js";
 import { statusLine } from "../../ui/components/status-line.js";
 import { heading, mono } from "../../ui/components/text.js";
 
@@ -178,16 +181,25 @@ function drawField(panel, vm, p) {
   if (p.field === "labels") return field(vm, p, labels(panel, vm, p));
   if (INLINE.includes(p.field) && !p.reason) return field(vm, p, inline(panel, vm, p));
   if (p.reason) return field(vm, p, value(p).tooltip(p.reason));
-  if (PICKS[p.field])
-    return field(
-      vm,
-      p,
-      value(p)
-        .cursor_pointer()
-        .on_click(() => openPicker(vm, p)),
-    );
+  if (PICKS[p.field]) {
+    const picked = value(p)
+      .cursor_pointer()
+      .on_click(() => openPicker(vm, p));
+    if (p.field !== "conductor_id" || !p.base) return field(vm, p, picked);
+    const open = div()
+      .id("runner-open")
+      .text_size(11)
+      .text_color(tokens().accent)
+      .cursor_pointer()
+      .on_click(() => openRunner(p.base))
+      .child("Open");
+    return field(vm, p, h_flex().gap(6).min_w(0).child(picked).child(open));
+  }
   return field(vm, p, value(p));
 }
+
+/** Shows a runner in the overlay Manage bakers. @param {string} uuid */
+const openRunner = (uuid) => void perform(["manage.open", "runners", uuid]);
 
 /** The fields edited in place. */
 const INLINE = ["time_estimate", "origin"];
@@ -385,8 +397,57 @@ function status(vm) {
     );
 }
 
+/** The ticket's runner: its name (opens it), online or offline, and while offline whether the
+ *  ticket waits for it and Start runner. @param {NonNullable<ReturnType<typeof runnerLine>>} r */
+function runner(r) {
+  const t = tokens();
+  const s = r.status;
+  const small = (/** @type {string} */ text, color = t.muted) =>
+    div().text_size(11).text_color(color).child(text);
+  return v_flex()
+    .id("ticket-runner")
+    .gap(4)
+    .child(
+      h_flex()
+        .gap(6)
+        .items_center()
+        .child(dot(r.online ? "done" : "muted", !r.online))
+        .child(
+          div()
+            .id("ticket-runner-name")
+            .cursor_pointer()
+            .text_color(t.accent)
+            .on_click(() => openRunner(r.uuid))
+            .child(r.name),
+        )
+        .child(small(r.online ? "online" : "offline")),
+    )
+    .when(r.waits, (el) => el.child(small("The ticket waits until it runs.")))
+    .when(Boolean(s), (el) =>
+      s
+        ? el
+            .child(
+              h_flex().child(
+                button(
+                  "ticket-runner-start",
+                  s.label,
+                  (_e, cx) => {
+                    enqueue("start", r.uuid);
+                    cx.notify();
+                  },
+                  { h: 24, size: 11, ...(s.reason ? { disabled: true, reason: s.reason } : {}) },
+                ),
+              ),
+            )
+            .children(s.reason ? [small(s.reason)] : [])
+            .children(s.error ? [small(s.error, t.blocked)] : [])
+        : el,
+    );
+}
+
 /** @param {any} panel @param {any} vm */
 function agent(panel, vm) {
+  const line = runnerLine(panel.doc.detail.ticket);
   const t = tokens();
   const small = { h: 24, size: 11 };
   const term = runTerminal(vm.id, panel.doc?.detail?.ticket?.id);
@@ -403,6 +464,7 @@ function agent(panel, vm) {
         colored: true,
       }),
     )
+    .children(line ? [runner(line)] : [])
     .child(
       h_flex()
         .gap(6)

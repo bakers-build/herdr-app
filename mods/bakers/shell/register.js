@@ -3,6 +3,7 @@
 import { shared } from "herdr";
 import { define } from "../core/registry.js";
 import { openRoute } from "../core/router.js";
+import Gear from "./view/gear.js";
 import Manage from "./view/manage.js";
 import Rail from "./view/rail.js";
 import Status from "./view/status.js";
@@ -24,6 +25,8 @@ export function register() {
     view: Manage,
     open: { kind: "window", key: "bakers.manage", width: 0.8, height: 0.8 },
   });
+  define("route", "shell.gear", { view: Gear });
+  define("rail.item", "manage", { order: 10, bottom: true, route: "shell.gear" });
   define("action", "manage.open", {
     run: (/** @type {string} */ list, /** @type {string} */ id) =>
       openRoute("shell.manage", { ...(list ? { list } : {}), ...(id ? { id } : {}) }),
