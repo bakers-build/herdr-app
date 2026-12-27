@@ -1,8 +1,8 @@
-// core/herdr: reading Herdr's live data: a terminal's machine, the layout tree (find, put and
+// core/herdr: reading Herdr's live data: where a terminal runs, the layout tree (find, put and
 // remove a node) and writing it.
 import { exec, home, run, setShared } from "herdr";
 
-/** "this computer" for a bare address, else the machine before the slash. @param {any} terminal */
+/** "this computer" for a bare address, else the name before the slash. @param {any} terminal */
 export function machineOf(terminal) {
   if (!terminal?.address) return null;
   const i = String(terminal.address).indexOf("/");

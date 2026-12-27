@@ -1,6 +1,7 @@
 // ticket/repository: reading tickets and what belongs to them through JSON:API
 // (core/api.js), the only place in the module that reads. Returns model objects.
 import { me, read, search } from "../core/api.js";
+import { isOnline } from "../core/liveness.js";
 import { nameOf, toComment, toDetail, toRun, toTicket } from "./model.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -250,7 +251,7 @@ export async function listRunners(project) {
     uuid: c.id,
     name: c.label ?? c.conductor_name ?? c.id,
     machine: nameOf(c.machine),
-    online: c.status === "online",
+    online: isOnline(c, Date.now()),
     load: c.node_load_label ?? null,
   }));
 }

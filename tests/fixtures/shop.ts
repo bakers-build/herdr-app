@@ -132,6 +132,7 @@ export function resources(
     tickets?: any[];
     activity?: any[];
     runners?: any[];
+    machines?: any[]; // { id, name, host_key?, address?, max?, taken?, owner?, ... }
     projects?: any[]; // { id, name, key, workspace?: { id, name } | null }
     users?: any[];
     // terms of the project's workspace w1 no ticket carries, and terms of another workspace
@@ -218,7 +219,10 @@ export function resources(
         type: "bb_run--bb_run",
         id: r.id,
         attributes: { state: r.state, agent: r.agent, started_at: r.started_at, closed: r.closed },
-        relationships: { ticket_id: { data: ref("bb_ticket--bb_ticket", t.id) } },
+        relationships: {
+          ticket_id: { data: ref("bb_ticket--bb_ticket", t.id) },
+          conductor_id: { data: r.runner ? ref("bb_conductor--bb_conductor", r.runner) : null },
+        },
       });
     out.push({
       type: "bb_ticket--bb_ticket",
@@ -283,10 +287,26 @@ export function resources(
     out.push({
       type: "bb_conductor--bb_conductor",
       id: c.id,
-      attributes: { label: c.label, status: c.status ?? "online", node_load_label: c.load ?? null },
+      attributes: {
+        label: c.label,
+        conductor_name: c.name ?? null,
+        status: c.status ?? "online",
+        node_load_label: c.load ?? null,
+        last_seen: c.last_seen ?? iso(Date.now() - 5000),
+        lease_expires_at: c.lease ?? iso(Date.now() + 60000),
+        workspace_root: c.folder ?? null,
+        autostart: Boolean(c.autostart),
+        assignment: c.assignment ?? null,
+      },
       relationships: {
         project_id: { data: ref("bb_project--bb_project", c.project ?? "p1") },
-        machine: { data: c.machine ? ref("bb_machine--bb_machine", `m-${c.id}`) : null },
+        machine: {
+          data:
+            c.machine || c.machineId
+              ? ref("bb_machine--bb_machine", c.machineId ?? `m-${c.id}`)
+              : null,
+        },
+        owner_user_id: { data: c.owner ? ref("user--user", c.owner) : null },
       },
     });
   for (const c of o.runners ?? [])
@@ -296,6 +316,24 @@ export function resources(
         id: `m-${c.id}`,
         attributes: { label: c.machine },
       });
+  for (const m of o.machines ?? [])
+    out.push({
+      type: "bb_machine--bb_machine",
+      id: m.id,
+      attributes: {
+        name: m.name,
+        host_key: m.host_key ?? m.name,
+        max_parallel: m.max ?? null,
+        tickets_taken: m.taken ?? null,
+        ssh_user: m.ssh_user ?? null,
+        private_network: m.private_network ?? null,
+        // address: undefined models a server that does not serve the field to this reader
+        ...("address" in m && m.address === undefined ? {} : { connection_url: m.address ?? null }),
+      },
+      relationships: {
+        owner_user_id: { data: m.owner ? ref("user--user", m.owner) : null },
+      },
+    });
   for (const a of o.activity ?? [])
     out.push({
       type: "bb_activity--bb_activity",

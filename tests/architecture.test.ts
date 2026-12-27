@@ -1,7 +1,7 @@
 // The bakers mod's architecture (docs/architecture.md):
 //   framework  core/ form/ list/ — logic: technique, form handling, list engine;
 //              ui/ — drawing: components, form drawing, theme, icons; knows no module
-//   modules    ticket/ project/ shell/ — each with model, repository (reads), commands
+//   modules    ticket/ runner/ machine/ project/ shell/ — each with model, repository (reads), commands
 //              (writes), store, state, presenter/, list/, form/, operations/, view/,
 //              register.js (the module's routes and contributions)
 // Module logic draws nothing; views compose and draw; modules meet through each other's
@@ -13,7 +13,7 @@ import "./harness";
 
 const ROOT = resolve(import.meta.dir, "../mods/bakers");
 const FRAMEWORK = ["core", "form", "list", "ui"];
-const MODULES = ["ticket", "project", "shell"];
+const MODULES = ["ticket", "runner", "machine", "project", "shell"];
 const PUBLIC = ["model.js", "state.js", "store.js", "presenter", "list"];
 
 async function files(dir: string): Promise<string[]> {
@@ -52,9 +52,11 @@ test("the mod is main.js, the framework and the modules", async () => {
     "core",
     "form",
     "list",
+    "machine",
     "main.js",
     "mod.json",
     "project",
+    "runner",
     "shell",
     "ticket",
     "ui",
@@ -118,7 +120,8 @@ test("every route is named after its module and reaches the router", async () =>
   const { registerAll } = await import("../mods/bakers/main.js");
   registerAll();
   const bad: string[] = [];
-  for (const m of MODULES) {
+  // runner/ and machine/ get their routes with the overlay
+  for (const m of MODULES.filter((x) => x !== "runner" && x !== "machine")) {
     const src = await readFile(join(ROOT, m, "register.js"), "utf8");
     const names = [...src.matchAll(/define\("route", "([^"]+)"/g)].map((x) => x[1]);
     expect(names.length).toBeGreaterThan(0);

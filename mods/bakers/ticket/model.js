@@ -1,5 +1,6 @@
 // ticket/model: the shape of a ticket and how JSON:API entities (core/jsonapi.js normalized)
 // become one. Plain objects, typed with JSDoc; no calls, no drawing.
+import { isOnline } from "../core/liveness.js";
 
 /**
  * @typedef {{ uuid: string, state: string, agent: string | null, started_at: string | null, closed: boolean }} Run
@@ -118,7 +119,7 @@ export function toDetail(t) {
     runnerInfo: c?.type
       ? {
           label: c.label ?? null,
-          online: c.status === "online",
+          online: isOnline(c, Date.now()),
           load: c.node_load_label ?? null,
           machine: nameOf(c.machine),
         }
