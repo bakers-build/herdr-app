@@ -47,11 +47,11 @@ creating, deleting, access rights; other list views; a way in from the filters.
 
 ## Decisions
 
-1. **Module `manage/`** (model, state, repository, commands, store, presenter, view, register).
-   `ticket/` uses only its public `state.js` and `store.js`. `manage/` reads the open tickets from
-   `ticket/store.js`. `manage/state.js` and `manage/store.js` never import `ticket/`; only
-   `manage/window.js` and the presenters' callers do, so no import cycle arises.
-2. **Overlay:** route `manage.overlay`, a Herdr window (`kind: "window"`, key `bakers.manage`, 80 % of
+1. **One module per entity**, as the architecture asks: new `machine/` and `conductor/`, and the existing `project/`.
+   Each brings its model, reads, writes, presenter and detail view. The overlay and the gear are frame and belong to
+   `shell/`, which knows no module: each module registers its list as `manage.section`. Dependencies point one way:
+   `ticket/` to `conductor/` to `machine/`. Which offline conductors have waiting tickets is worked out in `ticket/`.
+2. **Overlay:** route `shell.manage`, a Herdr window (`kind: "window"`, key `bakers.manage`, 80 % of
    the width and height). A window gives Esc to the mod, so Esc first cancels an edit or a pending
    stop and only then closes. A click beside it does not close it. The selected ticket is not touched.
 3. **Names:** the overlay, the gear and the cmd-K entry are called **Manage bakers**.
@@ -59,9 +59,9 @@ creating, deleting, access rights; other list views; a way in from the filters.
    rows; right: the chosen object. Up and Down move in the list; typing searches (`core/fuzzy.js`).
    The last list is remembered (`bakers.manageList`).
 5. **Who loads and who acts:** Herdr ends a closed overlay's tasks. The window tasks therefore load
-   the data (every 60 seconds and on request) and run start and stop from a queue in `manage/store.js`. Overlay,
+   the data (every 60 seconds and on request) and run start and stop from a queue in `conductor/store.js`. Overlay,
    ticket and cmd-K only ask, and draw the store's state. A start survives a closed palette.
-6. **Matching Herdr machines to bakers machines** (`manage/state.js`, the module HERDRAPP-52 extends):
+6. **Matching Herdr machines to bakers machines** (`machine/state.js`, the module HERDRAPP-52 extends):
    1. Herdr reads `machine_id` on this computer and on each connected machine. Only that value leaves the
       machine, never the file. It is remembered per Herdr machine (`bakers.machineIds`), so `worker`
       stays `cw-framework` while it is offline.
@@ -102,7 +102,7 @@ creating, deleting, access rights; other list views; a way in from the filters.
 12. **Machine fields and assignment:** no bakers tool writes them. If the live check (plan, task 1) shows that the
     owner may change them through `bakers dropsh update`, they are edited in place; a field that
     fails the check is read only with "Can only be changed on the web". This is the one deviation from "writes
-    use bakers tools". The evidence decides per field, in one table (`WRITABLE` in `manage/model.js`).
+    use bakers tools". The evidence decides per field, in one table per module (`WRITABLE` in `machine/model.js` and `conductor/model.js`).
 13. **Fields you may not change** are shown read only with the reason, never hidden.
 14. **Ticket:** *Agent and conductor* gets a conductor line: name, online or offline. Offline adds
     "The ticket waits until it runs." and **Start conductor** (off with the reason, "Starting…", or the error). "The ticket waits" shows only when decision 17 holds. The conductor's name there, and
@@ -129,7 +129,7 @@ creating, deleting, access rights; other list views; a way in from the filters.
 
 ## Left to the builder
 
-Spacing and colours with the existing `ui` components, the gear drawing, and file splits inside `manage/view/`.
+Spacing and colours with the existing `ui` components, the gear drawing, and file splits inside each `view/`.
 
 ## Unverified
 

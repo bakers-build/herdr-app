@@ -5,9 +5,9 @@
 **Goal:** One overlay lists and edits conductors, machines and projects; a conductor starts from the
 overlay, its ticket and cmd-K (HERDRAPP-53, AC1 to AC14).
 
-**Architecture:** A new module `manage/` with the machine state (`state.js`) and a store that the window
-tasks load and that runs start and stop from a queue. Overlay, ticket and palette ask the store and
-draw its state. The shell and the palette get two small generic extension points.
+**Architecture:** New modules `machine/` (with the machine state, `state.js`) and `conductor/` (with a store that the window
+tasks load and that runs start and stop from a queue); `project/` gets a detail. The overlay is a frame in `shell/`; modules register `manage.section`. Overlay, ticket and palette ask the store and
+draw its state. The shell and the palette get small generic extension points.
 
 **Tech Stack:** Herdr mod JavaScript (ES modules, JSDoc types), `bun test` with `tests/harness.ts`, Biome, `tsc`.
 
@@ -16,11 +16,11 @@ draw its state. The shell and the palette get two small generic extension points
 ## Global Constraints
 
 - Herdr 0.1.21 API; no new dependency; `bun run check` passes after every task.
-- Reads only in `manage/repository.js`; `bakers` and `bakers_*` calls only in `manage/commands.js`.
-- `manage/state.js` and `manage/store.js` import nothing from `ticket/`. `shell/` and the framework name no module.
+- Reads only in each module's `repository.js`; `bakers` and `bakers_*` calls only in its `commands.js`.
+- Imports point one way: `ticket/` to `conductor/` to `machine/`, only through public parts. `shell/` imports no module; the framework names none (reword the "machine" comments in `core/herdr.js`).
 - Names: **Manage bakers**, **Start conductor**, **Stop conductor**, **Keep running**. Say "conductor", not "runner".
 - Shared keys: `bakers.manageList` (`"conductors" | "machines" | "projects"`), `bakers.machineIds`
-  (`{ [herdr name]: machine_id }`), `bakers.waitingOffline` (conductor uuids). Identifiers only.
+  (`{ [herdr name]: machine_id }`), `bakers.waitingOffline` (conductor uuids and labels). Identifiers only.
 - Overlay copies start no load and no process: they call `requestLoad()` and `enqueue()`.
 - Success of start or stop is the conductor's state read back, never the exit code alone.
 
@@ -61,23 +61,23 @@ bakers dropsh update bb_conductor/bb_conductor/83aa7d00-6eb3-451e-80df-368e58632
 
 ### Task 2: Model, reads and the machine state
 
-**Files:** Create `mods/bakers/manage/{model,repository,state}.js`, `tests/manage/{repository,state}.test.ts`;
+**Files:** Create `mods/bakers/machine/{model,repository,state}.js`, `mods/bakers/conductor/{model,repository}.js`, `core/liveness.js`, `tests/machine/{repository,state}.test.ts`, `tests/conductor/repository.test.ts`;
 modify `tests/fixtures/shop.ts` (conductor and machine attributes, owner), `tests/architecture.test.ts` (`MODULES`, top-level list).
-`manage/register.js` comes with the first route; until Task 5 the route test skips a module without one.
+`main.js` calls each new `register.js`. `machine/` and `conductor/` own no route yet: the test's rule that every module has one applies from Task 5 on.
 
 **Interfaces, produces:**
 - `Conductor { uuid, label, name: string|null, online, folder: string|null, autostart, assignment: string|null, machine: string|null, project: {uuid,name}|null, owner: {uuid,name}|null }` (`machine` is the uuid)
 - `Machine { uuid, hostKey, name, max: number|null, taken: number|null, owner, address: string|null, sshUser: string|null, privateNetwork: boolean|null }`
 - `isOnline(attrs, nowMs): boolean` in a new `core/liveness.js`: status `online`, `last_seen` at most 600 s old, lease not expired (the CLI's rule). `ticket/repository.js` `listConductors` and `ticket/model.js` `conductorInfo` use it too.
-- `WRITABLE: { machine: string[], conductor: string[] }` from Task 1; `whyLocked(kind, field, entity, me): string|null`:
+- In both `model.js`: `WRITABLE: string[]` from Task 1; `whyLocked(field, entity, me): string|null`:
   "Only <owner> can change it", "Can only be changed on the web", or null.
-- `listConductors()`, `listMachines()`, `activeRuns(conductor)` (`{ ticket, number }[]`, run state `claimed` or `running`)
-- `connectionOf(machine, all, ids): { state, herdr: string|null|undefined, verified, reason: string|null, text }`; `herdr` null is this computer, undefined no match.
+- `machine/`: `listMachines()`; `conductor/`: `listConductors()`, `activeRuns(conductor)` (`{ ticket, number }[]`, run state `claimed` or `running`)
+- In `machine/state.js`: `connectionOf(machine, all, ids): { state, herdr: string|null|undefined, verified, reason: string|null, text }`; `herdr` null is this computer, undefined no match.
 - `readIdentities(): Promise<void>`: per Herdr machine with a ready layout, runs
   `sh -c 'sed -n "s/.*machine_id[\"'\'']*[[:space:]]*:[[:space:]]*[\"'\'']\([^\"'\'']*\)[\"'\''].*/\1/p" "${BAKERS_HOME:-$HOME/.bakers}/machine.config.js"'`
   with `{ on }`; keeps the first line in `bakers.machineIds`. A UUID is compared in lower case. On Windows, this computer's file is read with `readTextFile`.
 
-- [ ] **Step 1: Failing tests** in `tests/manage/state.test.ts`:
+- [ ] **Step 1: Failing tests** in `tests/machine/state.test.ts`:
   - `worker with the identity cw-framework is connected as worker, verified, once`
   - `worker stays cw-framework while its layout is unavailable: unreachable, with Herdr's reason`
   - `two machines keytec-prod: a Herdr machine of that name matches neither; two identities match each its own`
@@ -87,33 +87,33 @@ modify `tests/fixtures/shop.ts` (conductor and machine attributes, owner), `test
   - `this computer is matched by its own machine_id`
   - `only the machine_id leaves the machine` (the command holds no `cat`; an answer without an id stores nothing)
   
-  and in `repository.test.ts`: every page is read; a machine without a conductor is listed; status `online` with an old heartbeat or lapsed lease is offline, also in the ticket's Runner picker.
-- [ ] **Step 2:** `bun test tests/manage` fails: modules missing. **Step 3:** implement. **Step 4:** passes, `bun run check` too.
-- [ ] **Step 5: Commit** `feat(manage): read conductors and machines and derive one connection state per machine`
+  and in the two `repository.test.ts`: every page is read; a machine without a conductor is listed; status `online` with an old heartbeat or lapsed lease is offline, also in the ticket's Runner picker.
+- [ ] **Step 2:** `bun test tests/machine tests/conductor` fails: modules missing. **Step 3:** implement. **Step 4:** passes, `bun run check` too.
+- [ ] **Step 5: Commit** `feat(conductor): read conductors and machines and derive one connection state per machine`
 
 ### Task 3: Store, window tasks and the waiting dot's data
 
-**Files:** Create `mods/bakers/manage/{store,window,commands}.js`, `tests/manage/{store,window}.test.ts`.
+**Files:** Create `mods/bakers/conductor/{store,commands}.js`, `mods/bakers/machine/commands.js`, `tests/conductor/store.test.ts`; modify `ticket/{store,window}.js`, `tests/ticket/window.test.ts`.
 
 **Interfaces, produces:**
-- `getManage(): { conductors, machines, me, error, updated, conductor(uuid), machine(uuid), connection(machineUuid), job(uuid) }`
+- `getConductors(): { conductors, machines, me, error, updated, conductor(uuid), machine(uuid), connection(machineUuid), job(uuid) }`
 - `requestLoad(): void`, `serveRequested(): Promise<void>` (window task, 1 s), `load()` (60 s). A failed load keeps the rows and sets `error`. An open load older than 30 s counts as failed.
 - `enqueue(kind: "start"|"stop", uuid, { toast?: boolean })`, `serveJobs()` (window task, 1 s): one job per conductor, does not hold up the others.
   `job(uuid)`: `{ kind, state: "running"|"failed", error: string|null } | null`.
 - `whyNoStart(uuid): string|null`, `whyNoStop(uuid): string|null`, the four conditions of decision 8 in that order.
 - `waitsForConductor(row): boolean` on the ticket store (public): decision 17. The list reads `blocked_by`; a blocker counts while it is among the open tickets.
-- `waitingOffline(rows, conductors, projects, me): string[]` in `window.js`: your offline conductors with such a ticket; published as `bakers.waitingOffline`.
-- `runnerCall(c, verb, herdr): { cmd, args, options }` and `setAutostart(uuid, on)`, `setField(kind, uuid, field, value)` in `commands.js`.
+- `waitingOffline(rows, conductors, projects, me): string[]` in `ticket/window.js`: your offline conductors with such a ticket; published as `bakers.waitingOffline`.
+- `runnerCall(c, verb, herdr): { cmd, args, options }` and `setAutostart(uuid, on)` in `conductor/commands.js`; `setField(uuid, field, value)` in both `commands.js`.
 
 - [ ] **Step 1: Failing tests:**
   - `a failed load keeps the rows and names the error`; `an overlay's request is read by the window task`
   - `whyNoStart: another's conductor, no folder, not connected, unverified match, in this order; null when all hold`
   - `waitingOffline: counts an open ticket without a run; not a frozen one, a running one, one asking you, one with an open blocker, one outside the chosen projects, one on an online or another's conductor`
-- [ ] **Step 2 to 4:** fails, implement, passes. **Step 5: Commit** `feat(manage): load conductors in the window and tell which offline ones have waiting tickets`
+- [ ] **Step 2 to 4:** fails, implement, passes. **Step 5: Commit** `feat(conductor): load conductors in the window and tell which offline ones have waiting tickets`
 
 ### Task 4: Start and stop
 
-**Files:** Modify `mods/bakers/manage/{commands,store}.js`; test `tests/manage/jobs.test.ts`.
+**Files:** Modify `mods/bakers/conductor/{commands,store}.js`; test `tests/conductor/jobs.test.ts`.
 
 - [ ] **Step 1: Failing tests.** Calls, for folder `/projects/herdr-app` and name `conductor` or `qa`:
 
@@ -134,15 +134,16 @@ modify `tests/fixtures/shop.ts` (conductor and machine attributes, owner), `test
   - `a second enqueue while one runs does nothing`; `a rejected exec is the error`
   - `whyNoStart is checked again when the job runs: a machine gone meanwhile starts nothing`
 - [ ] **Step 2 to 4:** fails, implement (poll every 2 s with `cx.timer` or the 1 s task tick, no `setTimeout`), passes.
-- [ ] **Step 5: Commit** `feat(manage): start and stop a conductor and confirm it by its state`
+- [ ] **Step 5: Commit** `feat(conductor): start and stop a conductor and confirm it by its state`
 
 ### Task 5: The overlay
 
-**Files:** Create `mods/bakers/manage/register.js`, `manage/presenter/{conductor,machine,project,rows}.js`,
-`manage/view/{overlay,detail,field}.js`; modify `main.js`; test `tests/manage/view/{overlay,conductor,machine,project}.test.ts`.
+**Files:** Create `shell/view/manage.js`, `ui/form/field.js` (one field edited in place), and in each of `machine/`, `conductor/`, `project/` a
+`presenter/detail.js` and `view/detail.js`; modify their `register.js` and `shell/register.js`; test `tests/shell/manage.test.ts`, `tests/{machine,conductor,project}/detail.test.ts`.
 
-**Interfaces, produces:** route `manage.overlay` (`open: { kind: "window", key: "bakers.manage", width: 0.8, height: 0.8 }`),
-props `{ list?, id? }`; action `manage.open` `(list?, id?)`; actions `manage.start`, `manage.stop` `(uuid)`; command `manage` with the label `Manage bakers`; `manage:<uuid>` opens that conductor.
+**Interfaces, produces:** route `shell.manage` (`open: { kind: "window", key: "bakers.manage", width: 0.8, height: 0.8 }`),
+props `{ list?, id? }`; registry type `manage.section`: `{ order, label, rows(): { id, label, note }[], route }` (`conductors`, `machines`, `projects`; `route` is the detail view: `conductor.detail`, `machine.detail`, `project.detail`, props `{ id }`);
+action `manage.open` `(list?, id?)`; actions `conductor.start`, `conductor.stop` `(uuid)`; command `manage` with the label `Manage bakers`; `manage:<uuid>` opens that conductor.
 
 - [ ] **Step 1: Failing tests:**
   - `lists on the left, the object on the right; typing filters; Up and Down select` (AC1)
@@ -159,15 +160,15 @@ props `{ list?, id? }`; action `manage.open` `(list?, id?)`; actions `manage.sta
 - [ ] **Step 2 to 4:** fails, implement with the keyboard claims of `ui/keyboard.js` as `ticket/view/actions.js` does, passes.
   The web link uses the base URL of `core/api.js` (new export `baseUrl(): string|null`) and the project page's path recorded in Task 1.
   Move `openUrl` from `ticket/view/inspector.js` to `ui/open-url.js`, used by both.
-- [ ] **Step 5: Commit** `feat(manage): one overlay for conductors, machines and projects`
+- [ ] **Step 5: Commit** `feat(shell): one overlay for conductors, machines and projects`
 
 ### Task 6: Gear, ticket and cmd-K
 
-**Files:** Modify `shell/view/rail.js`, `ticket/view/{inspector,actions}.js`, `ticket/presenter/context.js`, `manage/register.js`;
-create `manage/view/rail.js`, `ui/icons/gear.svg`; tests `tests/shell/rail-and-toast.test.ts`,
-`tests/ticket/view/{inspector,actions}.test.ts`, `tests/manage/view/rail.test.ts`; golden snapshots.
+**Files:** Modify `shell/view/rail.js`, `ticket/view/{inspector,actions}.js`, `ticket/presenter/context.js`, `conductor/register.js` (the palette rows);
+create `shell/view/gear.js`, `ui/icons/gear.svg`; tests `tests/shell/rail-and-toast.test.ts`,
+`tests/ticket/view/{inspector,actions}.test.ts`, `tests/conductor/palette.test.ts`; golden snapshots.
 
-**Interfaces:** `rail.item` definitions take `bottom?: boolean`. New registry type `palette.rows`:
+**Interfaces:** `rail.item` definitions take `bottom?: boolean`. The gear reads only the shared `bakers.waitingOffline`: `{ id, label }[]`. New registry type `palette.rows`:
 `{ rows(query: string): { key, label, reason: string|null, action: any[] }[] }`; the palette lists them under Bakers.
 
 - [ ] **Step 1: Failing tests:**
@@ -181,7 +182,7 @@ create `manage/view/rail.js`, `ui/icons/gear.svg`; tests `tests/shell/rail-and-t
   - `cmd-K: Manage bakers always; "Start conductor herdr-app · cw-framework" only with text, enqueues at once with a toast and opens nothing` (AC12)
   - `two conductors of one project and machine carry their label; an online or another's conductor has no start row`
 - [ ] **Step 2 to 4:** fails, implement, passes; look through the golden snapshot diff: only rail, inspector and palette change.
-- [ ] **Step 5: Commit** `feat(manage): open the overlay from the rail and a ticket, start a conductor from ticket and cmd-K`
+- [ ] **Step 5: Commit** `feat(shell): open the overlay from the rail and a ticket, start a conductor from ticket and cmd-K`
 
 ### Task 7: Docs, contract test and the real window
 
