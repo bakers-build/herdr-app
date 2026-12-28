@@ -99,6 +99,92 @@ test("tailscale is not installed: how to install it on this system", async () =>
   });
 });
 
+const APP = "/Applications/Tailscale.app/Contents/MacOS/Tailscale";
+/** A Mac with the Tailscale app only, without the command `tailscale`: what the app was asked. */
+function appOnly(answer: any) {
+  const asked: any[] = [];
+  env.platform = "macos";
+  env.exec = async (cmd, args, opts) => {
+    if (cmd === "tailscale") throw new Error("No such file or directory");
+    asked.push([cmd, ...args, opts]);
+    const said = args.includes("status") ? answer : prefs;
+    return { code: 0, stdout: JSON.stringify(said), stderr: "" };
+  };
+  return asked;
+}
+
+test("macOS without the command: the app's own program is asked, as a command, not a window", async () => {
+  const asked = appOnly(status());
+  const n = await net.readNetwork(["https://vpn.a"]);
+  expect(n).toMatchObject({ state: "joined", reason: null, login: "https://vpn.a" });
+  expect(net.peerOf(n, "bb-x-1").keys).toEqual(["ssh-ed25519 AAAA1"]);
+  const program = ["/usr/bin/env", "TAILSCALE_BE_CLI=1", APP];
+  expect(asked).toEqual([
+    [...program, "status", "--json", { timeout: 5000 }],
+    [...program, "debug", "prefs", { timeout: 5000 }],
+  ]);
+});
+
+test("macOS without the command, not joined: the command is what is missing", async () => {
+  const need =
+    "Joining needs the terminal command `tailscale`: install it from the Tailscale app's settings";
+  appOnly(status({ BackendState: "Stopped" }));
+  expect(await net.readNetwork(["https://vpn.a"])).toMatchObject({
+    state: "signed-out",
+    noCommand: true,
+    reason: `This computer is not in the private network. ${need}`,
+  });
+  appOnly(status());
+  expect(await net.readNetwork(["https://vpn.b"])).toMatchObject({
+    state: "other",
+    noCommand: true,
+    reason: `This computer is signed in to another network, https://vpn.a. ${need}`,
+  });
+  appOnly(status({ BackendState: "NeedsMachineAuth" }));
+  expect((await net.readNetwork([])).reason).toBe(
+    "This computer waits to be admitted to the private network",
+  );
+});
+
+test("the app is looked for only on macOS and only when the command is missing", async () => {
+  const seen: string[] = [];
+  env.exec = async (cmd) => {
+    seen.push(cmd);
+    return { code: 127, stdout: "", stderr: "" };
+  };
+  for (const platform of ["linux", "windows"]) {
+    env.platform = platform;
+    expect((await net.readNetwork([])).state).toBe("missing");
+  }
+  env.platform = "macos";
+  env.exec = async (cmd) => {
+    seen.push(cmd);
+    throw new Error("tailscale timed out after 5s");
+  };
+  expect((await net.readNetwork([])).state).toBe("unknown");
+  expect(new Set(seen)).toEqual(new Set(["tailscale"]));
+});
+
+test.each([
+  ["OpenSSH_9.9p1, LibreSSL 3.3.6", true],
+  ["OpenSSH_8.5p1, OpenSSL 1.1.1", true],
+  ["OpenSSH_10.0p2, OpenSSL 3.5", true],
+  ["OpenSSH_8.4p1 Debian-5", false],
+  ["OpenSSH_for_Windows_8.1p1, LibreSSL 3.0.2", false],
+  ["OpenSSH_for_Windows_9.5p1, LibreSSL 3.8.2", true],
+  ["something else", false],
+])("whether ssh knows KnownHostsCommand: %s, %p", async (stderr, knows) => {
+  env.exec = async () => ({ code: 0, stdout: "", stderr });
+  expect(await net.sshHasHostsCommand()).toBe(knows);
+});
+
+test("an ssh that cannot be asked gets no option it may not know", async () => {
+  env.exec = async () => {
+    throw new Error("No such file or directory");
+  };
+  expect(await net.sshHasHostsCommand()).toBe(false);
+});
+
 test("tailscale that does not answer is not called missing", async () => {
   env.exec = async () => ({
     code: 1,

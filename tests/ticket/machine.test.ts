@@ -145,6 +145,11 @@ test("AC11: the sign-in is offered where it helps, and only there", async () => 
   }
 });
 
+test("AC11: without the terminal command the sign-in cannot run, so it is not offered", async () => {
+  await known({ network: { ...net("signed-out"), noCommand: true } });
+  expect(machineLine(ticket("c2"), undefined)?.join).toBe(false);
+});
+
 test("AC10, AC11: the panel shows the machine, the reason and Join private network", async () => {
   const machines = [{ id: uuid(2), name: "krew-prod", address: "ssh://bakers@bb-2" }];
   world({

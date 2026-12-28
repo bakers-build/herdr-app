@@ -30,13 +30,17 @@ function knownHostsValue(path) {
 
 /**
  * The command Herdr connects to the machine with: it takes only the host keys the mod wrote for
- * this machine, never asks, never learns a key and uses no connection opened with other checks.
+ * this machine, never asks, never learns a key, uses no connection opened with other checks and
+ * forwards neither the user's ssh agent nor X11, whatever the user's own ssh config says.
  * @param {string} uuid the machine @param {Address} address @param {string} knownHosts the file's path
+ * @param {boolean} [hostsCommand] whether ssh knows KnownHostsCommand
  */
-export function viaLine(uuid, address, knownHosts) {
+export function viaLine(uuid, address, knownHosts, hostsCommand = false) {
   if (!WHOLE_UUID.test(uuid)) throw new Error("This machine has no usable id");
   return [
     "ssh -T -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4",
+    "-a -x -o VerifyHostKeyDNS=no",
+    ...(hostsCommand ? ["-o KnownHostsCommand=none"] : []),
     "-o ControlMaster=no -o ControlPath=none -o StrictHostKeyChecking=yes -o UpdateHostKeys=no",
     `-o GlobalKnownHostsFile=/dev/null -o "UserKnownHostsFile=${knownHostsValue(knownHosts)}"`,
     `-o HostKeyAlias=bakers-${uuid.toLowerCase()}`,
@@ -45,11 +49,15 @@ export function viaLine(uuid, address, knownHosts) {
   ].join(" ");
 }
 
-/** Whether two commands differ at most in the file of host keys: another Herdr folder has its own.
+/** Whether two commands differ at most in the file of host keys, as another Herdr folder has its own,
+ *  and in the option only a newer ssh knows.
  *  @param {string} a @param {string} b */
 export function sameWay(a, b) {
   /** @param {string} line */
-  const rest = (line) => line.replace(/ -o "UserKnownHostsFile=(?:\\"[^"]*"|[^"]*)"/, "");
+  const rest = (line) =>
+    line
+      .replace(/ -o "UserKnownHostsFile=(?:\\"[^"]*"|[^"]*)"/, "")
+      .replace(" -o KnownHostsCommand=none", "");
   return rest(a) === rest(b);
 }
 

@@ -47,6 +47,33 @@ test("AC1, AC6: after a good load the machine is added with the checked line, it
   expect(env.shared["bakers.machineSync"]).toBeNull();
 });
 
+test("AC6: an ssh that knows the option is told to take no host key from a command; an entry without it stays", async () => {
+  const w = hcWorld([own(fw)]);
+  const answer = env.exec;
+  env.exec = async (cmd, args, opts) =>
+    cmd === "ssh"
+      ? { code: 0, stdout: "", stderr: "OpenSSH_9.9p1, LibreSSL 3.3.6" }
+      : answer(cmd, args, opts);
+  loaded([fw, machine(2, "vps")]);
+  await s.sync();
+  expect(w.changed()).toEqual([["add", "vps", "bb-2"]]);
+  expect(w.entries.find((e) => e.name === "vps").target).toContain(" -o KnownHostsCommand=none ");
+});
+
+test("AC1: a Mac with the Tailscale app but without its command connects the machines", async () => {
+  const w = hcWorld();
+  const answer = env.exec;
+  env.exec = async (cmd, args, opts) => {
+    if (cmd === "tailscale") throw new Error("No such file or directory");
+    return cmd === "/usr/bin/env"
+      ? answer("tailscale", args.slice(2), opts)
+      : answer(cmd, args, opts);
+  };
+  loaded([fw]);
+  await s.sync();
+  expect(w.changed()).toEqual([["add", "cw-framework", "bb-1"]]);
+});
+
 test("AC13: nothing is installed, no key is made or sent, ~/.ssh is not touched", async () => {
   hcWorld();
   loaded([fw]);

@@ -34,9 +34,10 @@ function isKnownAs(e, m, ids, cores) {
 /**
  * The command to connect a machine with and the host keys to accept, or why there is none.
  * @param {Machine} m @param {Network} network @param {string[]} known @param {string} knownHosts
+ * @param {boolean} [hostsCommand] whether ssh knows KnownHostsCommand
  * @returns {{ via: string, keys: string[] } | { reason: string }}
  */
-export function wayTo(m, network, known, knownHosts) {
+export function wayTo(m, network, known, knownHosts, hostsCommand) {
   if (network.state !== "joined") return { reason: network.reason ?? "No private network" };
   const at = parseAddress(m.address);
   if (!at) return { reason: "Its SSH address is not understood" };
@@ -51,7 +52,7 @@ export function wayTo(m, network, known, knownHosts) {
   if (keys === "changed") return { reason: CHANGED };
   if (!peer.online) return { reason: "It is offline in the private network" };
   try {
-    return { via: viaLine(m.uuid, at, knownHosts), keys };
+    return { via: viaLine(m.uuid, at, knownHosts, hostsCommand), keys };
   } catch (/** @type {any} */ e) {
     return { reason: e.message };
   }
@@ -59,14 +60,15 @@ export function wayTo(m, network, known, knownHosts) {
 
 /**
  * @param {{ machines: Machine[], entries: Entry[], ids: Record<string, string>, cores: Cores,
- *   network: Network, known: Map<string, string[]>, knownHosts: string }} input
+ *   network: Network, known: Map<string, string[]>, knownHosts: string, hostsCommand?: boolean }} input
  *   ids: the machine_id by Herdr name ("" is this computer); known: the host keys accepted so far;
- *   knownHosts: the path of their file
+ *   knownHosts: the path of their file; hostsCommand: as for wayTo
  * @returns {{ remove: string[], add: Machine[], replace: { entry: Entry, machine: Machine }[],
  *   problems: Map<string, string>, keys: Map<string, string[]> }}
  *   problems: a machine's uuid to why it is not connected; keys: the host keys to accept from now on
  */
-export function changes({ machines, entries, ids, cores, network, known, knownHosts }) {
+export function changes(input) {
+  const { machines, entries, ids, cores, network, known, knownHosts, hostsCommand } = input;
   const keys = new Map(known);
   const problems = new Map();
   /** @type {string[]} */
@@ -93,7 +95,7 @@ export function changes({ machines, entries, ids, cores, network, known, knownHo
       remove.push(...own.map((e) => e.name));
       continue;
     }
-    const way = wayTo(m, network, known.get(m.uuid) ?? [], knownHosts);
+    const way = wayTo(m, network, known.get(m.uuid) ?? [], knownHosts, hostsCommand);
     if ("reason" in way) {
       problems.set(m.uuid, way.reason);
       continue;

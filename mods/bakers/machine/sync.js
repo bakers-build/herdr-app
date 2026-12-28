@@ -18,7 +18,7 @@ import {
 import { herdrName, ownerUuid, parseAddress } from "./address.js";
 import { signInArgs } from "./commands.js";
 import { addEntry, listEntries, removeEntry, renameEntry, wordsOf } from "./entries.js";
-import { knownHosts, knownHostsText, readNetwork } from "./network.js";
+import { knownHosts, knownHostsText, readNetwork, sshHasHostsCommand } from "./network.js";
 import { CHANGED, changes, isThisComputer, wayTo } from "./plan.js";
 import { listLogins } from "./repository.js";
 import {
@@ -154,18 +154,20 @@ async function readLogins() {
   return Promise.race([listLogins().catch(() => before), late]);
 }
 
-/** Reads Herdr's list and this computer's network; entries: null when Herdr's list did not answer. */
+/** Reads Herdr's list, this computer's network and what its ssh knows; entries: null when Herdr's
+ *  list did not answer. */
 async function readAll() {
   const logins = await readLogins();
   deadline = null;
-  const [network, entries] = await Promise.all([
+  const [network, entries, hostsCommand] = await Promise.all([
     readNetwork(logins?.map((l) => l.login) ?? null),
     listEntries().catch(() => null),
+    sshHasHostsCommand(),
   ]);
   // a change of Herdr's machines since stays for look, which reads their identity
   looked = { at: Date.now(), machines: looked.machines || JSON.stringify(herdrMachines()) };
   publish({ logins, network, ...(entries ? { entries } : {}) });
-  return { network, entries };
+  return { network, entries, hostsCommand };
 }
 
 /** Reads the entries again; the old ones stay when Herdr does not answer. */
@@ -345,7 +347,7 @@ async function pass(own) {
       problems: new Map(machines.filter((m) => m.address).map((m) => [m.uuid, reason])),
     });
   if (inWsl()) return none(WSL);
-  const { network, entries } = await readAll();
+  const { network, entries, hostsCommand } = await readAll();
   if (!entries || !ok || turn !== own) return;
   const ids = identities();
   /** @param {Map<string, string[]>} known */
@@ -358,6 +360,7 @@ async function pass(own) {
       network,
       known,
       knownHosts: file(),
+      hostsCommand,
     });
   let text;
   try {
@@ -391,7 +394,7 @@ async function pass(own) {
     }
     await Promise.all(
       dial.map(({ machine, entry }) => {
-        const way = wayTo(machine, network, [], file());
+        const way = wayTo(machine, network, [], file(), hostsCommand);
         return "via" in way ? connectShown(machine, way.via, entry, job) : null;
       }),
     );
@@ -428,7 +431,7 @@ export function connectAgain(uuid) {
 async function reconnect(uuid, told, own) {
   refused.delete(uuid);
   if (inWsl()) return setProblem(uuid, WSL);
-  const { network, entries } = await readAll();
+  const { network, entries, hostsCommand } = await readAll();
   const m = machineOf(uuid);
   if (!m || !entries || turn !== own) return;
   const old = entries.find((e) => ownerUuid(e) === uuid) ?? null;
@@ -437,7 +440,7 @@ async function reconnect(uuid, told, own) {
   try {
     // the user's word that a changed host key is right: the known ones do not count
     const known = told ? [] : (knownHosts(await readTextFile(file())).get(uuid) ?? []);
-    way = wayTo(m, network, known, file());
+    way = wayTo(m, network, known, file(), hostsCommand);
     if ("reason" in way) return setProblem(uuid, way.reason);
     const { keys } = way;
     await writeKeys((all) => new Map(all).set(uuid, keys));

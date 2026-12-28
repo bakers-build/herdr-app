@@ -139,6 +139,15 @@ herdr-core 0.1.23 (`machines.rs`, `api.rs`, `remote.rs`), Herdr 0.1.21 (`AGENTS.
 - **To D15:** the same order decides which of two Herdr machines is the bakers machine; only then does the connected one win.
 - **To D16:** the last reason stays until the machine was tried again. One that refused the sign-in is tried again after 10 minutes, at a new address or by *Connect again*.
 
+### Refined after check M1
+
+- **To D1:** the command also has `-a -x -o VerifyHostKeyDNS=no`, and `-o KnownHostsCommand=none` where `ssh -V` says OpenSSH 8.5 or later: the user's own ssh
+  config can neither forward the ssh agent or X11 to a machine nor bring in a host key. An entry that differs only in the last option is left alone, like one of another folder.
+- **To D16, D17:** on macOS without the command `tailscale`, the program inside /Applications/Tailscale.app is asked, with `TAILSCALE_BE_CLI=1`: outside a terminal it may open its window
+  instead. When it answers, the machines connect.
+- **To D18, D19:** `bakers tailscale up` needs the command itself. In `signed-out` and `other` without it there is no button; the reason says that joining needs the terminal command and that the
+  app's settings install it.
+
 ## Constraints
 
 - Herdr 0.1.21, herdr-core 0.1.23; no new dependency; no change to CI, permissions or the data model.

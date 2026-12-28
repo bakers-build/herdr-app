@@ -3,10 +3,12 @@
 import { distinctLogins } from "../network.js";
 import { getMachines } from "../state.js";
 
-/** Whether the sign-in to the private network can connect this computer: without tailscale, or
- *  without any private network, it cannot. */
-export const canJoin = () =>
-  ["signed-out", "other"].includes(getMachines().network?.state ?? "unknown");
+/** Whether the sign-in to the private network can connect this computer: without the command
+ *  tailscale, or without any private network, it cannot. */
+export function canJoin() {
+  const { network } = getMachines();
+  return network !== null && !network.noCommand && ["signed-out", "other"].includes(network.state);
+}
 
 /** @returns {{ text: string, reason: string | null, join: boolean } | null} null until it was read */
 export function networkLine() {

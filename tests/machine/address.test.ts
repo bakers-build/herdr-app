@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import "../harness";
 
-const { herdrName, ownerUuid, parseAddress, viaLine }: any = await import(
+const { herdrName, ownerUuid, parseAddress, sameWay, viaLine }: any = await import(
   "../../mods/bakers/machine/address.js"
 );
 
@@ -49,10 +49,23 @@ test("the line checks the host key against the mod's own file, under the machine
   );
   expect(line).toBe(
     "ssh -T -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 " +
-      "-o ControlMaster=no -o ControlPath=none -o StrictHostKeyChecking=yes -o UpdateHostKeys=no -o GlobalKnownHostsFile=/dev/null " +
+      "-a -x -o VerifyHostKeyDNS=no -o ControlMaster=no -o ControlPath=none -o StrictHostKeyChecking=yes -o UpdateHostKeys=no -o GlobalKnownHostsFile=/dev/null " +
       `-o "UserKnownHostsFile=\\"/Users/c w/herdr/bakers-known-hosts\\"" -o HostKeyAlias=bakers-${U} -p 2222 -l cw bb-x`,
   );
   expect(ownerUuid({ via: true, target: line })).toBe(U);
+});
+
+test("the user's own ssh config cannot forward the agent or X11, nor bring in host keys", () => {
+  const plain = viaLine(U, at, "/k");
+  for (const option of [" -a ", " -x ", " -o VerifyHostKeyDNS=no "])
+    expect(plain).toContain(option);
+  // an ssh before 8.5 ends at an option it does not know
+  expect(plain).not.toContain("KnownHostsCommand");
+  const line = viaLine(U, at, "/k", true);
+  expect(line).toContain(" -o KnownHostsCommand=none ");
+  expect(ownerUuid({ via: true, target: line })).toBe(U);
+  expect(sameWay(plain, line)).toBe(true);
+  expect(sameWay(plain, line.replace("bb-x", "bb-y"))).toBe(false);
 });
 
 test("a path with a single quote is refused: ssh would take it for one of its own", () => {
