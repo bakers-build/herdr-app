@@ -9,7 +9,10 @@ import Rail from "./view/rail.js";
 import Status from "./view/status.js";
 import RunHeader from "./view/run.js";
 import * as commands from "./view/commands.js";
+import { showTicketsOf } from "./operations/project.js";
+import { projectCounts, ticketRows } from "./presenter/project.js";
 import { publishWaiting, windowTask } from "./window.js";
+import { selectTicket } from "./tabs.js";
 import { showAgent, syncRun } from "./terminal.js";
 import { openRoute } from "../core/router.js";
 import { classify, labels } from "./commands.js";
@@ -30,7 +33,7 @@ import closed from "./list/closed.js";
 import myRuns from "./list/my-runs.js";
 import open from "./list/open.js";
 import { setFilter } from "./filter.js";
-import { requestRefresh, serveRequested } from "./store.js";
+import { getStore, loadError, loadExpired, requestRefresh, serveRequested } from "./store.js";
 import { shared } from "herdr";
 
 /**
@@ -43,6 +46,15 @@ function decorate(_tab, { kind, home }) {
   const mine = /** @type {any} */ (shared("bakers.myRuns")) ?? { count: 0 };
   return mine.count ? { label: `Tickets ${mine.count}` } : null;
 }
+
+/** Whether the tickets were read, and why the last read failed. */
+const state = () => {
+  loadExpired();
+  return { loaded: getStore().updated !== null, error: loadError() };
+};
+
+/** A project's number of one kind. @param {"open" | "runs"} kind @returns {(project: string) => number} */
+const countOf = (kind) => (project) => projectCounts(getStore().tickets).get(project)?.[kind] ?? 0;
 
 export function register() {
   // A ticket opens in the panel, never as a tab: the kind keeps the home tab "Tickets" and
@@ -94,6 +106,30 @@ export function register() {
   define("form", "restart", { build: restartForm });
   define("form", "edit", { build: ticketEditForm });
   define("form", "section", { build: sectionForm, now: sectionNow });
+  // What a project shows of its tickets.
+  define("project.count", "open-tickets", {
+    order: 0,
+    state,
+    of: countOf("open"),
+    text: (/** @type {number} */ n) => `${n} open`,
+  });
+  define("project.count", "active-runs", {
+    order: 1,
+    state,
+    of: countOf("runs"),
+    text: (/** @type {number} */ n) => (n === 1 ? "1 run" : `${n} runs`),
+  });
+  define("manage.related", "project-tickets", {
+    of: "projects",
+    label: "Open tickets",
+    order: 1,
+    rows: (/** @type {string} */ project) => ticketRows(getStore().records(), project),
+    state,
+    open: (/** @type {string} */ id) => ["ticket.open", id],
+    retry: ["ticket.refresh"],
+  });
+  define("action", "ticket.open", { run: (/** @type {string} */ id) => selectTicket(id) });
+  define("action", "ticket.ofProject", { run: showTicketsOf });
   define("action", "ticket.classify", { run: classify });
   define("action", "ticket.labels", { run: labels });
   define("action", "ticket.refresh", { run: requestRefresh });
