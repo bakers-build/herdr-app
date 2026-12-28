@@ -136,3 +136,27 @@ test("without herdr-app anywhere setLayout says it could not be run", async () =
   );
   expect(called()).toEqual(["herdr-app", "/home/dev/.local/bin/herdr-app"]);
 });
+
+test("showPanel remembers the child asked for", () => {
+  reset();
+  expect(herdr.lastShown()).toBe(null);
+  const before = Date.now();
+  herdr.showPanel("files");
+  expect(herdr.lastShown().child).toBe("files");
+  expect(herdr.lastShown().at).toBeGreaterThanOrEqual(before);
+  herdr.showPanel("changes");
+  expect(herdr.lastShown().child).toBe("changes");
+});
+
+test("panelShows is false while the panel is hidden or on another child", () => {
+  reset();
+  const body = { id: "panel-body", type: "stack", active: "files", children: [] };
+  const panel: any = { id: "panel", children: [body] };
+  env.layout = { id: "root", children: [panel] };
+  expect(herdr.panelShows("files")).toBe(true);
+  expect(herdr.panelShows("changes")).toBe(false);
+  panel.hidden = true;
+  expect(herdr.panelShows("files")).toBe(false);
+  env.layout = { id: "root", children: [] };
+  expect(herdr.panelShows("files")).toBe(false);
+});

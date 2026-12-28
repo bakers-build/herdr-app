@@ -16,7 +16,7 @@ const tickets: any = await import("../../mods/bakers/ticket/repository.js");
 const projects: any = await import("../../mods/bakers/project/repository.js");
 const runners: any = await import("../../mods/bakers/runner/repository.js");
 const machines: any = await import("../../mods/bakers/machine/repository.js");
-const { asProject }: any = await import("../../mods/bakers/project/model.js");
+const { asDetail, asProject }: any = await import("../../mods/bakers/project/model.js");
 
 /** What `bakers auth token` does: the key's client credentials for an access token. */
 async function token() {
@@ -395,6 +395,35 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
       expect(p.workspace.uuid).not.toBe("");
       expect(p.workspace.name).toBeString();
       expect(p.workspace.name).not.toBe("");
+    }
+  });
+
+  test("listProjects: each project carries its key and its workspace's slug", async () => {
+    const list = (await projects.listProjects()).map(asProject);
+    expect(list.length).toBeGreaterThan(0);
+    for (const p of list) {
+      expect(p.key).toMatch(/^[A-Z][A-Z0-9]{1,9}$/);
+      expect(p.workspace?.slug).toBeString();
+      expect(projects.webUrl(p)).toBe(`${URL}/${p.workspace.slug}/project/${p.key.toLowerCase()}`);
+    }
+  });
+
+  test("a project's description, repository and environments, for every listed project", async () => {
+    const list = (await projects.listProjects()).map(asProject);
+    for (const { uuid } of list) {
+      const p = asDetail(await projects.readProject(uuid));
+      expect(p.description === null || typeof p.description === "string").toBe(true);
+      if (p.repository !== null) {
+        expect(p.repository.url).toBeString();
+        expect(p.repository.branch).toBeString();
+      }
+      if (p.key === "GLE2E") expect(p.description).toBeString();
+      for (const e of await projects.listEnvironments(uuid)) {
+        expect(e.uuid).toBeString();
+        expect(e.name).toBeString();
+        for (const v of [e.tier, e.branch, e.url])
+          expect(v === null || typeof v === "string").toBe(true);
+      }
     }
   });
 

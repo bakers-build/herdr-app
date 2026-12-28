@@ -113,10 +113,13 @@ export default class TicketList {
   myRunsFor = null;
   /** @type {string | null} the project counts last shared with the Projects popup */
   countsShared = null;
+  /** @type {unknown} when the search field was last asked to be emptied (operations/project.js) */
+  cleared = null;
 
   /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
     this.tools = launchTools(cx);
+    this.cleared = shared("bakers.searchCleared");
     this.handle = cx.focus_handle();
     this.handle.focus();
     this.filter.on("change", (_e, cx) => cx.notify());
@@ -165,6 +168,12 @@ export default class TicketList {
 
   /** A new list starts at page 0; a server list loads what is missing. @param {import("gpui-kit").Context} cx */
   check(cx) {
+    const cleared = shared("bakers.searchCleared");
+    if (cleared !== this.cleared) {
+      this.cleared = cleared;
+      this.filter.set_value("");
+      cx.notify();
+    }
     const { list, server } = this.wanted();
     const projects = currentProjects();
     const key = JSON.stringify([currentFilter(), projects]);

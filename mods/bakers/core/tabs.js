@@ -1,7 +1,8 @@
 // core/tabs: keyed tabs of registered kinds in the active space. Herdr's TabInfo carries no props
 // and run() returns no tab id (herdr.d.ts v0.1.15), so a keyed tab is recognised by its name: the
 // kind's `match` pattern (group 1 = key, group 2 = the rest of the name) and the home tab by the
-// kind's home name. A kind is registered as get("tab", kind) = { route, props(key), match, home? }.
+// kind's home name. A kind is registered as get("tab", kind) = { route?, props?(key), match?, home? };
+// one without `match` has only its home tab.
 // The preview tab is the key in shared("bakers.preview") = { id, index }; index is where the
 // replaced preview stood, applied by reconcile() once the new tab shows up.
 import { focused, run, setShared, shared, spaces } from "herdr";
@@ -19,7 +20,7 @@ export function _resetForTests() {
 /** @param {string} name @returns {{ kind: string, key: string, rest: string } | null} */
 export function parseName(name) {
   for (const def of all("tab")) {
-    const m = def.match.exec(name ?? "");
+    const m = def.match?.exec(name ?? "");
     if (m) return { kind: def.id, key: m[1], rest: m[2] };
   }
   return null;
@@ -84,7 +85,7 @@ function kindOf(key) {
     return p && p.key === key ? [p.kind] : [];
   });
   if (open[0]) return open[0];
-  return all("tab").find((def) => def.match.test(`${key} x`))?.id ?? null;
+  return all("tab").find((def) => def.match?.test(`${key} x`))?.id ?? null;
 }
 
 /** @returns {{ kind: string, key: string, index: number | null } | null} */
@@ -94,13 +95,16 @@ export function preview() {
   return p && kind ? { kind, key: p.id, index: p.index ?? null } : null;
 }
 
-/** Keeps each home tab at its index and moves a new preview to where the old one stood. */
+/** Keeps the open home tabs at the first places, in the order of home.index, and moves a new
+ *  preview to where the old one stood. */
 export function reconcile() {
-  for (const def of all("tab")) {
-    if (!def.home) continue;
-    const t = homeTab(def.id);
-    if (t && t.index !== def.home.index) run("tab.move", { id: t.id, index: def.home.index });
-  }
+  const homes = all("tab")
+    .filter((def) => def.home)
+    .sort((a, b) => a.home.index - b.home.index)
+    .flatMap((def) => homeTab(def.id) ?? []);
+  homes.forEach((t, i) => {
+    if (t.index !== i + 1) run("tab.move", { id: t.id, index: i + 1 });
+  });
   const p = preview();
   if (p?.index != null) {
     const o = keyedTabs(p.kind).find((x) => x.key === p.key);

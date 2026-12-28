@@ -6,6 +6,7 @@ import { describe, expect, test } from "bun:test";
 import {
   herdrCli,
   layoutName,
+  panelChildren,
   type RunArea,
   readShared,
   runArea,
@@ -184,6 +185,25 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
     await area({ hidden: true });
     await select(one);
     await area({ hidden: false, active: "run-terminal", terminals: [a] });
+    expect(statusErrors(herdr("status").json)).toEqual([]);
+  });
+
+  test("the Projects tab opens on a project the server lists", async () => {
+    // The installed layout holds the panel's child that shows a project.
+    expect(panelChildren(HOME)).toContain("project");
+    run("tab.new", { mod: "bakers", props: { view: "project.list" }, name: "Projects" });
+    await waitFor(
+      async () => (tabNames(herdr("ls").json).includes("Projects") ? true : null),
+      30_000,
+      "the Projects tab in herdr-app ls",
+    );
+    // The list selects its first row once the projects are read.
+    await waitFor(
+      async () =>
+        /^[0-9a-f-]{36}$/.test(String(readShared(HOME)["bakers.project"])) ? true : null,
+      60_000,
+      "a project's uuid as bakers.project in shared.json",
+    );
     expect(statusErrors(herdr("status").json)).toEqual([]);
   });
 

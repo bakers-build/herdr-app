@@ -133,7 +133,10 @@ export function resources(
     activity?: any[];
     runners?: any[];
     machines?: any[]; // { id, name, host_key?, address?, max?, taken?, owner?, ... }
-    projects?: any[]; // { id, name, key, workspace?: { id, name } | null }
+    // { id, name, key, workspace?: { id, name, slug? } | null, description?, repository?, env_vars?,
+    //   leaveOut?: attributes the server does not serve to this reader }
+    projects?: any[];
+    environments?: any[]; // { id, name, project, tier?, branch?, base_url? }
     users?: any[];
     // terms of the project's workspace w1 no ticket carries, and terms of another workspace
     catalog?: { labels?: string[]; types?: string[] };
@@ -145,26 +148,50 @@ export function resources(
   const projects = o.projects ?? [
     { id: "p1", name: "acme-shop", key: "ACMESHOP", workspace: { id: "w1", name: "acme" } },
   ];
-  const workspaces = new Map<string, string>();
+  const workspaces = new Map<string, any>();
   for (const p of projects) {
-    if (p.workspace) workspaces.set(p.workspace.id, p.workspace.name);
+    if (p.workspace) workspaces.set(p.workspace.id, p.workspace);
+    const attributes: Record<string, any> = {
+      name: p.name,
+      key: p.key,
+      description: p.description ?? null,
+      repository: p.repository ?? null,
+      ...(p.env_vars ? { env_vars: p.env_vars } : {}),
+    };
+    for (const k of p.leaveOut ?? []) delete attributes[k];
     out.push({
       type: "bb_project--bb_project",
       id: p.id,
-      attributes: { name: p.name, key: p.key },
+      attributes,
       relationships: {
         group_id: { data: p.workspace ? ref("bb_group--bb_group", `g-${p.workspace.id}`) : null },
       },
     });
   }
-  for (const [id, name] of workspaces) {
+  for (const e of o.environments ?? [])
+    out.push({
+      type: "bb_environment--bb_environment",
+      id: e.id,
+      attributes: {
+        name: e.name,
+        tier: e.tier ?? null,
+        branch: e.branch ?? null,
+        base_url: e.base_url ?? null,
+      },
+      relationships: { project_id: { data: ref("bb_project--bb_project", e.project) } },
+    });
+  for (const [id, w] of workspaces) {
     out.push({
       type: "bb_group--bb_group",
       id: `g-${id}`,
       attributes: {},
       relationships: { workspace_id: { data: ref("bb_workspace--bb_workspace", id) } },
     });
-    out.push({ type: "bb_workspace--bb_workspace", id, attributes: { name } });
+    out.push({
+      type: "bb_workspace--bb_workspace",
+      id,
+      attributes: { name: w.name, slug: w.slug ?? w.name },
+    });
   }
   const terms = new Map<string, Resource>();
   const term = (bundle: string, name: string, workspace = "w1") => {

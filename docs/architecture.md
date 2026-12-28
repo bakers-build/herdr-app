@@ -78,7 +78,8 @@ mods/bakers/
     window.js                     the window task: refresh, My runs count, toasts; closes leftover
                                   ticket tabs once
     presenter/                    view modes, one ticket → props: full, card, context,
-                                  search, notification, counts; field/agent-line
+                                  search, notification, counts; field/agent-line; project (a
+                                  project's counts and open tickets, for the project module)
     list/                         list definitions: my-runs, open, closed;
                                   index (lookup, empty text)
     form/                         form definitions: comment, edit, confirm (state, freeze,
@@ -86,7 +87,8 @@ mods/bakers/
                                   edited in a popup)
     operations/                   what one can do with a ticket: its actions (one list for the
                                   "..." menu, the keys G and R and the actions palette), the
-                                  state menu, the "..." menu
+                                  state menu, the "..." menu; project (Show tickets: the
+                                  Tickets tab on one project)
     view/                         list, context (the panel: the selected ticket's work area),
                                   document (its document part and keys), run (the run
                                   area's header), rail, status,
@@ -106,9 +108,18 @@ mods/bakers/
                                   the machines last read
     commands.js                   its fields (dropsh update)
     presenter/, view/detail       its detail in the overlay
-  project/   module             register.js (route project.filter), model, repository,
-                                  state (the readable projects by workspace and the chosen
-                                  ones, bakers.projects), presenter/filter, view/filter
+  project/   module             a project
+    register.js                   the Projects tab, its rail button, the panel's child, the
+                                  Projects popup, the action project.open
+    model.js, repository.js       its shape, its detail and its environments (never env_vars);
+                                  its web page's address
+    state.js                      the readable projects by workspace, the chosen ones
+                                  (bakers.projects), the selected one (bakers.project);
+                                  openProject shows it in the panel
+    detail.js                     the open project's reads, each part with its own failure
+    presenter/                    filter, list (rows, search, counts), detail (what an empty
+                                  field says)
+    view/                         list (the Projects tab), context (the panel), rail, filter
                                   (the Projects popup)
   shell/     module             the bakers part of Herdr's frame: register.js (routes
                                   shell.rail, shell.tabs, shell.status, shell.gear,
@@ -136,17 +147,18 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `list` | list id (`my-runs`, `open`, `closed`) | the list definition | `ticket` |
 | `form` | form kind (`create`, `state`, …) | `{ build(props) }` | `ticket` |
 | `action` | action name (`ticket.refresh`, `form.open`, …) | `{ run(...args) }` | `ticket`, `ui` |
-| `tab` | kind (`ticket`) | `{ route, props(key), match, home? }`: a keyed tab of the kind; `match` reads the key (group 1) and the rest of the name (group 2), must accept `<key> <word>` (the key alone is tried as `<key> x`), and the kinds must not overlap; `home` is `{ name, route, index }` | `ticket` |
-| `rail.item` | e.g. `ticket` | `{ order, route, bottom? }`; `bottom` puts it at the rail's foot | `ticket`, `shell` (the gear) |
+| `tab` | kind (`ticket`, `project`) | `{ route?, props?(key), match?, home? }`: a keyed tab of the kind, or only a home tab (`project`); `match` reads the key (group 1) and the rest of the name (group 2), must accept `<key> <word>` (the key alone is tried as `<key> x`), and the kinds must not overlap; `home` is `{ name, route, index }`, and open home tabs stand first, in the order of `index` | `ticket`, `project` |
+| `rail.item` | e.g. `ticket` | `{ order, route, bottom? }`; `bottom` puts it at the rail's foot | `ticket`, `project`, `shell` (the gear) |
 | `manage.section` | list id (`runners`, `machines`) | `{ order, label, route, rows() → { id, label, note }[], state() → { loaded, error }, request?() }`: a list of the overlay; `route` is its detail view, which has `show(id)`, `typing()`, `escape()` and `render()` | `runner`, `machine` |
-| `manage.related` | e.g. `machine-runners` | `{ of, label, list, rows(id) }`: a list another module adds to the details of the list `of` | `runner` |
+| `manage.related` | e.g. `machine-runners`, `project-tickets`, `project-runners` | `{ of, label, list?, rows(id), order?, state?() → { loaded, error }, open?(id), retry? }`: a list another module adds to the details of the list `of` (`machines`, `runners`, or `projects` for the open project); a row opens with the action `open(id)`, else in the overlay's list `list`; with `state` it says Loading…, None or the failure, whose Retry performs the action `retry` | `runner`, `ticket` |
+| `project.count` | e.g. `open-tickets`, `active-runs` | `{ order, state() → { loaded, error }, of(uuid), text(n), retry? }`: a number of a project in the Projects tab, in words; `n` is `…` before the first read and `–` when it failed | `ticket` |
 | `palette.rows` | e.g. `runner.start` | `{ rows(query) → { key, label, reason, action }[] }`: rows of the actions palette under Bakers | `runner` |
 | `header.tool` | none today | `{ order, route }`: a button in the Tickets list header | none |
 | `status.item` | e.g. `ticket` | `{ order, route }` | `ticket` |
 | `window.task` | `ticket.refresh`, `ticket.requested`, `ticket.run`, `ticket.waiting`, `runner.load`, `runner.requested`, `runner.jobs` | `{ every, run() }` | `ticket`, `runner` |
 | `command` | a key command's name (`goto`, `new`, `tickets`, `panel`, `open`, `actions`, `manage`) | `{ label?, run(arg, ctx) }`: `arg` is the text after the name, `ctx = { width, left }` (the status bar width, the x of its left edge); a command with a `label` is listed in the actions palette, in registry order | `ticket`, `shell` (`manage`) |
 | `tabs.decorate` | e.g. `ticket` | `{ decorate(tab, info) → { label?, dot? } \| null }`: `info = { kind, key, rest, home }` (`kind`, `key` and `rest` are null on a plain tab); `dot` is a theme token | `ticket` |
-| `tabs.panel` | panel child id (`files`, `changes`, `ticket`) | `{ order, label, bordered, enabled?() }` | `shell` (Files, Changes), `ticket` (Ticket) |
+| `tabs.panel` | panel child id (`files`, `changes`, `ticket`, `project`) | `{ order, label, bordered, enabled?() }` | `shell` (Files, Changes), `ticket` (Ticket), `project` (Project, once one is selected) |
 
 **Who reads what.**
 - The router (`main.js`) reads `route` through `viewOf`. `core/actions.js` (`perform`) reads `action`;
@@ -158,6 +170,11 @@ A type is any string. The registry knows none of them. The types the mod uses:
   an array of them) and stops it with `close`. A click on the status block runs the first item
   whose view has `click()`.
 - `ticket/view/list.js` draws the `header.tool` contributions the same way.
+- `project/view/list.js` draws every `project.count` in each row, and `project/view/context.js`
+  every `manage.related` of `projects` (`ui/components/related.js`). So the project module names
+  neither tickets nor runners.
+- **A later module joins a project** through these: `manage.related` (a list in the open project),
+  `project.count` (a number in the Projects tab) and `tabs.panel` (a child of its own in the panel).
 - `shell.status` also starts every `window.task` (now and every `every` ms) and runs the key
   commands through `command`.
 - `shell.tabs` asks every `tabs.decorate` about every tab. The merged result takes the first
@@ -209,6 +226,9 @@ such as `at`, and wins over `open`. Herdr's own `menu` mod (the tab context menu
 | `ticket.actions` | `ticket/view/actions.js` | a window Herdr centres (Esc reaches the mod): takes the keyboard on its first layout, after 600 ms (`ui/keyboard.js`) and on a press inside; a press outside closes it. cmd-K, cmd-shift-O (`page: "tickets"`), Move to (`page: "move"`) |
 | `ticket.rail`, `ticket.status` | `ticket/view/…` | what the ticket module contributes to the shell's rail and status |
 | `ticket.field-picker` | `ticket/view/field-picker.js` | a popup: the choices of one inspector field, asked of the ticket's own project |
+| `project.list` | `project/view/list.js` | the tab "Projects", right after "Tickets" |
+| `project.context` | `project/view/context.js` | the right panel's child `project`: the selected project, read only |
+| `project.rail` | `project/view/rail.js` | the rail's button Projects (`rail.item`) |
 | `project.filter` | `project/view/filter.js` | a popup from the Projects control of the Tickets list's filter bar: every readable project under its workspace (a muted heading); a click or Enter chooses or unchooses a project and keeps it open, All projects clears and closes |
 | `shell.rail`, `shell.tabs`, `shell.status` | `shell/view/…` | layout blocks (`scripts/layout.js`) |
 | `shell.gear` | `shell/view/gear.js` | the rail's button at the foot (`rail.item`) |
@@ -223,13 +243,20 @@ with it.
 ## The panel and the run
 
 The right panel (`panel`, a column) holds the stack `panel-body` (Herdr's Files and Changes and
-the child `ticket`) and below it the run area `run` (a column: `run-header` and the stack
+the children `ticket` and `project`) and below it the run area `run` (a column: `run-header` and the stack
 `run-stack`, whose children are the run's terminal `run-terminal` and one `run-x-<address>`
 per shell, the address with `/` as `-`), 1:1, so Herdr's divider between them is the drag handle.
 
 - **The selection** (`bakers.selected`) is the one source. `ticket/tabs.js` `selectTicket`
   sets it and shows the panel on `ticket`; the list's Enter, cmd-Enter and double click, Go to
   ticket, a new ticket and a toast click use it. Arrows only move the selection.
+- **The project** (`bakers.project`) is a selection of its own: `project/state.js` `openProject`
+  sets it, stamps `bakers.projectAt` (the panel reads it anew) and shows the panel on `project`.
+  Opening a ticket from there leaves it alone, and the link `‹ <project>` above the ticket leads
+  back. The panel reads only while it is shown. A layout installed before this child existed gets a
+  toast to run the installer again.
+- **The child asked for last wins.** `showPanel` keeps it in `bakers.panelShown` (`{ child, at }`),
+  so a tree written meanwhile, a copy from before, does not bring the other child back.
 - **The run follows the selection.** The window task `ticket.run` (every second,
   `ticket/terminal.js` `syncRun`) shows the selected ticket's live run (local `t7` or remote
   `vps/t7`) while the panel is on `ticket`, else hides the run area. It writes the layout tree only
@@ -425,11 +452,15 @@ offline.
 
 - **Per window, in memory:** the readable projects (`project/state.js`), the open tickets of
   every readable project, the workspace catalogs and the signed-in user (`ticket/store.js`), the runners and their starts and
-  stops (`runner/store.js`), the machines (`machine/state.js`)
+  stops (`runner/store.js`), the machines (`machine/state.js`), the open project's detail
+  (`project/detail.js`, held by its panel)
   and the token (`core/api.js`). All are created on first use, never at module top level
   (Herdr's `AGENTS.md`).
 - **Shared between copies (`setShared`):** identifiers, counts and flags only
   (`bakers.projects` (the chosen projects' uuids, none = every project; Clear keeps it),
+  `bakers.project` and `bakers.projectAt` (the project the Projects tab and the panel are on, and when
+  it was last opened), `bakers.panelShown` (the panel's child asked for last, and when),
+  `bakers.searchCleared` (when Show tickets last emptied the Tickets search),
   `bakers.projectCounts` (each project's count for the Projects popup), `bakers.filter`,
   `bakers.selected`, `bakers.myRuns` (count and identifiers of My runs), `bakers.runHidden`, `bakers.runFocus`,
   `bakers.panelAt`, `bakers.panelHiddenAt`, `bakers.panelTicket` (the

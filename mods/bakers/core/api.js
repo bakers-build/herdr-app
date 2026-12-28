@@ -49,6 +49,9 @@ async function askToken() {
   }
 }
 
+/** The signed-in server's address, once a token was handed out; null before and through dropsh. */
+export const serverUrl = () => session?.base ?? null;
+
 /** @param {string} path @param {URLSearchParams} params */
 async function get(path, params) {
   const q = params.toString();

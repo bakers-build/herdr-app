@@ -228,6 +228,88 @@ exports[`golden: shell.rail 1`] = `
     {
       "arg": undefined,
       "calls": {
+        "accessibility_label": [
+          [
+            "Projects",
+          ],
+        ],
+        "bg": [
+          [
+            "surface",
+          ],
+        ],
+        "border": [
+          [
+            1,
+          ],
+        ],
+        "border_color": [
+          [
+            "border",
+          ],
+        ],
+        "cursor_pointer": [
+          [],
+        ],
+        "flex": [
+          [],
+        ],
+        "id": [
+          [
+            "rail-projects",
+          ],
+        ],
+        "items_center": [
+          [],
+        ],
+        "justify_center": [
+          [],
+        ],
+        "on_click": [
+          [
+            "[fn]",
+          ],
+        ],
+        "rounded": [
+          [
+            6,
+          ],
+        ],
+        "size": [
+          [
+            36,
+          ],
+        ],
+        "tooltip": [
+          [
+            "Projects",
+          ],
+        ],
+      },
+      "kind": "div",
+      "nodes": [
+        {
+          "arg": "mods/bakers/ui/icons/folders.svg",
+          "calls": {
+            "size": [
+              [
+                18,
+              ],
+            ],
+            "text_color": [
+              [
+                "muted",
+              ],
+            ],
+          },
+          "kind": "svg",
+          "nodes": [],
+        },
+      ],
+    },
+    {
+      "arg": undefined,
+      "calls": {
         "gap": [
           [
             10,
@@ -657,6 +739,7 @@ exports[`golden: shell.tabs R2-4 1`] = `
         "track_scroll": [
           [
             {
+              "release": "[fn]",
               "scroll_to_item": "[fn]",
             },
           ],
@@ -1558,6 +1641,7 @@ exports[`golden: shell.tabs R2-3 1`] = `
         "track_scroll": [
           [
             {
+              "release": "[fn]",
               "scroll_to_item": "[fn]",
             },
           ],
@@ -3613,6 +3697,47 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
           },
           "kind": "v_flex",
           "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "cursor_pointer": [
+                  [],
+                ],
+                "hover": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "id": [
+                  [
+                    "ticket-project",
+                  ],
+                ],
+                "max_w_full": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "self_start": [
+                  [],
+                ],
+                "text_color": [
+                  [
+                    "muted",
+                  ],
+                ],
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "‹ acme-shop",
+              ],
+            },
             {
               "arg": undefined,
               "calls": {

@@ -1015,3 +1015,59 @@ test("a focus request waits while the panel is hidden", async () => {
   terminal.syncRun();
   expect(focuses()).toEqual([["pane.focus", { terminal: "t7" }]]);
 });
+
+// The child of the panel asked for last decides, not a selection made just before it.
+
+test("a child shown right after a selection keeps the panel", async () => {
+  select("SHOP-56", "files");
+  env.terminals = [live("t7")];
+  tabs.selectTicket("SHOP-41");
+  showPanel("files");
+  await applies();
+  terminal.syncRun();
+  expect(sets().filter(([, a]) => findNode(a.layout, "panel-body").active === "ticket")).toEqual(
+    [],
+  );
+  await applies();
+  expect(findNode(env.layout, "panel-body").active).toBe("files");
+  expect(col().hidden).toBe(true);
+});
+
+test("a child shown during a write is shown again after the answer", async () => {
+  const answer = slow();
+  select("SHOP-41");
+  env.terminals = [live("t7")];
+  terminal.syncRun();
+  showPanel("files");
+  await landsLate();
+  expect(findNode(env.layout, "panel-body").active).toBe("ticket");
+  await answer();
+  expect(sent().filter(([c]) => c === "layout.select")).toEqual([
+    ["layout.select", { stack: "panel-body", child: "files" }],
+  ]);
+  await applies();
+  expect(findNode(env.layout, "panel-body").active).toBe("files");
+});
+
+test("a child shown while layout() still says ticket gets no tree that puts ticket back", async () => {
+  await shown();
+  env.terminals = [live("t7"), shell("t20", "1000")];
+  showPanel("files");
+  terminal.syncRun(); // layout() lags: the panel is on ticket there
+  expect(sets()).toEqual([]);
+  await applies();
+  expect(findNode(env.layout, "panel-body").active).toBe("files");
+});
+
+test("a panel hidden after another child was shown during a write is hidden again", async () => {
+  const answer = slow();
+  select("SHOP-41");
+  env.terminals = [live("t7")];
+  terminal.syncRun();
+  showPanel("files");
+  hidePanel();
+  await landsLate();
+  await answer();
+  expect(sent()).toContainEqual(["layout.hide", { id: "panel" }]);
+  expect(sent().filter(([c]) => c === "layout.select")).toEqual([]);
+});

@@ -1,0 +1,88 @@
+// ui/components/related: the lists other modules add to an object's detail, in their four states.
+import { beforeEach, expect, test } from "bun:test";
+import { click, env, find, flush, reset, texts } from "../harness";
+
+const { related }: any = await import("../../mods/bakers/ui/components/related.js");
+const registry: any = await import("../../mods/bakers/core/registry.js");
+
+const performed: any[] = [];
+beforeEach(() => {
+  reset();
+  registry._resetForTests();
+  performed.length = 0;
+  for (const name of ["manage.open", "gadget.open", "gadget.refresh"])
+    registry.define("action", name, { run: (...args: any[]) => performed.push([name, ...args]) });
+});
+
+const row = { id: "g1", label: "Gadget one", note: "on" };
+function gadgets(def: any) {
+  registry.define("manage.related", "gadgets", {
+    of: "boxes",
+    label: "Gadgets",
+    list: "gadgets",
+    rows: () => [row],
+    ...def,
+  });
+  const [el] = related("boxes", "b1");
+  return el;
+}
+const broken = { loaded: true, error: new Error("HTTP 500") };
+
+test("without state it draws its rows, or None; a click opens the row in its list", async () => {
+  const el = gadgets({});
+  expect(texts(el)).toEqual(["Gadgets", "Gadget one", "on"]);
+  click(find(el, "related-g1"));
+  await flush(1);
+  expect(performed).toEqual([["manage.open", "gadgets", "g1"]]);
+  expect(texts(gadgets({ rows: () => [] }))).toEqual(["Gadgets", "None"]);
+});
+
+test("not loaded says so, loaded and empty is None", () => {
+  const none = { rows: () => [] };
+  expect(texts(gadgets({ ...none, state: () => ({ loaded: false, error: null }) }))).toEqual([
+    "Gadgets",
+    "Loading…",
+  ]);
+  expect(texts(gadgets({ ...none, state: () => ({ loaded: true, error: null }) }))).toEqual([
+    "Gadgets",
+    "None",
+  ]);
+});
+
+test("an error shows with Retry, never as None, and keeps the rows read before", async () => {
+  const retry = ["gadget.refresh"];
+  const empty = gadgets({ rows: () => [], state: () => broken, retry });
+  expect(texts(empty)).toEqual(["Gadgets", "HTTP 500", "Retry"]);
+  const el = gadgets({ state: () => broken, retry });
+  expect(texts(el)).toEqual(["Gadgets", "HTTP 500", "Retry", "Gadget one", "on"]);
+  click(find(el, "retry"));
+  await flush(1);
+  expect(performed).toEqual([["gadget.refresh"]]);
+});
+
+test("open wins over list", async () => {
+  const el = gadgets({ open: (id: string) => ["gadget.open", id] });
+  click(find(el, "related-g1"));
+  await flush(1);
+  expect(performed).toEqual([["gadget.open", "g1"]]);
+});
+
+test("lists stand in their order, a long label is cut", () => {
+  registry.define("manage.related", "last", {
+    of: "boxes",
+    label: "Last",
+    order: 2,
+    rows: () => [],
+  });
+  registry.define("manage.related", "first", {
+    of: "boxes",
+    label: "First",
+    order: 1,
+    rows: () => [row],
+  });
+  registry.define("manage.related", "other", { of: "bags", label: "Other", rows: () => [] });
+  const all = related("boxes", "b1");
+  expect(all.map((el: any) => texts(el)[0])).toEqual(["First", "Last"]);
+  expect(find(all[0], "related-g1").nodes[0].calls.truncate).toEqual([]);
+  expect(env.calls).toEqual([]);
+});

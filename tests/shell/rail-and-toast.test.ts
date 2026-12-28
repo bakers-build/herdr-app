@@ -182,3 +182,22 @@ test("the gear's dot shows exactly while an offline runner has waiting tickets, 
   env.shared["bakers.waitingOffline"] = [];
   expect(find(view.render(), "rail-manage-dot")).toBeUndefined();
 });
+
+test("AC1: the rail button Projects opens the Projects tab, or selects it", async () => {
+  const Bakers = await load("bakers/main.js");
+  activeSpace();
+  const root = mount(Bakers, { view: "shell.rail" }).render();
+  const b = find(root, "rail-projects");
+  expect(b.calls.accessibility_label).toEqual(["Projects"]);
+  expect(b.calls.tooltip).toEqual(["Projects"]);
+  const ids = root.nodes.map((n: any) => n.calls.id?.[0]).filter(Boolean);
+  expect(ids.indexOf("rail-projects")).toBe(ids.indexOf("rail-bakers") + 1);
+  click(b);
+  expect(runs()).toEqual([
+    ["tab.new", { mod: "bakers", props: { view: "project.list" }, name: "Projects" }],
+  ]);
+  env.calls.length = 0;
+  env.spaces[0].tabs.push({ id: "t9", name: "Projects", index: 2, active: false });
+  click(b);
+  expect(runs()).toEqual([["tab.select", { id: "t9" }]]);
+});

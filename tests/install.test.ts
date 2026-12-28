@@ -85,8 +85,13 @@ test("the tab bar is the bakers view tabs at 40 px", () => {
 test("the panel stack gains the ticket child; the panel and main split work-body 1:1, the panel hidden", () => {
   const l = bakersLayout(main);
   const body = find(l, "panel-body");
-  expect(body.children.map((c: any) => c.id)).toEqual(["files", "changes", "ticket"]);
+  expect(body.children.map((c: any) => c.id)).toEqual(["files", "changes", "ticket", "project"]);
   expect(find(l, "ticket").content).toEqual({ mod: "bakers", props: { view: "ticket.context" } });
+  expect(body.children[3]).toEqual({
+    id: "project",
+    type: "block",
+    content: { mod: "bakers", props: { view: "project.context" } },
+  });
   const panel = find(l, "panel");
   expect(panel.size).toEqual({ weight: 1 });
   expect(panel.min).toBe(280);
