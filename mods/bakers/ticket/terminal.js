@@ -6,7 +6,15 @@
 // over and nothing ends or relabels the run. Below its header, the stack "run-stack" holds the run
 // ("run-terminal") and one block per Execute shell of the ticket (ticket/exec), one of them shown.
 import { layout, machines, notify, run, setShared, shared, terminals } from "herdr";
-import { findNode, hidePanel, setLayout, withNode, withoutNode } from "../core/herdr.js";
+import {
+  findNode,
+  hidePanel,
+  lastShown,
+  setLayout,
+  showPanel,
+  withNode,
+  withoutNode,
+} from "../core/herdr.js";
 import { childId, selectTab, shells, shownShell } from "./exec.js";
 import { activeRun } from "./rules.js";
 import { getStore } from "./store.js";
@@ -85,8 +93,8 @@ function refused(key, id, reason) {
 }
 
 /** Writes the tree, then syncs again: the selection may have moved meanwhile, and a refused
- *  write may have left the wrong terminal. A panel hidden meanwhile is hidden again: the tree is a
- *  copy from before. @param {any} tree @param {string} key
+ *  write may have left the wrong terminal. The tree is a copy from before: a panel hidden
+ *  meanwhile is hidden again, and one put on another child meanwhile goes back to it. @param {any} tree @param {string} key
  *  @param {string | null} id identifier @param {number} now */
 async function writeTree(tree, key, id, now) {
   const mine = { at: now };
@@ -96,7 +104,9 @@ async function writeTree(tree, key, id, now) {
   pending = null;
   if (reason === null) last = { key, at: Date.now() };
   else refused(key, id, reason);
+  const asked = lastShown();
   if (Number(shared("bakers.panelHiddenAt") ?? 0) >= now) hidePanel();
+  else if (asked && asked.at >= now && asked.child !== "ticket") showPanel(asked.child);
   syncRun();
 }
 
@@ -191,12 +201,17 @@ export function syncRun(now = Date.now()) {
   if (!panel || !body) return;
   // A selection shown in the panel this moment (selectTicket) may not be in layout() yet: the
   // write keeps the panel shown on its ticket child instead of copying the stale tree back.
-  const fresh = now - Number(shared("bakers.panelAt") ?? 0) < 2000;
+  // The child asked for last decides: another one shown right after the selection stays.
+  const asked = lastShown();
+  const elsewhere = asked !== null && asked.child !== "ticket";
+  const fresh = !elsewhere && now - Number(shared("bakers.panelAt") ?? 0) < 2000;
+  // Another child asked for this moment, which layout() may not show yet either.
+  const leaving = elsewhere && now - asked.at < 2000;
   // Hidden, or just hidden and still shown in layout(): no tree is written then. It is a copy that
   // lands later, and would hide a panel opened meanwhile or show one just hidden.
   const hiding = now - Number(shared("bakers.panelHiddenAt") ?? 0) < 2000;
   const closed = hiding || (panel.hidden && !fresh);
-  const onTicket = body.active === "ticket" || fresh;
+  const onTicket = !leaving && (body.active === "ticket" || fresh);
   const want = shared("bakers.runHidden") || !onTicket ? null : selectedRun();
   const id = selectedTicket();
   const stack = want ? wanted(/** @type {string} */ (id), want) : null;
@@ -218,6 +233,7 @@ export function syncRun(now = Date.now()) {
         p.hidden = false;
         b.active = "ticket";
       }
+      if (leaving) b.active = asked.child;
       const underWay = pending !== null && now - pending.at < GIVE_UP;
       const lagging = last !== null && last.key === key && now - last.at < 2000;
       if (!underWay && !lagging) void writeTree(next, key, id, now);

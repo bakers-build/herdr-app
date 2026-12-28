@@ -2,8 +2,8 @@
 // the selection (shared "bakers.selected") is the one source, and the panel's child "ticket"
 // follows it. The tab kind "ticket" (ticket/register.js) only keeps the home tab "Tickets" and
 // recognises leftover ticket tabs of older versions, which the window task closes.
-import { focused, layout, panes, setShared, shared } from "herdr";
-import { findNode, showPanel } from "../core/herdr.js";
+import { focused, panes, setShared, shared } from "herdr";
+import { panelShows, showPanel } from "../core/herdr.js";
 import { closeWhere, homeTab, openHome } from "../core/tabs.js";
 
 const KIND = "ticket";
@@ -26,9 +26,7 @@ export function ensureTicketsTab() {
 
 /** Whether the panel is shown on its child "ticket". */
 export function panelShowsTicket() {
-  const root = layout();
-  const panel = findNode(root, "panel");
-  return Boolean(panel && !panel.hidden && findNode(root, "panel-body")?.active === "ticket");
+  return panelShows("ticket");
 }
 
 /** The ticket the window is on: the selected ticket while the Tickets tab is focused or the panel
