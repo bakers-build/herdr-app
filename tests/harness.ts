@@ -85,6 +85,8 @@ export type Env = {
   zoom: number;
   commands: string[];
   overlays: number;
+  /** Every scroll_to_item asked of a ScrollHandle, in order. */
+  scrolls: number[];
 };
 
 export const env: Env = {} as Env;
@@ -185,6 +187,7 @@ export function reset() {
     zoom: 1,
     commands: [],
     overlays: 0,
+    scrolls: [],
   });
 }
 reset();
@@ -266,7 +269,12 @@ mock.module("gpui-kit", () => ({
 mock.module("gpui-base", () => ({
   h_flex: () => el("h_flex"),
   v_flex: () => el("v_flex"),
-  ScrollHandle: { new: () => ({ scroll_to_item() {} }) },
+  ScrollHandle: {
+    new: () => ({
+      scroll_to_item: (index: number) => void env.scrolls.push(index),
+      release: () => true,
+    }),
+  },
   InputState: { new: (o?: any) => new InputStub(o) },
   TextareaState: { new: (o?: any) => new InputStub(o) },
   Input: { new: (state: unknown) => el("Input", rendered(state)) },

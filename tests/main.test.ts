@@ -15,6 +15,8 @@ test("bakers routes each placement to its view by props().view", async () => {
     "machine.detail",
     "menu",
     "project.filter",
+    "project.list",
+    "project.rail",
     "runner.detail",
     "shell.gear",
     "shell.manage",

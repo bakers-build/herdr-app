@@ -111,13 +111,15 @@ export function register() {
     order: 0,
     state,
     of: countOf("open"),
-    text: (/** @type {number} */ n) => `${n} open`,
+    text: (/** @type {number | string} */ n) => `${n} open`,
+    retry: ["ticket.refresh"],
   });
   define("project.count", "active-runs", {
     order: 1,
     state,
     of: countOf("runs"),
-    text: (/** @type {number} */ n) => (n === 1 ? "1 run" : `${n} runs`),
+    text: (/** @type {number | string} */ n) => (n === 1 ? "1 run" : `${n} runs`),
+    retry: ["ticket.refresh"],
   });
   define("manage.related", "project-tickets", {
     of: "projects",

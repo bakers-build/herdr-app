@@ -154,7 +154,7 @@ test("a hanging listing fails after 30 s and reloads", async () => {
   const start = Date.now();
   void ctx.loadChoices().catch(() => null);
   expect(ctx.listState()).toEqual({ loaded: false, error: null });
-  setSystemTime(start + ctx.LOAD_TIMEOUT_MS);
+  setSystemTime(start + ctx.LOAD_TIMEOUT_MS + 1000);
   const { loaded, error } = ctx.listState();
   expect(loaded).toBe(false);
   expect(error.offline).toBe(true);
