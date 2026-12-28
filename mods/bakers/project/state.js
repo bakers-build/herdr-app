@@ -1,8 +1,10 @@
-// project/state: the readable projects, read through JSON:API (bb_project), as the Projects
-// filter of the Tickets list offers them, grouped under their workspace, and which of them are
-// chosen: shared bakers.projects, project uuids only, none = every project. ticket/filter.js
-// ANDs the choice with its other parts.
+// project/state: the readable projects, read through JSON:API (bb_project), as the Projects tab
+// and the Projects filter of the Tickets list offer them, grouped under their workspace. Which of
+// them the filter has chosen: shared bakers.projects, project uuids only, none = every project;
+// ticket/filter.js ANDs the choice with its other parts. Which one the Projects tab and the panel
+// are on: shared bakers.project (a uuid) and bakers.projectAt (when it was last opened).
 import { setShared, shared } from "herdr";
+import { showPanel } from "../core/herdr.js";
 import { listProjects } from "./repository.js";
 import { asProject } from "./model.js";
 
@@ -10,7 +12,7 @@ import { asProject } from "./model.js";
 /** @typedef {import("./model.js").Workspace} Workspace */
 
 /** The workspace of projects whose workspace is unknown. */
-export const OTHER = { uuid: "none", name: "Other" };
+export const OTHER = { uuid: "none", name: "Other", slug: null };
 
 /** The CLI's own timeout (core/cli.js): a read still open after it has failed. */
 export const LOAD_TIMEOUT_MS = 30000;
@@ -22,6 +24,12 @@ let lastError = null;
 /** @type {Promise<Project[]> | null} */
 let listing = null;
 let listingStarted = 0;
+/** The listings begun, and the newest of them that answered: an older one answering later is
+ *  dropped. */
+let listings = 0;
+let answered = 0;
+/** @type {number | null} when the newest listing began; null once it is over */
+let waiting = null;
 /** @type {Set<string>} projects a listing did not hold when asked for: not listed again for them */
 const absent = new Set();
 
@@ -30,6 +38,9 @@ export function _resetForTests() {
   lastError = null;
   listing = null;
   listingStarted = 0;
+  listings = 0;
+  answered = 0;
+  waiting = null;
   absent.clear();
 }
 
@@ -85,25 +96,80 @@ export const workspaceOf = (project) =>
  */
 export function loadChoices() {
   if (!listing || Date.now() - listingStarted >= LOAD_TIMEOUT_MS) {
+    const seq = ++listings;
     const own = listProjects().then(
       (all) => {
-        if (listing === own) lastError = null;
+        if (seq < answered) return choices;
+        answered = seq;
+        if (seq === listings) {
+          lastError = null;
+          waiting = null;
+        }
         choices = all.map(asProject);
         if (choices.length) pruneProjects(choices.map((p) => p.uuid));
         return choices;
       },
       (e) => {
-        if (listing === own) {
+        if (seq === listings) {
           lastError = e;
           listing = null;
+          waiting = null;
         }
         throw e;
       },
     );
     listing = own;
     listingStarted = Date.now();
+    waiting = listingStarted;
   }
   return listing;
+}
+
+/** Lists the projects anew, whatever was read before; a failed listing keeps the old ones.
+ *  @returns {Promise<Project[]>} */
+export function reloadChoices() {
+  listing = null;
+  return loadChoices();
+}
+
+/** The failure of a read that has not answered in time. @param {string} what */
+export const offline = (what) =>
+  Object.assign(
+    new Error(`bakers offline: the ${what} did not load within ${LOAD_TIMEOUT_MS / 1000} s`),
+    { offline: true },
+  );
+
+/**
+ * Whether a listing has answered, and why the newest one failed. One still open after
+ * LOAD_TIMEOUT_MS has failed (a late answer still counts): a clock check, since Herdr's runtime
+ * has no setTimeout.
+ * @returns {{ loaded: boolean, error: any }}
+ */
+export function listState() {
+  if (waiting !== null && Date.now() - waiting >= LOAD_TIMEOUT_MS) {
+    waiting = null;
+    listing = null;
+    lastError = offline("projects");
+  }
+  return { loaded: answered > 0, error: lastError };
+}
+
+/** A listed project; null when it is not known. @param {string | null | undefined} uuid
+ *  @returns {Project | null} */
+export const projectOf = (uuid) => choices.find((p) => p.uuid === uuid) ?? null;
+
+/** The project the Projects tab and the panel are on. @returns {string | null} */
+export const selectedProject = () =>
+  /** @type {string | null} */ (shared("bakers.project")) ?? null;
+
+/** @param {string} uuid */
+export const selectProject = (uuid) => setShared("bakers.project", uuid);
+
+/** Selects a project and shows it in the panel, reading it anew. @param {string} uuid */
+export function openProject(uuid) {
+  selectProject(uuid);
+  setShared("bakers.projectAt", Date.now());
+  showPanel("project");
 }
 
 /**

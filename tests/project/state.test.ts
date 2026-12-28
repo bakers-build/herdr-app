@@ -1,7 +1,7 @@
 // project/state: the readable projects the Projects filter offers, grouped by workspace.
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { activeSpace, backend, resetMod } from "../fixtures/shop";
-import { env, fetched, reset } from "../harness";
+import { env, fetched, reset, runs } from "../harness";
 
 const ctx: any = await import("../../mods/bakers/project/state.js");
 
@@ -124,4 +124,96 @@ test("an empty project list keeps the chosen projects", async () => {
   await ctx.loadChoices();
   expect(ctx.projectChoices()).toEqual([]);
   expect(ctx.currentProjects()).toEqual(["p1"]);
+});
+
+test("a project carries its key and its workspace's slug", async () => {
+  backend({
+    jsonapi: {
+      projects: [
+        { ...many[1], workspace: { id: "w1", name: "Acme Inc", slug: "acme" } },
+        { ...many[3] },
+      ],
+    },
+  });
+  await ctx.loadChoices();
+  expect(ctx.projectOf("p1")).toEqual({
+    uuid: "p1",
+    name: "acme-shop",
+    key: "ACMESHOP",
+    workspace: { uuid: "w1", name: "Acme Inc", slug: "acme" },
+  });
+  expect(ctx.projectOf("p3").workspace).toBeNull();
+  expect(ctx.projectOf("nope")).toBeNull();
+});
+
+test("a hanging listing fails after 30 s and reloads", async () => {
+  let hold = true;
+  backend({ jsonapi: { projects: many } });
+  const real = env.fetch;
+  env.fetch = (url: string, opts?: any) => (hold ? new Promise(() => {}) : real(url, opts));
+  const start = Date.now();
+  void ctx.loadChoices().catch(() => null);
+  expect(ctx.listState()).toEqual({ loaded: false, error: null });
+  setSystemTime(start + ctx.LOAD_TIMEOUT_MS);
+  const { loaded, error } = ctx.listState();
+  expect(loaded).toBe(false);
+  expect(error.offline).toBe(true);
+  expect(error.message).toBe("bakers offline: the projects did not load within 30 s");
+  hold = false;
+  await ctx.reloadChoices();
+  expect(ctx.projectChoices()).toHaveLength(4);
+  expect(ctx.listState()).toEqual({ loaded: true, error: null });
+});
+
+test("a failed reload keeps the projects and tells the error", async () => {
+  const projects = many.slice(0, 2);
+  backend({ jsonapi: { projects } });
+  await ctx.loadChoices();
+  const good = env.fetch;
+  env.fetch = async () => new Response("nope", { status: 500 });
+  await expect(ctx.reloadChoices()).rejects.toBeDefined();
+  expect(ctx.projectChoices()).toHaveLength(2);
+  expect(ctx.listState().loaded).toBe(true);
+  expect(ctx.listState().error.message).toBe("HTTP 500");
+  env.fetch = good;
+  projects.push(many[2]);
+  await ctx.reloadChoices();
+  expect(ctx.projectChoices()).toHaveLength(3);
+  expect(ctx.listState().error).toBeNull();
+});
+
+test("an older listing answering late does not replace a newer one", async () => {
+  const projects = many.slice(0, 1);
+  backend({ jsonapi: { projects } });
+  const real = env.fetch;
+  const release: (() => void)[] = [];
+  env.fetch = async (url: string, opts?: any) => {
+    const answer = await real(url, opts);
+    if (release.length) return answer;
+    await new Promise<void>((ok) => release.push(ok));
+    return answer;
+  };
+  const old = ctx.loadChoices();
+  while (!release.length) await new Promise((r) => setTimeout(r, 0));
+  projects.push(many[1]);
+  await ctx.reloadChoices();
+  expect(ctx.projectChoices()).toHaveLength(2);
+  release[0]();
+  await old;
+  expect(ctx.projectChoices()).toHaveLength(2);
+});
+
+test("openProject selects, stamps and shows the panel child project", () => {
+  expect(ctx.selectedProject()).toBeNull();
+  ctx.selectProject("p2");
+  expect(ctx.selectedProject()).toBe("p2");
+  expect(runs()).toEqual([]);
+  const before = Date.now();
+  ctx.openProject("p1");
+  expect(env.shared["bakers.project"]).toBe("p1");
+  expect(env.shared["bakers.projectAt"]).toBeGreaterThanOrEqual(before);
+  expect(runs()).toEqual([
+    ["layout.select", { stack: "panel-body", child: "project" }],
+    ["layout.show", { id: "panel" }],
+  ]);
 });

@@ -397,3 +397,18 @@ test("staggered 401s of one expired token ask for at most one new token", async 
   expect(rows.map((r) => r.id)).toEqual(["1", "1", "1"]);
   expect(env.calls.filter((c) => c.fn === "exec").length).toBeLessThanOrEqual(2);
 });
+
+test("serverUrl is the signed-in server's address, null before a token and through dropsh", async () => {
+  expect(api.serverUrl()).toBe(null);
+  cliWithToken([{ ...TOKEN, base_url: "https://bakers.test/" }]);
+  env.fetch = async () => ({ status: 200, ok: true, json: async () => doc([]) });
+  await api.search("bb_ticket", "bb_ticket");
+  expect(api.serverUrl()).toBe("https://bakers.test");
+  api._resetForTests();
+  env.exec = async (_c, argv) =>
+    argv[0] === "auth"
+      ? { code: 1, stdout: "", stderr: "error: unknown command 'auth'" }
+      : { code: 0, stdout: JSON.stringify(doc([])), stderr: "" };
+  await api.search("bb_ticket", "bb_ticket");
+  expect(api.serverUrl()).toBe(null);
+});

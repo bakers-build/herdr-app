@@ -114,9 +114,10 @@ test("AC6 with several chosen only those are offered; a click picks one", async 
 
 test("two projects with the same workspace and name keep distinct labels", async () => {
   const { projectOptions } = await import("../../../mods/bakers/ticket/form/create.js");
+  const acme = { uuid: "w", name: "acme", slug: "acme" };
   const same = [
-    { uuid: "aaaaaaaa-1", name: "shop", workspace: { uuid: "w", name: "acme" } },
-    { uuid: "bbbbbbbb-2", name: "shop", workspace: { uuid: "w", name: "acme" } },
+    { uuid: "aaaaaaaa-1", name: "shop", key: "SHOP", workspace: acme },
+    { uuid: "bbbbbbbb-2", name: "shop", key: "SHOPB", workspace: acme },
   ];
   const options = projectOptions(same);
   expect([...options.keys()]).toEqual(["acme / shop", "acme / shop · bbbbbbbb"]);
