@@ -214,7 +214,7 @@ such as `at`, and wins over `open`. Herdr's own `menu` mod (the tab context menu
 | `shell.gear` | `shell/view/gear.js` | the rail's button at the foot (`rail.item`) |
 | `shell.manage` | `shell/view/manage.js` | the overlay Manage bakers: a window (key `bakers.manage`, 80 %) that a press outside does not close and whose Esc first ends an edit or a pending stop; props `list?`, `id?` |
 | `runner.detail`, `machine.detail` | `<module>/view/detail.js` | the right half of `shell.manage` |
-| `menu`, `dialog` | `ui/components/menu.js`, `ui/form/dialog.js` | popup menus, form dialogs; each popup and dialog takes the keyboard again on its first layout and once more after 600 ms (`ui/keyboard.js`, unless it closed or was pressed), so Herdr's and the mod's Esc reach it also as the first one after a start or after R |
+| `menu`, `dialog` | `ui/components/menu.js`, `ui/form/dialog.js` | popup menus, form dialogs; each popup and dialog takes the keyboard again on its first layout and once more after 600 ms (`ui/keyboard.js`, unless it closed or was pressed), so Herdr's and the mod's Esc reach it also as the first one after a start or after R; a popup's rows scroll by wheel and follow the keyboard, and a bar shows when some are hidden |
 
 Herdr stores route names in its open tabs and layouts, so a route is never renamed. A route
 that goes (the old detail tab's) is removed, never reused: the window task closes the tabs left

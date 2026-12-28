@@ -48,11 +48,13 @@ export default class FieldPicker extends PopupList {
       this.typing = true;
       this.input.on("change", (_e, cx) => {
         this.at = 0;
+        this.reveal();
         if (this.pick.remote) this.load(cx);
         cx.notify();
       });
       // Enter in the search picks the row under the keyboard
       this.input.on("submit", (_e, cx) => {
+        this.reveal();
         const hot = this.items().filter((i) => !i.disabled)[this.at];
         hot?.choose(cx);
       });

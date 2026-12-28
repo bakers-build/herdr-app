@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from "bun:test";
 import { activeSpace, backend, resetMod } from "../fixtures/shop";
-import { click, cx, env, find, fireTimers, flush, key, load, mount, reset } from "../harness";
+import { click, cx, env, find, fireTimers, flush, key, load, mount, reset, walk } from "../harness";
 
 const writeTools = {
   bakers_comment_publish: { id: "c9" },
@@ -170,4 +170,89 @@ test("after a press inside the menu, its late claim leaves the keyboard where th
   expect(c.stopped).toBeFalsy();
   fireTimers();
   expect(copy.inner.handle.focused).toBe(false);
+});
+
+// HERDRAPP-56: the list follows the keyboard. Headings are rows of the scroll area but not choosable.
+const GROUPED = [
+  { label: "One", heading: true, disabled: true },
+  { label: "a", action: ["ticket.refresh"] },
+  { label: "b", action: ["ticket.refresh"] },
+  { label: "Two", heading: true, disabled: true },
+  { label: "c", action: ["ticket.refresh"] },
+];
+
+/** The grouped menu, and the child indexes its scroll area is asked to show. */
+async function openGrouped() {
+  const copy = await open({ view: "menu", items: GROUPED });
+  const shown: number[] = [];
+  copy.inner.scroll.scroll_to_item = (i: number) => shown.push(i);
+  return { copy, shown };
+}
+
+test("Down scrolls to the selected row, headings counted, wrap-around included", async () => {
+  const { copy, shown } = await openGrouped();
+  for (let i = 0; i < 3; i++) key(copy.render(), "down");
+  expect(shown).toEqual([2, 4, 1]);
+});
+
+test("Up from the first row scrolls to the last", async () => {
+  const { copy, shown } = await openGrouped();
+  key(copy.render(), "up");
+  expect(shown).toEqual([4]);
+});
+
+test("Enter scrolls to the selected row before it chooses it", async () => {
+  const { copy, shown } = await openGrouped();
+  let closedFirst: boolean | null = null;
+  copy.inner.scroll.scroll_to_item = (i: number) => {
+    shown.push(i);
+    closedFirst = closed();
+  };
+  key(copy.render(), "enter");
+  expect(shown).toEqual([1]);
+  expect(closedFirst as boolean | null).toBe(false);
+  expect(closed()).toBe(true);
+});
+
+test("Esc scrolls nothing", async () => {
+  const { copy, shown } = await openGrouped();
+  key(copy.render(), "escape");
+  expect(shown).toEqual([]);
+});
+
+// HERDRAPP-56: a bar beside the rows shows that the list goes on, without scrolling first.
+test("the rows sit beside an always drawn scrollbar of the same name", async () => {
+  const copy = await open({ view: "menu", items: GROUPED });
+  let box: any;
+  walk(copy.render(), (n) => {
+    if (n.nodes.some((c: any) => c?.kind === "Scrollbar")) box = n;
+  });
+  expect(box?.calls.relative).toBeDefined();
+  const [rows, bar] = box.nodes;
+  expect(rows.calls.id).toEqual(["rows"]);
+  expect(bar.arg).toBe("rows");
+  expect(bar.calls.mode).toEqual(["always"]);
+  expect(bar.calls.absolute).toBeDefined();
+  expect(bar.calls.inset_0).toBeDefined();
+});
+
+test("the rows make room for the bar only while some are hidden", async () => {
+  const copy = await open({ view: "menu", items: GROUPED });
+  let content = 320;
+  copy.inner.scroll.content_size = () => ({ width: 212, height: content });
+  copy.inner.scroll.viewport_size = () => ({ width: 212, height: 320 });
+  const measure = (height: number) => {
+    const c = cx();
+    content = height;
+    find(copy.render(), "rows").calls.on_size_change[0]({ width: 212, height: 320 }, c);
+    return c.notified;
+  };
+  const room = () => find(copy.render(), "rows").calls.pr;
+  expect(measure(320)).toBe(0);
+  expect(room()).toBeUndefined();
+  expect(measure(900)).toBe(1);
+  expect(room()).toEqual([12]);
+  expect(measure(900)).toBe(0); // unchanged: no further frame
+  expect(measure(320)).toBe(1);
+  expect(room()).toBeUndefined();
 });
