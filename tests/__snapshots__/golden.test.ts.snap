@@ -3700,6 +3700,47 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
             {
               "arg": undefined,
               "calls": {
+                "cursor_pointer": [
+                  [],
+                ],
+                "hover": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "id": [
+                  [
+                    "ticket-project",
+                  ],
+                ],
+                "max_w_full": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "self_start": [
+                  [],
+                ],
+                "text_color": [
+                  [
+                    "muted",
+                  ],
+                ],
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "‹ acme-shop",
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
                 "flex_wrap": [
                   [],
                 ],

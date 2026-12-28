@@ -203,7 +203,15 @@ test("an older listing answering late does not replace a newer one", async () =>
   expect(ctx.projectChoices()).toHaveLength(2);
 });
 
+const panelWith = (...ids: string[]) => ({
+  id: "root",
+  children: [
+    { id: "panel", children: [{ id: "panel-body", children: ids.map((id) => ({ id })) }] },
+  ],
+});
+
 test("openProject selects, stamps and shows the panel child project", () => {
+  env.layout = panelWith("ticket", "project");
   expect(ctx.selectedProject()).toBeNull();
   ctx.selectProject("p2");
   expect(ctx.selectedProject()).toBe("p2");
@@ -216,4 +224,17 @@ test("openProject selects, stamps and shows the panel child project", () => {
     ["layout.select", { stack: "panel-body", child: "project" }],
     ["layout.show", { id: "panel" }],
   ]);
+});
+
+test("a layout without the child: openProject says to run the installer again", () => {
+  env.layout = panelWith("files", "ticket");
+  ctx.openProject("p1");
+  expect(runs()).toEqual([]);
+  expect(env.calls.filter((c) => c.fn === "notify").map((c) => c.args[0])).toEqual([
+    { title: "Run the bakers installer again to show projects", level: "warning" },
+  ]);
+  env.calls.length = 0;
+  env.layout = null; // not told yet: taken for present
+  ctx.openProject("p1");
+  expect(runs()).toContainEqual(["layout.select", { stack: "panel-body", child: "project" }]);
 });

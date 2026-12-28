@@ -2,8 +2,8 @@
 // defaults/layouts/main.json) or a developer's clone of it. It keeps that layout's own
 // blocks and adds, as drawn in R2-4 and R2-3: a 56 px rail, the sidebar at 220 px hidden
 // (cmd-B; Herdr's own Spaces and Agents, with no bakers box: one an older layout carries is
-// removed), the bakers tab bar (view "tabs") at 40 px, the ticket child of the right panel
-// (half of work-body beside main, min 280 px, hidden; cmd-shift-T), the hidden run column below the panel's stack (1:1, its header
+// removed), the bakers tab bar (view "tabs") at 40 px, the ticket and project children of the
+// right panel (half of work-body beside main, min 280 px, hidden; cmd-shift-T), the hidden run column below the panel's stack (1:1, its header
 // only; the mod adds the run's terminal), the bakers status item beside Herdr's status (on a layout without one, as Herdr 0.1.21's, in
 // a status row at the work column's foot), and 8 px
 // pane corners. A run column an older version put into work-body moves into the panel.
@@ -77,6 +77,12 @@ export function bakersLayout(main) {
       id: "ticket",
       type: "block",
       content: { mod: "bakers", props: { view: "ticket.context" } },
+    });
+  if (body && !find(body, "project"))
+    body.children.push({
+      id: "project",
+      type: "block",
+      content: { mod: "bakers", props: { view: "project.context" } },
     });
   const panel = find(l, "panel");
   if (panel) {

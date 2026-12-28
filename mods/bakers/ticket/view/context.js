@@ -1,17 +1,20 @@
 // ticket/view/context: the right panel's ticket child (route ticket.context, half of the work area,
 // also while a run shows below it; cmd-shift-T), the ticket's work area. It follows the selected ticket
 // (shared bakers.selected), loads it and its activity and draws, top to bottom in one scroll: the
-// document's header, title and Needs-you card, then the canvas zones (view/canvas.js) and the
-// inspector groups (view/inspector.js), in the order of ticket/placement.js, the web ticket page's
+// link to its project, the document's header, title and Needs-you card, then the canvas zones
+// (view/canvas.js) and the inspector groups (view/inspector.js), in the order of ticket/placement.js, the web ticket page's
 // places. From INSPECTOR_BESIDE_MIN wide on, the inspector is a column beside the canvas and each
 // scrolls on its own, as on the web; a narrower panel stacks it below the canvas in one scroll. The tabs Overview, Testing (only while the
 // ticket carries ready-to-test) and Runs sit above them (view/testing.js); Testing or Runs takes
 // their place when chosen. The document part and its keys (A, D, T and the ticket's action keys) are
 // view/document.js. The panel never takes the focus; its keys work once clicked into. It
 // publishes the ticket it shows as shared bakers.panelTicket ({ id, state }).
+import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { setShared, settings, shared } from "herdr";
+import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
+import { projectOf } from "../../project/state.js";
 import { runReason, runTerminal } from "../terminal.js";
 import { selectedTicket } from "../tabs.js";
 import { ready } from "../store.js";
@@ -59,6 +62,26 @@ function place(items, renderers, panel, vm, page) {
     const el = draw(panel, vm, page);
     return el ? [el] : [];
   });
+}
+
+/** The ticket's project, a link that opens it: the way back for a ticket opened from there.
+ *  @param {any} ticket @returns {any[]} none while its project is not known */
+function projectLink(ticket) {
+  const uuid = ticket?.project;
+  if (!uuid) return [];
+  const t = tokens();
+  return [
+    div()
+      .id("ticket-project")
+      .self_start()
+      .max_w_full()
+      .truncate()
+      .text_color(t.muted)
+      .cursor_pointer()
+      .hover((s) => s.text_color(t.foreground))
+      .on_click(() => void perform(["project.open", uuid]))
+      .child(`‹ ${projectOf(uuid)?.name ?? "Project"}`),
+  ];
 }
 
 export default class Panel {
@@ -243,6 +266,7 @@ export default class Panel {
               .id("panel-content")
               .flex_none()
               .gap(14)
+              .children(projectLink(d.ticket))
               .child(doc.header(page))
               .child(doc.title(page))
               .child(loading("Loading...")),
@@ -251,7 +275,13 @@ export default class Panel {
     this.publish(page.id, page.state);
     const card = doc.card(page.needs);
     const tab = doc.shownTab();
-    const top = [doc.header(page), doc.title(page), ...(card ? [card] : []), ticketTabs(doc, tab)];
+    const top = [
+      ...projectLink(d.ticket),
+      doc.header(page),
+      doc.title(page),
+      ...(card ? [card] : []),
+      ticketTabs(doc, tab),
+    ];
     // Wide: the canvas column carries header, title and tabs, so all of it scrolls; the inspector
     // column beside it scrolls on its own. The row stretches them: h_flex centres by default.
     if (tab === "overview" && this.beside())

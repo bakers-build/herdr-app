@@ -189,3 +189,32 @@ test("syncPanel's enabled ids still include workspace.panels ids no panel regist
     ["layout.show", { id: "panel" }],
   ]);
 });
+
+test("the Project button shows once a project is selected and the layout holds its panel", async () => {
+  const Tabs = await load("bakers/main.js");
+  space(tab("t0", "Tickets", 1, { active: true }));
+  const layoutWith = (...ids: string[]) => ({
+    id: "root",
+    children: [
+      {
+        id: "panel",
+        hidden: true,
+        children: [{ id: "panel-body", active: "files", children: ids.map((id) => ({ id })) }],
+      },
+    ],
+  });
+  env.layout = layoutWith("files", "ticket", "project");
+  const view = mount(Tabs, { view: "shell.tabs" });
+  expect(find(view.render(), "panel-project")).toBeUndefined();
+  env.shared["bakers.project"] = "p1";
+  const button = find(view.render(), "panel-project");
+  expect(texts(button)).toEqual(["Project"]);
+  env.calls.length = 0;
+  click(button);
+  expect(runs()).toEqual([
+    ["layout.select", { stack: "panel-body", child: "project" }],
+    ["layout.show", { id: "panel" }],
+  ]);
+  env.layout = layoutWith("files", "ticket"); // installed before projects had a panel
+  expect(find(view.render(), "panel-project")).toBeUndefined();
+});

@@ -22,6 +22,7 @@ beforeEach(() => {
   reset();
   resetMod();
   activeSpace();
+  env.layout = { id: "root", children: [{ id: "project" }] };
 });
 afterEach(() => setSystemTime());
 

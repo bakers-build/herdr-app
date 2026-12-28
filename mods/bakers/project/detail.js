@@ -36,13 +36,14 @@ export class ProjectDetails {
   /** @type {Map<string, Entry>} by project */
   entries = new Map();
 
-  /** Reads the project and its environments anew. @param {string} uuid */
-  async load(uuid) {
+  /** Reads the project and its environments anew. @param {string} uuid
+   *  @param {() => void} [landed] called as each part lands */
+  async load(uuid, landed = () => {}) {
     const entry = this.entries.get(uuid) ?? { project: unread(), environments: unread() };
     this.entries.set(uuid, entry);
     await Promise.all([
-      run(entry.project, async () => asDetail(await readProject(uuid))),
-      run(entry.environments, () => listEnvironments(uuid)),
+      run(entry.project, async () => asDetail(await readProject(uuid))).then(landed),
+      run(entry.environments, () => listEnvironments(uuid)).then(landed),
     ]);
   }
 

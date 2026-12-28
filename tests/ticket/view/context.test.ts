@@ -352,7 +352,13 @@ test("Description, Acceptance criteria and Summary are canvas zones; only the de
   const ids = body.nodes.map((n: any) => n.calls.id?.[0]);
   const at = ids.indexOf("zone-description");
   expect(ids.slice(at, at + 2)).toEqual(["zone-description", "zone-acceptance-criteria"]);
-  expect(ids.slice(0, at)).toEqual(["doc-header", "title", "needs-card", "ticket-tabs"]);
+  expect(ids.slice(0, at)).toEqual([
+    "ticket-project",
+    "doc-header",
+    "title",
+    "needs-card",
+    "ticket-tabs",
+  ]);
   expect(find(find(root, "zone-description"), "section-description")).toBeDefined();
   expect(find(find(root, "zone-acceptance-criteria"), "section-acceptance")).toBeDefined();
   expect(find(find(root, "zone-summary"), "section-summary")).toBeDefined();
@@ -954,4 +960,32 @@ test("a short description and acceptance have no More", async () => {
   const root = (await panel()).render();
   expect(find(root, "more-description")).toBeUndefined();
   expect(find(root, "more-acceptance")).toBeUndefined();
+});
+
+test("AC7: the ticket's project stands above its header and opens the project", async () => {
+  env.layout = bakersLayout(structuredClone(main));
+  const copy = await panel();
+  const link = find(copy.render(), "ticket-project");
+  expect(texts(link)).toEqual(["‹ acme-shop"]);
+  const all = texts(copy.render());
+  expect(all.indexOf("‹ acme-shop")).toBeLessThan(all.indexOf("SHOP-41"));
+  env.calls.length = 0;
+  link.calls.on_click[0]({}, { notify() {} });
+  await flush(1);
+  expect(env.shared["bakers.project"]).toBe("p1");
+  expect(runs()).toContainEqual(["layout.select", { stack: "panel-body", child: "project" }]);
+});
+
+test("a ticket whose project's name is not known still leads to its project", async () => {
+  activeSpace();
+  backend();
+  const real = env.fetch;
+  env.fetch = (url: string, opts?: any) =>
+    url.includes("/bb_project/bb_project")
+      ? Promise.resolve(new Response("nope", { status: 500 }))
+      : real(url, opts);
+  env.shared["bakers.selected"] = "SHOP-41";
+  const copy = mount(await load("bakers/main.js"), { view: "ticket.context" });
+  await flush();
+  expect(texts(find(copy.render(), "ticket-project"))).toEqual(["‹ Project"]);
 });
