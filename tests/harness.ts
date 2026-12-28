@@ -275,6 +275,7 @@ mock.module("gpui-base", () => ({
       release: () => true,
     }),
   },
+  Scrollbar: { vertical: (id: string) => el("Scrollbar", id) },
   InputState: { new: (o?: any) => new InputStub(o) },
   TextareaState: { new: (o?: any) => new InputStub(o) },
   Input: { new: (state: unknown) => el("Input", rendered(state)) },
