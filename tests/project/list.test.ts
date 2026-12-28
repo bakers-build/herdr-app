@@ -253,6 +253,51 @@ test("/ goes to the search field, Esc clears it, R reads projects and tickets ag
   expect(store.refreshRequested()).toBe(true);
 });
 
+test("AC2: a tab opened again shows projects added and renamed since, without R", async () => {
+  const projects = PROJECTS.map((p) => ({ ...p }));
+  const first = await list({ projects });
+  expect(ids(first.render())).not.toContain("project-row-p9");
+  await first.close({});
+  projects.push({ id: "p9", name: "new", key: "NEW", workspace: acme });
+  projects[1].name = "acme-store";
+  const again = await open();
+  expect(texts(row(again.render(), "p9"))[0]).toBe("new");
+  expect(texts(row(again.render(), "p1"))[0]).toBe("acme-store");
+});
+
+test("a tab opened again shows the known projects until the new listing answers", async () => {
+  const first = await list();
+  await first.close({});
+  intercept("bb_project", never);
+  expect(rows((await open()).render())).toHaveLength(7);
+});
+
+test("AC2: a tab left open lists the projects again every minute", async () => {
+  const projects = [...PROJECTS];
+  const copy = await list({ projects });
+  projects.push({ id: "p9", name: "new", key: "NEW", workspace: acme });
+  fireTimers(60000);
+  await flush();
+  expect(row(copy.render(), "p9")).toBeDefined();
+});
+
+test("AC4: projects added above the selected row scroll it into view again", async () => {
+  const projects = [...FORTY];
+  const copy = await list({ projects });
+  env.shared["bakers.project"] = "id-39";
+  copy.render();
+  expect(env.scrolls.at(-1)).toBe(40);
+  for (let i = 0; i < 20; i++)
+    projects.push({ id: `a-${i}`, name: `a-${i}`, key: `A${i}`, workspace: acme });
+  key(copy.render(), "r");
+  await flush();
+  copy.render();
+  expect(env.scrolls.at(-1)).toBe(60);
+  const before = env.scrolls.length;
+  copy.render();
+  expect(env.scrolls.length).toBe(before);
+});
+
 test("AC11: projects that fail show the server's words and Retry, never No readable projects", async () => {
   backend({ jsonapi: { projects: PROJECTS, tickets: TICKETS } });
   const heal = intercept("bb_project", broken);

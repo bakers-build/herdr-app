@@ -238,10 +238,15 @@ export default class Panel {
     const doc = this.doc;
     if (!this.id || !doc) return root.child(loading("No ticket selected"));
     const d = doc.detail;
-    if (!d || d.ticket?.identifier !== this.id || (d.partial && doc.failure))
-      return root.child(
-        doc.failure ? failureView(doc.failure, null) : loading(`Loading ${this.id}...`),
-      );
+    const known = d?.ticket?.identifier === this.id;
+    if (!known || (d.partial && doc.failure)) {
+      if (!doc.failure) return root.child(loading(`Loading ${this.id}...`));
+      // The list's row may name the project although the ticket's own read failed.
+      const back = known ? projectLink(d.ticket) : [];
+      return root
+        .children(back.map((link) => h_flex().flex_none().px(12).pt(12).child(link)))
+        .child(failureView(doc.failure, null));
+    }
     const terminal = runTerminal(this.id, d.ticket.id);
     const now = Date.now();
     const vm = context(d, {

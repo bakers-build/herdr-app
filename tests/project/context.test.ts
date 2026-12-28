@@ -170,6 +170,15 @@ test("an environment with an address opens it, one without does nothing", async 
   expect(find(root, "environment-e2").calls.on_click).toBeUndefined();
 });
 
+test("an environment's address that cannot be opened is shown as text only", async () => {
+  const bare = { id: "e3", name: "local", project: "p1", base_url: "shop.example" };
+  const root = (await opened({ environments: [...ENVIRONMENTS, bare] })).render();
+  const local = find(root, "environment-e3");
+  expect(texts(local)).toEqual(["local", "shop.example"]);
+  expect(local.calls.on_click).toBeUndefined();
+  expect(local.calls.cursor_pointer).toBeUndefined();
+});
+
 test("AC6: nothing held reads None", async () => {
   const bare = { ...SHOP, description: "", repository: null };
   const copy = await opened({ projects: [bare], environments: [], tickets: [], runners: [] });

@@ -15,7 +15,7 @@ import { button } from "../../ui/components/button.js";
 import { related } from "../../ui/components/related.js";
 import { failureView, loading } from "../../ui/components/state.js";
 import { heading, mono } from "../../ui/components/text.js";
-import { openUrl } from "../../ui/open-url.js";
+import { canOpen, openUrl } from "../../ui/open-url.js";
 import { tokens, UI_FONT } from "../../ui/theme.js";
 import { ProjectDetails } from "../detail.js";
 import {
@@ -181,10 +181,12 @@ export default class ProjectPanel {
     return out;
   }
 
-  /** @param {import("../model.js").Environment} e */
+  /** An environment; its address is a link only when it can be opened.
+   *  @param {import("../model.js").Environment} e */
   environment(e) {
     const t = tokens();
     const url = e.url;
+    const link = canOpen(url);
     return h_flex()
       .id(`environment-${e.uuid}`)
       .min_w(0)
@@ -192,16 +194,16 @@ export default class ProjectPanel {
       .flex_wrap()
       .child(
         div()
-          .text_color(url ? t.accent : t.foreground)
+          .text_color(link ? t.accent : t.foreground)
           .child(e.name),
       )
       .children(environmentFacts(e).map((v) => div().text_size(11).text_color(t.muted).child(v)))
-      .when(url !== null, (el) =>
+      .when(Boolean(url), (el) => el.child(mono(url ?? "", 11).text_color(t.muted)))
+      .when(link, (el) =>
         el
           .cursor_pointer()
           .hover((s) => s.bg(t.hover))
-          .on_click(() => openUrl(url ?? ""))
-          .child(mono(url ?? "", 11).text_color(t.muted)),
+          .on_click(() => openUrl(url ?? "")),
       );
   }
 

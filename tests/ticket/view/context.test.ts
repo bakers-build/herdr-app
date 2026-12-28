@@ -29,6 +29,7 @@ import {
 } from "../../harness";
 
 const actions: any = await import("../../../mods/bakers/core/actions.js");
+const store: any = await import("../../../mods/bakers/ticket/store.js");
 const terminal: any = await import("../../../mods/bakers/ticket/terminal.js");
 const { findNode }: any = await import("../../../mods/bakers/core/herdr.js");
 const main = await Bun.file(new URL("../../fixtures/herdr-main.json", import.meta.url)).json();
@@ -988,4 +989,24 @@ test("a ticket whose project's name is not known still leads to its project", as
   const copy = mount(await load("bakers/main.js"), { view: "ticket.context" });
   await flush();
   expect(texts(find(copy.render(), "ticket-project"))).toEqual(["‹ Project"]);
+});
+
+test("AC7: a ticket that fails to load still leads back to its project", async () => {
+  activeSpace();
+  env.layout = bakersLayout(structuredClone(main));
+  backend();
+  await store.ready();
+  const real = env.fetch;
+  env.fetch = (url: string, opts?: any) =>
+    url.includes("/bb_ticket/")
+      ? Promise.resolve(new Response("nope", { status: 500 }))
+      : real(url, opts);
+  env.shared["bakers.selected"] = "SHOP-41";
+  const copy = mount(await load("bakers/main.js"), { view: "ticket.context" });
+  await flush();
+  const root = copy.render();
+  expect(texts(root)).toEqual(["‹ acme-shop", "HTTP 500"]);
+  click(find(root, "ticket-project"));
+  await flush(1);
+  expect(env.shared["bakers.project"]).toBe("p1");
 });

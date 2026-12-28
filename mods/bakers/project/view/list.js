@@ -2,7 +2,8 @@
 // Every readable project under its workspace, with the numbers other modules count for it
 // (project.count). The selection is shared (bakers.project), so the panel's project follows it.
 // Keys: Up and Down select, Enter, cmd-Enter or a double click show the project in the panel, / the
-// search, Esc clears it, R reads the projects and the numbers again.
+// search, Esc clears it, R reads the projects and the numbers again. The projects are also read when
+// the tab opens and every minute while it is open, as the tickets are; the known rows stay meanwhile.
 import { div } from "gpui-kit";
 import { h_flex, Input, InputState, ScrollHandle, v_flex } from "gpui-base";
 import { perform } from "../../core/actions.js";
@@ -14,7 +15,6 @@ import { tokens, UI_FONT } from "../../ui/theme.js";
 import { countTexts, KEY_HINT, listItems } from "../presenter/list.js";
 import {
   listState,
-  loadChoices,
   openProject,
   projectChoices,
   reloadChoices,
@@ -27,6 +27,8 @@ import {
 /** @typedef {import("../presenter/list.js").Heading} Heading */
 
 const CHECK_MS = 300;
+/** How often an open tab lists the projects again, as often as the window reads the tickets. */
+const RELOAD_MS = 60000;
 
 export default class ProjectList {
   /** @type {import("gpui-kit").FocusHandle} init sets it before the first render */
@@ -37,7 +39,7 @@ export default class ProjectList {
   filterFocused = false;
   /** @type {string | null} what the last check saw, to redraw only on a change */
   seen = null;
-  /** @type {string | null} the selection and search last scrolled to: a wheel scroll is left alone */
+  /** @type {string | null} the selection, search and place last scrolled to: a wheel scroll is left alone */
   followed = null;
   /** The selection last moved up: onto a group's first row, its heading is shown too. */
   up = false;
@@ -56,14 +58,15 @@ export default class ProjectList {
       this.filterFocused = false;
       cx?.notify?.();
     });
-    this.read(cx, loadChoices);
+    this.read(cx);
+    cx.timer.every(RELOAD_MS, (cx) => this.read(cx));
     cx.timer.every(CHECK_MS, (cx) => this.check(cx));
   }
 
-  /** @param {any} cx @param {() => Promise<unknown>} load */
-  read(cx, load) {
+  /** Lists the projects anew: one added or renamed since shows. @param {any} cx */
+  read(cx) {
     cx.spawn(async (/** @type {any} */ cx) => {
-      await load().catch(() => null); // listState() names the failure
+      await reloadChoices().catch(() => null); // listState() names the failure
       cx.notify();
     });
   }
@@ -121,7 +124,7 @@ export default class ProjectList {
 
   /** Reads the projects and the numbers again. @param {import("gpui-kit").Context} cx */
   refresh(cx) {
-    this.read(cx, reloadChoices);
+    this.read(cx);
     const retries = all("project.count").flatMap((c) => (c.retry ? [JSON.stringify(c.retry)] : []));
     for (const retry of new Set(retries)) void perform(JSON.parse(retry));
   }
@@ -143,11 +146,11 @@ export default class ProjectList {
     cx.notify();
   }
 
-  /** Scrolls the selected row into view when the selection, the search or the first rows changed.
+  /** Scrolls the selected row into view when the selection, the search or the row's place changed.
    *  @param {(Heading | Row)[]} items @param {string | null} selected */
   follow(items, selected) {
     const i = items.findIndex((x) => "project" in x && x.project.uuid === selected);
-    const key = JSON.stringify([selected, this.filter.value(), items.length > 0]);
+    const key = JSON.stringify([selected, this.filter.value(), i]);
     if (key === this.followed) return;
     this.followed = key;
     if (i >= 0) this.scroll.scroll_to_item(this.up && "heading" in items[i - 1] ? i - 1 : i);
