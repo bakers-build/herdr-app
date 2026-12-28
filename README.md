@@ -11,10 +11,20 @@ description, comments, agent, properties, activity) and, below it, the live run 
 that ticket with its terminal, 50/50 and resizable. A ticket never opens as a tab. Herdr places
 the mod in several blocks, tabs and overlays; each copy gets a route (`ticket.list`,
 `ticket.context`, `ticket.run`, `ticket.actions`,
-`project.filter`, ...), and the router runs that route's view. The code is split into a
+`project.list`, `project.context`, `project.filter`, ...), and the router runs that route's view. The code is split into a
 small framework (logic: `core`, `form`, `list`; drawing: `ui`) and modules (`ticket`, `runner`,
 `machine`, `project`, `shell`), each with its model, repository, commands, store, lists, view modes, forms,
 operations, views and routes. See [docs/architecture.md](docs/architecture.md).
+
+## Projects
+
+The rail's button Projects opens a tab beside Tickets with every project you can read, under its
+workspace, with its key, its open tickets and its active runs. The selected project shows in the
+right panel, beside the list: description, repository, environments, runners and open tickets. A
+ticket opens in the panel, and the link above it (`‹ <project>`) leads back; a runner opens in
+Manage bakers. Show tickets shows the project's tickets in the Tickets tab, Open on the web its page
+in bakers. Projects are only read here, and the names and values of their variables are never
+shown. After an update from a version without this panel, run the installer again.
 
 ## Manage bakers
 
@@ -96,6 +106,8 @@ socket, it stops before writing anything.
 | cmd-shift-N | New ticket |
 | cmd-K | Actions of the selected ticket (on the Tickets tab or while the panel shows it) and the bakers commands |
 | Tickets tab | Up/Down select (the panel follows), Enter, cmd-Enter or a double click show the ticket in the panel, `/` filter, N new ticket, R refresh; the filter bar narrows the list: My runs, Mine, State, Label, Type, Clear. My runs lists the tickets with an active run on one of your runners |
+| Projects tab | Up/Down select (the panel follows, once it shows a project), Enter, cmd-Enter or a double click show the project in the panel, `/` search by name, key or workspace, Esc clears it, R refresh |
+| Project panel (once clicked into) | R reads the project again |
 | Ticket panel (once clicked into) | A acts on the Needs-you card, E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, G shows the agent and focuses its run, R moves the run, D shows the next document tab, T goes to the next tab (Overview, Testing, Runs); a click on the title edits title and description: cmd-Enter saves, Esc cancels. Restart runs... is in `...` and cmd-K |
 
 The panel takes half the work area beside the list, also while a run shows; a dragged width

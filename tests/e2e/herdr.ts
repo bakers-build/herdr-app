@@ -105,6 +105,12 @@ function findNode(node: any, id: string): any {
   return null;
 }
 
+/** The children of the right panel's stack in the bakers layout as Herdr stored it. */
+export function panelChildren(home: string): string[] {
+  const body = findNode(readJson(join(home, "layouts", "bakers.json")), "panel-body");
+  return (body?.children ?? []).map((c: any) => String(c.id));
+}
+
 export type RunArea = { hidden: boolean; active: string | null; terminals: string[] };
 
 /**
