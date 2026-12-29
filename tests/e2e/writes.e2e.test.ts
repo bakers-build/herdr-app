@@ -81,9 +81,9 @@ describe.skipIf(!ON)("the overlay's writes on the bakers server", () => {
   });
 
   test("a runner's owner creates, starts and ends a thread", async () => {
-    // tests/contract/threads.php gave this one the executor herdr-core.
+    // The one tests/contract/threads.php gave the executor, as New thread offers it.
     const r = (await runners.listRunners()).find(
-      (r: any) => r.owner?.uuid === me.uuid && r.project?.uuid === process.env.BAKERS_E2E_PROJECT,
+      (r: any) => r.owner?.uuid === me.uuid && r.executor === "herdr-core",
     );
     const made = await threadCommands.create({
       runner: r.uuid,
@@ -91,7 +91,9 @@ describe.skipIf(!ON)("the overlay's writes on the bakers server", () => {
       labels: [],
       worktree: false,
     });
-    expect(made).toMatchObject({ uuid: expect.any(String), state: "new" });
+    // Not toMatchObject with expect.any: Bun writes the matcher into the object it checks.
+    expect(made.uuid).toBeString();
+    expect(made.state).toBe("new");
     const listed = async () =>
       (await threads.listThreads(r.project.uuid)).find((t: any) => t.uuid === made.uuid);
     expect(await listed()).toMatchObject({ title: "E2E thread", state: "new", runner: r.uuid });
