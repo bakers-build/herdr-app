@@ -90,7 +90,7 @@ test("a requested refresh is read once by the window's own task", async () => {
   const { get } = await import("../../mods/bakers/core/registry.js");
   await ready();
   const reads = () =>
-    env.calls.filter((c) => c.fn === "fetch" && /bb_run\/bb_run/.test(String(c.args[0]))).length;
+    env.calls.filter((c) => c.fn === "fetch" && /bb_run\/ticket/.test(String(c.args[0]))).length;
   const before = reads();
   requestRefresh();
   expect(getStore().started).toBeNull(); // asking starts no read in the asking copy

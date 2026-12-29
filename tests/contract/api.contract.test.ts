@@ -220,17 +220,17 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
     process.stdout.write(`contract: ${withRuns} of ${some.length} listed tickets have runs\n`);
   });
 
-  test("the bb_run search by project, closed and identifier with a fieldset is accepted", async () => {
+  test("the bb_run/ticket search by project, closed and identifier with a fieldset is accepted", async () => {
     const list = await tickets.listOpen();
     const ids = list.slice(0, 5).map((t: any) => t.identifier);
-    const rows = await api.search("bb_run", "bb_run", {
+    const rows = await api.search("bb_run", "ticket", {
       filter: [
         ["ticket_id.project_id.id", "=", PROJECT],
         ["ticket_id.closed", "=", false],
         ["ticket_id.identifier", "IN", ids],
       ],
       fields: {
-        "bb_run--bb_run": [
+        "bb_run--ticket": [
           "state",
           "agent",
           "harness",

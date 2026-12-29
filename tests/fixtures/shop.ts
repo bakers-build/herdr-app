@@ -244,7 +244,7 @@ export function resources(
       });
     for (const r of runs)
       out.push({
-        type: "bb_run--bb_run",
+        type: "bb_run--ticket",
         id: r.id,
         attributes: { state: r.state, agent: r.agent, started_at: r.started_at, closed: r.closed },
         relationships: {
@@ -300,7 +300,7 @@ export function resources(
           ),
         },
         comments: { data: comments.map((c: any) => ref("bb_comment--bb_comment", c.id)) },
-        runs: { data: runs.map((r: any) => ref("bb_run--bb_run", r.id)) },
+        runs: { data: runs.map((r: any) => ref("bb_run--ticket", r.id)) },
       },
     });
   }

@@ -21,7 +21,7 @@ export const readRunner = async (uuid) => toRunner(await read(...RUNNER, uuid, I
  * @param {string} runner its uuid @returns {Promise<{ ticket: string, number: number | null }[]>}
  */
 export async function activeRuns(runner) {
-  const rows = await search("bb_run", "bb_run", {
+  const rows = await search("bb_run", "ticket", {
     filter: [
       ["conductor_id.id", "=", runner],
       ["state", "IN", ["claimed", "running"]],

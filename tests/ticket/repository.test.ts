@@ -72,7 +72,7 @@ const TWO_PROJECTS = {
 const TICKET_FIELDS =
   "fields[bb_ticket--bb_ticket]=identifier,title,state,labels,frozen,frozen_at,closed,closed_date,changed,assignee_name,ticket_type,claim_machine,conductor_id,project_id,blocked_by";
 const RUN_FIELDS =
-  "fields[bb_run--bb_run]=state,agent,harness,started_at,closed,ticket_id,conductor_id";
+  "fields[bb_run--ticket]=state,agent,harness,started_at,closed,ticket_id,conductor_id";
 
 test("the list asks for a sparse fieldset and leaves the runs to a search of their own", async () => {
   await repository.listOpen(["SHOP-49"]);
@@ -90,7 +90,7 @@ test("listRuns searches the runs of the open tickets and of the tabs, sparse", a
   await repository.listRuns(["SHOP-49"]);
   const urls = fetched()
     .map((u) => decodeURIComponent(u))
-    .filter((u) => u.includes("/bb_run/bb_run?"));
+    .filter((u) => u.includes("/bb_run/ticket?"));
   expect(urls.length).toBe(2);
   for (const u of urls) {
     expect(u).toContain(RUN_FIELDS);
@@ -105,7 +105,7 @@ test("listRuns searches the runs of the open tickets and of the tabs, sparse", a
 
 test("listRuns skips the tab search without tabs", async () => {
   await repository.listRuns();
-  const urls = fetched().filter((u) => u.includes("/bb_run/bb_run?"));
+  const urls = fetched().filter((u) => u.includes("/bb_run/ticket?"));
   expect(urls.length).toBe(1);
 });
 
@@ -358,7 +358,7 @@ test("the searches that page through everything sort by a unique key", async () 
   const paged = fetched()
     .map((u) => decodeURIComponent(u))
     .filter(
-      (u) => /\/bb_(run|comment)\/bb_(run|comment)\?/.test(u) && u.includes("page[limit]=50"),
+      (u) => /\/bb_(run\/ticket|comment\/bb_comment)\?/.test(u) && u.includes("page[limit]=50"),
     );
   // two run searches, the plan comments, the three comment searches of the detail
   expect(paged.length).toBe(6);
@@ -468,7 +468,7 @@ test("listRuns and planComments carry no project condition", async () => {
   await repository.planComments();
   const urls = fetched()
     .map((u) => decodeURIComponent(u))
-    .filter((u) => /\/bb_(run|comment)\/bb_(run|comment)\?/.test(u));
+    .filter((u) => /\/bb_(run\/ticket|comment\/bb_comment)\?/.test(u));
   expect(urls.length).toBe(3);
   for (const u of urls) expect(u).not.toContain("project_id");
 });

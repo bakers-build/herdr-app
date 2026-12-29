@@ -31,7 +31,7 @@ const LIST_FIELDS = {
 /** A run's own runner tells whose run it is; the ticket may be on another one by now. */
 const RUN_INCLUDE = ["conductor_id"];
 const RUN_FIELDS = {
-  "bb_run--bb_run": [
+  "bb_run--ticket": [
     "state",
     "agent",
     "harness",
@@ -100,7 +100,7 @@ export async function listOpen(tabs = []) {
  */
 export async function listRuns(tabs = []) {
   const find = (/** @type {import("../core/api.js").Query["filter"]} */ filter) =>
-    search("bb_run", "bb_run", {
+    search("bb_run", "ticket", {
       filter,
       include: RUN_INCLUDE,
       fields: RUN_FIELDS,
