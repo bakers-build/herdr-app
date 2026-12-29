@@ -1,5 +1,5 @@
-# Lint, format check, type check, hygiene and Herdr-types checks, and test with a coverage
-# floor, on every push and PR.
+# Lint, format check, type check, hygiene, Herdr-types and dead-code checks, and test with a
+# coverage floor, on every push and PR.
 # Follows Herdr's ci.yml (herdrdev/herdr-app v0.1.15): pinned Bun, actions pinned
 # to commits, read-only token, and caches that only pushes to main save, so PR
 # caches can't evict the one everybody restores. See docs/conventions.md.
