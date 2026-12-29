@@ -355,6 +355,7 @@ export default class TicketList {
             h_flex()
               .id("filter")
               .w(220)
+              .min_w(0)
               .h(28)
               .px(8)
               .items_center()
