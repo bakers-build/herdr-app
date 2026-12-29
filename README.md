@@ -20,7 +20,7 @@ operations, views and routes. See [docs/architecture.md](docs/architecture.md).
 
 The rail's button Projects opens a tab beside Tickets with every project you can read, under its
 workspace, with its key, its open tickets and its active runs. The selected project shows in the
-right panel, beside the list: description, repository, environments, threads, runners and open tickets. A
+right panel, beside the list: description, repository, environments, runners, threads and open tickets. A
 ticket opens in the panel, and the link above it (`‹ <project>`) leads back; a runner opens in
 Manage bakers. Show tickets shows the project's tickets in the Tickets tab, Open on the web its page
 in bakers. The projects themselves are only read here, and the names and values of their variables are never
