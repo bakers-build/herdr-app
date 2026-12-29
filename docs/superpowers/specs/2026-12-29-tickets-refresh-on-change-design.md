@@ -1,6 +1,6 @@
 # Tickets refresh on a change; "needs you" comes from herdr-core (HERDRAPP-61)
 
-Status: proposed. cw decided the points marked **cw** on 2026-12-29, in the ticket and in the plan run. The points
+Status: approved by cw on 2026-12-29, in the plan run. cw decided the points marked **cw** on 2026-12-29, in the ticket and in the plan run. The points
 marked **Call** are the planner's.
 
 ## Intent
@@ -73,8 +73,9 @@ The plan comments of the list are no longer read: only the old rule used them.
 
 Herdr can report the end of a terminal before the server has closed the run. The ticket is read at once. If the answer
 contradicts the terminal (it ended and its run is still active, or it started and no run is active), the ticket is read
-again after 3 s and after 10 s, then never (**Call**). A run is matched by the terminal's label `bakers.run` where it
-names one, else by "any active run". A terminal that only stopped working gets the one read.
+again after 3 s and after 10 s, then never (**Call**). Any active run of the ticket counts: the
+terminal's label `bakers.run` is a run number, which the mod does not read. While another terminal of the ticket is
+live, an end contradicts nothing. A terminal that only stopped working gets the one read.
 
 ### Machines that disconnect
 
@@ -125,8 +126,7 @@ What the 300 ms timers of the list and the panel also did:
 **Call:** a one-second tick in the window compares `terminals()` with what it last saw, for the starts, ends and stops.
 It reads local data only, and sends a request only when it finds one of these. Herdr redraws views on such a change, but
 a redraw is no place to start a read, and nothing says that a hidden window redraws; its docs do say that timers keep
-running then. What views show of
-"needs you" is read in `render` and needs no tick.
+running then. What views show of "needs you" is read in `render` and needs no tick.
 
 ## Needs you
 
