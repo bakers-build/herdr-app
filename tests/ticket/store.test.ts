@@ -183,6 +183,7 @@ test("records carry the newest run's start and the active run, and no reason", a
   expect(byId["SHOP-60"].since).toBe(NOW - 120 * 60000);
   for (const r of store.records()) expect(r).not.toHaveProperty("why");
   expect(store.partial("SHOP-41")).not.toHaveProperty("why");
+  expect(store.partial("SHOP-41")).not.toHaveProperty("since");
 });
 
 test("myRuns() holds the tickets with an active run on my runner, not a plan, a review or another's run", async () => {
@@ -263,7 +264,7 @@ test("ticket(id) returns the detail with its runs", async () => {
   expect(d).not.toHaveProperty("why");
   expect(d.ticket.type).toBe("bug");
   expect(d.runs.length).toBe(1);
-  expect(d.since).toBe(NOW - 60 * 60000);
+  expect(d).not.toHaveProperty("since");
 });
 
 test("a record carries the ticket's type", async () => {

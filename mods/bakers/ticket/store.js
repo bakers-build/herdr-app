@@ -274,7 +274,7 @@ export function createStore(api, options = {}) {
       keepBodies(ticket, details.get(ticket?.id ?? id));
       const comments = ticket?.comments ?? [];
       const runs = ticket?.runs ?? [];
-      const detail = { ticket, comments, runs, since: since(runs) };
+      const detail = { ticket, comments, runs };
       details.set(ticket?.id ?? id, detail);
       return detail;
     },
@@ -302,14 +302,7 @@ export function createStore(api, options = {}) {
         (/** @type {any} */ x) => x.identifier === idOrUuid || x.id === idOrUuid,
       );
       if (!t) return null;
-      const f = facts.get(t.id);
-      return {
-        ticket: { ...t },
-        comments: [],
-        runs: t.runs ?? [],
-        since: f?.since ?? null,
-        partial: true,
-      };
+      return { ticket: { ...t }, comments: [], runs: t.runs ?? [], partial: true };
     },
 
     /** @param {string} idOrUuid */

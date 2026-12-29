@@ -1,6 +1,6 @@
-// ui/components/entry: one entry of a feed: a muted meta line (first part strong), then the
-// body; foldable entries show their first line until opened ("Click to read" while their body
-// is not loaded) (the comments of an item).
+// ui/components/entry: one entry of a feed (the comments of an item): a muted meta line (first
+// part strong), then the body; foldable entries show their first line until opened ("Click to
+// read" while their body is not loaded).
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 

@@ -68,6 +68,28 @@ test("the agent line says this computer for a local run terminal", async () => {
   expect(texts(find(root, "agent-line"))).toEqual(["Claude Code needs you on this computer, 35m"]);
 });
 
+test("with several terminals the header, G and the run area show the one that waits", async () => {
+  env.terminals = [live("t7", "SHOP-41", { status: "working" }), waits("vps/t2")];
+  const copy = await ticketPanel();
+  expect(texts(find(copy.render(), "agent-line"))).toEqual(["Claude Code needs you on vps, 35m"]);
+  env.layout = bakersLayout(main);
+  findNode(env.layout, "panel").hidden = false;
+  findNode(env.layout, "panel-body").active = "ticket";
+  env.calls.length = 0;
+  key(copy.render(), "g");
+  await applies();
+  expect(findNode(env.layout, "run-terminal").content).toEqual({ terminal: "vps/t2" });
+  expect(runs().filter(([c]) => c === "pane.focus")).toEqual([
+    ["pane.focus", { terminal: "vps/t2" }],
+  ]);
+});
+
+test("a ticket without any run says the agent needs you while its terminal waits", async () => {
+  env.terminals = [live("t7", "SHOP-56", { status: "blocked" })];
+  const root = (await ticketPanel("SHOP-56")).render();
+  expect(texts(find(root, "agent-line"))).toEqual(["The agent needs you on this computer"]);
+});
+
 test("title at 18 px, 600", async () => {
   const root = (await ticketPanel()).render();
   const title = findText(root, "Checkout fails with an empty cart");

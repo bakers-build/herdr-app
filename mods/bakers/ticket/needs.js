@@ -1,7 +1,9 @@
-// ticket/needs: whether a ticket needs you, as its run's own agent says it: a live run terminal
-// labelled with the ticket reports "blocked". Read from Herdr's live data when a view draws, so
+// ticket/needs: whether a ticket needs you, as its run's own agent says it: the ticket's run
+// terminal (ticket/terminal) reports "blocked". Read from Herdr's live data when a view draws, so
 // it appears and goes without a request.
-import { agents, terminals } from "herdr";
+import { agents } from "herdr";
+
+import { runTerminal } from "./terminal.js";
 
 /** The reason by the kind the agent reports; any other kind only waits. */
 const WORDS = /** @type {Record<string, string>} */ ({
@@ -16,16 +18,8 @@ const WORDS = /** @type {Record<string, string>} */ ({
  * @returns {{ text: string, since: number | null } | null}
  */
 export function needsYou(id, uuid) {
-  const waiting = terminals().find((t) => {
-    const v = t?.labels?.["bakers.ticket"];
-    return (
-      t.state === "live" &&
-      t.status === "blocked" &&
-      v != null &&
-      (v === id || Boolean(uuid && v === uuid))
-    );
-  });
-  if (!waiting) return null;
+  const waiting = runTerminal(id, uuid);
+  if (waiting?.status !== "blocked") return null;
   return {
     text: WORDS[waiting.report?.kind] ?? "Waits for you",
     since: agents().find((a) => a.address === waiting.address)?.since ?? null,
