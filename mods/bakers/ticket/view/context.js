@@ -1,5 +1,5 @@
-// ticket/view/context: the right panel's ticket child (route ticket.context, half of the work area,
-// also while a run shows below it; cmd-shift-T), the ticket's work area. It follows the selected ticket
+// ticket/view/context: the right panel's ticket child (route ticket.context, 70 % of the work
+// area, also while a run shows below it; cmd-shift-T), the ticket's work area. It follows the selected ticket
 // (shared bakers.selected), loads it and its activity and draws, top to bottom in one scroll: the
 // link to its project, the document's header, title and Needs-you card, then the canvas zones
 // (view/canvas.js) and the inspector groups (view/inspector.js), in the order of ticket/placement.js, the web ticket page's

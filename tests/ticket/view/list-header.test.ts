@@ -51,6 +51,16 @@ test("row 1: / text field, ..., New ticket, in that order; no project button", a
   expect(find(root, "project-button")).toBeUndefined();
 });
 
+test("in a narrow list the / field shrinks; ... and New ticket keep their size", async () => {
+  const root = (await list()).render();
+  const field = find(root, "filter").calls;
+  expect(field.w).toEqual([220]);
+  expect(field.min_w).toEqual([0]);
+  expect(field.flex_none).toBeUndefined();
+  for (const id of ["list-menu", "new-ticket"])
+    expect(find(root, id).calls.flex_none).toBeDefined();
+});
+
 test("the filter bar starts with Projects: all, then Machines", async () => {
   const root = (await list()).render();
   const ids: string[] = [];

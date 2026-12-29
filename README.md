@@ -137,7 +137,7 @@ socket, it stops before writing anything.
 | Project panel (once clicked into) | R reads the project again |
 | Ticket panel (once clicked into) | A acts on the Needs-you card, E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, G shows the agent and focuses its run, R moves the run, D shows the next document tab, T goes to the next tab (Overview, Testing, Runs); a click on the title edits title and description: cmd-Enter saves, Esc cancels. Restart runs... is in `...` and cmd-K |
 
-The panel takes half the work area beside the list, also while a run shows; a dragged width
+The panel takes 70 % of the work area and the list 30 %, also while a run shows; a dragged width
 stays. Hide in the run's header leaves the run alone and gives the ticket the full
 height until Show agent (G).
 
