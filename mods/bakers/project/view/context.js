@@ -61,8 +61,8 @@ export default class ProjectPanel {
     if (!uuid || !panelShows("project")) return;
     const seen = JSON.stringify(
       contributed().map((r) => {
-        const state = r.state?.();
-        return [r.rows(uuid), state?.loaded, classify(state?.error)?.message];
+        const state = r.state?.(uuid);
+        return [r.rows(uuid), r.tool?.(uuid), state?.loaded, classify(state?.error)?.message];
       }),
     );
     if (seen !== this.seen) {

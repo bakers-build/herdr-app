@@ -7,8 +7,9 @@ import { heading } from "../components/text.js";
 import { tokens } from "../theme.js";
 
 /**
- * A field: { name, type: "input" | "textarea" | "checkbox" | "choice", label?, heading?,
- * value?, placeholder?, rows?, size?, strong?, options? }.
+ * A field: { name, type: "input" | "textarea" | "checkbox" | "choice" | "multi", label?, heading?,
+ * value?, placeholder?, rows?, size?, strong?, options?, one?, note? }. A choice holds one option,
+ * a multi a list of them; there, options with the same one(option) exclude each other.
  */
 export class FormInputs {
   /** @param {any} def @param {import("../../form/state.js").FormState} state @param {() => void} [onType] */
@@ -48,8 +49,59 @@ export class FormInputs {
   }
 }
 
-/** @param {any} f @param {FormInputs} inputs */
+/** The options of a choice or a multi as pills. @param {any} f @param {FormInputs} inputs */
+function options(f, inputs) {
+  const t = tokens();
+  const state = inputs.state;
+  const chosen = () => {
+    const v = state.values[f.name];
+    return f.type === "multi" ? v : [v];
+  };
+  /** What a press on an option leaves chosen. @param {string} o */
+  const pressed = (o) => {
+    if (f.type !== "multi") return o;
+    if (chosen().includes(o)) return chosen().filter((/** @type {string} */ c) => c !== o);
+    const rival = (/** @type {string} */ c) => f.one && f.one(c) === f.one(o);
+    return [...chosen().filter((/** @type {string} */ c) => !rival(c)), o];
+  };
+  return h_flex()
+    .flex_wrap()
+    .gap(6)
+    .children(
+      f.options.map((/** @type {string} */ o) => {
+        const on = chosen().includes(o);
+        return h_flex()
+          .id(`${f.name}-${o}`)
+          .h(24)
+          .px(10)
+          .items_center()
+          .rounded(12)
+          .border(1)
+          .border_color(on ? t.foreground : t.border)
+          .when(on, (el) => el.font_semibold())
+          .text_size(12)
+          .cursor_pointer()
+          .on_click((_e, cx) => {
+            state.set(f.name, pressed(o));
+            cx.notify();
+          })
+          .child(o);
+      }),
+    );
+}
+
+/** A field as drawn, its note muted below. @param {any} f @param {FormInputs} inputs */
 export function field(f, inputs) {
+  const el = control(f, inputs);
+  if (!f.note) return el;
+  return v_flex()
+    .gap(4)
+    .child(el)
+    .child(div().text_size(11).text_color(tokens().muted).child(f.note));
+}
+
+/** @param {any} f @param {FormInputs} inputs */
+function control(f, inputs) {
   const t = tokens();
   const state = inputs.state;
   const error = state.errors[f.name];
@@ -76,30 +128,10 @@ export function field(f, inputs) {
       )
       .child(f.label);
   }
-  if (f.type === "choice")
-    return h_flex()
-      .flex_wrap()
-      .gap(6)
-      .children(
-        f.options.map((/** @type {string} */ o) =>
-          h_flex()
-            .id(`${f.name}-${o}`)
-            .h(24)
-            .px(10)
-            .items_center()
-            .rounded(12)
-            .border(1)
-            .border_color(state.values[f.name] === o ? t.foreground : t.border)
-            .when(state.values[f.name] === o, (el) => el.font_semibold())
-            .text_size(12)
-            .cursor_pointer()
-            .on_click((_e, cx) => {
-              state.set(f.name, o);
-              cx.notify();
-            })
-            .child(o),
-        ),
-      );
+  if (f.type === "choice" || f.type === "multi") {
+    const pills = options(f, inputs);
+    return f.heading ? v_flex().gap(4).child(heading(f.heading)).child(pills) : pills;
+  }
   const input = inputs.input(f.name);
   const box = div()
     .id(`field-${f.name}`)

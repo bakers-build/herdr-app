@@ -2,13 +2,16 @@
 // submit already finished. The drawing
 // (ui/form) keeps the text inputs and writes their values here.
 
+/** What an untouched field holds, by type; "" for any other. @type {Record<string, () => any>} */
+const EMPTY = { checkbox: () => false, multi: () => [] };
+
 export class FormState {
   /** @param {{ fields?: { name: string, type: string, value?: any }[] }} def */
   constructor(def) {
     /** @type {Record<string, any>} */
     this.values = {};
     for (const f of def.fields ?? [])
-      this.values[f.name] = f.value ?? (f.type === "checkbox" ? false : "");
+      this.values[f.name] = f.value ?? (f.type in EMPTY ? EMPTY[f.type]() : "");
     /** @type {Record<string, string>} */
     this.errors = {};
     /** @type {{ kind: string, message: string } | null} */
