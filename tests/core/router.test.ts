@@ -1,8 +1,8 @@
 import { beforeEach, expect, test } from "bun:test";
-import { env, reset } from "../harness";
+import { env, reset, runs } from "../harness";
 
 const registry: any = await import("../../mods/bakers/core/registry.js");
-const { openRoute, viewOf } = await import("../../mods/bakers/core/router.js");
+const { openRoute, openTerminal, viewOf }: any = await import("../../mods/bakers/core/router.js");
 
 beforeEach(() => {
   reset();
@@ -48,4 +48,42 @@ test("openRoute: extra wins over open; a route without open sends only mod and p
 test("openRoute for an unknown route opens nothing and returns null", () => {
   expect(openRoute("no.such.route")).toBeNull();
   expect(env.calls.filter((c: any) => c.fn === "openOverlay")).toEqual([]);
+});
+
+test("openTerminal shows a terminal below the route's bar in a modal and gives it the keyboard", () => {
+  registry.define("route", "gadget.bar", { view: class {} });
+  expect(openTerminal("gadget.bar", { gadget: "g1" }, "vps/t7")).toBe("overlay-1");
+  expect(env.calls.filter((c: any) => c.fn === "openOverlay").map((c: any) => c.args[0])).toEqual([
+    {
+      kind: "dialog",
+      modal: true,
+      width: 0.8,
+      height: 0.8,
+      layout: {
+        id: "terminal-overlay",
+        type: "column",
+        children: [
+          {
+            id: "terminal-overlay-bar",
+            type: "block",
+            size: { px: 40 },
+            resizable: false,
+            content: { mod: "bakers", props: { view: "gadget.bar", gadget: "g1" } },
+          },
+          {
+            id: "terminal-overlay-terminal",
+            type: "block",
+            size: { weight: 1 },
+            content: { terminal: "vps/t7" },
+          },
+        ],
+      },
+    },
+  ]);
+  expect(runs()).toEqual([["pane.focus", { terminal: "vps/t7" }]]);
+});
+
+test("openTerminal for an unknown route opens nothing and returns null", () => {
+  expect(openTerminal("no.such.route", {}, "t7")).toBeNull();
+  expect(env.calls).toEqual([]);
 });

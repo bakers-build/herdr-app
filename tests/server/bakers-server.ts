@@ -1,6 +1,7 @@
 // The self-hosted bakers server for the contract and E2E runs: starts the release image, installs
 // it on SQLite, seeds the server's own e2e test world (scripts/e2e/seed-test-world.sh), creates an
-// API key for the seeded user fixture-agent and two plan comments on the fixture ticket. Needs
+// API key for the seeded user fixture-agent, two plan comments on the fixture ticket and a running
+// thread in its project. Needs
 // Docker; the image is public. It is always the newest dev image, so a change of the server that
 // breaks the mod shows here first; BAKERS_SERVER_IMAGE picks another, e.g. to compare versions. The contract and E2E runs use different container names and ports,
 // so both can run at once.
@@ -14,7 +15,7 @@ export const IMAGE =
 export const CONTRACT_SERVER = { name: "herdr-contract", port: 18080 };
 export const E2E_SERVER = { name: "herdr-e2e", port: 18081 };
 
-/** settings.sqlite.php, key.php and comments.php live beside the contract test. */
+/** settings.sqlite.php, key.php, comments.php and threads.php live beside the contract test. */
 const FILES = join(import.meta.dir, "..", "contract");
 
 export type Server = {
@@ -121,6 +122,13 @@ export async function startServer(o: {
     "plan comments",
   );
   step(`seeded plan comments ${seeded.trim()}`);
+  // The seeded world has no thread and no runner that tells its executor.
+  sh(["docker", "cp", join(FILES, "threads.php"), `${name}:/tmp/threads.php`], "docker cp");
+  const thread = exec(
+    `cd /var/www/html && vendor/bin/drush php:script /tmp/threads.php -- ${fixtures.project_uuid} fixture-agent`,
+    "thread",
+  );
+  step(`seeded a thread ${thread.trim()}`);
   sh(
     [
       "docker",

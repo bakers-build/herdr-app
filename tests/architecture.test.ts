@@ -1,7 +1,7 @@
 // The bakers mod's architecture (docs/architecture.md):
 //   framework  core/ form/ list/ — logic: technique, form handling, list engine;
 //              ui/ — drawing: components, form drawing, theme, icons; knows no module
-//   modules    ticket/ runner/ machine/ project/ shell/ — each with model, repository (reads), commands
+//   modules    ticket/ runner/ machine/ project/ thread/ shell/ — each with model, repository (reads), commands
 //              (writes), store, state, presenter/, list/, form/, operations/, view/,
 //              register.js (the module's routes and contributions)
 // Module logic draws nothing; views compose and draw; modules meet through each other's
@@ -13,7 +13,7 @@ import "./harness";
 
 const ROOT = resolve(import.meta.dir, "../mods/bakers");
 const FRAMEWORK = ["core", "form", "list", "ui"];
-const MODULES = ["ticket", "runner", "machine", "project", "shell"];
+const MODULES = ["ticket", "runner", "machine", "project", "thread", "shell"];
 const PUBLIC = ["model.js", "state.js", "store.js", "presenter", "list"];
 
 async function files(dir: string): Promise<string[]> {
@@ -58,6 +58,7 @@ test("the mod is main.js, the framework and the modules", async () => {
     "project",
     "runner",
     "shell",
+    "thread",
     "ticket",
     "ui",
   ]);

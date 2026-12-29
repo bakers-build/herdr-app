@@ -16,6 +16,7 @@ const tickets: any = await import("../../mods/bakers/ticket/repository.js");
 const projects: any = await import("../../mods/bakers/project/repository.js");
 const runners: any = await import("../../mods/bakers/runner/repository.js");
 const machines: any = await import("../../mods/bakers/machine/repository.js");
+const threads: any = await import("../../mods/bakers/thread/repository.js");
 const { asDetail, asProject }: any = await import("../../mods/bakers/project/model.js");
 
 /** What `bakers auth token` does: the key's client credentials for an access token. */
@@ -211,6 +212,7 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
           started_at: r.started_at ?? null,
           closed: Boolean(r.closed),
           owner: r.conductor_id?.owner_user_id?.id ?? null,
+          executor: null, // the list does not read it
         }))
         .sort(byUuid);
       if (expected.length) withRuns++;
@@ -220,17 +222,17 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
     process.stdout.write(`contract: ${withRuns} of ${some.length} listed tickets have runs\n`);
   });
 
-  test("the bb_run search by project, closed and identifier with a fieldset is accepted", async () => {
+  test("the bb_run/ticket search by project, closed and identifier with a fieldset is accepted", async () => {
     const list = await tickets.listOpen();
     const ids = list.slice(0, 5).map((t: any) => t.identifier);
-    const rows = await api.search("bb_run", "bb_run", {
+    const rows = await api.search("bb_run", "ticket", {
       filter: [
         ["ticket_id.project_id.id", "=", PROJECT],
         ["ticket_id.closed", "=", false],
         ["ticket_id.identifier", "IN", ids],
       ],
       fields: {
-        "bb_run--bb_run": [
+        "bb_run--ticket": [
           "state",
           "agent",
           "harness",
@@ -425,6 +427,25 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
           expect(v === null || typeof v === "string").toBe(true);
       }
     }
+  });
+
+  test("listThreads: the seeded thread with its runner, owner and run", async () => {
+    const t = (await threads.listThreads(PROJECT)).find((t: any) => t.title === "Contract thread");
+    expect(t).toMatchObject({
+      state: "running",
+      owner: { uuid: await api.me() },
+      run: { state: "running", executor: "herdr-core", runtime: "host" },
+    });
+    expect(t.created).toBeString();
+    const runner = (await runners.listRunners()).find((r: any) => r.uuid === t.runner);
+    expect(runner).toMatchObject({ executor: "herdr-core", label: t.runnerLabel });
+  });
+
+  test("listLabels: only the workspace's agent and runtime labels", async () => {
+    const workspace = asProject(await projects.readProject(PROJECT)).workspace?.uuid;
+    const labels = await threads.listLabels(workspace);
+    expect(labels).toContain("agent:contract");
+    for (const l of labels) expect(l).toMatch(/^(agent|runtime):/);
   });
 
   test("listRunners and listMachines: the server takes both reads, includes and filters", async () => {

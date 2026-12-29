@@ -37,6 +37,8 @@ export function runTerminal(id, uuid) {
 }
 
 export const NO_TERMINAL = "No live run terminal";
+/** The executor whose terminals are Herdr's. */
+export const EXECUTOR = "herdr-core";
 
 /**
  * Why "Show agent" cannot show the run, or null when it can.
@@ -44,8 +46,12 @@ export const NO_TERMINAL = "No live run terminal";
  */
 export function runReason(ticket, terminal) {
   if (terminal) return null;
+  const active = activeRun(ticket.runs);
+  // Before the machine: connecting it would not bring this terminal here.
+  if (active?.executor && active.executor !== EXECUTOR)
+    return `The run's terminal is in ${active.executor}, not in Herdr`;
   const m = ticket.claim_machine;
-  if (activeRun(ticket.runs) && m && !machines().some((x) => x.name === m))
+  if (active && m && !machines().some((x) => x.name === m))
     return `The run is on ${m}, which Herdr is not connected to`;
   return NO_TERMINAL;
 }

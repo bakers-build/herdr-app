@@ -86,3 +86,58 @@ test("lists stand in their order, a long label is cut", () => {
   expect(find(all[0], "related-g1").nodes[0].calls.truncate).toEqual([]);
   expect(env.calls).toEqual([]);
 });
+
+const tool = (o: any = {}) => ({
+  tool: () => ({ label: "New gadget", action: ["gadget.new", "b1"], reason: null, ...o }),
+});
+
+test("a tool stands beside the label and performs its action", async () => {
+  registry.define("action", "gadget.new", {
+    run: (...a: any[]) => performed.push(["gadget.new", ...a]),
+  });
+  const el = gadgets(tool());
+  expect(texts(el)).toEqual(["Gadgets", "New gadget", "Gadget one", "on"]);
+  click(find(el, "related-tool-gadgets"));
+  await flush(1);
+  expect(performed).toEqual([["gadget.new", "b1"]]);
+  expect(texts(gadgets({ tool: () => null }))).toEqual(["Gadgets", "Gadget one", "on"]);
+});
+
+test("a tool with a reason is disabled and shows the reason as tooltip", () => {
+  const button = find(gadgets(tool({ reason: "No box is free" })), "related-tool-gadgets");
+  expect(button.calls.disabled).toEqual([true]);
+  expect(button.calls.tooltip).toEqual(["No box is free"]);
+  expect(button.calls.on_click).toBeUndefined();
+});
+
+test("a row with a reason is no link and shows it", () => {
+  const el = gadgets({ rows: () => [{ ...row, reason: "Not started" }] });
+  expect(texts(el)).toEqual(["Gadgets", "Gadget one", "on", "Not started"]);
+  const drawn = find(el, "related-g1");
+  expect(drawn.calls.on_click).toBeUndefined();
+  expect(drawn.calls.cursor_pointer).toBeUndefined();
+});
+
+test("a row's tools perform their own action, not the row's", async () => {
+  registry.define("action", "gadget.stop", {
+    run: (...a: any[]) => performed.push(["gadget.stop", ...a]),
+  });
+  const tools = [{ id: "stop", label: "Stop", action: ["gadget.stop", "g1"] }];
+  const el = gadgets({ rows: () => [{ ...row, tools }] });
+  expect(texts(el)).toEqual(["Gadgets", "Gadget one", "on", "Stop"]);
+  const c = click(find(el, "related-g1-stop"));
+  await flush(1);
+  expect(c.stopped).toBe(true);
+  expect(performed).toEqual([["gadget.stop", "g1"]]);
+});
+
+test("state gets the object's id", () => {
+  const asked: string[] = [];
+  gadgets({
+    state: (id: string) => {
+      asked.push(id);
+      return { loaded: true, error: null };
+    },
+  });
+  expect(asked).toEqual(["b1"]);
+});

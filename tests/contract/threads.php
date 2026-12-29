@@ -1,0 +1,55 @@
+<?php
+
+/**
+ * @file
+ * Contract and E2E tests only: `drush php:script threads.php -- <project uuid> <user>` gives the
+ * user's runner of the project the executor herdr-core, creates the label agent:contract in the
+ * project's workspace, and a running thread "Contract thread" on that runner with a run that tells
+ * its executor and runtime. Prints the ids.
+ */
+
+[$uuid, $name] = [$extra[0] ?? throw new \RuntimeException('No project uuid.'), $extra[1] ?? 'fixture-agent'];
+$etm = \Drupal::entityTypeManager();
+$one = function (string $type, array $by) use ($etm) {
+  $found = $etm->getStorage($type)->loadByProperties($by);
+  return reset($found) ?: throw new \RuntimeException("No $type with " . json_encode($by));
+};
+// Refuses a field the server does not have, naming those it has.
+$create = function (string $type, ?string $bundle, array $values) use ($etm) {
+  $key = $etm->getDefinition($type)->getKey('bundle');
+  if ($key && $bundle) {
+    $values[$key] = $bundle;
+  }
+  $entity = $etm->getStorage($type)->create($values);
+  foreach (array_keys($values) as $field) {
+    if (!$entity->hasField($field)) {
+      throw new \RuntimeException("$type has no field $field; it has: " . implode(',', array_keys($entity->getFields())));
+    }
+  }
+  $entity->save();
+  return $entity;
+};
+
+$project = $one('bb_project', ['uuid' => $uuid]);
+$user = $one('user', ['name' => $name]);
+\Drupal::service('account_switcher')->switchTo($user);
+
+$runner = $one('bb_conductor', ['project_id' => $project->id(), 'owner_user_id' => $user->id()]);
+$runner->set('executor', 'herdr-core')->save();
+
+$workspace = $project->get('group_id')->entity->get('workspace_id')->target_id;
+$label = $create('bb_term', 'label', ['name' => 'agent:contract', 'workspace_id' => $workspace]);
+$thread = $create('bb_thread', 'bb_thread', [
+  'title' => 'Contract thread',
+  'project_id' => $project->id(),
+  'conductor_id' => $runner->id(),
+  'state' => 'running',
+]);
+$run = $create('bb_run', 'thread', [
+  'thread_id' => $thread->id(),
+  'conductor_id' => $runner->id(),
+  'state' => 'running',
+  'executor' => 'herdr-core',
+  'runtime' => 'host',
+]);
+print 'runner=' . $runner->id() . ' label=' . $label->id() . ' thread=' . $thread->id() . ' run=' . $run->id() . "\n";
