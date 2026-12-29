@@ -62,7 +62,7 @@ herdr-core 0.1.23 (`machines.rs`, `api.rs`, `remote.rs`), Herdr 0.1.21 (`AGENTS.
 - **D2** **The address comes from the server and goes into a shell line.** User must match `^[A-Za-z_][\w.-]*$`, host `^[A-Za-z0-9][A-Za-z0-9.-]*$`,
    port 1 to 65535, the uuid a UUID. Anything else is not connected: "Its SSH address is not understood". IPv6 literals fall under this.
 - **D3** **Host keys (AC6):** ssh accepts and stores the key of a first connection. What is given up: whoever answers at the address then is trusted.
-   The mod therefore dials only while this computer is in the private network.
+   An address in the private network is therefore dialled only from inside it (D12). For a direct address the risk stays, also outside it.
 - **D4** **A changed key** is refused by ssh. The reason names `ssh-keygen -R bakers-<uuid>`, which forgets the old one; the mod does not run it.
 - **D5** **Name:** the machine's name in lower case, other characters as `-`, starting with a letter or digit, 32 at most; `-2`, `-3` … while it is taken or shaped like a terminal id
    (`t14`). A mod entry the user renamed keeps that name. herdr-core also refuses its own name (by default the hostname), which `hc machine ls` does not show: on `name_taken` the next free name is tried, five names at most.
@@ -81,9 +81,10 @@ herdr-core 0.1.23 (`machines.rs`, `api.rs`, `remote.rs`), Herdr 0.1.21 (`AGENTS.
     move `updated`, so it can remove nothing. A sync also needs a known signed-in user, and a list without any machine counts only when the next load says the same: one odd answer must not cut every connection. Every process call is asynchronous.
 - **D11** **Steps:** read this computer's network state and `hc machine ls`; work out the changes with a pure function; remove, then add in parallel. A changed
     address is a removal and an add under the same name, so a name the user gave stays. Right before a removal the list is read again: an entry the user put under that name stays.
-- **D12** **Nothing is dialled outside the private network.** Whether a machine is online is Herdr's to find out: ssh's own words are the reason.
+- **D12** **An address in the private network is dialled only while this computer is joined:** in a foreign network another computer could answer there. Such an address starts with `bb-`, ends in this computer's own
+    domain in that network, or is an IP of tailscale's range (100.64.0.0/10). Any other address is direct and is dialled in every network state: AC1 asks for every machine with an address. Whether a machine is online is Herdr's to find out: ssh's own words are the reason.
 - **D13** **Two windows:** the core refuses doubles by itself, and the refusal that names the mod's own entry is no problem. In one window no sync starts while another runs;
-    it ends because Herdr stops each `hc` call after 30 s ("… took longer than 30 s and was stopped"). The login servers are read with the machines (`runner/store.js`), whose load has a limit, too.
+    it ends because Herdr stops each `hc` call after 30 s ("… took longer than 30 s and was stopped"; `docs/herdr-reference.md`). When `hc machine ls` fails, *Connect again* shows its error and tries every 5 s. The login servers are read with the machines (`runner/store.js`), whose load has a limit, too.
 - **D14** **Another bakers user:** the next good load shows other machines, and the entries follow.
 
 ### State and reasons (`machine/state.js`)
@@ -111,7 +112,7 @@ herdr-core 0.1.23 (`machines.rs`, `api.rs`, `remote.rs`), Herdr 0.1.21 (`AGENTS.
 ### Surfaces
 
 - **D19** **Ticket (AC7, AC10):** the run's machine is that of the runner the run started on; if that is not readable, `claim_machine` when exactly one machine has that name or `machine_id`. If it is not connected, *Agent and runner* shows
-    "Runs on krew-prod, not reachable" and the reason, *Show agent* is off with the same words, and the sign-in button **Join private network** shows for `signed-out` and `other`. The run itself is still found by its terminal label, whatever the machine's Herdr name.
+    "Runs on krew-prod, not reachable" and the reason, *Show agent* is off with the same words, and the sign-in button **Join private network** shows for `signed-out` and `other`, unless the machine's address is direct. The run itself is still found by its terminal label, whatever the machine's Herdr name.
     In `other` the command itself refuses and says how to leave the other network; the mod never signs the user out. `none` and `missing` have no button.
     **Signed in as another user:** the address names the machine's *SSH user* (`bakers` unless its owner set one), and terminals belong to a user's own herdr-core. If the machine is connected but its `machine_id` is not readable there and no terminal of the run is found, *Show agent* says
     "Herdr is signed in to <machine> as <user>, not as the user its runs belong to. Its owner can change SSH user in Manage bakers". The mod cannot choose the user: bakers' policy allows only that one.
@@ -121,8 +122,8 @@ herdr-core 0.1.23 (`machines.rs`, `api.rs`, `remote.rs`), Herdr 0.1.21 (`AGENTS.
     Until the runners are read, the list says "Loading tickets…". A chosen machine that is gone is dropped after a good load.
 - **D21** **Recently closed** is filtered on the server by `conductor_id.machine.id`; with *No machine* also chosen, by an OR group with `conductor_id.id IS NULL`.
     `core/api.js` gets the query part `any` for it. The fallback for older CLIs (`bakers dropsh`) cannot do OR and says so.
-- **D22** **Overlay (AC12):** the machine's detail shows the connection, its reason, **Connect again** when it is not connected, and the network state with **Join private network**. Connect again: a hand-added entry, and one that wants a login, opens
-    `hc machine login <name>` in a tab; any other machine is removed and added anew by the window task.
+- **D22** **Overlay (AC12):** the machine's detail shows the connection, its reason, **Connect again** when it is not connected, and the network state with **Join private network**. Connect again: a hand-added entry opens
+    `hc machine login <name>` in a tab; any other machine is removed and added anew by the window task, since herdr-core skips the login for a `--via` entry.
 
 ### Refined after the reviews
 

@@ -17,7 +17,7 @@ export function machineLine(ticket, terminal) {
     text: `Runs on ${m.name}, ${m.state === "connecting" ? "connecting" : "not reachable"}`,
     reason: m.reason ?? "",
     // no sign-in gives a machine an address or makes it one of yours
-    join: m.state === "unreachable" && canJoin(),
+    join: m.state === "unreachable" && canJoin(m.address),
     workspace: workspaceOf(ticket.project),
   };
 }

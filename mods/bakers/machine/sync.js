@@ -37,6 +37,8 @@ const FOLLOW_MS = 600_000;
 const FOLLOW_EVERY_MS = 3000;
 /** How often the reason of an entry that is down is read again. */
 const LOOK_EVERY_MS = 10_000;
+/** How long connect again waits after herdr-core did not answer. */
+const RETRY_MS = 5000;
 
 const ASKED_AT = "bakers.networkAskedAt";
 const WSL = "Herdr with its core in WSL is not connected automatically";
@@ -52,6 +54,8 @@ let followed = 0;
 let looked = { at: 0, machines: "" };
 /** The machines the user asked to connect again. @type {Set<string>} */
 let again = new Set();
+/** When herdr-core last did not list its machines. */
+let failedAt = 0;
 /** Why the last try at a machine failed, by uuid. @type {Map<string, string>} */
 let tried = new Map();
 /** The machine whose core said that it is this computer's, at that address. @type {Machine | null} */
@@ -64,6 +68,7 @@ export function _resetForTests() {
   followed = 0;
   looked = { at: 0, machines: "" };
   again = new Set();
+  failedAt = 0;
   tried = new Map();
   mine = null;
 }
@@ -156,7 +161,8 @@ function believable() {
   return empty !== 1;
 }
 
-async function pass() {
+/** @param {number} now */
+async function pass(now) {
   // these machines to the end: a later load has its own sync, and its own right to be believed
   const { machines, updated } = getMachines();
   const ok = believable();
@@ -167,9 +173,17 @@ async function pass() {
     return publish({ problems, adding: new Set() });
   }
   looked = { at: Date.now(), machines: looked.machines || JSON.stringify(herdrMachines()) };
-  const [net, entries] = await Promise.all([network(), listEntries().catch(() => null)]);
-  // without the entries, what the user asked for waits for the next sync
-  if (!entries) return publish({ network: net, adding: new Set(again) });
+  const [net, entries] = await Promise.all([
+    network(),
+    listEntries().catch((e) => String(e?.message ?? e)),
+  ]);
+  if (typeof entries === "string") {
+    // what the user asked for is tried again soon, and says why it waits
+    failedAt = now;
+    const problems = new Map(getMachines().problems);
+    for (const id of again) problems.set(id, `herdr-core does not answer: ${entries}`);
+    return publish({ network: net, adding: new Set(), problems });
+  }
   publish({ network: net, adding: new Set(), entries });
   // one that came back meanwhile is left alone
   const anew = new Set([...again].filter((id) => connectionTo(id)?.state !== "connected"));
@@ -204,30 +218,31 @@ async function pass() {
   if (todo.remove.length) await readEntries();
 }
 
-/** One sync of Herdr's machines; nothing while one runs. */
-export async function sync() {
+/** One sync of Herdr's machines; nothing while one runs. @param {number} [now] */
+export async function sync(now = Date.now()) {
   if (checking() || busy) return;
   busy = true;
   try {
-    await pass();
+    await pass(now);
   } finally {
     busy = false;
   }
 }
 
 /**
- * Connect again, asked for by the user. An entry added by hand, and one that wants a login, signs in
- * in a tab; any other machine is added anew by the window task.
+ * Connect again, asked for by the user. An entry added by hand signs in in a tab; any other machine
+ * is added anew by the window task: for a command like the mod's, herdr-core skips the login.
  * @param {string} uuid
  */
 export function connectAgain(uuid) {
   const name = connectionTo(uuid)?.herdr;
   const entry = getMachines().entries.find((e) => e.name === name);
-  if (name && (!entry || !ownerUuid(entry) || entry.state === "needs_login")) {
+  if (name && !(entry && ownerUuid(entry))) {
     run("tab.new", { name: `Connect ${name}`, argv: ["hc", "machine", "login", name] });
     return;
   }
   again.add(uuid);
+  failedAt = 0;
   showConnecting(uuid);
 }
 
@@ -269,7 +284,8 @@ export async function tick(now = Date.now()) {
   if (checking()) return;
   if (busy) return look(now);
   const { updated } = getMachines();
-  if ((updated !== null && updated !== synced) || again.size) return sync();
-  if (await followSignIn(now)) return sync();
+  const asked = again.size > 0 && now - failedAt >= RETRY_MS;
+  if ((updated !== null && updated !== synced) || asked) return sync(now);
+  if (await followSignIn(now)) return sync(now);
   await look(now);
 }

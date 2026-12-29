@@ -2,7 +2,7 @@
 // and why a machine cannot be connected. A pure function: machine/sync.js reads what goes in and
 // carries out what comes out. Entries added by hand are only ever read.
 import { herdrName, ownerUuid, parseAddress, viaLine } from "./address.js";
-import { isSelf } from "./network.js";
+import { inNetwork, isSelf } from "./network.js";
 
 /** @typedef {import("./model.js").Machine} Machine */
 /** @typedef {import("./entries.js").Entry} Entry */
@@ -28,12 +28,14 @@ export function isThisComputer(m, ids, network) {
   return isId(ids[""], m) || Boolean(at && isSelf(network, at.host));
 }
 
-/** The command to connect a machine with, or why there is none. @param {Machine} m
- *  @param {Network} network @returns {{ via: string } | { reason: string }} */
+/** The command to connect a machine with, or why there is none. An address in the private network is
+ *  not dialled from outside it: in a foreign network another computer could answer there.
+ *  @param {Machine} m @param {Network} network @returns {{ via: string } | { reason: string }} */
 function wayTo(m, network) {
-  if (network.state !== "joined") return { reason: network.reason ?? "No private network" };
   const at = parseAddress(m.address);
   if (!at) return { reason: "Its SSH address is not understood" };
+  if (network.state !== "joined" && inNetwork(network, at.host))
+    return { reason: network.reason ?? "No private network" };
   try {
     return { via: viaLine(m.uuid, at) };
   } catch (/** @type {any} */ e) {

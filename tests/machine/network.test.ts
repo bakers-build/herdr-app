@@ -27,6 +27,29 @@ test("this computer is known by its DNS name or IP", () => {
   expect(net.isSelf(of(status({ Self: null }), prefs, []), "")).toBe(false);
 });
 
+test.each([
+  ["bb-krew", true],
+  ["BB-krew.net.example.", true],
+  ["laptop.net.example", true], // this computer's own domain there
+  ["100.64.0.7", true],
+  ["100.127.255.1", true],
+  ["100.128.0.1", false],
+  ["100.64.example.com", false],
+  ["203.0.113.7", false],
+  ["krew.example.com", false],
+  ["othernet.example", false],
+  ["krew", false],
+])("%s is an address in the private network: %p", (host, is) => {
+  expect(net.inNetwork(of(status({ BackendState: "Stopped" }), prefs, []), host)).toBe(is);
+});
+
+test("signed in to another network, its domain is not the private network's", () => {
+  const other = of(status(), prefs, ["https://vpn.b"]);
+  expect(other.state).toBe("other");
+  expect(net.inNetwork(other, "laptop.net.example")).toBe(false);
+  expect(net.inNetwork(other, "bb-krew")).toBe(true);
+});
+
 test("running is joined in a workspace's network, or when that cannot be told", () => {
   expect(of(status(), prefs, ["https://vpn.a"]).state).toBe("joined");
   expect(of(status(), prefs, []).state).toBe("joined");

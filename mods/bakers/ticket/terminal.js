@@ -47,9 +47,10 @@ export const EXECUTOR = "herdr-core";
  * started on; when that runner is not readable, the one claim_machine names, if only one fits.
  * @param {{ runs: any[], claim_machine: string | null }} ticket
  * @returns {{ name: string, state: "connected" | "connecting" | "unreachable" | "unknown",
- *   reason: string | null, user: string | null } | null}
+ *   reason: string | null, user: string | null, address?: string | null } | null}
  *   null without an active run, or while nothing is known of its machine; user: whom Herdr is
- *   signed in as, when the machine_id that user should see is not there
+ *   signed in as, when the machine_id that user should see is not there; address: the machine's in
+ *   bakers, while it is not reachable
  */
 export function runMachine(ticket) {
   const run = activeRun(ticket.runs);
@@ -85,7 +86,7 @@ export function runMachine(ticket) {
     return { name: m.name, state: "connected", reason: null, user };
   }
   const state = c.state === "connecting" ? "connecting" : "unreachable";
-  return { name: m.name, state, reason: c.reason, user: null };
+  return { name: m.name, state, reason: c.reason, user: null, address: m.address };
 }
 
 /**

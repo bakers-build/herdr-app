@@ -148,6 +148,17 @@ test("outside the private network an entry stays, with the network's reason", ()
   }
 });
 
+test.each(["joined", "signed-out", "missing", "other", "none", "waiting", "unknown"])(
+  "AC1: network %s: a machine with a direct address is added, one in the network only when joined",
+  (state) => {
+    const network = { state, reason: state === "joined" ? null : "R", self: null };
+    const krew = machine(2, "krew", { address: "ssh://cw@krew.example.com:2222" });
+    const r = work({ machines: [fw, krew], network });
+    expect(r.add).toEqual(state === "joined" ? [add(fw), add(krew)] : [add(krew)]);
+    expect([...r.problems]).toEqual(state === "joined" ? [] : [[fw.uuid, "R"]]);
+  },
+);
+
 test("AC12: connect again removes the mod's right entry, too, and adds it anew", () => {
   const again = new Set([fw.uuid]);
   expect(work({ machines: [fw], entries: [own(fw, "my-box")], again })).toMatchObject({

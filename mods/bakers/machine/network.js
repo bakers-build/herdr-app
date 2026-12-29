@@ -135,3 +135,19 @@ export async function readNetwork(logins) {
 /** Whether an address is this computer's. @param {Network} network @param {string} host */
 export const isSelf = ({ self }, host) =>
   self !== null && (self.names.includes(hostName(host)) || self.ips.includes(host));
+
+/** tailscale's own range of addresses. */
+const TAILSCALE_IP = /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+$/;
+
+/** Whether an address belongs to the private network, joined or not: bakers names a machine there
+ *  bb-…; else this computer's own domain there or the IP tells. @param {Network | null} network
+ *  @param {string} host */
+export function inNetwork(network, host) {
+  const name = hostName(host);
+  // in another network that domain is the other one's
+  const own = network?.state === "other" ? "" : (network?.self?.names[1] ?? "");
+  const domain = own.replace(/^[^.]*/, "");
+  return (
+    name.startsWith("bb-") || (domain !== "" && name.endsWith(domain)) || TAILSCALE_IP.test(name)
+  );
+}

@@ -59,14 +59,16 @@ of them. The mod reads them with the runners, adds the missing ones to Herdr's m
 its own entry when a machine is gone from bakers. It never changes an entry you added yourself, and
 it installs nothing.
 
-**Taking part.** This computer needs [tailscale](https://tailscale.com/download) and has to be in your
-workspace's private network: *Join private network* (on the ticket or at a machine in Manage bakers)
+**Taking part.** A machine whose address is in your workspace's private network (`bb-…`) connects only
+while this computer is in it, too, with [tailscale](https://tailscale.com/download): *Join private network* (on the ticket or at a machine in Manage bakers)
 runs `bakers tailscale up` in a tab. On a Mac the Tailscale app alone is enough to connect; joining
-needs its terminal command too, installed from the app's settings. The other machine needs an SSH address in bakers and herdr-core.
+needs its terminal command too, installed from the app's settings. A machine with a direct address
+connects without the private network. Each machine needs an SSH address in bakers, and herdr-core.
 Whatever is missing is named at the ticket and at the machine.
 
 **Host keys.** ssh accepts a machine's host key on the first connection and keeps it in your
-`known_hosts` as `bakers-<machine uuid>`. When the key changes later, the machine is refused and the
+`known_hosts` as `bakers-<machine uuid>`. That first key is not checked: whoever answers at the address
+then is trusted, for a direct address also outside the private network. When the key changes later, the machine is refused and the
 reason names the command that forgets the old key: `ssh-keygen -R bakers-<machine uuid>`. Run it only
 if you know why the key changed.
 

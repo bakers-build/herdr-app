@@ -1,12 +1,15 @@
 // machine/presenter/network: this computer in the private network, in words, and whether signing in
 // helps. The overlay and the ticket offer the same sign-in (action machine.signin).
-import { distinctLogins } from "../network.js";
-import { getMachines } from "../state.js";
+import { distinctLogins, inNetwork } from "../network.js";
+import { getMachines, parseAddress } from "../state.js";
 
 /** Whether the sign-in to the private network can connect this computer: without the command
- *  tailscale, or without any private network, it cannot. */
-export function canJoin() {
+ *  tailscale, or without any private network, it cannot. With an address, whether that helps to
+ *  reach it: a direct one needs no private network. @param {string | null} [address] */
+export function canJoin(address) {
   const { network } = getMachines();
+  const at = parseAddress(address);
+  if (at && !inNetwork(network, at.host)) return false;
   return network !== null && !network.noCommand && ["signed-out", "other"].includes(network.state);
 }
 

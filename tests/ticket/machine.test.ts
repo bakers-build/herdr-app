@@ -150,6 +150,16 @@ test("AC11: without the terminal command the sign-in cannot run, so it is not of
   expect(machineLine(ticket("c2"), undefined)?.join).toBe(false);
 });
 
+test("AC11: a machine with a direct address is not helped by the sign-in, so it is not offered", async () => {
+  await known({ network: net("signed-out") });
+  const all = state.getMachines().machines.map((m: any) => ({
+    ...m,
+    address: "ssh://cw@krew.example.com",
+  }));
+  state.setMachines({ machines: all });
+  expect(machineLine(ticket("c2"), undefined)).toMatchObject({ reason: OFFLINE, join: false });
+});
+
 test("AC10, AC11: the panel shows the machine, the reason and Join private network", async () => {
   const machines = [{ id: uuid(2), name: "krew-prod", address: "ssh://bakers@bb-2" }];
   world({

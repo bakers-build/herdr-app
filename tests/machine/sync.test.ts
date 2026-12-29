@@ -489,22 +489,45 @@ test("AC12: connect again on the mod's entry that is down makes it anew, under i
   expect(w.changed()).toHaveLength(2);
 });
 
-test("AC12: connect again outlasts a list that Herdr could not give", async () => {
+test("AC12: connect again outlasts a list that Herdr could not give, with its error and a pause", async () => {
   const w = down();
   loaded([fw]);
   await s.tick();
   const { hc } = env;
   env.hc = () => ({ code: 1, stdout: "", stderr: "no server" });
   s.connectAgain(fw.uuid);
-  await s.tick();
-  expect(w.changed()).toEqual([]);
   expect(state.connectionTo(fw.uuid).state).toBe("connecting");
+  const now = Date.now();
+  env.calls.length = 0;
+  await s.tick(now);
+  expect(hcCalls()).toHaveLength(1);
+  expect(state.connectionTo(fw.uuid).text).toBe(
+    "Not reachable: herdr-core does not answer: no server",
+  );
   env.hc = hc;
-  await s.tick();
+  for (let n = 1; n < 5; n++) await s.tick(now + n * 1000);
+  expect(w.changed()).toEqual([]);
+  await s.tick(now + 5000);
   expect(w.changed()).toEqual([
     ["rm", "cw-framework"],
     ["add", "cw-framework", "bb-1"],
   ]);
+  expect(state.getMachines().problems.size).toBe(0);
+});
+
+test("AC12: a click on connect again does not wait for the pause", async () => {
+  const w = down();
+  loaded([fw]);
+  await s.tick();
+  const { hc } = env;
+  env.hc = () => ({ code: 1, stdout: "", stderr: "no server" });
+  s.connectAgain(fw.uuid);
+  const now = Date.now();
+  await s.tick(now);
+  env.hc = hc;
+  s.connectAgain(fw.uuid);
+  await s.tick(now + 1000);
+  expect(w.changed()).toHaveLength(2);
 });
 
 test("connect again on a machine that is connected meanwhile leaves it alone", async () => {
@@ -518,11 +541,7 @@ test("connect again on a machine that is connected meanwhile leaves it alone", a
   expect(state.connectionTo(fw.uuid).state).toBe("connected");
 });
 
-test("AC12: connect again opens the login in a tab for a hand-added entry and one that wants a login", async () => {
-  const login = (name: string) => [
-    "tab.new",
-    { name: `Connect ${name}`, argv: ["hc", "machine", "login", name] },
-  ];
+test("AC12: connect again opens the login in a tab for a hand-added entry", async () => {
   const w = hcWorld([worker]);
   env.machines = [{ name: "worker", layout: "unavailable" }];
   env.shared["bakers.machineIds"] = { worker: "key-1" };
@@ -530,13 +549,38 @@ test("AC12: connect again opens the login in a tab for a hand-added entry and on
   await s.sync();
   s.connectAgain(fw.uuid);
   await s.tick();
-  expect(runs()).toEqual([login("worker")]);
+  expect(runs()).toEqual([
+    ["tab.new", { name: "Connect worker", argv: ["hc", "machine", "login", "worker"] }],
+  ]);
   expect(w.changed()).toEqual([]);
-  env.shared["bakers.machineIds"] = {};
-  const v = down({ state: "needs_login", why: null });
+});
+
+test("AC12: the mod's entry that wants a login is tried anew, without a tab, and says why again", async () => {
+  // herdr-core skips the login for a --via entry, so a tab could not sign in
+  const w = down({ state: "needs_login", why: null });
+  w.refuse["bb-1"] = {
+    kind: "needs_login",
+    message: `${line(fw)} wants a login typed by a person`,
+  };
+  loaded([fw]);
   await s.sync();
   s.connectAgain(fw.uuid);
   await s.tick();
-  expect(runs().at(-1)).toEqual(login("cw-framework"));
-  expect(v.changed()).toEqual([]);
+  expect(runs()).toEqual([]);
+  expect(w.changed()).toEqual([
+    ["rm", "cw-framework"],
+    ["add", "cw-framework", "bb-1"],
+  ]);
+  env.machines = [];
+  expect(state.connectionTo(fw.uuid).text).toBe("Not connected: It does not let you in as cw");
+});
+
+test("AC1: outside the private network a machine with a direct address connects, one in it does not", async () => {
+  const w = hcWorld();
+  w.tailscale.status.BackendState = "NeedsLogin";
+  const krew = machine(2, "krew", { address: "ssh://cw@krew.example.com:2222" });
+  loaded([fw, krew]);
+  await s.sync();
+  expect(w.changed()).toEqual([["add", "krew", "krew.example.com"]]);
+  expect(state.connectionTo(fw.uuid).reason).toBe("This computer is not in the private network");
 });
