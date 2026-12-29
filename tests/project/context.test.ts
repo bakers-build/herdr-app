@@ -258,7 +258,7 @@ test("AC11: the project's read fails alone, with Retry", async () => {
   await show();
   const root = copy.render();
   expect(texts(find(root, "project-header")).slice(0, 2)).toEqual(["acme-shop", "ACMESHOP"]);
-  expect(section(root, "project-failure")).toEqual(["HTTP 500", "Retry"]);
+  expect(section(root, "project-failure")).toEqual(["HTTP 500: bb_project/bb_project/p1", "Retry"]);
   expect(texts(root)).not.toContain("None");
   expect(section(root, "project-environments")).toContain("live");
   heal();
@@ -274,7 +274,11 @@ test("AC11: the environments' read fails alone, keeping what was read before", a
   const copy = await mounted();
   await show();
   let root = copy.render();
-  expect(section(root, "project-environments")).toEqual(["ENVIRONMENTS", "HTTP 500", "Retry"]);
+  expect(section(root, "project-environments")).toEqual([
+    "ENVIRONMENTS",
+    "HTTP 500: bb_environment/bb_environment",
+    "Retry",
+  ]);
   expect(section(root, "project-description")).toContain("The shop of acme");
   heal();
   click(find(find(root, "project-environments"), "retry"));
@@ -286,7 +290,7 @@ test("AC11: the environments' read fails alone, keeping what was read before", a
   root = copy.render();
   expect(section(root, "project-environments").slice(0, 4)).toEqual([
     "ENVIRONMENTS",
-    "HTTP 500",
+    "HTTP 500: bb_environment/bb_environment",
     "Retry",
     "live",
   ]);
@@ -377,5 +381,7 @@ test("the poll redraws when another module's rows change", async () => {
   await tickets.refresh();
   poll();
   expect(notified).toBe(1);
-  expect(section(copy.render(), "related-project-tickets")).toContain("HTTP 500");
+  expect(section(copy.render(), "related-project-tickets")).toContain(
+    "HTTP 500: bb_comment/bb_comment",
+  );
 });

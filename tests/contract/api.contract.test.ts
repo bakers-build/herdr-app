@@ -35,6 +35,9 @@ async function token() {
   return { base_url: URL, token: t.access_token, token_type: "Bearer" };
 }
 
+/** What the stubbed `bakers --version` prints; null: the version cannot be read. */
+let cliVersion: string | null = "0.36.0";
+
 describe.skipIf(!URL)("contract with the bakers server", () => {
   beforeAll(() => {
     api._resetForTests();
@@ -42,8 +45,26 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
     env.exec = async (_cmd: string, argv: string[]) => {
       if (argv[0] === "auth" && argv[1] === "token")
         return { code: 0, stdout: JSON.stringify(await token()), stderr: "" };
+      if (argv[0] === "--version" && cliVersion)
+        return { code: 0, stdout: `${cliVersion}\n`, stderr: "" };
       return { code: 1, stdout: "", stderr: `unexpected bakers ${argv.join(" ")}` };
     };
+  });
+
+  test("an unknown resource type gives the status and the resource, never the CLI hint", async () => {
+    const readable = cliVersion;
+    try {
+      for (const version of [readable, null]) {
+        cliVersion = version;
+        api._resetForTests();
+        const e: any = await api.search("bb_runner", "bb_runner").catch((x: any) => x);
+        expect(e.code).toBe(404);
+        expect(e.message).toBe("HTTP 404: bb_runner/bb_runner");
+      }
+    } finally {
+      cliVersion = readable;
+      api._resetForTests();
+    }
   });
 
   test("a boolean filter is sent as 1/0, which the server applies", async () => {

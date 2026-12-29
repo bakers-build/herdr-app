@@ -3,7 +3,9 @@
 // keeps it in memory only, sends it with fetch to <base_url>/jsonapi/..., and asks the CLI
 // again after a 401. An older CLI without that command is read through `bakers dropsh`
 // instead, one process per request; both give the same JSON:API document.
-import { BakersError, run } from "./cli.js";
+// Each request names the CLI whose token it uses (X-Bakers-Client: bakers/<version>); without a
+// readable version it goes out without that header.
+import { BakersError, run, version } from "./cli.js";
 import { normalize } from "./jsonapi.js";
 
 /** @typedef {[string, string, (string | number | boolean | string[])?]} Condition [path, operator, value; IN and NOT IN take a list] */
@@ -12,18 +14,33 @@ import { normalize } from "./jsonapi.js";
 const value = (v) => (typeof v === "boolean" ? (v ? "1" : "0") : String(v));
 /** @typedef {{ filter?: Condition[], include?: string[], fields?: Record<string, string[]>, sort?: string, limit?: number, offset?: number, all?: boolean }} Query */
 
-/** @type {{ base: string, token: string } | null} */
+/** @typedef {{ base: string, token: string, client: string | null }} Session client: the CLI's version */
+
+/** @type {Session | null} */
 let session = null;
 /** @type {"fetch" | "dropsh" | null} */
 let mode = null;
 
-/** The token request in flight, shared by parallel callers. @type {Promise<{ base: string, token: string } | null> | null} */
+/** The token request in flight, shared by parallel callers. @type {Promise<Session | null> | null} */
 let pending = null;
+
+/** How long a read of the CLI's version is kept, a failed one included: a server that refuses every
+ *  token must not start a version process per request. */
+const VERSION_AGE = 10 * 60_000;
+/** The last read of the CLI's version, and when it began. @type {{ at: number, value: Promise<string | null> } | null} */
+let versionRead = null;
+
+function cliVersion() {
+  if (!versionRead || Date.now() - versionRead.at > VERSION_AGE)
+    versionRead = { at: Date.now(), value: version() };
+  return versionRead.value;
+}
 
 export function _resetForTests() {
   session = null;
   mode = null;
   pending = null;
+  versionRead = null;
 }
 
 /** @param {string} [stale] the token a request was refused with: refresh unless the session already holds a newer one */
@@ -36,8 +53,11 @@ async function token(stale) {
 
 async function askToken() {
   try {
-    const t = await run(["auth", "token"], "bakers auth token");
-    session = { base: String(t.base_url).replace(/\/$/, ""), token: t.token };
+    const [t, client] = await Promise.all([
+      run(["auth", "token"], "bakers auth token"),
+      cliVersion(),
+    ]);
+    session = { base: String(t.base_url).replace(/\/$/, ""), token: t.token, client };
     mode = "fetch";
     return session;
   } catch (/** @type {any} */ e) {
@@ -52,6 +72,17 @@ async function askToken() {
 /** The signed-in server's address, once a token was handed out; null before and through dropsh. */
 export const serverUrl = () => session?.base ?? null;
 
+/** The server's own reason in an error document, or null. The hint it adds for a client without the
+ *  X-Bakers-Client header says nothing about what failed, so it is no reason. @param {any} body */
+function reason(body) {
+  const errors = Array.isArray(body?.errors) ? body.errors : [];
+  for (const e of errors) {
+    const text = e?.detail || e?.title;
+    if (text && !/X-Bakers-Client header missing/i.test(text)) return String(text);
+  }
+  return null;
+}
+
 /** @param {string} path @param {URLSearchParams} params */
 async function get(path, params) {
   const q = params.toString();
@@ -63,7 +94,11 @@ async function get(path, params) {
     let r;
     try {
       r = await fetch(`${s.base}/jsonapi${path ? `/${path}` : ""}${q ? `?${q}` : ""}`, {
-        headers: { Authorization: `Bearer ${s.token}`, Accept: "application/vnd.api+json" },
+        headers: {
+          Authorization: `Bearer ${s.token}`,
+          Accept: "application/vnd.api+json",
+          ...(s.client ? { "X-Bakers-Client": `bakers/${s.client}` } : {}),
+        },
       });
     } catch (e) {
       throw new BakersError(path, null, `bakers offline: ${e instanceof Error ? e.message : e}`, {
@@ -82,8 +117,7 @@ async function get(path, params) {
       } catch {
         // not JSON
       }
-      const err = body?.errors?.[0];
-      throw new BakersError(path, r.status, err?.detail || err?.title || `HTTP ${r.status}`);
+      throw new BakersError(path, r.status, reason(body) ?? `HTTP ${r.status}: ${path}`);
     }
     return r.json();
   }

@@ -24,9 +24,10 @@ mods/bakers/
                                 registerAll() calls every register()
 
   core/      framework logic    technique, knows no module
-    cli.js                        the bakers CLI: tools (writes), auth token, dropsh
+    cli.js                        the bakers CLI: tools (writes), auth token, dropsh, version
     api.js                        reading JSON:API with the CLI's short-lived token (fetch);
-                                  bakers dropsh for an older CLI; a new token after a 401
+                                  bakers dropsh for an older CLI; a new token after a 401;
+                                  names the CLI's version in X-Bakers-Client when readable
     jsonapi.js                    a JSON:API document as plain entities (includes resolved)
     errors.js                     every failure in one kind: offline, api, invalid, denied,
                                   conflict, failed
@@ -477,7 +478,7 @@ offline.
   every readable project, the workspace catalogs and the signed-in user (`ticket/store.js`), the runners and their starts and
   stops (`runner/store.js`), the machines (`machine/state.js`), the open project's detail
   (`project/detail.js`, held by its panel), its threads (`thread/store.js`)
-  and the token (`core/api.js`). All are created on first use, never at module top level
+  and the token and the CLI's version (`core/api.js`). All are created on first use, never at module top level
   (Herdr's `AGENTS.md`).
 - **Shared between copies (`setShared`):** identifiers, counts and flags only
   (`bakers.projects` (the chosen projects' uuids, none = every project; Clear keeps it),

@@ -174,7 +174,7 @@ test("a failed reload keeps the projects and tells the error", async () => {
   await expect(ctx.reloadChoices()).rejects.toBeDefined();
   expect(ctx.projectChoices()).toHaveLength(2);
   expect(ctx.listState().loaded).toBe(true);
-  expect(ctx.listState().error.message).toBe("HTTP 500");
+  expect(ctx.listState().error.message).toBe("HTTP 500: bb_project/bb_project");
   env.fetch = good;
   projects.push(many[2]);
   await ctx.reloadChoices();

@@ -97,7 +97,12 @@ test("a failed read shows Retry, never None, and keeps the rows", async () => {
   const heal = intercept("/bb_thread/", broken);
   await store.serve();
   const copy = await panel();
-  expect(texts(section(copy))).toEqual(["Threads", "New thread", "HTTP 500", "Retry"]);
+  expect(texts(section(copy))).toEqual([
+    "Threads",
+    "New thread",
+    "HTTP 500: bb_thread/bb_thread",
+    "Retry",
+  ]);
   heal();
   find(section(copy), "retry").calls.on_click[0]({}, { notify() {} });
   await flush(2);

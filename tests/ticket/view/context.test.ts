@@ -1005,7 +1005,7 @@ test("AC7: a ticket that fails to load still leads back to its project", async (
   const copy = mount(await load("bakers/main.js"), { view: "ticket.context" });
   await flush();
   const root = copy.render();
-  expect(texts(root)).toEqual(["‹ acme-shop", "HTTP 500"]);
+  expect(texts(root)).toEqual(["‹ acme-shop", "HTTP 500: bb_ticket/bb_ticket/u41"]);
   click(find(root, "ticket-project"));
   await flush(1);
   expect(env.shared["bakers.project"]).toBe("p1");

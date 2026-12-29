@@ -222,7 +222,7 @@ test("the runners of a project: only its own, with their state; a click opens th
   await store.load();
   expect(texts(list())).toEqual([
     "Runners",
-    "HTTP 500",
+    "HTTP 500: bb_conductor/bb_conductor",
     "Retry",
     "cw-macbook · acme-shop",
     "online",

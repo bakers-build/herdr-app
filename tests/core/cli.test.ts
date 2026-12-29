@@ -80,3 +80,36 @@ test("a write the server refuses gives the server's reason, not the HTTP status"
   for (const body of [null, "<html>", { errors: [] }, { errors: [{}] }])
     expect(await refuse(body)).toBe("HTTP 422");
 });
+
+/** Answers every exec with this result. */
+const answer = (r: { code: number; stdout: string; stderr: string }) => {
+  env.exec = async () => r;
+};
+
+test("version is what `bakers --version` prints, asked with a short timeout", async () => {
+  let opts: any;
+  env.exec = async (_c, _a, o) => {
+    opts = o;
+    return { code: 0, stdout: "0.36.0\n", stderr: "" };
+  };
+  expect(await api.version()).toBe("0.36.0");
+  expect(env.calls).toEqual([{ fn: "exec", args: ["bakers", ["--version"]] }]);
+  expect(opts).toEqual({ timeout: 5000 });
+  answer({ code: 0, stdout: "0.37.0-next.2", stderr: "" });
+  expect(await api.version()).toBe("0.37.0-next.2");
+});
+
+test("version is null for output that is no version, a failure and a missing CLI", async () => {
+  for (const stdout of ["", "bakers 0.36.0", "0.36", "0.36.0\nUpdate available", "0.36.0 x"]) {
+    answer({ code: 0, stdout, stderr: "" });
+    expect(await api.version()).toBeNull();
+  }
+  answer({ code: 1, stdout: "0.36.0", stderr: "error" });
+  expect(await api.version()).toBeNull();
+  answer({ code: 127, stdout: "", stderr: "command not found" });
+  expect(await api.version()).toBeNull();
+  env.exec = async () => {
+    throw new Error("timed out");
+  };
+  expect(await api.version()).toBeNull();
+});

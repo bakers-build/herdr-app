@@ -159,7 +159,7 @@ test("labels that could not be read: the form says so and offers none", async ()
   const def = createForm({ project: "p1" });
   expect(field(def, "labels")).toBeUndefined();
   expect(def.text).toBe(
-    "Labels could not be loaded: HTTP 500. A thread without labels can still be created.",
+    "Labels could not be loaded: HTTP 500: bb_term/label. A thread without labels can still be created.",
   );
 });
 
