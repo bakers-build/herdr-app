@@ -101,6 +101,45 @@ describe.skipIf(!ON)("the overlay's writes on the bakers server", () => {
       worktree: false,
     });
     expect(made).toMatchObject({ uuid: expect.any(String), state: "new" });
+    const { call } = await import("../../mods/bakers/core/cli.js");
+    const t: any = JSON.parse(Bun.spawnSync(["bakers", "auth", "token"]).stdout.toString());
+    const raw = async (label: string, path: string) => {
+      const res = await realFetch(`${process.env.BAKERS_E2E_URL}/jsonapi/${path}`, {
+        headers: { Authorization: `Bearer ${t.token}`, Accept: "application/vnd.api+json" },
+      });
+      console.log("DIAG", label, res.status, (await res.text()).slice(0, 3500));
+    };
+    const P = r.project.uuid;
+    const F = `filter[a][condition][path]=project_id.id&filter[a][condition][operator]==&filter[a][condition][value]=${P}`;
+    console.log("DIAG made", JSON.stringify(made));
+    await raw("one", `bb_thread/bb_thread/${made.uuid}`);
+    await raw(
+      "all",
+      "bb_thread/bb_thread?fields[bb_thread--bb_thread]=title,state,project_id,conductor_id",
+    );
+    await raw(
+      "filtered",
+      `bb_thread/bb_thread?${F}&fields[bb_thread--bb_thread]=title,state,project_id`,
+    );
+    await raw("types", "bb_thread");
+    console.log("DIAG list", JSON.stringify(await threads.listThreads(P)));
+    await Bun.sleep(3000);
+    console.log("DIAG list later", JSON.stringify(await threads.listThreads(P)));
+    console.log(
+      "DIAG read",
+      JSON.stringify(
+        await (call as any)("bakers_thread_read", { thread: made.uuid }).catch(String),
+      ),
+    );
+    const src = Bun.spawnSync([
+      "docker",
+      "exec",
+      "herdr-e2e",
+      "sh",
+      "-c",
+      'cd /var/www/html/web/modules/custom && F=$(grep -rlE \'bakers_thread_create|bb_thread\' --include=*.php --include=*.module . | grep -vi test); echo "$F"; for f in $(echo "$F" | grep -iE \'thread\'); do echo "=== $f"; cat $f | head -c 9000; done',
+    ]);
+    console.log("DIAG src", src.stdout.toString(), src.stderr.toString());
     const listed = async () =>
       (await threads.listThreads(r.project.uuid)).find((t: any) => t.uuid === made.uuid);
     expect(await listed()).toMatchObject({ title: "E2E thread", state: "new", runner: r.uuid });
