@@ -16,7 +16,7 @@ import { CLOSING, fieldValue, RECIPES, TYPES } from "./rules.js";
 import { getStore, ready, requestRefresh } from "./store.js";
 
 /** Why a save was refused because the field changed since it was shown. */
-export const CONFLICT = "Someone changed this meanwhile. The page shows their value.";
+const CONFLICT = "Someone changed this meanwhile. The page shows their value.";
 
 /**
  * @typedef {{ key: string, label: string, value: any }} Option
@@ -118,7 +118,7 @@ export async function fieldOptions(field, o) {
 }
 
 /** Why an estimate or origin typed in place cannot be saved. */
-export const INLINE_ERRORS = {
+const INLINE_ERRORS = {
   time_estimate: "Write the estimate like 4, 4:30 or 8h 30m.",
   origin: "Enter a full http or https URL.",
 };
@@ -178,12 +178,12 @@ const WRITES = {
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /** Shows an outcome at the field, in every copy. @param {string} ticket @param {string} field @param {string} text @param {boolean} error */
-export function publishNote(ticket, field, text, error) {
+function publishNote(ticket, field, text, error) {
   setShared("bakers.fieldNote", { ticket, field, text, error, at: Date.now() });
 }
 
 /** How long a note shows at its field. */
-export const NOTE_MS = 10_000;
+const NOTE_MS = 10_000;
 
 /** The ticket's last note, however old, or null. @param {string} ticket
  *  @returns {{ ticket: string, field: string, text: string, error: boolean, at: number } | null} */

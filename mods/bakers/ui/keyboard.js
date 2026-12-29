@@ -4,7 +4,7 @@
 // 600 ms; the mod's overlays do the same.
 
 /** When an overlay takes the keyboard again after opening, as Herdr's picker does. */
-export const REFOCUS_MS = 600;
+const REFOCUS_MS = 600;
 
 /** Calls `take` once, REFOCUS_MS after now; `take` decides whether the claim still applies.
  *  @param {{ timer: { after(ms: number, fn: () => void): unknown } }} cx @param {() => void} take */

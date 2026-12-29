@@ -8,7 +8,6 @@
 //   the edit form's fields (Form/edit.ts declareEditForm).
 // herdr-app cannot read bakers-build in CI: a web redesign shows up here only when this copy is
 // refreshed (README, Terminal deviations).
-export const WEB_SOURCE = "bakers-build next 5b8874c1";
 
 export const WEB_PLACEMENT: Record<string, string[]> = {
   canvas: ["Description", "Sub-tickets", "Acceptance criteria", "Runs", "Documents"],

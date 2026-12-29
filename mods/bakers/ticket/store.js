@@ -48,7 +48,7 @@ function keepBodies(fresh, before) {
  * The union of catalogs: their values and names; the error of the first only when none was read.
  * @param {(import("./filter.js").Catalog | undefined)[]} list @returns {import("./filter.js").Catalog | null}
  */
-export function unionOf(list) {
+function unionOf(list) {
   const read = /** @type {import("./filter.js").Catalog[]} */ (list.filter(Boolean));
   if (!read.length) return null;
   const good = read.filter((c) => !c.error);
