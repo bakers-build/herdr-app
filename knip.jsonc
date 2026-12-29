@@ -22,7 +22,10 @@
     // bun test runs them.
     "tests/**/*.test.ts"
   ],
-  "project": ["mods/**/*.js", "scripts/**/*.{js,ts}", "tests/**/*.{js,ts}"],
+  "project": ["{mods,scripts,tests}/**/*.{js,mjs,cjs,ts}"],
+  // Off by default: exports of a module that is imported as a namespace and passed on as an
+  // object (mods/bakers/ticket/store.js does that with repository.js).
+  "include": ["nsExports", "nsTypes"],
   "includeEntryExports": true,
   "treatConfigHintsAsErrors": true,
   // Herdr provides these modules at run time; types/ declares them.

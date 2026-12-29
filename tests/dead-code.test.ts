@@ -45,7 +45,12 @@ test(
   SLOW,
 );
 
-for (const path of ["mods/bakers/core/format.js", "scripts/check/hygiene.ts"]) {
+for (const path of [
+  "mods/bakers/core/format.js",
+  // store.js imports it as a namespace and passes the whole object on.
+  "mods/bakers/ticket/repository.js",
+  "scripts/check/hygiene.ts",
+]) {
   test(
     `an unused export fails in ${path}`,
     () => {
@@ -57,15 +62,21 @@ for (const path of ["mods/bakers/core/format.js", "scripts/check/hygiene.ts"]) {
   );
 }
 
-test(
-  "an unused file fails",
-  () => {
-    const r = deadCodeWith("scripts/dead-fixture.ts", () => "console.log(1);\n");
-    expect(r.out).toContain("scripts/dead-fixture.ts");
-    expect(r.code).toBe(1);
-  },
-  SLOW,
-);
+for (const path of [
+  "scripts/dead-fixture.ts",
+  "scripts/dead-fixture.mjs",
+  "mods/bakers/dead-fixture.ts",
+]) {
+  test(
+    `an unused file fails: ${path}`,
+    () => {
+      const r = deadCodeWith(path, () => "console.log(1);\n");
+      expect(r.out).toContain(path);
+      expect(r.code).toBe(1);
+    },
+    SLOW,
+  );
+}
 
 test(
   "an unused package fails",
