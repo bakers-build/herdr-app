@@ -1,19 +1,16 @@
-// ticket/window: what the ticket module does once per window, every 60 s: refresh the store,
-// publish the My runs count and toast new questions. On its first run it closes the ticket
-// tabs left from versions that opened tickets as tabs; a ticket now shows in the panel. Every two
-// seconds it also tells which of your offline runners have waiting tickets.
+// ticket/window: what the ticket module does once per window, every 60 s: refresh the store and
+// publish the My runs count. On its first run it closes the ticket tabs left from versions that
+// opened tickets as tabs; a ticket now shows in the panel. Every two seconds it also tells which
+// of your offline runners have waiting tickets.
 import { setShared, shared } from "herdr";
 import { closeAll } from "./tabs.js";
-import { watchNeeds } from "./needs.js";
 import { getStore, loadError, loadExpired, publishMyRuns, ready } from "./store.js";
 import { currentProjects, loadChoices } from "../project/state.js";
 import { getRunners } from "../runner/store.js";
 import { waitsForRunner } from "./rules.js";
 
-/** The window task, with its own memory of who asked at the last refresh. */
+/** The window task, with its own memory of whether it has swept the tabs. */
 export function windowTask() {
-  /** @type {string[] | null} */
-  let asked = null;
   let swept = false;
   return {
     every: 60000,
@@ -31,8 +28,6 @@ export function windowTask() {
       const store = getStore();
       if (store.updated ? Date.now() - store.updated > 1000 : failed) await store.refresh();
       publishMyRuns();
-      // Until a load answered nobody is known to ask: the first good one only records.
-      if (store.updated) asked = watchNeeds(asked, store);
     },
   };
 }

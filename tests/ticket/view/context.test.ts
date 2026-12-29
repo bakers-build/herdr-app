@@ -84,7 +84,8 @@ function onTicket() {
 }
 
 test("Agent and runner: the line, three actions and the key hint", async () => {
-  env.terminals = [live("t7")];
+  env.terminals = [live("t7", "SHOP-41", { status: "blocked" })];
+  env.agents = [{ address: "t7", since: NOW - 35 * 60000 }];
   const root = (await panel()).render();
   const s = find(root, "agent-section");
   expect(texts(s)).toEqual([
@@ -353,13 +354,7 @@ test("Description, Acceptance criteria and Summary are canvas zones; only the de
   const ids = body.nodes.map((n: any) => n.calls.id?.[0]);
   const at = ids.indexOf("zone-description");
   expect(ids.slice(at, at + 2)).toEqual(["zone-description", "zone-acceptance-criteria"]);
-  expect(ids.slice(0, at)).toEqual([
-    "ticket-project",
-    "doc-header",
-    "title",
-    "needs-card",
-    "ticket-tabs",
-  ]);
+  expect(ids.slice(0, at)).toEqual(["ticket-project", "doc-header", "title", "ticket-tabs"]);
   expect(find(find(root, "zone-description"), "section-description")).toBeDefined();
   expect(find(find(root, "zone-acceptance-criteria"), "section-acceptance")).toBeDefined();
   expect(find(find(root, "zone-summary"), "section-summary")).toBeDefined();

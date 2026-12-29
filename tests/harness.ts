@@ -73,6 +73,7 @@ export type Env = {
   panes: any[];
   terminals: any[];
   machines: any[];
+  agents: any[];
   focused: any;
   shared: Record<string, unknown>;
   props: any;
@@ -177,6 +178,7 @@ export function reset() {
     panes: [],
     terminals: [],
     machines: [],
+    agents: [],
     focused: null,
     shared: {},
     props: {},
@@ -313,6 +315,7 @@ mock.module("herdr", () => ({
   panes: () => env.panes,
   terminals: () => env.terminals,
   machines: () => env.machines,
+  agents: () => env.agents,
   focused: () => env.focused,
   layout: () => env.layout,
   keys: () => env.keys,

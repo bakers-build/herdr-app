@@ -1,8 +1,8 @@
 // ticket/store: the open tickets of every readable project, in memory, shared by every copy of
 // the mod (created on first use, never at module top level, AGENTS.md). The project choice
 // (ticket/filter.js) filters them on the client. A refresh reads the open tickets with the
-// selected one (also when closed), and the open tickets' plan comments, and derives from them
-// who needs you and whose runners the active runs are on. Beside them it reads the catalogs
+// selected one (also when closed), and their runs, and derives from them since when each runs and
+// whose runners the active runs are on. Beside them it reads the catalogs
 // (labels and ticket types) of every readable workspace, for the menus (narrowed to the chosen
 // projects) and the label picker, in the background: the tickets never wait for them, a failed read is kept as its error, and onCatalog tells when
 // one lands. Loads run in the long-lived copies (the list, the window task): Herdr ends a closed
@@ -19,15 +19,7 @@ import {
 import { currentProjects } from "./filter.js";
 import * as repository from "./repository.js";
 import { named } from "./model.js";
-import {
-  activeRun,
-  deriveWhy,
-  isClosed,
-  onMyRunner,
-  runOwners,
-  since,
-  waitsForRunner,
-} from "./rules.js";
+import { activeRun, isClosed, onMyRunner, runOwners, since, waitsForRunner } from "./rules.js";
 
 export { LOAD_TIMEOUT_MS };
 
@@ -79,7 +71,7 @@ const NO_CATALOG = () => ({
 const unlisted = () => (projectError() ? { ...NO_CATALOG(), error: projectError() } : null);
 
 /**
- * @param {any} api the loaders (listOpen, listRuns, planComments, readTicket; listCatalog when served)
+ * @param {any} api the loaders (listOpen, listRuns, readTicket; listCatalog when served)
  * @param {{ now?: () => number, tabs?: () => string[], onCatalog?: (workspace: string) => void,
  *   workspaces?: () => Promise<string[]> | string[],
  *   workspacesOf?: (projects: string[]) => Promise<string[]> | string[] }} [options]
@@ -204,22 +196,19 @@ export function createStore(api, options = {}) {
       store.loading = true;
       store.started = now();
       const open = tabs();
-      const reads = Promise.all([api.listOpen(open), api.listRuns(open), api.planComments()]);
+      const reads = Promise.all([api.listOpen(open), api.listRuns(open)]);
       store.catalogRead = Promise.resolve(workspaces())
         .catch(() => [])
         .then((list) => readCatalogs(list));
       try {
-        const [tickets, runs, plans] = await reads;
+        const [tickets, runs] = await reads;
         if (seq !== refreshes) return;
         // The runs are read apart: every consumer still sees each ticket's runs on the ticket.
         const list = tickets.map((/** @type {any} */ t) => ({ ...t, runs: runs.get(t.id) ?? [] }));
         facts.clear();
         for (const t of list) {
-          const comments = plans.get(t.id) ?? [];
-          const why = deriveWhy(t, comments, t.runs);
           facts.set(t.id, {
-            why,
-            since: since(t, comments, t.runs, why),
+            since: since(t.runs),
             run: activeRun(t.runs),
             runOwners: runOwners(t.runs),
           });
@@ -285,8 +274,7 @@ export function createStore(api, options = {}) {
       keepBodies(ticket, details.get(ticket?.id ?? id));
       const comments = ticket?.comments ?? [];
       const runs = ticket?.runs ?? [];
-      const why = deriveWhy(ticket, comments, runs);
-      const detail = { ticket, comments, runs, why, since: since(ticket, comments, runs, why) };
+      const detail = { ticket, comments, runs, since: since(runs) };
       details.set(ticket?.id ?? id, detail);
       return detail;
     },
@@ -315,12 +303,10 @@ export function createStore(api, options = {}) {
       );
       if (!t) return null;
       const f = facts.get(t.id);
-      const why = isClosed(t) ? null : (f?.why ?? null);
       return {
         ticket: { ...t },
         comments: [],
         runs: t.runs ?? [],
-        why,
         since: f?.since ?? null,
         partial: true,
       };
@@ -334,7 +320,7 @@ export function createStore(api, options = {}) {
       return t ? store.row(t) : null;
     },
 
-    /** A list record: the raw facts and the derived reason. @param {any} t */
+    /** A list record: the raw facts and what the runs tell. @param {any} t */
     row(t) {
       const f = facts.get(t.id);
       const d = details.get(t.id);
@@ -345,7 +331,6 @@ export function createStore(api, options = {}) {
         title: t.title,
         state: t.state,
         labels: t.labels ?? [],
-        why: closed ? null : (f?.why ?? null),
         since: f?.since ?? null,
         run: f?.run ?? null,
         runOwners: closed ? [] : (f?.runOwners ?? []),

@@ -1,23 +1,33 @@
-// ticket/needs: the toast for a ticket that newly asks a question.
-import { notify } from "herdr";
-import { notification } from "./presenter/notification.js";
-import { currentProjects } from "../project/state.js";
+// ticket/needs: whether a ticket needs you, as its run's own agent says it: a live run terminal
+// labelled with the ticket reports "blocked". Read from Herdr's live data when a view draws, so
+// it appears and goes without a request.
+import { agents, terminals } from "herdr";
+
+/** The reason by the kind the agent reports; any other kind only waits. */
+const WORDS = /** @type {Record<string, string>} */ ({
+  permission: "Asks for permission",
+  question: "Asked a question",
+  auth: "Needs you to sign in",
+});
 
 /**
- * Posts one toast per ticket of the chosen projects (every project's when none is chosen) newly
- * asking a question. Returns who asks now in every project, so choosing another project later
- * posts nothing for a question already open. The first call only records, so starting Herdr posts
- * nothing.
- * @param {string[] | null} prev @param {any} store
+ * Why the ticket needs you and since when (null when Herdr does not tell), or null when it does
+ * not. @param {string} id identifier @param {string} [uuid]
+ * @returns {{ text: string, since: number | null } | null}
  */
-export function watchNeeds(prev, store) {
-  const projects = currentProjects();
-  const rows = store.records().filter((/** @type {any} */ r) => r.why === "Asked a question");
-  const asking = rows.map((/** @type {any} */ r) => r.id);
-  if (prev === null) return asking;
-  for (const { id, project } of rows) {
-    if (prev.includes(id) || (projects.length && !projects.includes(project))) continue;
-    notify(notification(id, store.cached?.(id)?.comments ?? []));
-  }
-  return asking;
+export function needsYou(id, uuid) {
+  const waiting = terminals().find((t) => {
+    const v = t?.labels?.["bakers.ticket"];
+    return (
+      t.state === "live" &&
+      t.status === "blocked" &&
+      v != null &&
+      (v === id || Boolean(uuid && v === uuid))
+    );
+  });
+  if (!waiting) return null;
+  return {
+    text: WORDS[waiting.report?.kind] ?? "Waits for you",
+    since: agents().find((a) => a.address === waiting.address)?.since ?? null,
+  };
 }

@@ -1,15 +1,15 @@
 // ticket/view/document: one ticket's document in the panel (view/context.js): the header (ID, state
 // pill and its menu, Frozen, the agent line, Edit..., ...; cmd-K opens the actions palette), the
-// title or the edit form (a click on the title), the Needs-you card, the comments and the active
-// document tab. Comments are neither written nor edited from here. Keys: A acts on the card, D
-// shows the next document, T the next tab (Overview, Testing while offered, Runs), and
+// title or the edit form (a click on the title), the comments and the active
+// document tab. Comments are neither written nor edited from here. Keys: D shows the next
+// document, T the next tab (Overview, Testing while offered, Runs), and
 // the ticket's action keys (operations/actions.js: E Edit..., X Cancel ticket..., F Freeze...,
 // Y copies the identifier, G shows the agent, R moves the run); cmd-Enter and Esc belong to the
 // edit form while it is open (other keys too). It never takes the focus on its own.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { notify } from "herdr";
-import { runReason, runTerminal, showAgent } from "../terminal.js";
+import { runReason, runTerminal } from "../terminal.js";
 import { ticketActions } from "../operations/actions.js";
 import { testing } from "../presenter/context.js";
 import { perform } from "../../core/actions.js";
@@ -18,9 +18,7 @@ import { formKey } from "../../form/keys.js";
 import { FormState } from "../../form/state.js";
 import { submit } from "../../form/submit.js";
 import { button } from "../../ui/components/button.js";
-import { callout } from "../../ui/components/callout.js";
 import { entry } from "../../ui/components/entry.js";
-import { openForm } from "../../ui/form/dialog.js";
 import { inlineForm } from "../../ui/form/inline.js";
 import { FormInputs } from "../../ui/form/inputs.js";
 import { openMenu } from "../../ui/components/menu.js";
@@ -169,10 +167,6 @@ export class TicketDocument {
     return { runs: this.detail?.runs ?? [], claim_machine: this.detail?.ticket?.claim_machine };
   }
 
-  showAgent() {
-    if (this.terminal()) showAgent(this.id);
-  }
-
   /** The tabs offered, in order: Overview, Testing (while ready-to-test), Runs. @returns {("overview" | "testing" | "runs")[]} */
   tabs() {
     return this.detail && testing(this.detail).available
@@ -209,15 +203,6 @@ export class TicketDocument {
     }
   }
 
-  /** A: a question is answered in the run (shown when it is live here); a plan is approved. */
-  act() {
-    const d = this.detail;
-    if (this.partial) return;
-    if (d?.why === "Asked a question") this.showAgent();
-    else if (d?.why === "Plan ready for approval")
-      openForm("state", { ticket: this.id, from: d.ticket.state, to: "working" });
-  }
-
   /** Sends the edit form with a variant, then closes it. @param {Inline} f @param {string} variant @param {import("gpui-kit").Context} cx */
   send(f, variant, cx) {
     f.state.values.variant = variant;
@@ -242,8 +227,7 @@ export class TicketDocument {
       if (what === "submit") this.send(active, active.def.defaultVariant, cx);
       else if (what === "cancel") this.editor = null;
       else return false;
-    } else if (k === "a") this.act();
-    else if (k === "d") return this.nextDoc();
+    } else if (k === "d") return this.nextDoc();
     else if (k === "t") return this.nextTab();
     else {
       const op = this.keyAction(k);
@@ -306,26 +290,6 @@ export class TicketDocument {
       disabled: wait || Boolean(reason),
       ...(reason ? { reason } : {}),
     });
-  }
-
-  /** @param {any} card */
-  card(card) {
-    if (!card) return null;
-    const why = runReason(this.runInfo(), this.terminal());
-    const buttons =
-      card.kind === "question"
-        ? [
-            button(
-              "answer-in-run",
-              "Answer in the run",
-              why ? null : () => this.showAgent(),
-              why ? { primary: true, disabled: true, reason: why } : { primary: true },
-            ),
-          ]
-        : card.kind === "plan"
-          ? [button("approve-plan", "Approve plan...", () => this.act(), { primary: true })]
-          : [];
-    return callout("needs-card", card, buttons);
   }
 
   /** The title, or the edit form in its place while editing. @param {any} vm */

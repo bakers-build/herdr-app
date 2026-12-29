@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
-import { activeSpace, backend, list as shop, NOW, resetMod } from "../../fixtures/shop";
+import { activeSpace, backend, list as shop, live, NOW, resetMod } from "../../fixtures/shop";
 import {
   asCopy,
   click,
@@ -98,7 +98,10 @@ test("My runs lists only the ticket with a run on my runner, not a plan to appro
   expect(find(root, "row-SHOP-56")).toBeUndefined();
 });
 
+const waits = () => live("t7", "SHOP-41", { status: "blocked", report: { kind: "question" } });
+
 test("cards as drawn, 8 px apart, no table columns", async () => {
+  env.terminals = [waits()];
   const root = (await list({})).render();
   expect(find(root, "columns")).toBeUndefined();
   expect(find(root, "rows").calls.gap).toEqual([8]);
@@ -107,7 +110,7 @@ test("cards as drawn, 8 px apart, no table columns", async () => {
     "SHOP-41",
     "working",
     "bug",
-    "35m",
+    "1h",
     "Checkout fails with an empty cart",
     "Asked a question",
     "Question",
@@ -123,14 +126,24 @@ test("cards as drawn, 8 px apart, no table columns", async () => {
     "SHOP-56",
     "plan",
     "",
-    "12m",
+    "",
     "Show delivery date on the product page",
-    "Plan ready for approval",
     "No active run, no runner",
   ]);
 });
 
+test("a card's reason line follows the run terminal without a request", async () => {
+  const copy = await list({});
+  expect(texts(find(copy.render(), "row-SHOP-41"))).not.toContain("Waits for you");
+  const before = fetched().length;
+  env.terminals = [live("t7", "SHOP-41", { status: "blocked" })];
+  expect(texts(find(copy.render(), "row-SHOP-41"))).toContain("Waits for you");
+  await flush();
+  expect(fetched().length).toBe(before);
+});
+
 test("in every view a card shows its why only while the ticket needs you", async () => {
+  env.terminals = [waits()];
   const root = (await list({})).render();
   expect(texts(find(root, "row-SHOP-41"))).toContain("Asked a question");
   expect(texts(find(root, "row-SHOP-57"))).toEqual([

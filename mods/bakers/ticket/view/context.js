@@ -1,12 +1,12 @@
 // ticket/view/context: the right panel's ticket child (route ticket.context, 70 % of the work
 // area, also while a run shows below it; cmd-shift-T), the ticket's work area. It follows the selected ticket
 // (shared bakers.selected), loads it and its activity and draws, top to bottom in one scroll: the
-// link to its project, the document's header, title and Needs-you card, then the canvas zones
+// link to its project, the document's header and title, then the canvas zones
 // (view/canvas.js) and the inspector groups (view/inspector.js), in the order of ticket/placement.js, the web ticket page's
 // places. From INSPECTOR_BESIDE_MIN wide on, the inspector is a column beside the canvas and each
 // scrolls on its own, as on the web; a narrower panel stacks it below the canvas in one scroll. The tabs Overview, Testing (only while the
 // ticket carries ready-to-test) and Runs sit above them (view/testing.js); Testing or Runs takes
-// their place when chosen. The document part and its keys (A, D, T and the ticket's action keys) are
+// their place when chosen. The document part and its keys (D, T and the ticket's action keys) are
 // view/document.js. The panel never takes the focus; its keys work once clicked into. It
 // publishes the ticket it shows as shared bakers.panelTicket ({ id, state }).
 import { div } from "gpui-kit";
@@ -17,6 +17,7 @@ import { classify } from "../../core/errors.js";
 import { projectOf } from "../../project/state.js";
 import { runReason, runTerminal } from "../terminal.js";
 import { selectedTicket } from "../tabs.js";
+import { needsYou } from "../needs.js";
 import { ready } from "../store.js";
 import { TicketDocument } from "./document.js";
 import { CANVAS } from "./canvas.js";
@@ -249,14 +250,16 @@ export default class Panel {
     }
     const terminal = runTerminal(this.id, d.ticket.id);
     const now = Date.now();
+    const needs = needsYou(this.id, d.ticket.id);
     const vm = context(d, {
       terminal,
       reason: runReason({ runs: d.runs, claim_machine: d.ticket.claim_machine }, terminal),
       now,
       activity: this.activity,
       activityServed: this.activityServed,
+      needs,
     });
-    const page = full(d, { terminal, now });
+    const page = full(d, { terminal, now, needs });
     // The list's row is all there is yet: header and title only; edits wait for the read.
     if (d.partial)
       return root.child(
@@ -278,15 +281,8 @@ export default class Panel {
           ),
       );
     this.publish(page.id, page.state);
-    const card = doc.card(page.needs);
     const tab = doc.shownTab();
-    const top = [
-      ...projectLink(d.ticket),
-      doc.header(page),
-      doc.title(page),
-      ...(card ? [card] : []),
-      ticketTabs(doc, tab),
-    ];
+    const top = [...projectLink(d.ticket), doc.header(page), doc.title(page), ticketTabs(doc, tab)];
     // Wide: the canvas column carries header, title and tabs, so all of it scrolls; the inspector
     // column beside it scrolls on its own. The row stretches them: h_flex centres by default.
     if (tab === "overview" && this.beside())

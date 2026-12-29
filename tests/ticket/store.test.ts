@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "bun:test";
 import { reset } from "../harness";
 
 const { createStore } = await import("../../mods/bakers/ticket/store.js");
-const { deriveWhy, onMyRunner, runOwners } = await import("../../mods/bakers/ticket/rules.js");
+const { onMyRunner, runOwners } = await import("../../mods/bakers/ticket/rules.js");
 const format = await import("../../mods/bakers/core/format.js");
 
 beforeEach(reset);
@@ -134,15 +134,6 @@ function fakeApi(over: any = {}) {
       calls.push(["runs", ...tabs].join(" "));
       return new Map(Object.entries(details).map(([id, d]) => [id, d.runs]));
     },
-    planComments: async () => {
-      calls.push("plans");
-      const plans = new Map<string, any[]>();
-      for (const [id, d] of Object.entries(details)) {
-        const list = (d.ticket.comments ?? []).filter((c: any) => c.type === "plan");
-        if (list.length) plans.set(id, list);
-      }
-      return plans;
-    },
     readTicket: async (id: string) => {
       calls.push(`read ${id}`);
       return { ...details[id].ticket, runs: details[id].runs };
@@ -151,30 +142,6 @@ function fakeApi(over: any = {}) {
   };
   return api;
 }
-
-test("deriveWhy follows the needs-you table", () => {
-  expect(deriveWhy({ state: "working", frozen: true, labels: ["Question"] }, [], [])).toBe(
-    "Asked a question",
-  );
-  expect(deriveWhy({ state: "plan", frozen: false, labels: [] }, [{ type: "plan" }], [])).toBe(
-    "Plan ready for approval",
-  );
-  expect(
-    deriveWhy(
-      { state: "plan", frozen: false, labels: [] },
-      [{ type: "plan" }],
-      [{ closed: false }],
-    ),
-  ).toBe(null);
-  expect(deriveWhy({ state: "plan", frozen: false, labels: [] }, [], [])).toBe(null);
-  expect(deriveWhy({ state: "review", frozen: false, labels: [] }, [], [])).toBe(
-    "Ready for review",
-  );
-  expect(deriveWhy({ state: "working", frozen: true, labels: [] }, [], [])).toBe(null);
-  expect(
-    deriveWhy({ state: "done", closed: true, frozen: true, labels: ["Question"] }, [], []),
-  ).toBe(null);
-});
 
 test("runOwners: whose runners the active runs of a ticket are on, each once", () => {
   expect(
@@ -206,22 +173,16 @@ test("format.age", () => {
   expect(format.age(null)).toBe("");
 });
 
-test("records carry the derived reason, its start and the active run", async () => {
+test("records carry the newest run's start and the active run, and no reason", async () => {
   const store = createStore(fakeApi(), { now: () => NOW });
   await store.load();
   const byId = Object.fromEntries(store.records().map((r: any) => [r.id, r]));
-  expect([byId["SHOP-41"].why, Math.round((NOW - byId["SHOP-41"].since) / 60000)]).toEqual([
-    "Asked a question",
-    35,
-  ]);
+  expect(byId["SHOP-41"].since).toBe(NOW - 60 * 60000);
   expect(byId["SHOP-41"].run).toMatchObject({ agent: "claude", state: "running" });
-  expect([byId["SHOP-56"].why, Math.round((NOW - byId["SHOP-56"].since) / 60000)]).toEqual([
-    "Plan ready for approval",
-    12,
-  ]);
-  expect(byId["SHOP-60"].why).toBe("Ready for review");
-  expect(byId["SHOP-61"].why).toBe(null);
-  expect(byId["SHOP-49"]).toMatchObject({ closed: true, why: null });
+  expect(byId["SHOP-56"].since).toBeNull();
+  expect(byId["SHOP-60"].since).toBe(NOW - 120 * 60000);
+  for (const r of store.records()) expect(r).not.toHaveProperty("why");
+  expect(store.partial("SHOP-41")).not.toHaveProperty("why");
 });
 
 test("myRuns() holds the tickets with an active run on my runner, not a plan, a review or another's run", async () => {
@@ -242,32 +203,31 @@ test("myRuns() is empty, without an error, while the signed-in user is unknown",
   }
 });
 
-test("a refresh is one list, one runs and one plan read over every project, no read per ticket", async () => {
+test("a refresh is one list and one runs read over every project, no read per ticket", async () => {
   const api = fakeApi();
   const store = createStore(api, { now: () => NOW });
   await store.load();
-  expect(api.calls).toEqual(["list", "runs", "plans"]);
+  expect(api.calls).toEqual(["list", "runs"]);
 });
 
 test("a refresh asks for the open tickets together with the tickets of the open tabs", async () => {
   const api = fakeApi();
   const store = createStore(api, { now: () => NOW, tabs: () => ["SHOP-49", "SHOP-41"] });
   await store.load();
-  expect(api.calls).toEqual(["list SHOP-49 SHOP-41", "runs SHOP-49 SHOP-41", "plans"]);
+  expect(api.calls).toEqual(["list SHOP-49 SHOP-41", "runs SHOP-49 SHOP-41"]);
 });
 
-test("the runs read apart are joined to their tickets: active run, since and why as before", async () => {
+test("the runs read apart are joined to their tickets: active run and since", async () => {
   const store = createStore(fakeApi(), { now: () => NOW });
   await store.load();
   expect(store.tickets.find((t: any) => t.id === "u41").runs).toEqual(details.u41.runs);
   expect(store.tickets.find((t: any) => t.id === "u56").runs).toEqual([]);
   const r41 = store.byId("SHOP-41");
   expect(r41.run).toEqual(details.u41.runs[0]);
-  expect(r41.since).toBe(NOW - 35 * 60000);
+  expect(r41.since).toBe(NOW - 60 * 60000);
   expect(r41.runOwners).toEqual(["u-me"]);
   expect(store.byId("SHOP-60").run).toBeNull();
   expect(store.byId("SHOP-60").runOwners).toEqual([]);
-  expect(store.byId("SHOP-60").why).toBe("Ready for review");
 });
 
 test("byId finds by identifier or uuid; onChange fires after refresh", async () => {
@@ -296,14 +256,14 @@ test("a failing refresh keeps the error and the old rows", async () => {
   expect(store.records().length).toBe(6);
 });
 
-test("ticket(id) returns the detail with why and agent", async () => {
+test("ticket(id) returns the detail with its runs", async () => {
   const store = createStore(fakeApi(), { now: () => NOW });
   await store.load();
   const d = await store.ticket("SHOP-41");
-  expect(d.why).toBe("Asked a question");
+  expect(d).not.toHaveProperty("why");
   expect(d.ticket.type).toBe("bug");
   expect(d.runs.length).toBe(1);
-  expect(d.since).toBe(NOW - 35 * 60000);
+  expect(d.since).toBe(NOW - 60 * 60000);
 });
 
 test("a record carries the ticket's type", async () => {
@@ -463,7 +423,7 @@ test("a refresh reads each workspace's catalog with the tickets and keeps it", a
   expect(store.catalogFor(["w1"])).toBeNull();
   await store.load();
   await store.catalogRead;
-  expect(api.calls).toEqual(["list", "runs", "plans", "catalog w1", "catalog w2"]);
+  expect(api.calls).toEqual(["list", "runs", "catalog w1", "catalog w2"]);
   // AC5: the menus offer the union of the chosen projects' workspaces
   expect(store.catalogFor(["w1", "w2"])).toEqual({
     labels: ["auto", "idea", "ops"],

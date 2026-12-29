@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
-import { applies, list, live, read, ticketPanel, NOW, resetMod } from "../../fixtures/shop";
+import { applies, live, read, ticketPanel, NOW, resetMod } from "../../fixtures/shop";
 import { bakersLayout } from "../../../scripts/layout.js";
 import {
   click,
@@ -22,6 +22,12 @@ import {
 const main = await Bun.file(new URL("../../fixtures/herdr-main.json", import.meta.url)).json();
 const { findNode }: any = await import("../../../mods/bakers/core/herdr.js");
 
+/** A run terminal whose agent has waited for an answer for 35 minutes. */
+function waits(address: string) {
+  env.agents = [{ address, since: Date.now() - 35 * 60000 }];
+  return live(address, "SHOP-41", { status: "blocked", report: { kind: "question" } });
+}
+
 beforeEach(() => {
   reset();
   resetMod();
@@ -31,7 +37,7 @@ beforeEach(() => {
 afterEach(() => setSystemTime());
 
 test("header: identifier, state pill, Frozen, agent line, Edit... and ... (no Actions button)", async () => {
-  env.terminals = [live("studio-mac/t7")];
+  env.terminals = [waits("studio-mac/t7")];
   const root = (await ticketPanel()).render();
   const head = find(root, "doc-header");
   expect(texts(head)).toEqual([
@@ -57,7 +63,7 @@ test("header: identifier, state pill, Frozen, agent line, Edit... and ... (no Ac
 });
 
 test("the agent line says this computer for a local run terminal", async () => {
-  env.terminals = [live("t7")];
+  env.terminals = [waits("t7")];
   const root = (await ticketPanel()).render();
   expect(texts(find(root, "agent-line"))).toEqual(["Claude Code needs you on this computer, 35m"]);
 });
@@ -69,40 +75,20 @@ test("title at 18 px, 600", async () => {
   expect(title.calls.font_semibold).toBeDefined();
 });
 
-test("the Needs-you card shows the question with its one answer, in the run", async () => {
-  env.terminals = [live("t7")];
-  const root = (await ticketPanel()).render();
-  const card = find(root, "needs-card");
-  expect(texts(card)).toEqual([
-    "NEEDS YOU",
-    "Asked a question, 35m ago",
-    "Should an empty cart redirect to the shop home, or show the empty-cart page with suggestions?",
-    "Answer in the run",
-    "A acts on this card",
-  ]);
-  expect(card.calls.border_color).toEqual(["accent"]);
-  expect(card.calls.rounded).toEqual([8]);
-  expect(find(card, "answer-below")).toBeUndefined();
-  expect(find(card, "answer-in-run").calls.bg).toEqual(["solid"]);
-});
-
-test("an unfrozen ticket labelled Question shows no card", async () => {
-  const tickets = list.map((t) => (t.id === "u41" ? { ...t, frozen: false } : t));
-  const root = (await ticketPanel("SHOP-41", { jsonapi: { tickets } })).render();
-  expect(find(root, "needs-card")).toBeUndefined();
-});
-
-test("a closed ticket draws without a composer and without a card", async () => {
-  const root = (await ticketPanel("SHOP-49")).render();
-  expect(texts(find(root, "doc-header"))[0]).toBe("SHOP-49");
-  expect(find(root, "needs-card")).toBeUndefined();
-  expect(find(root, "composer")).toBeUndefined();
-  expect(texts(root)).not.toContain("cmd-Enter sends");
-});
-
-test("no card when nothing needs you", async () => {
-  const root = (await ticketPanel("SHOP-58")).render();
-  expect(find(root, "needs-card")).toBeUndefined();
+test("the panel draws no Needs-you card, whatever the terminal says", async () => {
+  for (const [id, waiting] of [
+    ["SHOP-41", true],
+    ["SHOP-41", false],
+    ["SHOP-56", false],
+    ["SHOP-49", false],
+  ] as const) {
+    reset();
+    resetMod();
+    env.terminals = waiting ? [waits("t7")] : [];
+    const root = (await ticketPanel(id)).render();
+    expect(find(root, "needs-card")).toBeUndefined();
+    expect(texts(root)).not.toContain("NEEDS YOU");
+  }
 });
 
 test("the description renders Markdown under its heading and Edit...", async () => {
@@ -134,7 +120,7 @@ test("comments in order with author, type and age; plan, spec and summary fold t
     "35m",
     "Should an empty cart redirect to the shop home, or show the empty-cart page with suggestions?",
   ]);
-  expect(find(section, "comment-c3").calls.border_color).toEqual(["accent"]);
+  expect(find(section, "comment-c3").calls.border_color).toBeUndefined();
 });
 
 test("a plan comment shows only its first line until clicked", async () => {
@@ -252,42 +238,36 @@ test("the document fills the panel, scrolling with 12 px padding", async () => {
   expect(find(root, "doc")).toBeUndefined();
 });
 
-test("A on a plan card asks before moving to working; nothing is sent before", async () => {
-  const copy = await ticketPanel("SHOP-56");
-  env.calls.length = 0;
-  key(copy.render(), "a");
-  const spec: any = env.calls.find((c) => c.fn === "openOverlay")?.args[0];
-  expect(spec).toMatchObject({
-    props: { view: "dialog", form: "state", ticket: "SHOP-56", to: "working" },
-    kind: "dialog",
-  });
-  expect(env.calls.some((c) => c.fn === "exec")).toBe(false);
-});
-
-test("A with a question shows and focuses the run; nothing is sent", async () => {
+test("the key a does nothing: nothing opens, is sent or focused", async () => {
   env.terminals = [live("t7")];
-  const copy = await ticketPanel();
-  env.layout = bakersLayout(main);
-  findNode(env.layout, "panel").hidden = false;
-  findNode(env.layout, "panel-body").active = "ticket";
-  env.calls.length = 0;
-  key(copy.render(), "a");
-  expect(tools().filter(([t]) => t === "bakers_comment_publish")).toEqual([]);
-  await applies();
-  expect(runs().filter(([c]) => c === "pane.focus")).toEqual([["pane.focus", { terminal: "t7" }]]);
-  expect(tools().filter(([t]) => t === "bakers_comment_publish")).toEqual([]);
+  for (const id of ["SHOP-41", "SHOP-56"]) {
+    const copy = await ticketPanel(id);
+    env.calls.length = 0;
+    expect(key(copy.render(), "a").stopped).toBe(false);
+    await flush();
+    expect(runs().filter(([c]) => c === "pane.focus")).toEqual([]);
+    expect(tools().filter(([t]) => !/_(read|list|search)$/.test(t))).toEqual([]);
+    expect(env.calls.some((c) => c.fn === "openOverlay")).toBe(false);
+  }
 });
 
-test("A with a question and no live run does nothing", async () => {
-  const copy = await ticketPanel();
+test("a plan without a comment is approved through the state menu's Working...", async () => {
+  const copy = await ticketPanel("SHOP-56", {
+    read: { ...read, u56: { ...read.u56, comments: [] } },
+  });
   env.calls.length = 0;
-  expect(() => key(copy.render(), "a")).not.toThrow();
-  expect(runs().filter(([c]) => c === "pane.focus")).toEqual([]);
-  expect(tools().filter(([t]) => !/_(read|list|search)$/.test(t))).toEqual([]);
-  expect(env.calls.some((c) => c.fn === "openOverlay")).toBe(false);
+  click(find(copy.render(), "state-pill"));
+  const spec: any = env.calls.find((c) => c.fn === "openOverlay")?.args[0];
+  const working = spec.props.items.find((i: any) => i.label === "Working...");
+  expect(working.disabled).toBeFalsy();
+  expect(working.action).toEqual([
+    "form.open",
+    "state",
+    { ticket: "SHOP-56", from: "plan", to: "working" },
+  ]);
 });
 
-test("Answer in the run and G show and focus the run", async () => {
+test("G shows and focuses the run", async () => {
   env.terminals = [live("t7")];
   const copy = await ticketPanel();
   env.layout = bakersLayout(main);
@@ -295,34 +275,12 @@ test("Answer in the run and G show and focus the run", async () => {
   findNode(env.layout, "panel-body").active = "ticket";
   env.shared["bakers.runHidden"] = true;
   env.calls.length = 0;
-  click(find(copy.render(), "answer-in-run"));
+  key(copy.render(), "g");
   expect(sent().filter(([c]) => c === "layout.set")).toHaveLength(1);
   await applies();
-  key(copy.render(), "g");
-  expect(runs().filter(([c]) => c === "pane.focus")).toEqual([
-    ["pane.focus", { terminal: "t7" }],
-    ["pane.focus", { terminal: "t7" }],
-  ]);
-  expect(sent().filter(([c]) => c === "layout.set")).toEqual([]);
+  expect(runs().filter(([c]) => c === "pane.focus")).toEqual([["pane.focus", { terminal: "t7" }]]);
   expect(runs().filter(([c]) => c === "agent.focus")).toEqual([]);
   expect(env.shared["bakers.runHidden"]).toBe(false);
-});
-
-test("without a live run Answer in the run is disabled and says where the run is", async () => {
-  const tickets = list.map((t) => (t.id === "u41" ? { ...t, claim_machine: "studio-mac" } : t));
-  const away = find(
-    (await ticketPanel("SHOP-41", { jsonapi: { tickets } })).render(),
-    "answer-in-run",
-  );
-  expect(away.calls.disabled).toEqual([true]);
-  expect(away.calls.tooltip).toEqual(["The run is on studio-mac, which Herdr is not connected to"]);
-  expect(away.calls.on_click).toBeUndefined();
-  reset();
-  resetMod();
-  env.terminals = [live("t7", "SHOP-41", { state: "exited" })];
-  const ended = find((await ticketPanel()).render(), "answer-in-run");
-  expect(ended.calls.disabled).toEqual([true]);
-  expect(ended.calls.tooltip).toEqual(["No live run terminal"]);
 });
 
 test("the state pill opens the state menu", async () => {
@@ -370,7 +328,6 @@ test("the panel draws the whole ticket in order, canvas then inspector, nothing 
   const want = [
     "doc-header",
     "title",
-    "needs-card",
     "zone-description",
     "zone-acceptance-criteria",
     "zone-summary",

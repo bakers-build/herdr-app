@@ -1,10 +1,11 @@
 // The ticket module's window task: leftover ticket tabs from the time tickets opened as tabs are
 // closed once per window; the Tickets tab stays.
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
-import { activeSpace, backend, resetMod } from "../fixtures/shop";
+import { activeSpace, backend, live, resetMod } from "../fixtures/shop";
 import { world } from "../fixtures/runners";
 import { env, flush, reset, runs } from "../harness";
 
+const { all } = await import("../../mods/bakers/core/registry.js");
 const { publishWaiting, waitingOffline, windowTask }: any = await import(
   "../../mods/bakers/ticket/window.js"
 );
@@ -66,19 +67,18 @@ test("the sweep leaves a tab with an agent or a terminal pane, whatever its name
   expect(runs().filter((r) => r[0] === "tab.close")).toEqual([["tab.close", { id: "t5" }]]);
 });
 
-// HERDRAPP-51 review N4
-test("the first good load after a failed one posts no toast for questions already open", async () => {
+test("a run terminal that starts to wait posts no toast of the mod's own", async () => {
   activeSpace();
   backend();
-  const serve = env.fetch;
-  env.fetch = async () => new Response("down", { status: 500 }) as any;
-  const task = windowTask();
-  await task.run();
-  env.fetch = serve;
-  const { getStore } = await import("../../mods/bakers/ticket/store.js");
-  await getStore().refresh();
-  await task.run();
-  expect(getStore().myRuns().count).toBeGreaterThan(0);
+  const tasks = () => [...all("window.task")].filter((x: any) => x.id.startsWith("ticket."));
+  const tick = async () => {
+    for (const task of tasks()) await task.run();
+    await flush();
+  };
+  env.terminals = [live("t7", "SHOP-41", { status: "working" })];
+  await tick();
+  env.terminals = [live("t7", "SHOP-41", { status: "blocked", report: { kind: "question" } })];
+  await tick();
   expect(env.calls.filter((c) => c.fn === "notify")).toEqual([]);
 });
 
@@ -136,7 +136,7 @@ const row = (id: string, extra: any = {}) => ({
   closed: false,
   frozen: false,
   run: null,
-  why: null,
+  state: "working",
   runner: "c1",
   project: "p1",
   blockers: [],
@@ -151,11 +151,13 @@ test("waitingOffline: counts an open ticket without a run on your offline runner
   ]);
 });
 
-test("waitingOffline: not a frozen, closed or running one, nor one that asks you", () => {
+test("waitingOffline: not a frozen, closed or running one, nor a plan or review", () => {
   expect(waiting([row("A-1", { frozen: true })])).toEqual([]);
   expect(waiting([row("A-1", { closed: true })])).toEqual([]);
   expect(waiting([row("A-1", { run: { uuid: "r" } })])).toEqual([]);
-  expect(waiting([row("A-1", { why: "Ready for review" })])).toEqual([]);
+  for (const state of ["plan", "review"]) expect(waiting([row("A-1", { state })])).toEqual([]);
+  for (const state of ["qualification", "working"])
+    expect(waiting([row("A-1", { state })])).toEqual(["c1"]);
 });
 
 test("waitingOffline: a blocker counts only while it is open", () => {

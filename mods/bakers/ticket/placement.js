@@ -6,11 +6,10 @@
 
 /** The panel's regions, each in screen order. properties: the property rows' fields as drawn,
  *  property-rows: their rows (fields joined by a space), relations: the collapsed Relations block
- *  (view/inspector.js draws from these); header: under the title; below: the run
+ *  (view/inspector.js draws from these); below: the run
  *  under the panel; tabs: the ticket's tabs; actions: ticketActions (operations/actions.js) in its order;
  *  edit: the fields of the Edit... dialog (form/edit.js ticketEditForm). */
 export const PANEL_PLACEMENT = {
-  header: ["Needs you"],
   canvas: ["Description", "Acceptance criteria", "Documents", "Summary", "Comments", "Activity"],
   documents: ["Spec", "Plan", "Test plan", "Review"],
   inspector: ["Reviews", "Properties", "Relations", "Code", "Links", "Status", "Agent and runner"],

@@ -13,6 +13,7 @@ import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
 import { all } from "../../core/registry.js";
 import { selectTicket, selectedTicket } from "../tabs.js";
+import { needsYou } from "../needs.js";
 import { icons, tokens, UI_FONT } from "../../ui/theme.js";
 import { button } from "../../ui/components/button.js";
 import { ticketCard } from "../../ui/components/card.js";
@@ -538,12 +539,15 @@ export default class TicketList {
           .overflow_y_scrollbar()
           .children(
             records.map((r) =>
-              ticketCard(card(r, { selected: r.id === this.selected, now }), (e, cx) => {
-                this.selected = r.id;
-                setShared("bakers.selected", r.id);
-                if (e.click_count === 2) this.open();
-                cx.notify();
-              }),
+              ticketCard(
+                card(r, { selected: r.id === this.selected, now, needs: needsYou(r.id, r.uuid) }),
+                (e, cx) => {
+                  this.selected = r.id;
+                  setShared("bakers.selected", r.id);
+                  if (e.click_count === 2) this.open();
+                  cx.notify();
+                },
+              ),
             ),
           )
           .when(more, (el) =>

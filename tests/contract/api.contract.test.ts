@@ -339,29 +339,6 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
       expect(c.loaded).toBe(true);
   });
 
-  test("planComments with its fieldset returns created and the ticket relation", async () => {
-    const plans: Map<string, any[]> = await tickets.planComments();
-    expect(plans instanceof Map).toBe(true);
-    const direct = await api.search("bb_comment", "bb_comment", {
-      filter: [
-        ["bb_comment_type", "=", "plan"],
-        ["ticket_id.closed", "=", false],
-      ],
-      limit: 50,
-      all: true,
-    });
-    expect([...plans.values()].flat()).toHaveLength(
-      direct.filter((c: any) => c.ticket_id?.id).length,
-    );
-    for (const [ticket, list] of plans) {
-      expect(ticket).toMatch(/^[0-9a-f-]{36}$/);
-      for (const c of list) {
-        expect(c.type).toBe("plan");
-        expect(typeof c.created).toBe("string");
-      }
-    }
-  });
-
   test("activity by the ticket's identifier equals the search by its uuid", async () => {
     const detail = await tickets.readTicket(TICKET);
     const activity = await tickets.listActivity(detail.identifier);
@@ -396,7 +373,7 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
     for (const t of assigned) expect(user.names).toContain(t.assignee_name);
     const { applyFilter, DEFAULT_FILTER } = await import("../../mods/bakers/ticket/filter.js");
     const mine = applyFilter(
-      assigned.map((t: any) => ({ id: t.identifier, assignee: t.assignee_name, why: null })),
+      assigned.map((t: any) => ({ id: t.identifier, assignee: t.assignee_name })),
       { ...DEFAULT_FILTER, mine: true },
       { user },
     );

@@ -5,10 +5,9 @@ import "../harness";
 const P = "../../mods/bakers/ticket/presenter";
 const { agentLine } = await import(`${P}/field/agent-line.js`);
 const { card, KEY_HINT } = await import(`${P}/card.js`);
-const { full, needsCard } = await import(`${P}/full.js`);
+const { full } = await import(`${P}/full.js`);
 const { context } = await import(`${P}/context.js`);
 const { railLabel, scopeLabel, statusParts } = await import(`${P}/counts.js`);
-const { notification } = await import(`${P}/notification.js`);
 const { search } = await import(`${P}/search.js`);
 const { stateItems } = await import("../../mods/bakers/ticket/operations/state.js");
 
@@ -16,13 +15,10 @@ const NOW = Date.parse("2026-11-15T12:00:00Z");
 const min = (m: number) => NOW - m * 60000;
 const running = { agent: "claude", state: "running", started_at: min(60) / 1000, closed: false };
 
-test("agent line: asking, working, no run", () => {
+test("agent line: needs you, working, no run", () => {
+  const asks = { text: "Asked a question", since: min(35) };
   expect(
-    agentLine(
-      { run: running, why: "Asked a question", since: min(35) },
-      { address: "studio-mac/t7" },
-      NOW,
-    ),
+    agentLine({ run: running, runner: "c1" }, { address: "studio-mac/t7" }, NOW, asks),
   ).toMatchObject({
     tone: "blocked",
     ring: false,
@@ -30,18 +26,29 @@ test("agent line: asking, working, no run", () => {
     rest: "on studio-mac, 35m",
     line: "Claude Code needs you on studio-mac, 35m",
   });
-  expect(agentLine({ run: running, why: null, since: null }, { address: "t7" }, NOW).line).toBe(
+  expect(
+    agentLine({ run: running }, { address: "studio-mac/t7" }, NOW, { ...asks, since: null }).line,
+  ).toBe("Claude Code needs you on studio-mac");
+  expect(agentLine({ run: running }, { address: "t7" }, NOW).line).toBe(
     "Claude Code working on this computer, 1h",
   );
-  expect(agentLine({ run: null, why: null, since: null, runner: null }, null, NOW)).toMatchObject({
+  expect(agentLine({ run: null, runner: null }, null, NOW)).toMatchObject({
     tone: "muted",
     ring: true,
     text: "No active run, no runner",
     line: "No active run, no runner",
   });
-  expect(agentLine({ run: null, why: null, since: null, runner: "c1" }, null, NOW).text).toBe(
-    "No active run",
-  );
+  expect(agentLine({ run: null, runner: "c1" }, null, NOW).text).toBe("No active run");
+});
+
+test("agent line: the agent needs you although the server shows no run yet", () => {
+  const needs = { text: "Waits for you", since: null };
+  expect(agentLine({ run: null, runner: "c1" }, { address: "t7" }, NOW, needs)).toMatchObject({
+    tone: "blocked",
+    ring: false,
+    text: "The agent needs you",
+    line: "The agent needs you on this computer",
+  });
 });
 
 const base = {
@@ -51,7 +58,6 @@ const base = {
   type: "bug",
   labels: ["auto", "ui"],
   assignee: "pg",
-  why: null,
   since: min(120),
   run: null,
   runner: "c1",
@@ -59,8 +65,8 @@ const base = {
 
 test("card: the fields in the order of the rows", () => {
   const vm = card(
-    { ...base, why: "Asked a question", since: min(35), run: running },
-    { selected: true, now: NOW },
+    { ...base, since: min(35), run: running },
+    { selected: true, now: NOW, needs: { text: "Asked a question", since: min(5) } },
   );
   expect(Object.keys(vm)).toEqual([
     "key",
@@ -141,12 +147,12 @@ const detail = {
     },
   ],
   runs: [running],
-  why: "Asked a question",
-  since: min(35),
 };
 
-test("full: header, card and comments", () => {
-  const vm = full(detail, { terminal: null, now: NOW });
+const asks = { text: "Asked a question", since: min(35) };
+
+test("full: header and comments", () => {
+  const vm = full(detail, { terminal: null, now: NOW, needs: asks });
   expect(vm).toMatchObject({
     id: "SHOP-41",
     state: "working",
@@ -155,21 +161,12 @@ test("full: header, card and comments", () => {
     commentsHeading: "Comments 2, newest last",
   });
   expect(vm.agent.line).toBe("Claude Code needs you, 35m");
-  expect(vm.needs).toEqual({
-    kind: "question",
-    label: "NEEDS YOU",
-    title: "Asked a question, 35m ago",
-    text: "Redirect or page?",
-    hint: "A acts on this card",
-  });
-  expect(vm.comments.map((c: any) => [c.meta, c.foldable, c.firstLine, c.marked])).toEqual([
-    [["Claude Code", "plan", "2h"], true, "Plan", false],
-    [["Claude Code", "question", "35m"], false, "Redirect or page?", true],
+  expect(vm).not.toHaveProperty("needs");
+  expect(vm.comments.map((c: any) => [c.meta, c.foldable, c.firstLine])).toEqual([
+    [["Claude Code", "plan", "2h"], true, "Plan"],
+    [["Claude Code", "question", "35m"], false, "Redirect or page?"],
   ]);
-  expect(needsCard({ ...detail, why: null }, NOW)).toBe(null);
-  expect(
-    needsCard({ ...detail, why: "Plan ready for approval", since: min(12) }, NOW),
-  ).toMatchObject({ kind: "plan", title: "Plan ready for approval, 12m ago", text: "Plan" });
+  expect(vm.comments[0]).not.toHaveProperty("marked");
 });
 
 test("full: the header names the newest open run, as the list and the panel do", () => {
@@ -179,7 +176,7 @@ test("full: the header names the newest open run, as the list and the panel do",
     [older, newer],
     [newer, older],
   ]) {
-    const d = { ...detail, runs, why: null, since: null };
+    const d = { ...detail, runs };
     expect(full(d, { terminal: null, now: NOW }).agent.line).toBe("Codex working, 10m");
   }
 });
@@ -189,6 +186,7 @@ test("context: the panel's sections", () => {
     terminal: null,
     reason: "No live run terminal",
     now: NOW,
+    needs: asks,
     activity: null,
     activityServed: false,
   });
@@ -538,13 +536,7 @@ test("moreItems: Cancel ticket, Freeze, Restart runs, Cancel run (disabled witho
   expect(moreItems(withRuns({ runs: [{ closed: false }] }))[3].disabled).toBeFalsy();
 });
 
-test("notification, search result, state menu", () => {
-  expect(notification("SHOP-41", detail.comments)).toEqual({
-    title: "SHOP-41 asks a question",
-    body: "Redirect or page?",
-    level: "warning",
-    action: { name: "bakers.open:SHOP-41" },
-  });
+test("search result, state menu", () => {
   expect(search({ identifier: "SHOP-38", title: "Slots", state: "done" })).toEqual({
     id: "SHOP-38",
     title: "Slots",
