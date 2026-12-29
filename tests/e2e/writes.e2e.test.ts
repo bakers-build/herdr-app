@@ -14,6 +14,7 @@ const machineCommands: any = await import("../../mods/bakers/machine/commands.js
 const runners: any = await import("../../mods/bakers/runner/repository.js");
 const runner: any = await import("../../mods/bakers/runner/model.js");
 const runnerCommands: any = await import("../../mods/bakers/runner/commands.js");
+const projects: any = await import("../../mods/bakers/project/repository.js");
 const threads: any = await import("../../mods/bakers/thread/repository.js");
 const threadCommands: any = await import("../../mods/bakers/thread/commands.js");
 
@@ -81,7 +82,18 @@ describe.skipIf(!ON)("the overlay's writes on the bakers server", () => {
   });
 
   test("a runner's owner creates, starts and ends a thread", async () => {
-    const r = await myRunner();
+    // Any runner of mine may be in a project I cannot read; the app only opens readable ones.
+    const r = (await runners.listRunners()).find(
+      (r: any) => r.owner?.uuid === me.uuid && r.project?.uuid === process.env.BAKERS_E2E_PROJECT,
+    );
+    const first = await myRunner();
+    const readable = (await projects.listProjects()).map((p: any) => p.id);
+    console.log("DIAG", {
+      first: first.project,
+      firstReadable: readable.includes(first.project?.uuid),
+      mine: r.project,
+      mineReadable: readable.includes(r.project?.uuid),
+    });
     const made = await threadCommands.create({
       runner: r.uuid,
       title: "E2E thread",
