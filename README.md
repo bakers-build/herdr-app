@@ -182,7 +182,7 @@ missing here or no longer true):
 - `property-rows:conductor-id-recipe` — one property per line: Runner and Recipe do not share a row
 - `property-rows:time-estimate-time-logged` — one property per line: Estimate and Spent do not share a row
 - `reviews:write` — reviews are not written from the panel
-- `reviews:list` — the panel lists no reviews of their own; see `inspector:reviews`
+- `reviews:list` — the panel has no separate list of reviews; see `inspector:reviews`
 - `code:environments` — the mod does not read environments
 - `code:env-vars` — the mod does not read environment variables
 - `code:deployments` — the mod does not read deployments
