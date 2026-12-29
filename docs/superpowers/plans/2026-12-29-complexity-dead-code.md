@@ -18,7 +18,7 @@
 - **An export used only in its own file is a finding.** The fix is to drop the word `export`. An export that only a test uses counts as used.
 - **Entry files are checked too** (`includeEntryExports`). Without it Knip skips the exports of every script and test, and an unused one added there would pass.
 - **Exclusions live in `knip.jsonc`, each with a comment giving the reason.** An exclusion that no longer matches fails too (`treatConfigHintsAsErrors`).
-- **Known gap:** `ignoreIssues` works per file, so a new unused export in one of the four excluded files is not reported.
+- **Known gap:** `ignoreIssues` works per file, so a new unused export in one of the two excluded files is not reported.
 - **Not chosen:** Knip's suppressions file (it hides findings without a reason); `ignoreExportsUsedInFile` (hides the most common finding); Knip as a warning (the ticket wants it to fail).
 
 ## Global Constraints
@@ -141,11 +141,7 @@ test("biome.json sets the limits and the lint script prints every finding", () =
   "ignoreIssues": {
     // Herdr, or the harness in its place, loads the default export.
     "mods/bakers/main.js": ["exports"],
-    "tests/fixtures/click/main.js": ["exports"],
-    // The e2e test copies itself into a mod as its main.js: Herdr loads the default export, and
-    // its imports resolve only there.
-    "tests/e2e/popup-scroll.e2e.test.ts": ["exports", "unresolved"],
-    "tests/e2e/thread-modal.e2e.test.ts": ["exports", "unresolved"]
+    "tests/fixtures/click/main.js": ["exports"]
   }
 }
 ```
@@ -157,7 +153,7 @@ test("biome.json sets the limits and the lint script prints every finding", () =
   - Loaded by Herdr, a script, a CI step or a test in a way Knip cannot see: a narrow exclusion in `knip.jsonc` with a reason. Check with `git grep` first.
   - A configuration hint: remove the entry it names.
 
-  Estimate from a static scan, Knip decides: 43 exports, of which 37 only lose `export` (26 in `mods`, 4 in `scripts`, 7 in `tests`), 2 are deleted and 4 are the excluded default exports. No unused file or package is expected. If Knip reports far more (over 80), stop and record it in the ticket before removing anything.
+  Estimate from a static scan, Knip decides: 41 exports, of which 37 only lose `export` (26 in `mods`, 4 in `scripts`, 7 in `tests`), 2 are deleted and 2 are the excluded default exports. No unused file or package is expected. If Knip reports far more (over 80), stop and record it in the ticket before removing anything.
 - [ ] **Step 6: Run** `bun run check`. Expected: PASS, Knip without findings.
 - [ ] **Step 7: Commit** `chore(ci): fail on unused exports, files and packages`
 
