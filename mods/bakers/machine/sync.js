@@ -30,8 +30,8 @@ import {
 /** @typedef {import("./model.js").Machine} Machine */
 /** @typedef {import("./entries.js").Entry} Entry */
 
-/** A sync that takes longer waits for an answer that never comes: the next one may start. */
-const HUNG_MS = 90_000;
+/** How many names are tried for a machine: herdr-core keeps its own name, which it does not list. */
+const NAME_TRIES = 5;
 /** After the sign-in was opened, tailscale is asked so long and so often whether it is done. */
 const FOLLOW_MS = 600_000;
 const FOLLOW_EVERY_MS = 3000;
@@ -41,8 +41,8 @@ const LOOK_EVERY_MS = 10_000;
 const ASKED_AT = "bakers.networkAskedAt";
 const WSL = "Herdr with its core in WSL is not connected automatically";
 
-/** Since when a sync is under way. @type {number | null} */
-let busy = null;
+/** Whether a sync is under way; Herdr stops a call that does not end, so each sync ends. */
+let busy = false;
 /** The load (its time) the last sync was for. @type {number | null} */
 let synced = null;
 /** How many loads running told of no machine at all. */
@@ -52,16 +52,19 @@ let followed = 0;
 let looked = { at: 0, machines: "" };
 /** The machines the user asked to connect again. @type {Set<string>} */
 let again = new Set();
+/** Why the last try at a machine failed, by uuid. @type {Map<string, string>} */
+let tried = new Map();
 /** The machine whose core said that it is this computer's, at that address. @type {Machine | null} */
 let mine = null;
 
 export function _resetForTests() {
-  busy = null;
+  busy = false;
   synced = null;
   empty = 0;
   followed = 0;
   looked = { at: 0, machines: "" };
   again = new Set();
+  tried = new Map();
   mine = null;
 }
 
@@ -74,6 +77,7 @@ const publish = (patch) => {
 /** Shows a machine as being connected, without its last reason. @param {string} uuid */
 function showConnecting(uuid) {
   const { problems, adding } = getMachines();
+  tried.delete(uuid);
   publish({
     problems: new Map([...problems].filter(([id]) => id !== uuid)),
     adding: new Set([...adding, uuid]),
@@ -84,7 +88,10 @@ function showConnecting(uuid) {
 function showResult(uuid, reason) {
   const problems = new Map(getMachines().problems);
   if (reason === null) problems.delete(uuid);
-  else problems.set(uuid, reason);
+  else {
+    problems.set(uuid, reason);
+    tried.set(uuid, reason);
+  }
   const adding = new Set([...getMachines().adding].filter((id) => id !== uuid));
   publish({ problems, adding });
 }
@@ -124,10 +131,13 @@ async function link(m, as) {
   return true;
 }
 
-/** Adds a machine; herdr-core dials it first. @param {import("./plan.js").Add} add
+/** Adds a machine, under another name while herdr-core calls one taken; it dials the machine first.
+ *  @param {import("./plan.js").Add} add @param {(m: Machine) => string} freeName
  *  @returns {Promise<string | null>} why it is not connected; null when there is no reason */
-async function connect({ machine, name, via }) {
-  const r = await addEntry(name, via);
+async function connect({ machine, name, via }, freeName) {
+  let r = await addEntry(name, via);
+  for (let n = 1; !r.ok && r.kind === "name_taken" && n < NAME_TRIES; n++)
+    r = await addEntry(freeName(machine), via);
   if (r.ok) return null;
   if (/is this core/.test(r.message)) {
     mine = machine;
@@ -151,17 +161,20 @@ async function pass() {
   const { machines, updated } = getMachines();
   const ok = believable();
   synced = updated;
-  // one that came back meanwhile is left alone
-  const anew = new Set([...again].filter((id) => connectionTo(id)?.state !== "connected"));
-  again = new Set();
   if (window()?.platform === "windows" && settings().wsl) {
+    again = new Set();
     const problems = new Map(machines.filter((m) => m.address).map((m) => [m.uuid, WSL]));
     return publish({ problems, adding: new Set() });
   }
   looked = { at: Date.now(), machines: looked.machines || JSON.stringify(herdrMachines()) };
   const [net, entries] = await Promise.all([network(), listEntries().catch(() => null)]);
-  publish({ network: net, adding: new Set(), ...(entries ? { entries } : {}) });
-  if (!entries || !ok) return;
+  // without the entries, what the user asked for waits for the next sync
+  if (!entries) return publish({ network: net, adding: new Set(again) });
+  publish({ network: net, adding: new Set(), entries });
+  // one that came back meanwhile is left alone
+  const anew = new Set([...again].filter((id) => connectionTo(id)?.state !== "connected"));
+  again = new Set();
+  if (!ok) return;
   const ids = identities();
   const self =
     machines.find(
@@ -169,12 +182,13 @@ async function pass() {
     )?.uuid ?? null;
   const cores = rememberedCores();
   const todo = changes({ machines, entries, ids, cores, network: net, self, again: anew });
-  // the last reason stays until the machine was tried again
+  // what the last try at a machine said stays until it was tried again
   const problems = new Map(todo.problems);
   for (const { machine } of todo.add) {
-    const last = getMachines().problems.get(machine.uuid);
+    const last = tried.get(machine.uuid);
     if (last) problems.set(machine.uuid, last);
   }
+  tried = new Map();
   publish({ problems, self });
   // one that fails is tried again by the next sync
   await Promise.all(todo.remove.map((e) => drop(e).catch(() => {})));
@@ -182,7 +196,7 @@ async function pass() {
     todo.add.map(async (add) => {
       const { uuid } = add.machine;
       if (!problems.has(uuid)) showConnecting(uuid);
-      const reason = await connect(add).catch((e) => String(e?.message ?? e));
+      const reason = await connect(add, todo.freeName).catch((e) => String(e?.message ?? e));
       await readEntries();
       showResult(uuid, reason);
     }),
@@ -190,14 +204,14 @@ async function pass() {
   if (todo.remove.length) await readEntries();
 }
 
-/** One sync of Herdr's machines; nothing while one runs. @param {number} [now] */
-export async function sync(now = Date.now()) {
-  if (checking() || (busy !== null && now - busy < HUNG_MS)) return;
-  busy = now;
+/** One sync of Herdr's machines; nothing while one runs. */
+export async function sync() {
+  if (checking() || busy) return;
+  busy = true;
   try {
     await pass();
   } finally {
-    if (busy === now) busy = null;
+    busy = false;
   }
 }
 
@@ -253,9 +267,9 @@ async function look(now) {
 /** The window task, every second. @param {number} [now] */
 export async function tick(now = Date.now()) {
   if (checking()) return;
-  if (busy !== null && now - busy < HUNG_MS) return look(now);
+  if (busy) return look(now);
   const { updated } = getMachines();
-  if ((updated !== null && updated !== synced) || again.size) return sync(now);
-  if (await followSignIn(now)) return sync(now);
+  if ((updated !== null && updated !== synced) || again.size) return sync();
+  if (await followSignIn(now)) return sync();
   await look(now);
 }

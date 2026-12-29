@@ -65,7 +65,7 @@ herdr-core 0.1.23 (`machines.rs`, `api.rs`, `remote.rs`), Herdr 0.1.21 (`AGENTS.
    The mod therefore dials only while this computer is in the private network.
 - **D4** **A changed key** is refused by ssh. The reason names `ssh-keygen -R bakers-<uuid>`, which forgets the old one; the mod does not run it.
 - **D5** **Name:** the machine's name in lower case, other characters as `-`, starting with a letter or digit, 32 at most; `-2`, `-3` … while it is taken or shaped like a terminal id
-   (`t14`). A mod entry the user renamed keeps that name.
+   (`t14`). A mod entry the user renamed keeps that name. herdr-core also refuses its own name (by default the hostname), which `hc machine ls` does not show: on `name_taken` the next free name is tried, five names at most.
 - **D6** **A hand-added entry wins (AC4).** It is the machine when its `machine_id` says so, or when the core refused the mod's entry because that core is already added under this name.
    The latter is remembered by core id (`bakers.machineCores`: `{ [core id]: { uuid, address } }`) and counts while the address is the same. If that entry already belongs to another bakers machine, one is a copy of the other:
    no link, the reason says so. Once a hand-added entry is known to be the machine, the mod's own entry goes. A match by name alone
@@ -82,8 +82,8 @@ herdr-core 0.1.23 (`machines.rs`, `api.rs`, `remote.rs`), Herdr 0.1.21 (`AGENTS.
 - **D11** **Steps:** read this computer's network state and `hc machine ls`; work out the changes with a pure function; remove, then add in parallel. A changed
     address is a removal and an add under the same name, so a name the user gave stays. Right before a removal the list is read again: an entry the user put under that name stays.
 - **D12** **Nothing is dialled outside the private network.** Whether a machine is online is Herdr's to find out: ssh's own words are the reason.
-- **D13** **Two windows:** the core refuses doubles by itself, and the refusal that names the mod's own entry is no problem. A sync that hangs for 90 s lets the next one start,
-    because `hc` has no time limit. The login servers are read with the machines (`runner/store.js`), whose load has one.
+- **D13** **Two windows:** the core refuses doubles by itself, and the refusal that names the mod's own entry is no problem. In one window no sync starts while another runs;
+    it ends because Herdr stops each `hc` call after 30 s ("… took longer than 30 s and was stopped"). The login servers are read with the machines (`runner/store.js`), whose load has a limit, too.
 - **D14** **Another bakers user:** the next good load shows other machines, and the entries follow.
 
 ### State and reasons (`machine/state.js`)

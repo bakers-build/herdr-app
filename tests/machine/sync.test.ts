@@ -237,6 +237,36 @@ test("AC1: a core that is this computer's is not tried again, but a corrected ad
   expect(state.getMachines().self).toBeNull();
 });
 
+const taken = (name: string) => ({
+  kind: "name_taken",
+  message: `"${name}" is already a machine here`,
+});
+
+test("AC1: a machine named like this computer's own core gets the next free name", async () => {
+  const w = hcWorld();
+  // herdr-core keeps its own name, which `hc machine ls` does not list
+  w.refuse["cw-framework"] = taken("cw-framework");
+  const twin = machine(2, "CW Framework");
+  loaded([fw, twin]);
+  await s.sync();
+  expect(names(w).sort()).toEqual(["cw-framework-2", "cw-framework-3"]);
+  expect(state.getMachines().problems.size).toBe(0);
+  const before = w.changed().length;
+  await s.sync();
+  expect(w.changed()).toHaveLength(before);
+});
+
+test("a name that is always taken is not tried without end, and the reason shows", async () => {
+  const w = hcWorld();
+  w.refuse["bb-1"] = taken("cw-framework");
+  loaded([fw]);
+  await s.sync();
+  expect(w.changed()).toHaveLength(5);
+  expect(state.connectionTo(fw.uuid).text).toBe(
+    'Not connected: "cw-framework" is already a machine here',
+  );
+});
+
 test("AC5: a slow machine does not hold up another; no second sync starts meanwhile", async () => {
   const w = hcWorld();
   let go = () => {};
@@ -265,17 +295,22 @@ test("AC5: a slow machine does not hold up another; no second sync starts meanwh
   expect(names(w)).toEqual(["krew-prod", "cw-framework"]);
 });
 
-test("AC5: an hc that never answers holds the syncs up for 90 s, not for good", async () => {
+test("AC5: no second sync starts while one runs; an hc that Herdr stopped ends it", async () => {
   const w = hcWorld();
-  w.slow["bb-1"] = new Promise(() => {});
+  let stop = (_: Error) => {};
+  w.slow["bb-1"] = new Promise((_, r) => {
+    stop = r;
+  });
   loaded([fw]);
   const now = Date.now();
-  void s.tick(now);
+  const running = s.tick(now);
   await flush(20);
   loaded([machine(2, "vps")]);
-  await s.tick(now + 80_000);
-  expect(names(w)).toEqual([]);
   await s.tick(now + 91_000);
+  expect(names(w)).toEqual([]);
+  stop(new Error("hc took longer than 30 s and was stopped"));
+  await running;
+  await s.tick(now + 92_000);
   expect(names(w)).toEqual(["vps"]);
 });
 
@@ -388,6 +423,25 @@ test("AC10: the reason stays while the next sync tries the machine again", async
   expect(state.connectionTo(fw.uuid).text).toBe("Not connected: No route to host");
 });
 
+test("AC11: once joined a machine reads Connecting, not the network's last reason", async () => {
+  const w = hcWorld();
+  // a try at the machine, then the network is gone, then it is back
+  w.refuse["bb-1"] = unreachable(`cannot reach ${line(fw)}: No route to host`);
+  loaded([fw]);
+  await s.sync();
+  w.tailscale.status.BackendState = "NeedsLogin";
+  await s.sync();
+  expect(state.connectionTo(fw.uuid).text).toBe(
+    "Not connected: This computer is not in the private network",
+  );
+  w.tailscale.status.BackendState = "Running";
+  w.slow["bb-1"] = new Promise(() => {});
+  void s.sync();
+  await flush(20);
+  expect(w.changed()).toHaveLength(2);
+  expect(state.connectionTo(fw.uuid)).toMatchObject({ state: "connecting", text: "Connecting" });
+});
+
 test("AC10: a machine without herdr-core says how to install it", async () => {
   const w = hcWorld();
   w.refuse["bb-1"] = { kind: "hc_missing", message: `hc is not installed on ${line(fw)}` };
@@ -433,6 +487,24 @@ test("AC12: connect again on the mod's entry that is down makes it anew, under i
   ]);
   await s.tick();
   expect(w.changed()).toHaveLength(2);
+});
+
+test("AC12: connect again outlasts a list that Herdr could not give", async () => {
+  const w = down();
+  loaded([fw]);
+  await s.tick();
+  const { hc } = env;
+  env.hc = () => ({ code: 1, stdout: "", stderr: "no server" });
+  s.connectAgain(fw.uuid);
+  await s.tick();
+  expect(w.changed()).toEqual([]);
+  expect(state.connectionTo(fw.uuid).state).toBe("connecting");
+  env.hc = hc;
+  await s.tick();
+  expect(w.changed()).toEqual([
+    ["rm", "cw-framework"],
+    ["add", "cw-framework", "bb-1"],
+  ]);
 });
 
 test("connect again on a machine that is connected meanwhile leaves it alone", async () => {

@@ -134,7 +134,7 @@ test("the app is looked for only on macOS and only when the command is missing",
   env.platform = "macos";
   env.exec = async (cmd) => {
     seen.push(cmd);
-    throw new Error("tailscale timed out after 5s");
+    throw new Error("tailscale took longer than 5 s and was stopped");
   };
   expect((await net.readNetwork([])).state).toBe("unknown");
   expect(new Set(seen)).toEqual(new Set(["tailscale"]));
@@ -151,7 +151,7 @@ test("tailscale that does not answer is not called missing", async () => {
     reason: "tailscale does not answer: failed to connect to local tailscaled",
   });
   env.exec = async () => {
-    throw new Error("tailscale timed out after 5s");
+    throw new Error("tailscale took longer than 5 s and was stopped");
   };
   expect((await net.readNetwork([])).state).toBe("unknown");
 });

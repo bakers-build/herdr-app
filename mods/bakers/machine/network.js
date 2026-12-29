@@ -112,7 +112,8 @@ async function ask(program, first = []) {
     run(["debug", "prefs"]).catch(() => null),
   ]);
   // it could not start, or it did and did not end in time
-  const absent = typeof status === "string" ? !/time/i.test(status) : status.code === 127;
+  const absent =
+    typeof status === "string" ? !/took longer than/.test(status) : status.code === 127;
   return { status, prefs, absent };
 }
 

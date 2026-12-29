@@ -46,8 +46,9 @@ function wayTo(m, network) {
  *   network: Network, self: string | null, again: Set<string> }} input
  *   ids: the machine_id by Herdr name ("" is this computer); self: the machine this computer is;
  *   again: the machines to connect anew, their entry right or not
- * @returns {{ remove: Entry[], add: Add[], problems: Map<string, string> }}
- *   to be done in this order; problems: a machine's uuid to why it is not connected
+ * @returns {{ remove: Entry[], add: Add[], problems: Map<string, string>, freeName: (m: Machine) => string }}
+ *   to be done in this order; problems: a machine's uuid to why it is not connected; freeName: a
+ *   further name for a machine, each given out once
  */
 export function changes({ machines, entries, ids, cores, network, self, again }) {
   /** @type {Map<string, string>} */
@@ -85,10 +86,16 @@ export function changes({ machines, entries, ids, cores, network, self, again })
   const used = new Set(
     [...entries.filter((e) => !remove.includes(e)), ...wanted].map((x) => x.name?.toLowerCase()),
   );
-  const add = wanted.map(({ machine, name, via }) => {
-    const free = name ?? herdrName(machine.name, (n) => used.has(n));
-    used.add(free);
-    return { machine, name: free, via };
-  });
-  return { remove, add, problems };
+  /** @param {Machine} m */
+  const freeName = (m) => {
+    const name = herdrName(m.name, (n) => used.has(n));
+    used.add(name);
+    return name;
+  };
+  const add = wanted.map(({ machine, name, via }) => ({
+    machine,
+    name: name ?? freeName(machine),
+    via,
+  }));
+  return { remove, add, problems, freeName };
 }
