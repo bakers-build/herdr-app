@@ -104,6 +104,9 @@ mods/bakers/
                                   autostart (bakers tool), assignment (dropsh update)
     store.js                      runners in memory; the queue of starts and stops, run by the
                                   window task and confirmed by the state read back
+    checkout.js                   a project's checkouts Herdr reaches (the folders of your own
+                                  runners), the one to use, and why there is none
+    operations/space              Open as space: shows the checkout's Herdr space or makes it
     presenter/, view/detail       its status, stop text, cmd-K rows; its detail in the overlay
   machine/   module             a bakers machine
     model.js, repository.js       its shape, who may change it; every machine the user sees
@@ -162,11 +165,12 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `route` | route name (`ticket.list`, `menu`, …) | `{ view, open? }`: the view class and the route's fixed overlay fields | every module, `ui` (`menu`, `dialog`) |
 | `list` | list id (`my-runs`, `open`, `closed`) | the list definition | `ticket` |
 | `form` | form kind (`create`, `state`, `thread-create`, …) | `{ build(props) }` | `ticket`, `thread` |
-| `action` | action name (`ticket.refresh`, `form.open`, …) | `{ run(...args) }` | `ticket`, `thread`, `ui` |
+| `action` | action name (`ticket.refresh`, `form.open`, …) | `{ run(...args) }` | `ticket`, `runner`, `thread`, `ui` |
 | `tab` | kind (`ticket`, `project`) | `{ route?, props?(key), match?, home? }`: a keyed tab of the kind, or only a home tab (`project`); `match` reads the key (group 1) and the rest of the name (group 2), must accept `<key> <word>` (the key alone is tried as `<key> x`), and the kinds must not overlap; `home` is `{ name, route, index }`, and open home tabs stand first, in the order of `index` | `ticket`, `project` |
 | `rail.item` | e.g. `ticket` | `{ order, route, bottom? }`; `bottom` puts it at the rail's foot | `ticket`, `project`, `shell` (the gear) |
 | `manage.section` | list id (`runners`, `machines`) | `{ order, label, route, rows() → { id, label, note }[], state() → { loaded, error }, request?() }`: a list of the overlay; `route` is its detail view, which has `show(id)`, `typing()`, `escape()` and `render()` | `runner`, `machine` |
 | `manage.related` | e.g. `machine-runners`, `project-tickets`, `project-threads`, `project-runners` | `{ of, label, list?, rows(id), order?, state?(id) → { loaded, error }, open?(id), retry?, tool?(id) → { label, action, reason } }`: a list another module adds to the details of the list `of` (`machines`, `runners`, or `projects` for the open project); a row opens with the action `open(id)`, else in the overlay's list `list`; with `state` it says Loading…, None or the failure, whose Retry performs the action `retry`; `tool` is the button in the section's head, and a row may carry `tools` (buttons) and a `reason`; a button with a `reason` is off and says it | `runner`, `ticket`, `thread` |
+| `project.action` | e.g. `space` | `{ order, label, of(uuid) → { action, reason } }`: a button in the open project's header, after Show tickets and Open on the web, which performs `action`; with a `reason` (else null) it is off and the reason stands below the buttons | `runner` |
 | `project.count` | e.g. `open-tickets`, `active-runs` | `{ order, state() → { loaded, error }, of(uuid), text(n), retry? }`: a number of a project in the Projects tab, in words; `n` is `…` before the first read and `–` when it failed | `ticket` |
 | `palette.rows` | e.g. `runner.start` | `{ rows(query) → { key, label, reason, action }[] }`: rows of the actions palette under Bakers | `runner` |
 | `header.tool` | none today | `{ order, route }`: a button in the Tickets list header | none |
@@ -187,10 +191,10 @@ A type is any string. The registry knows none of them. The types the mod uses:
   whose view has `click()`.
 - `ticket/view/list.js` draws the `header.tool` contributions the same way.
 - `project/view/list.js` draws every `project.count` in each row, and `project/view/context.js`
-  every `manage.related` of `projects` (`ui/components/related.js`). So the project module names
+  every `project.action` and every `manage.related` of `projects` (`ui/components/related.js`). So the project module names
   neither tickets nor runners.
 - **A later module joins a project** through these: `manage.related` (a list in the open project),
-  `project.count` (a number in the Projects tab) and `tabs.panel` (a child of its own in the panel).
+  `project.action` (a button in its header), `project.count` (a number in the Projects tab) and `tabs.panel` (a child of its own in the panel).
 - `shell.status` also starts every `window.task` (now and every `every` ms) and runs the key
   commands through `command`.
 - `shell.tabs` asks every `tabs.decorate` about every tab. The merged result takes the first
@@ -458,6 +462,8 @@ offline.
     only in `register.js`. `list/registry.js` and `form/registry.js` are gone.
 13. **There is one mod.**
 14. **The mod says runner.** The word "conductor" appears only in names the server owns.
+15. **`project/` imports neither `ticket/` nor `runner/`.** What they add to a project comes
+    through the registry.
 
 ## Errors
 

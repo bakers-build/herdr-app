@@ -2,6 +2,7 @@
 // the runners and machines and run the starts and stops, its list and detail in the overlay, the
 // runners of a machine and of a project, the palette's Start runner rows, and Open as space.
 import { define } from "../core/registry.js";
+import { whyNoCheckout } from "./checkout.js";
 import { openSpace, showSpace } from "./operations/space.js";
 import { runnerRow } from "./presenter/detail.js";
 import { startRows } from "./presenter/palette.js";
@@ -47,6 +48,14 @@ export function register() {
         .map(runnerRow),
     state,
     retry: ["manage.refresh"],
+  });
+  define("project.action", "space", {
+    order: 0,
+    label: "Open as space",
+    of: (/** @type {string} */ uuid) => ({
+      action: ["space.open", uuid],
+      reason: whyNoCheckout(uuid),
+    }),
   });
   define("palette.rows", "runner.start", { rows: startRows });
   define("action", "runner.start", {
