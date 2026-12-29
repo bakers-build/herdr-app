@@ -9,7 +9,14 @@ The mod reads every open ticket, its runs and its plans every 60 s, whether or n
 from ticket data whether a run needs the developer, and guesses wrong. **cw:** a read happens only because something
 changed or because the developer pressed Refresh, and only herdr-core says whether a run needs them.
 
-The acceptance criteria are AC1 to AC15 of the ticket's qualification comment `88a72703-e3be-481e-a3f0-18e04f9bfa52`.
+The acceptance criteria are AC1 to AC15 of the ticket's qualification comment `88a72703-e3be-481e-a3f0-18e04f9bfa52`,
+with two changes (**cw**, 2026-12-29, in the plan run):
+
+- **AC8** (rewritten): the mod posts no toast of its own for a waiting run. Herdr already posts one, with a sound,
+  unless the developer is looking at the terminal. It was "The toast comes when a run's terminal changes to waiting for
+  you, once per change. Starting Herdr posts none for runs that already wait."
+- **AC9** (extended): the one ticket is read when its run's terminal starts, ends, or changes from working to waiting,
+  done or idle, so its state and runs are current. It was "starts or ends".
 
 ## Goals
 
@@ -25,7 +32,7 @@ Push from the server; `runner.load` and the reads of projects and threads; runs 
 
 - An old value left standing after a successful save.
 - A hidden retry loop: an interval by another name.
-- A toast for something that was already waiting when Herdr started or a machine connected.
+- A burst of reads when Herdr starts or a machine connects for the first time.
 
 ## What was checked
 
@@ -35,6 +42,7 @@ Push from the server; `runner.load` and the reads of projects and threads; runs 
 | a bakers run's terminal reports `blocked` when its agent waits | cw, 2026-12-29, in answer to the plan run's question; no output was recorded |
 | `terminals()` gives `status` as a plain word and the agent's report (`kind`: permission, question or auth; `msg`) in `report` | `types/herdr.d.ts`, `status.rs` |
 | `render` runs again whenever Herdr's live data or a shared value changes | `defaults/AGENTS.md` of herdr-app `v0.1.21` |
+| Herdr itself posts a toast and plays a sound when an agent needs the person | `types/herdr.d.ts` (`notify`), `defaults/AGENTS.md` (`sounds`) |
 | a promise shared by copies wakes a task, whose `cx.notify()` redraws the copy that started the task | the same file, "Keep in mind" |
 
 Not tried in a real window: the shared promise in this mod. The first task that uses it runs the E2E test, which
@@ -48,7 +56,7 @@ drives a real Herdr window. If it fails there, work stops and this design comes 
 | Refresh, R, the "..." entry, Retry | the same; a server list (Recently closed) also starts over |
 | a change made in the mod | that ticket |
 | a ticket created in the mod | that ticket |
-| a run's terminal starts or ends | that ticket |
+| a run's terminal starts, ends, or stops working (waits, done, idle) | that ticket |
 | a ticket selected for the first time, or for the first time since a Refresh | that ticket |
 
 The plan comments of the list are no longer read: only the old rule used them.
@@ -66,7 +74,16 @@ The plan comments of the list are no longer read: only the old rule used them.
 Herdr can report the end of a terminal before the server has closed the run. The ticket is read at once. If the answer
 contradicts the terminal (it ended and its run is still active, or it started and no run is active), the ticket is read
 again after 3 s and after 10 s, then never (**Call**). A run is matched by the terminal's label `bakers.run` where it
-names one, else by "any active run".
+names one, else by "any active run". A terminal that only stopped working gets the one read.
+
+### Machines that disconnect
+
+The mod remembers each run terminal it saw, by address, with its status. While Herdr does not report a machine as
+`ready`, what is remembered of it stays as it is and nothing is read. Once it is `ready` again, its terminals are
+compared with what was remembered: only a ticket whose terminal is new, gone or stopped is read. The terminals found at
+the first look at a machine, also at Herdr's start, are only remembered (**Call**). Whether `machines()` turns before
+the terminals go is not documented; if it turns later, a disconnect costs one read for each of that machine's runs and
+nothing else.
 
 ## The store
 
@@ -105,9 +122,10 @@ What the 300 ms timers of the list and the panel also did:
 | end a load of the tickets after 30 s | the window's local one-second tick: a clock check that sends nothing |
 | take a field's note away after 10 s | a one-time timer set when the note appears |
 
-**Call:** a one-second tick in the window compares `terminals()` with what it last saw, for the toast and the starts
-and ends. It reads local data only. Herdr redraws views on such a change, but nothing says it does so while the window
-is hidden, and a toast must not depend on that; its docs do say that timers keep running then. What views show of
+**Call:** a one-second tick in the window compares `terminals()` with what it last saw, for the starts, ends and stops.
+It reads local data only, and sends a request only when it finds one of these. Herdr redraws views on such a change, but
+a redraw is no place to start a read, and nothing says that a hidden window redraws; its docs do say that timers keep
+running then. What views show of
 "needs you" is read in `render` and needs no tick.
 
 ## Needs you
@@ -122,10 +140,8 @@ A ticket needs you while a live terminal labelled with it reports `blocked`. One
 - **The Needs-you card goes entirely (cw),** with its buttons, its key A and the component only it used. What it did
   stays reachable: *Answer in the run* is Show agent (G, cmd-K). *Approve plan* is the state pill's menu or cmd-K,
   Change state to working, for every ticket in `plan`.
-- **Toast:** once when a known terminal changes to `blocked`, for the chosen projects. Its title is "SHOP-41 needs
-  you"; its text is the report's message, else the words above. A click opens the ticket.
-- **No toast, and no read,** for terminals already there at the first look, or for those that come and go because a
-  machine connects or disconnects.
+- **No toast from the mod (cw).** Herdr's own goes to the terminal when clicked. The code that watched for questions and
+  worded the toast goes. The key command `open:<id>` stays.
 - **Waiting for an offline runner:** a ticket in `plan` or `review` never counts (AC14).
 - The age on a card and the order of My runs come from the newest run's start.
 
