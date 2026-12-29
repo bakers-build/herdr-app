@@ -1,6 +1,6 @@
 // ticket/view/inspector: the Ticket panel's inspector groups (view/context.js draws them beside
-// the canvas, or below it in a narrow panel, in the order of ticket/placement.js): Reviews,
-// Properties (the placement's rows; Type and Recipe menus, label × and +), Relations and Code
+// the canvas, or below it in a narrow panel, in the order of ticket/placement.js):
+// Properties (one field per line; Type and Recipe menus, label × and +), Relations and Code
 // (collapsed, with their summary), then the panel's own
 // Links, Status (Frozen) and Agent and runner. Each group is `group-<slug>`.
 import { div } from "gpui-kit";
@@ -15,7 +15,6 @@ import { enqueue } from "../../runner/store.js";
 import { runTerminal, showAgent } from "../terminal.js";
 import { tokens } from "../../ui/theme.js";
 import { button } from "../../ui/components/button.js";
-import { entry } from "../../ui/components/entry.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { openUrl } from "../../ui/open-url.js";
 import { dot } from "../../ui/components/dot.js";
@@ -49,21 +48,6 @@ const plain = (value) =>
   div()
     .when(value === "-", (el) => el.text_color(tokens().muted))
     .child(value);
-
-/** @param {any} panel @param {any} vm */
-function reviews(panel, vm) {
-  const doc = panel.doc;
-  return v_flex()
-    .id("reviews")
-    .gap(10)
-    .child(heading("Reviews"))
-    .when(!vm.reviews.length, (el) => el.child(div().text_color(tokens().muted).child("None yet.")))
-    .children(
-      vm.reviews.map((/** @type {any} */ c) =>
-        entry(c, doc.open.has(c.key), (cx) => doc.toggle(c.key, cx)),
-      ),
-    );
-}
 
 /** The labels, each with × while the ticket is open, then +. @param {any} panel @param {any} vm @param {any} p */
 function labels(panel, vm, p) {
@@ -160,13 +144,12 @@ function note(vm, name) {
     .child(n.text);
 }
 
-/** One field: its label above its value, `prop-<field>`, and its note. @param {any} vm @param {any} p @param {any} content */
+/** One field, full width: its label above its value, `prop-<field>`, and its note. @param {any} vm @param {any} p @param {any} content */
 const field = (vm, p, content) => {
   const n = note(vm, p.field);
   return v_flex()
     .id(`prop-${p.field}`)
-    .when(Boolean(PICKS[p.field]?.multi), (el) => el.w_full())
-    .flex_1()
+    .w_full()
     .min_w(0)
     .gap(2)
     .child(label(p.label))
@@ -260,22 +243,7 @@ function inline(panel, vm, p) {
     );
 }
 
-/** A placement row's fields as lines: single-value fields side by side, each multi-value field
- *  (reviewers, labels: chips that wrap) on a line of its own, full width.
- *  @param {string[]} fields @returns {string[][]} */
-function lines(fields) {
-  /** @type {string[][]} */
-  const out = [];
-  for (const f of fields) {
-    const last = out.at(-1);
-    if (PICKS[f]?.multi) out.push([f]);
-    else if (last && !PICKS[last[0]]?.multi) last.push(f);
-    else out.push([f]);
-  }
-  return out;
-}
-
-/** The property rows of the placement (fields joined by a space), no headings between them.
+/** The placement's properties, one per line, no headings between them.
  *  @param {any} panel @param {any} vm */
 function properties(panel, vm) {
   const byField = new Map(vm.properties.map((/** @type {any} */ p) => [p.field, p]));
@@ -283,22 +251,7 @@ function properties(panel, vm) {
     .id("properties")
     .gap(10)
     .child(heading("Properties"))
-    .children(
-      PANEL_PLACEMENT["property-rows"].map((row, i) =>
-        v_flex()
-          .id(`prop-row-${i}`)
-          .gap(10)
-          .children(
-            lines(row.split(" ")).map((fields, j) =>
-              h_flex()
-                .id(`prop-line-${i}-${j}`)
-                .items_start()
-                .gap(12)
-                .children(fields.map((f) => drawField(panel, vm, byField.get(f)))),
-            ),
-          ),
-      ),
-    );
+    .children(PANEL_PLACEMENT.properties.map((f) => drawField(panel, vm, byField.get(f))));
 }
 
 /**
@@ -511,7 +464,6 @@ function agent(panel, vm) {
 
 /** @type {Record<string, Renderer>} */
 export const INSPECTOR = {
-  Reviews: (panel, vm) => group("Reviews", reviews(panel, vm)),
   Properties: (panel, vm) => group("Properties", properties(panel, vm)),
   Relations: (panel, vm) => group("Relations", relations(panel, vm)),
   Code: (panel, vm) => group("Code", code(panel, vm)),
