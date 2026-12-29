@@ -82,7 +82,7 @@ test("the tab bar is the bakers view tabs at 40 px", () => {
   expect(tabs.content).toEqual({ mod: "bakers", props: { view: "shell.tabs" } });
 });
 
-test("the panel stack gains the ticket child; the panel and main split work-body 1:1, the panel hidden", () => {
+test("the panel stack gains the ticket child; main and the panel split the work area 3:7, the panel hidden", () => {
   const l = bakersLayout(main);
   const body = find(l, "panel-body");
   expect(body.children.map((c: any) => c.id)).toEqual(["files", "changes", "ticket", "project"]);
@@ -93,18 +93,32 @@ test("the panel stack gains the ticket child; the panel and main split work-body
     content: { mod: "bakers", props: { view: "project.context" } },
   });
   const panel = find(l, "panel");
-  expect(panel.size).toEqual({ weight: 1 });
+  expect(panel.size).toEqual({ weight: 7 });
   expect(panel.min).toBe(280);
   expect("max" in panel).toBe(false);
   expect(panel.hidden).toBe(true);
-  expect(find(l, "main").size).toEqual({ weight: 1 });
+  expect(find(l, "main").size).toEqual({ weight: 3 });
   expect(bakersLayout(l)).toEqual(l);
 });
 
-test("a main with its own px size still gets weight 1", () => {
+test("a main with its own px size still gets weight 3", () => {
   const clone = structuredClone(main);
   find(clone, "main").size = { px: 700 };
-  expect(find(bakersLayout(clone), "main").size).toEqual({ weight: 1 });
+  expect(find(bakersLayout(clone), "main").size).toEqual({ weight: 3 });
+});
+
+test("on Herdr 0.1.21's layout main and the panel split 3:7 too", async () => {
+  const main21 = JSON.parse(
+    await readFile(new URL("./fixtures/herdr-main-0.1.21.json", import.meta.url), "utf8"),
+  );
+  const l = bakersLayout(main21);
+  const panel = find(l, "panel");
+  expect(find(l, "main").size).toEqual({ weight: 3 });
+  expect(panel.size).toEqual({ weight: 7 });
+  expect(panel.min).toBe(280);
+  expect("max" in panel).toBe(false);
+  // The weights share one row only while both are its children.
+  expect(parentOf(l, "panel").id).toBe(parentOf(l, "main").id);
 });
 
 const RUN_HEADER = {
@@ -310,6 +324,23 @@ test("install removes stale mod files and keeps the files Herdr generates", asyn
   const repo = await files(fileURLToPath(new URL("../mods/bakers", import.meta.url)));
   const generated = ["gpui-kit.d.ts", "jsconfig.json", "ui/gpui-kit.d.ts"];
   expect(await files(mod)).toEqual([...new Set([...repo, ...generated])].sort());
+});
+
+test("an installed 50/50 layout becomes 30/70; the next install leaves the layout alone", async () => {
+  await freshHome();
+  const path = join(home, "layouts", "bakers.json");
+  const half = bakersLayout(main);
+  find(half, "main").size = { weight: 1 };
+  find(half, "panel").size = { weight: 1 };
+  await writeFile(path, JSON.stringify(half));
+  const first = await install({ home, herdr: fakeHerdr().run, log: () => {} });
+  expect(first.written).toContain(path);
+  const text = await readFile(path, "utf8");
+  expect(find(JSON.parse(text), "main").size).toEqual({ weight: 3 });
+  expect(find(JSON.parse(text), "panel").size).toEqual({ weight: 7 });
+  const next = await install({ home, herdr: fakeHerdr().run, log: () => {} });
+  expect(next.written).not.toContain(path);
+  expect(await readFile(path, "utf8")).toBe(text);
 });
 
 test("install into a running Herdr quits it, installs, then starts it again", async () => {

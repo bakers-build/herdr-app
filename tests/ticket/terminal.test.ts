@@ -164,7 +164,7 @@ test("a live run of the selected ticket shows below the panel body, 1:1, focus u
   const rest = structuredClone(tree);
   findNode(rest, "panel").children = findNode(before, "panel").children;
   expect(rest).toEqual(before);
-  expect(p.size).toEqual({ weight: 1 });
+  expect(p.size).toEqual({ weight: 7 });
 });
 
 test("a remote run shows by its address", () => {
@@ -255,14 +255,14 @@ test("Hide keeps the run hidden across selections and new runs", async () => {
 });
 
 test("a shown or hidden run never changes the panel's size; a dragged width stays", async () => {
-  expect(panel().size).toEqual({ weight: 1 });
+  expect(panel().size).toEqual({ weight: 7 });
   await shown();
-  expect(panel().size).toEqual({ weight: 1 });
+  expect(panel().size).toEqual({ weight: 7 });
   select("SHOP-56");
   terminal.syncRun();
   expect(sent()).toEqual([["layout.hide", { id: "run" }]]);
   await applies();
-  expect(panel().size).toEqual({ weight: 1 });
+  expect(panel().size).toEqual({ weight: 7 });
   expect(col().hidden).toBe(true);
   panel().size = { px: 462 };
   select("SHOP-41");
@@ -295,7 +295,7 @@ test("a layout.set for a new run copies the panel's weight unchanged", async () 
   env.terminals = [live("t9")];
   terminal.syncRun();
   expect(sets().length).toBe(1);
-  expect(findNode(sets()[0][1].layout, "panel").size).toEqual({ weight: 1 });
+  expect(findNode(sets()[0][1].layout, "panel").size).toEqual({ weight: 7 });
 });
 
 test("the module no longer exports a panel width", () => {

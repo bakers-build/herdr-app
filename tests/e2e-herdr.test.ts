@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  cutOff,
   e2eEnv,
   herdrCli,
   layoutName,
@@ -157,4 +158,22 @@ test("herdrCli runs the binary and parses its JSON answer", () => {
 test("bun run test:e2e starts the E2E runner", () => {
   const pkg = JSON.parse(readFileSync(join(import.meta.dir, "..", "package.json"), "utf8"));
   expect(pkg.scripts["test:e2e"]).toBe("bun tests/e2e/run.ts");
+});
+
+test("cutOff names each box that reaches past the sides of the box it is in", () => {
+  const boxes = {
+    list: { x: 100, width: 400 },
+    "list/header": { x: 112, width: 376 },
+    "list/header/field": { x: 112, width: 220 },
+    "list/header/new": { x: 420, width: 92 }, // ends at 512, the header at 488
+    "list/bar": { x: 90, width: 300 }, // starts left of the list
+    "list/bar/state": { x: 112, width: 100 },
+  };
+  expect(cutOff(boxes)).toEqual(["list/header/new", "list/bar"]);
+});
+
+test("cutOff allows a rounding pixel and refuses a box without the one around it", () => {
+  const list = { x: 0, width: 400 };
+  expect(cutOff({ list, "list/a": { x: -1, width: 402 } })).toEqual([]);
+  expect(() => cutOff({ list, "list/bar/a": { x: 0, width: 10 } })).toThrow("list/bar");
 });
