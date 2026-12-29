@@ -246,7 +246,13 @@ export function resources(
       out.push({
         type: "bb_run--ticket",
         id: r.id,
-        attributes: { state: r.state, agent: r.agent, started_at: r.started_at, closed: r.closed },
+        attributes: {
+          state: r.state,
+          agent: r.agent,
+          started_at: r.started_at,
+          closed: r.closed,
+          executor: r.executor ?? null,
+        },
         relationships: {
           ticket_id: { data: ref("bb_ticket--bb_ticket", t.id) },
           conductor_id: { data: r.runner ? ref("bb_conductor--bb_conductor", r.runner) : null },

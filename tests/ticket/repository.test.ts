@@ -178,6 +178,7 @@ test("the store sees the runs of each ticket as the include gave them", async ()
       started_at: expect.anything(),
       closed: false,
       owner: "u-me",
+      executor: null,
     },
   ]);
   expect(getStore().byId("SHOP-41")?.run?.uuid).toBe("r1");
@@ -506,4 +507,20 @@ test("listOpen keeps a ticket once when two pages hold it", async () => {
   const ids = (await repository.listOpen()).map((t: any) => t.id);
   expect(ids.length).toBeGreaterThan(1);
   expect(new Set(ids).size).toBe(ids.length);
+});
+
+test("a ticket's detail carries each run's executor, null while unknown", async () => {
+  const ticket = {
+    id: "t1",
+    identifier: "SHOP-1",
+    title: "x",
+    state: "working",
+    runs: [
+      { id: "r1", state: "done", closed: true },
+      { id: "r2", state: "running", closed: false, executor: "orca" },
+    ],
+  };
+  backend({ jsonapi: { tickets: [ticket] } });
+  const t = await repository.readTicket("SHOP-1");
+  expect(t.runs.map((r: any) => r.executor)).toEqual([null, "orca"]);
 });

@@ -60,6 +60,34 @@ test("runReason on a connected machine, without a run or without a machine: no l
   expect(terminal.runReason(active, live("t7"))).toBe(null);
 });
 
+const foreign = (executor: string | null, closed = false) => ({
+  runs: [{ uuid: "r1", closed, executor }],
+  claim_machine: "studio-mac", // Herdr is not connected to it
+});
+
+test("runReason names another executor, before the machine", () => {
+  expect(terminal.runReason(foreign("orca"), undefined)).toBe(
+    "The run's terminal is in orca, not in Herdr",
+  );
+});
+
+test("runReason: herdr-core and an unknown executor behave as before", () => {
+  for (const e of ["herdr-core", null])
+    expect(terminal.runReason(foreign(e), undefined)).toBe(
+      "The run is on studio-mac, which Herdr is not connected to",
+    );
+});
+
+test("runReason: an ended run's executor does not count", () => {
+  expect(terminal.runReason({ ...foreign("orca", true), claim_machine: null }, undefined)).toBe(
+    "No live run terminal",
+  );
+});
+
+test("runReason: a live terminal here shows whatever the executor says", () => {
+  expect(terminal.runReason(foreign("orca"), live("t7"))).toBe(null);
+});
+
 // The run inside the panel: the selection, Herdr's layout and its terminals, as the window task
 // sees them.
 
