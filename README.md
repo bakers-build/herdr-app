@@ -13,18 +13,24 @@ the mod in several blocks, tabs and overlays; each copy gets a route (`ticket.li
 `ticket.context`, `ticket.run`, `ticket.actions`,
 `project.list`, `project.context`, `project.filter`, ...), and the router runs that route's view. The code is split into a
 small framework (logic: `core`, `form`, `list`; drawing: `ui`) and modules (`ticket`, `runner`,
-`machine`, `project`, `shell`), each with its model, repository, commands, store, lists, view modes, forms,
+`machine`, `project`, `thread`, `shell`), each with its model, repository, commands, store, lists, view modes, forms,
 operations, views and routes. See [docs/architecture.md](docs/architecture.md).
 
 ## Projects
 
 The rail's button Projects opens a tab beside Tickets with every project you can read, under its
 workspace, with its key, its open tickets and its active runs. The selected project shows in the
-right panel, beside the list: description, repository, environments, runners and open tickets. A
+right panel, beside the list: description, repository, environments, threads, runners and open tickets. A
 ticket opens in the panel, and the link above it (`‹ <project>`) leads back; a runner opens in
 Manage bakers. Show tickets shows the project's tickets in the Tickets tab, Open on the web its page
-in bakers. Projects are only read here, and the names and values of their variables are never
+in bakers. The projects themselves are only read here, and the names and values of their variables are never
 shown. After an update from a version without this panel, run the installer again.
+
+**Threads** in the open project are agent conversations without a ticket. New thread needs a runner
+of your own in that project whose executor is `herdr-core`; without one the button is off and says
+why. A press on your running thread opens its terminal in a modal, once Herdr is connected to its
+machine. There Esc goes to the agent, and Close leaves the thread running. End asks first and is
+final: an ended thread cannot start again.
 
 ## Manage bakers
 

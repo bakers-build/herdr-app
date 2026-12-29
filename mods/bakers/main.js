@@ -5,7 +5,7 @@
 //
 //   core/ form/ list/ ui/           the framework: technique, form handling, list engine,
 //                                   generic drawing; knows no module
-//   ticket/ runner/ machine/ project/ shell/
+//   ticket/ runner/ machine/ project/ thread/ shell/
 //                                   the modules: model, repository, commands, store, state,
 //                                   presenters, lists, forms, operations, views, routes,
 //                                   register.js (what the module adds to the registry)
