@@ -80,4 +80,5 @@ folders below. **Call:** the existing `menu` route, 420 px wide so that a path f
 
 - HERDRAPP-52 (PR #42, in review) changes `machine/`. This uses only `connectionTo` and `machineOf`; if it merges first, merge
   `next` and rerun the checks.
-- No real remote machine is tried by a test; the manual steps cover it.
+- No test tries a real remote machine or Herdr's own error toast; the plan's manual check M1 to M4 does.
+- A machine Herdr matched by name only also counts as `connected`, as the ticket defines *reachable*.

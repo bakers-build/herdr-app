@@ -129,7 +129,7 @@ test("AC5: chosen", () => {
 **Files:**
 - Modify: `mods/bakers/project/view/context.js` (`header`, `check`)
 - Modify: `mods/bakers/runner/register.js` (`define("project.action", "space", …)`)
-- Modify: `README.md` (section Projects), `docs/architecture.md` (module list, registry table and its "who reads what", tests unchanged)
+- Modify: `README.md` (section Projects), `docs/architecture.md` (module list, registry table and its "who reads what", the list of rules)
 - Test: `tests/project/context.test.ts`, `tests/architecture.test.ts`
 
 **Interfaces:**
@@ -143,6 +143,15 @@ test("AC5: chosen", () => {
   - AC10, `architecture.test.ts`: no edge from `project/` to `ticket/` or `runner/`.
 - [ ] **Step 2: Run** `bun test tests/project tests/architecture.test.ts`. Expected: FAIL on the header texts and the missing ids; the AC10 test passes from the start, since it guards what holds today.
 - [ ] **Step 3: Implement.** Buttons as the two existing ones (`h: 24, size: 12`), the reason below the row, 11 px, muted. `check` adds every action's `of(uuid)` to `seen`.
-- [ ] **Step 4: Document.** README: what the button does, which checkout it takes, when it asks, and the limit (symlinks, and `~` on other machines, can lead to a second space). `docs/architecture.md`: the two new files and `project.action`.
+- [ ] **Step 4: Document.** README: what the button does, which checkout it takes, when it asks, and the limit (symlinks, and `~` on other machines, are not resolved: Herdr may make a second space or refuse the folder). `docs/architecture.md`: the two new files and `project.action`.
 - [ ] **Step 5: Run** `bun run check`, expected: all green.
 - [ ] **Step 6: Commit** `feat(project): open a project as a Herdr space`
+
+## Manual check
+
+In a real Herdr with the branch installed (`bun install`, `bun run install:herdr`, `herdr-app do layout.switch --name bakers`). No test covers these; report each as run or not run.
+
+1. **M1, AC3:** show a space on another machine, open a project with a checkout here, press *Open as space*: the new space is on this computer and its terminal starts in the checkout.
+2. **M2, AC2:** rename that space, show another, press again: the renamed space shows and no second one is made.
+3. **M3, AC3:** a project whose only reachable checkout is on another machine: the space is made there.
+4. **M4, AC9:** move the checkout away for a moment, close its space, press: Herdr's toast `space.new failed` gives the reason. This was only read in Herdr's source. If no toast appears, `runner/operations/space.js` has to run `herdr-app do space.new <json>` and show its `error`, as `setLayout` in `core/herdr.js` does.
