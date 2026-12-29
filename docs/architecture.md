@@ -113,10 +113,9 @@ mods/bakers/
                                   the machines last read, the chosen ones (bakers.machines)
     address.js                    its SSH address, the ssh command of the mod's entry and the
                                   mark in it that says whose entry it is
-    network.js                    this computer in the private network, the host keys it
-                                  reports and the known-hosts file
+    network.js                    this computer in the private network, as tailscale says
     entries.js                    Herdr's machines through `hc machine`
-    plan.js                       which entries to add, replace and remove (a pure function)
+    plan.js                       which entries to add and remove (a pure function)
     sync.js                       does it: the window task, connect again, the sign-in
     commands.js                   its fields (dropsh update), the sign-in's command
     presenter/, view/             its detail in the overlay, the network in words, the
@@ -442,9 +441,10 @@ code is not trusted: a start succeeded once the runner is online, a stop once th
 offline.
 
 **Herdr's machines** are changed only in `machine/entries.js`, through `hc machine`. An entry is the
-mod's when its ssh command holds `HostKeyAlias=bakers-<machine uuid>`; no other is ever removed,
-renamed or replaced. That command checks the host key against the mod's own file
-(`bakers-known-hosts` in Herdr's folder), which holds only keys the private network reported. The
+mod's when its ssh command holds `HostKeyAlias=bakers-<machine uuid>`; no other is ever removed. The
+mod only compares the two lists: ssh options, keeping a connection, dialling again and refusing
+doubles are Herdr's. It needs a command of its own (`--via`) for one thing, accepting the host key of
+a first connection (`StrictHostKeyChecking=accept-new`). The
 address comes from the server and reaches the command only through `parseAddress`
 (`machine/address.js`). The reasons for all this are in
 [the design](superpowers/specs/2026-12-27-machine-connections-design.md).
@@ -511,8 +511,7 @@ address comes from the server and reaches the command only through `parseAddress
   identifier and state of the ticket the panel shows; the E2E test reads it), `bakers.manageList` (the overlay's last
   list), `bakers.machineIds` (the `machine_id` by Herdr machine name), `bakers.machines` (the chosen
   machines' uuids, `none` = without a runner; Clear empties it), `bakers.machineCores` (the machine
-  and address by core id, of entries added by hand), `bakers.machineSync` (which window changes
-  entries, since when), `bakers.networkAskedAt` (when the sign-in was opened), `bakers.waitingOffline`
+  and address by core id, of entries added by hand), `bakers.networkAskedAt` (when the sign-in was opened), `bakers.waitingOffline`
   (uuid and label of your offline runners with waiting tickets), `bakers.runnersAt` (a counter
   that redraws the copies), and core's `bakers.preview` for keyed tabs). No other ticket content.
 - **Per copy:** a view's own state, such as the selection, the page, a form's values and

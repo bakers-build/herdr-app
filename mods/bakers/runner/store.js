@@ -10,6 +10,7 @@ import { onlyOwner, UNKNOWN_USER } from "../machine/model.js";
 import {
   connectionTo,
   getMachines,
+  listLogins,
   listMachines,
   machineOf,
   pruneMachines,
@@ -97,14 +98,15 @@ export async function load() {
     if (changed) touch();
   });
   try {
-    const [r, m, u] = await Promise.all([
+    const [r, m, u, logins] = await Promise.all([
       listRunners(),
       listMachines(),
       getMachines().me ?? currentUser(),
+      listLogins().catch(() => getMachines().logins),
     ]);
     if (seq !== loads) return;
     runners = r;
-    setMachines({ machines: m, me: u, error: null, updated: Date.now() });
+    setMachines({ machines: m, me: u, logins, error: null, updated: Date.now() });
     pruneMachines(m.map((x) => x.uuid));
     // gone from bakers: nothing is left to wait for
     for (const uuid of jobs.keys()) if (!runnerOf(uuid)) jobs.delete(uuid);

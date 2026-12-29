@@ -1,58 +1,41 @@
-// machine/plan: which of Herdr's machines to add, remove and replace so that they match the bakers
-// machines, and why a machine cannot be connected. A pure function: machine/sync.js reads what goes
-// in and carries out what comes out. Entries added by hand are only ever read.
-import { ownerUuid, parseAddress, sameWay, viaLine } from "./address.js";
-import { isSelf, mergeKeys, peerOf } from "./network.js";
+// machine/plan: which of Herdr's machines to add and remove so that they match the bakers machines,
+// and why a machine cannot be connected. A pure function: machine/sync.js reads what goes in and
+// carries out what comes out. Entries added by hand are only ever read.
+import { herdrName, ownerUuid, parseAddress, viaLine } from "./address.js";
+import { isSelf } from "./network.js";
 
 /** @typedef {import("./model.js").Machine} Machine */
 /** @typedef {import("./entries.js").Entry} Entry */
 /** @typedef {import("./network.js").Network} Network */
 /** @typedef {Record<string, { uuid: string, address: string }>} Cores the bakers machine a hand-added
  *   entry's core was found to be, by core id, and the address it was found at */
+/** @typedef {{ machine: Machine, name: string, via: string }} Add */
 
-export const CHANGED = "Its host key changed. Connect again if that is right";
-
-/** @param {string} a @param {string} b */
-const same = (a, b) => a.toLowerCase() === b.toLowerCase();
-
-/** Whether the machine is this computer. @param {Machine} m @param {Record<string, string>} ids
- *  @param {Network | null} network */
-export function isThisComputer(m, ids, network) {
-  if (m.hostKey && ids[""] && same(ids[""], m.hostKey)) return true;
-  const at = parseAddress(m.address);
-  return Boolean(at && network && isSelf(network, at.host));
-}
+/** @param {string | undefined} id a remembered machine_id @param {Machine} m */
+const isId = (id, m) => Boolean(id && m.hostKey && id.toLowerCase() === m.hostKey.toLowerCase());
 
 /** Whether an entry added by hand is known to be the machine. @param {Entry} e @param {Machine} m
  *  @param {Record<string, string>} ids @param {Cores} cores */
-function isKnownAs(e, m, ids, cores) {
-  if (m.hostKey && ids[e.name] && same(ids[e.name], m.hostKey)) return true;
+export function isKnownAs(e, m, ids, cores) {
   const core = e.id === null ? null : cores[e.id];
-  return core?.uuid === m.uuid && core.address === m.address;
+  return isId(ids[e.name], m) || (core?.uuid === m.uuid && core.address === m.address);
 }
 
-/**
- * The command to connect a machine with and the host keys to accept, or why there is none.
- * @param {Machine} m @param {Network} network @param {string[]} known @param {string} knownHosts
- * @param {boolean} [hostsCommand] whether ssh knows KnownHostsCommand
- * @returns {{ via: string, keys: string[] } | { reason: string }}
- */
-export function wayTo(m, network, known, knownHosts, hostsCommand) {
+/** Whether the machine is this computer. @param {Machine} m @param {Record<string, string>} ids
+ *  @param {Network} network */
+export function isThisComputer(m, ids, network) {
+  const at = parseAddress(m.address);
+  return isId(ids[""], m) || Boolean(at && isSelf(network, at.host));
+}
+
+/** The command to connect a machine with, or why there is none. @param {Machine} m
+ *  @param {Network} network @returns {{ via: string } | { reason: string }} */
+function wayTo(m, network) {
   if (network.state !== "joined") return { reason: network.reason ?? "No private network" };
   const at = parseAddress(m.address);
   if (!at) return { reason: "Its SSH address is not understood" };
-  const peer = peerOf(network, at.host);
-  if (!peer) {
-    const where =
-      network.several && network.login ? `, this computer is signed in to ${network.login}` : "";
-    return { reason: `The private network does not show it to you${where}` };
-  }
-  if (!peer.keys.length) return { reason: "The private network reports no host key for it" };
-  const keys = mergeKeys(known, peer.keys);
-  if (keys === "changed") return { reason: CHANGED };
-  if (!peer.online) return { reason: "It is offline in the private network" };
   try {
-    return { via: viaLine(m.uuid, at, knownHosts, hostsCommand), keys };
+    return { via: viaLine(m.uuid, at) };
   } catch (/** @type {any} */ e) {
     return { reason: e.message };
   }
@@ -60,57 +43,52 @@ export function wayTo(m, network, known, knownHosts, hostsCommand) {
 
 /**
  * @param {{ machines: Machine[], entries: Entry[], ids: Record<string, string>, cores: Cores,
- *   network: Network, known: Map<string, string[]>, knownHosts: string, hostsCommand?: boolean }} input
- *   ids: the machine_id by Herdr name ("" is this computer); known: the host keys accepted so far;
- *   knownHosts: the path of their file; hostsCommand: as for wayTo
- * @returns {{ remove: string[], add: Machine[], replace: { entry: Entry, machine: Machine }[],
- *   problems: Map<string, string>, keys: Map<string, string[]> }}
- *   problems: a machine's uuid to why it is not connected; keys: the host keys to accept from now on
+ *   network: Network, self: string | null, again: Set<string> }} input
+ *   ids: the machine_id by Herdr name ("" is this computer); self: the machine this computer is;
+ *   again: the machines to connect anew, their entry right or not
+ * @returns {{ remove: Entry[], add: Add[], problems: Map<string, string> }}
+ *   to be done in this order; problems: a machine's uuid to why it is not connected
  */
-export function changes(input) {
-  const { machines, entries, ids, cores, network, known, knownHosts, hostsCommand } = input;
-  const keys = new Map(known);
+export function changes({ machines, entries, ids, cores, network, self, again }) {
+  /** @type {Map<string, string>} */
   const problems = new Map();
-  /** @type {string[]} */
-  const remove = [];
-  /** @type {Machine[]} */
-  const add = [];
-  /** @type {{ entry: Entry, machine: Machine }[]} */
-  const replace = [];
+  /** @type {{ machine: Machine, name: string | null, via: string }[]} */
+  const wanted = [];
   const byHand = entries.filter((e) => ownerUuid(e) === null);
   const seen = new Set(machines.map((m) => m.uuid.toLowerCase()));
-  for (const e of entries) {
+  const remove = entries.filter((e) => {
     const owner = ownerUuid(e);
-    if (owner !== null && !seen.has(owner)) remove.push(e.name);
-  }
+    return owner !== null && !seen.has(owner);
+  });
   for (const m of machines) {
-    const own = entries.filter((e) => ownerUuid(e) === m.uuid.toLowerCase());
     // the server does not say whether it has one: nothing is concluded
     if (m.address === undefined) continue;
+    const own = entries.filter((e) => ownerUuid(e) === m.uuid.toLowerCase());
     if (
       !m.address ||
+      m.uuid === self ||
       isThisComputer(m, ids, network) ||
       byHand.some((e) => isKnownAs(e, m, ids, cores))
     ) {
-      remove.push(...own.map((e) => e.name));
+      remove.push(...own);
       continue;
     }
-    const way = wayTo(m, network, known.get(m.uuid) ?? [], knownHosts, hostsCommand);
+    const way = wayTo(m, network);
     if ("reason" in way) {
       problems.set(m.uuid, way.reason);
       continue;
     }
-    keys.set(m.uuid, way.keys);
-    if (!own.length) {
-      add.push(m);
-      continue;
-    }
-    // every window keeps the same one, whatever its Herdr folder
-    const kept = own.find((e) => sameWay(e.target, way.via)) ?? own[0];
-    remove.push(...own.filter((e) => e !== kept).map((e) => e.name));
-    // another folder's entry is right while it works; one that is down may miss that folder's keys
-    const works = sameWay(kept.target, way.via) && kept.state !== "unreachable";
-    if (kept.target !== way.via && !works) replace.push({ entry: kept, machine: m });
+    const right = again.has(m.uuid) ? undefined : own.find((e) => e.target === way.via);
+    remove.push(...own.filter((e) => e !== right));
+    if (!right) wanted.push({ machine: m, name: own[0]?.name ?? null, via: way.via });
   }
-  return { remove, add, replace, problems, keys };
+  const used = new Set(
+    [...entries.filter((e) => !remove.includes(e)), ...wanted].map((x) => x.name?.toLowerCase()),
+  );
+  const add = wanted.map(({ machine, name, via }) => {
+    const free = name ?? herdrName(machine.name, (n) => used.has(n));
+    used.add(free);
+    return { machine, name: free, via };
+  });
+  return { remove, add, problems };
 }

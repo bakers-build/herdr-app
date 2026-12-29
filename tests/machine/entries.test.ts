@@ -2,7 +2,7 @@
 import { beforeEach, expect, test } from "bun:test";
 import { env, reset } from "../harness";
 
-const { addEntry, listEntries, removeEntry, renameEntry, wordsOf }: any = await import(
+const { addEntry, listEntries, removeEntry, wordsOf }: any = await import(
   "../../mods/bakers/machine/entries.js"
 );
 
@@ -43,12 +43,8 @@ test("a core that is already added names its entry", async () => {
     as: "worker",
   });
   env.hc = () =>
-    refuse(
-      "already_added",
-      "ssh -T x answers as worker's core: it looks like a copy of worker",
-      "h",
-    );
-  expect(await addEntry("fw", "x")).toMatchObject({ as: "worker", hint: "h" });
+    refuse("already_added", "ssh -T x answers as worker's core: it looks like a copy of worker");
+  expect(await addEntry("fw", "x")).toMatchObject({ as: "worker" });
 });
 
 test("an answer that is no JSON, or none at all, is a failure in its own words", async () => {
@@ -57,32 +53,27 @@ test("an answer that is no JSON, or none at all, is a failure in its own words",
     ok: false,
     kind: "failed",
     message: "boom",
-    hint: "",
     as: null,
   });
   env.hc = () => Promise.reject(new Error("hc is gone"));
   expect(await addEntry("fw", "x")).toMatchObject({ kind: "failed", message: "hc is gone" });
 });
 
-test("remove and rename say why they failed", async () => {
+test("remove says why it failed", async () => {
   await removeEntry("fw");
-  await renameEntry("fw", "fw-2");
-  expect(calls()).toEqual([
-    ["machine", "rm", "fw"],
-    ["machine", "rename", "fw", "fw-2"],
-  ]);
+  expect(calls()).toEqual([["machine", "rm", "fw"]]);
   env.hc = () => refuse("not_found", "no machine fw");
   await expect(removeEntry("fw")).rejects.toThrow("no machine fw");
 });
 
 // The messages and hints are herdr-core 0.1.23's own (machines.rs, api.rs, remote.rs): with --via it
 // names the machine by the whole command.
-const VIA =
-  'ssh -T -o BatchMode=yes -o "UserKnownHostsFile=/h/k" -o HostKeyAlias=bakers-x -l cw bb-x';
+const U = "0b7c1f0e-1111-4222-8333-444455556666";
+const VIA = `ssh -T -o BatchMode=yes -o HostKeyAlias=bakers-${U} -l cw bb-x`;
 const at = { user: "cw", host: "bb-x", port: null };
 const adding = async (kind: string, message: string, hint = "", address: any = at) => {
   env.hc = () => refuse(kind, message, hint);
-  return wordsOf(await addEntry("fw", VIA), address, null);
+  return wordsOf({ ...(await addEntry("fw", VIA)), target: VIA }, address, null);
 };
 
 test("AC10: a machine without herdr-core names the command that installs it", async () => {
@@ -108,15 +99,27 @@ test("AC10: ssh's own words are the reason, without the command", async () => {
     "ssh: connect to host bb-x port 22: Connection refused",
   );
   expect(await cannot("no answer within 20 s")).toBe("no answer within 20 s");
-  expect(await cannot("Host key verification failed.")).toBe(
-    "Its host key is not the one the private network reports",
-  );
   expect(
     await adding("needs_login", `${VIA} wants a login typed by a person (a password or a code)`),
   ).toBe("It does not let you in as cw");
   expect(
     await adding("already_added", `${VIA} answers as w's core: it looks like a copy of w`),
   ).toBe("It answers as w's core: it looks like a copy of w");
+});
+
+test("AC6: a changed host key is said with the way to accept it, for an add and an entry", async () => {
+  const words = `Its host key changed. If that is right, run: ssh-keygen -R bakers-${U}`;
+  const said = `cannot reach ${VIA}: Host key verification failed.`;
+  expect(await adding("unreachable", said)).toBe(words);
+  expect(wordsOf({ kind: "unreachable", message: said, target: VIA }, at, "fw")).toBe(words);
+  // an entry added by hand: the key is the user's own, under the host's name
+  const hand = {
+    kind: "unreachable",
+    message: "cannot reach cw@fw: Host key verification failed.",
+  };
+  expect(wordsOf({ ...hand, target: "cw@fw" }, null, "worker")).toBe(
+    "Host key verification failed.",
+  );
 });
 
 test("AC10: why an entry is down, as hc machine ls tells it", () => {

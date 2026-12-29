@@ -162,10 +162,7 @@ function record() {
 const network = (o: any = {}) => ({
   state: "joined",
   reason: null,
-  login: null,
-  several: false,
   self: null,
-  peers: [],
   ...o,
 });
 const A = { uuid: "w1", name: "acme", login: "https://vpn.a" };

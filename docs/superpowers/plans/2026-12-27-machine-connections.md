@@ -2,6 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **Superseded in part (2026-12-29):** Tasks 1 to 4 describe the first version. The machine connections were rewritten to use what Herdr
+> provides; the [design](../specs/2026-12-27-machine-connections-design.md) has the decisions that hold. Tasks 5 to 9 stand.
+
 **Goal:** Herdr connects the user's bakers machines on its own, says at the ticket why one is not reachable, and filters the Tickets list by machine (HERDRAPP-52, AC1 to AC14).
 
 **Architecture:** Small files in `machine/`: pure ones for the address (`address.js`), the private network (`network.js`) and the changes to make (`plan.js`), one for the `hc machine` calls (`entries.js`), and `sync.js`,

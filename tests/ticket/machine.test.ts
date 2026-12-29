@@ -22,7 +22,7 @@ const ticket = (runner: string | null, claim: string | null = null) => ({
   project: "p1",
 });
 const OFFLINE = "It is offline in the private network";
-const net = (s: string) => ({ state: s, reason: OFFLINE, several: false, self: null, peers: [] });
+const net = (s: string) => ({ state: s, reason: OFFLINE, self: null });
 
 /** cw-framework is "worker" in Herdr and connected; krew-prod is not connected. */
 async function known(extra: any = {}) {

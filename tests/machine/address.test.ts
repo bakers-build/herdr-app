@@ -1,8 +1,8 @@
-// machine/address: the server's address, the checked ssh line it becomes, and Herdr's name.
+// machine/address: the server's address, the ssh line it becomes, and Herdr's name.
 import { expect, test } from "bun:test";
 import "../harness";
 
-const { herdrName, ownerUuid, parseAddress, sameWay, viaLine }: any = await import(
+const { herdrName, ownerUuid, parseAddress, viaLine }: any = await import(
   "../../mods/bakers/machine/address.js"
 );
 
@@ -41,48 +41,19 @@ test.each([
   undefined,
 ])("%p is refused", (v) => expect(parseAddress(v)).toBeNull());
 
-test("the line checks the host key against the mod's own file, under the machine's alias", () => {
-  const line = viaLine(
-    U,
-    { user: "cw", host: "bb-x", port: 2222 },
-    "/Users/c w/herdr/bakers-known-hosts",
-  );
+test("AC6: the line accepts a new host key, refuses a changed one, and forwards neither agent nor X11", () => {
+  const line = viaLine(U, { user: "cw", host: "bb-x", port: 2222 });
   expect(line).toBe(
-    "ssh -T -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 " +
-      "-a -x -o VerifyHostKeyDNS=no -o ControlMaster=no -o ControlPath=none -o StrictHostKeyChecking=yes -o UpdateHostKeys=no -o GlobalKnownHostsFile=/dev/null " +
-      `-o "UserKnownHostsFile=\\"/Users/c w/herdr/bakers-known-hosts\\"" -o HostKeyAlias=bakers-${U} -p 2222 -l cw bb-x`,
+    "ssh -T -a -x -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 " +
+      "-o ServerAliveCountMax=4 -o StrictHostKeyChecking=accept-new " +
+      `-o HostKeyAlias=bakers-${U} -p 2222 -l cw bb-x`,
   );
   expect(ownerUuid({ via: true, target: line })).toBe(U);
+  expect(viaLine(U.toUpperCase(), at)).toEndWith(` -o HostKeyAlias=bakers-${U} -l cw bb-x`);
 });
 
-test("the user's own ssh config cannot forward the agent or X11, nor bring in host keys", () => {
-  const plain = viaLine(U, at, "/k");
-  for (const option of [" -a ", " -x ", " -o VerifyHostKeyDNS=no "])
-    expect(plain).toContain(option);
-  // an ssh before 8.5 ends at an option it does not know
-  expect(plain).not.toContain("KnownHostsCommand");
-  const line = viaLine(U, at, "/k", true);
-  expect(line).toContain(" -o KnownHostsCommand=none ");
-  expect(ownerUuid({ via: true, target: line })).toBe(U);
-  expect(sameWay(plain, line)).toBe(true);
-  expect(sameWay(plain, line.replace("bb-x", "bb-y"))).toBe(false);
-});
-
-test("a path with a single quote is refused: ssh would take it for one of its own", () => {
-  expect(() => viaLine(U, at, "/home/o'brien/k")).toThrow("cannot be used in a command");
-});
-
-test("a path without a space needs no inner quotes; Windows' backslashes become slashes", () => {
-  expect(viaLine(U, at, "C:\\herdr\\k")).toContain('-o "UserKnownHostsFile=C:/herdr/k" ');
-  expect(viaLine(U, at, "/k")).toEndWith(`-o HostKeyAlias=bakers-${U} -l cw bb-x`);
-});
-
-test("a path the shell or ssh would read, or an id that is none, makes no line", () => {
-  for (const path of ['/a"b', "/a$b", "/a`b", "/a\nb", "/a%hb"])
-    expect(() => viaLine(U, at, path)).toThrow(
-      "The Herdr folder's path cannot be used in a command",
-    );
-  expect(() => viaLine("x; id", at, "/k")).toThrow();
+test("an id that is none makes no line", () => {
+  expect(() => viaLine("x; id", at)).toThrow("This machine has no usable id");
 });
 
 test("a hand-added entry has no owner", () => {

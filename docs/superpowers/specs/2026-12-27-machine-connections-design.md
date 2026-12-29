@@ -3,6 +3,10 @@
 Status: the acceptance criteria were approved on 2026-12-27 (qualification version 2, comment
 `a13b0b63-fc73-4b6e-b0b7-a2567d7bcfbc`, AC1 to AC14). The design decisions below are the planning run's own. A second reader checked the document as its builder; the answers are in D10, D16, D17 and D19.
 
+**Rewritten on 2026-12-29** by the user's decision (ticket spec `58988088-e964-4f05-aa42-974022a51ae9`, acceptance version 3
+`6d1aa002-9c43-4704-9162-2b322b0ea643`): the mod uses what Herdr provides, and AC6 accepts the host key of a first connection. *Entries*,
+*Sync* and the reasons below are the new ones; what the first version did instead is in this file's history.
+
 ## Intent
 
 A run on another machine is invisible in Herdr until somebody types `hc machine add` for it. bakers
@@ -12,20 +16,20 @@ itself, says at the ticket why one cannot be reached, and lets the list be narro
 ## Goals
 
 - *Show agent* works for a run on any machine the user sees, without setup.
-- Never sign in to a wrong machine, never touch an entry the user made.
+- Notice a swapped machine, never touch an entry the user made.
 - One answer about a machine everywhere: overlay, ticket and filter read `machine/state.js`.
 
 ## Non-goals and anti-goals
 
 - No view or sidebar for machines, no editing in the filter, nothing about starting runners (HERDRAPP-53).
 - The mod installs nothing: neither tailscale here nor herdr-core on a machine. It creates and uploads no SSH key.
-- Never ask about, or skip, a host key check. Never write the user's `~/.ssh`.
+- Never ask about a host key, never accept a changed one. The mod itself writes no key file; ssh keeps the keys in the user's `known_hosts`.
 
 ## What the tools do (read in their source)
 
 herdr-core 0.1.23 (`machines.rs`, `api.rs`, `remote.rs`), Herdr 0.1.21 (`AGENTS.md`), bakers CLI 0.34.1-next.5 (`addon-tailscale`).
 
-- `hc machine add <target>` runs plain `ssh` with `BatchMode=yes` and takes no ssh option, so it cannot be given a host key.
+- `hc machine add <target>` runs plain `ssh` with `BatchMode=yes` and takes no ssh option, so it cannot accept a new host key.
   `hc machine add --name <n> --via '<command>'` runs `<command> "<line>"` through `sh`: any ssh options are possible.
   The command is stored as the entry's `target` with `via: true`, and `hc machine ls --json` returns it.
 - Adding dials first. The core knows every other core by a permanent id and refuses a second entry for one:
@@ -48,22 +52,18 @@ herdr-core 0.1.23 (`machines.rs`, `api.rs`, `remote.rs`), Herdr 0.1.21 (`AGENTS.
 - **D1** **The mod's entry** is a `via` entry with this command, quoted for `sh` and for Windows' argument rules alike:
 
    ```
-   ssh -T -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4
-     -o ControlMaster=no -o ControlPath=none -o StrictHostKeyChecking=yes -o UpdateHostKeys=no
-     -o GlobalKnownHostsFile=/dev/null -o "UserKnownHostsFile=<app home>/bakers-known-hosts"
-     -o HostKeyAlias=bakers-<machine uuid> [-p <port>] -l <user> <host>
+   ssh -T -a -x -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4
+     -o StrictHostKeyChecking=accept-new -o HostKeyAlias=bakers-<machine uuid> [-p <port>] -l <user> <host>
    ```
 
-   `HostKeyAlias=bakers-<uuid>` is the mark: an entry is the mod's exactly when it is `via` and holds it, and it says which machine it is.
-   So ownership and identity survive a restart, a rename and an unreadable `machine_id` (AC2, AC3). `ControlPath=none` keeps a connection
-   opened with other checks from being reused.
+   It is Herdr's own ssh line plus three things: `accept-new`, for which `hc machine add` has no option; the alias; and `-a -x`, so neither
+   the ssh agent nor X11 is forwarded. `HostKeyAlias=bakers-<uuid>` is the mark: an entry is the mod's exactly when it is `via` and holds it, and
+   it says which machine it is. So ownership and identity survive a restart, a rename and an unreadable `machine_id` (AC2, AC3).
 - **D2** **The address comes from the server and goes into a shell line.** User must match `^[A-Za-z_][\w.-]*$`, host `^[A-Za-z0-9][A-Za-z0-9.-]*$`,
    port 1 to 65535, the uuid a UUID. Anything else is not connected: "Its SSH address is not understood". IPv6 literals fall under this.
-- **D3** **Host keys (AC6)** come from `tailscale status --json`. The peer is found by address: the first label of its `DNSName`, its full `DNSName`,
-   or one of its `TailscaleIPs`; never by `HostName`, which is not unique. Its `sshHostKeys` are written to `bakers-known-hosts` under the
-   alias. ssh then refuses any other key. No peer or no key: not connected, nothing is dialled.
-- **D4** **A changed key:** the keys stored first stay. If the network reports a set that shares no key with them, the machine is refused with the reason. *Connect
-   again* is the user's word that the change is right: it takes the keys the network reports then. If at least one key is still there, the set is updated quietly.
+- **D3** **Host keys (AC6):** ssh accepts and stores the key of a first connection. What is given up: whoever answers at the address then is trusted.
+   The mod therefore dials only while this computer is in the private network.
+- **D4** **A changed key** is refused by ssh. The reason names `ssh-keygen -R bakers-<uuid>`, which forgets the old one; the mod does not run it.
 - **D5** **Name:** the machine's name in lower case, other characters as `-`, starting with a letter or digit, 32 at most; `-2`, `-3` … while it is taken or shaped like a terminal id
    (`t14`). A mod entry the user renamed keeps that name.
 - **D6** **A hand-added entry wins (AC4).** It is the machine when its `machine_id` says so, or when the core refused the mod's entry because that core is already added under this name.
@@ -72,19 +72,18 @@ herdr-core 0.1.23 (`machines.rs`, `api.rs`, `remote.rs`), Herdr 0.1.21 (`AGENTS.
    does not stop the mod from adding; the core refuses a real duplicate.
 - **D7** **An entry of the mod removed by hand comes back** with the next sync: AC1 asks for every machine.
 - **D8** **Never this computer:** its `machine_id` is this computer's, or its address is tailscale's `Self`, or the core says "is this core".
-- **D9** **herdr-core missing or too old there:** not installed by the mod. The reason names `hc machine add … --install` for a missing one as a command to
-   run, and `hc machine update <name>` for an old one.
+- **D9** **herdr-core missing or too old there:** not installed by the mod. The reason names `hc machine add <user>@<host> --install` while there is no
+   entry, `hc machine update <name>` with one. The `--via` command never appears in a reason.
 
 ### Sync
 
 - **D10** **When (AC5):** a window task `machine.sync` looks every second and syncs after each successful load of the machines (at start, every 60 s, on request). A failed load does not
     move `updated`, so it can remove nothing. A sync also needs a known signed-in user, and a list without any machine counts only when the next load says the same: one odd answer must not cut every connection. Every process call is asynchronous.
-- **D11** **Steps:** read this computer's network state and `hc machine ls`; work out the changes with a pure function; run removals, then additions in parallel.
-    A changed address is replaced in this order: add the new one under a free name, remove the old one, give the old name back. If the new address does not answer, the old entry stays. If the core answers `already_added` with the old entry's
-    name, it is the same core: remove, then add.
-- **D12** **Offline machines are not dialled:** a peer with `Online: false` gets "It is offline in the private network".
-- **D13** **Two windows:** the core refuses doubles by itself. The window about to change entries also takes a lease (`bakers.machineSync`: `{ by, at }`, void after 90 s), so removals do not cross.
-    The known-hosts file is written with `writeTextFile`'s compare-and-swap, tried again once.
+- **D11** **Steps:** read this computer's network state and `hc machine ls`; work out the changes with a pure function; remove, then add in parallel. A changed
+    address is a removal and an add under the same name, so a name the user gave stays. Right before a removal the list is read again: an entry the user put under that name stays.
+- **D12** **Nothing is dialled outside the private network.** Whether a machine is online is Herdr's to find out: ssh's own words are the reason.
+- **D13** **Two windows:** the core refuses doubles by itself, and the refusal that names the mod's own entry is no problem. A sync that hangs for 90 s lets the next one start,
+    because `hc` has no time limit. The login servers are read with the machines (`runner/store.js`), whose load has one.
 - **D14** **Another bakers user:** the next good load shows other machines, and the entries follow.
 
 ### State and reasons (`machine/state.js`)
@@ -101,11 +100,7 @@ herdr-core 0.1.23 (`machines.rs`, `api.rs`, `remote.rs`), Herdr 0.1.21 (`AGENTS.
     | tailscale does not answer | tailscale does not answer: <its words> |
     | address not understood | Its SSH address is not understood |
     | signed out, and no workspace names a login server | None of your workspaces has a private network |
-    | no such peer | The private network does not show it to you; with several login servers also ", this computer is signed in to <url>" |
-    | peer without keys | The private network reports no host key for it |
-    | keys changed | Its host key changed. Connect again if that is right |
-    | peer offline | It is offline in the private network |
-    | the core's answer | its message; `needs_login`: "It does not let you in as <user>"; "Host key verification failed": "Its host key is not the one the private network reports" |
+    | the core's answer | its message; `needs_login`: "It does not let you in as <user>"; "Host key verification failed": "Its host key changed. If that is right, run: ssh-keygen -R bakers-<uuid>" |
 
     An entry that is down takes the network's reason if it is the mod's and the network has one, else `why` from `hc machine ls`, else "Herdr cannot reach it".
 - **D17** **Network state** is one value for this computer, which can be in one network only: `joined`, `signed-out`, `waiting`, `other`, `none`, `missing` or `unknown`. `Running` counts as joined when `ControlURL` is one of the login
@@ -126,23 +121,15 @@ herdr-core 0.1.23 (`machines.rs`, `api.rs`, `remote.rs`), Herdr 0.1.21 (`AGENTS.
     Until the runners are read, the list says "Loading tickets…". A chosen machine that is gone is dropped after a good load.
 - **D21** **Recently closed** is filtered on the server by `conductor_id.machine.id`; with *No machine* also chosen, by an OR group with `conductor_id.id IS NULL`.
     `core/api.js` gets the query part `any` for it. The fallback for older CLIs (`bakers dropsh`) cannot do OR and says so.
-- **D22** **Overlay (AC12):** the machine's detail shows the connection, its reason, **Connect again** when it is not connected, and the network state with **Join private network**. Connect again: with a hand-added entry it opens
-    `hc machine login <name>` in a tab; with the mod's entry or none it takes the reported host keys and probes with a second add. Only if that proves the machine answers (`already_added`) is the entry replaced.
+- **D22** **Overlay (AC12):** the machine's detail shows the connection, its reason, **Connect again** when it is not connected, and the network state with **Join private network**. Connect again: a hand-added entry, and one that wants a login, opens
+    `hc machine login <name>` in a tab; any other machine is removed and added anew by the window task.
 
-### Refined after the review
+### Refined after the reviews
 
-- **To D4:** *Connect again* accepts a changed key only when that was the reason shown. Otherwise the known keys count, and the next answer says that the key changed.
 - **To D8:** "is this core" holds for the address that was asked; a new address is tried.
-- **To D9:** herdr-core answers with the kinds `hc_missing` and `incompatible`; `hc machine ls` has only the message "hc is not installed on …". Without an entry
-  both reasons name `hc machine add <user>@<host> --install`, with one `hc machine update <name>`. The `--via` command never appears in a reason.
-- **To D11, D13:** another Herdr folder's entry differs only in the path of its known-hosts file. It is left alone unless it is unreachable: that folder may be gone, and its keys with it.
+- **To D9:** herdr-core answers with the kinds `hc_missing` and `incompatible`; `hc machine ls` has only the message "hc is not installed on …".
 - **To D15:** the same order decides which of two Herdr machines is the bakers machine; only then does the connected one win.
-- **To D16:** the last reason stays until the machine was tried again. One that refused the sign-in is tried again after 10 minutes, at a new address or by *Connect again*.
-
-### Refined after check M1
-
-- **To D1:** the command also has `-a -x -o VerifyHostKeyDNS=no`, and `-o KnownHostsCommand=none` where `ssh -V` says OpenSSH 8.5 or later: the user's own ssh
-  config can neither forward the ssh agent or X11 to a machine nor bring in a host key. An entry that differs only in the last option is left alone, like one of another folder.
+- **To D16:** the last reason stays while the machine is tried again.
 - **To D16, D17:** on macOS without the command `tailscale`, the program inside /Applications/Tailscale.app is asked, with `TAILSCALE_BE_CLI=1`: outside a terminal it may open its window
   instead. When it answers, the machines connect.
 - **To D18, D19:** `bakers tailscale up` needs the command itself. In `signed-out` and `other` without it there is no button; the reason says that joining needs the terminal command and that the
@@ -151,11 +138,11 @@ herdr-core 0.1.23 (`machines.rs`, `api.rs`, `remote.rs`), Herdr 0.1.21 (`AGENTS.
 ## Constraints
 
 - Herdr 0.1.21, herdr-core 0.1.23; no new dependency; no change to CI, permissions or the data model.
-- `tests/architecture.test.ts` holds. New shared keys: `bakers.machines`, `bakers.machineCores`, `bakers.machineSync`, `bakers.networkAskedAt`; identifiers and times only.
+- `tests/architecture.test.ts` holds. New shared keys: `bakers.machines`, `bakers.machineCores`, `bakers.networkAskedAt`; identifiers and times only.
 - Nothing runs while `checking()` is true.
 - Herdr on Windows with its core in WSL is not connected automatically; the reason says so.
 
 ## Unverified
 
-The planning run had no Herdr, tailscale or server. The ticket reports `sshHostKeys` in `tailscale status --json`. To be seen on the developer's computer (check M1 of the ticket's test plan, read only, best before building):
-that Tailscale SSH presents one of exactly those keys, and that `bb-…` resolves there. If not, the machines stay unconnected with the reason, and it goes to the developers: AC6 is not relaxed.
+The command was tried on 2026-12-29 through herdr-core 0.1.23 with the real ssh against a local sshd: first key, changed key, a lost connection, a used
+name, a core added twice and the own core. Not yet seen: a machine reached through Tailscale SSH (check M2 of the ticket's test plan, on the developer's computer).

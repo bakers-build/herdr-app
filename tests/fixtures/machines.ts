@@ -5,8 +5,6 @@ import { env } from "../harness";
 const state: any = await import("../../mods/bakers/machine/state.js");
 
 export const uuid = (n: number) => `0b7c1f0e-1111-4222-8333-44445555666${n}`;
-export const KEY = "ssh-ed25519 AAAA1";
-export const FILE = "/home/dev/.config/herdr-app/bakers-known-hosts";
 
 /** A bakers machine: `ssh://cw@bb-<n>`, machine_id key-<n>. */
 export const machine = (n: number, name: string, extra: any = {}) => ({
@@ -21,13 +19,6 @@ export const machine = (n: number, name: string, extra: any = {}) => ({
   privateNetwork: null,
   ...extra,
 });
-export const peer = (n: number, extra: any = {}) => ({
-  DNSName: `bb-${n}.net.example.`,
-  TailscaleIPs: [`100.64.0.${n}`],
-  Online: true,
-  sshHostKeys: [KEY],
-  ...extra,
-});
 
 export type HcWorld = {
   entries: any[];
@@ -38,7 +29,7 @@ export type HcWorld = {
   /** An add to this host waits for it. */
   slow: Record<string, Promise<void>>;
   tailscale: { status: any; prefs: any };
-  /** The changing calls, as ["add", name, host], ["rm", name], ["rename", name, to]. */
+  /** The changing calls, as ["add", name, host], ["rm", name]. */
   changed: () => string[][];
 };
 
@@ -49,7 +40,7 @@ const refused = (e: any) => ({
 });
 const ok = (stdout = "{}") => ({ code: 0, stdout, stderr: "" });
 
-/** Herdr with `entries`, this computer (bb-9) in the network with the peers bb-1 to bb-3. */
+/** Herdr with `entries`, this computer (bb-9) in the private network. */
 export function hcWorld(entries: any[] = []): HcWorld {
   const changed: string[][] = [];
   const w: HcWorld = {
@@ -60,8 +51,7 @@ export function hcWorld(entries: any[] = []): HcWorld {
     tailscale: {
       status: {
         BackendState: "Running",
-        Self: peer(9),
-        Peer: { a: peer(1), b: peer(2), c: peer(3) },
+        Self: { DNSName: "bb-9.net.example.", TailscaleIPs: ["100.64.0.9"] },
       },
       prefs: { ControlURL: "https://vpn.a" },
     },
@@ -77,11 +67,6 @@ export function hcWorld(entries: any[] = []): HcWorld {
     if (verb === "rm") {
       changed.push(["rm", rest[0]]);
       w.entries = w.entries.filter((e) => e.name !== rest[0]);
-      return ok();
-    }
-    if (verb === "rename") {
-      changed.push(["rename", rest[0], rest[1]]);
-      w.entries = w.entries.map((e) => (e.name === rest[0] ? { ...e, name: rest[1] } : e));
       return ok();
     }
     const [name, via] = [rest[1], rest[3]];

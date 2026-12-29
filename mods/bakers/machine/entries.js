@@ -1,6 +1,7 @@
 // machine/entries: Herdr's own list of machines, read and changed through `hc machine`: the only
 // place that does. herdr-core refuses a second entry for a core it knows and names the first.
 import { hc } from "herdr";
+import { hostAlias, ownerUuid } from "./address.js";
 
 /** @typedef {import("./address.js").Address} Address */
 /**
@@ -8,21 +9,20 @@ import { hc } from "herdr";
  *   why: string | null }} Entry
  *   target: the ssh target, or the whole command when via; id: the core's own, the same under any
  *   name; why: ssh's last words while it is down
- * @typedef {{ ok: false, kind: string, message: string, hint: string, as: string | null }} Refusal
+ * @typedef {{ ok: false, kind: string, message: string, as: string | null }} Refusal
  *   as: the entry that core is already added as
  */
 
-/** @param {{ code: number, stdout: string, stderr: string }} r @returns {{ kind: string, message: string, hint: string }} */
+/** @param {{ code: number, stdout: string, stderr: string }} r @returns {{ kind: string, message: string }} */
 function errorOf(r) {
   const text = r.stderr.trim() || r.stdout.trim();
   try {
     const e = JSON.parse(text)?.error;
-    if (e?.message)
-      return { kind: e.kind ?? "failed", message: String(e.message), hint: String(e.hint ?? "") };
+    if (e?.message) return { kind: e.kind ?? "failed", message: String(e.message) };
   } catch {
     // its own words
   }
-  return { kind: "failed", message: text || `hc ended with ${r.code}`, hint: "" };
+  return { kind: "failed", message: text || `hc ended with ${r.code}` };
 }
 
 /** @param {string[]} args */
@@ -49,9 +49,6 @@ export async function listEntries() {
 
 /** @param {string} name */
 export const removeEntry = async (name) => void (await run(["rm", name]));
-/** @param {string} name @param {string} to */
-export const renameEntry = async (name, to) => void (await run(["rename", name, to]));
-
 /** A message of herdr-core without the target it names the machine by: the mod's is a whole command.
  *  @param {string} message @param {string} target */
 function without(message, target) {
@@ -71,7 +68,7 @@ export async function addEntry(name, via) {
     if (r.code === 0) return { ok: true };
     e = errorOf(r);
   } catch (/** @type {any} */ x) {
-    e = { kind: "failed", message: String(x?.message ?? x), hint: "" };
+    e = { kind: "failed", message: String(x?.message ?? x) };
   }
   const as =
     /already added as (\S+)$/.exec(e.message)?.[1] ??
@@ -88,8 +85,9 @@ export async function addEntry(name, via) {
  */
 export function wordsOf({ kind, message, target = "" }, address, name) {
   const text = without(message?.trim() ?? "", target);
-  if (/host key verification failed/i.test(text))
-    return "Its host key is not the one the private network reports";
+  const owner = ownerUuid({ via: true, target });
+  if (owner && /host key verification failed/i.test(text))
+    return `Its host key changed. If that is right, run: ssh-keygen -R ${hostAlias(owner)}`;
   if (kind === "needs_login")
     return address ? `It does not let you in as ${address.user}` : text || "It does not let you in";
   // both commands copy this computer's herdr-core there

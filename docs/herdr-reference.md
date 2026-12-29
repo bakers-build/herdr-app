@@ -25,9 +25,11 @@ Read in herdr-core's `machines.rs`, `api.rs` and `remote.rs` and in Herdr's `AGE
 
 | Fact | Used for |
 |---|---|
-| `hc machine add <target>` runs ssh in batch mode and takes no ssh option; `--name <n> --via '<command>'` runs any command through `sh` | The mod's entries are `--via`: only so can the host key be checked |
+| `hc machine add <target>` runs ssh in batch mode and takes no ssh option; `--name <n> --via '<command>'` runs any command through `sh` | The mod's entries are `--via`: only so is the host key of a first connection accepted |
 | `hc machine ls --json` gives `name, target, via, id, state` and, while down, `why`; a `--via` command is the `target` | The mark in the command tells the mod's entries from the user's |
-| Adding dials first. A core that is already there is refused with `already_added` ("… already added as worker"), a used name with `name_taken`, this core with "… is this core"; errors are `{"error":{kind,message,hint}}` on stderr | A hand-added entry is recognised by its core; *Connect again* probes with a second add |
+| Adding dials first. A core that is already there is refused with `already_added` ("… already added as worker"), a used name with `name_taken`, this core with "… is this core"; errors are `{"error":{kind,message,hint}}` on stderr | A hand-added entry is recognised by its core; two windows make no double |
 | The core dials a lost machine again by itself, at most 30 s apart | The mod never redials an entry it has |
-| `hc machine login <name>` works only in a terminal | *Connect again* on a hand-added entry opens a tab |
-| `hc machine rm` leaves the terminals there running | Replacing an entry ends no run |
+| `hc machine login <name>` works only in a terminal | *Connect again* on a hand-added entry, or one that wants a login, opens a tab |
+| `hc machine rm` leaves the terminals there running | Removing and adding an entry anew ends no run |
+| A plain target is dialled with `BatchMode=yes`, `ConnectTimeout=10`, `ServerAliveInterval=15`, `ServerAliveCountMax=4` | The mod's command has the same |
+| Tried on 2026-12-29 with a local sshd: with `accept-new` the add succeeds and the key is stored under the `HostKeyAlias`; with another key later, `ls` and `add` say "Host key verification failed."; after `ssh-keygen -R <alias>` the core connects again by itself | The reason for a changed key names that command |

@@ -10,6 +10,9 @@ const UUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 const WHOLE_UUID = new RegExp(`^${UUID}$`, "i");
 const MARK = new RegExp(`(?:^|\\s)-o HostKeyAlias=bakers-(${UUID})(?=\\s|$)`, "i");
 
+/** The name ssh keeps the machine's host key under. @param {string} uuid */
+export const hostAlias = (uuid) => `bakers-${uuid.toLowerCase()}`;
+
 /** The parts of ssh://user@host[:port]; null for anything else. @param {string | null | undefined} url
  *  @returns {Address | null} */
 export function parseAddress(url) {
@@ -20,45 +23,20 @@ export function parseAddress(url) {
   return { user: m[1], host: m[2], port };
 }
 
-/** The value of UserKnownHostsFile: quoted for ssh, which splits it at spaces. The shell and ssh
- *  expand some characters, also inside quotes; a folder with one cannot be used. @param {string} path */
-function knownHostsValue(path) {
-  const p = path.replaceAll("\\", "/");
-  if (/["'$`%\r\n]/.test(p)) throw new Error("The Herdr folder's path cannot be used in a command");
-  return p.includes(" ") ? `\\"${p}\\"` : p;
-}
-
 /**
- * The command Herdr connects to the machine with: it takes only the host keys the mod wrote for
- * this machine, never asks, never learns a key, uses no connection opened with other checks and
- * forwards neither the user's ssh agent nor X11, whatever the user's own ssh config says.
- * @param {string} uuid the machine @param {Address} address @param {string} knownHosts the file's path
- * @param {boolean} [hostsCommand] whether ssh knows KnownHostsCommand
+ * The command Herdr connects to the machine with: ssh accepts the host key of a first connection and
+ * refuses a changed one, and forwards neither the user's ssh agent nor X11.
+ * @param {string} uuid the machine @param {Address} address
  */
-export function viaLine(uuid, address, knownHosts, hostsCommand = false) {
+export function viaLine(uuid, address) {
   if (!WHOLE_UUID.test(uuid)) throw new Error("This machine has no usable id");
   return [
-    "ssh -T -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4",
-    "-a -x -o VerifyHostKeyDNS=no",
-    ...(hostsCommand ? ["-o KnownHostsCommand=none"] : []),
-    "-o ControlMaster=no -o ControlPath=none -o StrictHostKeyChecking=yes -o UpdateHostKeys=no",
-    `-o GlobalKnownHostsFile=/dev/null -o "UserKnownHostsFile=${knownHostsValue(knownHosts)}"`,
-    `-o HostKeyAlias=bakers-${uuid.toLowerCase()}`,
+    "ssh -T -a -x -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15",
+    "-o ServerAliveCountMax=4 -o StrictHostKeyChecking=accept-new",
+    `-o HostKeyAlias=${hostAlias(uuid)}`,
     ...(address.port === null ? [] : [`-p ${address.port}`]),
     `-l ${address.user} ${address.host}`,
   ].join(" ");
-}
-
-/** Whether two commands differ at most in the file of host keys, as another Herdr folder has its own,
- *  and in the option only a newer ssh knows.
- *  @param {string} a @param {string} b */
-export function sameWay(a, b) {
-  /** @param {string} line */
-  const rest = (line) =>
-    line
-      .replace(/ -o "UserKnownHostsFile=(?:\\"[^"]*"|[^"]*)"/, "")
-      .replace(" -o KnownHostsCommand=none", "");
-  return rest(a) === rest(b);
 }
 
 /** The machine a Herdr entry was added for by the mod; null for one added by hand.

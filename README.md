@@ -65,13 +65,13 @@ runs `bakers tailscale up` in a tab. On a Mac the Tailscale app alone is enough 
 needs its terminal command too, installed from the app's settings. The other machine needs an SSH address in bakers and herdr-core.
 Whatever is missing is named at the ticket and at the machine.
 
-**Host keys.** The mod connects only to a machine whose SSH host key the private network reports. It
-keeps these keys in `~/.config/herdr-app/bakers-known-hosts`, never in `~/.ssh`. When a key changes,
-the machine is refused until you choose *Connect again*.
+**Host keys.** ssh accepts a machine's host key on the first connection and keeps it in your
+`known_hosts` as `bakers-<machine uuid>`. When the key changes later, the machine is refused and the
+reason names the command that forgets the old key: `ssh-keygen -R bakers-<machine uuid>`. Run it only
+if you know why the key changed.
 
 **Removing the entries.** While the mod runs, an entry removed by hand comes back. After removing the
-mod, `hc machine ls` shows its entries by `HostKeyAlias=bakers-…`; `hc machine rm <name>` removes one,
-and the file above can go.
+mod, `hc machine ls` shows its entries by `HostKeyAlias=bakers-…`; `hc machine rm <name>` removes one.
 
 ## Releases
 
