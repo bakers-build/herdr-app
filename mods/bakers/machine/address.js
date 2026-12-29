@@ -1,17 +1,11 @@
-// machine/address: a machine's SSH address from bakers as the command Herdr connects with. The
-// address is text from the server and ends up in a shell line, so only a strict form of it gets
-// there (parseAddress). The command carries the machine's uuid as its host key alias: that is the
-// mark by which the mod knows its own entries among Herdr's machines (ownerUuid). Pure.
+// machine/address: a machine's SSH address from bakers as an entry of ssh's config, and the name it
+// has there. The address is text from the server and ends up in the user's ssh config, so only a
+// strict form of it gets there (parseAddress). Pure.
 
 /** @typedef {{ user: string, host: string, port: number | null }} Address */
 
 const ADDRESS = /^ssh:\/\/([A-Za-z_][\w.-]*)@([A-Za-z0-9][A-Za-z0-9.-]*)(?::(\d{1,5}))?\/?$/;
-const UUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
-const WHOLE_UUID = new RegExp(`^${UUID}$`, "i");
-const MARK = new RegExp(`(?:^|\\s)-o HostKeyAlias=bakers-(${UUID})(?=\\s|$)`, "i");
-
-/** The name ssh keeps the machine's host key under. @param {string} uuid */
-export const hostAlias = (uuid) => `bakers-${uuid.toLowerCase()}`;
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** The parts of ssh://user@host[:port]; null for anything else. @param {string | null | undefined} url
  *  @returns {Address | null} */
@@ -24,25 +18,34 @@ export function parseAddress(url) {
 }
 
 /**
- * The command Herdr connects to the machine with: ssh accepts the host key of a first connection and
- * refuses a changed one, and forwards neither the user's ssh agent nor X11.
- * @param {string} uuid the machine @param {Address} address
+ * The ssh host of each machine with a usable address, by uuid. Its name begins with bb-, so it never
+ * hides a host of the user's. ssh accepts the key of a first connection and refuses a changed one,
+ * kept under the machine's uuid, and forwards neither the user's ssh agent nor X11.
+ * @param {{ uuid: string, name: string, address?: string | null }[]} machines
+ * @returns {Map<string, { name: string, block: string }>}
  */
-export function viaLine(uuid, address) {
-  if (!WHOLE_UUID.test(uuid)) throw new Error("This machine has no usable id");
-  return [
-    "ssh -T -a -x -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15",
-    "-o ServerAliveCountMax=4 -o StrictHostKeyChecking=accept-new",
-    `-o HostKeyAlias=${hostAlias(uuid)}`,
-    ...(address.port === null ? [] : [`-p ${address.port}`]),
-    `-l ${address.user} ${address.host}`,
-  ].join(" ");
+export function sshHosts(machines) {
+  const hosts = new Map();
+  const names = new Set();
+  for (const m of machines) {
+    const at = UUID.test(m.uuid) ? parseAddress(m.address) : null;
+    if (!at) continue;
+    const name = herdrName(`bb-${m.name}`, (n) => names.has(n));
+    names.add(name);
+    const lines = [
+      `Host ${name}`,
+      `  HostName ${at.host}`,
+      `  User ${at.user}`,
+      ...(at.port === null ? [] : [`  Port ${at.port}`]),
+      `  HostKeyAlias bakers-${m.uuid.toLowerCase()}`,
+      "  StrictHostKeyChecking accept-new",
+      "  ForwardAgent no",
+      "  ForwardX11 no",
+    ];
+    hosts.set(m.uuid, { name, block: `${lines.join("\n")}\n` });
+  }
+  return hosts;
 }
-
-/** The machine a Herdr entry was added for by the mod; null for one added by hand.
- *  @param {{ via?: boolean, target?: string }} entry */
-export const ownerUuid = (entry) =>
-  (entry.via && MARK.exec(entry.target ?? "")?.[1].toLowerCase()) || null;
 
 const NAME_MAX = 32;
 /** What Herdr reads as a terminal's id: t14. */

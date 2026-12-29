@@ -2,9 +2,11 @@
 // bakers machine when its machine.config.js holds that machine's machine_id (the server's
 // host_key). That id is read on every connected machine and remembered by Herdr name (shared
 // bakers.machineIds), so a machine keeps its identity while it is offline. Without one, the name
-// decides, but only when exactly one bakers machine has it, and the match is not verified. The
+// decides (the bakers one, or the ssh host the mod gives the machine), but only when exactly one
+// bakers machine has it, and the match is not verified. The
 // overlay and the ticket read connectionOf; nothing else decides.
 import { exec, home, machines, readTextFile, setShared, shared, window } from "herdr";
+import { sshHosts } from "./address.js";
 
 export { listMachines } from "./repository.js";
 
@@ -44,9 +46,13 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** Why Herdr could not run anything on a machine, by Herdr name. @type {Map<string, string>} */
 let failures = new Map();
+/** Whether the machines were asked for their machine_id once. */
+let asked = false;
+export const identitiesAsked = () => asked;
 export function _resetForTests() {
   known = { machines: [], me: null, error: null, updated: null };
   failures = new Map();
+  asked = false;
 }
 
 /** This computer has no name in Herdr. @param {string | null} name */
@@ -76,13 +82,17 @@ async function readIdentity(name) {
 
 /** Reads the machine_id on this computer and on each machine Herdr is connected to. A machine that
  *  answers without one loses the remembered one; one that does not answer keeps it.
- *  @returns {Promise<boolean>} whether a machine began or ceased to answer */
-export const readIdentities = () =>
-  readFrom(
+ *  @returns {Promise<boolean>} whether a machine began or ceased to answer, or this was the first read */
+export async function readIdentities() {
+  const changed = await readFrom(
     machines()
       .filter((m) => m.layout === "ready")
       .map((m) => m.name),
   );
+  const first = !asked;
+  asked = true;
+  return changed || first;
+}
 
 /** The same for one Herdr machine, right before a command runs there. @param {string | null} name */
 export const readIdentityOf = (name) => readFrom([name]);
@@ -117,7 +127,11 @@ async function readFrom(names) {
 /** The bakers machines a Herdr machine may be by its name. @param {string} name @param {Machine[]} all */
 function named(name, all) {
   const n = name.toLowerCase();
-  return all.filter((m) => m.name.toLowerCase() === n || m.hostKey.toLowerCase() === n);
+  const hosts = sshHosts(all);
+  return all.filter(
+    (m) =>
+      m.name.toLowerCase() === n || m.hostKey.toLowerCase() === n || hosts.get(m.uuid)?.name === n,
+  );
 }
 
 /** The bakers machine a Herdr machine is. @param {string | null} name @param {Machine[]} all
@@ -147,6 +161,11 @@ export function connectionTo(uuid) {
   const m = machineOf(uuid);
   return m ? connectionOf(m, known.machines, identities()) : null;
 }
+
+/** Whether Herdr has the machine of this name in bakers, whatever Herdr calls it. @param {string} name */
+export const herdrHas = (name) =>
+  machines().some((h) => h.name === name) ||
+  known.machines.some((m) => m.name === name && connectionTo(m.uuid)?.herdr !== undefined);
 
 const RANK = { ready: 0, loading: 1, unavailable: 2 };
 

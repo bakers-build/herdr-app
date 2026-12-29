@@ -1,7 +1,7 @@
 // ui/components/related: the lists other modules add to an object's detail, in their order
 // (registry type manage.related: { of, label, order?, rows(id), list?, open?(id), state?(id), retry?,
-// tool?(id) }). A click performs open(row id), else opens the row in the overlay's list `list`.
-// `state` is { loaded, error }: with it a list still loading or failed says so, never "None"; Retry
+// tool?(id), optional? }). A click performs open(row id), else opens the row in the overlay's list `list`.
+// An `optional` list without rows is not drawn. `state` is { loaded, error }: with it a list still loading or failed says so, never "None"; Retry
 // performs `retry`, and rows read before stay below the error. `tool` is a button beside the label,
 // { label, action, reason }: with a reason it is disabled and says it. A row is { id, label, note,
 // reason?, tools? }: with a reason it is no link and shows it; its `tools` are buttons of its own,
@@ -95,7 +95,7 @@ export function related(of, id) {
   const t = tokens();
   const muted = (/** @type {string} */ text) => div().text_color(t.muted).child(text);
   return all("manage.related")
-    .filter((r) => r.of === of)
+    .filter((r) => r.of === of && !(r.optional && !r.rows(id).length))
     .map((r) => {
       const { loaded, error } = r.state?.(id) ?? { loaded: true, error: null };
       const failure = classify(error);

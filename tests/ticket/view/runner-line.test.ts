@@ -1,10 +1,12 @@
 // The ticket's runner in the panel: online or offline, why the ticket waits, and Start runner.
 import { beforeEach, expect, test } from "bun:test";
-import { world } from "../../fixtures/runners";
+import { MACHINES, RUNNERS, world } from "../../fixtures/runners";
+import { sshHome } from "../../fixtures/ssh-home";
 import { activeSpace, resetMod } from "../../fixtures/shop";
 import { click, env, find, flush, load, mount, reset, texts } from "../../harness";
 
 const store: any = await import("../../../mods/bakers/runner/store.js");
+const adds: any = await import("../../../mods/bakers/machine/store.js");
 const machines: any = await import("../../../mods/bakers/machine/state.js");
 
 beforeEach(() => {
@@ -120,4 +122,47 @@ test("the runners could not be read: offline, and Start is off with that reason"
   const start = find(root, "ticket-runner-start");
   expect(start.calls.disabled).toEqual([true]);
   expect(start.calls.on_click).toBeUndefined();
+});
+
+const FW = "0b7c1f0e-1111-4222-8333-444455556666";
+/** The panel of a ticket whose runner is on cw-framework, which Herdr does not have. */
+async function away() {
+  activeSpace();
+  world({
+    jsonapi: {
+      tickets: [{ id: "t1", identifier: "SHOP-1", title: "x", state: "working", runner: "c1" }],
+      runners: [{ ...RUNNERS[0], status: "online", machineId: FW }],
+      machines: [{ ...MACHINES[0], id: FW, address: "ssh://cw@fw" }],
+    },
+  });
+  env.machines = [{ name: null, layout: "ready" }];
+  await store.load();
+  env.shared["bakers.selected"] = "SHOP-1";
+  const copy = mount(await load("bakers/main.js"), { view: "ticket.context" });
+  await flush();
+  copy.render();
+  await flush();
+  return () => copy.render();
+}
+
+test("its machine is missing in Herdr: a button adds it, with Connecting and the reason it failed", async () => {
+  const root = await away();
+  const h = sshHome();
+  h.put(h.config, "Include bakers-machines\n");
+  await adds.follow();
+  expect(texts(find(root(), "ticket-machine-add"))).toEqual(["Add cw-framework to Herdr"]);
+  click(find(root(), "ticket-machine-add"));
+  await flush();
+  expect(line(root())).toContain("Connecting…");
+  expect(find(root(), "ticket-machine-add").calls.on_click).toBeUndefined();
+  env.hc = () => ({ code: 1, stdout: "", stderr: '{"error":{"message":"cannot reach it"}}' });
+  await adds.serveAdds();
+  expect(line(root())).toContain("cannot reach it");
+  expect(find(root(), "ticket-machine-add").calls.on_click).toBeDefined();
+  h.remove();
+});
+
+test("its machine is in Herdr: no such button", async () => {
+  const p = await panel();
+  expect(find(p.root(), "ticket-machine-add")).toBeUndefined();
 });

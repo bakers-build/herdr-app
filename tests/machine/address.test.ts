@@ -1,13 +1,12 @@
-// machine/address: the server's address, the ssh line it becomes, and Herdr's name.
+// machine/address: the server's address, the ssh host it becomes, and its name.
 import { expect, test } from "bun:test";
 import "../harness";
 
-const { herdrName, ownerUuid, parseAddress, viaLine }: any = await import(
+const { herdrName, parseAddress, sshHosts }: any = await import(
   "../../mods/bakers/machine/address.js"
 );
 
 const U = "0b7c1f0e-1111-4222-8333-444455556666";
-const at = { user: "cw", host: "bb-x", port: null };
 
 test("the server's address is taken apart", () => {
   expect(parseAddress("ssh://cw@bb-cw-framework")).toEqual({
@@ -41,26 +40,46 @@ test.each([
   undefined,
 ])("%p is refused", (v) => expect(parseAddress(v)).toBeNull());
 
-test("AC6: the line accepts a new host key, refuses a changed one, and forwards neither agent nor X11", () => {
-  const line = viaLine(U, { user: "cw", host: "bb-x", port: 2222 });
-  expect(line).toBe(
-    "ssh -T -a -x -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 " +
-      "-o ServerAliveCountMax=4 -o StrictHostKeyChecking=accept-new " +
-      `-o HostKeyAlias=bakers-${U} -p 2222 -l cw bb-x`,
-  );
-  expect(ownerUuid({ via: true, target: line })).toBe(U);
-  expect(viaLine(U.toUpperCase(), at)).toEndWith(` -o HostKeyAlias=bakers-${U} -l cw bb-x`);
+const m = (uuid: string, name: string, address: string | null | undefined) => ({
+  uuid,
+  name,
+  address,
 });
 
-test("an id that is none makes no line", () => {
-  expect(() => viaLine("x; id", at)).toThrow("This machine has no usable id");
+test("a machine's block: its address, its own key name, a first key accepted, nothing forwarded", () => {
+  const hosts = sshHosts([m(U.toUpperCase(), "CW Framework", "ssh://cw@bb-x:2222")]);
+  expect(hosts.get(U.toUpperCase())).toEqual({
+    name: "bb-cw-framework",
+    block: [
+      "Host bb-cw-framework",
+      "  HostName bb-x",
+      "  User cw",
+      "  Port 2222",
+      `  HostKeyAlias bakers-${U}`,
+      "  StrictHostKeyChecking accept-new",
+      "  ForwardAgent no",
+      "  ForwardX11 no",
+      "",
+    ].join("\n"),
+  });
 });
 
-test("a hand-added entry has no owner", () => {
-  expect(ownerUuid({ via: true, target: "ssh -o ProxyJump=b cw@x" })).toBeNull();
-  expect(ownerUuid({ via: false, target: `-o HostKeyAlias=bakers-${U}` })).toBeNull();
-  expect(ownerUuid({ via: true, target: `ssh -o HostKeyAlias=bakers-${U}-mine x` })).toBeNull();
-  expect(ownerUuid({})).toBeNull();
+test("without a port none is said, and a second machine of a name gets -2", () => {
+  const V = U.replace("1111", "2222");
+  const hosts = sshHosts([m(U, "vps", "ssh://a@x"), m(V, "vps", "ssh://a@y")]);
+  expect(hosts.get(U).block).not.toContain("Port");
+  expect(hosts.get(U).name).toBe("bb-vps");
+  expect(hosts.get(V).name).toBe("bb-vps-2");
+});
+
+test("a machine without a usable address or id has no block", () => {
+  const list = [
+    m(U, "a", null),
+    m(U, "b", undefined),
+    m(U, "c", "ssh://cw@h\nProxyCommand x"),
+    m("x\n  ProxyCommand id", "d", "ssh://cw@h"),
+  ];
+  expect(sshHosts(list).size).toBe(0);
 });
 
 test("names are valid and unique in Herdr", () => {

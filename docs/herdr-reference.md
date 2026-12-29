@@ -19,13 +19,15 @@ decided a design choice, the choice is named.
 | `scripts/picker.test.ts` | The test pattern: real mod source over stubbed globals, recorded element calls |
 | `vendor/gpui-kit/crates/shell/src/typings.rs` | Source of the generated `gpui-kit.d.ts`: `InputState`, `TextareaState`, `Textarea`, `TextView.markdown`, `KeyEvent` (`keystroke` spells the platform key `cmd` everywhere), `ClickEvent.click_count`. Vendored from an installed Herdr as `types/gpui-kit.d.ts` (see `docs/conventions.md`) |
 
-## Machines (herdr-core 0.1.23)
+## Machines (Herdr 0.1.21, herdr-core 0.1.23)
 
-Read in herdr-core's `machines.rs`, `api.rs` and `remote.rs`.
+Read in Herdr's `defaults/mods/machine-add/main.js` and `src/mod_files.rs`; `hc` tried against a local
+ssh server.
 
 | Fact | Used for |
 |---|---|
-| `hc machine add <target>` takes no ssh option; `--name <n> --via '<command>'` runs any command through `sh` | The mod's entries are `--via`: only so is the host key of a first connection accepted |
-| `hc machine ls --json` gives `{"machines":[{name, target, via, …}]}`; a `--via` command is the `target` | The mark in the command tells the mod's entries from the user's |
-| Adding dials first. This core, and one that is already there, are refused; so is a used name (`name_taken`), also the core's own, which `ls` does not list. Errors are `{"error":{kind,message,hint}}` on stderr | The mod checks none of this itself; on `name_taken` it tries the next name |
-| The core dials a lost machine again by itself | The mod only adds and removes |
+| *Add a machine* lists the `Host` entries of `~/.ssh/config` and of the files it includes, read each time it opens; a click runs `hc machine add <Host>`. It has no slot for mods | The mod keeps its machines in a file the config includes |
+| `run("mod.open", { name: "machine-add" })` opens it | After the line was added from cmd-K |
+| `hc machine add <Host> --json` follows the entry: address, user, port, key name, `accept-new`; the entry's `name` and `target` are the `Host` | The button; `target` still tells a renamed entry |
+| Adding dials first. This core, and one that is already there, are refused. Errors are `{"error":{kind,message,hint}}` on stderr, which may hold other lines before it | The reason beside the button |
+| `writeTextFile` refuses a stale snapshot, keeps an existing file's permissions and writes through a link; a new file gets the umask's | The mod checks for a link itself and makes missing files as 0600 |

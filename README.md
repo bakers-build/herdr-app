@@ -54,20 +54,29 @@ under *Agent and runner* and offers Start runner; cmd-K offers it too once you t
 
 ## Machines
 
-When Herdr starts, the machines you see in bakers appear among Herdr's machines, one each, so *Show
-agent* works for a run on any of them. A machine needs an SSH address in bakers and herdr-core, and
-must answer at that moment; for one in your private network this computer must have joined it. A new
-machine, or one that was off, comes with the next start of Herdr. An entry whose machine is gone from
-bakers is removed. When an address changes, the old entry is removed before the new one is added: if the
-machine does not answer there, it is missing until the next start, and a name you gave it is lost.
-Entries you added yourself are never changed.
+*Show agent* works for a run on any machine Herdr has. Herdr gets your bakers machines by a click,
+never on its own:
+
+- **From Herdr's list.** *Add a machine* lists every machine you see in bakers with an SSH address, as
+  `bb-<name>`; click Add.
+- **From a ticket or a project.** When a runner is on a machine Herdr does not have, *Add <name> to
+  Herdr* stands beside it. If it fails, the reason shows there.
+
+Both need one line at the top of your `~/.ssh/config`: `Include bakers-machines`. The first click on
+such a button, or *Show bakers machines in Add a machine* in cmd-K, shows the line and asks. If your
+config is a link or cannot be written, the mod leaves it alone and you add the line yourself. The
+machines are in `~/.ssh/bakers-machines`, which the mod rewrites when bakers changes, so
+`ssh bb-<name>` works in a terminal, too.
+
+The machine needs herdr-core and must answer; for one in your private network this computer must have
+joined it. A machine that is gone from bakers, or renamed there, stays in Herdr under its old name, no
+longer reachable, until you remove it (`hc machine rm <name>`).
 
 ssh accepts a machine's host key on the first connection, unchecked, and keeps it in your
 `known_hosts` as `bakers-<machine uuid>`. If the key changes later, ssh refuses the machine. If you know
 why it changed, `ssh-keygen -R bakers-<machine uuid>` forgets the old one.
 
-After removing the mod, `hc machine ls` still shows its entries, by `HostKeyAlias=bakers-…`;
-`hc machine rm <name>` removes one.
+After removing the mod, delete the line and `~/.ssh/bakers-machines`; the mod never removes the line.
 
 ## Releases
 
