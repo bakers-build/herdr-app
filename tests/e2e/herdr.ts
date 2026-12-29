@@ -145,3 +145,20 @@ export function herdrCli(
   }
   return { code: r.exitCode ?? 1, json, text };
 }
+
+export type Box = { x: number; width: number };
+
+/**
+ * The boxes that reach past the left or right side of the box they are in, one rounding pixel
+ * allowed. A name is a path: "list/bar/state" lies in "list/bar".
+ */
+export function cutOff(boxes: Record<string, Box>): string[] {
+  return Object.keys(boxes).filter((name) => {
+    if (!name.includes("/")) return false;
+    const around = name.slice(0, name.lastIndexOf("/"));
+    const outer = boxes[around];
+    if (!outer) throw new Error(`${name}: no box ${around}`);
+    const b = boxes[name];
+    return b.x < outer.x - 1 || b.x + b.width > outer.x + outer.width + 1;
+  });
+}
