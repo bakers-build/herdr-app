@@ -508,6 +508,7 @@ const api: any = await import("../../mods/bakers/core/api.js");
 const runnerData: any = await import("../../mods/bakers/runner/store.js");
 const machineData: any = await import("../../mods/bakers/machine/state.js");
 const runColumn: any = await import("../../mods/bakers/ticket/terminal.js");
+const threadData: any = await import("../../mods/bakers/thread/store.js");
 
 /** Forgets the window's project, store, pending tabs and API session between tests. */
 export function resetMod() {
@@ -518,4 +519,5 @@ export function resetMod() {
   machineData._resetForTests();
   tabsModel._resetForTests();
   runColumn._resetForTests();
+  threadData._resetForTests();
 }

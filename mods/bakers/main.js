@@ -18,6 +18,7 @@ import { register as registerMachine } from "./machine/register.js";
 import { register as registerProject } from "./project/register.js";
 import { register as registerRunner } from "./runner/register.js";
 import { register as registerShell } from "./shell/register.js";
+import { register as registerThread } from "./thread/register.js";
 import { register as registerTicket } from "./ticket/register.js";
 import { register as registerUi } from "./ui/register.js";
 
@@ -27,6 +28,7 @@ export function registerAll() {
   registerProject();
   registerMachine();
   registerRunner();
+  registerThread();
   registerTicket();
   registerShell();
 }

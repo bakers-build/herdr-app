@@ -124,7 +124,7 @@ export function register() {
   define("manage.related", "project-tickets", {
     of: "projects",
     label: "Open tickets",
-    order: 1,
+    order: 2,
     rows: (/** @type {string} */ project) => ticketRows(getStore().records(), project),
     state,
     open: (/** @type {string} */ id) => ["ticket.open", id],

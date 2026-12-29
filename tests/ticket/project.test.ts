@@ -115,7 +115,7 @@ test("tickets that never answer have failed after 30 s", async () => {
 
 test("a ticket of the list opens as from the Tickets list, and Retry asks for a refresh", async () => {
   const list = registry.get("manage.related", "project-tickets");
-  expect([list.of, list.label, list.order]).toEqual(["projects", "Open tickets", 1]);
+  expect([list.of, list.label, list.order]).toEqual(["projects", "Open tickets", 2]);
   await perform(list.open("A-1"));
   expect(env.shared["bakers.selected"]).toBe("A-1");
   expect(runs()).toContainEqual(["layout.select", { stack: "panel-body", child: "ticket" }]);
