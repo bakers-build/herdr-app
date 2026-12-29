@@ -246,7 +246,7 @@ function editable(tk, field) {
 }
 
 /**
- * The inspector's fields: the property rows and Relations in the placement's order, Code with
+ * The inspector's fields: Properties and Relations in the placement's order, Code with
  * its summary (only the parts present) and its present rows.
  * @param {any} tk the ticket
  */

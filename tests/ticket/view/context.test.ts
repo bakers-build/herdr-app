@@ -155,7 +155,7 @@ test("without a live run Show agent is disabled and says where the run is", asyn
   expect(ended.calls.tooltip).toEqual(["No live run terminal"]);
 });
 
-test("Properties as drawn, in the web's rows; assignee and reviewers come from JSON:API", async () => {
+test("Properties as drawn, one per line; assignee and reviewers come from JSON:API", async () => {
   const copy = await panel();
   expect(texts(find(copy.render(), "properties"))).toEqual([
     "PROPERTIES",
