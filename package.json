@@ -10,7 +10,7 @@
     "test": "bun test --coverage && bun run coverage",
     "coverage": "bun scripts/check/coverage.ts",
     "typecheck": "tsc -p jsconfig.json",
-    "lint": "biome lint .",
+    "lint": "biome lint --max-diagnostics=none .",
     "format": "biome format --write .",
     "format:check": "biome format .",
     "check": "bun run lint && bun run format:check && bun run typecheck && bun run hygiene && bun run herdr-types && bun run test",
