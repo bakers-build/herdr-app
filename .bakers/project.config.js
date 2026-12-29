@@ -22,6 +22,8 @@ export default {
   addons: [
     '@bakers-build/addon-herdr-core',
     '@bakers-build/addon-workspace-git',
+    // The website with the screenshots of a UI change, served in the ticket's VM.
+    { use: '@bakers-build/addon-ports', with: { services: [{ key: 'shots', match: 'scripts/shots/serve.js' }] } },
     {
       use: '@bakers-build/addon-forge',
       with: {
@@ -46,4 +48,11 @@ export default {
     { url: 'https://github.com/obra/superpowers.git', ref: 'v7.0.0', plugins: ['superpowers'] },
     { url: 'https://github.com/mattpocock/skills.git', ref: 'v1.3.2', plugins: ['mattpocock-skills'] },
   ],
+  // <ticket url>/link/shots shares that website and leads there. The script only prints its address:
+  // a hook may run on the host, so it must never call code of the worktree.
+  hooks: {
+    links: {
+      shots: { command: 'sh .bakers/links/shots.sh', description: 'Screenshots of the UI change, before and after' },
+    },
+  },
 };
