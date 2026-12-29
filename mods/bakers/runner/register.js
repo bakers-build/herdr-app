@@ -1,7 +1,8 @@
 // runner/register: what the runner module contributes to the registry: the window tasks that load
 // the runners and machines and run the starts and stops, its list and detail in the overlay, the
-// runners of a machine and of a project, and the palette's Start runner rows.
+// runners of a machine and of a project, the palette's Start runner rows, and Open as space.
 import { define } from "../core/registry.js";
+import { openSpace, showSpace } from "./operations/space.js";
 import { runnerRow } from "./presenter/detail.js";
 import { startRows } from "./presenter/palette.js";
 import { enqueue, getRunners, load, requestLoad, serveJobs, serveRequested } from "./store.js";
@@ -52,5 +53,7 @@ export function register() {
     run: (/** @type {string} */ uuid, /** @type {{ toast?: boolean }} */ o) =>
       enqueue("start", uuid, o),
   });
+  define("action", "space.open", { run: openSpace });
+  define("action", "space.show", { run: showSpace });
   define("action", "manage.refresh", { run: requestLoad });
 }
