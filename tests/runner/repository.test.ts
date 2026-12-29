@@ -42,7 +42,13 @@ test("every page is read, each runner with its machine, project, owner and folde
     machine: "m1",
     project: { uuid: "p1", name: "acme-shop" },
     owner: { uuid: "u-me", name: "Pascal Glass" },
+    executor: null,
   });
+});
+
+test("a runner names its executor", async () => {
+  backend({ jsonapi: { runners: [{ id: "c1", label: "box", executor: "herdr-core" }] } });
+  expect((await repository.listRunners())[0].executor).toBe("herdr-core");
 });
 
 test("status online with an old heartbeat or a lapsed lease is offline, also in the ticket's Runner picker", async () => {

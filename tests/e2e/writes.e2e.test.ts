@@ -14,6 +14,8 @@ const machineCommands: any = await import("../../mods/bakers/machine/commands.js
 const runners: any = await import("../../mods/bakers/runner/repository.js");
 const runner: any = await import("../../mods/bakers/runner/model.js");
 const runnerCommands: any = await import("../../mods/bakers/runner/commands.js");
+const threads: any = await import("../../mods/bakers/thread/repository.js");
+const threadCommands: any = await import("../../mods/bakers/thread/commands.js");
 
 describe.skipIf(!ON)("the overlay's writes on the bakers server", () => {
   let me: { uuid: string };
@@ -76,6 +78,27 @@ describe.skipIf(!ON)("the overlay's writes on the bakers server", () => {
     await runnerCommands.setAutostart(r.uuid, !r.autostart);
     expect((await myRunner()).autostart).toBe(!r.autostart);
     await runnerCommands.setAutostart(r.uuid, r.autostart);
+  });
+
+  test("a runner's owner creates, starts and ends a thread", async () => {
+    const r = await myRunner();
+    const made = await threadCommands.create({
+      runner: r.uuid,
+      title: "E2E thread",
+      labels: [],
+      worktree: false,
+    });
+    expect(made).toMatchObject({ uuid: expect.any(String), state: "new" });
+    const listed = async () =>
+      (await threads.listThreads(r.project.uuid)).find((t: any) => t.uuid === made.uuid);
+    expect(await listed()).toMatchObject({ title: "E2E thread", state: "new", runner: r.uuid });
+    await threadCommands.start(made.uuid);
+    expect((await listed()).state).toBe("waiting");
+    await threadCommands.end(made.uuid);
+    expect((await listed()).state).toBe("ended");
+    expect(await threadCommands.reasonOf(made.uuid)).toBeNull();
+    await expect(threadCommands.start(made.uuid)).rejects.toThrow(/\w+ \w+/);
+    expect((await listed()).state).toBe("ended");
   });
 
   test("a user the server refuses is an error in its words, and nothing changes", async () => {

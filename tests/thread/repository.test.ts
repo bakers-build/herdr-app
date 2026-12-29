@@ -1,0 +1,101 @@
+// thread/repository and thread/model: a project's threads as the server tells them.
+import { beforeEach, expect, test } from "bun:test";
+import { backend, resetMod } from "../fixtures/shop";
+import { fetched, reset } from "../harness";
+
+const repository: any = await import("../../mods/bakers/thread/repository.js");
+const { inOrder }: any = await import("../../mods/bakers/thread/model.js");
+
+beforeEach(() => {
+  reset();
+  resetMod();
+});
+
+const RUNNER = { id: "c1", label: "studio-mac · acme-shop", project: "p1", owner: "u-me" };
+const at = (day: number) => `2026-12-${String(day).padStart(2, "0")}T10:00:00+00:00`;
+const run = (id: string, n: number, extra: any = {}) => ({ id, n, state: "running", ...extra });
+const serve = (threads: any[], extra: any = {}) =>
+  backend({ jsonapi: { runners: [RUNNER], threads, ...extra } });
+
+test("listThreads: the project's threads only, the ended ones last, newest first", async () => {
+  serve([
+    { id: "t1", state: "ended", created: at(20), runner: "c1" },
+    { id: "t2", state: "running", created: at(10), runner: "c1" },
+    { id: "t3", state: "new", created: at(11), runner: "c1" },
+    { id: "t4", state: "ended", created: at(21), runner: "c1" },
+    { id: "t5", state: "running", project: "p2" },
+  ]);
+  const uuids = (await repository.listThreads("p1")).map((t: any) => t.uuid);
+  expect(uuids).toEqual(["t3", "t2", "t4", "t1"]);
+});
+
+test("a thread carries its runner, the runner's owner and its run", async () => {
+  const runs = [run("r1", 1, { executor: "herdr-core", runtime: "host" })];
+  serve([
+    { id: "t1", title: "Fix the build", state: "running", created: at(1), runner: "c1", runs },
+  ]);
+  expect(await repository.listThreads("p1")).toEqual([
+    {
+      uuid: "t1",
+      title: "Fix the build",
+      state: "running",
+      created: at(1),
+      runner: "c1",
+      runnerLabel: "studio-mac · acme-shop",
+      owner: { uuid: "u-me", name: "Pascal Glass" },
+      run: { state: "running", executor: "herdr-core", runtime: "host" },
+    },
+  ]);
+});
+
+// The rows come sorted by uuid, which says nothing about their age.
+test("the newest run of a thread wins, whatever its uuid", async () => {
+  const runs = [run("a", 12, { runtime: "docker" }), run("b", 9, { runtime: "host" })];
+  serve([{ id: "t1", state: "running", runner: "c1", runs }]);
+  expect((await repository.listThreads("p1"))[0].run.runtime).toBe("docker");
+});
+
+test("a thread without a run has none, one whose runner was deleted has no runner", async () => {
+  serve([{ id: "t1", state: "new" }]);
+  expect((await repository.listThreads("p1"))[0]).toMatchObject({
+    runner: null,
+    runnerLabel: null,
+    owner: null,
+    run: null,
+  });
+});
+
+test("every page is read", async () => {
+  const many = Array.from({ length: 60 }, (_, i) => ({
+    id: `t${i}`,
+    state: "running",
+    runner: "c1",
+    runs: [run(`r${i}`, i)],
+  }));
+  serve(many);
+  const all = await repository.listThreads("p1");
+  expect(all).toHaveLength(60);
+  expect(all.every((t: any) => t.run)).toBe(true);
+  expect(fetched().filter((u) => u.includes("/bb_run/thread?"))).toHaveLength(2);
+});
+
+test("inOrder does not change its argument and keeps the order of equals", () => {
+  const t = (uuid: string, state: string, created: string) => ({ uuid, state, created });
+  const given = [t("a", "ended", at(1)), t("b", "waiting", at(1)), t("c", "new", at(1))];
+  expect(inOrder(given).map((x: any) => x.uuid)).toEqual(["b", "c", "a"]);
+  expect(given.map((x) => x.uuid)).toEqual(["a", "b", "c"]);
+});
+
+test("listLabels: the workspace's agent and runtime labels, sorted, no others", async () => {
+  serve([], {
+    catalog: {
+      labels: ["runtime:docker", "ready-to-test", "agent:codex", "agent:claude", "agents"],
+    },
+    foreign: { labels: ["agent:elsewhere"] },
+  });
+  expect(await repository.listLabels("w1")).toEqual([
+    "agent:claude",
+    "agent:codex",
+    "runtime:docker",
+  ]);
+});

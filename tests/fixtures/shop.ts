@@ -138,6 +138,9 @@ export function resources(
     projects?: any[];
     environments?: any[]; // { id, name, project, tier?, branch?, base_url? }
     users?: any[];
+    // { id, title?, state, created?, project?, runner?, runs?: [{ id, n, state, executor?, runtime? }] },
+    // n: the run's number, which grows with every run
+    threads?: any[];
     // terms of the project's workspace w1 no ticket carries, and terms of another workspace
     catalog?: { labels?: string[]; types?: string[] };
     foreign?: { labels?: string[]; types?: string[] };
@@ -336,6 +339,7 @@ export function resources(
         workspace_root: c.folder ?? null,
         autostart: c.autostart === undefined ? false : c.autostart,
         assignment: c.assignment ?? null,
+        executor: c.executor ?? null,
       },
       relationships: {
         project_id: { data: ref("bb_project--bb_project", c.project ?? "p1") },
@@ -373,6 +377,33 @@ export function resources(
         owner_user_id: { data: m.owner ? ref("user--user", m.owner) : null },
       },
     });
+  for (const t of o.threads ?? []) {
+    out.push({
+      type: "bb_thread--bb_thread",
+      id: t.id,
+      attributes: {
+        title: t.title ?? t.id,
+        state: t.state,
+        created: t.created ?? iso(NOW - 60000),
+      },
+      relationships: {
+        project_id: { data: ref("bb_project--bb_project", t.project ?? "p1") },
+        conductor_id: { data: t.runner ? ref("bb_conductor--bb_conductor", t.runner) : null },
+      },
+    });
+    for (const r of t.runs ?? [])
+      out.push({
+        type: "bb_run--thread",
+        id: r.id,
+        attributes: {
+          drupal_internal__id: r.n,
+          state: r.state,
+          executor: r.executor ?? null,
+          runtime: r.runtime ?? null,
+        },
+        relationships: { thread_id: { data: ref("bb_thread--bb_thread", t.id) } },
+      });
+  }
   for (const a of o.activity ?? [])
     out.push({
       type: "bb_activity--bb_activity",

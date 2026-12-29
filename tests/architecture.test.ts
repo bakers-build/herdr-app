@@ -58,6 +58,7 @@ test("the mod is main.js, the framework and the modules", async () => {
     "project",
     "runner",
     "shell",
+    "thread",
     "ticket",
     "ui",
   ]);
