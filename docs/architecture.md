@@ -478,7 +478,7 @@ offline.
   every readable project, the workspace catalogs and the signed-in user (`ticket/store.js`), the runners and their starts and
   stops (`runner/store.js`), the machines (`machine/state.js`), the open project's detail
   (`project/detail.js`, held by its panel), its threads (`thread/store.js`)
-  and the token (`core/api.js`). All are created on first use, never at module top level
+  and the token and the CLI's version (`core/api.js`). All are created on first use, never at module top level
   (Herdr's `AGENTS.md`).
 - **Shared between copies (`setShared`):** identifiers, counts and flags only
   (`bakers.projects` (the chosen projects' uuids, none = every project; Clear keeps it),
