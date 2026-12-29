@@ -1,7 +1,7 @@
 // ticket/presenter/context: a ticket as the right panel shows it (R2-3), in the places of the web
 // ticket page (ticket/placement.js): the canvas zones (the Markdown sections Description, the one
 // editable, and the read-only comments Acceptance criteria and Summary, the run trail, the documents, Activity) and the inspector
-// groups (Reviews, Properties, Relations, Code, Links, Status, Agent and runner). The panel draws them
+// groups (Properties, Relations, Code, Links, Status, Agent and runner). The panel draws them
 // beside the document (view/document.js).
 import { age, agentName, toMs } from "../../core/format.js";
 import { sectionText } from "../form/section.js";
@@ -304,11 +304,6 @@ export function context(detail, o) {
       : { text: "No", form: "freeze", label: "Freeze..." },
     documents: documents(detail, o.now),
     testing: testing(detail),
-    // folded to their first line, as the web lists them
-    reviews: comments(
-      { comments: (detail.comments ?? []).filter((/** @type {any} */ c) => c.type === "review") },
-      o.now,
-    ).map((/** @type {any} */ c) => ({ ...c, foldable: true })),
     sections: SECTIONS.map(([key, title]) => {
       const body = sectionText(tk, detail.comments, key).text;
       return {

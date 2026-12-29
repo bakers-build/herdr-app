@@ -134,7 +134,7 @@ Every change of state, freeze, move, cancel, restart or edit asks first; Esc wri
 
 The Ticket panel places a ticket's content where the web ticket page does: the canvas zones
 (Description, Acceptance criteria, Documents with one tab per document), then the
-inspector (Reviews, Properties in the web's four rows, Relations and Code, both collapsed under
+inspector (Properties in the web's four rows, Relations and Code, both collapsed under
 a rule with their summary), each in the web's order. The web's placement is a copy of
 bakers-build `next` 5b8874c1 (`tests/fixtures/web-placement.ts`): herdr-app cannot read
 bakers-build in CI, so a later web redesign passes here until that copy is refreshed. From 760
@@ -171,12 +171,14 @@ missing here or no longer true):
 - `canvas:summary` — on the web the summary is the header band's; the panel keeps it as a read-only zone
 - `canvas:comments` — the web has no comments zone; the panel keeps the whole thread
 - `canvas:activity` — the web shows activity in its run trail; the panel keeps its Activity list
+- `inspector:reviews` — the inspector has no Reviews group: a review is read in its document tab and under Comments
 - `inspector:ticket-overview-sidebar` — the web's addon slot; the mod draws no addons
 - `inspector:billing` — the mod does not read billing
 - `inspector:links` — the web shows links elsewhere; the panel lists every link to open it
 - `inspector:status` — Frozen with Freeze... or Unfreeze..., which the web has in its header
 - `inspector:agent-and-runner` — the live agent's line and Show agent, Move to..., Cancel run...; the ticket's runner, online or offline, with Start runner
 - `reviews:write` — reviews are not written from the panel
+- `reviews:list` — the panel lists no reviews of their own; see `inspector:reviews`
 - `code:environments` — the mod does not read environments
 - `code:env-vars` — the mod does not read environment variables
 - `code:deployments` — the mod does not read deployments

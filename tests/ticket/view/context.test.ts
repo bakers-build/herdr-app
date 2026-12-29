@@ -731,10 +731,30 @@ test("Runs tab: the ticket's run; none says so", async () => {
   expect(texts(find(other.render(), "runs"))).toEqual(["No runs yet"]);
 });
 
-test("Reviews list the review comments folded; Code shows branch and base; every link opens", async () => {
+test("the inspector has no Reviews group; the Review tab and Reviewers stay", async () => {
+  const check = async (reviewTab: boolean) => {
+    const copy = await panel();
+    for (const width of [INSPECTOR_BESIDE_MIN, INSPECTOR_BESIDE_MIN - 1]) {
+      const root = sized(copy, width);
+      expect(find(root, "group-reviews")).toBeUndefined();
+      expect(texts(root)).not.toContain("REVIEWS");
+      expect(find(root, "prop-reviewers")).toBeDefined();
+      expect(Boolean(find(root, "doc-tab-review"))).toBe(reviewTab);
+    }
+    return copy;
+  };
+  await check(false);
+  await withDocuments(async () => {
+    const copy = await check(true);
+    click(find(copy.render(), "doc-tab-review"));
+    expect(activeTab(copy.render())).toBe("review");
+    expect(markdownOf(find(copy.render(), "doc-body"))).toContain("Details.");
+  });
+});
+
+test("Code shows branch and base; every link opens; Status says Frozen", async () => {
   await withDocuments(async () => {
     const root = (await panel()).render();
-    expect(texts(find(root, "group-reviews"))).toEqual(["REVIEWS", "pg", "review", "20m", "OK."]);
     expect(texts(find(root, "group-code"))).toEqual(["CODE", "shop-41-checkout-empty-cart · main"]);
     expect(texts(find(root, "group-links"))).toEqual(["LINKS", "MR !91"]);
     expect(texts(find(root, "group-status"))).toEqual([

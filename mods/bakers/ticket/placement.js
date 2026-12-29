@@ -13,8 +13,7 @@ export const PANEL_PLACEMENT = {
   header: ["Needs you"],
   canvas: ["Description", "Acceptance criteria", "Documents", "Summary", "Comments", "Activity"],
   documents: ["Spec", "Plan", "Test plan", "Review"],
-  inspector: ["Reviews", "Properties", "Relations", "Code", "Links", "Status", "Agent and runner"],
-  reviews: ["List"],
+  inspector: ["Properties", "Relations", "Code", "Links", "Status", "Agent and runner"],
   properties: [
     "assignee_user_id",
     "reviewers",
