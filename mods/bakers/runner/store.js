@@ -4,20 +4,17 @@
 // (serveRequested, load) and run the jobs (serveJobs). A start or stop has succeeded when the
 // runner's state says so, never because the command returned. Every change moves shared
 // bakers.runnersAt, so every copy redraws.
-import { exec, notify } from "herdr";
+import { exec, notify, setShared } from "herdr";
 import { classify } from "../core/errors.js";
 import { onlyOwner, UNKNOWN_USER } from "../machine/model.js";
 import {
   connectionTo,
   getMachines,
-  listLogins,
   listMachines,
   machineOf,
-  pruneMachines,
   readIdentities,
   readIdentityOf,
   setMachines,
-  touch,
 } from "../machine/state.js";
 import { runnerCall } from "./commands.js";
 import { currentUser, listRunners, readRunner } from "./repository.js";
@@ -51,6 +48,7 @@ let loads = 0;
 let started = null;
 /** @type {Map<string, Job>} by runner */
 let jobs = new Map();
+let touched = 0;
 
 export function _resetForTests() {
   runners = [];
@@ -58,7 +56,11 @@ export function _resetForTests() {
   loads = 0;
   started = null;
   jobs = new Map();
+  touched = 0;
 }
+
+/** Redraws every copy. */
+const touch = () => setShared("bakers.runnersAt", ++touched);
 
 /** @param {string | null | undefined} uuid */
 const runnerOf = (uuid) => runners.find((r) => r.uuid === uuid) ?? null;
@@ -98,16 +100,14 @@ export async function load() {
     if (changed) touch();
   });
   try {
-    const [r, m, u, logins] = await Promise.all([
+    const [r, m, u] = await Promise.all([
       listRunners(),
       listMachines(),
       getMachines().me ?? currentUser(),
-      listLogins().catch(() => getMachines().logins),
     ]);
     if (seq !== loads) return;
     runners = r;
-    setMachines({ machines: m, me: u, logins, error: null, updated: Date.now() });
-    pruneMachines(m.map((x) => x.uuid));
+    setMachines({ machines: m, me: u, error: null, updated: Date.now() });
     // gone from bakers: nothing is left to wait for
     for (const uuid of jobs.keys()) if (!runnerOf(uuid)) jobs.delete(uuid);
     // a failure is over once the runner is where it should be; a crash, once the runner is back

@@ -71,12 +71,10 @@ mods/bakers/
                                   refresh, derived facts, the workspace catalogs
     filter.js                     the Tickets tab's filter (My runs, Mine, State, Label,
                                   Type; shared as bakers.filter) AND the chosen projects
-                                  (bakers.projects) and machines (bakers.machines), applied
-                                  to the records
+                                  (bakers.projects), applied to the records
     tabs.js                       the selection (bakers.selected): select a ticket into the
                                   panel, the ticket in front, the Tickets tab, leftover tabs
-    terminal.js                   a ticket's live run terminal, the machine it is on (runMachine)
-                                  and the run area in the panel
+    terminal.js                   a ticket's live run terminal and the run area in the panel
     exec.js                       Execute: a shell beside the run (`hc run --bg`), found again
                                   by its labels, ordered by opened
     needs.js                      the toast for a ticket that newly asks a question
@@ -110,16 +108,12 @@ mods/bakers/
   machine/   module             a bakers machine
     model.js, repository.js       its shape, who may change it; every machine the user sees
     state.js                      the one answer to "how does Herdr reach it" (connectionOf);
-                                  the machines last read, the chosen ones (bakers.machines)
-    address.js                    its SSH address, the ssh command of the mod's entry and the
-                                  mark in it that says whose entry it is
-    network.js                    this computer in the private network, as tailscale says
-    entries.js                    Herdr's machines through `hc machine`
-    plan.js                       which entries to add and remove (a pure function)
-    sync.js                       does it: the window task, connect again, the sign-in
-    commands.js                   its fields (dropsh update), the sign-in's command
-    presenter/, view/             its detail in the overlay, the network in words, the
-                                  Machines popup (filter)
+                                  the machines last read
+    address.js                    its SSH address as the command Herdr connects with; the mark
+                                  in it that tells the mod's entries from the user's
+    sync.js                       Herdr's machines follow the bakers machines, once per start
+    commands.js                   its fields (dropsh update)
+    presenter/, view/detail       its detail in the overlay
   project/   module             a project
     register.js                   the Projects tab, its rail button, the panel's child, the
                                   Projects popup, the action project.open
@@ -171,7 +165,7 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `route` | route name (`ticket.list`, `menu`, …) | `{ view, open? }`: the view class and the route's fixed overlay fields | every module, `ui` (`menu`, `dialog`) |
 | `list` | list id (`my-runs`, `open`, `closed`) | the list definition | `ticket` |
 | `form` | form kind (`create`, `state`, `thread-create`, …) | `{ build(props) }` | `ticket`, `thread` |
-| `action` | action name (`ticket.refresh`, `form.open`, `machine.connect`, `machine.signin`, …) | `{ run(...args) }` | `ticket`, `machine`, `thread`, `ui` |
+| `action` | action name (`ticket.refresh`, `form.open`, …) | `{ run(...args) }` | `ticket`, `thread`, `ui` |
 | `tab` | kind (`ticket`, `project`) | `{ route?, props?(key), match?, home? }`: a keyed tab of the kind, or only a home tab (`project`); `match` reads the key (group 1) and the rest of the name (group 2), must accept `<key> <word>` (the key alone is tried as `<key> x`), and the kinds must not overlap; `home` is `{ name, route, index }`, and open home tabs stand first, in the order of `index` | `ticket`, `project` |
 | `rail.item` | e.g. `ticket` | `{ order, route, bottom? }`; `bottom` puts it at the rail's foot | `ticket`, `project`, `shell` (the gear) |
 | `manage.section` | list id (`runners`, `machines`) | `{ order, label, route, rows() → { id, label, note }[], state() → { loaded, error }, request?() }`: a list of the overlay; `route` is its detail view, which has `show(id)`, `typing()`, `escape()` and `render()` | `runner`, `machine` |
@@ -259,7 +253,6 @@ such as `at`, and wins over `open`. Herdr's own `menu` mod (the tab context menu
 | `project.context` | `project/view/context.js` | the right panel's child `project`: the selected project, read only |
 | `project.rail` | `project/view/rail.js` | the rail's button Projects (`rail.item`) |
 | `project.filter` | `project/view/filter.js` | a popup from the Projects control of the Tickets list's filter bar: every readable project under its workspace (a muted heading); a click or Enter chooses or unchooses a project and keeps it open, All projects clears and closes |
-| `machine.filter` | `machine/view/filter.js` | a popup from the Machines control beside it: All machines, No machine and every machine with its connection and load; it chooses as the Projects popup does |
 | `thread.bar` | `thread/view/bar.js` | the bar of the modal `openTerminal` opens on a thread's terminal; props `thread` |
 | `shell.rail`, `shell.tabs`, `shell.status` | `shell/view/…` | layout blocks (`scripts/layout.js`) |
 | `shell.gear` | `shell/view/gear.js` | the rail's button at the foot (`rail.item`) |
@@ -346,8 +339,8 @@ The Tickets list, from Herdr to the pixels:
      `ticket/repository.js` through `core/api.js`).
    - A server list (State: Closed) loads its pages through `repository.query`, built from
      its definition by `list/query.js`.
-5. **`ticket/filter.js`** narrows the records by the filter bar (Projects, Machines, My runs, Mine, State, Label,
-   Type; Machines: where the ticket's runner is, which needs the runners read; My runs: an active run on a runner of the signed-in user, `onMyRunner` in
+5. **`ticket/filter.js`** narrows the records by the filter bar (My runs, Mine, State, Label,
+   Type; My runs: an active run on a runner of the signed-in user, `onMyRunner` in
    `ticket/rules.js`), then **`list/run.js`** applies the definition's filters, derived filters, the exposed
    filter (the filter field), sort, group and pager.
 6. **`ticket/presenter/card.js`** turns each record into card props.
@@ -377,7 +370,6 @@ defineList({
   query: { filters: [{ field: "project_id.id", op: "IN",   // the chosen projects; a value
                        value: (ctx) => ctx.projects?.length ? ctx.projects : undefined },
                      { field: "closed", op: "=", value: true }],  // undefined skips the condition
-           any: onMachines,               // conditions of which one must hold, or undefined
            sort: "-closed_date" },        // a server list: the server filters, sorts, pages
   load: query,                            // ticket/repository.js
   exposed: { fields: ["id", "title"] },   // the filter field of the screen
@@ -440,14 +432,14 @@ id is read again right before the command. The exit
 code is not trusted: a start succeeded once the runner is online, a stop once the server says
 offline.
 
-**Herdr's machines** are changed only in `machine/entries.js`, through `hc machine`. An entry is the
-mod's when its ssh command holds `HostKeyAlias=bakers-<machine uuid>`; no other is ever removed. The
-mod only compares the two lists: ssh options, keeping a connection, dialling again and refusing
-doubles are Herdr's. It needs a command of its own (`--via`) for one thing, accepting the host key of
-a first connection (`StrictHostKeyChecking=accept-new`). The
-address comes from the server and reaches the command only through `parseAddress`
-(`machine/address.js`). The reasons for all this are in
-[the design](superpowers/specs/2026-12-27-machine-connections-design.md).
+**Herdr's machines** are changed only in `machine/sync.js`, through `hc machine`, once per start: after
+the first good load it adds each bakers machine that has an address and no entry of the mod, removes
+the entries of machines that are gone, and replaces one whose address changed. An entry is the mod's
+when its command holds `HostKeyAlias=bakers-<machine uuid>`; no other is ever changed. The mod needs a
+command of its own (`--via`) to let ssh accept the host key of a first connection
+(`StrictHostKeyChecking=accept-new`). The address comes from the server and reaches the command only
+through `parseAddress`. Keeping a connection, dialling again, and refusing this computer or a machine
+it already has are Herdr's.
 
 ## The rules
 
@@ -509,9 +501,7 @@ address comes from the server and reaches the command only through `parseAddress
   `bakers.selected`, `bakers.myRuns` (count and identifiers of My runs), `bakers.runHidden`, `bakers.runFocus`,
   `bakers.panelAt`, `bakers.panelHiddenAt`, `bakers.panelTicket` (the
   identifier and state of the ticket the panel shows; the E2E test reads it), `bakers.manageList` (the overlay's last
-  list), `bakers.machineIds` (the `machine_id` by Herdr machine name), `bakers.machines` (the chosen
-  machines' uuids, `none` = without a runner; Clear empties it), `bakers.machineCores` (the machine
-  and address by core id, of entries added by hand), `bakers.networkAskedAt` (when the sign-in was opened), `bakers.waitingOffline`
+  list), `bakers.machineIds` (the `machine_id` by Herdr machine name), `bakers.waitingOffline`
   (uuid and label of your offline runners with waiting tickets), `bakers.runnersAt` (a counter
   that redraws the copies), and core's `bakers.preview` for keyed tabs). No other ticket content.
 - **Per copy:** a view's own state, such as the selection, the page, a form's values and

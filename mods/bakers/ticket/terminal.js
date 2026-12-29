@@ -15,8 +15,6 @@ import {
   withNode,
   withoutNode,
 } from "../core/herdr.js";
-import { ownerUuid, parseAddress } from "../machine/state.js";
-import { getRunners } from "../runner/store.js";
 import { childId, selectTab, shells, shownShell } from "./exec.js";
 import { activeRun } from "./rules.js";
 import { getStore } from "./store.js";
@@ -43,72 +41,18 @@ export const NO_TERMINAL = "No live run terminal";
 export const EXECUTOR = "herdr-core";
 
 /**
- * The machine the active run is on, and whether Herdr reaches it: that of the runner the run
- * started on; when that runner is not readable, the one claim_machine names, if only one fits.
- * @param {{ runs: any[], claim_machine: string | null }} ticket
- * @returns {{ name: string, state: "connected" | "connecting" | "unreachable" | "unknown",
- *   reason: string | null, user: string | null, address?: string | null } | null}
- *   null without an active run, or while nothing is known of its machine; user: whom Herdr is
- *   signed in as, when the machine_id that user should see is not there; address: the machine's in
- *   bakers, while it is not reachable
- */
-export function runMachine(ticket) {
-  const run = activeRun(ticket.runs);
-  const { updated, machines: all, machine, runner, connection, entries } = getRunners();
-  if (!run || updated === null) return null;
-  let m = machine(runner(run.runner)?.machine);
-  const claimed = ticket.claim_machine;
-  if (!m) {
-    if (!claimed) return null;
-    const n = claimed.toLowerCase();
-    const fits = all.filter((x) => x.name.toLowerCase() === n || x.hostKey.toLowerCase() === n);
-    if (fits.length !== 1) {
-      if (machines().some((x) => x.name === claimed)) return null;
-      const reason = fits.length
-        ? `${fits.length} of your bakers machines have this name`
-        : "It is not among your bakers machines";
-      return { name: claimed, state: "unknown", reason, user: null };
-    }
-    m = fits[0];
-  }
-  const c = connection(m.uuid);
-  if (!c) return null;
-  if (c.state === "no-address")
-    return {
-      name: m.name,
-      state: "unknown",
-      reason: "It has no SSH address in bakers",
-      user: null,
-    };
-  if (c.state === "connected") {
-    const own = entries.some((e) => e.name === c.herdr && ownerUuid(e) === m.uuid);
-    const user = own && !c.verified && !c.reason ? (parseAddress(m.address)?.user ?? null) : null;
-    return { name: m.name, state: "connected", reason: null, user };
-  }
-  const state = c.state === "connecting" ? "connecting" : "unreachable";
-  return { name: m.name, state, reason: c.reason, user: null, address: m.address };
-}
-
-/**
  * Why "Show agent" cannot show the run, or null when it can.
  * @param {{ runs: any[], claim_machine: string | null }} ticket @param {any} terminal
  */
 export function runReason(ticket, terminal) {
   if (terminal) return null;
-  // Before the machine: connecting it would not bring this terminal here.
   const active = activeRun(ticket.runs);
+  // Before the machine: connecting it would not bring this terminal here.
   if (active?.executor && active.executor !== EXECUTOR)
     return `The run's terminal is in ${active.executor}, not in Herdr`;
-  const m = runMachine(ticket);
-  if (m?.user)
-    return `Herdr is signed in to ${m.name} as ${m.user}, not as the user its runs belong to. Its owner can change SSH user in Manage bakers`;
-  if (m?.state === "connecting") return `The run is on ${m.name}, which Herdr is connecting to`;
-  if (m && m.state !== "connected")
-    return `The run is on ${m.name}, which is not reachable${m.reason ? `: ${m.reason}` : ""}`;
-  // until the bakers machines were read, Herdr's own names tell
-  const claimed = ticket.claim_machine;
-  if (!m && active && claimed && !machines().some((x) => x.name === claimed))
-    return `The run is on ${claimed}, which Herdr is not connected to`;
+  const m = ticket.claim_machine;
+  if (active && m && !machines().some((x) => x.name === m))
+    return `The run is on ${m}, which Herdr is not connected to`;
   return NO_TERMINAL;
 }
 

@@ -409,55 +409,6 @@ test("staggered 401s of one expired token ask for at most one new token", async 
   expect(cliCalls("auth").length).toBeLessThanOrEqual(2);
 });
 
-const M1 = ["conductor_id.machine.id", "IN", ["m1"]];
-const NONE = ["conductor_id.id", "IS NULL"];
-const CLOSED = ["closed", "=", true];
-
-test("any: two or more conditions go as an OR group beside the ANDed ones", async () => {
-  cliWithToken();
-  env.fetch = jsonapiServer([]);
-  await api.search("bb_ticket", "bb_ticket", { filter: [CLOSED], any: [M1, NONE] });
-  const p = new URL(fetched()[0]).searchParams;
-  expect(Object.fromEntries(p)).toEqual({
-    "filter[f0][condition][path]": "closed",
-    "filter[f0][condition][operator]": "=",
-    "filter[f0][condition][value]": "1",
-    "filter[any][group][conjunction]": "OR",
-    "filter[f1][condition][path]": "conductor_id.machine.id",
-    "filter[f1][condition][operator]": "IN",
-    "filter[f1][condition][value][]": "m1",
-    "filter[f1][condition][memberOf]": "any",
-    "filter[f2][condition][path]": "conductor_id.id",
-    "filter[f2][condition][operator]": "IS NULL",
-    "filter[f2][condition][memberOf]": "any",
-  });
-});
-
-test("any: one condition is a plain one, none is nothing", async () => {
-  cliWithToken();
-  env.fetch = jsonapiServer([]);
-  await api.search("bb_ticket", "bb_ticket", { filter: [CLOSED], any: [NONE] });
-  await api.search("bb_ticket", "bb_ticket", { filter: [CLOSED, NONE] });
-  await api.search("bb_ticket", "bb_ticket", { filter: [CLOSED], any: [] });
-  await api.search("bb_ticket", "bb_ticket", { filter: [CLOSED] });
-  const [one, plain, empty, without] = fetched();
-  expect(one).toBe(plain);
-  expect(empty).toBe(without);
-});
-
-test("any through dropsh: one condition works, two are refused in words", async () => {
-  env.exec = async (_c, argv) =>
-    argv[0] === "auth"
-      ? { code: 1, stdout: "", stderr: "error: unknown command 'token'" }
-      : { code: 0, stdout: JSON.stringify(doc([])), stderr: "" };
-  await api.search("bb_ticket", "bb_ticket", { any: [M1] });
-  const argv = env.calls.filter((c) => c.fn === "exec").map((c) => c.args[1] as string[]);
-  expect(argv.find((a) => a[0] === "dropsh")).toContain("conductor_id.machine.id:IN:m1");
-  await expect(api.search("bb_ticket", "bb_ticket", { any: [M1, NONE] })).rejects.toThrow(
-    "These filters together need a newer bakers CLI",
-  );
-});
-
 test("serverUrl is the signed-in server's address, null before a token and through dropsh", async () => {
   expect(api.serverUrl()).toBe(null);
   cliWithToken([{ ...TOKEN, base_url: "https://bakers.test/" }]);

@@ -61,11 +61,11 @@ test("in a narrow list the / field shrinks; ... and New ticket keep their size",
     expect(find(root, id).calls.flex_none).toBeDefined();
 });
 
-test("the filter bar starts with Projects: all, then Machines", async () => {
+test("the filter bar starts with Projects: all, then My runs", async () => {
   const root = (await list()).render();
   const ids: string[] = [];
   for (const n of find(root, "filter-bar").nodes) if (n?.calls?.id) ids.push(n.calls.id[0]);
-  expect(ids.slice(0, 2)).toEqual(["filter-projects", "filter-machines"]);
+  expect(ids.slice(0, 2)).toEqual(["filter-projects", "filter-my-runs"]);
   expect(texts(find(root, "filter-projects"))).toEqual(["Projects: all"]);
   expect(find(root, "filter-projects").calls.border_color).toEqual(["border"]);
 });

@@ -82,28 +82,6 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
     expect(closed.every((t: any) => t.closed === true)).toBe(true);
   });
 
-  // HERDRAPP-52: Recently closed by machine and No machine
-  test("an OR group finds what its two conditions find one by one", async () => {
-    const machines = (await api.search("bb_machine", "bb_machine", { limit: 50 })).map(
-      (m: any) => m.id,
-    );
-    expect(machines.length).toBeGreaterThan(0);
-    const on = ["conductor_id.machine.id", "IN", machines];
-    const without = ["conductor_id.id", "IS NULL"];
-    const ids = async (q: any) =>
-      (await api.search("bb_ticket", "bb_ticket", { ...q, sort: "id", limit: 50, all: true })).map(
-        (t: any) => t.id,
-      );
-    const [one, two, either] = await Promise.all([
-      ids({ filter: [on] }),
-      ids({ filter: [without] }),
-      ids({ any: [on, without] }),
-    ]);
-    process.stdout.write(`contract: ${one.length} on a machine, ${two.length} without a runner\n`);
-    expect(two.length).toBeGreaterThan(0);
-    expect(either.sort()).toEqual([...one, ...two].sort());
-  });
-
   test("listOpen: the project's open tickets with runs and labels", async () => {
     const list = await tickets.listOpen();
     expect(list.length).toBeGreaterThan(0);
@@ -255,7 +233,6 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
           started_at: r.started_at ?? null,
           closed: Boolean(r.closed),
           owner: r.conductor_id?.owner_user_id?.id ?? null,
-          runner: r.conductor_id?.id ?? null,
           executor: null, // the list does not read it
         }))
         .sort(byUuid);
@@ -442,15 +419,6 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
       expect(p.workspace.name).toBeString();
       expect(p.workspace.name).not.toBe("");
     }
-  });
-
-  test("listLogins: the workspaces' login servers are readable", async () => {
-    const logins = await machines.listLogins();
-    expect(Array.isArray(logins)).toBe(true);
-    for (const l of logins) expect(l.login).toMatch(/^https?:\/\//);
-    // Whether the server serves the field at all, for the record.
-    const [one] = await api.search("bb_workspace", "bb_workspace", { limit: 1 });
-    console.log("contract: bb_workspace fields:", JSON.stringify(one ? Object.keys(one) : null));
   });
 
   test("listProjects: each project carries its key and its workspace's slug", async () => {

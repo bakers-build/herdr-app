@@ -133,7 +133,7 @@ export function resources(
     activity?: any[];
     runners?: any[];
     machines?: any[]; // { id, name, host_key?, address?, max?, taken?, owner?, ... }
-    // { id, name, key, workspace?: { id, name, slug?, login? } | null, description?, repository?, env_vars?,
+    // { id, name, key, workspace?: { id, name, slug? } | null, description?, repository?, env_vars?,
     //   leaveOut?: attributes the server does not serve to this reader }
     projects?: any[];
     environments?: any[]; // { id, name, project, tier?, branch?, base_url? }
@@ -193,11 +193,7 @@ export function resources(
     out.push({
       type: "bb_workspace--bb_workspace",
       id,
-      attributes: {
-        name: w.name,
-        slug: w.slug ?? w.name,
-        ...(w.login ? { vpn_login_server: w.login } : {}),
-      },
+      attributes: { name: w.name, slug: w.slug ?? w.name },
     });
   }
   const terms = new Map<string, Resource>();

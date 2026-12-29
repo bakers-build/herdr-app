@@ -17,8 +17,6 @@ export function toQuery(def, ctx, page) {
       ])
       .filter((/** @type {any[]} */ c) => c[2] !== undefined),
   };
-  const any = q.any?.(ctx);
-  if (any) out.any = any;
   if (q.sort) out.sort = q.sort;
   if (q.include) out.include = q.include;
   if (def.pager?.type === "more") {

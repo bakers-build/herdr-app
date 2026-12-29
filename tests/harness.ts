@@ -81,8 +81,6 @@ export type Env = {
   files: Record<string, string>;
   /** checking(): true while `herdr-app check` loads the mod. */
   checking: boolean;
-  /** settings().wsl; absent unless a test sets it. */
-  wsl: string | undefined;
   /** window().platform; macos unless a test sets it. */
   platform: string;
   /** settings().zoom; 1 unless a test sets it. */
@@ -188,7 +186,6 @@ export function reset() {
     keys: [],
     files: {},
     checking: false,
-    wsl: undefined,
     platform: "macos",
     zoom: 1,
     commands: [],
@@ -323,19 +320,11 @@ mock.module("herdr", () => ({
   layout: () => env.layout,
   keys: () => env.keys,
   theme: () => new Proxy({}, { get: (_t, k) => String(k) }),
-  settings: () => ({ zoom: env.zoom, ...(env.wsl ? { wsl: env.wsl } : {}) }),
+  settings: () => ({ zoom: env.zoom }),
   checking: () => env.checking,
   window: () => ({ platform: env.platform }),
   home: () => "/home/dev",
-  appHome: () => "/home/dev/.config/herdr-app",
   readTextFile: async (path: string) => env.files[path] ?? null,
-  // Writes only over the text the caller expects, as Herdr does.
-  writeTextFile: async (path: string, text: string, expected: string | null) => {
-    env.calls.push({ fn: "writeTextFile", args: [path, text, expected] });
-    if ((env.files[path] ?? null) !== expected) throw new Error("the file changed meanwhile");
-    env.files[path] = text;
-    return null;
-  },
   nextCommand: () =>
     env.commands.length ? Promise.resolve(env.commands.shift()) : new Promise(() => {}),
 }));

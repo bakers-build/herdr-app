@@ -19,18 +19,13 @@ decided a design choice, the choice is named.
 | `scripts/picker.test.ts` | The test pattern: real mod source over stubbed globals, recorded element calls |
 | `vendor/gpui-kit/crates/shell/src/typings.rs` | Source of the generated `gpui-kit.d.ts`: `InputState`, `TextareaState`, `Textarea`, `TextView.markdown`, `KeyEvent` (`keystroke` spells the platform key `cmd` everywhere), `ClickEvent.click_count`. Vendored from an installed Herdr as `types/gpui-kit.d.ts` (see `docs/conventions.md`) |
 
-## Machines (herdr-core 0.1.23, Herdr 0.1.21)
+## Machines (herdr-core 0.1.23)
 
-Read in herdr-core's `machines.rs`, `api.rs` and `remote.rs` and in Herdr's `AGENTS.md`.
+Read in herdr-core's `machines.rs`, `api.rs` and `remote.rs`.
 
 | Fact | Used for |
 |---|---|
-| `hc machine add <target>` runs ssh in batch mode and takes no ssh option; `--name <n> --via '<command>'` runs any command through `sh` | The mod's entries are `--via`: only so is the host key of a first connection accepted |
-| `hc machine ls --json` gives `name, target, via, id, state` and, while down, `why`; a `--via` command is the `target` | The mark in the command tells the mod's entries from the user's |
-| Adding dials first. A core that is already there is refused with `already_added` ("… already added as worker"), a used name with `name_taken` (its own name, too, which `ls` does not list), this core with "… is this core"; errors are `{"error":{kind,message,hint}}` on stderr | A hand-added entry is recognised by its core; two windows make no double |
-| The core dials a lost machine again by itself, at most 30 s apart | The mod never redials an entry it has |
-| `hc machine login <name>` works only in a terminal, and skips the login for a `--via` entry (`machines.rs`) | *Connect again* opens a tab for a hand-added entry; the mod's own are added anew |
-| Herdr stops an `hc()` call of a mod after 30 s: "… took longer than 30 s and was stopped" (Herdr v0.1.21, `app/src/mods.rs`, `EXEC_LIMIT`; read, not timed) | Each sync ends, so a plain flag keeps a second one from starting |
-| `hc machine rm` leaves the terminals there running | Removing and adding an entry anew ends no run |
-| A plain target is dialled with `BatchMode=yes`, `ConnectTimeout=10`, `ServerAliveInterval=15`, `ServerAliveCountMax=4` | The mod's command has the same |
-| Tried on 2026-12-29 with a local sshd: with `accept-new` the add succeeds and the key is stored under the `HostKeyAlias`; with another key later, `ls` and `add` say "Host key verification failed."; after `ssh-keygen -R <alias>` the core connects again by itself | The reason for a changed key names that command |
+| `hc machine add <target>` takes no ssh option; `--name <n> --via '<command>'` runs any command through `sh` | The mod's entries are `--via`: only so is the host key of a first connection accepted |
+| `hc machine ls --json` gives `{"machines":[{name, target, via, …}]}`; a `--via` command is the `target` | The mark in the command tells the mod's entries from the user's |
+| Adding dials first. This core, and one that is already there, are refused; so is a used name (`name_taken`), also the core's own, which `ls` does not list. Errors are `{"error":{kind,message,hint}}` on stderr | The mod checks none of this itself; on `name_taken` it tries the next name |
+| The core dials a lost machine again by itself | The mod only adds and removes |

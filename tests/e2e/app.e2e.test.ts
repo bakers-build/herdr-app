@@ -188,19 +188,6 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
     expect(statusErrors(herdr("status").json)).toEqual([]);
   });
 
-  // HERDRAPP-52: this computer is in no private network that has the seeded machines
-  test("the sync reads the machines and makes no entry without the private network", async () => {
-    await waitFor(
-      async () => (Number(readShared(HOME)["bakers.runnersAt"] ?? 0) > 0 ? true : null),
-      60_000,
-      "the runners and machines to be read",
-    );
-    await Bun.sleep(5000); // the sync looks every second
-    const r = herdrCli(HC, env, "machine", "ls", "--json");
-    expect({ code: r.code, answer: r.json }).toEqual({ code: 0, answer: { machines: [] } });
-    expect(statusErrors(herdr("status").json)).toEqual([]);
-  });
-
   test("the Projects tab opens on a project the server lists", async () => {
     // The installed layout holds the panel's child that shows a project.
     expect(panelChildren(HOME)).toContain("project");

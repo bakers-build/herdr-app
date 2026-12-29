@@ -81,7 +81,6 @@ test("header: filter, ... and New ticket as drawn; the filter bar below", async 
   expect(create.calls.px).toEqual([12]);
   expect(texts(find(root, "filter-bar"))).toEqual([
     "Projects: all",
-    "Machines: all",
     "My runs",
     "1",
     "Mine",

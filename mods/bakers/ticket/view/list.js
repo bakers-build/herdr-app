@@ -1,9 +1,9 @@
 // ticket/view/list (route ticket.list): the Tickets list (frame R2-4). It runs the list the
 // Tickets filter (ticket/filter) picks with the list engine over the store's open tickets of
-// every readable project, or over the pages a server list loads, keeps what the filter, the chosen
-// projects and the chosen machines let through, maps each row with the card view mode and draws the header (the
+// every readable project, or over the pages a server list loads, keeps what the filter and the
+// chosen projects let through, maps each row with the card view mode and draws the header (the
 // header.tool contributions, the / text field, ... and New ticket), the filter bar (Projects
-// and Machines first), the cards, the pager and the hints. Keys: Up and Down select (the panel follows), Enter, cmd-Enter or a double
+// first), the cards, the pager and the hints. Keys: Up and Down select (the panel follows), Enter, cmd-Enter or a double
 // click show the ticket in the panel (no tab), / the filter, N a new ticket, R refreshes.
 import { div, svg } from "gpui-kit";
 import { h_flex, Input, InputState, v_flex } from "gpui-base";
@@ -37,7 +37,6 @@ import {
 import {
   applyFilter,
   choices,
-  chosenMachines,
   clearFilter,
   counts,
   noValues,
@@ -53,9 +52,6 @@ import { toQuery } from "../../list/query.js";
 import { runList } from "../../list/run.js";
 import { loadChoices, projectChoices, projectError } from "../../project/state.js";
 import { projectsLabel } from "../../project/presenter/filter.js";
-import { machinesLabel } from "../../machine/presenter/filter.js";
-import { NO_MACHINE } from "../../machine/state.js";
-import { getRunners, requestLoad } from "../../runner/store.js";
 
 const CHECK_MS = 300;
 /** Stands in where a branch only runs with a failure; never shown. */
@@ -94,13 +90,6 @@ function launchTools(cx) {
  *  @param {string[]} projects */
 const unknownProject = (projects) =>
   projects.some((p) => !projectChoices().some((c) => c.uuid === p)) ? projectError() : null;
-
-/** @param {string} runner */
-const machineOf = (runner) => getRunners().runner(runner)?.machine ?? null;
-
-/** Whether the chosen machines' tickets cannot be told yet: the runners were never read. */
-const runnersUnread = () =>
-  chosenMachines().some((m) => m !== NO_MACHINE) && getRunners().updated === null;
 
 export default class TicketList {
   /** @type {import("gpui-kit").FocusHandle} init sets it before the first render */
@@ -187,8 +176,7 @@ export default class TicketList {
     }
     const { list, server } = this.wanted();
     const projects = currentProjects();
-    const machines = chosenMachines();
-    const key = JSON.stringify([currentFilter(), projects, machines]);
+    const key = JSON.stringify([currentFilter(), projects]);
     if (key !== this.key) {
       this.key = key;
       this.page = 0;
@@ -207,15 +195,16 @@ export default class TicketList {
       });
     // The rail counts My runs among the chosen projects; the signed-in user may answer after
     // the tickets, so a user newly known counts anew.
+    const scope = JSON.stringify(projects);
     const countedFor = JSON.stringify([projects, getStore().user?.uuid ?? null]);
     if (countedFor !== this.myRunsFor && getStore().updated !== null) {
       this.myRunsFor = countedFor;
       publishMyRuns();
     }
     this.shareCounts();
-    // The server list's rows belong to a choice of projects and machines: a new one starts over.
+    // The server list's rows belong to a project choice: a new choice starts over.
     if (!server) return;
-    const skey = `${JSON.stringify([projects, machines])}:${server.def.id}:${server.args.join(":")}`;
+    const skey = `${scope}:${server.def.id}:${server.args.join(":")}`;
     if (this.server.key !== skey) this.server = { key: skey, rows: [], more: false, page: -1 };
     const page = list === server ? this.page : 0;
     const at = this.server;
@@ -236,7 +225,7 @@ export default class TicketList {
     cx.spawn(async (cx) => {
       try {
         const def = server.def;
-        const q = toQuery(def, { projects, machines, args: server.args }, at.page + 1);
+        const q = toQuery(def, { projects, args: server.args }, at.page + 1);
         const rows = (await def.load(q)).map((/** @type {any} */ t) => getStore().row(t));
         if (!at.loading) return; // ended by the deadline: the failure stays until Retry
         at.rows = [...at.rows, ...rows];
@@ -255,15 +244,7 @@ export default class TicketList {
   shareCounts() {
     const store = getStore();
     if (store.updated === null) return;
-    const n = counts(
-      store.records(),
-      store.user,
-      currentFilter(),
-      null,
-      currentProjects(),
-      chosenMachines(),
-      machineOf,
-    );
+    const n = counts(store.records(), store.user, currentFilter(), null, currentProjects());
     const json = JSON.stringify(n.projects);
     if (json === this.countsShared) return;
     this.countsShared = json;
@@ -278,9 +259,6 @@ export default class TicketList {
     const base = applyFilter(isServer ? this.server.rows : store.records(), filter, {
       user: store.user,
       projects: currentProjects(),
-      // the server chose a server list's rows by machine
-      machines: isServer ? [] : chosenMachines(),
-      machineOf,
     });
     return {
       list,
@@ -331,7 +309,6 @@ export default class TicketList {
   refresh(cx) {
     // a server list asks for its pages anew
     this.server = { key: null, rows: [], more: false, page: -1 };
-    if (runnersUnread()) requestLoad();
     this.check(cx);
     cx.spawn(async (cx) => {
       await refresh();
@@ -397,17 +374,16 @@ export default class TicketList {
       .child(this.filterBar());
   }
 
-  /** Projects, Machines, My runs, Mine, State, Label, Type and Clear; each count is what its choice
-   *  would show with the other active parts of the filter, the chosen projects and machines. */
+  /** Projects, My runs, Mine, State, Label, Type and Clear; each count is what its choice
+   *  would show with the other active parts of the filter and the chosen projects. */
   filterBar() {
     const t = tokens();
     const f = currentFilter();
     const projects = currentProjects();
-    const machines = chosenMachines();
     const store = getStore();
     const records = store.records();
     const catalog = menuCatalog(projects);
-    const n = counts(records, store.user, f, catalog, projects, machines, machineOf);
+    const n = counts(records, store.user, f, catalog, projects);
     const values = choices(records, catalog, projects);
     /** @param {string} id @param {boolean} on */
     const control = (id, on) =>
@@ -456,7 +432,7 @@ export default class TicketList {
       n.mine === null
         ? control("filter-mine", false).opacity(0.5).child("Mine").child(chip())
         : toggle("filter-mine", f.mine, "Mine", n.mine, { mine: !f.mine });
-    const active = isActive(f, store.user, projects, machines) || Boolean(this.filter.value());
+    const active = isActive(f, store.user, projects) || Boolean(this.filter.value());
     return h_flex()
       .id("filter-bar")
       .flex_wrap()
@@ -468,14 +444,6 @@ export default class TicketList {
           projects.length > 0,
           projectsLabel(projects, projectChoices()),
           () => openRoute("project.filter"),
-        ).child(svg(icons.down).size(10)),
-      )
-      .child(
-        clickable(
-          "filter-machines",
-          machines.length > 0,
-          machinesLabel(machines, getRunners().machines),
-          () => openRoute("machine.filter"),
         ).child(svg(icons.down).size(10)),
       )
       .child(toggle("filter-my-runs", f.myRuns, "My runs", n.myRuns, { myRuns: !f.myRuns }))
@@ -536,25 +504,19 @@ export default class TicketList {
     const now = Date.now();
     // The tickets before their first answer: say that they load, never that there are none.
     const store = getStore();
-    // The same while a machine is chosen and the runners, which tell the tickets' machine, are not
-    // read, also below the tickets without one.
-    const unplaced = !list.def.load && runnersUnread();
     const loadingTickets =
-      (unplaced && !getRunners().error) ||
-      (!records.length &&
-        (list.def.load
-          ? Boolean(this.server.loading) || (this.server.page < 0 && !this.server.failure)
-          : store.error === null && store.updated === null));
+      !records.length &&
+      (list.def.load
+        ? Boolean(this.server.loading) || (this.server.page < 0 && !this.server.failure)
+        : store.error === null && store.updated === null);
     // A failed or hanging load shows its failure whenever no row shows, never "Nothing matches".
     const failure = loadingTickets
       ? null
       : list.def.load
         ? (this.server.failure ?? null)
-        : unplaced
-          ? classify(getRunners().error)
-          : records.length
-            ? null
-            : classify(loadError() ?? unknownProject(currentProjects()));
+        : records.length
+          ? null
+          : classify(loadError() ?? unknownProject(currentProjects()));
     return v_flex()
       .id("tickets")
       .size_full()
@@ -611,12 +573,7 @@ export default class TicketList {
                           list,
                           this.filter.value(),
                           !records.length &&
-                            isActive(
-                              currentFilter(),
-                              getStore().user,
-                              currentProjects(),
-                              chosenMachines(),
-                            ),
+                            isActive(currentFilter(), getStore().user, currentProjects()),
                         ),
                   ),
                 ),

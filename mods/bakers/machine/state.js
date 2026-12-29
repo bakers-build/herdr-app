@@ -1,47 +1,21 @@
 // machine/state: the one answer to "which bakers machines does Herdr reach". A Herdr machine is a
 // bakers machine when its machine.config.js holds that machine's machine_id (the server's
 // host_key). That id is read on every connected machine and remembered by Herdr name (shared
-// bakers.machineIds), so a machine keeps its identity while it is offline. Without one, the
-// machine's uuid in an entry the mod added decides (machine/address.js), then the core a hand-added
-// entry was found to be (shared bakers.machineCores), then the name, but only when exactly one
-// bakers machine has it. Only the machine_id verifies a match. The overlay, the ticket and the
-// filter read connectionOf; nothing else decides. machine/sync.js connects the machines and says
-// here why one is not.
+// bakers.machineIds), so a machine keeps its identity while it is offline. Without one, the name
+// decides, but only when exactly one bakers machine has it, and the match is not verified. The
+// overlay and the ticket read connectionOf; nothing else decides.
 import { exec, home, machines, readTextFile, setShared, shared, window } from "herdr";
-import { herdrName, ownerUuid, parseAddress } from "./address.js";
-import { wordsOf } from "./entries.js";
 
-export { ownerUuid, parseAddress } from "./address.js";
-export { listLogins, listMachines } from "./repository.js";
+export { listMachines } from "./repository.js";
 
 /** @typedef {import("./model.js").Machine} Machine */
 
 /**
- * The machines last read, who you are, and the last read's error (runner/store.js reads them with
- * the runners and puts them here); and what the sync knows: Herdr's entries, this computer in the
- * private network, the workspaces' login servers (null: not readable), why a machine is not
- * connected, the machines being added, and which one this computer is.
- * @type {{ machines: Machine[], me: { uuid: string } | null, error: any, updated: number | null,
- *   entries: import("./entries.js").Entry[], network: import("./network.js").Network | null,
- *   logins: { uuid: string, name: string, login: string }[] | null,
- *   problems: Map<string, string>, adding: Set<string>, self: string | null }}
+ * The machines last read, who you are, and the last read's error. runner/store.js reads them with
+ * the runners and puts them here.
+ * @type {{ machines: Machine[], me: { uuid: string } | null, error: any, updated: number | null }}
  */
-let known = nothing();
-/** @returns {typeof known} */
-function nothing() {
-  return {
-    machines: [],
-    me: null,
-    error: null,
-    updated: null,
-    entries: [],
-    network: null,
-    logins: null,
-    problems: new Map(),
-    adding: new Set(),
-    self: null,
-  };
-}
+let known = { machines: [], me: null, error: null, updated: null };
 /** Reading the counter redraws the reading view when a load or a start changed something. */
 export const getMachines = () => {
   shared("bakers.runnersAt");
@@ -51,9 +25,6 @@ export const getMachines = () => {
 export const setMachines = (patch) => {
   known = { ...known, ...patch };
 };
-/** Redraws every copy: something here or in runner/store.js changed. */
-export const touch = () =>
-  setShared("bakers.runnersAt", Number(shared("bakers.runnersAt") ?? 0) + 1);
 /** @param {string | null | undefined} uuid */
 export const machineOf = (uuid) => getMachines().machines.find((m) => m.uuid === uuid) ?? null;
 
@@ -65,9 +36,6 @@ export const machineOf = (uuid) => getMachines().machines.find((m) => m.uuid ===
  *   read last time: the remembered one may be out of date, so nothing is started or stopped there
  */
 
-/** In the machine choice: the tickets without a runner. */
-export const NO_MACHINE = "none";
-
 const ID_LINE = /machine_id["']*\s*:\s*["']([^"']*)["']/;
 /** Prints the machine_id alone: nothing else of the file leaves the machine. */
 const READ_ID =
@@ -77,7 +45,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 /** Why Herdr could not run anything on a machine, by Herdr name. @type {Map<string, string>} */
 let failures = new Map();
 export function _resetForTests() {
-  known = nothing();
+  known = { machines: [], me: null, error: null, updated: null };
   failures = new Map();
 }
 
@@ -89,11 +57,6 @@ const norm = (id) => (UUID.test(id) ? id.toLowerCase() : id);
 /** The remembered machine_id by Herdr name ("" is this computer). @returns {Record<string, string>} */
 export const identities = () =>
   /** @type {Record<string, string>} */ (shared("bakers.machineIds") ?? {});
-
-/** The bakers machine a hand-added entry's core was found to be, by core id.
- *  @returns {import("./plan.js").Cores} */
-export const rememberedCores = () =>
-  /** @type {import("./plan.js").Cores} */ (shared("bakers.machineCores") ?? {});
 
 /** @param {string | null} name @returns {Promise<string | null>} */
 async function readIdentity(name) {
@@ -157,56 +120,16 @@ function named(name, all) {
   return all.filter((m) => m.name.toLowerCase() === n || m.hostKey.toLowerCase() === n);
 }
 
-/** The chosen machines' uuids, NO_MACHINE among them for the tickets without a runner; none means
- *  every ticket. @returns {string[]} */
-export function chosenMachines() {
-  const v = shared("bakers.machines");
-  return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
-}
-
-/** @param {string[]} ids the machines to choose; none chooses every ticket */
-export const setMachineChoice = (ids) => setShared("bakers.machines", [...new Set(ids)]);
-
-/** Chooses a machine, or unchooses it when chosen. @param {string} id */
-export function toggleMachine(id) {
-  const chosen = chosenMachines();
-  setMachineChoice(chosen.includes(id) ? chosen.filter((m) => m !== id) : [...chosen, id]);
-}
-
-/** Drops chosen machines that are gone; a list without any drops none.
- *  @param {string[]} uuids the machines there are */
-export function pruneMachines(uuids) {
-  const chosen = chosenMachines();
-  const kept = chosen.filter((id) => id === NO_MACHINE || uuids.includes(id));
-  if (uuids.length && kept.length !== chosen.length) setMachineChoice(kept);
-}
-
-/** @param {string | null} name */
-const entryOf = (name) => known.entries.find((e) => e.name === name) ?? null;
-
-/**
- * The bakers machine a Herdr machine is, and by what: its machine_id, the uuid in the mod's entry,
- * its remembered core, or only its name.
- * @param {string | null} name @param {Machine[]} all @param {Record<string, string>} ids
- * @returns {{ uuid: string | null, verified: boolean, by: "id" | "entry" | "name" }}
- */
+/** The bakers machine a Herdr machine is. @param {string | null} name @param {Machine[]} all
+ *  @param {Record<string, string>} ids @returns {{ uuid: string | null, verified: boolean }} */
 function matchOf(name, all, ids) {
   const id = ids[keyOf(name)];
-  const hit = id ? all.find((m) => m.hostKey && norm(m.hostKey) === norm(id)) : null;
-  if (hit) return { uuid: hit.uuid, verified: true, by: "id" };
-  const e = entryOf(name);
-  const owner = e && ownerUuid(e);
-  const core = e?.id ? rememberedCores()[e.id] : null;
-  const entered =
-    name === null
-      ? all.find((m) => m.uuid === known.self)
-      : all.find(
-          (m) =>
-            (owner && m.uuid === owner) || (core?.uuid === m.uuid && core.address === m.address),
-        );
-  if (entered) return { uuid: entered.uuid, verified: false, by: "entry" };
-  const found = id || name === null ? [] : named(name, all);
-  return { uuid: found.length === 1 ? found[0].uuid : null, verified: false, by: "name" };
+  if (id) {
+    const hit = all.find((m) => m.hostKey && norm(m.hostKey) === norm(id));
+    return { uuid: hit?.uuid ?? null, verified: Boolean(hit) };
+  }
+  const found = name === null ? [] : named(name, all);
+  return { uuid: found.length === 1 ? found[0].uuid : null, verified: false };
 }
 
 /** Why a Herdr machine is no bakers machine. @param {string | null} name @param {Machine[]} all
@@ -225,7 +148,6 @@ export function connectionTo(uuid) {
   return m ? connectionOf(m, known.machines, identities()) : null;
 }
 
-const WORTH = { id: 0, entry: 1, name: 2 };
 const RANK = { ready: 0, loading: 1, unavailable: 2 };
 
 /**
@@ -238,13 +160,13 @@ export function connectionOf(machine, all, ids) {
   const seen = machines().map((h) => ({ ...h, ...matchOf(h.name, all, ids) }));
   const mine = seen.filter((h) => h.uuid === machine.uuid);
   // an identity is worth more than a name that happens to fit
-  const hit = mine.sort((a, b) => WORTH[a.by] - WORTH[b.by] || RANK[a.layout] - RANK[b.layout])[0];
+  const verified = mine.filter((h) => h.verified);
+  const hit = (verified.length ? verified : mine).sort(
+    (a, b) => RANK[a.layout] - RANK[b.layout],
+  )[0];
   if (!hit) {
     if (machine.address === null || machine.address === "")
       return none("no-address", null, "No SSH address");
-    if (known.adding.has(machine.uuid)) return none("connecting", null, "Connecting");
-    const problem = known.problems.get(machine.uuid);
-    if (problem) return none("not-set-up", problem, `Not connected: ${problem}`);
     const lost = seen.filter((h) => h.uuid === null).map((h) => whyUnmatched(h.name, all, ids));
     return none(
       "not-set-up",
@@ -260,35 +182,17 @@ export function connectionOf(machine, all, ids) {
       reason: failures.get(keyOf(hit.name)) ?? null,
       text: connected(hit, machine),
     };
-  if (hit.layout === "loading" || known.adding.has(machine.uuid))
-    return { ...base, state: "connecting", text: "Connecting" };
-  const reason = whyDown(hit.name, machine);
+  if (hit.layout === "loading") return { ...base, state: "connecting", text: "Connecting" };
+  const reason = failures.get(keyOf(hit.name)) ?? "Herdr cannot reach it";
   return { ...base, state: "unreachable", reason, text: `Not reachable: ${reason}` };
 }
 
-/** Why a machine is down: for the mod's own entry what the private network or the last try said, else
- *  what herdr-core or the last command there said. @param {string | null} name @param {Machine} machine */
-function whyDown(name, machine) {
-  const e = entryOf(name);
-  const own = Boolean(e && ownerUuid(e) === machine.uuid);
-  const problem = own ? known.problems.get(machine.uuid) : null;
-  if (problem) return problem;
-  if (e && (e.why || /^needs_/.test(e.state ?? "")))
-    return wordsOf(
-      { kind: e.state, message: e.why, target: e.target },
-      own ? parseAddress(machine.address) : null,
-      name,
-    );
-  return failures.get(keyOf(name)) ?? "Herdr cannot reach it";
-}
-
-/** @param {"no-address" | "not-set-up" | "connecting"} state @param {string | null} reason @param {string} text @returns {Connection} */
+/** @param {"no-address" | "not-set-up"} state @param {string | null} reason @param {string} text @returns {Connection} */
 const none = (state, reason, text) => ({ state, herdr: undefined, verified: false, reason, text });
 
-/** @param {{ name: string | null, by: string }} hit @param {Machine} machine */
+/** @param {{ name: string | null, verified: boolean }} hit @param {Machine} machine */
 function connected(hit, machine) {
   if (hit.name === null) return "Connected, this computer";
-  if (hit.by === "name") return "Connected, matched by name only";
-  const same = hit.name === machine.name || hit.name === herdrName(machine.name, () => false);
-  return same ? "Connected" : `Connected as ${hit.name}`;
+  if (!hit.verified) return "Connected, matched by name only";
+  return hit.name === machine.name ? "Connected" : `Connected as ${hit.name}`;
 }

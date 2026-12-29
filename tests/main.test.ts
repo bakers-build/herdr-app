@@ -13,7 +13,6 @@ test("bakers routes each placement to its view by props().view", async () => {
   expect([...names].sort()).toEqual([
     "dialog",
     "machine.detail",
-    "machine.filter",
     "menu",
     "project.context",
     "project.filter",
