@@ -303,7 +303,7 @@ test("AC11: projects that fail show the server's words and Retry, never No reada
   const heal = intercept("bb_project", broken);
   const copy = await open();
   const root = copy.render();
-  expect(texts(root)).toContain("HTTP 500");
+  expect(texts(root)).toContain("HTTP 500: bb_project/bb_project");
   expect(texts(root)).not.toContain("No readable projects");
   expect(texts(root)).not.toContain("Loading projects…");
   heal();
@@ -314,7 +314,7 @@ test("AC11: projects that fail show the server's words and Retry, never No reada
   intercept("bb_project", broken);
   key(copy.render(), "r");
   await flush();
-  expect(texts(copy.render())).toContain("HTTP 500");
+  expect(texts(copy.render())).toContain("HTTP 500: bb_project/bb_project");
   expect(rows(copy.render())).toHaveLength(7);
 });
 
@@ -344,7 +344,7 @@ test("AC11: counts not read yet, failed, and failed after a good read", async ()
   const heal = intercept("bb_ticket", broken);
   await store.refresh();
   expect(counts()).toEqual(["– open", "– runs"]);
-  expect(texts(copy.render()).filter((x) => x === "HTTP 500")).toHaveLength(1);
+  expect(texts(copy.render()).filter((x) => x === "HTTP 500: bb_ticket/bb_ticket")).toHaveLength(1);
   click(find(copy.render(), "retry"));
   await flush();
   expect(store.refreshRequested()).toBe(true);
@@ -355,7 +355,7 @@ test("AC11: counts not read yet, failed, and failed after a good read", async ()
   intercept("bb_ticket", broken);
   await store.refresh();
   expect(counts()).toEqual(["2 open", "2 runs"]);
-  expect(texts(copy.render())).toContain("HTTP 500");
+  expect(texts(copy.render())).toContain("HTTP 500: bb_ticket/bb_ticket");
 });
 
 test("the poll redraws only when what is drawn changed", async () => {

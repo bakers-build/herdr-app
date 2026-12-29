@@ -133,5 +133,5 @@ test("whyNoNew: the runners are still read, or could not be read", async () => {
   expect(rules.whyNoNew("p1")).toBe("Loading the runners…");
   intercept("/bb_conductor/", broken);
   await runners.load();
-  expect(rules.whyNoNew("p1")).toBe("HTTP 500");
+  expect(rules.whyNoNew("p1")).toBe("HTTP 500: bb_conductor/bb_conductor");
 });

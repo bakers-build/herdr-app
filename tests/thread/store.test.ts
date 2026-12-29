@@ -124,7 +124,7 @@ test("a failed read keeps the rows and sets the error; the next good one clears 
   store.requestThreads();
   await tick(1);
   expect(uuids("p1")).toEqual(["t1"]);
-  expect(store.stateOf("p1").error.message).toBe("HTTP 500");
+  expect(store.stateOf("p1").error.message).toBe("HTTP 500: bb_thread/bb_thread");
   heal();
   store.requestThreads();
   await tick(2);
@@ -136,7 +136,7 @@ test("a first read that failed is not loaded: nobody takes it for an empty list"
   intercept("/bb_run/thread", broken);
   await tick(0);
   expect(store.stateOf("p1").loaded).toBe(false);
-  expect(store.stateOf("p1").error.message).toBe("HTTP 500");
+  expect(store.stateOf("p1").error.message).toBe("HTTP 500: bb_run/thread");
 });
 
 test("a read open for 30 s fails as offline, and the next one is due", async () => {
@@ -216,5 +216,5 @@ test("labels: read once per project, again when asked; a failure is told", async
   store.requestThreads();
   await tick(31);
   expect(store.labelsOf("p1")).toMatchObject({ labels: ["agent:claude"], loaded: true });
-  expect(store.labelsOf("p1").error.message).toBe("HTTP 500");
+  expect(store.labelsOf("p1").error.message).toBe("HTTP 500: bb_term/label");
 });

@@ -2,10 +2,13 @@
 // exec, in the developer's own signed-in environment: the mod keeps no token.
 // The CLI prints ["<message>", "<json>"] on success; on failure it exits nonzero with
 // {"error": {"code", "message"}} on stderr (exit 4 with "unknown tool" for a tool this
-// CLI does not serve).
+// CLI does not serve). `bakers --version` prints the bare version.
 import { exec } from "herdr";
 
 const TIMEOUT = 30000;
+/** Reads wait for the version, so a hanging call must not hold them up for long. */
+const VERSION_TIMEOUT = 5000;
+const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/;
 
 export class BakersError extends Error {
   /**
@@ -83,6 +86,17 @@ export async function run(argv, label) {
     return parseOutput(r.stdout);
   } catch {
     throw new BakersError(label, 0, `bakers returned unreadable output for ${label}`);
+  }
+}
+
+/** The installed CLI's version, e.g. "0.36.0"; null when it cannot be read. Never throws. */
+export async function version() {
+  try {
+    const r = await exec("bakers", ["--version"], { timeout: VERSION_TIMEOUT });
+    const text = r.stdout.trim();
+    return r.code === 0 && SEMVER.test(text) ? text : null;
+  } catch {
+    return null;
   }
 }
 

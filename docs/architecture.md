@@ -24,9 +24,10 @@ mods/bakers/
                                 registerAll() calls every register()
 
   core/      framework logic    technique, knows no module
-    cli.js                        the bakers CLI: tools (writes), auth token, dropsh
+    cli.js                        the bakers CLI: tools (writes), auth token, dropsh, version
     api.js                        reading JSON:API with the CLI's short-lived token (fetch);
-                                  bakers dropsh for an older CLI; a new token after a 401
+                                  bakers dropsh for an older CLI; a new token after a 401;
+                                  names the CLI's version in X-Bakers-Client when readable
     jsonapi.js                    a JSON:API document as plain entities (includes resolved)
     errors.js                     every failure in one kind: offline, api, invalid, denied,
                                   conflict, failed

@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { env, fetched, reset } from "../harness";
 import { jsonapiServer } from "../fixtures/jsonapi-server";
 
@@ -25,9 +25,20 @@ function cliWithToken(tokens: any[] = [TOKEN]) {
   };
 }
 
+/** The argv of every CLI call that starts with `word`. */
+const cliCalls = (word: string) =>
+  env.calls
+    .filter((c) => c.fn === "exec")
+    .map((c) => c.args[1] as string[])
+    .filter((argv) => argv[0] === word);
+
 beforeEach(() => {
   reset();
   api._resetForTests();
+});
+
+afterEach(() => {
+  setSystemTime();
 });
 
 test("read asks the CLI for a token once and fetches JSON:API with it", async () => {
@@ -51,7 +62,7 @@ test("read asks the CLI for a token once and fetches JSON:API with it", async ()
     "https://bakers.test/jsonapi/bb_ticket/bb_ticket/u1",
   ]);
   expect(seen[0]).toEqual({ Authorization: "Bearer abc", Accept: "application/vnd.api+json" });
-  expect(env.calls.filter((c) => c.fn === "exec").length).toBe(1);
+  expect(cliCalls("auth").length).toBe(1);
 });
 
 test("search sends filters as JSON:API conditions, sort, include and paging; it follows next pages", async () => {
@@ -148,7 +159,7 @@ test("parallel reads ask the CLI for one token", async () => {
     text: async () => "",
   });
   await Promise.all([api.read("x", "x", "1"), api.read("x", "x", "1"), api.read("x", "x", "1")]);
-  expect(env.calls.filter((c) => c.fn === "exec").length).toBe(1);
+  expect(cliCalls("auth").length).toBe(1);
 });
 
 test("a 401 asks the CLI for a new token and tries once more", async () => {
@@ -224,7 +235,7 @@ test("an older CLI without auth token reads through bakers dropsh instead", asyn
     limit: 20,
   });
   expect(rows[0]).toMatchObject({ id: "u1", title: "A" });
-  const argv = env.calls.filter((c) => c.fn === "exec").map((c) => c.args[1])[1];
+  const [argv] = cliCalls("dropsh");
   expect(argv).toEqual([
     "dropsh",
     "search",
@@ -368,7 +379,7 @@ test("a parallel cold start asks the CLI for one token", async () => {
     text: async () => "",
   });
   await Promise.all([api.search("x", "x"), api.search("x", "x"), api.search("x", "x")]);
-  expect(env.calls.filter((c) => c.fn === "exec").length).toBe(1);
+  expect(cliCalls("auth").length).toBe(1);
 });
 
 test("staggered 401s of one expired token ask for at most one new token", async () => {
@@ -395,7 +406,7 @@ test("staggered 401s of one expired token ask for at most one new token", async 
     api.read("x", "x", "1"),
   ]);
   expect(rows.map((r) => r.id)).toEqual(["1", "1", "1"]);
-  expect(env.calls.filter((c) => c.fn === "exec").length).toBeLessThanOrEqual(2);
+  expect(cliCalls("auth").length).toBeLessThanOrEqual(2);
 });
 
 test("serverUrl is the signed-in server's address, null before a token and through dropsh", async () => {
@@ -411,4 +422,157 @@ test("serverUrl is the signed-in server's address, null before a token and throu
       : { code: 0, stdout: JSON.stringify(doc([])), stderr: "" };
   await api.search("bb_ticket", "bb_ticket");
   expect(api.serverUrl()).toBe(null);
+});
+
+const HINT = {
+  status: "400",
+  title: "Client required",
+  detail:
+    "This server requires the bakers CLI (X-Bakers-Client header missing). Install it: npm install -g @bakers-build/bakers",
+};
+
+/** What `bakers --version` does: prints this version, or fails in the given way. */
+type Version = string | (() => Promise<{ code: number; stdout: string; stderr: string }>);
+
+/** A signed-in CLI with this version; every token request hands out a new token. */
+function cliWithVersion(version: Version) {
+  let n = 0;
+  env.exec = async (_c, argv) => {
+    if (argv[0] === "--version")
+      return typeof version === "string"
+        ? { code: 0, stdout: `${version}\n`, stderr: "" }
+        : version();
+    return { code: 0, stdout: JSON.stringify({ ...TOKEN, token: `t${++n}` }), stderr: "" };
+  };
+}
+
+const failedVersion = async () => ({ code: 1, stdout: "", stderr: "broken" });
+
+/** Answers every request with this status and body; `undefined` is a body that is not JSON. */
+function respond(status: number, body: unknown) {
+  env.fetch = async () => ({
+    status,
+    ok: status < 400,
+    json: async () => {
+      if (body === undefined) throw new SyntaxError("not JSON");
+      return body;
+    },
+    text: async () => "",
+  });
+}
+
+const messageOf = (p: Promise<unknown>) =>
+  p.then(
+    () => "no error",
+    (e: any) => e.message,
+  );
+
+test("every request names the installed CLI's version, also the one after a 401", async () => {
+  for (const version of ["0.36.0", "0.37.0-next.2"]) {
+    api._resetForTests();
+    cliWithVersion(version);
+    const sent: unknown[] = [];
+    env.fetch = async (_url, opts) => {
+      sent.push(opts.headers["X-Bakers-Client"]);
+      const ok = opts.headers.Authorization !== "Bearer t1";
+      return { status: ok ? 200 : 401, ok, json: async () => doc([]), text: async () => "" };
+    };
+    await api.search("x", "x");
+    await api.read("x", "x", "1");
+    await api.me();
+    expect(sent).toEqual(Array(4).fill(`bakers/${version}`));
+  }
+});
+
+test("a 404 with only the server's CLI hint names the status and the resource", async () => {
+  cliWithVersion(failedVersion);
+  respond(404, { errors: [HINT] });
+  expect(await messageOf(api.search("bb_runner", "bb_runner"))).toBe(
+    "HTTP 404: bb_runner/bb_runner",
+  );
+});
+
+test("the server's own error is shown, before or after the CLI hint", async () => {
+  cliWithVersion(failedVersion);
+  const own = { status: "403", title: "Forbidden", detail: "No access to project p9." };
+  for (const errors of [
+    [HINT, own],
+    [own, HINT],
+  ]) {
+    respond(403, { errors });
+    expect(await messageOf(api.read("bb_project", "bb_project", "p9"))).toBe(
+      "No access to project p9.",
+    );
+  }
+});
+
+test("another error about the client stays visible", async () => {
+  cliWithVersion("0.1.0");
+  const detail = "bakers CLI 0.1.0 is too old for this server.";
+  respond(400, { errors: [{ title: "Client too old", detail }] });
+  expect(await messageOf(api.search("x", "x"))).toBe(detail);
+});
+
+test("a 404 without a JSON error names the status and the resource", async () => {
+  cliWithVersion("0.36.0");
+  for (const body of [undefined, null, {}, { errors: [] }, { errors: [{}] }]) {
+    respond(404, body);
+    expect(await messageOf(api.search("bb_runner", "bb_runner", { limit: 5 }))).toBe(
+      "HTTP 404: bb_runner/bb_runner",
+    );
+  }
+});
+
+test("without a readable version a request goes out without the header and succeeds", async () => {
+  const unreadable: Version[] = [
+    failedVersion,
+    async () => ({ code: 127, stdout: "", stderr: "not found" }),
+    async () => {
+      throw new Error("timed out");
+    },
+    "unknown",
+  ];
+  for (const version of unreadable) {
+    api._resetForTests();
+    cliWithVersion(version);
+    let headers: any;
+    env.fetch = async (_url, opts) => {
+      headers = opts.headers;
+      const json = async () => doc({ type: "x", id: "1" });
+      return { status: 200, ok: true, json, text: async () => "" };
+    };
+    expect((await api.read("x", "x", "1")).id).toBe("1");
+    expect(Object.keys(headers)).toEqual(["Authorization", "Accept"]);
+  }
+});
+
+test("the version is read once for all requests, and again only for a token after 10 minutes", async () => {
+  const start = new Date("2026-01-01T00:00:00Z").getTime();
+  for (const version of ["0.36.0", failedVersion]) {
+    api._resetForTests();
+    env.calls.length = 0;
+    setSystemTime(start);
+    cliWithVersion(version);
+    const search = () => api.search("x", "x").catch(() => null);
+
+    respond(200, doc([]));
+    await Promise.all([search(), search(), search()]);
+    await search();
+    expect(cliCalls("--version").length).toBe(1);
+
+    // Every request is refused, so each one asks for a new token.
+    respond(401, null);
+    for (let i = 0; i < 5; i++) await search();
+    expect(cliCalls("auth").length).toBeGreaterThan(5);
+    expect(cliCalls("--version").length).toBe(1);
+
+    setSystemTime(start + 11 * 60_000);
+    respond(200, doc([]));
+    await search();
+    expect(cliCalls("--version").length).toBe(1);
+    respond(401, null);
+    await search();
+    await search();
+    expect(cliCalls("--version").length).toBe(2);
+  }
 });
