@@ -48,6 +48,7 @@ const COMMENT = "bb_comment--bb_comment";
 const COMMENT_META = ["bb_comment_type", "author_name", "created"];
 const DETAIL_INCLUDE = [
   "runs",
+  "runs.conductor_id", // whose runner each run is on, as listRuns reads it
   "labels",
   "ticket_type",
   "recipe",

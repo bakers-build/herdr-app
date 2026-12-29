@@ -18,7 +18,7 @@ import { projectOf } from "../../project/state.js";
 import { runReason, runTerminal } from "../terminal.js";
 import { selectedTicket } from "../tabs.js";
 import { needsYou } from "../needs.js";
-import { ready } from "../store.js";
+import { getStore, ready } from "../store.js";
 import { TicketDocument } from "./document.js";
 import { CANVAS } from "./canvas.js";
 import { INSPECTOR } from "./inspector.js";
@@ -86,8 +86,10 @@ function projectLink(ticket) {
 }
 
 export default class Panel {
-  /** @type {string | null} what the last load was for: ticket and refresh time */
+  /** @type {string | null} what the last load was for: ticket, refresh time and save */
   key = null;
+  /** The content of the ticket that shows (the store's rev). */
+  rev = 0;
   /** @type {string | null} the followed ticket */
   id = null;
   /** @type {TicketDocument | null} the followed ticket's document */
@@ -127,10 +129,11 @@ export default class Panel {
     return selectedTicket();
   }
 
-  /** Reloads when the followed ticket or the last refresh changed; no call otherwise. @param {import("gpui-kit").Context} cx */
+  /** Reloads when the followed ticket, its content or the last refresh changed; no call otherwise. @param {import("gpui-kit").Context} cx */
   check(cx) {
     const id = this.following();
-    // A save's note (ticket/fields.js) reloads too, and opens Relations for one of its fields.
+    // A save's note (ticket/fields.js) opens Relations for one of its fields; the value saved comes
+    // with the ticket's next read.
     // A note shows for a while (ticket/fields.js NOTE_MS): its going redraws, without a read.
     const note = id ? fieldNote(id) : null;
     const last = id ? lastNote(id) : null;
@@ -138,11 +141,13 @@ export default class Panel {
     const flipped = showing !== this.noteShowing;
     this.noteShowing = showing;
     const key = `${id}|${/** @type {any} */ (shared("bakers.myRuns"))?.updated ?? null}|${last?.field ?? ""}|${last?.at ?? ""}`;
-    if (key === this.key) {
+    const rev = id ? getStore().rev(id) : 0;
+    if (key === this.key && rev === this.rev) {
       if (flipped) cx.notify();
       return;
     }
     this.key = key;
+    this.rev = rev;
     if (id !== this.id) {
       this.id = id;
       this.inline?.cancel();
@@ -159,18 +164,23 @@ export default class Panel {
       this.doc?.disclosed.add("relations");
     if (noted) this.noted = noted;
     cx.spawn(async (cx) => {
-      await this.load(id, cx);
+      await this.load(id, cx, true);
       cx.notify();
     });
   }
 
-  /** Loads the document and the activity of the followed ticket. @param {string} id @param {import("gpui-kit").Context} [cx] redraws as each part lands */
-  async load(id, cx) {
+  /** Loads the document and the activity of the followed ticket. @param {string} id @param {import("gpui-kit").Context} [cx] redraws as each part lands
+   *  @param {boolean} [known] a detail already read since the last refresh will do */
+  async load(id, cx, known = false) {
     const doc = this.doc;
     if (!doc || doc.id !== id) return;
     // The detail and the activity (by identifier) are read together; each lands on its own.
     const draw = () => cx?.notify();
-    await Promise.all([doc.load().then(draw), this.loadActivity(id).then(draw)]);
+    const document = doc.load(known).then(() => {
+      if (this.id === id) this.rev = getStore().rev(id);
+      draw();
+    });
+    await Promise.all([document, this.loadActivity(id).then(draw)]);
   }
 
   /** @param {string} id */

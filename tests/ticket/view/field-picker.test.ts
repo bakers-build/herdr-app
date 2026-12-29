@@ -100,18 +100,21 @@ test("the label picker offers the catalog's labels, the ticket's own marked, fil
   expect(writes()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", labels_add: ["idea"] }]]);
 });
 
-test("a label added in the picker re-reads the tickets, so the list and the panel follow", async () => {
+test("a label added in the picker re-reads its ticket, so the list and the panel follow", async () => {
   const copy = await open(LABELS, { jsonapi: { catalog: { labels: ["auto"] } } });
-  const updated = () => (env.shared["bakers.myRuns"] as { updated?: number } | undefined)?.updated;
-  const before = updated() ?? null;
+  const store: any = await import("../../../mods/bakers/ticket/store.js");
+  const before = store.getStore().rev("SHOP-41");
   env.calls.length = 0;
   copy.inner.items()[1].choose(cx());
   await flush();
   expect(writes()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", labels_add: ["auto"] }]]);
-  await (await import("../../../mods/bakers/ticket/store.js")).serveRequested(); // as the window task does
-  expect(fetched().some((u) => u.includes("/bb_ticket/bb_ticket?"))).toBe(true);
-  // the panel reloads when the shared refresh time changes (ticket/view/context.js check)
-  expect(updated()).not.toBe(before);
+  env.calls.length = 0;
+  await store.serveRequested(); // as the window task does
+  const reads = fetched().filter((u) => u.includes("/bb_ticket/bb_ticket"));
+  expect(reads).toHaveLength(1);
+  expect(reads[0]).toContain("/bb_ticket/bb_ticket/u41?");
+  // the panel reloads when the ticket's content changed (ticket/view/context.js check)
+  expect(store.getStore().rev("SHOP-41")).toBeGreaterThan(before);
 });
 
 test("without other labels in the workspace the picker offers the ticket's own, to take away", async () => {

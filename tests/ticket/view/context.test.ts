@@ -44,6 +44,14 @@ beforeEach(() => {
 
 afterEach(() => setSystemTime());
 
+/** A full refresh, and the panel's check after it. */
+async function refreshed() {
+  await store.refresh();
+  await flush();
+  fireTimers();
+  await flush();
+}
+
 /** The panel on the selected ticket, SHOP-41 unless a test selected another; none when select is false. */
 async function panel(select = true, extra: Record<string, unknown> = {}) {
   activeSpace();
@@ -407,9 +415,7 @@ test("AC4: after a refresh, the panel shows the newest acceptance", async () => 
     },
   ];
   try {
-    env.shared["bakers.myRuns"] = { count: 0, ids: [], updated: Date.now() };
-    fireTimers();
-    await flush();
+    await refreshed();
     expect(markdownOf(find(copy.render(), "section-acceptance"))).toBe("Saved.");
   } finally {
     read.u41.comments = before;
@@ -456,14 +462,13 @@ test("a selected ticket shows its header and title from the list row while the d
   expect(find(copy.render(), "edit").calls.disabled).toBeUndefined();
 });
 
-test("a ticket read before shows at once and refreshes in the background", async () => {
+test("a ticket read before a refresh shows at once and is read once in the background", async () => {
   const copy = await panel();
   env.shared["bakers.selected"] = "SHOP-56";
   fireTimers();
   await flush();
   env.shared["bakers.selected"] = "SHOP-41";
-  fireTimers();
-  await flush();
+  await refreshed();
   const release = holdDetail();
   env.shared["bakers.selected"] = "SHOP-56";
   env.calls.length = 0;
@@ -471,11 +476,19 @@ test("a ticket read before shows at once and refreshes in the background", async
   const root = copy.render();
   expect(find(root, "section-description")).toBeDefined();
   expect(texts(root)).not.toContain("Loading...");
+  const reads = () => fetched().filter((u) => /bb_ticket\/bb_ticket\/[^/?]+(\?|$)/.test(u)).length;
   await flush(5);
-  expect(fetched().some((u) => /bb_ticket\/bb_ticket\/[^/?]+(\?|$)/.test(u))).toBe(true);
+  expect(reads()).toBe(1);
   release();
   await flush();
   expect(find(copy.render(), "section-description")).toBeDefined();
+  env.shared["bakers.selected"] = "SHOP-41";
+  fireTimers();
+  await flush();
+  env.shared["bakers.selected"] = "SHOP-56";
+  fireTimers();
+  await flush();
+  expect(reads()).toBe(1);
 });
 
 test("the activity is requested by identifier before the detail is answered", async () => {
@@ -845,9 +858,7 @@ test("AC7: when ready-to-test goes away, the panel shows the Overview", async ()
     click(find(copy.render(), "tab-testing"));
     expect(shownTab(copy.render())).toBe("testing");
     row.labels = row.labels.filter((l: string) => l !== "ready-to-test");
-    env.shared["bakers.myRuns"] = { count: 0, ids: [], updated: Date.now() };
-    fireTimers();
-    await flush();
+    await refreshed();
     const root = copy.render();
     expect(texts(find(root, "ticket-tabs"))).toEqual(["Overview", "Runs"]);
     expect(find(root, "testing")).toBeUndefined();
@@ -860,19 +871,12 @@ test("F5: once ready-to-test went away, its return keeps the Overview until Test
   await withTesting(async () => {
     const copy = await panel();
     click(find(copy.render(), "tab-testing"));
-    // Returns nothing: a drawn element answers every call, then too, so it cannot be awaited.
-    let n = 0;
-    const refresh = async () => {
-      env.shared["bakers.myRuns"] = { count: 0, ids: [], updated: Date.now() + ++n };
-      fireTimers();
-      await flush();
-    };
     const labels = row.labels;
     row.labels = labels.filter((l: string) => l !== "ready-to-test");
-    await refresh();
+    await refreshed();
     expect(shownTab(copy.render())).toBe("overview");
     row.labels = labels;
-    await refresh();
+    await refreshed();
     const root = copy.render();
     expect(texts(find(root, "ticket-tabs"))).toEqual(["Overview", "Testing", "Runs"]);
     expect(shownTab(root)).toBe("overview");
@@ -1004,4 +1008,25 @@ test("AC7: a ticket that fails to load still leads back to its project", async (
   click(find(root, "ticket-project"));
   await flush(1);
   expect(env.shared["bakers.project"]).toBe("p1");
+});
+
+test("a change made elsewhere in the mod shows in the panel once its ticket is read", async () => {
+  const row: any = list.find((t) => t.id === "u56");
+  env.shared["bakers.selected"] = "SHOP-56";
+  const copy = await panel();
+  row.state = "working";
+  try {
+    store.requestTicket("SHOP-56");
+    await store.serveRequested();
+    fireTimers();
+    await flush();
+    expect(texts(find(copy.render(), "state-pill"))).toContain("working");
+    // it shows what was read; nothing is read again while nothing changes
+    env.calls.length = 0;
+    fireTimers();
+    await flush();
+    expect(fetched()).toEqual([]);
+  } finally {
+    row.state = "plan";
+  }
 });

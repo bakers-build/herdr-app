@@ -83,11 +83,13 @@ export class TicketDocument {
     return Boolean(this.detail?.partial);
   }
 
-  async load() {
+  /** @param {boolean} [known] a detail read since the last refresh will do; else it is read anew */
+  async load(known = false) {
     try {
       await ready();
       this.seed();
-      this.detail = await getStore().ticket(this.id);
+      const store = getStore();
+      this.detail = await (known ? store.ensure(this.id) : store.ticket(this.id));
       this.failure = null;
     } catch (e) {
       this.failure = classify(e);

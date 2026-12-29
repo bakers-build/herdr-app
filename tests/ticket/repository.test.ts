@@ -135,6 +135,11 @@ test("listRuns gives each run the owner of its own conductor, not of the ticket'
   expect((await repository.listRuns()).get("a1")?.[0].owner).toBe("u-pg");
 });
 
+test("readTicket gives each run the owner of its own conductor too", async () => {
+  backend({ jsonapi: oneRun("c1", [MINE, THEIRS]) });
+  expect((await repository.readTicket("SHOP-1")).runs[0].owner).toBe("u-me");
+});
+
 test("a run whose conductor or owner cannot be read has no owner and still lists", async () => {
   const owner = async (jsonapi: any) => {
     backend({ jsonapi });

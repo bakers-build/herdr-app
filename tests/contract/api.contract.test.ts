@@ -243,6 +243,18 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
     process.stdout.write(`contract: ${withRuns} of ${some.length} listed tickets have runs\n`);
   });
 
+  test("readTicket gives a ticket the runs listRuns gives it, owners included", async () => {
+    const facts = (runs: any[]) =>
+      runs
+        .map(({ uuid, state, closed, owner }: any) => ({ uuid, state, closed, owner }))
+        .sort(byUuid);
+    const listed: Map<string, any[]> = await tickets.listRuns();
+    // Without a run whose runner has an owner this would compare nothing.
+    expect([...listed.values()].flat().some((r) => r.owner)).toBe(true);
+    for (const [ticket, runs] of [...listed].slice(0, 10))
+      expect(facts((await tickets.readTicket(ticket)).runs)).toEqual(facts(runs));
+  });
+
   test("the bb_run/ticket search by project, closed and identifier with a fieldset is accepted", async () => {
     const list = await tickets.listOpen();
     const ids = list.slice(0, 5).map((t: any) => t.identifier);

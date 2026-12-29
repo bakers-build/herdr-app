@@ -85,7 +85,7 @@ export function register() {
   define("tabs.panel", "ticket", { order: 2, label: "Ticket", bordered: true });
   define("tabs.decorate", "ticket", { decorate });
   define("window.task", "ticket.refresh", windowTask());
-  // overlays ask for a refresh, this reads it when no Tickets list does
+  // overlays ask for a refresh or a ticket, this reads it when no Tickets list does
   define("window.task", "ticket.requested", { every: 1000, run: serveRequested });
   define("window.task", "ticket.run", { every: 1000, run: () => syncRun() }); // the run follows the selected ticket
   define("window.task", "ticket.waiting", { every: 2000, run: async () => publishWaiting() });

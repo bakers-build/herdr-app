@@ -3,9 +3,9 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { activeSpace, backend, live, resetMod } from "../fixtures/shop";
 import { world } from "../fixtures/runners";
-import { env, flush, reset, runs } from "../harness";
+import { env, fetched, flush, reset, runs } from "../harness";
 
-const { all } = await import("../../mods/bakers/core/registry.js");
+const { all, get } = await import("../../mods/bakers/core/registry.js");
 const { publishWaiting, waitingOffline, windowTask }: any = await import(
   "../../mods/bakers/ticket/window.js"
 );
@@ -87,7 +87,6 @@ test("a requested refresh is read once by the window's own task", async () => {
   activeSpace();
   backend();
   const { getStore, ready, requestRefresh } = await import("../../mods/bakers/ticket/store.js");
-  const { get } = await import("../../mods/bakers/core/registry.js");
   await ready();
   const reads = () =>
     env.calls.filter((c) => c.fn === "fetch" && /bb_run\/ticket/.test(String(c.args[0]))).length;
@@ -101,6 +100,64 @@ test("a requested refresh is read once by the window's own task", async () => {
   expect(once).toBeGreaterThan(before);
   await task?.run();
   expect(reads()).toBe(once);
+});
+
+test("requested tickets are read by the window's own task, one that hangs holding back no other", async () => {
+  activeSpace();
+  backend();
+  const tickets: any = await import("../../mods/bakers/ticket/store.js");
+  const { getStore, loadError, ready, requestRefresh, requestTicket } = tickets;
+  await ready();
+  const updated = getStore().updated;
+  const task: any = get("window.task", "ticket.requested");
+  const serve = env.fetch;
+  env.fetch = (url: string, opts?: any) =>
+    url.includes("/bb_ticket/bb_ticket/u41") ? new Promise(() => {}) : serve(url, opts);
+  env.calls.length = 0;
+  requestTicket("SHOP-41");
+  requestTicket("SHOP-56");
+  requestTicket("SHOP-56");
+  expect(fetched()).toEqual([]); // asking starts no read in the asking copy
+  void task.run();
+  await flush();
+  const reads = (id: string) => fetched().filter((u) => u.includes(`/bb_ticket/bb_ticket/${id}`));
+  expect(reads("u56").length).toBe(1);
+  expect(getStore().isFresh("SHOP-56")).toBe(true);
+  expect(env.shared["bakers.myRuns"]).toMatchObject({ updated });
+  // the full read is served beside the hanging one, and so is the next request
+  requestRefresh();
+  requestTicket("SHOP-57");
+  void task.run();
+  await flush();
+  expect(getStore().started).toBeNull();
+  expect(getStore().isFresh("SHOP-57")).toBe(true);
+  expect(loadError()).toBeNull();
+  // the task ends the hanging read by the clock
+  env.fetch = serve;
+  setSystemTime(new Date(Date.now() + 30_000));
+  await task.run();
+  await flush();
+  expect(loadError()).toMatchObject({ offline: true });
+  requestTicket("SHOP-41");
+  await task.run();
+  expect(loadError()).toBeNull();
+});
+
+test("a full read and a request for the selected ticket read it once", async () => {
+  activeSpace();
+  backend();
+  env.shared["bakers.selected"] = "SHOP-41";
+  const { ready, requestRefresh, requestTicket, serveRequested }: any = await import(
+    "../../mods/bakers/ticket/store.js"
+  );
+  await ready();
+  await flush();
+  env.calls.length = 0;
+  requestTicket("SHOP-41");
+  requestRefresh();
+  await serveRequested();
+  await flush();
+  expect(fetched().filter((u) => u.includes("/bb_ticket/bb_ticket/u41")).length).toBe(1);
 });
 
 // HERDRAPP-51 review R1: bakers was unreachable when Herdr started and nobody presses Retry.

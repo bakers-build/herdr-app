@@ -215,7 +215,7 @@ test("a refresh asks for the open tickets together with the tickets of the open 
   const api = fakeApi();
   const store = createStore(api, { now: () => NOW, tabs: () => ["SHOP-49", "SHOP-41"] });
   await store.load();
-  expect(api.calls).toEqual(["list SHOP-49 SHOP-41", "runs SHOP-49 SHOP-41"]);
+  expect(api.calls.slice(0, 2)).toEqual(["list SHOP-49 SHOP-41", "runs SHOP-49 SHOP-41"]);
 });
 
 test("the runs read apart are joined to their tickets: active run and since", async () => {
@@ -550,7 +550,7 @@ test("a catalog landing after a panel read names the cached detail's terms too",
   });
   const store = createStore(api, { now: () => NOW, workspaces: () => ["w1"] });
   await store.load();
-  await store.enrich(rows[1].id, true);
+  await store.ticket(rows[1].id);
   expect(store.cached(rows[1].id).ticket.labels).toEqual([]);
   release();
   await store.catalogRead;
@@ -583,4 +583,342 @@ test("the active run is the newest open run, whatever order the runs come in", a
   expect(activeRun([older, newer, done])?.uuid).toBe("aa");
   expect(activeRun([newer, older, done])?.uuid).toBe("aa");
   expect(activeRun([done])).toBeNull();
+});
+
+// --- One ticket read on its own --------------------------------------------------------------
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+
+/** An api whose lists and ticket reads stay open until the test answers them, in the order asked. */
+function heldApi(over: any = {}) {
+  type Held = { args: any[]; ok: (v: any) => void; no: (e: unknown) => void };
+  const lists: Held[] = [];
+  const reads: Held[] = [];
+  const hold =
+    (into: Held[]) =>
+    (...args: any[]) =>
+      new Promise((ok, no) => into.push({ args, ok, no }));
+  return {
+    lists,
+    reads,
+    listOpen: hold(lists),
+    listRuns: async () => new Map(Object.entries(details).map(([id, d]) => [id, d.runs])),
+    readTicket: hold(reads),
+    currentUser,
+    ...over,
+  };
+}
+
+const changed = (min: number) => ago(min);
+/** The listed rows, the first changed last: newest first, as the server sorts them. */
+const listing = (over: Record<string, any> = {}) =>
+  rows
+    .filter((r) => !r.closed)
+    .map((r, i) => ({ ...r, changed: changed(10 + i), runs: [], ...over[r.id] }));
+/** A ticket as readTicket gives it. */
+const answer = (id: string, over: any = {}) => ({
+  ...(rows.find((r) => r.id === id) ?? { id, identifier: id.toUpperCase(), labels: [] }),
+  changed: changed(1),
+  description: "Text",
+  comments: [],
+  runs: details[id]?.runs ?? [],
+  ...over,
+});
+
+/** A store over a held api whose first load has answered. */
+async function loaded(options: any = {}, over: any = {}) {
+  const api = heldApi(over);
+  const store = createStore(api, { now: () => NOW, ...options });
+  const load = store.load();
+  await settle();
+  api.lists[0].ok(listing());
+  await load;
+  return { api, store };
+}
+const ids = (store: any) => store.records().map((r: any) => r.id);
+const run = (owner: string, closed = false) => ({
+  uuid: "r9",
+  state: closed ? "done" : "running",
+  started_at: NOW / 1000,
+  closed,
+  owner,
+});
+
+test("one ticket read replaces its row, facts and runs, and no other", async () => {
+  const { api, store } = await loaded();
+  const others = store.records().filter((r: any) => r.id !== "SHOP-56");
+  const read = store.ticket("SHOP-56");
+  api.reads[0].ok(answer("u56", { state: "review", runs: [run("u-me")] }));
+  await read;
+  expect(store.byId("SHOP-56")).toMatchObject({ state: "review", since: NOW, runOwners: ["u-me"] });
+  expect(store.byId("SHOP-56").run.uuid).toBe("r9");
+  expect(store.myRuns().ids).toContain("SHOP-56");
+  expect(store.records().filter((r: any) => r.id !== "SHOP-56")).toEqual(others);
+  expect(store.tickets.find((t: any) => t.id === "u56")).not.toHaveProperty("comments");
+  expect(store.tickets.find((t: any) => t.id === "u56")).not.toHaveProperty("description");
+  expect(store.cached("SHOP-56").ticket.description).toBe("Text");
+  expect(api.lists.length).toBe(1);
+});
+
+test("a new ticket joins the list; a closed one leaves it unless it is selected", async () => {
+  let selected: string[] = [];
+  const { api, store } = await loaded({ tabs: () => selected });
+  const read = async (id: string, over: any) => {
+    const p = store.ticket(id);
+    api.reads.at(-1)?.ok(answer(id, over));
+    await p;
+  };
+  await read("u70", { identifier: "SHOP-70", state: "plan", changed: changed(11.5) });
+  expect(ids(store)).toEqual(["SHOP-41", "SHOP-56", "SHOP-70", "SHOP-60", "SHOP-61", "SHOP-62"]);
+  await read("u61", { state: "plan", changed: changed(0) });
+  expect(ids(store)[0]).toBe("SHOP-61");
+  await read("u60", { state: "done", closed: true });
+  expect(ids(store)).not.toContain("SHOP-60");
+  expect(store.cached("SHOP-60").ticket.closed).toBe(true);
+  selected = ["SHOP-62"];
+  await read("u62", { state: "done", closed: true });
+  expect(store.byId("SHOP-62").closed).toBe(true);
+  await read("u49", { state: "done", closed: true });
+  expect(ids(store)).not.toContain("SHOP-49");
+});
+
+test("a slow refresh does not undo a newer ticket read", async () => {
+  const { api, store } = await loaded();
+  const refresh = store.refresh();
+  const reads = [store.ticket("SHOP-41"), store.ticket("SHOP-70"), store.ticket("SHOP-60")];
+  api.reads[0].ok(answer("u41", { title: "new" }));
+  api.reads[1].ok(answer("u70", { identifier: "SHOP-70", state: "plan" }));
+  api.reads[2].ok(answer("u60", { state: "done", closed: true }));
+  await Promise.all(reads);
+  api.lists[1].ok(listing({ u41: { title: "old" }, u56: { title: "listed" } }));
+  await refresh;
+  expect(store.byId("SHOP-41").title).toBe("new");
+  expect(store.byId("SHOP-56").title).toBe("listed");
+  expect(ids(store)).toContain("SHOP-70");
+  expect(ids(store)).not.toContain("SHOP-60");
+});
+
+test("a ticket read begun before a refresh does not undo it when it answers later", async () => {
+  const { api, store } = await loaded();
+  const read = store.ticket("SHOP-41");
+  const gone = store.ticket("SHOP-60");
+  const refresh = store.refresh();
+  api.lists[1].ok(listing({ u41: { title: "listed" } }).filter((t) => t.id !== "u60"));
+  await refresh;
+  api.reads[0].ok(answer("u41", { title: "before" }));
+  api.reads[1].ok(answer("u60"));
+  await Promise.all([read, gone]);
+  expect(store.byId("SHOP-41").title).toBe("listed");
+  expect(ids(store)).not.toContain("SHOP-60");
+  expect(store.isFresh("SHOP-41")).toBe(false);
+});
+
+test("requests for a ticket under way cause one more read", async () => {
+  const { api, store } = await loaded();
+  const [a, b, c] = [store.ticket("SHOP-41"), store.ticket("u41"), store.ticket("SHOP-41")];
+  expect(api.reads.length).toBe(1);
+  api.reads[0].ok(answer("u41", { title: "first" }));
+  expect((await a).ticket.title).toBe("first");
+  expect(api.reads.length).toBe(2);
+  api.reads[1].ok(answer("u41", { title: "second" }));
+  expect((await b).ticket.title).toBe("second");
+  expect((await c).ticket.title).toBe("second");
+  await settle();
+  expect(api.reads.length).toBe(2);
+  // over: the next request begins at once
+  void store.ticket("SHOP-41");
+  expect(api.reads.length).toBe(3);
+});
+
+test("a failed read still lets the request made during it read", async () => {
+  const { api, store } = await loaded();
+  const first = store.ticket("SHOP-41").catch((e: Error) => e.message);
+  const second = store.ticket("SHOP-41");
+  api.reads[0].no(new Error("HTTP 502"));
+  expect(await first).toBe("HTTP 502");
+  api.reads[1].ok(answer("u41", { title: "second" }));
+  expect((await second).ticket.title).toBe("second");
+  expect(store.failure()).toBeNull();
+});
+
+test("a read with the same content leaves rev alone", async () => {
+  const { api, store } = await loaded();
+  const read = async (over: any = {}) => {
+    const p = store.ticket("SHOP-41");
+    api.reads.at(-1)?.ok(answer("u41", over));
+    await p;
+    return store.rev("SHOP-41");
+  };
+  expect(store.rev("SHOP-41")).toBe(0);
+  const first = await read();
+  expect(first).toBeGreaterThan(0);
+  expect(await read()).toBe(first);
+  const second = await read({ title: "Other" });
+  expect(second).toBeGreaterThan(first);
+  expect(store.rev("u41")).toBe(second);
+  expect(store.rev("SHOP-56")).toBe(0);
+});
+
+test("ensure gives a fresh detail without a read and joins a read under way", async () => {
+  const { api, store } = await loaded();
+  const [a, b] = [store.ensure("SHOP-41"), store.ensure("u41")];
+  expect(api.reads.length).toBe(1);
+  api.reads[0].ok(answer("u41"));
+  expect(await a).toBe(await b);
+  expect(store.isFresh("SHOP-41")).toBe(true);
+  expect(await store.ensure("SHOP-41")).toBe(await a);
+  expect(api.reads.length).toBe(1);
+});
+
+test("ensure does not take the answer of a read begun before a refresh", async () => {
+  const { api, store } = await loaded();
+  const old = store.ticket("SHOP-41");
+  void store.refresh();
+  const ensured = store.ensure("SHOP-41");
+  api.reads[0].ok(answer("u41", { title: "before" }));
+  await old;
+  api.reads[1].ok(answer("u41", { title: "after" }));
+  expect((await ensured).ticket.title).toBe("after");
+  expect(store.isFresh("SHOP-41")).toBe(true);
+});
+
+test("after a refresh other details are not fresh but still cached", async () => {
+  let selected: string[] = [];
+  const { api, store } = await loaded({ tabs: () => selected });
+  const first = [store.ticket("SHOP-41"), store.ticket("SHOP-56")];
+  api.reads[0].ok(answer("u41"));
+  api.reads[1].ok(answer("u56"));
+  await Promise.all(first);
+  selected = ["SHOP-41"];
+  const before = store.epoch();
+  const refresh = store.refresh();
+  expect(store.epoch()).toBeGreaterThan(before);
+  expect(store.isFresh("SHOP-41")).toBe(false);
+  expect(store.isFresh("SHOP-56")).toBe(false);
+  expect(store.cached("SHOP-56").ticket.identifier).toBe("SHOP-56");
+  const shown = store.ensure("SHOP-41");
+  expect(api.reads.length).toBe(3);
+  api.reads[2].ok(answer("u41"));
+  api.lists[1].ok(listing());
+  await Promise.all([refresh, shown]);
+  expect(store.isFresh("SHOP-41")).toBe(true);
+  expect(api.reads.length).toBe(3);
+});
+
+test("a ticket read that never answers fails after 30 s and frees the ticket", async () => {
+  let clock = NOW;
+  const { api, store } = await loaded({ now: () => clock });
+  const hung = store.ticket("SHOP-41").catch((e: any) => e);
+  clock += 29_999;
+  expect(store.expire()).toBe(false);
+  expect(store.failure()).toBeNull();
+  clock += 1;
+  expect(store.expire()).toBe(true);
+  expect(await hung).toMatchObject({ offline: true });
+  expect(store.failure()).toMatchObject({ offline: true });
+  expect(store.failure().message).toContain("SHOP-41");
+  expect(store.expire()).toBe(false);
+  const next = store.ticket("SHOP-41");
+  expect(api.reads.length).toBe(2);
+  api.reads[1].ok(answer("u41", { title: "new" }));
+  await next;
+  expect(store.failure()).toBeNull();
+  // the expired read answers after all: the newer one stays
+  api.reads[0].ok(answer("u41", { title: "late" }));
+  await settle();
+  expect(store.byId("SHOP-41").title).toBe("new");
+  expect(store.cached("SHOP-41").ticket.title).toBe("new");
+});
+
+test("a request made during a read that never answers is read once that read is ended", async () => {
+  let clock = NOW;
+  const { api, store } = await loaded({ now: () => clock });
+  const hung = store.ticket("SHOP-41").catch(() => "ended");
+  clock += 20_000;
+  const queued = store.ticket("SHOP-41");
+  clock += 10_000;
+  store.expire();
+  expect(await hung).toBe("ended");
+  expect(api.reads.length).toBe(2);
+  // its own 30 s begin now
+  clock += 29_000;
+  expect(store.expire()).toBe(false);
+  api.reads[1].ok(answer("u41", { title: "second" }));
+  expect((await queued).ticket.title).toBe("second");
+});
+
+test("a failed requested ticket keeps its row and is named by the failure until it is read or refreshed", async () => {
+  const { api, store } = await loaded();
+  const failing = async (id: string) => {
+    const p = store.ticket(id).catch(() => null);
+    api.reads.at(-1)?.no(new Error("HTTP 500"));
+    await p;
+  };
+  await failing("SHOP-41");
+  await failing("SHOP-56");
+  expect(store.byId("SHOP-41").title).toBe(rows[0].title);
+  expect(store.failure().message).toBe("SHOP-41: HTTP 500");
+  expect(store.isFresh("SHOP-41")).toBe(false);
+  const read = store.ticket("SHOP-41");
+  api.reads.at(-1)?.ok(answer("u41"));
+  await read;
+  expect(store.failure().message).toBe("SHOP-56: HTTP 500");
+  const refresh = store.refresh();
+  api.lists[1].ok(listing());
+  await refresh;
+  expect(store.failure()).toBeNull();
+  // a failed refresh is told before a ticket's
+  store.fail("SHOP-41", new Error("no"));
+  const failed = store.refresh();
+  api.lists[2].no(new Error("list down"));
+  await failed;
+  expect(store.failure().message).toBe("list down");
+});
+
+test("a ticket of a workspace not read yet brings its catalog, also outside the list", async () => {
+  const asked: string[][] = [];
+  const { api, store } = await loaded(
+    {
+      workspacesOf: async (projects: string[]) => {
+        asked.push(projects);
+        return projects.includes("p2") ? ["w2"] : [];
+      },
+    },
+    { listCatalog: async () => ({ labels: ["ops"], types: [], names: { "l-ops": "ops" } }) },
+  );
+  await store.catalogRead;
+  const read = store.ticket("API-9");
+  api.reads[0].ok(
+    answer("u90", {
+      identifier: "API-9",
+      project: "p2",
+      state: "done",
+      closed: true,
+      unnamed: { labels: ["l-ops"], type: null },
+    }),
+  );
+  await read;
+  await store.catalogRead;
+  expect(asked.at(-1)).toEqual(["p2"]);
+  expect(store.catalogFor(["w2"]).labels).toEqual(["ops"]);
+  expect(store.cached("API-9").ticket.labels).toEqual(["ops"]);
+});
+
+test("a closed selected ticket is held after a refresh, whichever read answers first", async () => {
+  for (const first of ["list", "ticket"]) {
+    const api = heldApi();
+    const store = createStore(api, { now: () => NOW, tabs: () => ["SHOP-49"] });
+    const load = store.load();
+    await settle();
+    const steps = [
+      () => api.lists[0].ok([...listing(), { ...rows[5], runs: [] }]),
+      () => api.reads[0].ok(answer("u49")),
+    ];
+    for (const step of first === "list" ? steps : steps.reverse()) {
+      step();
+      await settle();
+    }
+    await load;
+    expect(store.byId("SHOP-49")?.closed).toBe(true);
+  }
 });

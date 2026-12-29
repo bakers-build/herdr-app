@@ -52,7 +52,7 @@ export const open = {
     const known = t ? null : store.cached(id)?.ticket?.identifier;
     if (known) t = { id: known };
     if (!t) {
-      const d = await store.ticket(id).catch(() => null);
+      const d = await store.ensure(id).catch(() => null);
       t = d ? { id: d.ticket.identifier } : null;
     }
     if (t) selectTicket(t.id);

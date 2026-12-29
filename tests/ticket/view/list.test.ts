@@ -663,27 +663,32 @@ async function clickAndClose(props: any, id: string) {
   restore();
 }
 
-const ticketReads = () =>
-  fetched().filter((u) => /\/bb_ticket\/bb_ticket\?.*closed/.test(u)).length;
+const reads = (url: RegExp) => fetched().filter((u) => url.test(u)).length;
 
-// HERDRAPP-51 review N1: an overlay's refresh must not depend on the overlay's own copy.
-for (const [name, props, id] of [
+// HERDRAPP-51 review N1: what an overlay asks for must not depend on the overlay's own copy.
+for (const [name, props, id, url] of [
   [
     "the ... Refresh",
     { view: "menu", items: [{ label: "Refresh", action: ["ticket.refresh"] }] },
     "pick-0",
+    /\/bb_ticket\/bb_ticket\?.*closed/,
   ],
-  ["a Freeze submit", { view: "dialog", form: "freeze", ticket: "SHOP-41" }, "primary"],
-] as [string, any, string][])
-  test(`${name} reads the tickets in the list's copy and is never offline 31 s later`, async () => {
+  [
+    "a Freeze submit",
+    { view: "dialog", form: "freeze", ticket: "SHOP-41" },
+    "primary",
+    /\/bb_ticket\/bb_ticket\/u41\?/,
+  ],
+] as [string, any, string, RegExp][])
+  test(`${name} is read in the list's copy and is never offline 31 s later`, async () => {
     activeSpace();
     backend({ bakers_ticket_update: {} });
     await mountWith({});
     await clickAndClose(props, id);
-    const before = ticketReads();
+    const before = reads(url);
     fireTimers(300); // the list's poll
     await flush();
-    expect(ticketReads()).toBeGreaterThan(before);
+    expect(reads(url)).toBeGreaterThan(before);
     setSystemTime(new Date(Date.now() + 31_000));
     fireTimers(300);
     await flush();

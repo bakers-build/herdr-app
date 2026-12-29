@@ -3,7 +3,7 @@
 // reads the ticket fresh and refuses when the field's server value is no longer the one shown
 // (R10). Its outcome, "Saved" or why not, is published as shared bakers.fieldNote
 // ({ ticket, field, text, error, at }) for the panel to show at the field: a picker is its own
-// mod copy (an overlay), so the note crosses copies. Then the tickets are read again, which
+// mod copy (an overlay), so the note crosses copies. Then the ticket is read again, which
 // reloads the panel. No drawing.
 import { setShared, shared } from "herdr";
 import { classify } from "../core/errors.js";
@@ -13,7 +13,7 @@ import { parseEstimate } from "./form/edit.js";
 import { estimateText } from "./presenter/context.js";
 import { listRunners, searchTickets } from "./repository.js";
 import { CLOSING, fieldValue, RECIPES, TYPES } from "./rules.js";
-import { getStore, ready, requestRefresh } from "./store.js";
+import { getStore, ready, requestTicket } from "./store.js";
 
 /** Why a save was refused because the field changed since it was shown. */
 export const CONFLICT = "Someone changed this meanwhile. The page shows their value.";
@@ -207,7 +207,8 @@ export function clearNote(ticket, field) {
 
 /**
  * Writes one change of a field at once, unless the server's value is no longer `base`, the
- * value shown when the change began; then publishes the outcome and reads the tickets again.
+ * value shown when the change began; then publishes the outcome and has the ticket read again.
+ * What the check reads is only compared, so one save changes the store once.
  * @param {string} ticket identifier @param {string} field @param {unknown} base @param {any} change
  * @returns {Promise<"saved" | "conflict" | "error">}
  */
@@ -216,7 +217,7 @@ export async function saveField(ticket, field, base, change) {
   let outcome = "saved";
   try {
     await ready();
-    const fresh = (await getStore().ticket(ticket)).ticket;
+    const fresh = (await getStore().peek(ticket)).ticket;
     if (!same(fieldValue(fresh, field), base)) {
       outcome = "conflict";
       publishNote(ticket, field, CONFLICT, true);
@@ -228,6 +229,6 @@ export async function saveField(ticket, field, base, change) {
     outcome = "error";
     publishNote(ticket, field, classify(e)?.message ?? String(e), true);
   }
-  requestRefresh();
+  requestTicket(ticket);
   return outcome;
 }
