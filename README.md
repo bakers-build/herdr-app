@@ -58,7 +58,9 @@ When Herdr starts, the machines you see in bakers appear among Herdr's machines,
 agent* works for a run on any of them. A machine needs an SSH address in bakers and herdr-core, and
 must answer at that moment; for one in your private network this computer must have joined it. A new
 machine, or one that was off, comes with the next start of Herdr. An entry whose machine is gone from
-bakers is removed. Entries you added yourself are never changed.
+bakers is removed. When an address changes, the old entry is removed before the new one is added: if the
+machine does not answer there, it is missing until the next start, and a name you gave it is lost.
+Entries you added yourself are never changed.
 
 ssh accepts a machine's host key on the first connection, unchecked, and keeps it in your
 `known_hosts` as `bakers-<machine uuid>`. If the key changes later, ssh refuses the machine. If you know
