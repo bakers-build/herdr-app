@@ -1,6 +1,6 @@
 // The tree's filter dropdown with the mouse, in the run's own window with the mod as it is shipped:
 // layout.e2e.test.ts measures places with code of its own, which has views drawn anew that would
-// stand still without it. So the places here are fixed ones, as in the shots. Runs only from
+// stand still without it. So the places here are counted from the one the tree told. Runs only from
 // tests/e2e/run.ts.
 import { beforeAll, describe, expect, test } from "bun:test";
 import { herdrCli, readShared, waitFor, xdotool } from "./herdr";
@@ -18,20 +18,25 @@ const filter = () => (readShared(HOME)["bakers.filter"] ?? {}) as Record<string,
 const until = (what: string, ok: () => boolean) =>
   waitFor(async () => (ok() ? true : null), 5000, what, 100);
 
-/** The rows of the dropdown, 31 px high, which opens at the press on the button Filter. */
-const row = (i: number) => 118 + 31 * i;
+/** The middle of a row of the dropdown, 31 px high. It opens below the button Filter, at the place the
+ *  tree told; a row's middle is 19 px below its edge. */
+const row = (i: number) => {
+  const at = readShared(HOME)["bakers.filterAt"] as { y: number } | undefined;
+  if (!at) throw new Error("the tree told no place for its filter");
+  return at.y + 19 + 31 * i;
+};
 const KINDS = ["state", "label", "type", "mine", "project"];
 
-/** Opens the dropdown and presses the row there, then the one `below` the back row. */
-async function choose(first: number, y?: number) {
+/** Opens the dropdown and presses the row `first` there, then the one `second`, `down` px lower. */
+async function choose(first: number, second?: number, down = 0) {
   click(125, 98);
   await until("the dropdown", dropdown);
   await Bun.sleep(900); // it has the keyboard
-  click(160, first);
-  if (y !== undefined) {
+  click(160, row(first));
+  if (second !== undefined) {
     await Bun.sleep(500);
     expect(dropdown()).toBe(true); // a kind leads on
-    click(160, y);
+    click(160, row(second) + down);
   }
   await until("the dropdown to close", () => !dropdown());
 }
@@ -58,14 +63,11 @@ describe.skipIf(!ON)("the tree's filter with the mouse, in the mod as shipped", 
     async (kind) => {
       const searched = ["label", "type", "project"].includes(kind);
       // State: the third value, Plan; Mine its only one; the others the first below the search
-      await choose(
-        row(KINDS.indexOf(kind)),
-        kind === "state" ? row(3) : row(1) + (searched ? 32 : 0),
-      );
+      await choose(KINDS.indexOf(kind), kind === "state" ? 3 : 1, searched ? 32 : 0);
       await until(`the ${kind}`, () =>
         kind === "state" ? filter().state === "plan" : Boolean(filter()[kind]),
       );
-      await choose(row(KINDS.length)); // Clear
+      await choose(KINDS.length); // Clear
       await until("the filter to go", () =>
         kind === "state" ? filter().state === "open" : !filter()[kind],
       );
