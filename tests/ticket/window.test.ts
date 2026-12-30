@@ -21,9 +21,7 @@ import {
 
 const { all, get } = await import("../../mods/bakers/core/registry.js");
 const { signal }: any = await import("../../mods/bakers/core/signal.js");
-const { publishWaiting, waitingOffline, windowTask }: any = await import(
-  "../../mods/bakers/ticket/window.js"
-);
+const { windowTask }: any = await import("../../mods/bakers/ticket/window.js");
 
 const modPane = (tab: string) => ({
   pane: `p-${tab}`,
@@ -313,73 +311,37 @@ test("the count known from before stays until the first load has answered", asyn
   expect(env.shared["bakers.myRuns"]).toMatchObject({ count: 1, ids: ["SHOP-41"] });
 });
 
-const mine = { uuid: "u-me" };
-const offline = { uuid: "c1", label: "box · shop", online: false, owner: { uuid: "u-me" } };
-const row = (id: string, extra: any = {}) => ({
-  id,
-  uuid: `u-${id}`,
+const row = (extra: any = {}) => ({
   closed: false,
   frozen: false,
   run: null,
   state: "working",
   runner: "c1",
-  project: "p1",
   blockers: [],
   ...extra,
 });
-const waiting = (rows: any[], runners: any[] = [offline], projects: string[] = []) =>
-  waitingOffline(rows, runners, projects, mine).map((r: any) => r.id);
 
-test("waitingOffline: counts an open ticket without a run on your offline runner", () => {
-  expect(waitingOffline([row("A-1"), row("A-2")], [offline], [], mine)).toEqual([
-    { id: "c1", label: "box · shop" },
-  ]);
+test("a ticket waits for its runner: open, without a run, in a state a runner takes", async () => {
+  const { waitsForRunner }: any = await import("../../mods/bakers/ticket/rules.js");
+  const waits = (extra: any, open: string[] = []) =>
+    waitsForRunner(row(extra), (uuid: string) => open.includes(uuid));
+  for (const state of ["qualification", "working"]) expect(waits({ state })).toBe(true);
+  for (const state of ["plan", "review"]) expect(waits({ state })).toBe(false);
+  expect(waits({ frozen: true })).toBe(false);
+  expect(waits({ run: { uuid: "r" } })).toBe(false);
+  // a blocker counts only while it is open
+  expect(waits({ blockers: ["b"] }, ["b"])).toBe(false);
+  expect(waits({ blockers: ["b"] })).toBe(true);
 });
 
-test("waitingOffline: not a frozen, closed or running one, nor a plan or review", () => {
-  expect(waiting([row("A-1", { frozen: true })])).toEqual([]);
-  expect(waiting([row("A-1", { closed: true })])).toEqual([]);
-  expect(waiting([row("A-1", { run: { uuid: "r" } })])).toEqual([]);
-  for (const state of ["plan", "review"]) expect(waiting([row("A-1", { state })])).toEqual([]);
-  for (const state of ["qualification", "working"])
-    expect(waiting([row("A-1", { state })])).toEqual(["c1"]);
-});
-
-test("waitingOffline: a blocker counts only while it is open", () => {
-  const blocked = row("A-1", { blockers: ["u-A-2"] });
-  expect(waiting([blocked, row("A-2", { runner: null })])).toEqual([]);
-  expect(waiting([blocked])).toEqual(["c1"]);
-});
-
-test("waitingOffline: only your offline runners, only the chosen projects", () => {
-  expect(waiting([row("A-1")], [offline], ["p2"])).toEqual([]);
-  expect(waiting([row("A-1")], [offline], ["p1"])).toEqual(["c1"]);
-  expect(waiting([row("A-1")], [{ ...offline, online: true }])).toEqual([]);
-  expect(waiting([row("A-1")], [{ ...offline, owner: { uuid: "u-pg" } }])).toEqual([]);
-});
-
-test("the dot's data is published once both lists are read, and only when it changes", async () => {
+test("the store tells whether a ticket waits for its runner", async () => {
   const tickets: any = await import("../../mods/bakers/ticket/store.js");
-  const runners: any = await import("../../mods/bakers/runner/store.js");
   activeSpace();
   world({
     jsonapi: {
-      tickets: [
-        { id: "t1", identifier: "SHOP-1", title: "x", state: "working", runner: "c1" },
-        { id: "t2", identifier: "SHOP-2", title: "y", state: "working", runner: "c3" },
-      ],
+      tickets: [{ id: "t1", identifier: "SHOP-1", title: "x", state: "working", runner: "c1" }],
     },
   });
   await tickets.ready();
-  publishWaiting();
-  expect(env.shared["bakers.waitingOffline"]).toBeUndefined();
-  await runners.load();
-  publishWaiting();
-  publishWaiting();
-  expect(env.shared["bakers.waitingOffline"]).toEqual([
-    { id: "c1", label: "cw-framework · acme-shop" },
-  ]);
-  const writes = env.calls.filter((c) => c.args[0] === "bakers.waitingOffline");
-  expect(writes.length).toBe(1);
   expect(tickets.getStore().waitsForRunner(tickets.getStore().byId("SHOP-1"))).toBe(true);
 });

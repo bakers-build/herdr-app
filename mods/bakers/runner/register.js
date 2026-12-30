@@ -1,12 +1,12 @@
 // runner/register: what the runner module contributes to the registry: the window tasks that load
-// the runners and machines and run the starts and stops, its list and detail in the overlay, the
-// runners of a machine and of a project, the machines of a project's runners that Herdr does not have, and the palette's Start runner rows.
+// the runners and machines and run the starts and stops, the runners of a
+// project with their view, the machines of a project's runners that Herdr does not have, and the
+// palette's Start runner rows.
 import { define } from "../core/registry.js";
 import { addRow } from "../machine/presenter/add.js";
 import { runnerRow } from "./presenter/detail.js";
 import { startRows } from "./presenter/palette.js";
 import { enqueue, getRunners, load, requestLoad, serveJobs, serveRequested } from "./store.js";
-import RunnerDetail from "./view/detail.js";
 import ProjectRunners from "./view/project.js";
 
 /** Whether the runners were read, and why the last read failed. */
@@ -19,25 +19,7 @@ export function register() {
   define("window.task", "runner.load", { every: 60000, run: load });
   define("window.task", "runner.requested", { every: 1000, run: serveRequested });
   define("window.task", "runner.jobs", { every: 1000, run: serveJobs });
-  define("route", "runner.detail", { view: RunnerDetail }); // drawn by shell.manage
   define("route", "runner.project", { view: ProjectRunners }); // drawn by project.context
-  define("manage.section", "runners", {
-    order: 0,
-    label: "Runners",
-    route: "runner.detail",
-    rows: () => getRunners().runners.map(runnerRow),
-    state,
-    request: requestLoad,
-  });
-  define("manage.related", "machine-runners", {
-    of: "machines",
-    label: "Runners",
-    list: "runners",
-    rows: (/** @type {string} */ uuid) =>
-      getRunners()
-        .runners.filter((r) => r.machine === uuid)
-        .map(runnerRow),
-  });
   define("manage.related", "project-runners", {
     of: "projects",
     label: "Runners",
@@ -48,13 +30,12 @@ export function register() {
         .runners.filter((r) => r.project?.uuid === uuid)
         .map(runnerRow),
     state,
-    retry: ["manage.refresh"],
+    retry: ["runner.refresh"],
   });
   define("manage.related", "project-machines", {
     of: "projects",
     label: "Machines not in Herdr",
     order: 0,
-    list: "machines",
     optional: true,
     rows: (/** @type {string} */ uuid) => {
       const its = getRunners().runners.filter((r) => r.project?.uuid === uuid);
@@ -66,5 +47,5 @@ export function register() {
     run: (/** @type {string} */ uuid, /** @type {{ toast?: boolean }} */ o) =>
       enqueue("start", uuid, o),
   });
-  define("action", "manage.refresh", { run: requestLoad });
+  define("action", "runner.refresh", { run: requestLoad });
 }

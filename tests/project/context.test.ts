@@ -438,6 +438,7 @@ test("a machine of its runners that Herdr does not have shows once, with its but
   await adds.follow();
   const shown = ["Machines not in Herdr", "cw-framework", "Not in Herdr"];
   expect(row()).toEqual([...shown, "Add cw-framework to Herdr"]);
+  expect(find(copy.render(), `related-${FW}`).calls.on_click).toBeUndefined(); // opens nothing
   env.hc = () => ({ code: 1, stdout: "", stderr: '{"error":{"message":"cannot reach it"}}' });
   click(find(copy.render(), `related-${FW}-add`));
   await flush();

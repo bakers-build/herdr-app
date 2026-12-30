@@ -12,7 +12,7 @@ import RunHeader from "./view/run.js";
 import * as commands from "./view/commands.js";
 import { showTicketsOf } from "./operations/project.js";
 import { projectCounts, ticketRows } from "./presenter/project.js";
-import { publishWaiting, windowTask } from "./window.js";
+import { windowTask } from "./window.js";
 import { selectTicket } from "./tabs.js";
 import { showAgent, syncRun } from "./terminal.js";
 import { watchTask } from "./watch.js";
@@ -99,7 +99,6 @@ export function register() {
   // a run that starts, ends or stops has its ticket read; a load past its deadline ends
   const watch = watchTask();
   define("window.task", "ticket.watch", { every: watch.every, run: () => watch.run() });
-  define("window.task", "ticket.waiting", { every: 2000, run: async () => publishWaiting() });
   // In this order in the actions palette.
   define("command", "goto", commands.goto);
   define("command", "new", commands.create);

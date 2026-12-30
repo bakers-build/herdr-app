@@ -312,7 +312,13 @@ test("while it is not known who you are, a field says that, not another owner", 
 
 test("the project's list draws the runners through this view, under its own state and Retry", async () => {
   const def = get("manage.related", "project-runners");
-  expect([def.of, def.order, def.route]).toEqual(["projects", 0, "runner.project"]);
+  expect([def.of, def.order, def.route, def.retry]).toEqual([
+    "projects",
+    0,
+    "runner.project",
+    ["runner.refresh"],
+  ]);
+  expect(get("action", "runner.refresh").run).toBe(store.requestLoad);
   expect(def.state()).toEqual({ loaded: false, error: null });
   const { view } = await list();
   const drawn = () =>

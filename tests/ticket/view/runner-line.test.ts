@@ -75,7 +75,7 @@ test("in review, frozen, blocked or closed: offline, but the ticket does not wai
   }
 });
 
-test("off with the reason, the same machine text as in the overlay", async () => {
+test("off with the reason, the same machine text as in the project", async () => {
   const p = await panel();
   env.machines = [{ name: "cw-framework", layout: "unavailable" }];
   const text = machines.connectionTo("m1").text;

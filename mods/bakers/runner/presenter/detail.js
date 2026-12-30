@@ -1,4 +1,4 @@
-// runner/presenter/detail: a runner in words, for its list row, its detail and the ticket.
+// runner/presenter/detail: a runner in words, for the open project and the ticket.
 import { getRunners, stopOverdue, whyNoStart, whyNoStop } from "../store.js";
 
 /** @typedef {import("../model.js").Runner} Runner */
