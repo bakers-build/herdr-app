@@ -5,8 +5,8 @@ Invoke `bakers:bb-workflow` and follow it for the ticket's current state.
 The table and the parts marked *For tickets of type `deployment`* apply **only to those tickets**
 (recipe `bb-recipe-deploy-and-release`). They record what herdr-app uses instead of the recipe's parts
 that assume a deployed server, an npm package or GitLab. herdr-app ships the bakers mod as a GitHub
-release: a ZIP of `mods/bakers` and its installer. The rule on screenshots applies to every ticket
-type.
+release: a ZIP of `mods/bakers` and its installer. The rules on window tests and on
+screenshots apply to every ticket type.
 
 | Recipe | herdr-app |
 |---|---|
@@ -26,6 +26,19 @@ output means there is nothing to release; stop and report it. There is no `min_c
 check.
 
 ## bb-phase-validate
+
+**Window tests, for every ticket type.** Select locally, run all in CI. The window tests (`tests/e2e/`) take
+minutes and share one server and one screen, so they cannot run side by side.
+
+- **Locally**, run only the window tests that fit the change. For a change to who gets the keyboard
+  (`core/front.js`, `core/overlays.js`, `ui/keyboard.js`) choose generously: all tests on overlays, the search and a
+  terminal's keyboard, since nearly every window test depends on it.
+- **The full suite** runs in the CI job `e2e` on every push. Do not repeat it locally on the same commit.
+- **Before the ticket goes to `review`**, the job `e2e` is green on the commit handed over. A red, missing or skipped job
+  is no pass.
+- `bun run test:e2e` takes no selection. To select, copy `tests/e2e/run.ts` into the ignored `assets-ai/<TICKET>/`, make its
+  imports and `ROOT` absolute, and give its `bun test` the test file and `-t "<name>"`.
+- `bun run check` always runs in full.
 
 **Screenshots, for every ticket type.** Compare the branch with its merge base with `origin/next` in `mods/`,
 `scripts/install.ts`, `scripts/layout.js` and `types/herdr-version.json`.
