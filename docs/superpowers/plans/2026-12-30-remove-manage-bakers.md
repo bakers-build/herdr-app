@@ -22,8 +22,8 @@
 ## Review Focus
 
 - The stop question is open and another project is selected: the question is gone, nothing was stopped (Task 1).
+- The stop question stood open for 20 minutes and runs began meanwhile: *Stop runner* reads and asks again (Task 1).
 - Two runners in one project: question, note and failure show only at their own runner (Task 1).
-- The runner goes offline while its stop question is open: the question closes (Task 1).
 - A refresh fails while a runner is unfolded: the failure shows above, the runner stays usable (Task 1).
 - The ticket's runner belongs to a project the user cannot read: plain text, no dead link (Task 2).
 
@@ -58,6 +58,13 @@ test("another project ends the question", …   // view.show("p2"); view.show("p
   expect(find(root(), "runner-c2-ask")).toBeUndefined();
   expect(store.getRunners().job("c2")).toBeNull();
 test("a runner that went offline is not asked about", …
+test("an answer older than 60 s is read again before anything stops", …   // setSystemTime(+61 s), runs now SHOP-41
+  click(find(root(), "runner-c2-ask-yes"));
+  expect(store.getRunners().job("c2")).toBeNull();
+  await flush();
+  expect(texts(find(root(), "runner-c2-ask"))[0]).toStartWith("1 run is active: SHOP-41.");
+  click(find(root(), "runner-c2-ask-yes"));
+  expect(store.getRunners().job("c2")).toMatchObject({ kind: "stop" });
 test("a refusal shows the server's words and the old value", …
   expect(texts(find(root(), "field-c1-autostart"))).toContain("Only the owner may change it.");
   expect(find(root(), "field-c1-autostart-off").calls.selected).toEqual([true]);
@@ -68,7 +75,7 @@ test("another's runner: button off with the reason, fields as text", …
 
   `context.test.ts` also: after a failed `runners.load()` the section holds the failure, `Retry` and the still unfolded runner.
 - [ ] **Step 2: Run** `bun test tests/runner tests/ui tests/project tests/main.test.ts`. Expected: the new and changed tests FAIL.
-- [ ] **Step 3: Implement `ProjectRunners`.** State: `project`, `open: Set<string>`, `ask: { uuid, runs, error } | null`, one `Fields({ after: requestLoad })` made in the constructor. Field names are `<uuid>-autostart` and `<uuid>-assignment`; both carry the visible label, options, `locked` and `save` of `runner/view/detail.js`. `show` with another project clears `open` and `ask` and calls `fields.reset()`. Status, question and `askStop` follow `runner/view/detail.js`; folder, machine, project and owner are not drawn.
+- [ ] **Step 3: Implement `ProjectRunners`.** State: `project`, `open: Set<string>`, `ask: { uuid, runs, error, at } | null` (`at`: when the runs were read or failed to; after 60 s *Stop runner* calls `askStop` again instead of `enqueue`), one `Fields({ after: requestLoad })` made in the constructor. Field names are `<uuid>-autostart` and `<uuid>-assignment`; both carry the visible label, options, `locked` and `save` of `runner/view/detail.js`. `show` with another project clears `open` and `ask` and calls `fields.reset()`. Status, question and `askStop` follow `runner/view/detail.js`; folder, machine, project and owner are not drawn.
 - [ ] **Step 4: Wire it.** `related.js` as in Interfaces. `ProjectPanel.init` makes one view per contribution that has a `route` with `viewOf`, and `render` passes them. `runner/register.js`: define the route, set `route: "runner.project"` on `project-runners`, drop its `list`. Delete the project-list test in `tests/runner/detail.test.ts`; the file goes in Task 3.
 - [ ] **Step 5: Run** `bun run check`. Expected: PASS.
 - [ ] **Step 6: Commit** `feat(runner): stop and configure runners in the open project`

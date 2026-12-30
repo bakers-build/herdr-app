@@ -43,7 +43,9 @@ Runners
   (`Could not start: …`). These texts and rules exist (`runnerStatus`) and do not change.
 - **Stop (AC4).** The question opens in the block, in the words of today (`stopText`), with *Stop runner* and *Keep
   running*. *Stop runner* is off while the active runs are read. One question at a time. It closes when the runner goes
-  offline or another project is shown; closing it changes nothing.
+  offline or another project is shown; closing it changes nothing. **Call:** the panel stays open for hours, unlike the
+  overlay, so an answer can grow old. When the runs were read more than 60 s before the press on *Stop runner*, nothing is
+  stopped: the runs are read again and the question shows the new answer.
 - **Autostart and assignment (AC5, AC6).** **Call:** folded away. A click on the runner's name unfolds them, a second one
   folds them. They change rarely, and a project with five runners would otherwise fill the panel. More than one may be
   open. A change saves on the click; `Saved`, or the server's words, shows at the field, and the value shown is the one
