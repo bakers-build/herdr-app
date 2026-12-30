@@ -52,6 +52,36 @@ older bakers server does not know.
 The gear carries a dot while tickets wait for an offline runner of yours. Such a ticket says so
 under *Agent and runner* and offers Start runner; cmd-K offers it too once you type.
 
+## Machines
+
+*Show agent* works for a run on any machine Herdr has. Herdr gets your bakers machines by a click,
+never on its own:
+
+- **From Herdr's list.** *Add a machine* lists every machine you see in bakers with an SSH address, as
+  `bb-<name>`; click Add.
+- **From a ticket or a project.** When a runner is on a machine Herdr does not have, *Add <name> to
+  Herdr* stands beside it. If it fails, the reason shows there.
+
+Both need one line at the top of your `~/.ssh/config`: `Include bakers-machines`. The first click on
+such a button, or *Show bakers machines in Add a machine* in cmd-K, shows the line and asks. If your
+config is a link or cannot be written, the mod leaves it alone and you add the line yourself. The
+machines are in `~/.ssh/bakers-machines`, which the mod rewrites when bakers changes, so
+`ssh bb-<name>` works in a terminal, too. ssh takes the first value it finds: options of your own that
+stand above the line and outside a `Host`, such as `ForwardAgent yes`, apply to these machines, too.
+
+The machine needs herdr-core and must answer; for one in your private network this computer must have
+joined it. A machine keeps its `bb-` name, also when it is renamed in bakers. One that is gone from
+bakers stays in Herdr, no longer reachable, until you remove it (`hc machine rm <name>`); its name
+stays reserved in `~/.ssh/bakers-machines`, so it never leads to another machine.
+
+ssh accepts a machine's host key on the first connection, unchecked, and keeps it in your
+`known_hosts` as `bakers-<machine uuid>`. If the key changes later, ssh refuses the machine. If you know
+why it changed, `ssh-keygen -R bakers-<machine uuid>` forgets the old one.
+
+After removing the mod, delete the line and `~/.ssh/bakers-machines`; the mod never removes the line. Remove
+the `bb-` machines from Herdr first: that file is what keeps each name with its machine, and without it
+a name may be given to another one.
+
 ## Releases
 
 Needs Herdr Desktop (started once), [Bun](https://bun.sh) and a signed-in `bakers` CLI on the
@@ -114,7 +144,7 @@ socket, it stops before writing anything.
 | Tickets tab | Up/Down select (the panel follows), Enter, cmd-Enter or a double click show the ticket in the panel, `/` filter, N new ticket, R refresh; the filter bar narrows the list: My runs, Mine, State, Label, Type, Clear. My runs lists the tickets with an active run on one of your runners |
 | Projects tab | Up/Down select (the panel follows, once it shows a project), Enter, cmd-Enter or a double click show the project in the panel, `/` search by name, key or workspace, Esc clears it, R refresh |
 | Project panel (once clicked into) | R reads the project again |
-| Ticket panel (once clicked into) | A acts on the Needs-you card, E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, G shows the agent and focuses its run, R moves the run, D shows the next document tab, T goes to the next tab (Overview, Testing, Runs); a click on the title edits title and description: cmd-Enter saves, Esc cancels. Restart runs... is in `...` and cmd-K |
+| Ticket panel (once clicked into) | E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, G shows the agent and focuses its run, R moves the run, D shows the next document tab, T goes to the next tab (Overview, Testing, Runs); a click on the title edits title and description: cmd-Enter saves, Esc cancels. Restart runs... is in `...` and cmd-K |
 
 The panel takes 70 % of the work area and the list 30 %, also while a run shows; a dragged width
 stays. Hide in the run's header leaves the run alone and gives the ticket the full
@@ -165,7 +195,6 @@ rows are read-only and say why.
 Every other difference, one line each (`tests/ticket/placement.test.ts` fails on one that is
 missing here or no longer true):
 
-- `header:needs-you` — the Needs-you card stays under the title: it is the panel's alert
 - `canvas:sub-tickets` — the mod does not read sub-tickets
 - `canvas:runs` — the runs are the Runs tab, as on the web; the Overview keeps no Runs zone
 - `canvas:summary` — on the web the summary is the header band's; the panel keeps it as a read-only zone

@@ -11,6 +11,7 @@ import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
 import { panelShows } from "../../core/herdr.js";
 import { all } from "../../core/registry.js";
+import { follow } from "../../core/signal.js";
 import { button } from "../../ui/components/button.js";
 import { related } from "../../ui/components/related.js";
 import { failureView, loading } from "../../ui/components/state.js";
@@ -52,6 +53,7 @@ export default class ProjectPanel {
     });
     this.check(cx);
     cx.timer.every(CHECK_MS, (cx) => this.check(cx));
+    follow(cx); // the numbers and rows of other modules, as soon as they change
   }
 
   /** @param {import("gpui-kit").Context} cx */

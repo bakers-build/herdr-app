@@ -1,8 +1,4 @@
 // ticket/rules: what a ticket means, independent of how it is shown.
-// Needs-you is derived (the bakers API has no such field):
-//   frozen + label Question                 -> "Asked a question"
-//   state plan + a plan comment + no run    -> "Plan ready for approval"
-//   state review                            -> "Ready for review"
 import { toMs } from "../core/format.js";
 
 export const STATES = ["qualification", "plan", "working", "review"];
@@ -37,27 +33,8 @@ export function fieldEditable(ticket, field) {
 /** @param {any} t */
 export const isClosed = (t) => Boolean(t?.closed) || CLOSING.includes(t?.state);
 
-/** @param {any} ticket @param {any[]} comments @param {any[]} runs @returns {string | null} */
-export function deriveWhy(ticket, comments, runs) {
-  if (!ticket || isClosed(ticket)) return null;
-  if (ticket.frozen && (ticket.labels ?? []).includes("Question")) return "Asked a question";
-  if (
-    ticket.state === "plan" &&
-    (comments ?? []).some((c) => c.type === "plan") &&
-    !(runs ?? []).some((r) => !r.closed)
-  )
-    return "Plan ready for approval";
-  if (ticket.state === "review") return "Ready for review";
-  return null;
-}
-
-/** When the reason to act began, in ms. @param {any} ticket @param {any[]} comments @param {any[]} runs @param {string | null} why */
-export function since(ticket, comments, runs, why) {
-  if (why === "Asked a question") return toMs(ticket.frozen_at);
-  if (why === "Plan ready for approval") {
-    const plans = (comments ?? []).filter((c) => c.type === "plan");
-    return toMs(plans[plans.length - 1]?.created);
-  }
+/** When the newest run began, in ms; null without one. @param {any[]} runs */
+export function since(runs) {
   const started = (runs ?? []).map((r) => toMs(r.started_at)).filter((v) => v != null);
   return started.length ? Math.max(...started) : null;
 }
@@ -92,7 +69,7 @@ export const onMyRunner = (record, user) =>
 
 /**
  * Whether a ticket waits for its runner to run: open, not frozen, on a runner, without an active
- * run, not waiting for you (a question, a plan to approve, a review) and without an open blocker.
+ * run, not a person's turn by its state (plan, review) and without an open blocker.
  * @param {any} row a list record (store.row) @param {(uuid: string) => boolean} isOpen whether a
  *   ticket is among the open ones
  */
@@ -101,14 +78,8 @@ export const waitsForRunner = (row, isOpen) =>
   !row.closed &&
   !row.frozen &&
   !row.run &&
-  !row.why &&
+  !["plan", "review"].includes(row.state) &&
   !(row.blockers ?? []).some(isOpen);
-
-/** The agent's latest question. @param {any[]} comments */
-export function question(comments) {
-  const list = comments ?? [];
-  return [...list].reverse().find((c) => c.type === "question") ?? list[list.length - 1] ?? null;
-}
 
 /** The size limits of the panel's editable sections, in UTF-8 bytes of the text sent. */
 export const SECTION_LIMITS = { description: 6144, acceptance: 3072, summary: 3072 };

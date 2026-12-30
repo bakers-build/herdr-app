@@ -6,7 +6,7 @@ import { backend } from "./shop";
 type Result = { code: number; stdout: string; stderr: string };
 export const ok = (stdout = ""): Result => ({ code: 0, stdout, stderr: "" });
 
-const MACHINES = [
+export const MACHINES = [
   { id: "m1", name: "cw-framework", address: "ssh://fw", max: 20, taken: 7, owner: "u-me" },
   { id: "m2", name: "cw-macbook", address: "ssh://mb", owner: "u-me" },
   { id: "m3", name: "vps", address: "ssh://vps", owner: "u-pg", max: 4, taken: 0 },

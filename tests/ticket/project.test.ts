@@ -1,12 +1,13 @@
 // What the ticket module tells about a project: its counts, its open tickets, Show tickets.
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { activeSpace, backend, resetMod } from "../fixtures/shop";
-import { env, fireTimers, flush, load, mount, reset, runs } from "../harness";
+import { env, flush, load, mount, reset, runs } from "../harness";
 
 const { projectCounts, ticketRows }: any = await import(
   "../../mods/bakers/ticket/presenter/project.js"
 );
 const { showTicketsOf }: any = await import("../../mods/bakers/ticket/operations/project.js");
+const { signal }: any = await import("../../mods/bakers/core/signal.js");
 const store: any = await import("../../mods/bakers/ticket/store.js");
 const registry: any = await import("../../mods/bakers/core/registry.js");
 const { perform }: any = await import("../../mods/bakers/core/actions.js");
@@ -158,12 +159,14 @@ test("an open Tickets list empties its search field after Show tickets; a new on
   const copy = mount(await load("bakers/main.js"), { view: "ticket.list" });
   await flush();
   copy.inner.filter.type("xyz");
-  fireTimers(300);
+  signal();
+  await flush();
   expect(copy.inner.filter.value()).toBe("xyz");
   showTicketsOf("p1");
-  fireTimers(300);
+  await flush();
   expect(copy.inner.filter.value()).toBe("");
   copy.inner.filter.type("abc");
-  fireTimers(300);
+  signal();
+  await flush();
   expect(copy.inner.filter.value()).toBe("abc");
 });

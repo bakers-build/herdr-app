@@ -9,14 +9,10 @@ export class InlineField {
   input = InputState.new({});
   /** @type {{ ticket: string, field: string, base: any, error: string | null } | null} the field being edited */
   open = null;
-  /** @type {(() => void) | null} what runs after a save: the panel's reload and redraw */
-  after = null;
 
-  /** @param {(cx: any) => void} after the panel's reload and redraw */
-  constructor(after) {
+  constructor() {
     this.input.on("submit", (_e, cx) => this.commit(cx));
     this.input.on("blur", (_e, cx) => this.commit(cx));
-    this.after = /** @type {any} */ (after);
   }
 
   /** @param {string} field */
@@ -53,9 +49,7 @@ export class InlineField {
     this.open = null;
     cx?.notify?.();
     if (read.value === (o.base ?? null)) return;
-    cx?.spawn?.(async (/** @type {any} */ cx) => {
-      await saveField(o.ticket, o.field, o.base, { value: read.value });
-      /** @type {any} */ (this.after)?.(cx);
-    });
+    // the ticket is read again after it, which shows the new value
+    cx?.spawn?.(() => saveField(o.ticket, o.field, o.base, { value: read.value }));
   }
 }

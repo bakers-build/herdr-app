@@ -4,6 +4,7 @@
 // recognises leftover ticket tabs of older versions, which the window task closes.
 import { focused, panes, setShared, shared } from "herdr";
 import { panelShows, showPanel } from "../core/herdr.js";
+import { share } from "../core/signal.js";
 import { closeWhere, homeTab, openHome } from "../core/tabs.js";
 
 const KIND = "ticket";
@@ -15,7 +16,7 @@ export function selectedTicket() {
 
 /** Selects a ticket and shows it in the panel, unhiding the panel. @param {string} id */
 export function selectTicket(id) {
-  setShared("bakers.selected", id);
+  share("bakers.selected", id);
   setShared("bakers.panelAt", Date.now());
   showPanel("ticket");
 }

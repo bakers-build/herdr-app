@@ -269,16 +269,13 @@ function inspector(tk) {
 
 /**
  * @param {any} detail
- * @param {{ terminal: any, reason: string | null, now: number, activity: any[] | null, activityServed: boolean }} o
+ * @param {{ terminal: any, reason: string | null, now: number, activity: any[] | null, activityServed: boolean,
+ *   needs?: { text: string, since: number | null } | null }} o
  */
 export function context(detail, o) {
   const tk = detail.ticket;
   const run = activeRun(detail.runs);
-  const agent = agentLine(
-    { run, why: detail.why, since: detail.since, runner: tk.runner },
-    o.terminal,
-    o.now,
-  );
+  const agent = agentLine({ run, runner: tk.runner }, o.terminal, o.now, o.needs);
   const frozenSince = toMs(tk.frozen_at);
   return {
     id: tk.identifier,
