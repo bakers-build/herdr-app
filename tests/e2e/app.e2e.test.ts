@@ -129,7 +129,15 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
   const read = new Set<string>();
 
   test("opens the Tickets tab in the bakers layout", async () => {
-    run("tab.new", { mod: "bakers", props: { view: "ticket.list" }, name: "Tickets" });
+    // Right after the install Herdr may not have found the mod's folder yet, and refuses.
+    await waitFor(
+      async () => {
+        run("tab.new", { mod: "bakers", props: { view: "ticket.list" }, name: "Tickets" });
+        return true;
+      },
+      10_000,
+      "Herdr to open a tab of the mod",
+    );
     await waitFor(
       async () => (tabNames(herdr("ls").json).includes("Tickets") ? true : null),
       30_000,
