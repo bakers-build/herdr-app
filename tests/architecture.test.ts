@@ -121,15 +121,17 @@ test("every route is named after its module and reaches the router", async () =>
   const { registerAll } = await import("../mods/bakers/main.js");
   registerAll();
   const bad: string[] = [];
+  const without: string[] = [];
   for (const m of MODULES) {
     const src = await readFile(join(ROOT, m, "register.js"), "utf8");
     const names = [...src.matchAll(/define\("route", "([^"]+)"/g)].map((x) => x[1]);
-    expect(names.length).toBeGreaterThan(0);
+    if (!names.length) without.push(m);
     for (const name of names) {
       if (!name.startsWith(`${m}.`)) bad.push(`${m}/register.js defines route ${name}`);
       if (typeof viewOf(name) !== "function") bad.push(`${m}: ${name} has no view`);
     }
   }
+  expect(without).toEqual(["machine"]); // it only adds rows and a form to others' views
   expect(bad).toEqual([]);
 });
 

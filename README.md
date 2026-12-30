@@ -21,8 +21,8 @@ operations, views and routes. See [docs/architecture.md](docs/architecture.md).
 The rail's button Projects opens a tab beside Tickets with every project you can read, under its
 workspace, with its key, its open tickets and its active runs. The selected project shows in the
 right panel, beside the list: description, repository, environments, runners, threads and open tickets. A
-ticket opens in the panel, and the link above it (`‹ <project>`) leads back; a runner opens in
-Manage bakers. Show tickets shows the project's tickets in the Tickets tab, Open on the web its page
+ticket opens in the panel, and the link above it (`‹ <project>`) leads back; its runners are
+started, stopped and set up right there. Show tickets shows the project's tickets in the Tickets tab, Open on the web its page
 in bakers. The projects themselves are only read here, and the names and values of their variables are never
 shown. After an update from a version without this panel, run the installer again.
 
@@ -32,25 +32,19 @@ why. A press on your running thread opens its terminal in a modal, once Herdr is
 machine. There Esc goes to the agent, and Close leaves the thread running. End asks first and is
 final: an ended thread cannot start again.
 
-## Manage bakers
+## Runners
 
-One window lists the runners and machines you see in bakers. The gear at the rail's foot
-opens it, as do "Manage bakers" in cmd-K and a ticket's runner. Type to search, Up and Down
-select, Esc ends an edit or closes the window; the selected ticket stays selected.
+A runner is operated in its project. The open project lists its runners, each online or offline, with
+*Start runner* or *Stop runner*. Stop names the tickets with an active run and asks in place first. A
+click on a runner's name unfolds *Autostart* and *Assignment*, which save on the click.
 
-- **Runners:** online or offline, Start and Stop, autostart, assignment, folder. Stop names the
-  tickets with an active run and asks in place. Start and Stop work for your own runners on
-  machines Herdr is connected to; otherwise the button is off and says why.
-- **Machines:** how Herdr reaches each: Connected, Connecting, Not reachable, Not set up in Herdr or
-  No SSH address. Herdr's name for a machine may differ: the mod compares the `machine_id` in
-  the machine's `~/.bakers/machine.config.js`, and only that value leaves the machine.
+This works for your own runners; start and stop also need Herdr to be connected to the runner's
+machine. Otherwise the button is off and says why, and another person's settings are text. A runner
+whose project you cannot open is managed on the web or with the `bakers` CLI.
 
-On your own machines you change the name, parallel runs, *Private network* and *SSH user* in place, on
-your own runners autostart and assignment. Another's fields are read only, and so is a field an
-older bakers server does not know.
-
-The gear carries a dot while tickets wait for an offline runner of yours. Such a ticket says so
-under *Agent and runner* and offers Start runner; cmd-K offers it too once you type.
+A ticket shows its runner under *Agent and runner*: a click on the name opens the runner's project.
+While the runner is offline, *Start runner* stands there, and the ticket says when it waits for it.
+cmd-K offers *Start runner* for your offline runners once you type.
 
 ## Machines
 
@@ -62,7 +56,11 @@ never on its own:
 - **From a ticket or a project.** When a runner is on a machine Herdr does not have, *Add <name> to
   Herdr* stands beside it. If it fails, the reason shows there.
 
-Both need one line at the top of your `~/.ssh/config`: `Include bakers-machines`. The first click on
+Herdr's name for a machine may differ from the one in bakers: the mod compares the `machine_id` in the
+machine's `~/.bakers/machine.config.js`, and only that value leaves the machine. A machine's name,
+parallel runs, *Private network* and *SSH user* are changed on the web.
+
+Both ways need one line at the top of your `~/.ssh/config`: `Include bakers-machines`. The first click on
 such a button, or *Show bakers machines in Add a machine* in cmd-K, shows the line and asks. If your
 config is a link or cannot be written, the mod leaves it alone and you add the line yourself. The
 machines are in `~/.ssh/bakers-machines`, which the mod rewrites when bakers changes, so

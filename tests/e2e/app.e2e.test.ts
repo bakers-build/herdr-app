@@ -334,14 +334,18 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
     expect(statusErrors(herdr("status").json)).toEqual([]);
   });
 
-  test("Manage bakers opens as a window", async () => {
-    expect(overlayOpen()).toBe(false);
-    run("bakers.manage");
+  test("a runner's toast link opens its project in the panel", async () => {
+    const uuid = String(readShared(HOME)["bakers.project"]);
+    expect(uuid).toMatch(/^[0-9a-f-]{36}$/);
+    run(`bakers.project:${uuid}`);
     await waitFor(
-      async () => (overlayOpen() ? true : null),
+      async () =>
+        (readShared(HOME)["bakers.panelShown"] as any)?.child === "project" ? true : null,
       30_000,
-      "bakers among the overlays of herdr-app status",
+      "bakers.panelShown in shared.json to be on project",
     );
+    expect(readShared(HOME)["bakers.project"]).toBe(uuid);
+    expect(overlayOpen()).toBe(false);
     expect(statusErrors(herdr("status").json)).toEqual([]);
   });
 });

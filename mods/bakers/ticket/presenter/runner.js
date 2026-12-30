@@ -1,6 +1,8 @@
 // ticket/presenter/runner: the ticket's runner as the panel says it: online or offline, whether
-// the ticket waits for it, the button that adds its machine to Herdr, and the start (runner/presenter/detail.js, as the overlay says it).
+// the ticket waits for it, its project, the button that adds its machine to Herdr, and the start
+// (runner/presenter/detail.js, as the open project says it).
 import { runnerStatus } from "../../runner/presenter/detail.js";
+import { openableProject } from "../../runner/presenter/project.js";
 import { offer } from "../../machine/store.js";
 import { getRunners } from "../../runner/store.js";
 import { getStore } from "../store.js";
@@ -18,6 +20,8 @@ export function runnerLine(tk) {
   return {
     uuid: tk.runner,
     name: known?.label ?? tk.runnerInfo?.label ?? "Runner",
+    /** the project its name opens; null when the user cannot open it */
+    project: openableProject(known),
     /** null when neither read tells it */
     online,
     text: online === null ? "state not known" : online ? "online" : "offline",

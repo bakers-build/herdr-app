@@ -22,5 +22,11 @@ export function register() {
     enabled: () => selectedProject() !== null && panelReady(),
   });
   define("action", "project.open", { run: openProject });
+  // a toast's click: bakers.project:<uuid>; without a label it is not in cmd-K
+  define("command", "project", {
+    run: (/** @type {string} */ uuid) => {
+      if (uuid) openProject(uuid);
+    },
+  });
   define("rail.item", "project", { order: 1, route: "project.rail" });
 }

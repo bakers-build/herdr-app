@@ -187,7 +187,6 @@ test("Properties as drawn, one per line; assignee and reviewers come from JSON:A
     "+",
     "Runner",
     "studio-mac runner",
-    "Open",
     "Recipe",
     "matt",
     "Estimate",

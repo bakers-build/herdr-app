@@ -1,5 +1,5 @@
 // shell/view/rail: the rail (R2-4, R2-3), 56 px: the logo and Herdr's Spaces button, then
-// the buttons modules register as rail.item; those with `bottom` sit at its foot.
+// the buttons modules register as rail.item.
 import { div } from "gpui-kit";
 import { v_flex } from "gpui-base";
 import { layout, run } from "herdr";
@@ -12,17 +12,14 @@ import { tokens, UI_FONT } from "../../ui/theme.js";
 export default class Rail {
   /** @type {any[]} one view per rail item, made once */
   items = [];
-  /** @type {any[]} those at the foot */
-  bottom = [];
 
   /** @param {import("gpui-shell").Props | undefined} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
     const started = all("rail.item").flatMap((item) => {
       const s = launch(item.route, cx);
-      return s ? [{ ...s, bottom: Boolean(item.bottom) }] : [];
+      return s ? [s] : [];
     });
-    this.items = started.filter((s) => !s.bottom).map((s) => s.c);
-    this.bottom = started.filter((s) => s.bottom).map((s) => s.c);
+    this.items = started.map((s) => s.c);
     settle(started, cx);
   }
 
@@ -53,19 +50,11 @@ export default class Rail {
           .child("Spaces"),
       );
     for (const c of this.items) rail.children(draw(c, cx));
-    return rail.child(
-      v_flex()
-        .id("rail-bottom")
-        .mt_auto()
-        .pb(12)
-        .gap(10)
-        .items_center()
-        .children(this.bottom.flatMap((c) => draw(c, cx))),
-    );
+    return rail;
   }
 
   /** @param {import("gpui-kit").AsyncContext} cx */
   async close(cx) {
-    await stop([...this.items, ...this.bottom], cx);
+    await stop(this.items, cx);
   }
 }

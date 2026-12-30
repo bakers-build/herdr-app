@@ -1,5 +1,5 @@
 // runner/store: the runners and machines in memory, shared by every copy of the mod, and the queue
-// of starts and stops. Herdr ends a closed overlay's tasks, so an overlay, the ticket and the
+// of starts and stops. Herdr ends a closed overlay's tasks, so the project, the ticket and the
 // palette only ask (requestLoad, enqueue) and draw what is here; the window tasks load
 // (serveRequested, load) and run the jobs (serveJobs). A start or stop has succeeded when the
 // runner's state says so, never because the command returned. Every change moves shared
@@ -17,6 +17,7 @@ import {
   setMachines,
 } from "../machine/state.js";
 import { runnerCall } from "./commands.js";
+import { openableProject } from "./presenter/project.js";
 import { currentUser, listRunners, readRunner } from "./repository.js";
 
 /** @typedef {import("./model.js").Runner} Runner */
@@ -192,13 +193,15 @@ function finish(uuid, job, failure) {
   if (failure === null) jobs.delete(uuid);
   else Object.assign(job, { state: "failed", error: failure });
   if (job.toast) {
-    const label = runnerOf(uuid)?.label ?? "The runner";
+    const runner = runnerOf(uuid);
+    const label = runner?.label ?? "The runner";
+    const project = openableProject(runner);
     const done = job.kind === "start" ? "is online" : "is offline";
     notify({
       title: failure === null ? `${label} ${done}` : `${label} did not ${job.kind}`,
       ...(failure === null ? {} : { body: failure }),
       level: failure === null ? "success" : "error",
-      action: { name: `bakers.manage:${uuid}` },
+      ...(project ? { action: { name: `bakers.project:${project}` } } : {}),
     });
   }
   requestLoad();
