@@ -17,8 +17,12 @@
     "scripts/release/pr-title.ts",
     "scripts/release/target.ts",
     "scripts/release/version.ts",
+    "scripts/shots/serve.js",
+    "scripts/shots/take.js",
     "tests/contract/run.ts",
     "tests/e2e/run.ts",
+    // scripts/shots/take.js runs it in its container.
+    "tests/shots/run.ts",
     // bun test runs them.
     "tests/**/*.test.ts"
   ],

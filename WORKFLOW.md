@@ -2,10 +2,11 @@
 
 Invoke `bakers:bb-workflow` and follow it for the ticket's current state.
 
-The sections below apply **only to tickets of type `deployment`** (recipe
-`bb-recipe-deploy-and-release`). They record what herdr-app uses instead of the recipe's parts that
-assume a deployed server, an npm package or GitLab. herdr-app ships the bakers mod as a GitHub
-release: a ZIP of `mods/bakers` and its installer. Other ticket types ignore these sections.
+The table and the parts marked *For tickets of type `deployment`* apply **only to those tickets**
+(recipe `bb-recipe-deploy-and-release`). They record what herdr-app uses instead of the recipe's parts
+that assume a deployed server, an npm package or GitLab. herdr-app ships the bakers mod as a GitHub
+release: a ZIP of `mods/bakers` and its installer. The rule on screenshots applies to every ticket
+type.
 
 | Recipe | herdr-app |
 |---|---|
@@ -18,15 +19,30 @@ release: a ZIP of `mods/bakers` and its installer. Other ticket types ignore the
 
 ## bb-phase-work
 
-For tickets of type `deployment`: freeze a SHA of `next` and run the dry run
+*For tickets of type `deployment`*: freeze a SHA of `next` and run the dry run
 `bun run release:version <SHA> --notes -` on it. Never pass `--pre` in a deployment dry run: `--pre`
 is only for the `-next.N` pre-releases the `release` job publishes on pushes to `next`. Empty
 output means there is nothing to release; stop and report it. There is no `min_client_version`
 check.
 
+## bb-phase-validate
+
+**Screenshots, for every ticket type.** Compare the branch with its merge base with `origin/next` in `mods/`,
+`scripts/install.ts`, `scripts/layout.js` and `types/herdr-version.json`.
+
+- Nothing changed there, or nothing a user can see: no shots. The handoff says so in one line, with the reason.
+- Else, in `working`, after the last commit: add the changed view or state to `tests/shots/scenes.ts` when no scene
+  shows it, run `npm run shots`, open **every** picture, correct what is wrong, commit and repeat.
+  Then run `npm run shots:serve` and the tool `ports_up` with `shots`. A state no scene can reach (a hover, a server error):
+  shoot the view it belongs to and name the missing state in the handoff.
+- In `review`: first `npm run shots:serve` and the tool `ports_up` with `shots`, as the server ends with its VM (a cancelled run,
+  a freeze). Then open the pictures of the commit under review: missing or older than the UI, and the review
+  does not pass. Directly before the handoff run both again.
+- Shots that cannot be taken or shared are a problem with a reason, never "nothing to show". The ticket stays in `working`.
+
 ## bb-phase-deliver
 
-For tickets of type `deployment`: one MR from the frozen SHA into `main`, titled
+*For tickets of type `deployment`*: one MR from the frozen SHA into `main`, titled
 `chore(release): <x.y.z>`, merged as a merge commit (source kept). The `release` job on `main`
 tags `HEAD^2` of that merge (the frozen `next` SHA) as `v<x.y.z>` and creates the GitHub release.
 There is no environment deploy and no `<base_url>/user/login` check: success is the green `release`
@@ -34,8 +50,21 @@ job, read with `forge_checks`, and its log, read with `forge_job_log`, showing `
 and `asset: herdr-bakers-<x.y.z>.zip`. Put the GitHub release URL from that log in the ticket's
 `links` instead of a GitLab release.
 
+## bb-phase-outtake
+
+**Screenshots, for every ticket type.** *Manual review* holds one of these lines:
+
+- `Screenshots: <ticket url>/link/shots`, with the commit it shows, and the command that brings it back, with this ticket's
+  worktree and VM (`hostname`) filled in. After it the same link works again:
+  `msb exec --no-stdin -u node -w <worktree> <vm> -- node scripts/shots/serve.js && (cd <worktree> && bakers ports up shots)`.
+- `Screenshots: no visible change, <reason>`.
+- `Screenshots: missing, <reason>`, which is also listed under *Problems*.
+
 ## bb-phase-transition
 
-For tickets of type `deployment`, at review: instead of `npm view`, check that the GitHub release
+*For tickets of type `deployment`*, at review: instead of `npm view`, check that the GitHub release
 `v<x.y.z>` exists, is not a pre-release and carries `herdr-bakers-<x.y.z>.zip`, and that the tag
 points at the frozen SHA (`forge_fetch`, then `git rev-parse v<x.y.z>^{commit}`).
+
+**Screenshots, for every ticket type.** Directly before the transition to `done` or `cancelled`:
+`npm run shots:serve -- --stop`, then the tool `ports_down` with `shots`. No website running is fine.

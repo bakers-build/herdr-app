@@ -18,6 +18,8 @@
     "test:contract": "bun tests/contract/run.ts",
     "test:e2e": "bun tests/e2e/run.ts",
     "dead-code": "knip --tsConfig jsconfig.json",
+    "shots": "node scripts/shots/take.js",
+    "shots:serve": "node scripts/shots/serve.js",
     "hygiene": "bun scripts/check/hygiene.ts",
     "herdr-types": "bun scripts/check/herdr-types.ts",
     "herdr-check": "bun scripts/check/herdr-check.ts",

@@ -4,6 +4,7 @@
 // shared.json, which Herdr writes from the mod's shared state, and its layout files.
 import { describe, expect, test } from "bun:test";
 import {
+  closeOverlays,
   herdrCli,
   layoutName,
   panelChildren,
@@ -13,7 +14,9 @@ import {
   statusErrors,
   tabNames,
   waitFor,
+  xdotool,
 } from "./herdr";
+import { openTickets } from "./session";
 
 const HOME = process.env.BAKERS_E2E_HOME ?? "";
 const URL = process.env.BAKERS_E2E_URL ?? "";
@@ -93,46 +96,6 @@ function cleanUp(...steps: (() => unknown)[]) {
 /** Whether an overlay of the mod is open: herdr-app status names an overlay by its mod. */
 const overlayOpen = () => (herdr("status").json as any).overlays.includes("bakers");
 
-function xdotool(...args: (string | number)[]): string {
-  const r = Bun.spawnSync(["xdotool", ...args.map(String)], { stderr: "pipe" });
-  if (r.exitCode !== 0) throw new Error(`xdotool ${args.join(" ")}: ${r.stderr}`);
-  return r.stdout.toString().trim();
-}
-
-/** The seeded project's open tickets as the server returns them: identifier → state. */
-async function openTickets(): Promise<Map<string, string>> {
-  const sep = KEY.indexOf(":");
-  const t = await fetch(`${URL}/oauth/token`, {
-    method: "POST",
-    body: new URLSearchParams({
-      grant_type: "client_credentials",
-      client_id: KEY.slice(0, sep),
-      client_secret: KEY.slice(sep + 1),
-    }),
-  });
-  if (!t.ok) throw new Error(`token: HTTP ${t.status}`);
-  const { access_token } = (await t.json()) as any;
-  const q = new URLSearchParams({
-    "filter[p][condition][path]": "project_id.id",
-    "filter[p][condition][value]": PROJECT,
-    "filter[c][condition][path]": "closed",
-    "filter[c][condition][value]": "0",
-    "page[limit]": "50",
-  });
-  const tickets = new Map<string, string>();
-  let next: string | null = `${URL}/jsonapi/bb_ticket/bb_ticket?${q}`;
-  while (next) {
-    const r = await fetch(next, {
-      headers: { Authorization: `Bearer ${access_token}`, Accept: "application/vnd.api+json" },
-    });
-    if (!r.ok) throw new Error(`tickets: HTTP ${r.status}`);
-    const doc: any = await r.json();
-    for (const d of doc.data) tickets.set(d.attributes.identifier, d.attributes.state);
-    next = doc.links?.next?.href ?? null;
-  }
-  return tickets;
-}
-
 describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
   let open = new Map<string, string>();
   let selected = "";
@@ -160,7 +123,7 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
   });
 
   test("lists the seeded project's open tickets", async () => {
-    open = await openTickets();
+    open = await openTickets({ url: URL, key: KEY, project: PROJECT });
     expect(open.size).toBeGreaterThan(0);
     selected = await waitFor(
       async () => {
@@ -348,4 +311,16 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
     expect(overlayOpen()).toBe(false);
     expect(statusErrors(herdr("status").json)).toEqual([]);
   });
+
+  // The shots end a scene's window this way before the next scene.
+  test.skipIf(!Bun.which("xdotool"))(
+    "Manage bakers closes the way the shots close it",
+    async () => {
+      const window = xdotool("search", "--onlyvisible", "--name", ".*").split("\n").pop() ?? "";
+      xdotool("windowfocus", window);
+      expect(overlayOpen()).toBe(true);
+      await closeOverlays(overlayOpen);
+      expect(statusErrors(herdr("status").json)).toEqual([]);
+    },
+  );
 });
