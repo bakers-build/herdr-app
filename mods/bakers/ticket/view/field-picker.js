@@ -3,10 +3,12 @@
 // the pick at once and closes; a list (reviewers, labels, blockers) toggles the row, saves it and
 // stays open. The clear row empties the field. People, labels and tickets have a search field
 // that only filters: no new label is made here. Up, Down, Enter and Esc as in every popup.
+// A save goes on when the picker is closed meanwhile, with the read that follows it.
 import { div } from "gpui-kit";
 import { Input, InputState } from "gpui-base";
 import { props } from "herdr";
 import { classify } from "../../core/errors.js";
+import { finishing } from "../../core/signal.js";
 import { fieldOptions, matches, PICKS, saveField } from "../fields.js";
 import { PopupList } from "../../ui/components/menu.js";
 
@@ -102,7 +104,7 @@ export default class FieldPicker extends PopupList {
       // a second pick would be compared with the value before the first: a false conflict
       if (this.busy) return;
       this.busy = true;
-      cx.spawn(async () => {
+      void finishing(cx, async () => {
         await saveField(ticket, this.field, this.base, change);
         this.close();
       });
@@ -111,7 +113,9 @@ export default class FieldPicker extends PopupList {
     const base = this.base;
     this.base = next;
     cx.notify();
-    this.saving = this.saving.then(async () => {
+    const before = this.saving;
+    this.saving = finishing(cx, async () => {
+      await before;
       // a toggle refused before: the rest of the queue is dropped, its note stays
       if (this.refused) return;
       const outcome = await saveField(ticket, this.field, base, change);
@@ -121,7 +125,6 @@ export default class FieldPicker extends PopupList {
         this.close();
       }
     });
-    cx.spawn(() => this.saving);
   }
 
   /** @param {import("../fields.js").Option} o @param {any} cx */

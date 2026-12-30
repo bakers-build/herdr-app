@@ -134,6 +134,15 @@ test("golden: ticket.list R2-4", async () => {
     label: null,
     type: null,
   };
+  env.terminals = [
+    {
+      address: "t7",
+      state: "live",
+      status: "blocked",
+      report: { kind: "question" },
+      labels: { "bakers.ticket": "SHOP-41" },
+    },
+  ];
   const view = mount(Bakers, { view: "ticket.list" });
   await flush();
   expect(serialise(view.render())).toMatchSnapshot();
@@ -141,8 +150,15 @@ test("golden: ticket.list R2-4", async () => {
 
 test("golden: ticket.context, the whole ticket in the panel", async () => {
   env.terminals = [
-    { address: "studio-mac/t7", state: "live", labels: { "bakers.ticket": "SHOP-41" } },
+    {
+      address: "studio-mac/t7",
+      state: "live",
+      status: "blocked",
+      report: { kind: "question" },
+      labels: { "bakers.ticket": "SHOP-41" },
+    },
   ];
+  env.agents = [{ address: "studio-mac/t7", since: NOW - 35 * 60000 }];
   expect(serialise((await ticketPanel()).render())).toMatchSnapshot();
 });
 

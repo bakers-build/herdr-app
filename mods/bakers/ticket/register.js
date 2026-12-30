@@ -1,6 +1,7 @@
 // ticket/register: what the ticket module contributes to the registry: its routes, lists,
 // forms and the actions its menus run.
 import { define } from "../core/registry.js";
+import { follow } from "../core/signal.js";
 import Actions from "./view/actions.js";
 import Context from "./view/context.js";
 import FieldPicker from "./view/field-picker.js";
@@ -14,6 +15,7 @@ import { projectCounts, ticketRows } from "./presenter/project.js";
 import { publishWaiting, windowTask } from "./window.js";
 import { selectTicket } from "./tabs.js";
 import { showAgent, syncRun } from "./terminal.js";
+import { watchTask } from "./watch.js";
 import { openRoute } from "../core/router.js";
 import { classify, labels } from "./commands.js";
 import {
@@ -33,7 +35,7 @@ import closed from "./list/closed.js";
 import myRuns from "./list/my-runs.js";
 import open from "./list/open.js";
 import { setFilter } from "./filter.js";
-import { getStore, loadError, loadExpired, requestRefresh, serveRequested } from "./store.js";
+import { getStore, loadError, loadExpired, requestRefresh, serve } from "./store.js";
 import { shared } from "herdr";
 
 /**
@@ -85,9 +87,18 @@ export function register() {
   define("tabs.panel", "ticket", { order: 2, label: "Ticket", bordered: true });
   define("tabs.decorate", "ticket", { decorate });
   define("window.task", "ticket.refresh", windowTask());
-  // overlays ask for a refresh, this reads it when no Tickets list does
-  define("window.task", "ticket.requested", { every: 1000, run: serveRequested });
-  define("window.task", "ticket.run", { every: 1000, run: () => syncRun() }); // the run follows the selected ticket
+  // what is asked for (a refresh, a ticket) is read here, with or without a Tickets list
+  define("window.task", "ticket.requested", {
+    run: (/** @type {import("gpui-kit").AsyncContext} */ cx) => {
+      follow(cx, serve);
+      serve(cx);
+    },
+  });
+  // the run follows the selected ticket
+  define("window.task", "ticket.run", { every: 1000, run: () => syncRun() });
+  // a run that starts, ends or stops has its ticket read; a load past its deadline ends
+  const watch = watchTask();
+  define("window.task", "ticket.watch", { every: watch.every, run: () => watch.run() });
   define("window.task", "ticket.waiting", { every: 2000, run: async () => publishWaiting() });
   // In this order in the actions palette.
   define("command", "goto", commands.goto);
@@ -134,7 +145,12 @@ export function register() {
   define("action", "ticket.ofProject", { run: showTicketsOf });
   define("action", "ticket.classify", { run: classify });
   define("action", "ticket.labels", { run: labels });
-  define("action", "ticket.refresh", { run: requestRefresh });
+  // the "..." entry and the other menus: like the list's button, nothing while a refresh is open
+  define("action", "ticket.refresh", {
+    run: () => {
+      if (!getStore().loading) requestRefresh();
+    },
+  });
   define("action", "ticket.showAgent", { run: (/** @type {string} */ id) => showAgent(id) });
   define("action", "ticket.move", {
     run: (/** @type {string} */ id) => openRoute("ticket.actions", { ticket: id, page: "move" }),

@@ -3,20 +3,21 @@
 // reads the ticket fresh and refuses when the field's server value is no longer the one shown
 // (R10). Its outcome, "Saved" or why not, is published as shared bakers.fieldNote
 // ({ ticket, field, text, error, at }) for the panel to show at the field: a picker is its own
-// mod copy (an overlay), so the note crosses copies. Then the tickets are read again, which
+// mod copy (an overlay), so the note crosses copies. Then the ticket is read again, which
 // reloads the panel. No drawing.
-import { setShared, shared } from "herdr";
+import { shared } from "herdr";
 import { classify } from "../core/errors.js";
+import { share } from "../core/signal.js";
 import * as commands from "./commands.js";
 import { byName, noValues } from "./filter.js";
 import { parseEstimate } from "./form/edit.js";
 import { estimateText } from "./presenter/context.js";
 import { listRunners, searchTickets } from "./repository.js";
 import { CLOSING, fieldValue, RECIPES, TYPES } from "./rules.js";
-import { getStore, ready, requestRefresh } from "./store.js";
+import { getStore, ready, requestTicket } from "./store.js";
 
 /** Why a save was refused because the field changed since it was shown. */
-const CONFLICT = "Someone changed this meanwhile. The page shows their value.";
+export const CONFLICT = "Someone changed this meanwhile. The page shows their value.";
 
 /**
  * @typedef {{ key: string, label: string, value: any }} Option
@@ -178,16 +179,16 @@ const WRITES = {
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /** Shows an outcome at the field, in every copy. @param {string} ticket @param {string} field @param {string} text @param {boolean} error */
-function publishNote(ticket, field, text, error) {
-  setShared("bakers.fieldNote", { ticket, field, text, error, at: Date.now() });
+export function publishNote(ticket, field, text, error) {
+  share("bakers.fieldNote", { ticket, field, text, error, at: Date.now() });
 }
 
 /** How long a note shows at its field. */
-const NOTE_MS = 10_000;
+export const NOTE_MS = 10_000;
 
 /** The ticket's last note, however old, or null. @param {string} ticket
  *  @returns {{ ticket: string, field: string, text: string, error: boolean, at: number } | null} */
-export function lastNote(ticket) {
+function lastNote(ticket) {
   const n = /** @type {any} */ (shared("bakers.fieldNote"));
   return n && n.ticket === ticket ? n : null;
 }
@@ -195,19 +196,26 @@ export function lastNote(ticket) {
 /** The note to show for the ticket: its last one, for NOTE_MS; else null. @param {string} ticket */
 export function fieldNote(ticket) {
   const n = lastNote(ticket);
-  return n && Date.now() - n.at <= NOTE_MS ? n : null;
+  return n && Date.now() - n.at < NOTE_MS ? n : null;
 }
 
 /** Takes the note of the ticket away (only one of `field`, when given): a new change begins.
  *  @param {string} ticket @param {string} [field] */
 export function clearNote(ticket, field) {
   const n = lastNote(ticket);
-  if (n && (!field || n.field === field)) setShared("bakers.fieldNote", null);
+  if (n && (!field || n.field === field)) share("bakers.fieldNote", null);
+}
+
+/** Takes exactly this note away, once its time is over; a newer one stays.
+ *  @param {{ ticket: string, at: number }} note */
+export function endNote(note) {
+  if (lastNote(note.ticket)?.at === note.at) share("bakers.fieldNote", null);
 }
 
 /**
  * Writes one change of a field at once, unless the server's value is no longer `base`, the
- * value shown when the change began; then publishes the outcome and reads the tickets again.
+ * value shown when the change began; then publishes the outcome and has the ticket read again.
+ * What the check reads is only compared, so one save changes the store once.
  * @param {string} ticket identifier @param {string} field @param {unknown} base @param {any} change
  * @returns {Promise<"saved" | "conflict" | "error">}
  */
@@ -216,7 +224,7 @@ export async function saveField(ticket, field, base, change) {
   let outcome = "saved";
   try {
     await ready();
-    const fresh = (await getStore().ticket(ticket)).ticket;
+    const fresh = (await getStore().peek(ticket)).ticket;
     if (!same(fieldValue(fresh, field), base)) {
       outcome = "conflict";
       publishNote(ticket, field, CONFLICT, true);
@@ -228,6 +236,6 @@ export async function saveField(ticket, field, base, change) {
     outcome = "error";
     publishNote(ticket, field, classify(e)?.message ?? String(e), true);
   }
-  requestRefresh();
+  requestTicket(ticket);
   return outcome;
 }

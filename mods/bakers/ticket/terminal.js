@@ -29,12 +29,15 @@ const HEADER = "run-header";
 export const TERMINAL = "run-terminal";
 export const STACK = "run-stack";
 
-/** @param {string} id identifier @param {string} [uuid] */
+/** The ticket's live run terminal. One that waits comes first, so the header's machine, Show agent
+ *  and the run area are about the agent that needs you.
+ *  @param {string} id identifier @param {string} [uuid] */
 export function runTerminal(id, uuid) {
-  return terminals().find((t) => {
+  const live = terminals().filter((t) => {
     const v = t?.labels?.["bakers.ticket"];
     return t.state === "live" && v != null && (v === id || (uuid && v === uuid));
   });
+  return live.find((t) => t.status === "blocked") ?? live[0];
 }
 
 const NO_TERMINAL = "No live run terminal";

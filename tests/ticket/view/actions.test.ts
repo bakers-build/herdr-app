@@ -551,3 +551,37 @@ test("a press on Herdr's frame just outside the palette leaves it open; a press 
   out({ local_position: { x: -60, y: 40 }, bounds }, cx());
   expect(closed()).toEqual(["overlay-9"]);
 });
+
+test("the palette reads nothing for a ticket already read, and an unknown one once", async () => {
+  activeSpace();
+  backend();
+  const { getStore, ready } = await import("../../../mods/bakers/ticket/store.js");
+  await ready();
+  await getStore().ticket("SHOP-41");
+  const Bakers = await load("bakers/main.js");
+  const reads = () => fetched().filter((u) => /\/bb_ticket\/bb_ticket/.test(u));
+  env.calls.length = 0;
+  const copy = mount(Bakers, { view: "ticket.actions", ticket: "SHOP-41", overlay: "o" });
+  expect(rows(copy.render())).toContain("action-edit");
+  await flush();
+  expect(reads()).toEqual([]);
+  expect(rows(copy.render())).toContain("action-edit");
+  const other = mount(Bakers, { view: "ticket.actions", ticket: "SHOP-56", overlay: "o" });
+  await flush();
+  expect(rows(other.render())).toContain("action-edit");
+  expect(reads().length).toBe(1);
+});
+
+test("a palette closed before its read answers does not hold up the ticket's next read", async () => {
+  activeSpace();
+  backend();
+  const { getStore, ready } = await import("../../../mods/bakers/ticket/store.js");
+  await ready();
+  const serve = env.fetch;
+  env.fetch = () => new Promise(() => {});
+  const Bakers = await load("bakers/main.js");
+  mount(Bakers, { view: "ticket.actions", ticket: "SHOP-56", overlay: "o" });
+  await flush();
+  env.fetch = serve;
+  expect((await getStore().ensure("SHOP-56")).ticket.identifier).toBe("SHOP-56");
+});

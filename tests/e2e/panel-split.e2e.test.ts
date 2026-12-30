@@ -57,6 +57,7 @@ const PATCHES: Record<string, [string, string][]> = {
       `.on_size_change((s) => setShared("${MOD}.field", s.width))${at('"list/header/field"')}`,
     ],
     ['.id("list-tools")', at('"list/header"')],
+    ["this.refreshButton()", at('"list/header/refresh"')],
     ['button("list-menu", "...", () => this.menu())', at('"list/header/menu"')],
     [
       'button("new-ticket", "New ticket", () => openForm("create"), { primary: true })',
@@ -234,13 +235,14 @@ describe.skipIf(!HOME || !Bun.which("xdotool"))("the list beside the open panel"
   test("at 1440 px nothing in the header, the filter bar or a card is cut off", async () => {
     const m = await measure(1440);
     // 220 px as drawn; less only where the buttons beside it need the room.
-    expect(m.field).toBeGreaterThanOrEqual(180);
+    expect(m.field).toBeGreaterThanOrEqual(120);
     expect(m.field).toBeLessThanOrEqual(220);
 
     const names = Object.keys(m.narrow);
     const controls = ["projects", "my-runs", "mine", "state", "label", "type"];
     for (const name of [
       "list/header/field",
+      "list/header/refresh",
       "list/header/menu",
       "list/header/new-ticket",
       ...controls.map((c) => `list/bar/filter-${c}`),
@@ -269,7 +271,7 @@ describe.skipIf(!HOME || !Bun.which("xdotool"))("the list beside the open panel"
     const m = await measure(1100);
     expect(m.field).toBeLessThan(220);
     expect(cutOff(m.narrow).filter((n) => n.startsWith("list/header"))).toEqual([]);
-    for (const button of ["list/header/menu", "list/header/new-ticket"])
+    for (const button of ["list/header/refresh", "list/header/menu", "list/header/new-ticket"])
       expect(m.narrow[button].width).toBeCloseTo(m.wide[button].width, 0);
   });
 });

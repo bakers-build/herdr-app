@@ -40,7 +40,7 @@ export const panel = {
 
 export const create = { label: "New ticket", run: () => openForm("create") };
 
-/** Shows a ticket in the panel (a toast click, open:<id>). A ticket outside the list that was read
+/** Shows a ticket in the panel (open:<id>). A ticket outside the list that was read
  *  before is selected at once; the panel shows its cached detail and refreshes it. */
 export const open = {
   /** @param {string} id */
@@ -52,7 +52,7 @@ export const open = {
     const known = t ? null : store.cached(id)?.ticket?.identifier;
     if (known) t = { id: known };
     if (!t) {
-      const d = await store.ticket(id).catch(() => null);
+      const d = await store.ensure(id).catch(() => null);
       t = d ? { id: d.ticket.identifier } : null;
     }
     if (t) selectTicket(t.id);

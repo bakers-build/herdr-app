@@ -38,6 +38,8 @@ mods/bakers/
     registry.js                   the one registry: define(type, id, def), get, all (by order)
     tabs.js                       keyed tabs of registered kinds: by name, preview and pin
     herdr.js                      a terminal's machine, the layout tree (find a node, put a node)
+    signal.js                     how a view learns that something it draws changed (see Who loads,
+                                  and when)
     actions.js, format.js
   form/      framework logic    form handling, once for every form: state, submit (validate,
                                   conflict warning, steps with partial failures), keys
@@ -46,7 +48,7 @@ mods/bakers/
                                   lookup (findList: a list by key, "id:arg" passes args)
   ui/        framework drawing  generic drawing, knows no entity
     components/                   button, card, chip, dot, pill, text, status-line, pager,
-                                  callout, entry, markdown, menu, state
+                                  entry, markdown, menu, state
     form/                         drawing forms: inputs, the inline form, the dialog frame,
                                   field (an object's fields edited in place, one at a time)
     register.js                   the routes menu and dialog, the action form.open
@@ -61,14 +63,16 @@ mods/bakers/
                                   ticket.actions, ticket.field-picker
     model.js                      the Ticket, Run, Comment shapes (JSDoc) and the mapping from
                                   JSON:API entities
-    rules.js                      what a ticket means: who needs you, since when, closed,
-                                  whose runners its active runs are on
-    repository.js                 reads (JSON:API): open tickets, plans, one ticket, activity,
+    rules.js                      what a ticket means: closed, its active run, since when,
+                                  whose runners its active runs are on, whether it waits for its
+                                  runner
+    repository.js                 reads (JSON:API): open tickets, their runs, one ticket, activity,
                                   search, runners, a list's server query
     commands.js                   writes (bakers tools): comment, edit, transition,
                                   freeze, cancel run, runner, create, classify, labels
     store.js                      the open tickets of every readable project in memory,
-                                  refresh, derived facts, the workspace catalogs
+                                  refresh, the read of one ticket, derived facts, the workspace
+                                  catalogs
     filter.js                     the Tickets tab's filter (My runs, Mine, State, Label,
                                   Type; shared as bakers.filter) AND the chosen projects
                                   (bakers.projects), applied to the records
@@ -77,11 +81,14 @@ mods/bakers/
     terminal.js                   a ticket's live run terminal and the run area in the panel
     exec.js                       Execute: a shell beside the run (`hc run --bg`), found again
                                   by its labels, ordered by opened
-    needs.js                      the toast for a ticket that newly asks a question
-    window.js                     the window task: refresh, My runs count, toasts; closes leftover
-                                  ticket tabs once
+    needs.js                      whether a ticket needs you, and why: its run terminal says so
+    watch.js                      the window task that has a ticket read when a terminal of its
+                                  run starts, ends or stops working
+    window.js                     the window task that loads the tickets once, keeps the My runs
+                                  count and closes leftover ticket tabs; your offline runners with
+                                  waiting tickets
     presenter/                    view modes, one ticket → props: full, card, context,
-                                  search, notification, counts; field/agent-line; project (a
+                                  search, counts; field/agent-line; project (a
                                   project's counts and open tickets, for the project module)
     list/                         list definitions: my-runs, open, closed;
                                   index (lookup, empty text)
@@ -176,7 +183,7 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `palette.rows` | e.g. `runner.start`, `machine.include` | `{ rows(query) → { key, label, reason, action }[] }`: rows of the actions palette under Bakers | `runner`, `machine` |
 | `header.tool` | none today | `{ order, route }`: a button in the Tickets list header | none |
 | `status.item` | e.g. `ticket` | `{ order, route }` | `ticket` |
-| `window.task` | `ticket.refresh`, `ticket.requested`, `ticket.run`, `ticket.waiting`, `runner.load`, `runner.requested`, `runner.jobs`, `machine.follow`, `machine.adds`, `thread.refresh` | `{ every, run() }` | `ticket`, `runner`, `machine`, `thread` |
+| `window.task` | `ticket.refresh`, `ticket.requested`, `ticket.run`, `ticket.watch`, `ticket.waiting`, `runner.load`, `runner.requested`, `runner.jobs`, `machine.follow`, `machine.adds`, `thread.refresh` | `{ every?, run(cx) }`: run when the status block starts and then every `every` ms; without `every` only once (`ticket.refresh`, `ticket.requested`) | `ticket`, `runner`, `machine`, `thread` |
 | `command` | a key command's name (`goto`, `new`, `tickets`, `panel`, `open`, `actions`, `manage`) | `{ label?, run(arg, ctx) }`: `arg` is the text after the name, `ctx = { width, left }` (the status bar width, the x of its left edge); a command with a `label` is listed in the actions palette, in registry order | `ticket`, `shell` (`manage`) |
 | `tabs.decorate` | e.g. `ticket` | `{ decorate(tab, info) → { label?, dot? } \| null }`: `info = { kind, key, rest, home }` (`kind`, `key` and `rest` are null on a plain tab); `dot` is a theme token | `ticket` |
 | `tabs.panel` | panel child id (`files`, `changes`, `ticket`, `project`) | `{ order, label, bordered, enabled?() }` | `shell` (Files, Changes), `ticket` (Ticket), `project` (Project, once one is selected) |
@@ -196,8 +203,9 @@ A type is any string. The registry knows none of them. The types the mod uses:
   neither tickets nor runners.
 - **A later module joins a project** through these: `manage.related` (a list in the open project),
   `project.count` (a number in the Projects tab) and `tabs.panel` (a child of its own in the panel).
-- `shell.status` also starts every `window.task` (now and every `every` ms) and runs the key
-  commands through `command`.
+- `shell.status` also starts every `window.task` (now, and every `every` ms if it has one) and runs
+  the key commands through `command`. One command is its own, `bakers.work`: it takes the work an
+  overlay left (see Who loads, and when).
 - `shell.tabs` asks every `tabs.decorate` about every tab. The merged result takes the first
   label and the first dot, in registry order. Its panel buttons are the `tabs.panel`
   definitions that are enabled, in order. `syncPanel` gets the ids stored in
@@ -275,7 +283,7 @@ per shell, the address with `/` as `-`), 1:1, so Herdr's divider between them is
 
 - **The selection** (`bakers.selected`) is the one source. `ticket/tabs.js` `selectTicket`
   sets it and shows the panel on `ticket`; the list's Enter, cmd-Enter and double click, Go to
-  ticket, a new ticket and a toast click use it. Arrows only move the selection.
+  ticket, a new ticket and the key command `bakers.open:<id>` use it. Arrows only move the selection.
 - **The project** (`bakers.project`) is a selection of its own: `project/state.js` `openProject`
   sets it, stamps `bakers.projectAt` (the panel reads it anew) and shows the panel on `project`.
   Opening a ticket from there leaves it alone, and the link `‹ <project>` above the ticket leads
@@ -353,13 +361,14 @@ The Tickets list, from Herdr to the pixels:
 
 The panel goes the same way:
 - `ticket/view/context.js` follows `bakers.selected` and makes one `TicketDocument`
-  (`ticket/view/document.js`) per ticket, which loads it (`store.ticket` →
-  `repository.readTicket`, one request with `include`); the panel adds its activity.
+  (`ticket/view/document.js`) per ticket, which takes what the store has of it. The panel has the
+  store read it when needed (`store.ensure` → `repository.readTicket`, one request with
+  `include`) and adds its activity.
 - It maps the ticket with the view modes `presenter/full.js` (the document) and
   `presenter/context.js` (agent, properties, the sections Description, Acceptance and Summary,
   activity, runs) and draws them. Each section's Edit... opens `form/section.js` in a popup.
 - The document holds one inline form, `form/edit.js`. Comments are not written from the panel;
-  a question is answered in the run ("Answer in the run", A).
+  a question is answered in the run (Show agent, G).
 - Its menus and its keys G and R come from `operations/`.
 
 ## A list definition
@@ -495,13 +504,16 @@ list *Machines not in Herdr* draw it.
   (`project/detail.js`, held by its panel), its threads (`thread/store.js`)
   and the token and the CLI's version (`core/api.js`). All are created on first use, never at module top level
   (Herdr's `AGENTS.md`).
-- **Shared between copies (`setShared`):** identifiers, counts and flags only
+- **Shared between copies (`setShared`):** identifiers, counts, times and flags, and one message
   (`bakers.projects` (the chosen projects' uuids, none = every project; Clear keeps it),
   `bakers.project` and `bakers.projectAt` (the project the Projects tab and the panel are on, and when
   it was last opened), `bakers.panelShown` (the panel's child asked for last, and when),
   `bakers.searchCleared` (when Show tickets last emptied the Tickets search),
   `bakers.projectCounts` (each project's count for the Projects popup), `bakers.filter`,
-  `bakers.selected`, `bakers.myRuns` (count and identifiers of My runs), `bakers.runHidden`, `bakers.runFocus`,
+  `bakers.selected`, `bakers.myRuns` (count and identifiers of My runs, and `updated`,
+  the time of the last full read), `bakers.fieldNote` (a saved field's outcome: ticket, field, the message
+  shown there and when), `bakers.catalog` (the workspace whose catalog landed last, and when; it redraws the copies),
+  `bakers.runHidden`, `bakers.runFocus`,
   `bakers.panelAt`, `bakers.panelHiddenAt`, `bakers.panelTicket` (the
   identifier and state of the ticket the panel shows; the E2E test reads it), `bakers.manageList` (the overlay's last
   list), `bakers.machineIds` (the `machine_id` by Herdr machine name), `bakers.sshNames` (the `bb-` name by
@@ -511,14 +523,11 @@ list *Machines not in Herdr* draw it.
 - **Per copy:** a view's own state, such as the selection, the page, a form's values and
   the open comment folds.
 - **Who loads:** module state is shared by every copy, but a copy's tasks end with it.
-  Herdr ends a closed overlay's tasks, so a load started there may never answer. Overlays
-  (the Projects popup, menus) only choose; the long-lived copies load: the Tickets list loads
-  the tickets of every readable project once and filters them by the choice on the client, and
-  the window task refreshes. An overlay that changed something asks for a refresh
-  (`requestRefresh`); the list's poll, or the window task `ticket.requested`, reads it
-  (`serveRequested`). A load still open after `LOAD_TIMEOUT_MS` ends as an offline
-  failure (`loadExpired`, read by the list's poll), which releases its waiters and shows with
-  Retry; a refresh answering after a newer one is dropped.
+  Herdr ends a closed overlay's tasks, so a load started there may never answer. After a choice or a
+  change an overlay therefore asks, and a copy that stays reads (Who loads, and when). What an
+  overlay itself shows it reads itself (a picker's choices, `store.peek`). The palette and the field
+  picker also call `ready()`, which starts the first load of the tickets when no copy has begun it;
+  one stranded that way ends at the 30 s deadline.
 - **Dialogs never wait for the tickets load:** a dialog is a copy of its own, and a load it
   would share may belong to a copy that is already gone. A form takes what it needs from its
   props, the store's cache, the project list (which the list, the palette and the window task
@@ -540,6 +549,99 @@ list *Machines not in Herdr* draw it.
 - **Who owns tasks and timers:** a `cx.spawn` or `cx.timer` without `owner` belongs to the view
   whose call is running when it is made (in `init`, the view being set up), and Herdr ends it
   with that view. The test harness follows that rule (`tests/harness.ts`).
+
+## Who loads, and when
+
+The tickets are read because something changed or because the developer pressed Refresh, never on
+an interval. The runners, the projects and the threads keep timers of their own (`runner.load`, the
+Projects tab, `thread.refresh`).
+
+| Cause | Reads |
+|---|---|
+| the window starts (`ticket.refresh`, once) | the open tickets, their runs, the workspace catalogs, the signed-in user, the selected ticket |
+| Refresh, R, the "..." entry, Retry in the list; R in the Projects tab and in the project panel, Retry in the Projects tab | the same, the user only while unknown; Recently closed starts over |
+| a change made in the mod | that ticket (`requestTicket`) |
+| a ticket created in the mod | that ticket; everything, as a refresh does, when the answer does not name it |
+| a terminal of a ticket's run starts, ends or stops working (`ticket.watch`) | that ticket |
+| a ticket selected and not read since the last refresh; Retry in the panel | that ticket |
+
+- **The panel's activity** is kept per ticket with the content it was read for (`store.rev`). It is read
+  when none is known, or when a read brought other content since; a known ticket selected again shows
+  what is known. A failed activity read is tried again when the ticket is selected again.
+- **Reads that are not kept.** `store.peek(id)` reads one ticket and stores nothing: the check for a
+  conflict before a field is saved, the forms that edit, and the palette for a ticket it does not
+  know. So one save changes the store once, and an overlay that closes strands no read.
+- **What the developer opens or types** is read then: a picker's choices, the palette's search, the
+  next page of Recently closed.
+- **A failure waits.** It shows with Retry, above the rows and in the panel when it is the shown
+  ticket's. No timer tries a failed load or Refresh again. The one exception is the read of a ticket
+  whose run started or ended: `ticket.watch` reads it again 3 s and 10 s after that event, then never.
+  A failed ticket is also read when something else asks for it, such as a change or a new event.
+- **Changes made on the web or by others** show when their ticket is read for another reason, otherwise
+  after a Refresh.
+
+**The store** (`ticket/store.js`). Every list and ticket read takes a number when it begins, and for
+each ticket the one that began last wins. A ticket has one read under way at a time: a change
+reported meanwhile causes one more read after it. A read still open after `LOAD_TIMEOUT_MS` (30 s)
+ends as an offline failure (`loadExpired`, a clock check on the tick of `ticket.watch`), which
+releases who waits for it; its late answer still counts for a ticket no later read has answered. A
+refresh that answers after a newer one began is dropped.
+
+**The runs' terminals** (`ticket/watch.js`). Once a second `ticket.watch` compares `terminals()` with
+what it last saw. That is local data; a request follows only when a run's terminal started, ended or
+went from working to anything else. Once a minute the same tick signals, so that the ages on screen
+move; that is a redraw and sends nothing.
+- The server may open or close the run a moment later. When its answer contradicts a start (no active
+  run) or an end (a run still active), or the read failed, the ticket is read again 3 s and 10 s after
+  the event, then never. A stop gets the one read, and an end contradicts nothing while another
+  terminal of the ticket is live.
+- The first five looks at a machine that is ready for the first time only remember its terminals: then
+  Herdr calls a machine ready a moment before it lists the terminals that live there. A run that really
+  starts in those seconds is not read. While Herdr does not report a machine as
+  `ready`, what was seen of it stays as it is; once it is back, only the differences count. A machine
+  that drops within five looks of its terminals going counts as a disconnect: they count as live
+  again.
+
+### How a view learns of a change
+
+`core/signal.js` holds one number and one promise, which every copy shares.
+- `signal()` raises the number and settles the promise. The store calls it when its data, loading or
+  failures change. `share(key, value)` sets a shared value the views act on (the selection, the
+  filter, the chosen projects, a field's note) and signals only when the value differs.
+- `follow(cx, fn)` is a copy's loop: after each change it runs `fn`, which does what the change asks of
+  this copy, and redraws. The list, the panel, the status block and the project views follow. What
+  `fn` throws is told once in a toast and does not end the loop.
+- **Asking.** `requestRefresh()` and `requestTicket(id)` only note the wish and signal. The window task
+  `ticket.requested`, the list or the panel, whichever wakes first, has it read (`serve`).
+- **What an overlay's signal wakes.** A copy wakes inside the call of the copy that signalled, and
+  Herdr ends a request or timer started there with that copy; for an overlay that is a moment later.
+  So a follower starts requests and timers through `lasting(cx, fn)`. When an overlay's call is
+  running, it leaves `fn` to the status block, the copy that is always there, and wakes it with the
+  command `bakers.work`. The block runs what was left (`takeWork`) on that command and also on each
+  tick of its window tasks, since a hidden block gets no command.
+- **A write from an overlay** (a field picker, a dialog) goes through `finishing(cx, fn)`: the check, the
+  write and what follows it run in the status block too, so closing the overlay meanwhile leaves no old
+  value standing. The overlay still gets the outcome while it is open. In a layout without the status
+  block the overlay runs it itself. A dialog that was closed cannot show why its write was refused; a
+  picker's outcome shows at the field (`bakers.fieldNote`).
+- **Known gap.** `lasting` looks for overlays only. A tab that signals and closes at once can still
+  strand the read it woke; that read ends at the 30 s deadline and shows as a failure with Retry.
+
+One-time timers do the rest: a page of Recently closed fails 30 s after it was asked for, and a
+field's note goes after 10 s.
+
+### Where "needs you" comes from
+
+A ticket needs you while a live terminal labelled with it reports `blocked`. herdr-core is the only
+source; no ticket state, label or comment counts. `needsYou` (`ticket/needs.js`) reads it from
+`terminals()` when a view draws, so it comes and goes with the agent's own report, without a request.
+- The card's reason follows the report's `kind`: *Asks for permission*, *Asked a question*, *Needs you
+  to sign in*, else *Waits for you*. The panel's header names the run's agent: "Claude Code needs you",
+  "Codex needs you" ("The agent needs you" while the server shows no run), with the time since when Herdr knows it
+  (`agents()`).
+- With several live terminals of one ticket, `runTerminal` (`ticket/terminal.js`) prefers the one
+  that reports `blocked`, so the header, Show agent (G) and the run area are about the same agent.
+- The mod posts no toast for it: Herdr posts its own.
 
 ## Tests
 

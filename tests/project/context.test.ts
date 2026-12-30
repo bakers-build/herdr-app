@@ -384,7 +384,7 @@ test("the poll redraws when another module's rows change", async () => {
   poll();
   expect(notified).toBe(1);
   expect(section(copy.render(), "related-project-tickets")).toContain(
-    "HTTP 500: bb_comment/bb_comment",
+    "HTTP 500: bb_ticket/bb_ticket",
   );
 });
 

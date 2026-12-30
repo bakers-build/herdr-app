@@ -2,7 +2,7 @@
 // says from and to, the consequence in the order it happens, and names the action and what
 // stays; the write happens only after the primary button.
 import * as actions from "../commands.js";
-import { getStore, requestRefresh } from "../store.js";
+import { getStore, requestTicket } from "../store.js";
 import { CLOSING } from "../rules.js";
 
 /** @typedef {{ branch: string | null, state: string | null }} Facts */
@@ -25,7 +25,7 @@ async function facts(p) {
   const k = known(p);
   if (k.state && k.branch) return k;
   try {
-    const d = await getStore().ticket(p.ticket);
+    const d = await getStore().peek(p.ticket);
     return {
       branch: d?.ticket?.branch_name ?? k.branch,
       state: p.from ?? d?.ticket?.state ?? k.state,
@@ -33,6 +33,13 @@ async function facts(p) {
   } catch {
     return k;
   }
+}
+
+/** A step before the last: what it wrote stands although a later one fails, so the ticket is read
+ *  again then too. @param {string} ticket @param {Promise<unknown>} write */
+async function thenRead(ticket, write) {
+  await write;
+  requestTicket(ticket);
 }
 
 /** @param {string} id @param {string} from @param {string} to @param {string | null} branch */
@@ -79,14 +86,15 @@ function stateDef(p, f) {
       {
         uses: ["comment"],
         when: (/** @type {any} */ v) => String(v.comment).trim(),
-        run: (/** @type {any} */ v) => actions.comment(p.ticket, String(v.comment).trim()),
+        run: (/** @type {any} */ v) =>
+          thenRead(p.ticket, actions.comment(p.ticket, String(v.comment).trim())),
         done: "Comment posted",
         failed: "Not posted",
       },
       { run: () => actions.transition(p.ticket, p.to), failed: "not moved" },
     ],
     success: `${p.ticket} moved to ${p.to}`,
-    after: requestRefresh,
+    after: () => requestTicket(p.ticket),
   };
 }
 
@@ -103,7 +111,7 @@ export const freezeForm = (p) => ({
   keepSolid: true,
   steps: [{ run: () => actions.setFrozen(p.ticket, true), failed: "Not frozen" }],
   success: `${p.ticket} frozen`,
-  after: requestRefresh,
+  after: () => requestTicket(p.ticket),
 });
 
 /** @param {{ ticket: string }} p */
@@ -119,7 +127,7 @@ export const unfreezeForm = (p) => ({
   keepSolid: true,
   steps: [{ run: () => actions.setFrozen(p.ticket, false), failed: "Not unfrozen" }],
   success: `${p.ticket} unfrozen`,
-  after: requestRefresh,
+  after: () => requestTicket(p.ticket),
 });
 
 /** Move to (R3-2): cancel the run, then set the runner. @param {{ ticket: string, runner: string, name: string }} p */
@@ -145,7 +153,10 @@ function moveDef(p, f) {
     steps: [
       {
         run: (/** @type {any} */ v) =>
-          actions.cancelRun(p.ticket, String(v.reason).trim() || `Moved to ${p.name}`),
+          thenRead(
+            p.ticket,
+            actions.cancelRun(p.ticket, String(v.reason).trim() || `Moved to ${p.name}`),
+          ),
         done: "Run cancelled",
         failed: "Run not cancelled",
       },
@@ -155,7 +166,7 @@ function moveDef(p, f) {
       },
     ],
     success: `${p.ticket} runs on ${p.name}`,
-    after: requestRefresh,
+    after: () => requestTicket(p.ticket),
   };
 }
 
@@ -179,7 +190,7 @@ export const cancelForm = (p) => ({
     },
   ],
   success: `Run of ${p.ticket} cancelled`,
-  after: requestRefresh,
+  after: () => requestTicket(p.ticket),
 });
 
 /** Restart runs (the web's): ends the active runs, or the newest failed run. @param {{ ticket: string }} p */
@@ -202,5 +213,5 @@ export const restartForm = (p) => ({
     },
   ],
   success: `Runs of ${p.ticket} restarted`,
-  after: requestRefresh,
+  after: () => requestTicket(p.ticket),
 });

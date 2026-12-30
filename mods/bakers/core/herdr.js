@@ -2,11 +2,17 @@
 // remove a node) and writing it.
 import { exec, home, layout, run, setShared, shared } from "herdr";
 
-/** "this computer" for a bare address, else the name before the slash. @param {any} terminal */
+/** Where an address is: the name before the slash, null for this computer.
+ *  @param {any} address */
+export function machineIn(address) {
+  const i = String(address ?? "").indexOf("/");
+  return i < 0 ? null : String(address).slice(0, i);
+}
+
+/** Where a terminal runs, in words. @param {any} terminal */
 export function machineOf(terminal) {
   if (!terminal?.address) return null;
-  const i = String(terminal.address).indexOf("/");
-  return i < 0 ? "this computer" : String(terminal.address).slice(0, i);
+  return machineIn(terminal.address) ?? "this computer";
 }
 
 /** A node of Herdr's live layout tree (layout()) by id. @param {any} node @param {string} id @returns {any} */
