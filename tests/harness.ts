@@ -261,7 +261,14 @@ class InputStub {
     return true;
   }
   focus() {
+    if (this.focused) return;
     this.focused = true;
+    this.handlers.focus?.({}, cx());
+  }
+  /** Something else takes the keyboard. */
+  blur() {
+    this.focused = false;
+    this.handlers.blur?.({}, cx());
   }
   set_rows() {}
   set_auto_grow() {}

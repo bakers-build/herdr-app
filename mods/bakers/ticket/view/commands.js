@@ -1,5 +1,5 @@
 // ticket/view/commands: the key commands the ticket module answers (keys.json:
-// bakers.goto, .tickets, .panel, .new, .open:<id>, .actions). They open overlays, the tree
+// bakers.goto, .tickets, .filter, .panel, .new, .open:<id>, .actions). They open overlays, the tree
 // and the ticket, so they live with the views. A command with a label is listed in the actions
 // palette.
 import { openRoute } from "../../core/router.js";
@@ -26,6 +26,14 @@ export const goto = {
 export const actions = {
   run() {
     openRoute("ticket.actions", { ticket: frontTicket() });
+  },
+};
+
+export const filter = {
+  label: "Filter projects and tickets...",
+  run() {
+    showTree();
+    openRoute("ticket.filter");
   },
 };
 

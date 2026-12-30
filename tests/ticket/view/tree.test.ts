@@ -473,6 +473,17 @@ test("Filter opens its dropdown", async () => {
   });
 });
 
+test("F opens the filter's dropdown; in the search it is a letter", async () => {
+  const copy = await tree();
+  const opened = () => env.calls.filter((c) => c.fn === "openOverlay").map((c: any) => c.args[0]);
+  key(copy.render(), "f");
+  expect(opened()).toMatchObject([{ kind: "popup", props: { view: "ticket.filter" } }]);
+  key(copy.render(), "/");
+  expect(copy.inner.searching).toBe(true);
+  key(copy.render(), "f");
+  expect(opened()).toHaveLength(1);
+});
+
 test("each active filter is a chip below the head, and × removes that one only", async () => {
   env.shared["bakers.unfolded"] = ["p1"];
   const copy = await tree();
@@ -585,6 +596,19 @@ test("Recently closed of one project is asked of the server, and anew for anothe
   share("bakers.filter", { ...DEFAULT, state: "closed", project: "p1" });
   await flush();
   expect(rows(copy)).toHaveLength(51);
+});
+
+test("Recently closed says it loads while another project's tickets are asked for", async () => {
+  env.shared["bakers.filter"] = { ...DEFAULT, state: "closed", project: "p1" };
+  const copy = await tree({ tickets: [...TICKETS, ...closedOf(3)] });
+  env.fetch = () => new Promise(() => {});
+  key(copy.render(), "r"); // the same project: what was read stays
+  await flush();
+  expect(rows(copy)).toEqual(["p1"]);
+  share("bakers.filter", { ...DEFAULT, state: "closed", project: "p2" });
+  await flush();
+  expect(rows(copy)).toEqual([]);
+  expect(findText(copy.render(), "Loading tickets…")).toBeDefined();
 });
 
 const down = async () => new Response("down", { status: 500 }) as any;

@@ -48,6 +48,8 @@ let pressed = null;
 let owed = false;
 /** Whether an open overlay showed a detail whose terminal shall get the keyboard. */
 let given = false;
+/** Whether the detail was typed into at the last look without an overlay, which takes its keyboard. */
+let typed = false;
 /** @type {{ front: Front, at: number, size: Size } | null} whose width the panel has, since when */
 let width = null;
 
@@ -58,6 +60,7 @@ export function _resetForTests() {
   pressed = null;
   owed = false;
   given = false;
+  typed = false;
   width = null;
 }
 
@@ -126,13 +129,14 @@ export function giveBackKeyboard() {
  *  not when something else has it or is to get it by now. */
 export function returnKeyboard() {
   if (overlayOpen()) return;
+  const had = typed;
+  typed = Boolean(get("front.object", front())?.typing?.());
   const left = closedByKey() && !given && !focusedBlock();
   given = false;
   if (!owed && !left) return;
   owed = false;
   if (!isDetail() || shared("bakers.focus")) return;
-  if (get("front.object", front())?.typing?.())
-    share("bakers.keyboard", { by: "detail", at: Date.now() });
+  if (had || typed) share("bakers.keyboard", { by: "detail", at: Date.now() });
   else askKeyboard();
 }
 

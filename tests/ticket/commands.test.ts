@@ -88,6 +88,14 @@ test("tickets shows the sidebar and gives the tree the keyboard", async () => {
   expect(env.shared["bakers.keyboard"]).toMatchObject({ by: "tree" });
 });
 
+test("filter shows the tree and opens its filter", async () => {
+  findNode(env.layout, "sidebar").hidden = true;
+  expect(await command("filter", { tab: "t6" })).toMatchObject([
+    { kind: "popup", props: { view: "ticket.filter" } },
+  ]);
+  expect(run()).toContain("layout.show");
+});
+
 test("panel brings the detail to the front, and when it is there hides and shows its side", async () => {
   await command("panel", { tab: "t6" }, { "bakers.selected": "SHOP-41" });
   expect(env.shared["bakers.front"]).toMatchObject({ front: "ticket" });

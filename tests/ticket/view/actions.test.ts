@@ -87,6 +87,7 @@ test("the ticket's actions in the web's order, then the bakers commands, with th
     "cmd-goto",
     "cmd-new",
     "cmd-tickets",
+    "cmd-filter",
     "cmd-panel",
   ]);
   expect(texts(row(root, "action-freeze"))).toContain("Unfreeze...");
@@ -98,12 +99,13 @@ test("the ticket's actions in the web's order, then the bakers commands, with th
   expect(texts(row(root, "cmd-goto"))).toEqual(["Go to ticket...", "cmd-shift-O"]);
   expect(texts(row(root, "cmd-tickets"))).toEqual(["Projects and tickets", "cmd-shift-B"]);
   expect(texts(row(root, "cmd-new"))).toEqual(["New ticket"]);
+  expect(texts(row(root, "cmd-filter"))).toEqual(["Filter projects and tickets..."]);
 });
 
 test("without a ticket only the bakers commands", async () => {
   const root = (await palette(null)).render();
   expect(texts(find(root, "actions-target"))).toEqual(["No ticket in front"]);
-  expect(rows(root)).toEqual(["cmd-goto", "cmd-new", "cmd-tickets", "cmd-panel"]);
+  expect(rows(root)).toEqual(["cmd-goto", "cmd-new", "cmd-tickets", "cmd-filter", "cmd-panel"]);
 });
 
 test("Show agent without a live run says why, and Enter skips it", async () => {
@@ -418,7 +420,14 @@ test("while the ticket loads, and when it fails, the bakers commands still work"
   await flush();
   const root = copy.render();
   expect(row(root, "action-failure")).toBeDefined();
-  expect(rows(root)).toEqual(["action-failure", "cmd-goto", "cmd-new", "cmd-tickets", "cmd-panel"]);
+  expect(rows(root)).toEqual([
+    "action-failure",
+    "cmd-goto",
+    "cmd-new",
+    "cmd-tickets",
+    "cmd-filter",
+    "cmd-panel",
+  ]);
   expect(row(root, "cmd-goto").calls.on_click).toBeDefined();
 });
 

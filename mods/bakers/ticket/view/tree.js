@@ -50,9 +50,9 @@ import { openTicket } from "../tabs.js";
 
 /** @typedef {import("../presenter/tree.js").Row} Row */
 /**
- * @typedef {{ key: string | null, rows: any[], more: boolean, page: number, asked: object | null,
+ * @typedef {{ key: string | null, project?: string, rows: any[], more: boolean, page: number, asked: object | null,
  *   failure: import("../../core/errors.js").Failure | null }} Pages
- *   the closed tickets read so far; asked: the request under way
+ *   the closed tickets read so far, of one project when given; asked: the request under way
  */
 
 /** @returns {Pages} */
@@ -165,8 +165,8 @@ export default class Tree {
     });
   }
 
-  /** Reads closed tickets up to a page when the filter lists them; a refresh or another project starts over, and what
-   *  was read stays until the first new page is there.
+  /** Reads closed tickets up to a page when the filter lists them; a refresh or another project starts
+   *  over. After a refresh what was read stays until the first new page is there.
    *  @param {import("gpui-kit").Context} cx @param {number} page */
   checkPages(cx, page) {
     const filter = currentFilter();
@@ -174,7 +174,10 @@ export default class Tree {
     if (!def.load) return;
     const project = filter.project ?? undefined;
     const key = `${getStore().epoch()}|${project ?? ""}`;
-    if (this.pages.key !== key) this.pages = { ...noPages(key), rows: this.pages.rows };
+    if (this.pages.key !== key) {
+      const rows = this.pages.project === project ? this.pages.rows : [];
+      this.pages = { ...noPages(key), project, rows };
+    }
     const at = this.pages;
     if (at.page >= page || at.asked || at.failure) return;
     const asked = {};
@@ -317,7 +320,8 @@ export default class Tree {
     else if (k === "/") {
       this.folding = false;
       this.search.focus();
-    } else if (k === "n") openForm("create");
+    } else if (k === "f") openRoute("ticket.filter");
+    else if (k === "n") openForm("create");
     else if (k === "r") this.refresh(cx);
     else return;
     cx.stop_propagation();

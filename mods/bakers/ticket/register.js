@@ -17,7 +17,7 @@ import RunBar from "./view/run-bar.js";
 import Runs from "./view/runs.js";
 import Testing, { testable } from "./view/testing.js";
 import * as commands from "./view/commands.js";
-import { editing } from "./view/document.js";
+import { typing } from "./view/document.js";
 import { windowTask } from "./window.js";
 import { leftoverCloser, openTicket, selectedTicket, selectTicket } from "./tabs.js";
 import { openRun, runArea, runChild, showAgent } from "./terminal.js";
@@ -75,7 +75,7 @@ export function register() {
     label: (/** @type {string} */ id) => id,
     open: openTicket,
     select: selectTicket,
-    typing: () => editing(selectedTicket()),
+    typing: () => typing(selectedTicket()),
   });
   define("layout.area", "ticket.run", runArea());
   // the tabs beside the ticket; Run is the live terminal's block, else the earlier runs
@@ -135,6 +135,7 @@ export function register() {
   define("command", "goto", commands.goto);
   define("command", "new", commands.create);
   define("command", "tickets", commands.tickets);
+  define("command", "filter", commands.filter);
   define("command", "panel", commands.panel);
   define("command", "open", commands.open);
   define("command", "actions", commands.actions);

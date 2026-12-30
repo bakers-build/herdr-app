@@ -253,3 +253,15 @@ test("without a project to choose the step says why", async () => {
   copy.inner.input.type("x");
   expect(items(copy)).toMatchObject([{ label: "No project has open tickets", disabled: true }]);
 });
+
+test("while the projects load, or when they cannot be read, the step says so", async () => {
+  const copy = await open({ tickets: [] });
+  projects._resetForTests();
+  pick(copy, "Project");
+  expect(items(copy)).toMatchObject([{ label: "Loading projects", disabled: true }]);
+  env.fetch = async () => new Response("down", { status: 500 }) as any;
+  await projects.loadChoices().catch(() => {});
+  expect(items(copy)).toMatchObject([
+    { label: expect.stringContaining("Projects could not be loaded"), disabled: true },
+  ]);
+});

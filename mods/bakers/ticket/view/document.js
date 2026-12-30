@@ -42,8 +42,8 @@ class Inline {
 
 /** @type {TicketDocument | null} whose edit form was opened last */
 let edited = null;
-/** Whether the edit form of a ticket stands in the middle. @param {string | null} id */
-export const editing = (id) => Boolean(edited?.editor) && edited?.id === id;
+/** Whether the edit form of a ticket has the keyboard. @param {string | null} id */
+export const typing = (id) => edited?.id === id && Boolean(edited?.editor?.inputs.focused);
 
 /** One ticket's document: its detail, the open edit form and the keys. The panel
  *  (view/context.js) makes one per followed ticket and draws its parts. */
@@ -163,6 +163,11 @@ export class TicketDocument {
       this.editor.inputs.focus("title");
       edited = this;
     }
+  }
+
+  /** Another ticket takes its place: its form is gone. */
+  leave() {
+    if (edited === this) edited = null;
   }
 
   /** Sends the edit form with a variant, then closes it. @param {Inline} f @param {string} variant @param {import("gpui-kit").Context} cx */

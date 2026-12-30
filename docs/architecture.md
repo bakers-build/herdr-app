@@ -330,7 +330,7 @@ These ids are stored in layout files, so none is ever renamed.
   nothing while the user keeps it hidden. It switches the panel once per change, so Herdr's own commands
   on the panel are not fought.
 - **After an overlay** of the mod closed over an open object, Herdr gives the keyboard to nobody. So
-  `returnKeyboard` has the tree or the detail take it (the detail when its edit form is open: `typing`), unless a terminal beside the detail has it, one is to
+  `returnKeyboard` has the tree or the detail take it (the detail when its edit form had it before the overlay: `typing`), unless a terminal beside the detail has it, one is to
   get it, or a press outside closed the overlay and put it somewhere itself.
 - **After a start** Herdr's spaces, tabs and panes arrive one after the other. The first tab
   leaves the open object in front, unless its space was never seen before (`bakers.spaces`): then the user made
@@ -396,7 +396,7 @@ The tree, from Herdr to the pixels:
    `repository.query`, built from the definition `ticket/list/closed.js` by `list/query.js`.
 5. **`ticket/presenter/tree.js`** narrows them by the filter and the search and gives the rows; what is
    folded stays the user's.
-6. **The view** draws them and wires the arrows, Enter, N, R and the menus. These go to the selection
+6. **The view** draws them and wires the arrows, Enter, F, N, R and the menus. These go to the selection
    (`openTicket`, `openProject`), to forms (`ui/form/dialog.js` with `ticket/form/create.js`)
    and to registered actions.
 
@@ -419,9 +419,9 @@ An open ticket goes the same way:
 defineList({
   id: "closed",
   label: "Recently closed",
-  query: { filters: [{ field: "project_id.id", op: "IN",   // the chosen projects; a value
-                       value: (ctx) => ctx.projects?.length ? ctx.projects : undefined },
-                     { field: "closed", op: "=", value: true }],  // undefined skips the condition
+  query: { filters: [{ field: "closed", op: "=", value: true },
+                     { field: "project_id.id", op: "=",  // the filter's project;
+                       value: (c) => c.project }],       // undefined skips the condition
            sort: "-closed_date" },        // a server list: the server filters, sorts, pages
   load: query,                            // ticket/repository.js
   exposed: { fields: ["id", "title"] },   // the filter field of the screen

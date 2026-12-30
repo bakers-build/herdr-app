@@ -76,6 +76,10 @@ const PATCHES: Record<string, [string, string][]> = {
     [`.id(\`object-\${o.kind}-\${o.id}-close\`)`, at('"close-" + o.id')],
   ],
   "ui/components/menu.js": [[`.id(\`pick-\${it.key}\`)`, at('"pick-" + it.key')]],
+  "ticket/view/document.js": [['.id("title")', at('"title"')]],
+  "ui/form/inputs.js": [
+    ["state.set(f.name, input.value());", `setShared("${PROBE}-form", input.value());`],
+  ],
   "ticket/view/comments.js": [[".id(`comment-${c.key}`)", at('"comment"')]],
   "ticket/view/tree.js": [
     [
@@ -111,7 +115,8 @@ function patchedTree(): string {
       if (parts.length !== 2) throw new Error(`${file}: expected ${text} exactly once`);
       code = parts.join(text + more);
     }
-    writeFileSync(path, `import { box, setShared } from "../../probe.js";\n${code}`);
+    const up = "../".repeat(file.split("/").length - 1);
+    writeFileSync(path, `import { box, setShared } from "${up}probe.js";\n${code}`);
   }
   return tree;
 }
@@ -309,15 +314,17 @@ describe.skipIf(!ON)("the tree layout", () => {
     expect(shell.typed()).toBe("");
   }, 40_000);
 
+  /** Opens the palette and closes it by Esc, over what is in front. */
+  async function palette() {
+    run("bakers.actions");
+    await until("the palette", () => overlays().includes("bakers"));
+    await Bun.sleep(900); // it has the keyboard
+    xdotool("key", "Escape");
+    await until("the palette to close", () => !overlays().includes("bakers"));
+    await Bun.sleep(700);
+  }
+
   test("the tree hears the keys after Esc closed the palette, and a run's terminal keeps its own", async () => {
-    const palette = async () => {
-      run("bakers.actions");
-      await until("the palette", () => overlays().includes("bakers"));
-      await Bun.sleep(900); // it has the keyboard
-      xdotool("key", "Escape");
-      await until("the palette to close", () => !overlays().includes("bakers"));
-      await Bun.sleep(700);
-    };
     await openProject();
     await Bun.sleep(700);
     await palette();
@@ -337,6 +344,80 @@ describe.skipIf(!ON)("the tree layout", () => {
     type("cd");
     await until("the text typed after it", () => agent.typed() === "abcd");
     run("terminal.kill", { terminal });
+  }, 60_000);
+
+  test("an edit form hears the keys after an overlay only when it had them before", async () => {
+    const typed = () => readShared(win.home)[`${PROBE}-form`] as string | undefined;
+    await openTicket(tickets[0]);
+    // it cannot be edited before it is read in full
+    await until("the ticket", () => {
+      const read = readShared(win.home)["bakers.panelTicket"] as { id: string } | undefined;
+      return read?.id === tickets[0];
+    });
+    await press("title");
+    await Bun.sleep(700);
+    type("a");
+    await until("the letter in the title", () => Boolean(typed()));
+    const before = typed() ?? "";
+    await palette();
+    type("b");
+    await until("the letter after it", () => typed() === `${before}b`);
+
+    await press(`row-${tickets[0]}`); // the form stays open, the tree has the keyboard
+    await Bun.sleep(700);
+    await palette();
+    xdotool("key", "Up");
+    const selected = () => readShared(win.home)["bakers.selected"];
+    await until(
+      "the row above",
+      () => activeChild(win.home, "center") === "detail-project" || selected() !== tickets[0],
+    );
+    expect(typed()).toBe(`${before}b`);
+  }, 60_000);
+
+  test("without the mouse: the filter opens, takes a project and is cleared, and the tree goes on", async () => {
+    const project = () => (readShared(win.home)["bakers.filter"] as any)?.project ?? null;
+    const dropdown = async (open: () => void) => {
+      open();
+      await until("the dropdown", () => overlays().includes("bakers"));
+      await Bun.sleep(900); // it has the keyboard
+    };
+    const closed = () => until("the dropdown to close", () => !overlays().includes("bakers"));
+    await openProject();
+    await Bun.sleep(700);
+    await dropdown(() => xdotool("key", "f"));
+    xdotool("key", "Up"); // the last kind, Project
+    xdotool("key", "Return");
+    await Bun.sleep(500);
+    xdotool("key", "Return"); // its first value
+    await until("the project", () => project() !== null);
+    await closed();
+    await Bun.sleep(700);
+    await dropdown(() => xdotool("key", "f"));
+    xdotool("key", "Up"); // Clear
+    xdotool("key", "Return");
+    await until("the filter to go", () => project() === null);
+    await closed();
+    await Bun.sleep(700);
+    xdotool("key", "Down"); // its first ticket
+    await inFront("detail-ticket");
+
+    run("bakers.actions");
+    await until("the palette", () => overlays().includes("bakers"));
+    await Bun.sleep(900);
+    type("filter proj");
+    await Bun.sleep(500);
+    xdotool("key", "Return");
+    await Bun.sleep(1200); // the palette has gone, the dropdown has the keyboard
+    xdotool("key", "Up");
+    xdotool("key", "Return");
+    await Bun.sleep(500);
+    xdotool("key", "Return");
+    await until("the project, by the palette", () => project() !== null);
+    await closed();
+    await Bun.sleep(700);
+    await press("chip-project");
+    await until("the filter to go", () => project() === null);
   }, 60_000);
 
   test("Files and Changes are in the bar only while a space's terminals are in front", async () => {

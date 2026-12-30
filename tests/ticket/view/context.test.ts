@@ -1097,18 +1097,55 @@ test("a label's removal is over only once the ticket was read after it", async (
   expect(copy.inner.saving.size).toBe(0);
 });
 
-test("after an overlay closed over the edit form the form has the keyboard again", async () => {
+/** An overlay over the open ticket that a key closes, between two ticks; who gets the keyboard. */
+async function overlayCloses(whileOpen = () => {}) {
   const front: any = await import("../../../mods/bakers/core/front.js");
-  onTicket();
   const Bakers = await load("bakers/main.js");
-  const copy = await panel();
-  click(find(copy.render(), "title"));
-  const title = copy.inner.doc.editor.inputs.input("title");
-  title.focused = false;
+  front.returnKeyboard();
+  env.shared["bakers.keyboard"] = null;
   asCopy("over", () => mount(Bakers, { view: "none", overlay: "over-1" }));
+  whileOpen();
+  front.returnKeyboard();
   retire("over");
   front.returnKeyboard();
   await flush();
-  expect(front.keyboardAsked()).toMatchObject({ by: "detail" });
+  return front.keyboardAsked()?.by;
+}
+
+test("after an overlay closed over the edit form the field typed into has the keyboard again", async () => {
+  onTicket();
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  const title = copy.inner.doc.editor.inputs.input("title");
+  const description = copy.inner.doc.editor.inputs.input("description");
+  expect(await overlayCloses(() => title.blur())).toBe("detail");
   expect(title.focused).toBe(true);
+  title.blur();
+  description.focus();
+  setSystemTime(new Date(Date.now() + 1000)); // a wish of its own
+  expect(await overlayCloses(() => description.blur())).toBe("detail");
+  expect(description.focused).toBe(true);
+  expect(title.focused).toBe(false);
+});
+
+test("an edit form that had lost the keyboard before the overlay does not get it", async () => {
+  onTicket();
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  const title = copy.inner.doc.editor.inputs.input("title");
+  title.blur(); // a press in the tree
+  expect(await overlayCloses()).toBe("tree");
+  expect(title.focused).toBe(false);
+});
+
+test("an edit form left for another ticket is no longer typed into", async () => {
+  onTicket();
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  for (const id of ["SHOP-56", "SHOP-41"]) {
+    share("bakers.selected", id);
+    await flush();
+  }
+  expect(find(copy.render(), "title")).toBeDefined(); // no form
+  expect(await overlayCloses()).toBe("tree");
 });

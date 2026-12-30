@@ -46,6 +46,7 @@ export class Follower {
     const id = selectedTicket();
     const other = id !== this.id;
     if (other) {
+      this.doc?.leave();
       this.id = id;
       this.doc = id ? new TicketDocument(id) : null;
     }

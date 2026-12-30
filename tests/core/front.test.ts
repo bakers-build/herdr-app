@@ -294,6 +294,14 @@ test("after a start a space the mod never saw brings the terminals, a known one 
   expect(start("s1", 250)).toBe(0); // also while it was away
 });
 
+test("the mod loaded anew over an open object leaves it in front, also in a space not seen before", () => {
+  env.shared["bakers.spaces"] = ["s1"];
+  env.layout = tree({ center: "detail-ticket" });
+  tabs(["a"], "a", "s2");
+  f.followTerminals(NOW);
+  expect(selected()).toEqual([]);
+});
+
 test("a tab the mod closed itself leaves no keyboard with the hidden one beside it", () => {
   env.layout = tree({ center: "detail-ticket" });
   tabs(["a", "b"], "b");
@@ -334,6 +342,20 @@ test("an overlay over a detail that is typed into gives the keyboard back there"
   retire("list");
   f.returnKeyboard();
   expect(f.keyboardAsked()).toMatchObject({ by: "detail" });
+});
+
+test("after a run was opened from an overlay a later overlay gives the tree the keyboard", async () => {
+  tabs(["a"], "a");
+  env.layout = tree({ center: "detail-ticket" });
+  await openList("ticket.actions");
+  f.showDetail("ticket", { keyboard: false }); // the run's terminal gets it
+  retire("list");
+  f.returnKeyboard();
+  expect(f.keyboardAsked()).toBe(null);
+  await openList("ticket.actions", "next");
+  retire("next");
+  f.returnKeyboard();
+  expect(f.keyboardAsked()).toMatchObject({ by: "tree" });
 });
 
 test("an overlay a press outside closed leaves the keyboard where the press put it", async () => {
