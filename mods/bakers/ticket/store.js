@@ -24,7 +24,7 @@ import { currentProjects } from "./filter.js";
 import * as repository from "./repository.js";
 import { named } from "./model.js";
 import { toMs } from "../core/format.js";
-import { lasting, signal } from "../core/signal.js";
+import { lasting, share, signal } from "../core/signal.js";
 import { activeRun, isClosed, onMyRunner, runOwners, since, waitsForRunner } from "./rules.js";
 
 export { LOAD_TIMEOUT_MS };
@@ -722,9 +722,9 @@ export async function serveRequested() {
   await Promise.all(reads);
 }
 
-/** Shares My runs among the chosen projects' tickets. */
+/** Shares My runs among the chosen projects' tickets; the views are told only of a difference. */
 export function publishMyRuns() {
   const s = getStore();
   const { count, ids } = s.myRuns(currentProjects());
-  setShared("bakers.myRuns", { count, ids, updated: s.updated });
+  share("bakers.myRuns", { count, ids, updated: s.updated });
 }

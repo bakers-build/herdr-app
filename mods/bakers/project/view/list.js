@@ -3,7 +3,7 @@
 // (project.count). The selection is shared (bakers.project), so the panel's project follows it.
 // Keys: Up and Down select, Enter, cmd-Enter or a double click show the project in the panel, / the
 // search, Esc clears it, R reads the projects and the numbers again. The projects are also read when
-// the tab opens and every minute while it is open, as the tickets are; the known rows stay meanwhile.
+// the tab opens and every minute while it is open; the known rows stay meanwhile.
 import { div } from "gpui-kit";
 import { h_flex, Input, InputState, ScrollHandle, v_flex } from "gpui-base";
 import { perform } from "../../core/actions.js";

@@ -1,32 +1,26 @@
-// ticket/window: what the ticket module does once per window, every 60 s: refresh the store and
-// publish the My runs count. On its first run it closes the ticket tabs left from versions that
-// opened tickets as tabs; a ticket now shows in the panel. Every two seconds it also tells which
-// of your offline runners have waiting tickets.
+// ticket/window: what the ticket module does once per window: load the store and keep the My runs
+// count published; after that nothing is read unless asked for. It closes the ticket tabs left
+// from versions that opened tickets as tabs; a ticket now shows in the panel. Every two seconds it
+// also tells which of your offline runners have waiting tickets.
 import { setShared, shared } from "herdr";
 import { closeAll } from "./tabs.js";
-import { getStore, loadError, loadExpired, publishMyRuns, ready } from "./store.js";
+import { getStore, publishMyRuns, ready } from "./store.js";
 import { currentProjects, loadChoices } from "../project/state.js";
 import { getRunners } from "../runner/store.js";
+import { follow } from "../core/signal.js";
 import { waitsForRunner } from "./rules.js";
 
-/** The window task, with its own memory of whether it has swept the tabs. */
+/** The window task; without an interval it runs once. */
 export function windowTask() {
-  let swept = false;
   return {
-    every: 60000,
-    async run() {
-      if (!swept) {
-        swept = true;
-        closeAll();
-        // New ticket draws its project choice from the project list in its first frame
-        loadChoices().catch(() => null);
-      }
-      // A first load that failed or hangs since an earlier tick is read again: nobody may press Retry.
-      loadExpired();
-      const failed = loadError() !== null;
-      if (!(await ready())) return;
-      const store = getStore();
-      if (store.updated ? Date.now() - store.updated > 1000 : failed) await store.refresh();
+    /** @param {import("gpui-kit").AsyncContext} cx */
+    async run(cx) {
+      // the count follows what is read later, with or without a Tickets list
+      follow(cx, publishMyRuns);
+      closeAll();
+      // New ticket draws its project choice from the project list in its first frame
+      loadChoices().catch(() => null);
+      await ready();
       publishMyRuns();
     },
   };

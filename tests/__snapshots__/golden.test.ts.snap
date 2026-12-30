@@ -2374,6 +2374,74 @@ exports[`golden: ticket.list R2-4 1`] = `
                 ],
                 "id": [
                   [
+                    "refresh",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    10,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    6,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "foreground",
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                "Refresh",
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "bg": [
+                  [
+                    "surface",
+                  ],
+                ],
+                "border": [
+                  [
+                    1,
+                  ],
+                ],
+                "border_color": [
+                  [
+                    "border",
+                  ],
+                ],
+                "cursor_pointer": [
+                  [],
+                ],
+                "flex_none": [
+                  [],
+                ],
+                "h": [
+                  [
+                    28,
+                  ],
+                ],
+                "hover": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "id": [
+                  [
                     "list-menu",
                   ],
                 ],

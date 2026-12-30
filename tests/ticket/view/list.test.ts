@@ -70,7 +70,7 @@ const listOfTwo = () =>
     ),
   });
 
-test("header: filter, ... and New ticket as drawn; the filter bar below", async () => {
+test("header: filter, Refresh, ... and New ticket as drawn; the filter bar below", async () => {
   const root = (await list()).render();
   expect(find(root, "view-menu")).toBeUndefined();
   const filter = find(root, "filter");
@@ -78,6 +78,7 @@ test("header: filter, ... and New ticket as drawn; the filter bar below", async 
   expect(filter.calls.h).toEqual([28]);
   const input = filter.nodes.find((n: any) => n.kind === "Input");
   expect(input.arg.placeholder).toBe("Filter, / focuses");
+  expect(texts(find(root, "refresh"))).toEqual(["Refresh"]);
   expect(texts(find(root, "list-menu"))).toEqual(["..."]);
   const create = find(root, "new-ticket");
   expect(texts(create)).toEqual(["New ticket"]);
@@ -525,7 +526,7 @@ test("AC8 a refresh answering while the first load hangs leaves no offline error
   hang();
   const copy = await mountWith({});
   backend();
-  copy.inner.refresh(cx());
+  void store.getStore().refresh(); // as a change does: the button is off while the first load is open
   await flush();
   expect(find(copy.render(), "row-SHOP-41")).toBeDefined();
   setSystemTime(new Date(Date.now() + 31_000));
@@ -862,6 +863,157 @@ test("a list chosen in a menu loads although the menu closes at once", async () 
   });
   expect(env.timers.filter((t) => t.owner === "menu" && t.ms === 30_000)).toEqual([]);
   retire("menu");
+  await flush();
+  expect(find(copy.render(), "row-SHOP-49")).toBeDefined();
+});
+
+// --- Refresh ------------------------------------------------------------------------------------
+
+/** The requests that read tickets or their runs, in a fixed order. */
+const ticketReads = () =>
+  fetched()
+    .filter((u) => /\/bb_ticket\/bb_ticket|bb_run\/ticket|bb_comment/.test(u))
+    .sort();
+
+/** Holds every request from now on; returns what lets them through. */
+function held() {
+  const serve = env.fetch;
+  let open = () => {};
+  const gate = new Promise<void>((ok) => (open = ok));
+  env.fetch = async (url: string, o?: any) => {
+    await gate;
+    return serve(url, o);
+  };
+  return () => {
+    env.fetch = serve;
+    open();
+  };
+}
+
+/** Picks the "..." menu's Refresh, as the menu does. */
+async function fromMenu(copy: any) {
+  env.calls.length = 0;
+  click(find(copy.render(), "list-menu"));
+  const spec: any = env.calls.find((c) => c.fn === "openOverlay")?.args[0];
+  env.calls.length = 0;
+  await actions.perform(spec.props.items[0].action);
+}
+
+test("Refresh reads the open tickets and the shown ticket once each; R and ... do the same", async () => {
+  activeSpace();
+  env.shared["bakers.selected"] = "SHOP-41";
+  backend();
+  const copy = await mountWith({});
+  const entries: [string, () => unknown][] = [
+    ["button", () => click(find(copy.render(), "refresh"))],
+    ["r", () => key(copy.render(), "r")],
+    ["menu", () => fromMenu(copy)],
+  ];
+  let first: string[] = [];
+  for (const [name, start] of entries) {
+    const release = held();
+    env.calls.length = 0;
+    await start();
+    await flush();
+    const sent = ticketReads();
+    first = first.length ? first : sent;
+    expect([name, sent]).toEqual([name, first]);
+    const open = find(copy.render(), "refresh");
+    expect(texts(open)).toEqual(["Refreshing…"]);
+    expect(open.calls.on_click).toBeUndefined();
+    env.calls.length = 0;
+    key(copy.render(), "r");
+    await fromMenu(copy);
+    await flush();
+    expect([name, ticketReads()]).toEqual([name, []]);
+    release();
+    await flush();
+    expect(texts(find(copy.render(), "refresh"))).toEqual(["Refresh"]);
+  }
+  expect(first.filter((u) => u.includes("/bb_ticket/bb_ticket/u41?")).length).toBe(1);
+  expect(new Set(first).size).toBe(first.length);
+});
+
+test("a failed refresh keeps the rows and shows why above them, with Retry", async () => {
+  activeSpace();
+  backend();
+  const copy = await mountWith({});
+  expect(find(copy.render(), "list-failure")).toBeUndefined();
+  const serve = env.fetch;
+  env.fetch = async () => new Response("down", { status: 500 }) as any;
+  click(find(copy.render(), "refresh"));
+  await flush();
+  const root = copy.render();
+  expect(find(root, "row-SHOP-41")).toBeDefined();
+  expect(texts(find(root, "list-failure"))).toContain("HTTP 500: bb_ticket/bb_ticket");
+  expect(texts(find(root, "refresh"))).toEqual(["Refresh"]);
+  expect(find(root, "refresh").calls.on_click).toBeDefined();
+  env.fetch = serve;
+  click(find(find(root, "list-failure"), "retry"));
+  await flush();
+  expect(find(copy.render(), "list-failure")).toBeUndefined();
+});
+
+test("a ticket that could not be read is named above the rows", async () => {
+  activeSpace();
+  backend();
+  const copy = await mountWith({});
+  store.getStore().fail("SHOP-56", new Error("no access"));
+  await flush();
+  expect(texts(find(copy.render(), "list-failure"))).toContain("SHOP-56: no access");
+});
+
+test("a refresh that hangs ends after 30 s and the button is on again", async () => {
+  activeSpace();
+  backend();
+  const copy = await mountWith({});
+  const serve = env.fetch;
+  env.fetch = () => new Promise(() => {});
+  click(find(copy.render(), "refresh"));
+  await flush();
+  expect(find(copy.render(), "refresh").calls.on_click).toBeUndefined();
+  setSystemTime(new Date(Date.now() + 30_000));
+  await tick();
+  const root = copy.render();
+  expect(texts(find(root, "refresh"))).toEqual(["Refresh"]);
+  expect(offline(find(root, "list-failure"))).toBe(true);
+  env.fetch = serve;
+  click(find(root, "refresh"));
+  await flush();
+  expect(find(copy.render(), "list-failure")).toBeUndefined();
+});
+
+const closedRead = () =>
+  fetched().some((u) => /bb_ticket\/bb_ticket\?.*closed/.test(decodeURIComponent(u)));
+
+for (const [name, start] of [
+  ["the button", (copy: any) => click(find(copy.render(), "refresh"))],
+  ["the ... entry", fromMenu],
+] as const)
+  test(`Refresh with ${name} starts Recently closed over`, async () => {
+    activeSpace();
+    backend();
+    const copy = await mountWith({ state: "closed" });
+    const before = copy.inner.server;
+    env.calls.length = 0;
+    await start(copy);
+    await flush();
+    expect(copy.inner.server).not.toBe(before);
+    expect(closedRead()).toBe(true);
+    expect(find(copy.render(), "row-SHOP-49")).toBeDefined();
+  });
+
+test("a failed closed page is asked for again while a refresh is open", async () => {
+  activeSpace();
+  backend();
+  const serve = env.fetch;
+  env.fetch = () => new Promise(() => {});
+  const copy = await mountWith({ state: "closed" });
+  fireTimers(30_000);
+  await flush();
+  expect(store.getStore().loading).toBe(true); // the clock has not moved: the refresh stays open
+  env.fetch = serve;
+  click(find(copy.render(), "retry"));
   await flush();
   expect(find(copy.render(), "row-SHOP-49")).toBeDefined();
 });

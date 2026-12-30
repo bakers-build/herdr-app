@@ -3,7 +3,19 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { activeSpace, backend, live, resetMod } from "../fixtures/shop";
 import { world } from "../fixtures/runners";
-import { cx, env, fetched, flush, reset, runs } from "../harness";
+import {
+  click,
+  cx,
+  env,
+  fetched,
+  find,
+  fireTimers,
+  flush,
+  load,
+  mount,
+  reset,
+  runs,
+} from "../harness";
 
 const { all, get } = await import("../../mods/bakers/core/registry.js");
 const { signal }: any = await import("../../mods/bakers/core/signal.js");
@@ -26,7 +38,7 @@ beforeEach(() => {
 
 afterEach(() => setSystemTime());
 
-test("the window task closes leftover ticket tabs once, never the Tickets tab", async () => {
+test("the window task closes leftover ticket tabs, never the Tickets tab", async () => {
   activeSpace();
   backend();
   env.spaces[0].tabs.push(
@@ -34,18 +46,13 @@ test("the window task closes leftover ticket tabs once, never the Tickets tab", 
     { id: "t6", name: "SHOP-49 closed", index: 3 },
   );
   env.panes = ["t5", "t6"].map(modPane);
-  const task = windowTask();
-  await task.run();
+  await windowTask().run(cx());
   await flush();
   const closes = () => runs().filter((r) => r[0] === "tab.close");
   expect(closes()).toEqual([
     ["tab.close", { id: "t5" }],
     ["tab.close", { id: "t6" }],
   ]);
-  env.calls.length = 0;
-  await task.run();
-  await flush();
-  expect(closes()).toEqual([]);
   expect(runs().some((r) => r[0] === "tab.rename")).toBe(false);
 });
 
@@ -63,7 +70,7 @@ test("the sweep leaves a tab with an agent or a terminal pane, whatever its name
     { pane: "p-t7b", terminal: "t3", tab: "t7", title: "zsh" },
     modPane("t8"),
   ];
-  await windowTask().run();
+  await windowTask().run(cx());
   await flush();
   expect(runs().filter((r) => r[0] === "tab.close")).toEqual([["tab.close", { id: "t5" }]]);
 });
@@ -174,30 +181,79 @@ test("a full read and a request for the selected ticket read it once", async () 
   expect(fetched().filter((u) => u.includes("/bb_ticket/bb_ticket/u41")).length).toBe(1);
 });
 
-// HERDRAPP-51 review R1: bakers was unreachable when Herdr started and nobody presses Retry.
+/** The requests that read tickets, their runs or their comments. */
+const ticketReads = () => fetched().filter((u) => /bb_ticket|bb_run\/ticket|bb_comment/.test(u));
+/** One per full read. */
+const fullReads = () => fetched().filter((u) => u.includes("/bb_run/ticket")).length;
+
+/** Ten minutes in which every timer fires and nothing else happens. */
+async function idle() {
+  for (let i = 0; i < 10; i++) {
+    setSystemTime(new Date(Date.now() + 60_000));
+    fireTimers(60_000);
+    await flush();
+  }
+}
+
+/** The window's status block with the Tickets list, as in a window that just started. */
+async function startWindow(views = ["shell.status", "ticket.list"]) {
+  const Bakers = await load("bakers/main.js");
+  const copies = views.map((view) => mount(Bakers, { view }));
+  await flush();
+  return copies;
+}
+
+test("after the first load nothing is read while nothing happens", async () => {
+  activeSpace();
+  backend();
+  await startWindow(["shell.status", "ticket.list", "ticket.context"]);
+  expect(ticketReads().length).toBeGreaterThan(0);
+  env.calls.length = 0;
+  await idle();
+  expect(ticketReads()).toEqual([]);
+});
+
+// bakers was unreachable when Herdr started.
 for (const [name, broken] of [
   ["failed", async () => new Response("down", { status: 500 }) as any],
   ["hanging", () => new Promise(() => {})],
 ] as const) {
-  test(`the tick after a ${name} first load reads the tickets again`, async () => {
+  test(`a ${name} first load waits for Retry`, async () => {
     activeSpace();
     backend();
     const serve = env.fetch;
-    const { getStore, loadError } = await import("../../mods/bakers/ticket/store.js");
     env.fetch = broken as any;
-    const task = windowTask();
-    const first = task.run();
+    const [, list] = await startWindow();
+    setSystemTime(new Date(Date.now() + 30_000));
+    get("window.task", "ticket.run")?.run(); // ends what hangs
     await flush();
-    expect(getStore().updated).toBeNull();
     env.fetch = serve;
-    setSystemTime(new Date(Date.now() + 60_000));
-    await task.run();
-    await first;
-    expect(loadError()).toBeNull();
-    expect(getStore().tickets.length).toBeGreaterThan(0);
+    env.calls.length = 0;
+    await idle();
+    expect(ticketReads()).toEqual([]);
+    click(find(list.render(), "retry"));
+    await flush();
+    expect(fullReads()).toBe(1);
     expect((env.shared["bakers.myRuns"] as any).count).toBeGreaterThan(0);
   });
 }
+
+test("My runs follows the store without a list, and an unchanged count signals nothing", async () => {
+  activeSpace();
+  backend();
+  await startWindow(["shell.status"]);
+  const { getStore } = await import("../../mods/bakers/ticket/store.js");
+  const { version } = await import("../../mods/bakers/core/signal.js");
+  expect((env.shared["bakers.myRuns"] as any).ids).toEqual(["SHOP-41"]);
+  getStore().user = { uuid: "nobody", name: "", names: [] };
+  signal();
+  await flush();
+  expect((env.shared["bakers.myRuns"] as any).count).toBe(0);
+  const rest = version();
+  signal();
+  await flush();
+  expect(version()).toBe(rest + 1);
+});
 
 const mine = { uuid: "u-me" };
 const offline = { uuid: "c1", label: "box · shop", online: false, owner: { uuid: "u-me" } };

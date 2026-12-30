@@ -39,13 +39,13 @@ test("status: bakers offline when the CLI is missing", async () => {
   expect(texts(view.render())).toEqual(["bakers offline"]);
 });
 
-test("status: refreshes every 60 s", async () => {
+test("status: the tickets are read at the start, not on an interval", async () => {
   const Bakers = await load("bakers/main.js");
   activeSpace();
   backend();
   mount(Bakers, { view: "shell.status" });
   await flush();
-  expect(env.timers.some((t) => t.every && t.ms === 60000)).toBe(true);
+  expect(registry.get("window.task", "ticket.refresh")?.every).toBeUndefined();
 });
 
 test("a window task without an interval runs once", async () => {

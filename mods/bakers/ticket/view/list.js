@@ -2,9 +2,10 @@
 // Tickets filter (ticket/filter) picks with the list engine over the store's open tickets of
 // every readable project, or over the pages a server list loads, keeps what the filter and the
 // chosen projects let through, maps each row with the card view mode and draws the header (the
-// header.tool contributions, the / text field, ... and New ticket), the filter bar (Projects
-// first), the cards, the pager and the hints. Keys: Up and Down select (the panel follows), Enter, cmd-Enter or a double
-// click show the ticket in the panel (no tab), / the filter, N a new ticket, R refreshes.
+// header.tool contributions, the / text field, Refresh, ... and New ticket), the filter bar
+// (Projects first), a failure the rows would hide, the cards, the pager and the hints. Keys: Up and
+// Down select (the panel follows), Enter, cmd-Enter or a double click show the ticket in the panel
+// (no tab), / the filter, N a new ticket, R refreshes.
 import { div, svg } from "gpui-kit";
 import { h_flex, Input, InputState, v_flex } from "gpui-base";
 import { openRoute, viewOf } from "../../core/router.js";
@@ -108,8 +109,6 @@ export default class TicketList {
   server = { key: null, rows: [], more: false, page: -1 };
   /** @type {any[]} the header.tool views */
   tools = [];
-  /** @type {string | null} the project choice and user whose My runs count was last published */
-  myRunsFor = null;
   /** @type {string | null} the project counts last shared with the Projects popup */
   countsShared = null;
   /** @type {unknown} when the search field was last asked to be emptied (operations/project.js) */
@@ -169,18 +168,13 @@ export default class TicketList {
     // when the store has none yet, and what was asked for is read.
     if (needsLoad()) lasting(cx, () => void ready());
     serve(cx);
-    // The rail counts My runs among the chosen projects; the signed-in user may answer after
-    // the tickets, so a user newly known counts anew.
-    const scope = JSON.stringify(projects);
-    const countedFor = JSON.stringify([projects, getStore().user?.uuid ?? null]);
-    if (countedFor !== this.myRunsFor && getStore().updated !== null) {
-      this.myRunsFor = countedFor;
-      publishMyRuns();
-    }
+    // The rail counts My runs among the chosen projects.
+    if (getStore().updated !== null) publishMyRuns();
     this.shareCounts();
-    // The server list's rows belong to a project choice: a new choice starts over.
+    // The server list's rows belong to a project choice and to the last refresh: a new one of
+    // either starts over.
     if (!server) return;
-    const skey = `${scope}:${server.def.id}:${server.args.join(":")}`;
+    const skey = `${getStore().epoch()}:${JSON.stringify(projects)}:${server.def.id}:${server.args.join(":")}`;
     if (this.server.key !== skey) this.server = { key: skey, rows: [], more: false, page: -1 };
     const page = list === server ? this.page : 0;
     const at = this.server;
@@ -280,15 +274,19 @@ export default class TicketList {
     openMenu([{ label: "Refresh", action: ["ticket.refresh"] }]);
   }
 
-  /** @param {import("gpui-kit").Context} cx */
+  /** What Refresh, R and Retry do; nothing is read while a refresh is open.
+   *  @param {import("gpui-kit").Context} cx */
   refresh(cx) {
-    // a server list asks for its pages anew
-    this.server = { key: null, rows: [], more: false, page: -1 };
+    // a failed page is asked for again, also while a refresh is open
+    if (this.server.failure) this.server.key = null;
+    if (!getStore().loading) lasting(cx, () => void refresh());
     this.check(cx);
-    cx.spawn(async (cx) => {
-      await refresh();
-      cx.notify();
-    });
+  }
+
+  refreshButton() {
+    const { loading } = getStore();
+    const label = loading ? "Refreshing…" : "Refresh";
+    return button("refresh", label, (_e, cx) => this.refresh(cx), { disabled: loading });
   }
 
   /** @param {any} e @param {any} cx */
@@ -343,6 +341,7 @@ export default class TicketList {
               .child(Input.new(this.filter).w_full()),
           )
           .child(div().flex_1())
+          .child(this.refreshButton())
           .child(button("list-menu", "...", () => this.menu()))
           .child(button("new-ticket", "New ticket", () => openForm("create"), { primary: true })),
       )
@@ -492,6 +491,8 @@ export default class TicketList {
         : records.length
           ? null
           : classify(loadError() ?? unknownProject(currentProjects()));
+    // Rows that stay after a failed read do not tell of it: the failure stands above them.
+    const stale = records.length ? classify(loadError()) : null;
     return v_flex()
       .id("tickets")
       .size_full()
@@ -503,6 +504,13 @@ export default class TicketList {
       .track_focus(this.handle)
       .on_key_down((e, cx) => this.onKey(e, cx))
       .child(this.header(cx))
+      .when(Boolean(stale), (el) =>
+        el.child(
+          div()
+            .id("list-failure")
+            .child(failureView(stale ?? NO_FAILURE, (_e, cx) => this.refresh(cx))),
+        ),
+      )
       .child(
         v_flex()
           .id("rows")

@@ -147,7 +147,12 @@ export function register() {
   define("action", "ticket.ofProject", { run: showTicketsOf });
   define("action", "ticket.classify", { run: classify });
   define("action", "ticket.labels", { run: labels });
-  define("action", "ticket.refresh", { run: requestRefresh });
+  // the "..." entry and the other menus: like the list's button, nothing while a refresh is open
+  define("action", "ticket.refresh", {
+    run: () => {
+      if (!getStore().loading) requestRefresh();
+    },
+  });
   define("action", "ticket.showAgent", { run: (/** @type {string} */ id) => showAgent(id) });
   define("action", "ticket.move", {
     run: (/** @type {string} */ id) => openRoute("ticket.actions", { ticket: id, page: "move" }),
