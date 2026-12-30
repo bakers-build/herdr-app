@@ -21,18 +21,14 @@ async function panel() {
 const section = (copy: any) => find(copy.render(), "related-project-threads");
 const row = (copy: any, id: string) => texts(find(copy.render(), `related-${id}`));
 
-test("it stands between Runners and Open tickets", async () => {
+test("it stands after Runners", async () => {
   await read([thread("t1")]);
   const ids: string[] = [];
   walk((await panel()).render(), (n) => {
     const id = n.calls.id?.[0];
     if (/^related-project-/.test(id)) ids.push(id);
   });
-  expect(ids).toEqual([
-    "related-project-runners",
-    "related-project-threads",
-    "related-project-tickets",
-  ]);
+  expect(ids).toEqual(["related-project-runners", "related-project-threads"]);
 });
 
 test("a running row: title, runner, state and runtime, and End", async () => {

@@ -9,7 +9,6 @@ import Status from "./view/status.js";
 import Tree from "./view/tree.js";
 import RunHeader from "./view/run.js";
 import * as commands from "./view/commands.js";
-import { ticketRows } from "./presenter/project.js";
 import { windowTask } from "./window.js";
 import { openTicket, selectedTicket } from "./tabs.js";
 import { hasRun, runArea, showAgent } from "./terminal.js";
@@ -33,13 +32,7 @@ import closed from "./list/closed.js";
 import myRuns from "./list/my-runs.js";
 import open from "./list/open.js";
 import { setFilter } from "./filter.js";
-import { getStore, loadError, loadExpired, requestRefresh, serve } from "./store.js";
-
-/** Whether the tickets were read, and why the last read failed. */
-const state = () => {
-  loadExpired();
-  return { loaded: getStore().updated !== null, error: loadError() };
-};
+import { getStore, requestRefresh, serve } from "./store.js";
 
 export function register() {
   // A ticket opens in the middle, never as a tab: the kind recognises leftover "<ID> <state>" tabs,
@@ -106,16 +99,6 @@ export function register() {
   define("form", "restart", { build: restartForm });
   define("form", "edit", { build: ticketEditForm });
   define("form", "section", { build: sectionForm, now: sectionNow });
-  // What a project shows of its tickets.
-  define("manage.related", "project-tickets", {
-    of: "projects",
-    label: "Open tickets",
-    order: 2,
-    rows: (/** @type {string} */ project) => ticketRows(getStore().records(), project),
-    state,
-    open: (/** @type {string} */ id) => ["ticket.open", id],
-    retry: ["ticket.refresh"],
-  });
   define("action", "ticket.open", { run: (/** @type {string} */ id) => openTicket(id) });
   define("action", "ticket.classify", { run: classify });
   define("action", "ticket.labels", { run: labels });

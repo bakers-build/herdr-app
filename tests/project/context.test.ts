@@ -1,4 +1,4 @@
-// The open project in the right panel (route project.context), beside the list.
+// The overview of the open project in the middle (route project.context), above its main thread.
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { bakersLayout } from "../../scripts/layout.js";
 import { MACHINES, RUNNERS, world } from "../fixtures/runners";
@@ -124,7 +124,7 @@ test("nothing selected says so", async () => {
   expect(texts((await mounted()).render())).toEqual(["No project selected"]);
 });
 
-test("AC6: description, repository, environments, runners with state, open tickets", async () => {
+test("AC6: description, repository, environments, runners with state; no tickets", async () => {
   const root = (await opened()).render();
   expect(texts(find(root, "project-header"))).toEqual([
     "acme-shop",
@@ -156,13 +156,8 @@ test("AC6: description, repository, environments, runners with state, open ticke
     "online",
     "Stop runner",
   ]);
-  expect(section(root, "related-project-tickets")).toEqual([
-    "Open tickets",
-    "SHOP-2 Title SHOP-2",
-    "plan",
-    "SHOP-1 Title SHOP-1",
-    "working",
-  ]);
+  expect(find(root, "related-project-tickets")).toBeUndefined();
+  expect(texts(root)).not.toContain("Show tickets");
   expect(JSON.stringify(texts(root))).not.toContain("hush");
 });
 
@@ -191,7 +186,6 @@ test("AC6: nothing held reads None", async () => {
   expect(section(root, "project-repository")).toEqual(["REPOSITORY", "None"]);
   expect(section(root, "project-environments")).toEqual(["ENVIRONMENTS", "None that you can see"]);
   expect(section(root, "related-project-runners")).toEqual(["Runners", "None"]);
-  expect(section(root, "related-project-tickets")).toEqual(["Open tickets", "None"]);
 });
 
 test("AC6: a field the server leaves out reads Not readable for you", async () => {
@@ -199,16 +193,6 @@ test("AC6: a field the server leaves out reads Not readable for you", async () =
   const root = (await opened({ projects: [hidden] })).render();
   expect(section(root, "project-description")).toEqual(["DESCRIPTION", "Not readable for you"]);
   expect(section(root, "project-repository")).toEqual(["REPOSITORY", "Not readable for you"]);
-});
-
-test("AC7: a ticket opens as from the Tickets list", async () => {
-  const root = (await opened()).render();
-  env.calls.length = 0;
-  click(find(root, "related-SHOP-1"));
-  await flush(1);
-  expect(env.shared["bakers.selected"]).toBe("SHOP-1");
-  expect(runs()).toEqual([["layout.select", { stack: "center", child: "detail-ticket" }]]);
-  expect(env.shared["bakers.project"]).toBe("p1"); // the project keeps its place
 });
 
 test("AC8: a click on a runner's name opens no overlay and unfolds its settings", async () => {
@@ -395,11 +379,11 @@ test("the poll redraws when another module's rows change", async () => {
   poll();
   expect(notified).toBe(0);
   env.fetch = broken;
-  await tickets.refresh();
+  await runners.load();
   poll();
   expect(notified).toBe(1);
-  expect(section(copy.render(), "related-project-tickets")).toContain(
-    "HTTP 500: bb_ticket/bb_ticket",
+  expect(section(copy.render(), "related-project-runners")).toContain(
+    "HTTP 500: bb_conductor/bb_conductor",
   );
 });
 
@@ -494,4 +478,64 @@ test("Open as space follows its machine and a runner that appears", async () => 
   expect(changed()).toBe(1);
   expect(spaceButton(copy).calls.disabled).toBeUndefined();
   expect(spaceReason(copy)).toBeUndefined();
+});
+
+// HERDRAPP-68 AC7: the overview above the main thread, which one can fold.
+const overview = () => findNode(env.layout, "project-overview");
+const resizes = () => runs().filter(([c]: any) => c === "layout.resize");
+
+test("the fold control leaves the header and brings the overview back", async () => {
+  const copy = await opened();
+  env.calls.length = 0;
+  click(find(copy.render(), "project-fold"));
+  expect(env.shared["bakers.overviewFolded"]).toBe(true);
+  expect(resizes()).toEqual([["layout.resize", { id: "project-overview", px: 48 }]]);
+  let root = copy.render();
+  expect(find(root, "project-header").calls.h).toEqual([48]);
+  expect(texts(root)).toEqual([
+    "acme-shop",
+    "ACMESHOP",
+    "Acme Inc",
+    "Open on the web",
+    "Open as space",
+  ]);
+  env.calls.length = 0;
+  click(find(root, "project-fold"));
+  expect(env.shared["bakers.overviewFolded"]).toBe(false);
+  expect(resizes()).toEqual([["layout.resize", { id: "project-overview", weight: 1 }]]);
+  root = copy.render();
+  expect(section(root, "project-description")).toEqual(["DESCRIPTION", "The shop of acme"]);
+});
+
+test("a folded overview the user drags larger, or a new layout, unfolds it", async () => {
+  const copy = await opened();
+  click(find(copy.render(), "project-fold"));
+  fireTimers(300);
+  expect(env.shared["bakers.overviewFolded"]).toBe(true); // layout() may not tell the fold yet
+  overview().size = { px: 48 };
+  setSystemTime(Date.now() + 3000);
+  fireTimers(300);
+  expect(env.shared["bakers.overviewFolded"]).toBe(true);
+  overview().size = { px: 200 };
+  fireTimers(300);
+  expect(env.shared["bakers.overviewFolded"]).toBe(false);
+  expect(find(copy.render(), "project-description")).toBeDefined();
+});
+
+test("the overview takes the keyboard when it is asked to, once, and only in front", async () => {
+  const copy = await opened();
+  let taken = 0;
+  copy.inner.handle.focus = () => taken++;
+  env.shared["bakers.keyboard"] = { by: "tree", at: 1 };
+  fireTimers(300);
+  expect(taken).toBe(0);
+  env.shared["bakers.keyboard"] = { by: "detail", at: 2 };
+  fireTimers(300);
+  fireTimers(300);
+  expect(taken).toBe(1);
+  env.shared["bakers.front"] = null;
+  findNode(env.layout, "center").active = "detail-ticket";
+  env.shared["bakers.keyboard"] = { by: "detail", at: 3 };
+  fireTimers(300);
+  expect(taken).toBe(1);
 });
