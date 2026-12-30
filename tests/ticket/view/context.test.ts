@@ -1048,20 +1048,20 @@ test("a ticket is read when it is first selected, and once more after a refresh"
   const copy = await panel();
   env.calls.length = 0;
   for (const id of ["SHOP-56", "SHOP-41", "SHOP-56"]) {
-    tabs.selectTicket(id);
+    tabs.openTicket(id);
     await flush();
     expect(texts(find(copy.render(), "doc-header"))[0]).toBe(id);
   }
   expect(ticketRequests("u56")).toBe(1);
   expect(ticketRequests("u41")).toBe(0);
   expect(activityRequests()).toBe(1); // SHOP-56's, none for its read's own rise
-  tabs.selectTicket("SHOP-41");
+  tabs.openTicket("SHOP-41");
   await flush();
   await store.refresh();
   await flush();
   env.calls.length = 0;
   const release = holdDetail();
-  tabs.selectTicket("SHOP-56");
+  tabs.openTicket("SHOP-56");
   await flush();
   expect(find(copy.render(), "section-description")).toBeDefined(); // the known data meanwhile
   release();
@@ -1078,7 +1078,7 @@ const activityOf = () =>
 
 test("a known ticket shows its known activity; only a changed one reads it again", async () => {
   const copy = await panel(true, moved);
-  tabs.selectTicket("SHOP-56");
+  tabs.openTicket("SHOP-56");
   await flush();
   expect(activityOf()).toEqual(["SHOP-41", "SHOP-56"]);
   env.calls.length = 0;
@@ -1086,7 +1086,7 @@ test("a known ticket shows its known activity; only a changed one reads it again
     ["SHOP-41", "draft to working"],
     ["SHOP-56", "draft to plan"],
   ]) {
-    tabs.selectTicket(id);
+    tabs.openTicket(id);
     await flush();
     expect(activity(copy)).toBe(entry);
   }
@@ -1100,7 +1100,7 @@ test("a known ticket shows its known activity; only a changed one reads it again
     await flush();
     expect(activityOf()).toEqual([]);
     for (const id of ["SHOP-41", "SHOP-56", "SHOP-41"]) {
-      tabs.selectTicket(id);
+      tabs.openTicket(id);
       await flush();
     }
     expect(activityOf()).toEqual(["SHOP-41"]);
@@ -1113,13 +1113,13 @@ test("the activity of a ticket left before its first read was over is not read t
   await panel();
   env.calls.length = 0;
   const release = holdDetail();
-  tabs.selectTicket("SHOP-56");
+  tabs.openTicket("SHOP-56");
   await flush();
-  tabs.selectTicket("SHOP-41");
+  tabs.openTicket("SHOP-41");
   await flush();
   release();
   await flush();
-  tabs.selectTicket("SHOP-56");
+  tabs.openTicket("SHOP-56");
   await flush();
   expect(activityOf()).toEqual(["SHOP-56"]);
 });
@@ -1130,15 +1130,15 @@ test("an activity that could not be read is tried again on the next selection, n
   env.fetch = async (url: string, opts?: any) =>
     String(url).includes("bb_activity") ? new Response("down", { status: 500 }) : serve(url, opts);
   env.calls.length = 0;
-  tabs.selectTicket("SHOP-56");
+  tabs.openTicket("SHOP-56");
   await flush();
   signals.signal();
   await flush();
   expect(activityOf()).toEqual(["SHOP-56"]);
   env.fetch = serve;
-  tabs.selectTicket("SHOP-41");
+  tabs.openTicket("SHOP-41");
   await flush();
-  tabs.selectTicket("SHOP-56");
+  tabs.openTicket("SHOP-56");
   await flush();
   expect(activityOf()).toEqual(["SHOP-56", "SHOP-56"]);
   expect(activity(copy)).toBe("draft to plan");
@@ -1171,7 +1171,7 @@ test("a ticket that cannot be read is not read again by signals; Retry reads it"
       ? Promise.resolve(new Response("nope", { status: 500 }))
       : serve(url, opts);
   env.calls.length = 0;
-  tabs.selectTicket("SHOP-56");
+  tabs.openTicket("SHOP-56");
   await flush();
   expect(ticketRequests("u56")).toBe(1);
   for (let i = 0; i < 5; i++) {
@@ -1211,7 +1211,7 @@ test("a known ticket that cannot be read again keeps its data and shows why, wit
 /** Selects the ticket in an overlay's call, which closes it: the reads wait for the status block. */
 async function selectInOverlay(id: string) {
   asCopy("overlay", () => mount(class {}, { overlay: "overlay-1" }));
-  await hostCall("overlay", () => tabs.selectTicket(id));
+  await hostCall("overlay", () => tabs.openTicket(id));
   retire("overlay");
 }
 
@@ -1238,7 +1238,7 @@ test("reads an overlay left for a ticket left meanwhile do not touch the ticket 
   const copy = await panel(true, moved);
   await selectInOverlay("SHOP-56");
   expect(header(copy)).toBe("SHOP-56");
-  tabs.selectTicket("SHOP-41");
+  tabs.openTicket("SHOP-41");
   await flush();
   expect(activity(copy)).toBe("draft to working");
   env.calls.length = 0;
@@ -1252,7 +1252,7 @@ test("reads an overlay left for a ticket left meanwhile do not touch the ticket 
 test("a change is not missed while reads for a ticket left meanwhile were waiting", async () => {
   await panel();
   await selectInOverlay("SHOP-56");
-  tabs.selectTicket("SHOP-41");
+  tabs.openTicket("SHOP-41");
   await flush();
   const serve = env.fetch;
   env.fetch = (url: string, opts?: any) =>
@@ -1283,7 +1283,7 @@ test("an activity answered after another ticket was selected in an overlay is no
     if (String(url).includes("bb_activity")) await gate;
     return serve(url, opts);
   };
-  tabs.selectTicket("SHOP-56");
+  tabs.openTicket("SHOP-56");
   await flush();
   await selectInOverlay("SHOP-57"); // its own activity read still waits for the status block
   release();

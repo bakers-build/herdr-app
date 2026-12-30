@@ -11,6 +11,8 @@ const writeTools = {
   bakers_ticket_create: { identifier: "SHOP-70", state: "qualification" },
 };
 
+const { findNode }: any = await import("../../../mods/bakers/core/herdr.js");
+
 beforeEach(() => {
   reset();
   resetMod();
@@ -53,7 +55,7 @@ test("New ticket creates with the project and an existing ticket's workflow, the
   expect(closed()).toBe(true);
 });
 
-// HERDRAPP-51 AC6: New ticket asks for its project unless exactly one project is chosen.
+// New ticket asks for its project; the one in front is chosen first.
 const PROJECTS = [
   { id: "p1", name: "acme-shop", key: "ACMESHOP", workspace: { id: "w1", name: "acme" } },
   { id: "p2", name: "shop", key: "BSHOP", workspace: { id: "w2", name: "beta" } },
@@ -65,8 +67,7 @@ const TICKETS = [
 ];
 
 /** The dialog for New ticket, with the project list loaded as the window task does. */
-async function createDialog(chosen: string[], selected: string | null = null) {
-  env.shared["bakers.projects"] = chosen;
+async function createDialog(selected: string | null = null) {
   if (selected) env.shared["bakers.selected"] = selected;
   activeSpace();
   backend({ ...writeTools, jsonapi: { projects: PROJECTS, tickets: TICKETS } });
@@ -91,22 +92,18 @@ async function submit(copy: any) {
   return writes().find(([t]) => t === "bakers_ticket_create")?.[1];
 }
 
-test("AC6 with exactly one chosen project there is no project field and that project is used", async () => {
-  const copy = await createDialog(["p2"]);
-  expect(projectChoices(copy)).toBeNull();
-  expect((await submit(copy))?.project).toBe("p2");
-});
-
-test("AC6 with none chosen every project is offered, the selected ticket's project first", async () => {
-  const copy = await createDialog([], "BSHOP-1");
+test("every project is offered, the selected ticket's project first", async () => {
+  const copy = await createDialog("BSHOP-1");
   expect(projectChoices(copy)).toEqual(["acme / acme-shop", "beta / shop", "gamma / shop"]);
   expect(copy.inner.state.values.project).toBe("beta / shop");
   expect((await submit(copy))?.project).toBe("p2");
 });
 
-test("AC6 with several chosen only those are offered; a click picks one", async () => {
-  const copy = await createDialog(["p1", "p3"]);
-  expect(projectChoices(copy)).toEqual(["acme / acme-shop", "gamma / shop"]);
+test("with a project in front that one is chosen; a click picks another", async () => {
+  env.shared["bakers.project"] = "p1";
+  findNode(env.layout, "center").active = "detail-project";
+  const copy = await createDialog("BSHOP-1");
+  expect(copy.inner.state.values.project).toBe("acme / acme-shop");
   click(find(copy.render(), "project-gamma / shop"));
   expect((await submit(copy))?.project).toBe("p3");
 });

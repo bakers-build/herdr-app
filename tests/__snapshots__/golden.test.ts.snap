@@ -77,18 +77,6 @@ exports[`golden: shell.status 1`] = `
     {
       "arg": undefined,
       "calls": {
-        "truncate": [
-          [],
-        ],
-      },
-      "kind": "div",
-      "nodes": [
-        "All projects",
-      ],
-    },
-    {
-      "arg": undefined,
-      "calls": {
         "font_semibold": [
           [],
         ],
@@ -429,7 +417,7 @@ exports[`golden: shell.tabs R2-4 1`] = `
               },
               "kind": "div",
               "nodes": [
-                "Tickets 2",
+                "notes",
               ],
             },
           ],
@@ -1350,7 +1338,7 @@ exports[`golden: shell.tabs R2-3 1`] = `
               },
               "kind": "div",
               "nodes": [
-                "Tickets 2",
+                "notes",
               ],
             },
           ],
@@ -1649,13 +1637,13 @@ exports[`golden: shell.tabs R2-3 1`] = `
 }
 `;
 
-exports[`golden: ticket.list R2-4 1`] = `
+exports[`golden: ticket.tree 1`] = `
 {
   "arg": undefined,
   "calls": {
     "bg": [
       [
-        "surface",
+        "chrome",
       ],
     ],
     "font_family": [
@@ -1665,7 +1653,7 @@ exports[`golden: ticket.list R2-4 1`] = `
     ],
     "id": [
       [
-        "tickets",
+        "tree",
       ],
     ],
     "min_h": [
@@ -1674,6 +1662,17 @@ exports[`golden: ticket.list R2-4 1`] = `
       ],
     ],
     "on_key_down": [
+      [
+        "[fn]",
+      ],
+    ],
+    "on_mouse_down:left": [
+      [
+        "left",
+        "[fn]",
+      ],
+    ],
+    "on_mouse_down_out": [
       [
         "[fn]",
       ],
@@ -1688,14 +1687,14 @@ exports[`golden: ticket.list R2-4 1`] = `
     ],
     "text_size": [
       [
-        13,
+        12,
       ],
     ],
     "track_focus": [
       [
         {
           "focus": "[fn]",
-          "focused": true,
+          "focused": false,
         },
       ],
     ],
@@ -1715,24 +1714,22 @@ exports[`golden: ticket.list R2-4 1`] = `
             "border",
           ],
         ],
+        "flex_none": [
+          [],
+        ],
         "gap": [
           [
-            8,
+            6,
           ],
         ],
         "id": [
           [
-            "list-header",
+            "tree-head",
           ],
         ],
-        "px": [
+        "p": [
           [
-            12,
-          ],
-        ],
-        "py": [
-          [
-            10,
+            8,
           ],
         ],
       },
@@ -1743,12 +1740,7 @@ exports[`golden: ticket.list R2-4 1`] = `
           "calls": {
             "gap": [
               [
-                8,
-              ],
-            ],
-            "id": [
-              [
-                "list-tools",
+                6,
               ],
             ],
             "items_center": [
@@ -1775,14 +1767,17 @@ exports[`golden: ticket.list R2-4 1`] = `
                     "border",
                   ],
                 ],
+                "flex_1": [
+                  [],
+                ],
                 "h": [
                   [
-                    28,
+                    26,
                   ],
                 ],
                 "id": [
                   [
-                    "filter",
+                    "tree-search",
                   ],
                 ],
                 "items_center": [
@@ -1809,16 +1804,6 @@ exports[`golden: ticket.list R2-4 1`] = `
                     6,
                   ],
                 ],
-                "text_color": [
-                  [
-                    "foreground",
-                  ],
-                ],
-                "w": [
-                  [
-                    220,
-                  ],
-                ],
               },
               "kind": "h_flex",
               "nodes": [
@@ -1830,7 +1815,7 @@ exports[`golden: ticket.list R2-4 1`] = `
                       "change": "[fn]",
                       "focus": "[fn]",
                     },
-                    "placeholder": "Filter, / focuses",
+                    "placeholder": "Search",
                     "text": "",
                   },
                   "calls": {
@@ -1846,16 +1831,6 @@ exports[`golden: ticket.list R2-4 1`] = `
             {
               "arg": undefined,
               "calls": {
-                "flex_1": [
-                  [],
-                ],
-              },
-              "kind": "div",
-              "nodes": [],
-            },
-            {
-              "arg": undefined,
-              "calls": {
                 "bg": [
                   [
                     "surface",
@@ -1876,232 +1851,6 @@ exports[`golden: ticket.list R2-4 1`] = `
                 ],
                 "flex_none": [
                   [],
-                ],
-                "h": [
-                  [
-                    28,
-                  ],
-                ],
-                "hover": [
-                  [
-                    "[fn]",
-                  ],
-                ],
-                "id": [
-                  [
-                    "refresh",
-                  ],
-                ],
-                "items_center": [
-                  [],
-                ],
-                "on_click": [
-                  [
-                    "[fn]",
-                  ],
-                ],
-                "px": [
-                  [
-                    10,
-                  ],
-                ],
-                "rounded": [
-                  [
-                    6,
-                  ],
-                ],
-                "text_color": [
-                  [
-                    "foreground",
-                  ],
-                ],
-              },
-              "kind": "h_flex",
-              "nodes": [
-                "Refresh",
-              ],
-            },
-            {
-              "arg": undefined,
-              "calls": {
-                "bg": [
-                  [
-                    "surface",
-                  ],
-                ],
-                "border": [
-                  [
-                    1,
-                  ],
-                ],
-                "border_color": [
-                  [
-                    "border",
-                  ],
-                ],
-                "cursor_pointer": [
-                  [],
-                ],
-                "flex_none": [
-                  [],
-                ],
-                "h": [
-                  [
-                    28,
-                  ],
-                ],
-                "hover": [
-                  [
-                    "[fn]",
-                  ],
-                ],
-                "id": [
-                  [
-                    "list-menu",
-                  ],
-                ],
-                "items_center": [
-                  [],
-                ],
-                "on_click": [
-                  [
-                    "[fn]",
-                  ],
-                ],
-                "px": [
-                  [
-                    10,
-                  ],
-                ],
-                "rounded": [
-                  [
-                    6,
-                  ],
-                ],
-                "text_color": [
-                  [
-                    "foreground",
-                  ],
-                ],
-              },
-              "kind": "h_flex",
-              "nodes": [
-                "...",
-              ],
-            },
-            {
-              "arg": undefined,
-              "calls": {
-                "bg": [
-                  [
-                    "solid",
-                  ],
-                ],
-                "cursor_pointer": [
-                  [],
-                ],
-                "flex_none": [
-                  [],
-                ],
-                "font_semibold": [
-                  [],
-                ],
-                "h": [
-                  [
-                    28,
-                  ],
-                ],
-                "hover": [
-                  [
-                    "[fn]",
-                  ],
-                ],
-                "id": [
-                  [
-                    "new-ticket",
-                  ],
-                ],
-                "items_center": [
-                  [],
-                ],
-                "on_click": [
-                  [
-                    "[fn]",
-                  ],
-                ],
-                "px": [
-                  [
-                    12,
-                  ],
-                ],
-                "rounded": [
-                  [
-                    6,
-                  ],
-                ],
-                "text_color": [
-                  [
-                    "solid_foreground",
-                  ],
-                ],
-              },
-              "kind": "h_flex",
-              "nodes": [
-                "New ticket",
-              ],
-            },
-          ],
-        },
-        {
-          "arg": undefined,
-          "calls": {
-            "flex_wrap": [
-              [],
-            ],
-            "gap": [
-              [
-                6,
-              ],
-            ],
-            "id": [
-              [
-                "filter-bar",
-              ],
-            ],
-            "items_center": [
-              [],
-            ],
-          },
-          "kind": "h_flex",
-          "nodes": [
-            {
-              "arg": undefined,
-              "calls": {
-                "bg": [
-                  [
-                    "surface",
-                  ],
-                ],
-                "border": [
-                  [
-                    1,
-                  ],
-                ],
-                "border_color": [
-                  [
-                    "border",
-                  ],
-                ],
-                "cursor_pointer": [
-                  [],
-                ],
-                "flex_none": [
-                  [],
-                ],
-                "gap": [
-                  [
-                    6,
-                  ],
                 ],
                 "h": [
                   [
@@ -2115,7 +1864,7 @@ exports[`golden: ticket.list R2-4 1`] = `
                 ],
                 "id": [
                   [
-                    "filter-projects",
+                    "tree-new",
                   ],
                 ],
                 "items_center": [
@@ -2136,6 +1885,89 @@ exports[`golden: ticket.list R2-4 1`] = `
                     6,
                   ],
                 ],
+                "text_color": [
+                  [
+                    "foreground",
+                  ],
+                ],
+                "text_size": [
+                  [
+                    12,
+                  ],
+                ],
+                "tooltip": [
+                  [
+                    "New ticket",
+                  ],
+                ],
+              },
+              "kind": "h_flex",
+              "nodes": [
+                "+",
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "bg": [
+                  [
+                    "surface",
+                  ],
+                ],
+                "border": [
+                  [
+                    1,
+                  ],
+                ],
+                "border_color": [
+                  [
+                    "border",
+                  ],
+                ],
+                "cursor_pointer": [
+                  [],
+                ],
+                "flex_none": [
+                  [],
+                ],
+                "h": [
+                  [
+                    24,
+                  ],
+                ],
+                "hover": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "id": [
+                  [
+                    "tree-menu",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "px": [
+                  [
+                    8,
+                  ],
+                ],
+                "rounded": [
+                  [
+                    6,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "foreground",
+                  ],
+                ],
                 "text_size": [
                   [
                     12,
@@ -2144,25 +1976,32 @@ exports[`golden: ticket.list R2-4 1`] = `
               },
               "kind": "h_flex",
               "nodes": [
-                "Projects: all",
-                {
-                  "arg": "mods/bakers/ui/icons/chevron-down.svg",
-                  "calls": {
-                    "size": [
-                      [
-                        10,
-                      ],
-                    ],
-                  },
-                  "kind": "svg",
-                  "nodes": [],
-                },
+                "...",
               ],
             },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "gap": [
+              [
+                6,
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
             {
               "arg": undefined,
               "calls": {
                 "bg": [
+                  [
+                    "surface",
+                  ],
                   [
                     "selected",
                   ],
@@ -2173,6 +2012,9 @@ exports[`golden: ticket.list R2-4 1`] = `
                   ],
                 ],
                 "border_color": [
+                  [
+                    "border",
+                  ],
                   [
                     "accent",
                   ],
@@ -2200,7 +2042,7 @@ exports[`golden: ticket.list R2-4 1`] = `
                 ],
                 "id": [
                   [
-                    "filter-my-runs",
+                    "tree-my-runs",
                   ],
                 ],
                 "items_center": [
@@ -2219,6 +2061,11 @@ exports[`golden: ticket.list R2-4 1`] = `
                 "rounded": [
                   [
                     6,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "foreground",
                   ],
                 ],
                 "text_size": [
@@ -2270,9 +2117,9 @@ exports[`golden: ticket.list R2-4 1`] = `
                 "flex_none": [
                   [],
                 ],
-                "gap": [
+                "flex_shrink": [
                   [
-                    6,
+                    1,
                   ],
                 ],
                 "h": [
@@ -2287,11 +2134,16 @@ exports[`golden: ticket.list R2-4 1`] = `
                 ],
                 "id": [
                   [
-                    "filter-mine",
+                    "tree-filter",
                   ],
                 ],
                 "items_center": [
                   [],
+                ],
+                "min_w": [
+                  [
+                    0,
+                  ],
                 ],
                 "on_click": [
                   [
@@ -2308,357 +2160,50 @@ exports[`golden: ticket.list R2-4 1`] = `
                     6,
                   ],
                 ],
+                "text_color": [
+                  [
+                    "foreground",
+                  ],
+                ],
                 "text_size": [
                   [
                     12,
                   ],
                 ],
+                "truncate": [
+                  [],
+                ],
               },
               "kind": "h_flex",
               "nodes": [
-                "Mine",
-                {
-                  "arg": undefined,
-                  "calls": {
-                    "text_color": [
-                      [
-                        "muted",
-                      ],
-                    ],
-                  },
-                  "kind": "div",
-                  "nodes": [
-                    "0",
-                  ],
-                },
+                "Filter",
               ],
             },
             {
               "arg": undefined,
               "calls": {
-                "bg": [
-                  [
-                    "surface",
-                  ],
-                ],
-                "border": [
-                  [
-                    1,
-                  ],
-                ],
-                "border_color": [
-                  [
-                    "border",
-                  ],
-                ],
-                "cursor_pointer": [
-                  [],
-                ],
                 "flex_none": [
                   [],
                 ],
-                "gap": [
-                  [
-                    6,
-                  ],
-                ],
-                "h": [
-                  [
-                    24,
-                  ],
-                ],
-                "hover": [
-                  [
-                    "[fn]",
-                  ],
-                ],
                 "id": [
                   [
-                    "filter-state",
+                    "tree-count",
                   ],
                 ],
-                "items_center": [
-                  [],
-                ],
-                "on_click": [
+                "text_color": [
                   [
-                    "[fn]",
-                  ],
-                ],
-                "px": [
-                  [
-                    8,
-                  ],
-                ],
-                "rounded": [
-                  [
-                    6,
+                    "muted",
                   ],
                 ],
                 "text_size": [
                   [
-                    12,
+                    11,
                   ],
                 ],
               },
-              "kind": "h_flex",
+              "kind": "div",
               "nodes": [
-                "State: Open",
-                {
-                  "arg": "mods/bakers/ui/icons/chevron-down.svg",
-                  "calls": {
-                    "size": [
-                      [
-                        10,
-                      ],
-                    ],
-                  },
-                  "kind": "svg",
-                  "nodes": [],
-                },
-              ],
-            },
-            {
-              "arg": undefined,
-              "calls": {
-                "bg": [
-                  [
-                    "surface",
-                  ],
-                ],
-                "border": [
-                  [
-                    1,
-                  ],
-                ],
-                "border_color": [
-                  [
-                    "border",
-                  ],
-                ],
-                "cursor_pointer": [
-                  [],
-                ],
-                "flex_none": [
-                  [],
-                ],
-                "gap": [
-                  [
-                    6,
-                  ],
-                ],
-                "h": [
-                  [
-                    24,
-                  ],
-                ],
-                "hover": [
-                  [
-                    "[fn]",
-                  ],
-                ],
-                "id": [
-                  [
-                    "filter-label",
-                  ],
-                ],
-                "items_center": [
-                  [],
-                ],
-                "on_click": [
-                  [
-                    "[fn]",
-                  ],
-                ],
-                "px": [
-                  [
-                    8,
-                  ],
-                ],
-                "rounded": [
-                  [
-                    6,
-                  ],
-                ],
-                "text_size": [
-                  [
-                    12,
-                  ],
-                ],
-              },
-              "kind": "h_flex",
-              "nodes": [
-                "Label: any",
-                {
-                  "arg": "mods/bakers/ui/icons/chevron-down.svg",
-                  "calls": {
-                    "size": [
-                      [
-                        10,
-                      ],
-                    ],
-                  },
-                  "kind": "svg",
-                  "nodes": [],
-                },
-              ],
-            },
-            {
-              "arg": undefined,
-              "calls": {
-                "bg": [
-                  [
-                    "surface",
-                  ],
-                ],
-                "border": [
-                  [
-                    1,
-                  ],
-                ],
-                "border_color": [
-                  [
-                    "border",
-                  ],
-                ],
-                "cursor_pointer": [
-                  [],
-                ],
-                "flex_none": [
-                  [],
-                ],
-                "gap": [
-                  [
-                    6,
-                  ],
-                ],
-                "h": [
-                  [
-                    24,
-                  ],
-                ],
-                "hover": [
-                  [
-                    "[fn]",
-                  ],
-                ],
-                "id": [
-                  [
-                    "filter-type",
-                  ],
-                ],
-                "items_center": [
-                  [],
-                ],
-                "on_click": [
-                  [
-                    "[fn]",
-                  ],
-                ],
-                "px": [
-                  [
-                    8,
-                  ],
-                ],
-                "rounded": [
-                  [
-                    6,
-                  ],
-                ],
-                "text_size": [
-                  [
-                    12,
-                  ],
-                ],
-              },
-              "kind": "h_flex",
-              "nodes": [
-                "Type: any",
-                {
-                  "arg": "mods/bakers/ui/icons/chevron-down.svg",
-                  "calls": {
-                    "size": [
-                      [
-                        10,
-                      ],
-                    ],
-                  },
-                  "kind": "svg",
-                  "nodes": [],
-                },
-              ],
-            },
-            {
-              "arg": undefined,
-              "calls": {
-                "bg": [
-                  [
-                    "surface",
-                  ],
-                ],
-                "border": [
-                  [
-                    1,
-                  ],
-                ],
-                "border_color": [
-                  [
-                    "border",
-                  ],
-                ],
-                "cursor_pointer": [
-                  [],
-                ],
-                "flex_none": [
-                  [],
-                ],
-                "gap": [
-                  [
-                    6,
-                  ],
-                ],
-                "h": [
-                  [
-                    24,
-                  ],
-                ],
-                "hover": [
-                  [
-                    "[fn]",
-                  ],
-                ],
-                "id": [
-                  [
-                    "filter-clear",
-                  ],
-                ],
-                "items_center": [
-                  [],
-                ],
-                "on_click": [
-                  [
-                    "[fn]",
-                  ],
-                ],
-                "px": [
-                  [
-                    8,
-                  ],
-                ],
-                "rounded": [
-                  [
-                    6,
-                  ],
-                ],
-                "text_size": [
-                  [
-                    12,
-                  ],
-                ],
-              },
-              "kind": "h_flex",
-              "nodes": [
-                "Clear",
+                "1 ticket",
               ],
             },
           ],
@@ -2671,14 +2216,9 @@ exports[`golden: ticket.list R2-4 1`] = `
         "flex_1": [
           [],
         ],
-        "gap": [
-          [
-            8,
-          ],
-        ],
         "id": [
           [
-            "rows",
+            "tree-rows",
           ],
         ],
         "min_h": [
@@ -2689,9 +2229,17 @@ exports[`golden: ticket.list R2-4 1`] = `
         "overflow_y_scrollbar": [
           [],
         ],
-        "p": [
+        "py": [
           [
-            12,
+            4,
+          ],
+        ],
+        "track_scroll": [
+          [
+            {
+              "release": "[fn]",
+              "scroll_to_item": "[fn]",
+            },
           ],
         ],
       },
@@ -2700,22 +2248,186 @@ exports[`golden: ticket.list R2-4 1`] = `
         {
           "arg": undefined,
           "calls": {
-            "bg": [
-              [
-                "selected",
-              ],
-            ],
-            "border": [
-              [
-                2,
-              ],
-            ],
-            "border_color": [
-              [
-                "accent",
-              ],
-            ],
             "cursor_pointer": [
+              [],
+            ],
+            "flex_none": [
+              [],
+            ],
+            "gap": [
+              [
+                6,
+              ],
+            ],
+            "h": [
+              [
+                26,
+              ],
+            ],
+            "hover": [
+              [
+                "[fn]",
+              ],
+            ],
+            "id": [
+              [
+                "project-p1",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "min_w": [
+              [
+                0,
+              ],
+            ],
+            "mx": [
+              [
+                4,
+              ],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "pr": [
+              [
+                8,
+              ],
+            ],
+            "rounded": [
+              [
+                4,
+              ],
+            ],
+            "selected": [
+              [
+                false,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "flex": [
+                  [],
+                ],
+                "flex_none": [
+                  [],
+                ],
+                "h": [
+                  [
+                    26,
+                  ],
+                ],
+                "id": [
+                  [
+                    "fold-p1",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "justify_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "w": [
+                  [
+                    22,
+                  ],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                {
+                  "arg": "mods/bakers/ui/icons/chevron-down.svg",
+                  "calls": {
+                    "size": [
+                      [
+                        10,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "muted",
+                      ],
+                    ],
+                  },
+                  "kind": "svg",
+                  "nodes": [],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "font_semibold": [
+                  [],
+                ],
+                "min_w": [
+                  [
+                    0,
+                  ],
+                ],
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "acme-shop",
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "flex_1": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "flex_none": [
+                  [],
+                ],
+                "text_color": [
+                  [
+                    "muted",
+                  ],
+                ],
+                "text_size": [
+                  [
+                    11,
+                  ],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "1",
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "cursor_pointer": [
+              [],
+            ],
+            "flex_none": [
               [],
             ],
             "gap": [
@@ -2733,335 +2445,149 @@ exports[`golden: ticket.list R2-4 1`] = `
                 "row-SHOP-41",
               ],
             ],
+            "items_center": [
+              [],
+            ],
+            "min_w": [
+              [
+                0,
+              ],
+            ],
+            "mx": [
+              [
+                4,
+              ],
+            ],
             "on_click": [
               [
                 "[fn]",
               ],
             ],
-            "px": [
+            "pl": [
               [
-                12,
+                26,
+              ],
+            ],
+            "pr": [
+              [
+                8,
               ],
             ],
             "py": [
               [
-                10,
+                3,
               ],
             ],
             "rounded": [
               [
-                6,
+                4,
               ],
             ],
             "selected": [
               [
-                true,
+                false,
               ],
             ],
           },
-          "kind": "v_flex",
+          "kind": "h_flex",
           "nodes": [
             {
               "arg": undefined,
               "calls": {
-                "gap": [
-                  [
-                    8,
-                  ],
-                ],
-                "items_center": [
+                "flex_1": [
                   [],
                 ],
+                "min_w": [
+                  [
+                    0,
+                  ],
+                ],
               },
-              "kind": "h_flex",
+              "kind": "v_flex",
               "nodes": [
                 {
                   "arg": undefined,
                   "calls": {
-                    "font_family": [
-                      [
-                        "JetBrains Mono",
-                      ],
-                    ],
-                    "text_size": [
-                      [
-                        12,
-                      ],
-                    ],
-                  },
-                  "kind": "div",
-                  "nodes": [
-                    "SHOP-41",
-                  ],
-                },
-                {
-                  "arg": undefined,
-                  "calls": {
-                    "border": [
-                      [
-                        1,
-                      ],
-                    ],
-                    "border_color": [
-                      [
-                        "border",
-                      ],
-                    ],
-                    "gap": [
-                      [
-                        4,
-                      ],
-                    ],
-                    "h": [
-                      [
-                        24,
-                      ],
-                    ],
-                    "items_center": [
-                      [],
-                    ],
-                    "px": [
-                      [
-                        8,
-                      ],
-                    ],
-                    "rounded": [
-                      [
-                        12,
-                      ],
-                    ],
-                    "text_size": [
-                      [
-                        11,
-                      ],
-                    ],
-                  },
-                  "kind": "h_flex",
-                  "nodes": [
-                    "working",
-                  ],
-                },
-                {
-                  "arg": undefined,
-                  "calls": {
-                    "text_color": [
-                      [
-                        "muted",
-                      ],
-                    ],
-                    "text_size": [
-                      [
-                        12,
-                      ],
-                    ],
-                  },
-                  "kind": "div",
-                  "nodes": [
-                    "bug",
-                  ],
-                },
-                {
-                  "arg": undefined,
-                  "calls": {
-                    "flex_1": [
-                      [],
-                    ],
-                  },
-                  "kind": "div",
-                  "nodes": [],
-                },
-                {
-                  "arg": undefined,
-                  "calls": {
-                    "text_color": [
-                      [
-                        "muted",
-                      ],
-                    ],
-                    "text_size": [
-                      [
-                        12,
-                      ],
-                    ],
-                  },
-                  "kind": "div",
-                  "nodes": [
-                    "1h",
-                  ],
-                },
-              ],
-            },
-            {
-              "arg": undefined,
-              "calls": {
-                "font_semibold": [
-                  [],
-                ],
-                "max_h": [
-                  [
-                    36,
-                  ],
-                ],
-                "overflow_hidden": [
-                  [],
-                ],
-                "text_size": [
-                  [
-                    13,
-                  ],
-                ],
-              },
-              "kind": "div",
-              "nodes": [
-                "Checkout fails with an empty cart",
-              ],
-            },
-            {
-              "arg": undefined,
-              "calls": {
-                "font_semibold": [
-                  [],
-                ],
-                "text_color": [
-                  [
-                    "blocked",
-                  ],
-                ],
-                "text_size": [
-                  [
-                    12,
-                  ],
-                ],
-              },
-              "kind": "div",
-              "nodes": [
-                "Asked a question",
-              ],
-            },
-            {
-              "arg": undefined,
-              "calls": {
-                "flex_wrap": [
-                  [],
-                ],
-                "gap": [
-                  [
-                    8,
-                  ],
-                ],
-                "items_center": [
-                  [],
-                ],
-              },
-              "kind": "h_flex",
-              "nodes": [
-                {
-                  "arg": undefined,
-                  "calls": {
-                    "border": [
-                      [
-                        1,
-                      ],
-                    ],
-                    "border_color": [
-                      [
-                        "border",
-                      ],
-                    ],
-                    "gap": [
-                      [
-                        4,
-                      ],
-                    ],
-                    "h": [
-                      [
-                        24,
-                      ],
-                    ],
-                    "items_center": [
-                      [],
-                    ],
-                    "px": [
-                      [
-                        6,
-                      ],
-                    ],
-                    "rounded": [
-                      [
-                        12,
-                      ],
-                    ],
-                    "text_size": [
-                      [
-                        11,
-                      ],
-                    ],
-                  },
-                  "kind": "h_flex",
-                  "nodes": [
-                    "Question",
-                  ],
-                },
-                {
-                  "arg": undefined,
-                  "calls": {
-                    "border": [
-                      [
-                        1,
-                      ],
-                    ],
-                    "border_color": [
-                      [
-                        "border",
-                      ],
-                    ],
-                    "gap": [
-                      [
-                        4,
-                      ],
-                    ],
-                    "h": [
-                      [
-                        24,
-                      ],
-                    ],
-                    "items_center": [
-                      [],
-                    ],
-                    "px": [
-                      [
-                        6,
-                      ],
-                    ],
-                    "rounded": [
-                      [
-                        12,
-                      ],
-                    ],
-                    "text_size": [
-                      [
-                        11,
-                      ],
-                    ],
-                  },
-                  "kind": "h_flex",
-                  "nodes": [
-                    "checkout",
-                  ],
-                },
-                {
-                  "arg": undefined,
-                  "calls": {
-                    "flex_wrap": [
-                      [],
-                    ],
                     "gap": [
                       [
                         6,
                       ],
                     ],
-                    "items_center": [
+                  },
+                  "kind": "h_flex",
+                  "nodes": [
+                    {
+                      "arg": undefined,
+                      "calls": {
+                        "flex_none": [
+                          [],
+                        ],
+                        "font_family": [
+                          [
+                            "JetBrains Mono",
+                          ],
+                        ],
+                        "text_size": [
+                          [
+                            11,
+                          ],
+                        ],
+                      },
+                      "kind": "div",
+                      "nodes": [
+                        "SHOP-41",
+                      ],
+                    },
+                    {
+                      "arg": undefined,
+                      "calls": {
+                        "text_color": [
+                          [
+                            "muted",
+                          ],
+                        ],
+                        "text_size": [
+                          [
+                            11,
+                          ],
+                        ],
+                      },
+                      "kind": "div",
+                      "nodes": [
+                        "working",
+                      ],
+                    },
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "min_w": [
+                      [
+                        0,
+                      ],
+                    ],
+                    "truncate": [
                       [],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Checkout fails with an empty cart",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "id": [
+                      [
+                        "needs-SHOP-41",
+                      ],
+                    ],
+                    "min_w": [
+                      [
+                        0,
+                      ],
                     ],
                     "text_color": [
                       [
@@ -3070,101 +2596,18 @@ exports[`golden: ticket.list R2-4 1`] = `
                     ],
                     "text_size": [
                       [
-                        12,
+                        11,
                       ],
                     ],
+                    "truncate": [
+                      [],
+                    ],
                   },
-                  "kind": "h_flex",
+                  "kind": "div",
                   "nodes": [
-                    {
-                      "arg": undefined,
-                      "calls": {
-                        "bg": [
-                          [
-                            "blocked",
-                          ],
-                        ],
-                        "flex_none": [
-                          [],
-                        ],
-                        "rounded": [
-                          [
-                            4,
-                          ],
-                        ],
-                        "size": [
-                          [
-                            8,
-                          ],
-                        ],
-                      },
-                      "kind": "div",
-                      "nodes": [],
-                    },
-                    {
-                      "arg": undefined,
-                      "calls": {
-                        "truncate": [
-                          [],
-                        ],
-                      },
-                      "kind": "div",
-                      "nodes": [
-                        "Claude Code needs you",
-                      ],
-                    },
+                    "Asked a question",
                   ],
                 },
-              ],
-            },
-          ],
-        },
-        {
-          "arg": undefined,
-          "calls": {
-            "gap": [
-              [
-                4,
-              ],
-            ],
-            "py": [
-              [
-                4,
-              ],
-            ],
-            "text_color": [
-              [
-                "muted",
-              ],
-            ],
-            "text_size": [
-              [
-                12,
-              ],
-            ],
-          },
-          "kind": "v_flex",
-          "nodes": [
-            {
-              "arg": undefined,
-              "calls": {},
-              "kind": "div",
-              "nodes": [
-                "No other active runs on your runners.",
-              ],
-            },
-            {
-              "arg": undefined,
-              "calls": {
-                "text_size": [
-                  [
-                    11,
-                  ],
-                ],
-              },
-              "kind": "div",
-              "nodes": [
-                "Enter or a double click shows the ticket in the panel, N a new ticket, / the filter, R refreshes, cmd-K the actions of the selected ticket. The filter bar narrows the list. Up and down move the selection; the panel, when shown, follows it.",
               ],
             },
           ],
@@ -6538,9 +5981,9 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
 exports[`golden calls: status click 1`] = `
 [
   [
-    "tab.select",
+    "layout.show",
     {
-      "id": "t0",
+      "id": "sidebar",
     },
   ],
 ]
@@ -6589,9 +6032,9 @@ exports[`golden calls: goto with the sidebar hidden 1`] = `
 exports[`golden calls: tickets 1`] = `
 [
   [
-    "tab.select",
+    "layout.show",
     {
-      "id": "t0",
+      "id": "sidebar",
     },
   ],
 ]

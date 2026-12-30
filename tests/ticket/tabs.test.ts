@@ -3,7 +3,6 @@ import { resetMod } from "../fixtures/shop";
 import { env, reset, runs } from "../harness";
 
 const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
-const tabs: any = await import("../../mods/bakers/core/tabs.js");
 const ticketTabs: any = await import("../../mods/bakers/ticket/tabs.js");
 
 const tab = (id: string, name: string, index: number, extra: any = {}) => ({
@@ -36,49 +35,16 @@ beforeEach(() => {
   resetMod();
 });
 
-test("ensureTicketsTab creates the Tickets tab when missing", () => {
-  space(tab("t1", "1", 1));
-  ticketTabs.ensureTicketsTab();
-  expect(runs()).toEqual([
-    ["tab.new", { mod: "bakers", props: { view: "ticket.list" }, name: "Tickets" }],
-  ]);
-});
-
-test("ensureTicketsTab with no space opens Tickets in a new space", () => {
-  env.spaces = [];
-  ticketTabs.ensureTicketsTab();
-  expect(runs()).toEqual([
-    ["space.new", {}],
-    ["tab.new", { mod: "bakers", props: { view: "ticket.list" }, name: "Tickets" }],
-  ]);
-});
-
-test("ensureTicketsTab only selects an existing Tickets tab", () => {
-  space(tab("t0", "Tickets", 1), tab("t1", "1", 2));
-  ticketTabs.ensureTicketsTab();
-  expect(runs()).toEqual([["tab.select", { id: "t0" }]]);
-});
-
-test("reconcile keeps the Tickets tab at index 1", () => {
-  space(tab("t1", "1", 1), tab("t0", "Tickets", 2));
-  tabs.reconcile();
-  expect(runs()).toEqual([["tab.move", { id: "t0", index: 1 }]]);
-  env.calls.length = 0;
-  space(tab("t0", "Tickets", 1), tab("t1", "1", 2));
-  tabs.reconcile();
-  expect(runs()).toEqual([]);
-});
-
-test("selectTicket selects the ticket and shows it in the middle, never a tab", () => {
+test("openTicket selects the ticket and shows it in the middle, never a tab", () => {
   space(tab("t0", "Tickets", 1));
-  ticketTabs.selectTicket("SHOP-41");
+  ticketTabs.openTicket("SHOP-41");
   expect(env.shared["bakers.selected"]).toBe("SHOP-41");
   expect(ticketTabs.selectedTicket()).toBe("SHOP-41");
   expect(runs()).toContainEqual(["layout.select", { stack: "center", child: "detail-ticket" }]);
   expect(runs().filter(([c]) => String(c).startsWith("tab."))).toEqual([]);
 });
 
-test("closeAll closes every leftover ticket tab but Tickets", () => {
+test("closeAll closes every leftover ticket tab", () => {
   space(
     tab("t0", "Tickets", 1),
     tab("t5", "SHOP-41 working", 2),
@@ -90,6 +56,7 @@ test("closeAll closes every leftover ticket tab but Tickets", () => {
   expect(runs()).toEqual([
     ["tab.close", { id: "t5" }],
     ["tab.close", { id: "t6" }],
+    ["tab.close", { id: "t0" }], // the old list's own tab
   ]);
 });
 
@@ -107,7 +74,10 @@ test("closeAll keeps a ticket-named tab with a terminal and closes the bakers mo
     { pane: "p7", terminal: null, mod: "other", tab: "t7", title: "other" },
   ];
   ticketTabs.closeAll();
-  expect(runs()).toEqual([["tab.close", { id: "t6" }]]);
+  expect(runs()).toEqual([
+    ["tab.close", { id: "t6" }],
+    ["tab.close", { id: "t0" }],
+  ]);
 });
 
 test("frontTicket is the selected ticket while its detail is in front", () => {
@@ -122,4 +92,30 @@ test("frontTicket is the selected ticket while its detail is in front", () => {
   expect(ticketTabs.frontTicket()).toBe("SHOP-41");
   env.shared["bakers.selected"] = null;
   expect(ticketTabs.frontTicket()).toBe(null);
+});
+
+test("closeAll closes the tabs Tickets and Projects of every space, one with a terminal stays", () => {
+  env.spaces = [
+    { id: "s1", name: "a", active: true, tabs: [tab("t0", "Tickets", 1), tab("t1", "1", 2)] },
+    {
+      id: "s2",
+      name: "b",
+      active: false,
+      tabs: [tab("t2", "Projects", 1), tab("t3", "Tickets", 2)],
+    },
+    { id: "s3", name: "c", active: false, tabs: [tab("t4", "Tickets", 1)] },
+  ];
+  env.panes = [
+    ...["t0", "t2", "t3"].map((t) => modPane(t)),
+    { pane: "p1", terminal: "t12", tab: "t1", title: "zsh" },
+    { pane: "p4", terminal: "t13", tab: "t4", title: "zsh" },
+  ];
+  ticketTabs.closeAll();
+  expect(runs()).toEqual([
+    ["tab.close", { id: "t0" }],
+    // the space would end with its last tab
+    ["tab.new", { space: "s2", focus: false }],
+    ["tab.close", { id: "t2" }],
+    ["tab.close", { id: "t3" }],
+  ]);
 });

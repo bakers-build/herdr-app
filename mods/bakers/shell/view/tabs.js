@@ -6,8 +6,8 @@
 //   (foreground on the active tab, which is also semibold), 6 px apart, in a 40 px bar;
 // - every tab is offered to every `tabs.decorate` contribution (a plain tab with kind
 //   null): a label and a 6 px dot in a theme color, drawn here; the preview tab
-//   (shared "bakers.preview") is italic; keyed and home tabs show no program icon and do
-//   not rename on double-click;
+//   (shared "bakers.preview") is italic; keyed tabs show no program icon and do not
+//   rename on double-click;
 // - the first entry is the open object (core/side.js), the way back to its detail; while that is in
 //   front no tab is drawn as active, and the panel is not Herdr's: syncPanel waits;
 // - the panel buttons are the `tabs.panel` contributions that are enabled, as text.
@@ -18,7 +18,7 @@ import { spaces, panes, run, openOverlay, window, layout, settings, shared } fro
 import { isDetail, showDetail, showTerminals } from "../../core/front.js";
 import { hidePanel, showPanel } from "../../core/herdr.js";
 import { all } from "../../core/registry.js";
-import { isHome, parseName, preview, reconcile } from "../../core/tabs.js";
+import { parseName, preview, reconcile } from "../../core/tabs.js";
 import { openObject } from "../../core/side.js";
 import { tokens } from "../../ui/theme.js";
 
@@ -156,14 +156,11 @@ export default class BakersTabs {
     /** @param {import("herdr").TabInfo} c @param {number} i */
     const item = (c, i) => {
       const parsed = parseName(c.name);
-      const homeKind = isHome(c.name);
-      const keyed = Boolean(parsed || homeKind);
-      const kind = parsed?.kind ?? homeKind;
+      const keyed = Boolean(parsed);
       const info = {
-        kind: kind ?? null,
+        kind: parsed ? parsed.kind : null,
         key: parsed ? parsed.key : null,
         rest: parsed ? parsed.rest : null,
-        home: homeKind ?? null,
       };
       // Every decorator sees every tab; the first label and the first dot, in registry order, win.
       const decorations = all("tabs.decorate").map((def) => def.decorate(c, info));

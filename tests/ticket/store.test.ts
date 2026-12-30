@@ -384,7 +384,7 @@ test("a refresh answering after a newer one is dropped; the newer rows stay", as
   expect(store.loading).toBe(false);
 });
 
-test("a record carries its project; myRuns() counts the chosen projects only, oldest first", async () => {
+test("a record carries its project; myRuns() counts every project, oldest first", async () => {
   const mine = (min: number) => [
     { uuid: `r${min}`, started_at: (NOW - min * 60000) / 1000, closed: false, owner: "u-me" },
   ];
@@ -405,8 +405,6 @@ test("a record carries its project; myRuns() counts the chosen projects only, ol
   expect(store.byId("SHOP-41").project).toBe("p1");
   expect(store.byId("SHOP-56").project).toBe("p2");
   expect(store.myRuns()).toEqual({ count: 3, ids: ["SHOP-61", "SHOP-41", "SHOP-62"] });
-  expect(store.myRuns(["p1"]).ids).toEqual(["SHOP-41", "SHOP-62"]);
-  expect(store.myRuns(["p2"]).ids).toEqual(["SHOP-61"]);
   expect(store.byId("SHOP-49").runOwners).toEqual([]);
 });
 
@@ -425,7 +423,7 @@ test("a refresh reads each workspace's catalog with the tickets and keeps it", a
   await store.load();
   await store.catalogRead;
   expect(api.calls).toEqual(["list", "runs", "catalog w1", "catalog w2"]);
-  // AC5: the menus offer the union of the chosen projects' workspaces
+  // AC5: the menus offer the union of the workspaces
   expect(store.catalogFor(["w1", "w2"])).toEqual({
     labels: ["auto", "idea", "ops"],
     types: ["bug", "spike"],

@@ -7,15 +7,7 @@ export default {
   label: "Recently closed",
   dim: true,
   query: {
-    filters: [
-      // the chosen projects; every readable one when none is chosen
-      {
-        field: "project_id.id",
-        op: "IN",
-        value: (/** @type {any} */ ctx) => (ctx.projects?.length ? ctx.projects : undefined),
-      },
-      { field: "closed", op: "=", value: true },
-    ],
+    filters: [{ field: "closed", op: "=", value: true }],
     sort: "-closed_date",
   },
   load: query,

@@ -1,6 +1,6 @@
 // project/view/context (route project.context, the block project-overview): the open project,
 // read only but for the lists that act. It follows the selected project (shared bakers.project) and draws, top to bottom in
-// one scroll: its name, key and workspace with Show tickets, Open on the web and what other
+// one scroll: its name, key and workspace with Open on the web and what other
 // modules let one do with a project (project.action); description,
 // repository and environments, which it reads (project/detail.js); then the lists other modules add
 // to a project (manage.related of "projects"), some drawn by a view of their own. It reads only while it is in front: a project
@@ -152,14 +152,6 @@ export default class ProjectPanel {
         h_flex()
           .gap(8)
           .flex_wrap()
-          .child(
-            button(
-              "project-show-tickets",
-              "Show tickets",
-              () => void perform(["ticket.ofProject", uuid]),
-              { h: 24, size: 12 },
-            ),
-          )
           .child(
             button("project-web", "Open on the web", () => openUrl(url ?? ""), {
               h: 24,

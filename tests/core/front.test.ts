@@ -293,3 +293,32 @@ test("asWanted puts the front and its width into a tree copied before they were 
   f.asWanted(now);
   expect(now).toEqual(tree({ center: "detail-ticket", panel: { px: 500 } }));
 });
+
+test("showTree shows a hidden sidebar, widens a narrow one and asks for the keyboard", () => {
+  env.layout = tree();
+  f.showTree();
+  expect(runs()).toEqual([]); // it is there already
+  expect(f.keyboardAsked()).toEqual({ by: "tree", at: NOW });
+  env.layout = tree({ sidebar: { hidden: true, size: { px: 56 } } });
+  f.showTree();
+  expect(runs()).toEqual([
+    ["layout.show", { id: "sidebar" }],
+    ["layout.resize", { id: "sidebar", px: 280 }],
+  ]);
+});
+
+test("the tree is too narrow below 120 px; without a sidebar there is nothing to widen", () => {
+  for (const [px, narrow] of [
+    [56, true],
+    [119, true],
+    [120, false],
+    [280, false],
+  ] as const) {
+    env.layout = tree({ sidebar: { size: { px } } });
+    expect([px, f.treeNarrow()]).toEqual([px, narrow]);
+  }
+  env.layout = { id: "root", children: [] };
+  env.calls.length = 0;
+  f.showTree();
+  expect(runs()).toEqual([]);
+});

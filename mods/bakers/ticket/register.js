@@ -5,14 +5,13 @@ import { follow } from "../core/signal.js";
 import Actions from "./view/actions.js";
 import Context from "./view/context.js";
 import FieldPicker from "./view/field-picker.js";
-import List from "./view/list.js";
 import Status from "./view/status.js";
+import Tree from "./view/tree.js";
 import RunHeader from "./view/run.js";
 import * as commands from "./view/commands.js";
-import { showTicketsOf } from "./operations/project.js";
-import { projectCounts, ticketRows } from "./presenter/project.js";
+import { ticketRows } from "./presenter/project.js";
 import { windowTask } from "./window.js";
-import { selectTicket, selectedTicket } from "./tabs.js";
+import { openTicket, selectedTicket } from "./tabs.js";
 import { hasRun, runArea, showAgent } from "./terminal.js";
 import { watchTask } from "./watch.js";
 import { openRoute } from "../core/router.js";
@@ -35,18 +34,6 @@ import myRuns from "./list/my-runs.js";
 import open from "./list/open.js";
 import { setFilter } from "./filter.js";
 import { getStore, loadError, loadExpired, requestRefresh, serve } from "./store.js";
-import { shared } from "herdr";
-
-/**
- * The tab bar decoration of the kind ticket: "Tickets <n>" on the home tab while My runs has tickets.
- * @param {any} _tab @param {{ kind: string | null, home: string | null }} info
- * @returns {{ label?: string } | null}
- */
-function decorate(_tab, { kind, home }) {
-  if (kind !== "ticket" || !home) return null;
-  const mine = /** @type {any} */ (shared("bakers.myRuns")) ?? { count: 0 };
-  return mine.count ? { label: `Tickets ${mine.count}` } : null;
-}
 
 /** Whether the tickets were read, and why the last read failed. */
 const state = () => {
@@ -54,18 +41,13 @@ const state = () => {
   return { loaded: getStore().updated !== null, error: loadError() };
 };
 
-/** A project's number of one kind. @param {"open" | "runs"} kind @returns {(project: string) => number} */
-const countOf = (kind) => (project) => projectCounts(getStore().tickets).get(project)?.[kind] ?? 0;
-
 export function register() {
-  // A ticket opens in the panel, never as a tab: the kind keeps the home tab "Tickets" and
-  // recognises leftover "<ID> <state>" tabs, which the window task closes; it has no route.
+  // A ticket opens in the middle, never as a tab: the kind recognises leftover "<ID> <state>" tabs,
+  // which the window task closes; it has no route.
   define("tab", "ticket", {
     match: /^([A-Z][A-Z0-9_]*-\d+) (\S+)$/, // group 1 = key, group 2 = the name's state part
-    home: { name: "Tickets", route: "ticket.list", index: 1 },
   });
-  define("route", "ticket.list", { view: List }); // tab "Tickets"
-  define("route", "ticket.tree", { view: List }); // the block spaces in the sidebar
+  define("route", "ticket.tree", { view: Tree }); // the block spaces in the sidebar
   define("route", "ticket.context", { view: Context }); // the block detail-ticket
   define("route", "ticket.run", { view: RunHeader }); // the run header block "run-header" in the panel
   define("route", "ticket.status", { view: Status }); // the status block's item
@@ -96,9 +78,8 @@ export function register() {
     shown: hasRun,
     child: () => "run",
   });
-  define("tabs.decorate", "ticket", { decorate });
   define("window.task", "ticket.refresh", windowTask());
-  // what is asked for (a refresh, a ticket) is read here, with or without a Tickets list
+  // what is asked for (a refresh, a ticket) is read here, also while the tree is not drawn
   define("window.task", "ticket.requested", {
     run: (/** @type {import("gpui-kit").AsyncContext} */ cx) => {
       follow(cx, serve);
@@ -126,20 +107,6 @@ export function register() {
   define("form", "edit", { build: ticketEditForm });
   define("form", "section", { build: sectionForm, now: sectionNow });
   // What a project shows of its tickets.
-  define("project.count", "open-tickets", {
-    order: 0,
-    state,
-    of: countOf("open"),
-    text: (/** @type {number | string} */ n) => `${n} open`,
-    retry: ["ticket.refresh"],
-  });
-  define("project.count", "active-runs", {
-    order: 1,
-    state,
-    of: countOf("runs"),
-    text: (/** @type {number | string} */ n) => (n === 1 ? "1 run" : `${n} runs`),
-    retry: ["ticket.refresh"],
-  });
   define("manage.related", "project-tickets", {
     of: "projects",
     label: "Open tickets",
@@ -149,11 +116,10 @@ export function register() {
     open: (/** @type {string} */ id) => ["ticket.open", id],
     retry: ["ticket.refresh"],
   });
-  define("action", "ticket.open", { run: (/** @type {string} */ id) => selectTicket(id) });
-  define("action", "ticket.ofProject", { run: showTicketsOf });
+  define("action", "ticket.open", { run: (/** @type {string} */ id) => openTicket(id) });
   define("action", "ticket.classify", { run: classify });
   define("action", "ticket.labels", { run: labels });
-  // the "..." entry and the other menus: like the list's button, nothing while a refresh is open
+  // the "..." entry and the other menus: like the tree's R, nothing while a refresh is open
   define("action", "ticket.refresh", {
     run: () => {
       if (!getStore().loading) requestRefresh();

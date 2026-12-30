@@ -11,7 +11,7 @@ import { herdrHas } from "../machine/state.js";
 import { childId, selectTab, shells, shownShell } from "./exec.js";
 import { activeRun } from "./rules.js";
 import { getStore } from "./store.js";
-import { selectTicket, selectedTicket } from "./tabs.js";
+import { openTicket, selectedTicket } from "./tabs.js";
 
 // The layout ids, stored in layout files: never rename them.
 const RUN = "run";
@@ -91,7 +91,7 @@ export const runArea = () => ({
  *  the run to the agent's tab and gives it the keyboard once it shows. @param {string} id */
 export function showAgent(id) {
   const live = liveRun(id);
-  selectTicket(id, { keyboard: !live });
+  openTicket(id, { keyboard: !live });
   selectTab(id, null);
   showSide("ticket", "run");
   if (live) focusTerminal(live.address);

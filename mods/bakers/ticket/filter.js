@@ -1,11 +1,8 @@
-// ticket/filter: the Tickets tab's filter: Projects, My runs, Mine, State, Label and Type, AND-ed.
-// The chosen filter is shared (so the status item and menus agree); it holds names and
-// flags only, no ticket content. The project choice is shared apart from it (bakers.projects,
-// project uuids, none = every project): Clear and the status click keep it. This
-// module draws nothing.
+// ticket/filter: the tree's filter: My runs, Mine, State, Label and Type, AND-ed. The chosen filter is
+// shared (so the status item and menus agree); it holds names and flags only, no ticket content.
+// This module draws nothing.
 import { shared } from "herdr";
 import { share } from "../core/signal.js";
-import { currentProjects, setProjects, toggleProject } from "../project/state.js";
 import { listFor } from "./list/index.js";
 import { onMyRunner, STATES } from "./rules.js";
 
@@ -34,8 +31,6 @@ export const setFilter = (patch) => share("bakers.filter", { ...currentFilter(),
 
 export const clearFilter = () => share("bakers.filter", { ...DEFAULT_FILTER });
 
-export { currentProjects, setProjects, toggleProject };
-
 /** Whether the search finds a record by its identifier or title.
  *  @param {any} r @param {string} query trimmed, lower case */
 export const matches = (r, query) =>
@@ -44,9 +39,6 @@ export const matches = (r, query) =>
       .toLowerCase()
       .includes(query),
   );
-
-/** Whether a record belongs to the chosen projects. @param {any} r @param {string[]} projects */
-const inProjects = (r, projects) => !projects.length || projects.includes(r.project);
 
 /** @typedef {{ uuid?: string, name: string, names?: string[] }} User the signed-in user; names: every name the assignee may show */
 /**
@@ -61,9 +53,8 @@ const assignedTo = (r, user) =>
 
 /** Mine is disabled without a signed-in user, so it neither filters nor counts as active; My runs
  *  then matches nothing.
- *  @param {Filter} f @param {User | null} user @param {string[]} [projects] the chosen projects */
-export const isActive = (f, user, projects = []) =>
-  projects.length > 0 ||
+ *  @param {Filter} f @param {User | null} user */
+export const isActive = (f, user) =>
   f.myRuns ||
   (f.mine && user != null) ||
   f.state !== DEFAULT_FILTER.state ||
@@ -77,13 +68,12 @@ export function listForFilter(f) {
 }
 
 /**
- * The records every part of the filter lets through, the chosen projects included.
- * @param {any[]} records @param {Filter} f @param {{ user: User | null, projects?: string[] }} o
+ * The records every part of the filter lets through.
+ * @param {any[]} records @param {Filter} f @param {{ user: User | null }} o
  */
-export function applyFilter(records, f, { user, projects = [] }) {
+export function applyFilter(records, f, { user }) {
   return records.filter(
     (r) =>
-      inProjects(r, projects) &&
       (!f.myRuns || onMyRunner(r, user)) &&
       (!f.mine || user == null || assignedTo(r, user)) &&
       (f.state === "open" || f.state === "closed" || r.state === f.state) &&
@@ -96,17 +86,14 @@ export function applyFilter(records, f, { user, projects = [] }) {
  * The counts next to the controls: for each choice, the open records the list would show with
  * that choice and the other active parts of the filter. Recently closed lists the server's
  * records, which these counts cannot see, so they then count as if no part were active.
- * projects: for each project of the records, what choosing that project alone would show.
  * @param {any[]} records @param {User | null} user @param {Filter} [filter] @param {Catalog | null} [catalog]
- * @param {string[]} [projects] the chosen projects
  */
-export function counts(records, user, filter = DEFAULT_FILTER, catalog = null, projects = []) {
+export function counts(records, user, filter = DEFAULT_FILTER, catalog = null) {
   const base = filter.state === "closed" ? DEFAULT_FILTER : filter;
   const open = records.filter((r) => !r.closed);
-  const n = (/** @type {Partial<Filter>} */ patch, chosen = projects) =>
-    applyFilter(open, { ...base, ...patch }, { user, projects: chosen }).length;
-  const { labels, types } = choices(records, catalog, projects);
-  const own = [...new Set(open.map((r) => r.project).filter(Boolean))];
+  const n = (/** @type {Partial<Filter>} */ patch) =>
+    applyFilter(open, { ...base, ...patch }, { user }).length;
+  const { labels, types } = choices(records, catalog);
   return {
     myRuns: n({ myRuns: true }),
     mine: user ? n({ mine: true }) : null,
@@ -114,7 +101,6 @@ export function counts(records, user, filter = DEFAULT_FILTER, catalog = null, p
     states: Object.fromEntries(STATES.map((s) => [s, n({ state: s })])),
     labels: Object.fromEntries(labels.map((v) => [v, n({ label: v })])),
     types: Object.fromEntries(types.map((v) => [v, n({ type: v })])),
-    projects: Object.fromEntries(own.map((p) => [p, n({}, [p])])),
   };
 }
 
@@ -130,13 +116,13 @@ export const byName = (a, b) => {
 };
 
 /**
- * The values of the Label and Type menus: the catalog of the chosen projects' workspaces with
+ * The values of the Label and Type menus: the catalog of the projects' workspaces with
  * those their open records carry, so a value outside the catalog, or every value when the catalog
  * is missing, still shows.
- * @param {any[]} records @param {Catalog | null} [catalog] @param {string[]} [projects] the chosen projects
+ * @param {any[]} records @param {Catalog | null} [catalog]
  */
-export function choices(records, catalog = null, projects = []) {
-  const open = records.filter((r) => !r.closed && inProjects(r, projects));
+export function choices(records, catalog = null) {
+  const open = records.filter((r) => !r.closed);
   const sorted = (/** @type {Iterable<string>} */ v) => [...new Set(v)].sort(byName);
   return {
     labels: sorted([...(catalog?.labels ?? []), ...open.flatMap((r) => r.labels ?? [])]),

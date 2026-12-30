@@ -214,9 +214,9 @@ test("another ticket's run replaces the shown one; one that is quickly passed ne
   env.terminals = [live("t7"), live("t8", "SHOP-56"), live("t9", "SHOP-57")];
   await settled();
   expect(kids()).toEqual(["t7"]);
-  tabs.selectTicket("SHOP-56");
+  tabs.openTicket("SHOP-56");
   syncAreas();
-  tabs.selectTicket("SHOP-57");
+  tabs.openTicket("SHOP-57");
   syncAreas();
   await settled();
   expect(kids()).toEqual(["t9"]);

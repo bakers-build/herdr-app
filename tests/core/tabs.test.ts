@@ -26,7 +26,6 @@ function note() {
     route: "note.view",
     props: (k: string) => ({ note: k }),
     match: /^(N\d+) (\S+)$/,
-    home: { name: "Notes", route: "note.list", index: 1 },
   });
 }
 
@@ -35,37 +34,6 @@ beforeEach(() => {
   tabs._resetForTests();
   registry._resetForTests();
   note();
-});
-
-test("openHome creates or selects the home tab", () => {
-  space(tab("t1", "1", 1));
-  tabs.openHome("note");
-  expect(runs()).toEqual([
-    ["tab.new", { mod: "bakers", props: { view: "note.list" }, name: "Notes" }],
-  ]);
-  env.calls.length = 0;
-  space(tab("t0", "Notes", 1), tab("t1", "1", 2));
-  tabs.openHome("note");
-  expect(runs()).toEqual([["tab.select", { id: "t0" }]]);
-});
-
-test("openHome with no space makes a space, then the home tab", () => {
-  env.spaces = [];
-  tabs.openHome("note");
-  expect(runs()).toEqual([
-    ["space.new", {}],
-    ["tab.new", { mod: "bakers", props: { view: "note.list" }, name: "Notes" }],
-  ]);
-});
-
-test("reconcile keeps home at its index", () => {
-  space(tab("t1", "1", 1), tab("t0", "Notes", 2));
-  tabs.reconcile();
-  expect(runs()).toEqual([["tab.move", { id: "t0", index: 1 }]]);
-  env.calls.length = 0;
-  space(tab("t0", "Notes", 1), tab("t1", "1", 2));
-  tabs.reconcile();
-  expect(runs()).toEqual([]);
 });
 
 test("open as preview, then the next preview replaces it in place", () => {
@@ -124,7 +92,7 @@ test("syncNames renames only changed names", () => {
   expect(runs()).toEqual([["tab.rename", { id: "t5", name: "N1 final" }]]);
 });
 
-test("closeWhere closes matching keyed tabs, never home", () => {
+test("closeWhere closes matching keyed tabs, no other", () => {
   space(
     tab("t0", "Notes", 1),
     tab("t5", "N1 draft", 2),
@@ -154,47 +122,4 @@ test("with no kind registered, parseName is null and nothing is keyed", () => {
   space(tab("t5", "N1 draft", 2), tab("t0", "Notes", 1));
   expect(tabs.parseName("N1 draft")).toBe(null);
   expect(tabs.keyedTabs("note")).toEqual([]);
-  expect(tabs.isHome("Notes")).toBe(null);
-});
-
-/** Two kinds with a home tab: `a` has keyed tabs too, `b` only its home. */
-function twoHomes() {
-  registry._resetForTests();
-  registry.define("tab", "b", { home: { name: "B", route: "b.list", index: 2 } });
-  registry.define("tab", "a", {
-    route: "a.view",
-    props: (k: string) => ({ a: k }),
-    match: /^(X-\d+) (\S+)$/,
-    home: { name: "A", route: "a.list", index: 1 },
-  });
-}
-
-test("a kind without match has a home and no keyed tabs", () => {
-  twoHomes();
-  space(tab("t1", "B", 1), tab("t2", "sh", 2));
-  expect(tabs.parseName("B")).toBe(null);
-  expect(tabs.isHome("B")).toBe("b");
-  expect(tabs.keyedTabs("b")).toEqual([]);
-  env.shared["bakers.preview"] = { id: "X-1", index: null };
-  expect(tabs.preview()).toEqual({ kind: "a", key: "X-1", index: null });
-});
-
-test("home tabs take the first places in order", () => {
-  twoHomes();
-  space(tab("tb", "B", 1), tab("t2", "sh", 2), tab("ta", "A", 3));
-  tabs.reconcile();
-  expect(runs()).toEqual([
-    ["tab.move", { id: "ta", index: 1 }],
-    ["tab.move", { id: "tb", index: 2 }],
-  ]);
-});
-
-test("a lone home tab stays first", () => {
-  twoHomes();
-  space(tab("tb", "B", 1), tab("t2", "sh", 2));
-  tabs.reconcile();
-  expect(runs()).toEqual([]);
-  space(tab("t2", "sh", 1), tab("tb", "B", 2));
-  tabs.reconcile();
-  expect(runs()).toEqual([["tab.move", { id: "tb", index: 1 }]]);
 });

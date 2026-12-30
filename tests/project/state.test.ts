@@ -34,49 +34,6 @@ test("loadChoices lists every readable project once, with its workspace", async 
   expect(ctx.projectError()).toBeNull();
 });
 
-test("workspaceGroups: workspaces by name, their projects by name, Other last", async () => {
-  backend({ jsonapi: { projects: many } });
-  await ctx.loadChoices();
-  expect(
-    ctx.workspaceGroups().map((g: any) => [g.workspace.name, g.projects.map((p: any) => p.name)]),
-  ).toEqual([
-    ["acme", ["acme-api", "acme-shop"]],
-    ["zeta", ["infra"]],
-    ["Other", ["loose"]],
-  ]);
-});
-
-test("workspaceGroups sorts without regard to case, also where localeCompare ignores its options", async () => {
-  backend({
-    jsonapi: {
-      projects: [
-        { id: "a", name: "beta", key: "B", workspace: { id: "w1", name: "Keytec" } },
-        { id: "b", name: "Alpha", key: "A", workspace: { id: "w2", name: "bakers" } },
-        { id: "c", name: "alpha2", key: "C", workspace: { id: "w2", name: "bakers" } },
-      ],
-    },
-  });
-  const original = String.prototype.localeCompare;
-  String.prototype.localeCompare = function (this: string, other: string) {
-    return this < other ? -1 : this > other ? 1 : 0;
-  };
-  try {
-    await ctx.loadChoices();
-    expect(
-      ctx.workspaceGroups().map((g: any) => [g.workspace.name, g.projects.map((p: any) => p.name)]),
-    ).toEqual([
-      ["bakers", ["Alpha", "alpha2"]],
-      ["Keytec", ["beta"]],
-    ]);
-  } finally {
-    String.prototype.localeCompare = original;
-  }
-});
-
-test("no choices form no group", () => {
-  expect(ctx.workspaceGroups()).toEqual([]);
-});
-
 test("a failed listing keeps its error and is read again on the next call", async () => {
   env.fetch = async () => new Response("nope", { status: 500 });
   await expect(ctx.loadChoices()).rejects.toBeDefined();
@@ -115,15 +72,6 @@ test("loadProjects lists again for an unknown project, once when it stays unknow
   await ctx.loadProjects(["p2", "gone"]);
   await ctx.loadProjects(["p2", "gone"]);
   expect(listings()).toBe(3);
-});
-
-// HERDRAPP-51 review R5
-test("an empty project list keeps the chosen projects", async () => {
-  env.shared["bakers.projects"] = ["p1"];
-  backend({ jsonapi: { projects: [], tickets: [], conductors: [] } });
-  await ctx.loadChoices();
-  expect(ctx.projectChoices()).toEqual([]);
-  expect(ctx.currentProjects()).toEqual(["p1"]);
 });
 
 test("a project carries its key and its workspace's slug", async () => {

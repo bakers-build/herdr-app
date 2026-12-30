@@ -289,7 +289,7 @@ function resources(
       relationships: {
         project_id: { data: ref("bb_project--bb_project", t.project ?? "p1") },
         labels: { data: (t.labels ?? []).map((l: string) => term("label", l)) },
-        ticket_type: { data: extra.type ? term("type", extra.type) : null },
+        ticket_type: { data: (t.type ?? extra.type) ? term("type", t.type ?? extra.type) : null },
         recipe: { data: extra.recipe ? term("recipe", extra.recipe) : null },
         conductor_id: {
           data:

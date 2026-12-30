@@ -1,8 +1,7 @@
 // core/tabs: keyed tabs of registered kinds in the active space. Herdr's TabInfo carries no props
 // and run() returns no tab id (herdr.d.ts v0.1.15), so a keyed tab is recognised by its name: the
-// kind's `match` pattern (group 1 = key, group 2 = the rest of the name) and the home tab by the
-// kind's home name. A kind is registered as get("tab", kind) = { route?, props?(key), match?, home? };
-// one without `match` has only its home tab.
+// kind's `match` pattern (group 1 = key, group 2 = the rest of the name). A kind is registered as
+// get("tab", kind) = { route?, props?(key), match? }.
 // The preview tab is the key in shared("bakers.preview") = { id, index }; index is where the
 // replaced preview stood, applied by reconcile() once the new tab shows up.
 import { focused, run, setShared, shared, spaces } from "herdr";
@@ -38,35 +37,6 @@ export function keyedTabs(kind) {
   });
 }
 
-/** @param {string} kind */
-function homeTab(kind) {
-  const name = get("tab", kind)?.home?.name;
-  return name ? ((space()?.tabs ?? []).find((t) => t.name === name) ?? null) : null;
-}
-
-/** The kind whose home tab has this name, or null. @param {string} name @returns {string | null} */
-export function isHome(name) {
-  return all("tab").find((def) => def.home?.name === name)?.id ?? null;
-}
-
-/**
- * Selects the kind's home tab, or opens it in the active space. Herdr refuses a mod's tab.new
- * while no space is open, so with none it makes one first; space.new applies before run()
- * returns and shows the new space, which the tab.new then targets.
- * @param {string} kind
- */
-export function openHome(kind) {
-  const home = get("tab", kind)?.home;
-  if (!home) return;
-  const t = homeTab(kind);
-  if (t) {
-    run("tab.select", { id: t.id });
-    return;
-  }
-  if (!space()) run("space.new", {});
-  run("tab.new", { mod: "bakers", props: { view: home.route }, name: home.name });
-}
-
 /** The shared preview as written: { id, index }, or null. */
 function rawPreview() {
   const p = /** @type {any} */ (shared("bakers.preview"));
@@ -95,16 +65,8 @@ export function preview() {
   return p && kind ? { kind, key: p.id, index: p.index ?? null } : null;
 }
 
-/** Keeps the open home tabs at the first places, in the order of home.index, and moves a new
- *  preview to where the old one stood. */
+/** Moves a new preview to where the old one stood. */
 export function reconcile() {
-  const homes = all("tab")
-    .filter((def) => def.home)
-    .sort((a, b) => a.home.index - b.home.index)
-    .flatMap((def) => homeTab(def.id) ?? []);
-  homes.forEach((t, i) => {
-    if (t.index !== i + 1) run("tab.move", { id: t.id, index: i + 1 });
-  });
   const p = preview();
   if (p?.index != null) {
     const o = keyedTabs(p.kind).find((x) => x.key === p.key);
@@ -173,7 +135,7 @@ export function syncNames(kind, nameOf) {
   }
 }
 
-/** Closes the keyed tabs of a kind that match; never the home tab.
+/** Closes the keyed tabs of a kind that match.
  * @param {string} kind @param {(t: { tab: any, key: string, rest: string }) => boolean} pred */
 export function closeWhere(kind, pred) {
   for (const o of keyedTabs(kind)) if (pred(o)) run("tab.close", { id: o.tab.id });

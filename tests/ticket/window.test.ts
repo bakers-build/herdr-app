@@ -197,7 +197,7 @@ async function idle() {
 }
 
 /** The window's status block with the Tickets list, as in a window that just started. */
-async function startWindow(views = ["shell.status", "ticket.list"]) {
+async function startWindow(views = ["shell.status", "ticket.tree"]) {
   const Bakers = await load("bakers/main.js");
   const copies = views.map((view) => mount(Bakers, { view }));
   await flush();
@@ -207,7 +207,7 @@ async function startWindow(views = ["shell.status", "ticket.list"]) {
 test("after the first load nothing is read while nothing happens", async () => {
   activeSpace();
   backend();
-  await startWindow(["shell.status", "ticket.list", "ticket.context"]);
+  await startWindow(["shell.status", "ticket.tree", "ticket.context"]);
   expect(ticketReads().length).toBeGreaterThan(0);
   env.calls.length = 0;
   await idle();
@@ -224,7 +224,7 @@ test("the ages on screen move while nothing else happens", async () => {
   env.agents = [{ address: "t7", since: start - 2 * 60_000 }];
   await startWindow(["shell.status"]);
   const Bakers = await load("bakers/main.js");
-  const views = ["ticket.list", "ticket.context"].map((view) => {
+  const views = ["ticket.context"].map((view) => {
     const { c, redraws } = counted();
     env.props = { view };
     const copy = new Bakers({ view });
@@ -232,7 +232,7 @@ test("the ages on screen move while nothing else happens", async () => {
     return { copy, redraws };
   });
   await flush();
-  const [list, panel] = views;
+  const [panel] = views;
   const age = () => texts(find(panel.copy.render(), "doc-header")).join(" ");
   expect(age()).toContain("2m");
   const before = views.map((v) => v.redraws());
@@ -242,8 +242,7 @@ test("the ages on screen move while nothing else happens", async () => {
     fireTimers(1000);
     await flush(2);
   }
-  expect(list.redraws()).toBe(before[0] + 1);
-  expect(panel.redraws()).toBe(before[1] + 1);
+  expect(panel.redraws()).toBe(before[0] + 1);
   expect(age()).toContain("3m");
   expect(ticketReads()).toEqual([]);
 });

@@ -2,7 +2,7 @@
 // order. The handling itself (steps, partial failures, keys) is tested in tests/form.
 import { beforeEach, expect, test } from "bun:test";
 import { backend, activeSpace, resetMod } from "../fixtures/shop";
-import { env, reset, tools } from "../harness";
+import { reset, tools } from "../harness";
 
 const { editForm } = await import("../../mods/bakers/ticket/form/edit.js");
 const { stateForm, freezeForm, moveForm, cancelForm, consequence } = await import(
@@ -103,8 +103,7 @@ test("freeze, move and cancel forms call their actions in order", async () => {
 });
 
 test("create form: a title is required", async () => {
-  env.shared["bakers.projects"] = ["p1"]; // one chosen project: the form is drawn at once
-  const { s } = await send(createForm(), { title: " " });
+  const { s } = await send(await createForm(), { title: " " });
   expect(s.errors).toEqual({ title: "A ticket needs a title." });
   expect(writes()).toEqual([]);
 });

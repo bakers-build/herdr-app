@@ -31,6 +31,8 @@ const LAG_MS = 2000;
 const OWN_MS = 1000;
 /** A sidebar narrower than this shows no tree (Herdr's own button makes it 44 px). */
 const NARROW = 120;
+/** The sidebar's width as installed. */
+const TREE = 280;
 
 /** @type {{ space: string | null, tab: string | null } | null} the last look; null before it */
 let seen = null;
@@ -76,10 +78,23 @@ function show(next) {
   return true;
 }
 
+const sidebar = () => findNode(layout(), "sidebar");
+/** Whether the sidebar is too narrow for the tree. */
+export const treeNarrow = () => (sidebar()?.size?.px ?? NARROW) < NARROW;
+/** Gives the sidebar the tree's own width. */
+export const widenTree = () => run("layout.resize", { id: "sidebar", px: TREE });
+
 /** Whether the sidebar shows the tree, which then takes the keyboard. */
 function treeShown() {
-  const sidebar = findNode(layout(), "sidebar");
-  return Boolean(sidebar && !sidebar.hidden && (sidebar.size?.px ?? NARROW) >= NARROW);
+  const s = sidebar();
+  return Boolean(s && !s.hidden && !treeNarrow());
+}
+
+/** Shows the tree and gives it the keyboard. */
+export function showTree() {
+  if (sidebar()?.hidden) run("layout.show", { id: "sidebar" });
+  if (treeNarrow()) widenTree();
+  share("bakers.keyboard", { by: "tree", at: Date.now() });
 }
 
 const askKeyboard = () =>

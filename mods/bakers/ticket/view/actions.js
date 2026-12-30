@@ -17,10 +17,9 @@ import { ticketActions } from "../operations/actions.js";
 import { STATE_MENU_FOOTER, stateItems } from "../operations/state.js";
 import { search } from "../presenter/search.js";
 import { listRunners, searchTickets } from "../repository.js";
-import { currentProjects } from "../filter.js";
 import { loadChoices } from "../../project/state.js";
 import { getStore, ready } from "../store.js";
-import { selectTicket } from "../tabs.js";
+import { openTicket } from "../tabs.js";
 import { runReason, runTerminal } from "../terminal.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { claimLater } from "../../ui/keyboard.js";
@@ -216,7 +215,7 @@ export default class Actions {
     if (!q || (page !== "root" && page !== "tickets")) return;
     cx.spawn(async (/** @type {any} */ cx) => {
       try {
-        const found = (await searchTickets(q, currentProjects())).map(search);
+        const found = (await searchTickets(q)).map(search);
         if (seq !== this.seq) return;
         this.remote = found;
         cx.notify();
@@ -317,7 +316,7 @@ export default class Actions {
         ticket: { id: t.id, title: t.title ?? "", state: t.state ?? "" },
         run: () => {
           this.close();
-          selectTicket(t.id);
+          openTicket(t.id);
         },
       }));
   }

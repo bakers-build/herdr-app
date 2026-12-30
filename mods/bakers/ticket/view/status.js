@@ -1,29 +1,20 @@
-// ticket/view/status: the status item of the ticket module: the project choice (All projects,
-// the one chosen, or how many), the My runs count among them and the last update (or "bakers
-// offline"); a click opens the Tickets tab on My runs. The shell's status block draws it
+// ticket/view/status: the status item of the ticket module: the My runs count and the last update (or
+// "bakers offline"); a click goes to the tree on My runs. The shell's status block draws it
 // (status.item "ticket").
 import { div } from "gpui-kit";
 import { classify } from "../../core/errors.js";
-import { loadChoices, projectChoices } from "../../project/state.js";
+import { showTree } from "../../core/front.js";
 import { tokens } from "../../ui/theme.js";
-import { scopeLabel, statusParts } from "../presenter/counts.js";
-import { currentProjects, DEFAULT_FILTER, setFilter } from "../filter.js";
+import { statusParts } from "../presenter/counts.js";
+import { DEFAULT_FILTER, setFilter } from "../filter.js";
 import { getStore, loadError } from "../store.js";
-import { ensureTicketsTab } from "../tabs.js";
 
 export default class TicketStatus {
-  /** The names of the chosen projects come from the project list; the block draws again after. */
-  init() {
-    return loadChoices().catch(() => null);
-  }
-
   render() {
     const t = tokens();
     const store = getStore();
-    const chosen = currentProjects();
     const parts = statusParts({
-      scope: scopeLabel(chosen, projectChoices()),
-      count: store.myRuns(chosen).count,
+      count: store.myRuns().count,
       updated: store.updated,
       failure: classify(loadError()),
       now: Date.now(),
@@ -39,6 +30,6 @@ export default class TicketStatus {
 
   click() {
     setFilter({ ...DEFAULT_FILTER, myRuns: true });
-    ensureTicketsTab();
+    showTree();
   }
 }

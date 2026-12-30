@@ -130,7 +130,6 @@ test("AC6: description, repository, environments, runners with state, open ticke
     "acme-shop",
     "ACMESHOP",
     "Acme Inc",
-    "Show tickets",
     "Open on the web",
     "Open as space",
   ]);
@@ -248,18 +247,6 @@ test("a stop question ends when another project is selected, also one without ru
   expect(find(copy.render(), "runner-c2")).toBeDefined();
   expect(find(copy.render(), "runner-c2-ask")).toBeUndefined();
   expect(runners.getRunners().job("c2")).toBeNull();
-});
-
-test("AC9: Show tickets leaves the My runs filter and the other projects", async () => {
-  const root = (await opened()).render();
-  env.shared["bakers.filter"] = { myRuns: true };
-  env.shared["bakers.projects"] = ["p2", "p3"];
-  env.calls.length = 0;
-  click(find(root, "project-show-tickets"));
-  await flush(1);
-  expect(env.shared["bakers.projects"]).toEqual(["p1"]);
-  expect((env.shared["bakers.filter"] as any).myRuns).toBe(false);
-  expect(runs()).toEqual([["tab.select", { id: "t0" }]]); // the panel stays on the project
 });
 
 test("AC10: Open on the web opens the project's page; the panel holds no input", async () => {

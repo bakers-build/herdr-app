@@ -96,7 +96,7 @@ test("the ticket's actions in the web's order, then the bakers commands, with th
   expect(texts(row(root, "action-cancelTicket"))).toEqual(["Cancel ticket...", "X"]);
   expect(texts(row(root, "action-restart"))).toContain("A frozen ticket has no runs to restart.");
   expect(texts(row(root, "cmd-goto"))).toEqual(["Go to ticket...", "cmd-shift-O"]);
-  expect(texts(row(root, "cmd-tickets"))).toEqual(["Tickets", "cmd-shift-B"]);
+  expect(texts(row(root, "cmd-tickets"))).toEqual(["Projects and tickets", "cmd-shift-B"]);
   expect(texts(row(root, "cmd-new"))).toEqual(["New ticket"]);
 });
 
@@ -286,25 +286,6 @@ test("the tickets page searches the server once after 200 ms of quiet", async ()
   expect(rows(copy.render()).every((r) => r.startsWith("ticket-"))).toBe(true);
 });
 
-test("the server search covers the chosen projects with IN", async () => {
-  env.shared["bakers.projects"] = ["p1", "p2"];
-  const projects = [
-    { id: "p1", name: "acme-shop", key: "ACMESHOP" },
-    { id: "p2", name: "other", key: "OTHER" },
-  ];
-  const copy = await palette("SHOP-41", true, { jsonapi: { projects } }, { page: "tickets" });
-  env.calls.length = 0;
-  copy.inner.input.type("deliv");
-  fireTimers(200);
-  await flush();
-  const searches = fetched();
-  expect(searches.length).toBe(2);
-  for (const u of searches)
-    expect(u).toContain(
-      "[path]=project_id.id&filter[f0][condition][operator]=IN&filter[f0][condition][value][]=p1&filter[f0][condition][value][]=p2",
-    );
-});
-
 test("Unfreeze... and Cancel run... open their dialogs", async () => {
   const copy = await palette();
   env.calls.length = 0;
@@ -412,7 +393,7 @@ test("a bakers command runs as its key does", async () => {
   env.calls.length = 0;
   click(row(copy.render(), "cmd-tickets"));
   expect(closed()).toEqual(["overlay-9"]);
-  expect(runs()).toEqual([["tab.select", { id: "t0" }]]);
+  expect(env.shared["bakers.keyboard"]).toMatchObject({ by: "tree" });
 });
 
 test("Esc closes and does nothing else", async () => {

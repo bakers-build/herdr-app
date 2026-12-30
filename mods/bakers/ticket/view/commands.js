@@ -1,12 +1,13 @@
 // ticket/view/commands: the key commands the ticket module answers (keys.json:
-// bakers.goto, .tickets, .panel, .new, .open:<id>, .actions). They open overlays, the Tickets tab
-// and the panel, so they live with the views. A command with a label is listed in the actions
+// bakers.goto, .tickets, .panel, .new, .open:<id>, .actions). They open overlays, the tree
+// and the ticket, so they live with the views. A command with a label is listed in the actions
 // palette.
 import { openRoute } from "../../core/router.js";
+import { showTree } from "../../core/front.js";
 import { toggleSide } from "../../core/side.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { getStore, ready } from "../store.js";
-import { ensureTicketsTab, frontTicket, selectTicket } from "../tabs.js";
+import { frontTicket, openTicket } from "../tabs.js";
 
 /** cmd-shift-O: the actions palette on its tickets page; a text (goto:<text>) fills its field. */
 export const goto = {
@@ -28,7 +29,7 @@ export const actions = {
   },
 };
 
-export const tickets = { label: "Tickets", run: () => ensureTicketsTab() };
+export const tickets = { label: "Projects and tickets", run: () => showTree() };
 
 export const panel = {
   label: "Ticket panel",
@@ -52,6 +53,6 @@ export const open = {
       const d = await store.ensure(id).catch(() => null);
       t = d ? { id: d.ticket.identifier } : null;
     }
-    if (t) selectTicket(t.id);
+    if (t) openTicket(t.id);
   },
 };

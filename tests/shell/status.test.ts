@@ -5,20 +5,21 @@ import { activeSpace, backend, resetMod } from "../fixtures/shop";
 
 const { signal }: any = await import("../../mods/bakers/core/signal.js");
 const { DEFAULT_FILTER } = await import("../../mods/bakers/ticket/filter.js");
+const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
 
 beforeEach(() => {
   reset();
   resetMod();
 });
 
-test("status: project choice, My runs count and last update; a click opens the Tickets tab", async () => {
+test("status: My runs count and last update; a click goes to the tree on My runs", async () => {
   const Bakers = await load("bakers/main.js");
   activeSpace();
   backend();
   const view = mount(Bakers, { view: "shell.status" });
   await flush();
   const root = view.render();
-  expect(texts(root)).toEqual(["All projects", "My runs 1", "updated 1m ago"]);
+  expect(texts(root)).toEqual(["My runs 1", "updated 1m ago"]);
   const mine = findText(root, "My runs 1");
   expect(mine.calls.text_color).toEqual(["blocked"]);
   expect(mine.calls.font_semibold).toBeDefined();
@@ -26,8 +27,10 @@ test("status: project choice, My runs count and last update; a click opens the T
   expect(env.shared["bakers.myRuns"]).toMatchObject({ count: 1, ids: ["SHOP-41"] });
   env.calls.length = 0;
   env.shared["bakers.filter"] = { ...DEFAULT_FILTER, label: "ui", state: "plan" };
+  findNode(env.layout, "sidebar").hidden = true;
   click(root);
-  expect(runs()).toEqual([["tab.select", { id: "t0" }]]);
+  expect(runs()).toEqual([["layout.show", { id: "sidebar" }]]);
+  expect(env.shared["bakers.keyboard"]).toMatchObject({ by: "tree" });
   expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT_FILTER, myRuns: true });
 });
 
@@ -71,11 +74,12 @@ test("the status block redraws when something changed", async () => {
   expect(redraws()).toBe(before + 1);
 });
 
-test("status: global keys open Go to ticket, the Tickets tab and the open ticket", async () => {
+test("status: global keys open Go to ticket, the tree and the open ticket", async () => {
   const Bakers = await load("bakers/main.js");
   activeSpace();
   backend();
   env.shared["bakers.selected"] = "SHOP-41";
+  findNode(env.layout, "sidebar").hidden = true;
   env.commands.push("goto", "tickets", "panel");
   mount(Bakers, { view: "shell.status" });
   await flush();
@@ -86,7 +90,7 @@ test("status: global keys open Go to ticket, the Tickets tab and the open ticket
     kind: "window",
     width: 480,
   });
-  expect(runs()).toContainEqual(["tab.select", { id: "t0" }]);
+  expect(runs()).toContainEqual(["layout.show", { id: "sidebar" }]);
   expect(runs()).toContainEqual(["layout.select", { stack: "center", child: "detail-ticket" }]);
 });
 

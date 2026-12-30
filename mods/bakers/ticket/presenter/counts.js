@@ -2,25 +2,17 @@
 import { age } from "../../core/format.js";
 
 /**
- * The status item's name for the project choice: every project, the one chosen, or how many.
- * @param {string[]} chosen @param {{ uuid: string, name: string }[]} choices
- */
-export function scopeLabel(chosen, choices) {
-  if (!chosen.length) return "All projects";
-  if (chosen.length === 1) return choices.find((p) => p.uuid === chosen[0])?.name ?? "1 project";
-  return `${chosen.length} projects`;
-}
-
-/**
- * @param {{ scope: string, count: number, updated: number | null, failure: any, now: number }} o
+ * @param {{ count: number, updated: number | null, failure: any, now: number }} o
  * @returns {{ text: string, tone?: string, strong?: boolean }[]}
  */
 export function statusParts(o) {
   if (o.failure?.kind === "offline") return [{ text: "bakers offline" }];
   if (o.failure && !o.updated) return [{ text: o.failure.message }];
+  if (!o.updated) return [{ text: "bakers" }];
   /** @type {{ text: string, tone?: string, strong?: boolean }[]} */
-  const parts = [{ text: o.scope }];
-  if (o.count > 0) parts.push({ text: `My runs ${o.count}`, tone: "blocked", strong: true });
-  if (o.updated) parts.push({ text: `updated ${age(o.now - o.updated)} ago` });
+  const parts = [
+    { text: `My runs ${o.count}`, ...(o.count ? { tone: "blocked", strong: true } : {}) },
+  ];
+  parts.push({ text: `updated ${age(o.now - o.updated)} ago` });
   return parts;
 }

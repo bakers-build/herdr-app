@@ -54,14 +54,11 @@ test("the exposed filter matches identifier or title, case-insensitive", () => {
   expect(emptyText(listFor("open"), " deliv ")).toBe('Nothing else matches "deliv".');
 });
 
-test("Recently closed is a server list: closed tickets of the chosen projects, newest first, 50 per page", () => {
+test("Recently closed is a server list: closed tickets, newest first, 50 per page", () => {
   const l = listFor("closed");
   expect(typeof l.def.load).toBe("function");
-  expect(toQuery(l.def, { projects: ["p1", "p2"], args: [] }, 1)).toEqual({
-    filter: [
-      ["project_id.id", "IN", ["p1", "p2"]],
-      ["closed", "=", true],
-    ],
+  expect(toQuery(l.def, { args: [] }, 1)).toEqual({
+    filter: [["closed", "=", true]],
     sort: "-closed_date",
     limit: 50,
     offset: 50,
@@ -72,9 +69,4 @@ test("an unknown key falls back to My runs; Mine and the state lists are gone", 
   expect(listFor("nope").def.id).toBe("my-runs");
   expect(listFor("mine").def.id).toBe("my-runs");
   expect(listFor("state:working").def.id).toBe("my-runs");
-});
-
-test("Recently closed with no project chosen has no project condition", () => {
-  const l = listFor("closed");
-  expect(toQuery(l.def, { projects: [], args: [] }, 0).filter).toEqual([["closed", "=", true]]);
 });

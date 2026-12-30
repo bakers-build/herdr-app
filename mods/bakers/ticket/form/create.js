@@ -1,15 +1,13 @@
 // ticket/form/create: New ticket (N, cmd-shift-N, the header button), a minimal dialog: title,
-// type, project and description. With exactly one project chosen in the list's Projects filter
-// the ticket goes there and the form asks nothing; otherwise it offers the chosen projects, or
-// every readable one when none is chosen, as `<workspace> / <project>`, the selected ticket's
-// project first if offered. bakers_ticket_create takes the project and the workflow of an
+// type, project and description. It offers every readable project as `<workspace> / <project>`, the
+// one in front chosen: the open project, else the selected ticket's. bakers_ticket_create takes the project and the workflow of an
 // existing ticket of it; the new ticket then shows in the panel. Frame 5 is not a pixel target.
-import { selectTicket, selectedTicket } from "../tabs.js";
+import { openTicket, selectedTicket } from "../tabs.js";
 import * as actions from "../commands.js";
-import { currentProjects } from "../filter.js";
 import { getStore, requestRefresh, requestTicket } from "../store.js";
 import { projectWorkflow, ticketProject } from "../repository.js";
-import { loadChoices, projectChoices } from "../../project/state.js";
+import { front } from "../../core/front.js";
+import { loadChoices, projectChoices, selectedProject } from "../../project/state.js";
 
 /** @typedef {import("../../project/model.js").Project} Project */
 
@@ -39,24 +37,17 @@ export function projectOptions(projects) {
   return out;
 }
 
-/** The selected ticket's project, as far as the store knows it. */
-function selectedProject() {
+/** The project in front, as far as it is known. */
+function preferredProject() {
+  if (front() === "project") return selectedProject();
   const id = selectedTicket();
   return id ? (getStore().byId(id)?.project ?? null) : null;
 }
 
-/** The form's project choice: the chosen projects, or every readable one when none is chosen. */
-function offered() {
-  const chosen = currentProjects();
-  const all = projectChoices();
-  return projectOptions(chosen.length ? all.filter((p) => chosen.includes(p.uuid)) : all);
-}
-
 /**
- * The form for a fixed project (uuid), or for a choice among `options` (label -> uuid).
- * @param {string | null} fixed @param {Map<string, string>} options @param {string | null} preferred
+ * @param {Map<string, string>} options label -> uuid @param {string | null} preferred
  */
-function form(fixed, options, preferred) {
+function form(options, preferred) {
   const labels = [...options.keys()];
   const first = labels.find((l) => options.get(l) === preferred) ?? labels[0] ?? "";
   return {
@@ -66,7 +57,7 @@ function form(fixed, options, preferred) {
     fields: [
       { name: "title", type: "input", placeholder: "Title" },
       { name: "type", type: "choice", options: ["feature", "bug", "chore"], value: "feature" },
-      ...(fixed ? [] : [{ name: "project", type: "choice", options: labels, value: first }]),
+      { name: "project", type: "choice", options: labels, value: first },
       { name: "description", type: "textarea", rows: 6, placeholder: "Description (Markdown)" },
     ],
     hint: "Esc cancels",
@@ -74,13 +65,13 @@ function form(fixed, options, preferred) {
     submit: "Create",
     validate: (/** @type {any} */ v) => {
       if (!String(v.title).trim()) return { title: "A ticket needs a title." };
-      if (!fixed && !options.has(v.project)) return { project: "Choose the ticket's project." };
+      if (!options.has(v.project)) return { project: "Choose the ticket's project." };
       return null;
     },
     steps: [
       {
         run: async (/** @type {any} */ v) => {
-          const project = fixed ?? /** @type {string} */ (options.get(v.project));
+          const project = /** @type {string} */ (options.get(v.project));
           return actions.create({
             title: String(v.title).trim(),
             project,
@@ -96,28 +87,26 @@ function form(fixed, options, preferred) {
       const id = results[0]?.identifier;
       if (!id) return requestRefresh(); // an answer that does not name it: only the list can tell
       requestTicket(id);
-      selectTicket(id);
+      openTicket(id);
     },
   };
 }
 
 /**
- * The form, drawn in the dialog's first frame (ui/form/dialog.js): with one chosen project at
- * once, else from the project list, which every copy shares and the list, the palette and the
- * window task load early. Only before that list has answered does the build wait for it.
+ * The form, drawn in the dialog's first frame (ui/form/dialog.js) from the project list, which every
+ * copy shares and the tree and the window task load early. Only before that list has answered does
+ * the build wait for it.
  */
 export function createForm() {
-  const chosen = currentProjects();
-  if (chosen.length === 1) return form(chosen[0], new Map(), null);
-  if (projectChoices().length) return form(null, offered(), selectedProject());
+  if (projectChoices().length) return form(projectOptions(projectChoices()), preferredProject());
   return (async () => {
-    const [, preferred] = await Promise.all([
+    const [all, preferred] = await Promise.all([
       loadChoices(),
       (async () => {
-        const id = selectedTicket();
-        return id ? await ticketProject(id).catch(() => null) : null;
+        const id = front() === "project" ? null : selectedTicket();
+        return id ? await ticketProject(id).catch(() => null) : preferredProject();
       })(),
     ]);
-    return form(null, offered(), preferred);
+    return form(projectOptions(all), preferred);
   })();
 }

@@ -3,10 +3,9 @@ import { expect, test } from "bun:test";
 import "../harness";
 
 const { agentLine } = await import("../../mods/bakers/ticket/presenter/field/agent-line.js");
-const { card, KEY_HINT } = await import("../../mods/bakers/ticket/presenter/card.js");
 const { full } = await import("../../mods/bakers/ticket/presenter/full.js");
 const { context } = await import("../../mods/bakers/ticket/presenter/context.js");
-const { scopeLabel, statusParts } = await import("../../mods/bakers/ticket/presenter/counts.js");
+const { statusParts } = await import("../../mods/bakers/ticket/presenter/counts.js");
 const { search } = await import("../../mods/bakers/ticket/presenter/search.js");
 const { stateItems } = await import("../../mods/bakers/ticket/operations/state.js");
 
@@ -48,68 +47,6 @@ test("agent line: the agent needs you although the server shows no run yet", () 
     text: "The agent needs you",
     line: "The agent needs you on this computer",
   });
-});
-
-const base = {
-  id: "SHOP-41",
-  title: "Checkout fails with an empty cart",
-  state: "working",
-  type: "bug",
-  labels: ["auto", "ui"],
-  assignee: "pg",
-  since: min(120),
-  run: null,
-  runner: "c1",
-};
-
-test("card: the fields in the order of the rows", () => {
-  const vm = card(
-    { ...base, since: min(35), run: running },
-    { selected: true, now: NOW, needs: { text: "Asked a question", since: min(5) } },
-  );
-  expect(Object.keys(vm)).toEqual([
-    "key",
-    "selected",
-    "id",
-    "state",
-    "type",
-    "age",
-    "title",
-    "why",
-    "labels",
-    "assignee",
-    "agent",
-  ]);
-  expect(vm).toEqual({
-    key: "SHOP-41",
-    selected: true,
-    id: "SHOP-41",
-    state: "working",
-    type: "bug",
-    age: "35m",
-    title: "Checkout fails with an empty cart",
-    why: "Asked a question",
-    labels: ["auto", "ui"],
-    assignee: "pg",
-    agent: { tone: "blocked", ring: false, text: "Claude Code needs you" },
-  });
-});
-
-test("card: why only when it needs you; the agent text names the machine", () => {
-  const quiet = card(base, { selected: false, now: NOW });
-  expect(quiet.why).toBeNull();
-  expect(quiet.agent).toEqual({ tone: "muted", ring: true, text: "No active run" });
-  expect(quiet.age).toBe("2h");
-  const r = { ...base, run: running, machine: "studio-mac" };
-  expect(card(r, { selected: false, now: NOW }).agent).toEqual({
-    tone: "working",
-    ring: false,
-    text: "Claude Code working, studio-mac",
-  });
-  expect(
-    card({ ...base, since: null, type: null, assignee: null }, { selected: false, now: NOW }),
-  ).toMatchObject({ age: "", type: "", assignee: "" });
-  expect(KEY_HINT).toContain("The filter bar narrows the list");
 });
 
 const detail = {
@@ -372,41 +309,30 @@ test("context: every link, titled by its uri when it has no title", () => {
 });
 
 test("counts: the status", () => {
-  expect(
-    statusParts({ scope: "acme-shop", count: 2, updated: min(1), failure: null, now: NOW }),
-  ).toEqual([
-    { text: "acme-shop" },
+  expect(statusParts({ count: 2, updated: min(1), failure: null, now: NOW })).toEqual([
     { text: "My runs 2", tone: "blocked", strong: true },
     { text: "updated 1m ago" },
   ]);
-  expect(
-    statusParts({ scope: "acme-shop", count: 0, updated: min(1), failure: null, now: NOW }),
-  ).toEqual([{ text: "acme-shop" }, { text: "updated 1m ago" }]);
+  expect(statusParts({ count: 0, updated: min(1), failure: null, now: NOW })).toEqual([
+    { text: "My runs 0" },
+    { text: "updated 1m ago" },
+  ]);
   expect(
     statusParts({
-      scope: "All projects",
       count: 0,
       updated: null,
       failure: { kind: "offline", message: "x" },
       now: NOW,
     }),
   ).toEqual([{ text: "bakers offline" }]);
+  expect(statusParts({ count: 0, updated: null, failure: null, now: NOW })).toEqual([
+    { text: "bakers" },
+  ]);
   // a failure before the first answer names itself; after one the last rows stay named
   const failed = { kind: "failed", message: "HTTP 500" };
-  expect(
-    statusParts({ scope: "All projects", count: 0, updated: null, failure: failed, now: NOW }),
-  ).toEqual([{ text: "HTTP 500" }]);
-});
-
-test("the status names the project choice: every project, the one chosen, or how many", () => {
-  const choices = [
-    { uuid: "p1", name: "acme-shop" },
-    { uuid: "p2", name: "acme-api" },
-  ];
-  expect(scopeLabel([], choices)).toBe("All projects");
-  expect(scopeLabel(["p2"], choices)).toBe("acme-api");
-  expect(scopeLabel(["p9"], choices)).toBe("1 project");
-  expect(scopeLabel(["p1", "p2"], choices)).toBe("2 projects");
+  expect(statusParts({ count: 0, updated: null, failure: failed, now: NOW })).toEqual([
+    { text: "HTTP 500" },
+  ]);
 });
 
 const { ticketActions } = await import("../../mods/bakers/ticket/operations/actions.js");

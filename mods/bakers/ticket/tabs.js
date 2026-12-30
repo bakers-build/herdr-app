@@ -1,11 +1,11 @@
 // ticket/tabs: which ticket the window is on. A ticket opens in the middle, never as a tab: the
 // selection (shared "bakers.selected") is the one source, and the block detail-ticket follows it.
-// The tab kind "ticket" (ticket/register.js) only keeps the home tab "Tickets" and
-// recognises leftover ticket tabs of older versions, which the window task closes.
-import { panes, shared } from "herdr";
-import { front, showDetail } from "../core/front.js";
+// The tab kind "ticket" (ticket/register.js) only recognises leftover ticket tabs of older versions,
+// which the window task closes with their lists' tabs.
+import { panes, shared, spaces } from "herdr";
+import { front, ownRun, showDetail } from "../core/front.js";
 import { share } from "../core/signal.js";
-import { closeWhere, openHome } from "../core/tabs.js";
+import { closeWhere } from "../core/tabs.js";
 
 const KIND = "ticket";
 
@@ -16,13 +16,9 @@ export function selectedTicket() {
 
 /** Selects a ticket and shows it in the middle. @param {string} id @param {{ keyboard?: boolean }} [opts]
  *  as for showDetail */
-export function selectTicket(id, opts) {
+export function openTicket(id, opts) {
   share("bakers.selected", id);
   showDetail(KIND, opts);
-}
-
-export function ensureTicketsTab() {
-  openHome(KIND);
 }
 
 /** The ticket the window is on: the selected one while it is in front, also while its run has the
@@ -36,9 +32,19 @@ function onlyModPanes(tabId, all) {
   return mine.length > 0 && mine.every((p) => p.terminal == null && p.mod === "bakers");
 }
 
-/** Closes the ticket tabs left from versions that opened tickets as tabs: a tab named like one
- *  whose every pane is a bakers mod pane; never "Tickets", never a tab with a terminal or a run. */
+/** The tabs older versions kept for their lists. */
+const LISTS = ["Tickets", "Projects"];
+
+/** Closes what older versions left as tabs: tickets, and in every space the tabs Tickets and
+ *  Projects. Only a tab whose every pane is a bakers mod pane, never one with a terminal or a run; a
+ *  space that would lose its last tab, and end with it, gets a terminal tab first. */
 export function closeAll() {
   const all = panes();
   closeWhere(KIND, ({ tab }) => tab.status == null && onlyModPanes(tab.id, all));
+  for (const space of spaces()) {
+    const old = space.tabs.filter((t) => LISTS.includes(t.name) && onlyModPanes(t.id, all));
+    if (old.length && old.length === space.tabs.length)
+      ownRun("tab.new", { space: space.id, focus: false });
+    for (const t of old) ownRun("tab.close", { id: t.id });
+  }
 }

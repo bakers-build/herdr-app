@@ -29,29 +29,28 @@ beforeEach(() => {
   front._resetForTests();
 });
 
-test("bakers-tabs draws Tickets with the count and the italic preview; a leftover ticket tab gets no dot", async () => {
+test("bakers-tabs draws the tabs and the italic preview; a leftover ticket tab gets no dot", async () => {
   const Tabs = await load("bakers/main.js");
   space(
-    tab("t0", "Tickets", 1, { active: true }),
+    tab("t0", "notes", 1, { active: true }),
     tab("t5", "SHOP-41 working", 2),
     tab("t6", "SHOP-56 plan", 3),
     tab("t7", "SHOP-49 closed", 4),
   );
-  env.shared["bakers.myRuns"] = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: 1 };
   env.shared["bakers.preview"] = { id: "SHOP-56", index: null };
   const view = mount(Tabs, { view: "shell.tabs" });
   const root = view.render();
   expect(texts(root).slice(0, 4)).toEqual([
-    "Tickets 2",
+    "notes",
     "SHOP-41 working",
     "SHOP-56 plan",
     "SHOP-49 closed",
   ]);
-  const ticketsTab = find(root, "tab-t0");
-  expect(ticketsTab.calls.h).toEqual([26]);
-  expect(ticketsTab.calls.px).toEqual([10]);
-  expect(ticketsTab.calls.text_size).toEqual([12]);
-  expect(ticketsTab.calls.font_semibold).toBeDefined();
+  const first = find(root, "tab-t0");
+  expect(first.calls.h).toEqual([26]);
+  expect(first.calls.px).toEqual([10]);
+  expect(first.calls.text_size).toEqual([12]);
+  expect(first.calls.font_semibold).toBeDefined();
   expect(find(root, "tab-t6").calls.italic).toBeDefined();
   expect(find(root, "tab-t5").calls.italic).toBeUndefined();
   expect(find(root, "dot-t5")).toBeUndefined();
@@ -162,7 +161,7 @@ test("a detail in front leaves the space's panel alone; the space's panel comes 
 
 test("bakers-tabs selects a tab on mouse up", async () => {
   const Tabs = await load("bakers/main.js");
-  space(tab("t0", "Tickets", 1, { active: true }), tab("t5", "SHOP-41 working", 2));
+  space(tab("t0", "notes", 1, { active: true }), tab("t5", "SHOP-41 working", 2));
   const root = mount(Tabs, { view: "shell.tabs" }).render();
   env.calls.length = 0;
   const item = find(root, "tab-t5");
@@ -211,23 +210,22 @@ test("every tabs.decorate sees every tab, a plain tab included", async () => {
   const Tabs = await load("bakers/main.js");
   const view = mount(Tabs, { view: "shell.tabs" });
   registry.define("tabs.decorate", "other", {
-    decorate: (_tab: any, info: any) => (info.kind === null ? { dot: "done" } : null),
+    decorate: (_tab: any, info: any) => (info.kind === null ? { dot: "done", label: "own" } : null),
   });
   space(
-    tab("t0", "Tickets", 1, { active: true }),
+    tab("t0", "notes", 1, { active: true }),
     tab("t5", "SHOP-41 working", 2),
     tab("t9", "tb9", 3),
   );
-  env.shared["bakers.myRuns"] = { count: 1, ids: ["SHOP-41"], updated: 1 };
   const root = view.render();
   expect(find(root, "dot-t9").calls.bg).toEqual(["done"]);
   expect(find(root, "dot-t5")).toBeUndefined();
-  expect(texts(root).slice(0, 2)).toEqual(["Tickets 1", "SHOP-41 working"]);
+  expect(texts(root).slice(0, 2)).toEqual(["own", "SHOP-41 working"]);
 });
 
 test("syncPanel's enabled ids still include workspace.panels ids no panel registers", async () => {
   const Tabs = await load("bakers/main.js");
-  space(tab("t0", "Tickets", 1, { active: true }));
+  space(tab("t0", "notes", 1, { active: true }));
   env.shared["workspace.panels"] = ["changes", "gone"];
   env.layout = {
     id: "root",

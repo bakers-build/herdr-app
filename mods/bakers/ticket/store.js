@@ -22,7 +22,6 @@ import {
   projectError,
   workspaceOf,
 } from "../project/state.js";
-import { currentProjects } from "./filter.js";
 import * as repository from "./repository.js";
 import { named } from "./model.js";
 import { classify } from "../core/errors.js";
@@ -462,8 +461,7 @@ export function createStore(api, options = {}) {
       return noWorkspace(project) ? NO_CATALOG() : unlisted();
     },
 
-    /** The uuid of the ticket's own project, which its pickers ask about whatever projects are
-     *  chosen; reads a ticket not held yet. @param {string} idOrUuid @returns {Promise<string>} */
+    /** The uuid of the ticket's own project, which its pickers ask about; reads a ticket not held yet. @param {string} idOrUuid @returns {Promise<string>} */
     async projectOf(idOrUuid) {
       const project = knownProject(idOrUuid) ?? (await store.peek(idOrUuid)).ticket?.project;
       if (!project) throw new Error("The ticket's project is not known.");
@@ -627,15 +625,11 @@ export function createStore(api, options = {}) {
       return store.tickets.map((/** @type {any} */ t) => store.row(t));
     },
 
-    /** The tickets with an active run on a runner of the signed-in user, oldest `since` first:
-     *  the chosen projects', every project's when none is chosen. @param {string[]} [projects] */
-    myRuns(projects = []) {
+    /** The tickets with an active run on a runner of the signed-in user, oldest `since` first. */
+    myRuns() {
       const ids = store
         .records()
-        .filter(
-          (/** @type {any} */ r) =>
-            onMyRunner(r, store.user) && (!projects.length || projects.includes(r.project)),
-        )
+        .filter((/** @type {any} */ r) => onMyRunner(r, store.user))
         .sort((/** @type {any} */ a, /** @type {any} */ b) => (a.since ?? 0) - (b.since ?? 0))
         .map((/** @type {any} */ r) => r.id);
       return { count: ids.length, ids };
@@ -657,8 +651,7 @@ export function _resetForTests() {
 }
 
 /** Every readable workspace: its catalog names the terms of any ticket the list or the panel
- *  holds (also one outside the chosen projects), and the menus narrow to the chosen ones
- *  (menuCatalog). Waits for the project list, which names them and is read again when it lacks
+ *  holds, and the filter menu offers them all (menuCatalog). Waits for the project list, which names them and is read again when it lacks
  *  one of the given projects. @param {string[]} [projects] */
 async function catalogWorkspaces(projects = []) {
   await loadProjects(projects).catch(() => null);
@@ -710,16 +703,11 @@ export function needsLoad() {
   return unanswered() && !getStore().loading;
 }
 
-/** The catalog the Label and Type menus offer: the union of the chosen projects' workspaces,
- *  of every workspace read when none is chosen; null while none is read.
- *  @param {string[]} projects the chosen projects */
-export function menuCatalog(projects) {
+/** The catalog the Label and Type menus offer: the union of every workspace read; null while none
+ *  is. */
+export function menuCatalog() {
   const s = getStore();
-  const list = projects.length
-    ? [...new Set(projects.map(workspaceOf).filter((w) => w !== null))]
-    : [...s.catalogs.keys()];
-  const none = projects.length > 0 && !list.length && projects.every(noWorkspace);
-  return none ? NO_CATALOG() : (s.catalogFor(list) ?? unlisted());
+  return s.catalogFor([...s.catalogs.keys()]) ?? unlisted();
 }
 
 /** The failure to show: the last refresh's, else the first failed ticket's, listed or selected. */
@@ -781,11 +769,11 @@ export async function serveRequested() {
   await Promise.all(reads);
 }
 
-/** Shares My runs among the chosen projects' tickets; the views are told only of a difference.
+/** Shares My runs; the views are told only of a difference.
  *  Before the first answer nothing is known: what was shared last stays. */
 export function publishMyRuns() {
   const s = getStore();
   if (s.updated === null) return;
-  const { count, ids } = s.myRuns(currentProjects());
+  const { count, ids } = s.myRuns();
   share("bakers.myRuns", { count, ids, updated: s.updated });
 }
