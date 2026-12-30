@@ -141,3 +141,8 @@ test("state gets the object's id", () => {
   });
   expect(asked).toEqual(["b1"]);
 });
+
+test("an optional list without rows is not drawn; with rows it is", () => {
+  expect(gadgets({ optional: true, rows: () => [] })).toBeUndefined();
+  expect(texts(gadgets({ optional: true }))).toEqual(["Gadgets", "Gadget one", "on"]);
+});

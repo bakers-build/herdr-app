@@ -1,7 +1,8 @@
 // The open project in the right panel (route project.context), beside the list.
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { bakersLayout } from "../../scripts/layout.js";
-import { RUNNERS, world } from "../fixtures/runners";
+import { MACHINES, RUNNERS, world } from "../fixtures/runners";
+import { sshHome } from "../fixtures/ssh-home";
 import { activeSpace, applies, resetMod } from "../fixtures/shop";
 import {
   click,
@@ -22,6 +23,7 @@ import {
 const state: any = await import("../../mods/bakers/project/state.js");
 const tickets: any = await import("../../mods/bakers/ticket/store.js");
 const runners: any = await import("../../mods/bakers/runner/store.js");
+const adds: any = await import("../../mods/bakers/machine/store.js");
 const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
 const main = await Bun.file(new URL("../fixtures/herdr-main.json", import.meta.url)).json();
 
@@ -384,4 +386,32 @@ test("the poll redraws when another module's rows change", async () => {
   expect(section(copy.render(), "related-project-tickets")).toContain(
     "HTTP 500: bb_ticket/bb_ticket",
   );
+});
+
+test("a machine of its runners that Herdr does not have shows once, with its button", async () => {
+  const FW = "0b7c1f0e-1111-4222-8333-444455556666";
+  const on = { machineId: FW, project: "p1" };
+  const copy = await opened({
+    runners: [
+      { ...RUNNERS[0], ...on },
+      { ...RUNNERS[1], ...on },
+      { ...RUNNERS[2], project: "p2" },
+    ],
+    machines: [{ ...MACHINES[0], id: FW, address: "ssh://cw@fw" }, MACHINES[2]],
+  });
+  const row = () => section(copy.render(), "related-project-machines");
+  expect(find(copy.render(), "related-project-machines")).toBeUndefined(); // worker is it
+  env.machines = [{ name: null, layout: "ready" }];
+  const h = sshHome();
+  h.put(h.config, "Include bakers-machines\n");
+  await adds.follow();
+  const shown = ["Machines not in Herdr", "cw-framework", "Not in Herdr"];
+  expect(row()).toEqual([...shown, "Add cw-framework to Herdr"]);
+  env.hc = () => ({ code: 1, stdout: "", stderr: '{"error":{"message":"cannot reach it"}}' });
+  click(find(copy.render(), `related-${FW}-add`));
+  await flush();
+  expect(row()).toEqual([...shown, "Connecting…"]);
+  await adds.serveAdds();
+  expect(row()).toEqual([...shown, "cannot reach it", "Add cw-framework to Herdr"]);
+  h.remove();
 });

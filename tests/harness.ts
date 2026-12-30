@@ -80,6 +80,13 @@ export type Env = {
   layout: any;
   keys: any[];
   files: Record<string, string>;
+  /** readTextFile and writeTextFile; on env.files unless a test sets them. */
+  readText: (path: string) => Promise<string | null>;
+  writeText: (path: string, text: string, expected: string | null) => Promise<null>;
+  /** home(). */
+  home: string;
+  /** checking(): true while `herdr-app check` loads the mod. */
+  checking: boolean;
   /** window().platform; macos unless a test sets it. */
   platform: string;
   /** settings().zoom; 1 unless a test sets it. */
@@ -196,6 +203,15 @@ export function reset() {
     layout: { id: "root", children: [] },
     keys: [],
     files: {},
+    readText: async (path: string) => env.files[path] ?? null,
+    writeText: async (path: string, text: string, expected: string | null) => {
+      if ((env.files[path] ?? null) !== expected)
+        throw new Error("The file changed outside Herdr.");
+      env.files[path] = text;
+      return null;
+    },
+    home: "/home/dev",
+    checking: false,
     platform: "macos",
     zoom: 1,
     commands: [],
@@ -336,9 +352,14 @@ mock.module("herdr", () => ({
   keys: () => env.keys,
   theme: () => new Proxy({}, { get: (_t, k) => String(k) }),
   settings: () => ({ zoom: env.zoom }),
+  checking: () => env.checking,
   window: () => ({ platform: env.platform }),
-  home: () => "/home/dev",
-  readTextFile: async (path: string) => env.files[path] ?? null,
+  home: () => env.home,
+  readTextFile: (path: string) => env.readText(path),
+  writeTextFile: (path: string, text: string, expected: string | null) => {
+    env.calls.push({ fn: "writeTextFile", args: [path, text] });
+    return env.writeText(path, text, expected);
+  },
   nextCommand: () =>
     env.commands.length
       ? Promise.resolve(env.commands.shift())

@@ -5,7 +5,7 @@
 // "panel-body") shows the selected ticket's terminal as a layout block, so Herdr never takes it
 // over and nothing ends or relabels the run. Below its header, the stack "run-stack" holds the run
 // ("run-terminal") and one block per Execute shell of the ticket (ticket/exec), one of them shown.
-import { layout, machines, notify, run, setShared, shared, terminals } from "herdr";
+import { layout, notify, run, setShared, shared, terminals } from "herdr";
 import {
   findNode,
   hidePanel,
@@ -15,6 +15,7 @@ import {
   withNode,
   withoutNode,
 } from "../core/herdr.js";
+import { herdrHas } from "../machine/state.js";
 import { childId, selectTab, shells, shownShell } from "./exec.js";
 import { activeRun } from "./rules.js";
 import { getStore } from "./store.js";
@@ -54,8 +55,7 @@ export function runReason(ticket, terminal) {
   if (active?.executor && active.executor !== EXECUTOR)
     return `The run's terminal is in ${active.executor}, not in Herdr`;
   const m = ticket.claim_machine;
-  if (active && m && !machines().some((x) => x.name === m))
-    return `The run is on ${m}, which Herdr is not connected to`;
+  if (active && m && !herdrHas(m)) return `The run is on ${m}, which Herdr is not connected to`;
   return NO_TERMINAL;
 }
 
