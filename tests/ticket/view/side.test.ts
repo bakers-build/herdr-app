@@ -377,3 +377,15 @@ test("the ticket's middle takes the keyboard when asked, only in front", async (
   await flush();
   expect(taken).toBe(1);
 });
+
+test("a ticket the server gives no state shows so in the middle", async () => {
+  const [was, inRow] = [read.u41, row("SHOP-41").state];
+  read.u41 = { ...was, state: null };
+  row("SHOP-41").state = null;
+  try {
+    const { middle } = await ticketWindow("SHOP-41");
+    expect(texts(find(middle(), "state-pill"))).toEqual(["No state"]);
+  } finally {
+    row("SHOP-41").state = inRow;
+  }
+});

@@ -309,6 +309,8 @@ export default class ProjectPanel {
       .size_full()
       .min_h(0)
       .bg(t.surface)
+      .border_b(1) // the main thread's terminal below draws none
+      .border_color(t.border)
       .font_family(UI_FONT)
       .text_size(12)
       .text_color(t.foreground)

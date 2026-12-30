@@ -190,7 +190,7 @@ export class TicketDocument {
       .flex_wrap()
       .child(mono(vm.id, 12).font_semibold())
       .child(
-        pill(vm.state, {
+        pill(vm.state ?? "No state", {
           id: "state-pill",
           chevron: true,
           size: 11,

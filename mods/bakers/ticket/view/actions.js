@@ -507,7 +507,12 @@ export default class Actions {
       return el
         .child(mono(tk.id, 11))
         .child(div().flex_1().min_w(0).truncate().child(tk.title))
-        .child(div().text_size(11).text_color(t.muted).child(tk.state));
+        .child(
+          div()
+            .text_size(11)
+            .text_color(t.muted)
+            .child(tk.state ?? ""),
+        );
     return el
       .child(div().child(r.label))
       .child(

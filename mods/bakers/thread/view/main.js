@@ -108,8 +108,6 @@ export default class MainThread {
       .items_center()
       .justify_center()
       .bg(t.surface)
-      .border_t(1)
-      .border_color(t.border)
       .font_family(UI_FONT)
       .text_size(12)
       .text_color(t.foreground)
