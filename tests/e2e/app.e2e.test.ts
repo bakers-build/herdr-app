@@ -79,6 +79,17 @@ const panelShows = (id: string, state: string, ms: number) =>
 /** When all tickets were last read. */
 const lastFullRead = () => (readShared(HOME)["bakers.myRuns"] as any)?.updated;
 
+/** Undoes what a failed test left, each step also when another fails; the test's own failure is the
+ *  one to report. */
+function cleanUp(...steps: (() => unknown)[]) {
+  for (const step of steps)
+    try {
+      step();
+    } catch (e) {
+      console.error(`cleaning up: ${(e as Error).message}`);
+    }
+}
+
 /** Whether an overlay of the mod is open: herdr-app status names an overlay by its mod. */
 const overlayOpen = () => (herdr("status").json as any).overlays.includes("bakers");
 
@@ -197,7 +208,7 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
   });
 
   // 65 s: longer than the minute after which the window once read every ticket again.
-  test("no interval reads the tickets; a run's start reads its one", async () => {
+  test("no interval reads the tickets; a run's start and its end each read its one", async () => {
     // The workflow moves plan and qualification into each other, so the ticket can be put back.
     // The last such one: the run area's test below starts its runs on the first tickets.
     const ticket = [...open].reverse().find(([, s]) => s === "plan" || s === "qualification");
@@ -210,7 +221,12 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
     const updated = lastFullRead();
     expect(updated).toBeNumber();
     let terminal = "";
+    const kill = () => {
+      if (terminal) run("terminal.kill", { terminal });
+      terminal = "";
+    };
     transition(id, after);
+    let moved = true;
     try {
       await Bun.sleep(65_000);
       expect(readShared(HOME)["bakers.panelTicket"]).toEqual({ id, state: before });
@@ -218,15 +234,22 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
       terminal = start({ "bakers.ticket": id });
       await panelShows(id, after, 10_000);
       expect(lastFullRead()).toBe(updated);
-    } finally {
+      // The server knows no run for this terminal, so its start has the ticket read again after 3 s
+      // and 10 s. Only once these are over does a read come from the run's end alone.
+      await Bun.sleep(13_000);
       transition(id, before);
-      if (terminal) run("terminal.kill", { terminal });
+      moved = false;
+      await Bun.sleep(3000);
+      expect(readShared(HOME)["bakers.panelTicket"]).toEqual({ id, state: after });
+      kill();
+      await panelShows(id, before, 10_000);
+    } catch (e) {
+      cleanUp(kill, () => moved && transition(id, before));
+      throw e;
     }
-    // The run's end has it read again, so the window is as the later tests expect it.
-    await panelShows(id, before, 15_000);
     expect(lastFullRead()).toBe(updated);
     expect(statusErrors(herdr("status").json)).toEqual([]);
-  }, 120_000);
+  }, 180_000);
 
   // The palette closes as it selects, and Herdr ends what its copy started: a copy that stays must
   // make the read. A stranded one would show nothing before its 30 s deadline.
@@ -241,15 +264,20 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
       xdotool("windowfocus", window);
       expect(overlayOpen()).toBe(false);
       run("bakers.actions");
-      await waitFor(async () => (overlayOpen() ? true : null), 10_000, "the palette", 100);
-      await Bun.sleep(1500); // it takes the keyboard on its first layout and again after 600 ms
-      xdotool("type", "--delay", 60, id.toLowerCase());
-      await Bun.sleep(900); // the rows follow the text
-      expect(readShared(HOME)["bakers.selected"]).not.toBe(id);
-      xdotool("key", "Return");
-      await panelShows(id, state, 10_000);
-      expect(readShared(HOME)["bakers.selected"]).toBe(id);
-      expect(overlayOpen()).toBe(false);
+      try {
+        await waitFor(async () => (overlayOpen() ? true : null), 10_000, "the palette", 100);
+        await Bun.sleep(1500); // it takes the keyboard on its first layout and again after 600 ms
+        xdotool("type", "--delay", 60, id.toLowerCase());
+        await Bun.sleep(900); // the rows follow the text
+        expect(readShared(HOME)["bakers.selected"]).not.toBe(id);
+        xdotool("key", "Return");
+        await panelShows(id, state, 10_000);
+        expect(readShared(HOME)["bakers.selected"]).toBe(id);
+        expect(overlayOpen()).toBe(false);
+      } finally {
+        // left open it would fail the tests after this one
+        cleanUp(() => overlayOpen() && run("overlay.close"));
+      }
       expect(statusErrors(herdr("status").json)).toEqual([]);
     },
   );
