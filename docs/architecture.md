@@ -504,7 +504,8 @@ list *Machines not in Herdr* draw it.
   `bakers.selected`, `bakers.myRuns` (count and identifiers of My runs), `bakers.runHidden`, `bakers.runFocus`,
   `bakers.panelAt`, `bakers.panelHiddenAt`, `bakers.panelTicket` (the
   identifier and state of the ticket the panel shows; the E2E test reads it), `bakers.manageList` (the overlay's last
-  list), `bakers.machineIds` (the `machine_id` by Herdr machine name), `bakers.waitingOffline`
+  list), `bakers.machineIds` (the `machine_id` by Herdr machine name), `bakers.sshNames` (the `bb-` name by
+  machine uuid, as in `~/.ssh/bakers-machines`), `bakers.waitingOffline`
   (uuid and label of your offline runners with waiting tickets), `bakers.machineAdds` and
   `bakers.runnersAt` (counters that redraw the copies), and core's `bakers.preview` for keyed tabs). No other ticket content.
 - **Per copy:** a view's own state, such as the selection, the page, a form's values and

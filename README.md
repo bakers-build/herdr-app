@@ -78,7 +78,9 @@ ssh accepts a machine's host key on the first connection, unchecked, and keeps i
 `known_hosts` as `bakers-<machine uuid>`. If the key changes later, ssh refuses the machine. If you know
 why it changed, `ssh-keygen -R bakers-<machine uuid>` forgets the old one.
 
-After removing the mod, delete the line and `~/.ssh/bakers-machines`; the mod never removes the line.
+After removing the mod, delete the line and `~/.ssh/bakers-machines`; the mod never removes the line. Remove
+the `bb-` machines from Herdr first: that file is what keeps each name with its machine, and without it
+a name may be given to another one.
 
 ## Releases
 
