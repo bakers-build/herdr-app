@@ -325,6 +325,7 @@ mock.module("herdr", () => ({
   notify: record("notify", () => "toast-1"),
   openOverlay: record("openOverlay", () => `overlay-${++env.overlays}`),
   closeOverlay: record("closeOverlay"),
+  setWindowTitle: record("setWindowTitle"),
   setShared: record("setShared", (k: string, v: unknown) => {
     env.shared[k] = v;
   }),

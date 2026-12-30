@@ -27,6 +27,7 @@ if (import.meta.main) {
         HERDR_APP: window.bin,
         BAKERS_E2E_HC: window.core,
         BAKERS_E2E_HOME: window.home,
+        BAKERS_E2E_PID: String(window.pid),
         BAKERS_E2E_URL: server.url,
         BAKERS_E2E_KEY: server.key,
         BAKERS_E2E_PROJECT: server.project,
