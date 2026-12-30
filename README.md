@@ -217,7 +217,7 @@ allowed transitions (the state menu lists every state; the server refuses what t
 forbids). Assignee, reviewers, the closing date, the runner list, the machine and activity
 come from JSON:API.
 
-Screenshots for the pixel comparison: [docs/screenshots.md](docs/screenshots.md). The Herdr
+Screenshots of a UI change, before and after: [docs/screenshots.md](docs/screenshots.md). The Herdr
 files this follows: [docs/herdr-reference.md](docs/herdr-reference.md).
 
 ## Development
@@ -257,6 +257,9 @@ bun run check   # every check below, as CI runs them; or `just check`
   the real Herdr window with the mod against the seeded server, every home in a temp directory.
   Without a herdr-core on `PATH` it downloads the pinned one on Linux (`types/herdr-version.json`).
   On macOS it opens a real, isolated Herdr window. `KEEP=1` keeps it all for a look.
+- `npm run shots` (needs only Docker and Node, not part of `check` or CI): real screenshots of the running
+  Herdr before and after the branch's change, required for every ticket that changes the UI;
+  `npm run shots:serve` shows them ([docs/screenshots.md](docs/screenshots.md)).
 - `bun run test`: `bun test --coverage`, then a repo-wide floor (lines 92 %, functions 90 %) that
   also fails on a source file no test loads. To run one file, use `bun test <file>`.
 

@@ -92,6 +92,10 @@ ports_up shots                     the run shares it
 its view or state as an entry, which stays. An entry may say `only: "after"` (new view) or `only: "before"` (removed
 view); the website then says so on the empty side. Any other scene that fails on either side fails the command.
 
+**Found while building:** Herdr's first-run welcome and its update notice lie over the window and hold the keyboard, so the
+shots start Herdr as already known (`startWindow`, `known`). A list takes keys only after a click, so the scene `project`
+shows the project with the layout command the mod itself uses, with the seeded project selected from the start.
+
 **Call: how far a scene reaches.** It runs the mod's commands and presses keys. Data it lacks is added to the seed
 (`tests/contract/*.php`), which both sides use. For a state it cannot reach that way (a hover, a server error), the ticket
 shoots the view the state belongs to and names the missing state in the handoff; the reviewer decides whether that is enough.
