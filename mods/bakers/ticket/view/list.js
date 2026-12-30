@@ -9,6 +9,7 @@ import { div, svg } from "gpui-kit";
 import { h_flex, Input, InputState, v_flex } from "gpui-base";
 import { openRoute, viewOf } from "../../core/router.js";
 import { setShared, shared } from "herdr";
+import { follow, lasting, share, signal } from "../../core/signal.js";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
 import { all } from "../../core/registry.js";
@@ -26,14 +27,12 @@ import {
   getStore,
   LOAD_TIMEOUT_MS,
   loadError,
-  loadExpired,
   menuCatalog,
   needsLoad,
   publishMyRuns,
   ready,
   refresh,
-  refreshRequested,
-  serveRequested,
+  serve,
 } from "../store.js";
 import {
   applyFilter,
@@ -51,10 +50,9 @@ import { card, KEY_HINT } from "../presenter/card.js";
 import { emptyText } from "../list/index.js";
 import { toQuery } from "../../list/query.js";
 import { runList } from "../../list/run.js";
-import { loadChoices, projectChoices, projectError } from "../../project/state.js";
+import { loadChoices, offline, projectChoices, projectError } from "../../project/state.js";
 import { projectsLabel } from "../../project/presenter/filter.js";
 
-const CHECK_MS = 300;
 /** Stands in where a branch only runs with a failure; never shown. */
 const NO_FAILURE = { kind: "failed", message: "", retry: false };
 const cap = (/** @type {string} */ s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -103,9 +101,9 @@ export default class TicketList {
   /** @type {string | null} the view the page belongs to */
   key = null;
   /**
-   * Pages a server list loaded: rows, whether there is more, the page reached; started: when the
-   * page under way was asked for.
-   * @type {{ key: string | null, rows: any[], more: boolean, page: number, loading?: boolean, started?: number, failure?: import("../../core/errors.js").Failure | null }}
+   * Pages a server list loaded: rows, whether there is more, the page reached; asked: the request
+   * of the page under way.
+   * @type {{ key: string | null, rows: any[], more: boolean, page: number, asked?: object | null, failure?: import("../../core/errors.js").Failure | null }}
    */
   server = { key: null, rows: [], more: false, page: -1 };
   /** @type {any[]} the header.tool views */
@@ -132,13 +130,9 @@ export default class TicketList {
       this.filterFocused = false;
       cx?.notify?.();
     });
+    follow(cx, (cx) => this.check(cx));
     // A server list (Recently closed) needs no store: it asks for its rows at once.
     this.check(cx);
-    cx.spawn(async (cx) => {
-      await ready();
-      this.check(cx);
-      cx.notify();
-    });
     // The control's label names the chosen projects; loading them drops one no longer readable.
     cx.spawn(async (cx) => {
       try {
@@ -146,17 +140,6 @@ export default class TicketList {
       } catch {
         // the Projects popup names the failure
       }
-      cx.notify();
-    });
-    cx.timer.every(CHECK_MS, (cx) => this.check(cx));
-  }
-
-  /** Loads the tickets and shares the My runs count. @param {import("gpui-kit").Context} cx */
-  follow(cx) {
-    cx.notify();
-    cx.spawn(async (cx) => {
-      await ready();
-      publishMyRuns();
       cx.notify();
     });
   }
@@ -167,13 +150,13 @@ export default class TicketList {
     return { list, server: list.def.load ? list : null };
   }
 
-  /** A new list starts at page 0; a server list loads what is missing. @param {import("gpui-kit").Context} cx */
+  /** What a change asks of the list: a new choice starts at page 0, a server list loads what is
+   *  missing, and what nobody has read yet is read. @param {import("gpui-kit").Context} cx */
   check(cx) {
     const cleared = shared("bakers.searchCleared");
     if (cleared !== this.cleared) {
       this.cleared = cleared;
       this.filter.set_value("");
-      cx.notify();
     }
     const { list, server } = this.wanted();
     const projects = currentProjects();
@@ -181,19 +164,11 @@ export default class TicketList {
     if (key !== this.key) {
       this.key = key;
       this.page = 0;
-      cx.notify();
     }
-    // The poll also ends a load past its deadline, so its failure shows without a call.
-    if (loadExpired()) cx.notify();
-    // Overlays only choose (their tasks end when they close): this long-lived copy loads the
-    // tickets when the store has none yet.
-    if (needsLoad()) this.follow(cx);
-    // What an overlay asked to read again is read here, in a copy that stays.
-    if (refreshRequested())
-      cx.spawn(async (cx) => {
-        await serveRequested();
-        cx.notify();
-      });
+    // Overlays only choose and ask (their tasks end when they close): the tickets are loaded here
+    // when the store has none yet, and what was asked for is read.
+    if (needsLoad()) lasting(cx, () => void ready());
+    serve(cx);
     // The rail counts My runs among the chosen projects; the signed-in user may answer after
     // the tickets, so a user newly known counts anew.
     const scope = JSON.stringify(projects);
@@ -209,35 +184,34 @@ export default class TicketList {
     if (this.server.key !== skey) this.server = { key: skey, rows: [], more: false, page: -1 };
     const page = list === server ? this.page : 0;
     const at = this.server;
-    // A page still open after LOAD_TIMEOUT_MS has failed; Retry asks again, the poll never does.
-    if (at.loading && Date.now() - (at.started ?? 0) >= LOAD_TIMEOUT_MS) {
-      at.loading = false;
-      at.failure = classify(
-        Object.assign(
-          new Error(`bakers offline: the tickets did not load within ${LOAD_TIMEOUT_MS / 1000} s`),
-          { offline: true },
-        ),
+    if (at.page >= page || at.asked || at.failure) return;
+    this.loadPage(cx, server, projects);
+  }
+
+  /** Asks for the server list's next page. One still open after LOAD_TIMEOUT_MS has failed, and
+   *  the failure stays until Retry. @param {import("gpui-kit").Context} cx @param {any} server
+   *  @param {string[]} projects */
+  loadPage(cx, server, projects) {
+    const at = this.server;
+    const { def, args } = server;
+    const asked = {};
+    at.asked = asked;
+    /** The page's one outcome; a later one is dropped. @param {Partial<typeof at>} outcome */
+    const land = (outcome) => {
+      if (at.asked !== asked) return;
+      Object.assign(at, outcome, { asked: null });
+      signal();
+    };
+    const load = async () => {
+      const page = at.page + 1;
+      const rows = (await def.load(toQuery(def, { projects, args }, page))).map(
+        (/** @type {any} */ t) => getStore().row(t),
       );
-      cx.notify();
-    }
-    if (at.page >= page || at.loading || at.failure) return;
-    at.loading = true;
-    at.started = Date.now();
-    cx.spawn(async (cx) => {
-      try {
-        const def = server.def;
-        const q = toQuery(def, { projects, args: server.args }, at.page + 1);
-        const rows = (await def.load(q)).map((/** @type {any} */ t) => getStore().row(t));
-        if (!at.loading) return; // ended by the deadline: the failure stays until Retry
-        at.rows = [...at.rows, ...rows];
-        at.more = rows.length === def.pager?.limit;
-        at.page += 1;
-      } catch (e) {
-        if (at.loading) at.failure = classify(e);
-      } finally {
-        at.loading = false;
-      }
-      cx.notify();
+      land({ rows: [...at.rows, ...rows], more: rows.length === def.pager?.limit, page });
+    };
+    lasting(cx, (cx) => {
+      cx.timer.after(LOAD_TIMEOUT_MS, () => land({ failure: classify(offline("tickets")) }));
+      load().catch((e) => land({ failure: classify(e) }));
     });
   }
 
@@ -282,7 +256,7 @@ export default class TicketList {
   syncSelection(records) {
     const next = selectedTicket() ?? records[0]?.id ?? null;
     this.selected = next;
-    if (shared("bakers.selected") !== next) setShared("bakers.selected", next);
+    share("bakers.selected", next);
   }
 
   /** @param {number} delta */
@@ -294,7 +268,7 @@ export default class TicketList {
       records.findIndex((r) => r.id === this.selected),
     );
     this.selected = records[Math.min(records.length - 1, Math.max(0, i + delta))].id;
-    setShared("bakers.selected", this.selected);
+    share("bakers.selected", this.selected);
   }
 
   /** Shows the selected ticket in the panel. */
@@ -508,7 +482,7 @@ export default class TicketList {
     const loadingTickets =
       !records.length &&
       (list.def.load
-        ? Boolean(this.server.loading) || (this.server.page < 0 && !this.server.failure)
+        ? Boolean(this.server.asked) || (this.server.page < 0 && !this.server.failure)
         : store.error === null && store.updated === null);
     // A failed or hanging load shows its failure whenever no row shows, never "Nothing matches".
     const failure = loadingTickets
@@ -543,7 +517,7 @@ export default class TicketList {
                 card(r, { selected: r.id === this.selected, now, needs: needsYou(r.id, r.uuid) }),
                 (e, cx) => {
                   this.selected = r.id;
-                  setShared("bakers.selected", r.id);
+                  share("bakers.selected", r.id);
                   if (e.click_count === 2) this.open();
                   cx.notify();
                 },

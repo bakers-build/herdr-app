@@ -1,6 +1,6 @@
 // ticket/view/context: the right panel's ticket child (route ticket.context, 70 % of the work
 // area, also while a run shows below it; cmd-shift-T), the ticket's work area. It follows the selected ticket
-// (shared bakers.selected), loads it and its activity and draws, top to bottom in one scroll: the
+// (shared bakers.selected), has it and its activity read and draws, top to bottom in one scroll: the
 // link to its project, the document's header and title, then the canvas zones
 // (view/canvas.js) and the inspector groups (view/inspector.js), in the order of ticket/placement.js, the web ticket page's
 // places. From INSPECTOR_BESIDE_MIN wide on, the inspector is a column beside the canvas and each
@@ -11,14 +11,15 @@
 // publishes the ticket it shows as shared bakers.panelTicket ({ id, state }).
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { setShared, settings, shared } from "herdr";
+import { setShared, settings } from "herdr";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
+import { follow, lasting, signal } from "../../core/signal.js";
 import { projectOf } from "../../project/state.js";
 import { runReason, runTerminal } from "../terminal.js";
 import { selectedTicket } from "../tabs.js";
 import { needsYou } from "../needs.js";
-import { getStore, ready } from "../store.js";
+import { getStore, needsLoad, ready, serve } from "../store.js";
 import { TicketDocument } from "./document.js";
 import { CANVAS } from "./canvas.js";
 import { INSPECTOR } from "./inspector.js";
@@ -29,11 +30,10 @@ import { full } from "../presenter/full.js";
 import { tokens, UI_FONT } from "../../ui/theme.js";
 import { failureView, loading } from "../../ui/components/state.js";
 import { listActivity } from "../repository.js";
-import { fieldNote, lastNote } from "../fields.js";
+import { endNote, fieldNote, NOTE_MS } from "../fields.js";
 import { InlineField } from "./inline-field.js";
 import { context } from "../presenter/context.js";
 
-const CHECK_MS = 300;
 /** The inspector column's width, as the web's inspector beside its canvas. */
 export const INSPECTOR_WIDTH = 320;
 /** From this panel width on the inspector is a column beside the canvas; below it, the canvas
@@ -86,10 +86,12 @@ function projectLink(ticket) {
 }
 
 export default class Panel {
-  /** @type {string | null} what the last load was for: ticket, refresh time and save */
+  /** @type {string | null} what the last read was for: ticket and refresh (the store's epoch) */
   key = null;
   /** The content of the ticket that shows (the store's rev). */
   rev = 0;
+  /** @type {object | null} the first read of a ticket just selected: the activity is read beside it */
+  opening = null;
   /** @type {string | null} the followed ticket */
   id = null;
   /** @type {TicketDocument | null} the followed ticket's document */
@@ -97,6 +99,8 @@ export default class Panel {
   /** @type {any[] | null} */
   activity = null;
   activityServed = true;
+  /** Counts the activity reads; an older one landing later is dropped. */
+  activityReads = 0;
   /** @type {string | null} the ticket and state last published as bakers.panelTicket */
   shown = null;
   /** @type {number | null} the panel's laid-out width; null before the first layout */
@@ -108,8 +112,6 @@ export default class Panel {
   noted = null;
   /** @type {Set<string>} the fields whose save from the panel itself (a label's ×) is under way */
   saving = new Set();
-  /** Whether a save's note was showing at the last check. */
-  noteShowing = false;
 
   /** @type {InlineField} Estimate and Origin edited in place; init makes it */
   inline = /** @type {any} */ (null);
@@ -117,86 +119,89 @@ export default class Panel {
   /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
     this.handle = cx.focus_handle();
-    this.inline = new InlineField(async (/** @type {any} */ cx) => {
-      if (this.id) await this.load(this.id, cx);
-      cx?.notify?.();
-    });
+    this.inline = new InlineField();
+    follow(cx, (cx) => this.check(cx));
     this.check(cx);
-    cx.timer.every(CHECK_MS, (cx) => this.check(cx));
   }
 
   following() {
     return selectedTicket();
   }
 
-  /** Reloads when the followed ticket, its content or the last refresh changed; no call otherwise. @param {import("gpui-kit").Context} cx */
+  /** Takes what the store has of the followed ticket. Asks for the ticket when it was selected or
+   *  the tickets were refreshed and it was not read since: a failure is not read again until then.
+   *  Asks for its activity when it was selected or a read brought new content.
+   *  @param {import("gpui-kit").Context} cx */
   check(cx) {
+    serve(cx); // what a save here or an overlay asked for, also without a list or a status block
     const id = this.following();
-    // A save's note (ticket/fields.js) opens Relations for one of its fields; the value saved comes
-    // with the ticket's next read.
-    // A note shows for a while (ticket/fields.js NOTE_MS): its going redraws, without a read.
-    const note = id ? fieldNote(id) : null;
-    const last = id ? lastNote(id) : null;
-    const showing = Boolean(note);
-    const flipped = showing !== this.noteShowing;
-    this.noteShowing = showing;
-    const key = `${id}|${/** @type {any} */ (shared("bakers.myRuns"))?.updated ?? null}|${last?.field ?? ""}|${last?.at ?? ""}`;
-    const rev = id ? getStore().rev(id) : 0;
-    if (key === this.key && rev === this.rev) {
-      if (flipped) cx.notify();
-      return;
-    }
-    this.key = key;
-    this.rev = rev;
-    if (id !== this.id) {
+    const selected = id !== this.id;
+    if (selected) {
       this.id = id;
       this.inline?.cancel();
       this.activity = null;
       this.activityServed = true;
-      this.doc = id ? new TicketDocument(id, () => this.load(id)) : null;
+      this.opening = null;
+      this.doc = id ? new TicketDocument(id) : null;
     }
-    if (!id) {
-      cx.notify();
-      return;
-    }
-    const noted = note ? `${note.ticket}|${note.at}` : null;
-    if (note && noted !== this.noted && PANEL_PLACEMENT.relations.includes(note.field))
-      this.doc?.disclosed.add("relations");
-    if (noted) this.noted = noted;
-    cx.spawn(async (cx) => {
-      await this.load(id, cx, true);
-      cx.notify();
-    });
+    if (!id) return;
+    this.doc?.take();
+    this.takeNote(id, cx);
+    const store = getStore();
+    const key = `${id}|${store.epoch()}`;
+    const stale = key !== this.key && !store.isFresh(id);
+    this.key = key;
+    const rev = store.rev(id);
+    const changed = rev !== this.rev && !this.opening;
+    this.rev = rev;
+    if (stale) lasting(cx, () => this.read(id, selected));
+    if (selected || changed) lasting(cx, () => void this.loadActivity(id));
   }
 
-  /** Loads the document and the activity of the followed ticket. @param {string} id @param {import("gpui-kit").Context} [cx] redraws as each part lands
-   *  @param {boolean} [known] a detail already read since the last refresh will do */
-  async load(id, cx, known = false) {
-    const doc = this.doc;
-    if (!doc || doc.id !== id) return;
-    // The detail and the activity (by identifier) are read together; each lands on its own.
-    const draw = () => cx?.notify();
-    const document = doc.load(known).then(() => {
-      if (this.id === id) this.rev = getStore().rev(id);
-      draw();
-    });
-    await Promise.all([document, this.loadActivity(id).then(draw)]);
+  /** Has the ticket read, unless that is under way. @param {string} id
+   *  @param {boolean} [first] it was just selected */
+  read(id, first = false) {
+    const own = first ? {} : null;
+    if (own) this.opening = own;
+    if (needsLoad()) {
+      void ready();
+      this.key = `${id}|${getStore().epoch()}`; // that load reads the selected ticket too
+    }
+    const over = () => {
+      if (!own || this.opening !== own) return;
+      this.opening = null;
+      this.rev = getStore().rev(id); // the rise of this read asks for no second activity
+    };
+    getStore().ensure(id).then(over, over); // the failure is the store's to tell (failureOf)
+  }
+
+  /** A save's note (ticket/fields.js) opens Relations for one of its fields, once, and goes after
+   *  NOTE_MS. @param {string} id @param {import("gpui-kit").Context} cx */
+  takeNote(id, cx) {
+    const note = fieldNote(id);
+    const noted = note ? `${note.ticket}|${note.field}|${note.at}` : null;
+    if (!note || noted === this.noted) return;
+    this.noted = noted;
+    if (PANEL_PLACEMENT.relations.includes(note.field)) this.doc?.disclosed.add("relations");
+    const rest = Math.max(0, note.at + NOTE_MS - Date.now());
+    lasting(cx, (cx) => void cx.timer.after(rest, () => endNote(note)));
   }
 
   /** @param {string} id */
   async loadActivity(id) {
+    const read = ++this.activityReads;
     let activity = null;
     let served = true;
     try {
-      await ready();
       activity = await listActivity(id);
     } catch (e) {
       served = classify(e)?.kind !== "api";
     }
-    // Another ticket may be followed by now: its activity is not this one's.
-    if (this.id !== id) return;
+    // Read again meanwhile, perhaps for another ticket: this one is out of date.
+    if (read !== this.activityReads) return;
     this.activity = activity;
     this.activityServed = served;
+    signal();
   }
 
   /** Publishes the ticket the panel shows, read in full, as shared bakers.panelTicket ({ id, state }):
@@ -250,13 +255,15 @@ export default class Panel {
     if (!this.id || !doc) return root.child(loading("No ticket selected"));
     const d = doc.detail;
     const known = d?.ticket?.identifier === this.id;
+    const id = this.id;
+    const retry = () => this.read(id);
     if (!known || (d.partial && doc.failure)) {
       if (!doc.failure) return root.child(loading(`Loading ${this.id}...`));
       // The list's row may name the project although the ticket's own read failed.
       const back = known ? projectLink(d.ticket) : [];
       return root
         .children(back.map((link) => h_flex().flex_none().px(12).pt(12).child(link)))
-        .child(failureView(doc.failure, null));
+        .child(failureView(doc.failure, retry));
     }
     const terminal = runTerminal(this.id, d.ticket.id);
     const now = Date.now();
@@ -292,7 +299,13 @@ export default class Panel {
       );
     this.publish(page.id, page.state);
     const tab = doc.shownTab();
-    const top = [...projectLink(d.ticket), doc.header(page), doc.title(page), ticketTabs(doc, tab)];
+    const top = [
+      ...projectLink(d.ticket),
+      ...(doc.failure ? [failureView(doc.failure, retry)] : []),
+      doc.header(page),
+      doc.title(page),
+      ticketTabs(doc, tab),
+    ];
     // Wide: the canvas column carries header, title and tabs, so all of it scrolls; the inspector
     // column beside it scrolls on its own. The row stretches them: h_flex centres by default.
     if (tab === "overview" && this.beside())

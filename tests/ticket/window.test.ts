@@ -3,9 +3,10 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { activeSpace, backend, live, resetMod } from "../fixtures/shop";
 import { world } from "../fixtures/runners";
-import { env, fetched, flush, reset, runs } from "../harness";
+import { cx, env, fetched, flush, reset, runs } from "../harness";
 
 const { all, get } = await import("../../mods/bakers/core/registry.js");
+const { signal }: any = await import("../../mods/bakers/core/signal.js");
 const { publishWaiting, waitingOffline, windowTask }: any = await import(
   "../../mods/bakers/ticket/window.js"
 );
@@ -72,7 +73,7 @@ test("a run terminal that starts to wait posts no toast of the mod's own", async
   backend();
   const tasks = () => [...all("window.task")].filter((x: any) => x.id.startsWith("ticket."));
   const tick = async () => {
-    for (const task of tasks()) await task.run();
+    for (const task of tasks()) await task.run(cx());
     await flush();
   };
   env.terminals = [live("t7", "SHOP-41", { status: "working" })];
@@ -94,12 +95,17 @@ test("a requested refresh is read once by the window's own task", async () => {
   requestRefresh();
   expect(getStore().started).toBeNull(); // asking starts no read in the asking copy
   const task = get("window.task", "ticket.requested");
-  expect(task?.every).toBe(1000);
-  await task?.run();
+  expect(task?.every).toBeUndefined(); // it waits for the request, no timer looks for one
+  task?.run(cx());
+  await flush();
   const once = reads();
-  expect(once).toBeGreaterThan(before);
-  await task?.run();
+  expect(once).toBeGreaterThan(before); // asked for before the task began
+  signal();
+  await flush();
   expect(reads()).toBe(once);
+  requestRefresh();
+  await flush();
+  expect(reads()).toBe(2 * once - before);
 });
 
 test("requested tickets are read by the window's own task, one that hangs holding back no other", async () => {
@@ -109,7 +115,8 @@ test("requested tickets are read by the window's own task, one that hangs holdin
   const { getStore, loadError, ready, requestRefresh, requestTicket } = tickets;
   await ready();
   const updated = getStore().updated;
-  const task: any = get("window.task", "ticket.requested");
+  const tick = () => get("window.task", "ticket.run")?.run(); // ends what hangs
+  get("window.task", "ticket.requested")?.run(cx());
   const serve = env.fetch;
   env.fetch = (url: string, opts?: any) =>
     url.includes("/bb_ticket/bb_ticket/u41") ? new Promise(() => {}) : serve(url, opts);
@@ -118,7 +125,6 @@ test("requested tickets are read by the window's own task, one that hangs holdin
   requestTicket("SHOP-56");
   requestTicket("SHOP-56");
   expect(fetched()).toEqual([]); // asking starts no read in the asking copy
-  void task.run();
   await flush();
   const reads = (id: string) => fetched().filter((u) => u.includes(`/bb_ticket/bb_ticket/${id}`));
   expect(reads("u56").length).toBe(1);
@@ -127,29 +133,27 @@ test("requested tickets are read by the window's own task, one that hangs holdin
   // the full read is served beside the hanging one, and so is the next request
   requestRefresh();
   requestTicket("SHOP-57");
-  void task.run();
   await flush();
   expect(getStore().started).toBeNull();
   expect(getStore().isFresh("SHOP-57")).toBe(true);
   expect(loadError()).toBeNull();
-  // the task ends the hanging read by the clock; the refresh since then is newer: nothing to show
+  // the tick ends the hanging read by the clock; the refresh since then is newer: nothing to show
   setSystemTime(new Date(Date.now() + 30_000));
-  await task.run();
+  tick();
   await flush();
   expect(loadError()).toBeNull();
   // the ticket is free again; a read that hangs with nothing newer is shown
   env.calls.length = 0;
   requestTicket("SHOP-41");
-  void task.run();
   await flush();
   expect(reads("u41").length).toBe(1);
   env.fetch = serve;
   setSystemTime(new Date(Date.now() + 30_000));
-  await task.run();
+  tick();
   await flush();
   expect(loadError()).toMatchObject({ offline: true });
   requestTicket("SHOP-41");
-  await task.run();
+  await flush();
   expect(loadError()).toBeNull();
 });
 

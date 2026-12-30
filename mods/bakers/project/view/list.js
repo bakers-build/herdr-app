@@ -9,6 +9,7 @@ import { h_flex, Input, InputState, ScrollHandle, v_flex } from "gpui-base";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
 import { all } from "../../core/registry.js";
+import { follow } from "../../core/signal.js";
 import { failureView } from "../../ui/components/state.js";
 import { mono } from "../../ui/components/text.js";
 import { tokens, UI_FONT } from "../../ui/theme.js";
@@ -61,6 +62,7 @@ export default class ProjectList {
     this.read(cx);
     cx.timer.every(RELOAD_MS, (cx) => this.read(cx));
     cx.timer.every(CHECK_MS, (cx) => this.check(cx));
+    follow(cx); // the numbers and rows of other modules, as soon as they change
   }
 
   /** Lists the projects anew: one added or renamed since shows. @param {any} cx */
@@ -71,8 +73,8 @@ export default class ProjectList {
     });
   }
 
-  /** Redraws when the projects, their numbers or a failure changed: the numbers are other
-   *  modules', whose reads tell nobody. @param {import("gpui-kit").Context} cx */
+  /** Redraws when the projects, their numbers or a failure changed, a deadline that passed
+   *  included. @param {import("gpui-kit").Context} cx */
   check(cx) {
     const seen = JSON.stringify([this.items(), this.failures(), listState().loaded]);
     if (seen === this.seen) return;

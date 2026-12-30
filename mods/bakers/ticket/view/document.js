@@ -27,7 +27,7 @@ import { failureView } from "../../ui/components/state.js";
 import { statusLine } from "../../ui/components/status-line.js";
 import { heading, mono } from "../../ui/components/text.js";
 import { commentBody } from "../repository.js";
-import { getStore, ready } from "../store.js";
+import { getStore, requestTicket } from "../store.js";
 import { editForm } from "../form/edit.js";
 import { DOCUMENT_KINDS } from "../presenter/context.js";
 import { moreItems } from "../operations/more.js";
@@ -65,35 +65,23 @@ export class TicketDocument {
   /** @type {"overview" | "testing" | "runs"} the ticket's tab chosen; Testing shows only while offered */
   tab = "overview";
 
-  /** @param {string} id @param {() => Promise<void> | void} [reload] the panel's reload after a send */
-  constructor(id, reload) {
+  /** @param {string} id */
+  constructor(id) {
     this.id = id;
-    this.reload = reload ?? (() => this.load());
-    this.seed();
+    this.take();
   }
 
-  /** Starts from what the store has: the ticket read before, else the list's row (partial). */
-  seed() {
+  /** Takes what the store has: the ticket as last read, else the list's row (partial), and why its
+   *  last read failed. */
+  take() {
     const store = getStore();
-    this.detail ??= store.cached(this.id) ?? store.partial(this.id);
+    this.detail = store.cached(this.id) ?? store.partial(this.id) ?? this.detail;
+    this.failure = classify(store.failureOf(this.id));
   }
 
   /** The detail is the list's row only: nothing edits or moves the ticket yet. */
   get partial() {
     return Boolean(this.detail?.partial);
-  }
-
-  /** @param {boolean} [known] a detail read since the last refresh will do; else it is read anew */
-  async load(known = false) {
-    try {
-      await ready();
-      this.seed();
-      const store = getStore();
-      this.detail = await (known ? store.ensure(this.id) : store.ticket(this.id));
-      this.failure = null;
-    } catch (e) {
-      this.failure = classify(e);
-    }
   }
 
   /**
@@ -213,7 +201,7 @@ export class TicketDocument {
       if (r.ok) {
         if (r.success) notify({ title: r.success, level: "success" });
         if (f === this.editor) this.editor = null;
-        await this.reload();
+        requestTicket(this.id);
       }
       cx.notify();
     });

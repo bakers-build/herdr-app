@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from "bun:test";
 import { reset } from "../harness";
 
+const { version }: any = await import("../../mods/bakers/core/signal.js");
 const { createStore } = await import("../../mods/bakers/ticket/store.js");
 const { onMyRunner, runOwners } = await import("../../mods/bakers/ticket/rules.js");
 const format = await import("../../mods/bakers/core/format.js");
@@ -231,14 +232,15 @@ test("the runs read apart are joined to their tickets: active run and since", as
   expect(store.byId("SHOP-60").runOwners).toEqual([]);
 });
 
-test("byId finds by identifier or uuid; onChange fires after refresh", async () => {
+test("byId finds by identifier or uuid; a refresh signals when it begins and when it lands", async () => {
   const store = createStore(fakeApi(), { now: () => NOW });
-  let fired = 0;
-  store.onChange(() => fired++);
-  await store.load();
+  const before = version();
+  const loaded = store.load();
+  expect(version()).toBe(before + 1);
+  await loaded;
   expect(store.byId("SHOP-41").uuid).toBe("u41");
   expect(store.byId("u41").id).toBe("SHOP-41");
-  expect(fired).toBe(1);
+  expect(version()).toBeGreaterThan(before + 1);
 });
 
 test("a failing refresh keeps the error and the old rows", async () => {
@@ -317,8 +319,6 @@ test("a refresh retries a failed user read until a user is set, never two at onc
     },
   });
   const store = createStore(api, { now: () => NOW });
-  let notified = 0;
-  store.onChange(() => notified++);
   await store.load();
   expect(store.user).toBeNull();
   expect(reads).toBe(1);
@@ -330,10 +330,10 @@ test("a refresh retries a failed user read until a user is set, never two at onc
   release();
   await Promise.all([first, second]);
   expect(store.user).toEqual({ uuid: "me", name: "Pascal Glass", names: ["Pascal Glass"] });
-  const before = notified;
+  const before = version();
   await store.refresh();
   expect(reads).toBe(2); // set: no more reads
-  expect(notified).toBe(before + 1);
+  expect(version()).toBe(before + 2); // it began, it landed
 });
 
 test("a refresh of the detail keeps a body the user already opened", async () => {
@@ -479,7 +479,7 @@ test("an older catalog read of a workspace landing after a newer one is dropped"
   await first;
   expect(store.catalogFor(["w1"]).labels).toEqual(["read 2"]);
 });
-test("a slow catalog read holds back neither the tickets nor the listeners", async () => {
+test("a slow catalog read holds back neither the tickets nor the views", async () => {
   let release = () => {};
   const landed: string[] = [];
   const api = fakeApi({
@@ -494,18 +494,18 @@ test("a slow catalog read holds back neither the tickets nor the listeners", asy
     workspaces: () => ["w1"],
     onCatalog: () => landed.push("catalog"),
   });
-  let fired = 0;
-  store.onChange(() => fired++);
+  const before = version();
   const loaded = await Promise.race([
     store.load().then(() => "loaded"),
     new Promise((r) => setTimeout(() => r("held back"), 50)),
   ]);
   expect(loaded).toBe("loaded");
-  expect(fired).toBe(1);
+  const read = version();
+  expect(read).toBeGreaterThan(before + 1);
   expect(store.records()[0].labels).toEqual([]);
   release();
   await store.catalogRead;
-  expect(fired).toBe(2);
+  expect(version()).toBeGreaterThan(read);
   expect(landed).toEqual(["catalog"]);
   expect(store.records()[0].labels).toEqual(["auto"]);
 });

@@ -1,10 +1,13 @@
 // shell/view/status: the status block, once per window. It draws the status.item
-// contributions, starts each window.task (now and on its interval) and runs the key commands
-// (keys.json) through the registered command handlers.
+// contributions, starts each window.task (now, and again on its interval if it has one) and runs
+// the key commands (keys.json) through the registered command handlers. As the copy that is always
+// there it also takes the work overlays leave (core/signal.js): on the command, and on every tick
+// since a hidden block gets no command.
 import { h_flex } from "gpui-base";
 import { layout, nextCommand } from "herdr";
 import { findNode } from "../../core/herdr.js";
 import { all, get } from "../../core/registry.js";
+import { follow, takeWork, WORK } from "../../core/signal.js";
 import { tokens, UI_FONT } from "../../ui/theme.js";
 import { draw, launch, settle, stop } from "./contributions.js";
 
@@ -23,19 +26,23 @@ export default class Status {
       .filter((s) => s !== null);
     this.items = started.map((s) => s.c);
     settle(started, cx);
+    follow(cx);
     for (const task of all("window.task")) {
-      const tick = (/** @type {import("gpui-kit").AsyncContext} */ cx) =>
+      const tick = (/** @type {import("gpui-kit").AsyncContext} */ cx) => {
+        takeWork(cx);
         cx.spawn(async (cx) => {
-          await task.run();
+          await task.run(cx);
           cx.notify();
         });
+      };
       tick(cx);
-      cx.timer.every(task.every, tick);
+      if (task.every) cx.timer.every(task.every, tick);
     }
     cx.spawn(async (cx) => {
       for (;;) {
         const c = await nextCommand();
-        await this.command(c);
+        if (c === WORK) takeWork(cx);
+        else await this.command(c);
         cx.notify();
       }
     });

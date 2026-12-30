@@ -24,6 +24,7 @@ import { currentProjects } from "./filter.js";
 import * as repository from "./repository.js";
 import { named } from "./model.js";
 import { toMs } from "../core/format.js";
+import { lasting, signal } from "../core/signal.js";
 import { activeRun, isClosed, onMyRunner, runOwners, since, waitsForRunner } from "./rules.js";
 
 export { LOAD_TIMEOUT_MS };
@@ -119,7 +120,6 @@ export function createStore(api, options = {}) {
   const now = options.now ?? (() => Date.now());
   const tabs = options.tabs ?? (() => []);
   const workspaces = options.workspaces ?? (() => []);
-  const listeners = new Set();
   /** @type {Map<string, any>} uuid -> detail (a ticket read) */
   const details = new Map();
   /** @type {Map<string, any>} uuid -> derived facts from the list */
@@ -140,9 +140,6 @@ export function createStore(api, options = {}) {
   const reading = new Set();
   /** @type {Map<string, { at: number, error: any }>} uuid (or identifier while unknown) -> why its last read failed */
   const failures = new Map();
-  const tell = () => {
-    for (const fn of listeners) fn(store);
-  };
   /** @type {(() => void)[]} who waits for the newest refresh to answer or expire */
   let waiting = [];
   /** The newest refresh and its user read are over: the deadline goes, whoever waits is released. */
@@ -171,7 +168,7 @@ export function createStore(api, options = {}) {
       if (readingUser === own) readingUser = null;
       if (!user) return;
       store.user = user;
-      tell();
+      signal();
     });
     readingUser = own;
     return own;
@@ -203,7 +200,7 @@ export function createStore(api, options = {}) {
         store.tickets = store.tickets.map((/** @type {any} */ t) => named(t, known));
         // a panel read before the catalog arrived holds bare term refs too
         for (const [k, d] of details) details.set(k, { ...d, ticket: named(d.ticket, known) });
-        tell();
+        signal();
         options.onCatalog?.(workspace);
       }),
     ).then(() => undefined);
@@ -266,7 +263,7 @@ export function createStore(api, options = {}) {
     for (const key of [uuid, ticket.identifier])
       if ((failures.get(key)?.at ?? seq) <= seq) failures.delete(key);
     if (!store.catalogs.has(workspaceOf(ticket.project))) readNewCatalogs([ticket]);
-    tell();
+    signal();
     return detail;
   };
 
@@ -299,7 +296,7 @@ export function createStore(api, options = {}) {
     if (read.seq > Math.max(listed, detailAt.get(key) ?? 0))
       failures.set(key, { at: read.seq, error: about(nameOf(read.id), error) });
     read.no(error);
-    tell();
+    signal();
   };
 
   /** @param {Read} read */
@@ -360,6 +357,7 @@ export function createStore(api, options = {}) {
       const reads = Promise.all([api.listOpen(open), api.listRuns(open)]);
       // The list does not wait for it; its failure is told by failure().
       for (const id of open) store.ticket(id).catch(() => undefined);
+      signal();
       store.catalogRead = Promise.resolve(workspaces())
         .catch(() => [])
         .then((list) => readCatalogs(list));
@@ -385,7 +383,7 @@ export function createStore(api, options = {}) {
         store.error = e;
       }
       store.loading = false;
-      tell();
+      signal();
       await readUser();
       if (seq === epoch) over();
     },
@@ -408,7 +406,7 @@ export function createStore(api, options = {}) {
         store.loading = false;
         readingUser = null; // a hanging user read holds no later refresh: that one reads anew
         over();
-        tell();
+        signal();
       }
       for (const r of reads) failRead(r, noAnswer(nameOf(r.id)));
       return refresh || reads.length > 0;
@@ -418,12 +416,18 @@ export function createStore(api, options = {}) {
      *  @param {string} id @param {unknown} error */
     fail(id, error) {
       failures.set(keyOf(id), { at: begun, error: about(nameOf(id), error) });
-      tell();
+      signal();
     },
 
     /** The failure to show: the refresh's, else the first failed ticket's, which names it. */
     failure() {
       return store.error ?? [...failures.values()][0]?.error ?? null;
+    },
+
+    /** Why the ticket's last read failed; null once it was read or refreshed.
+     *  @param {string} id */
+    failureOf(id) {
+      return (failures.get(keyOf(id)) ?? failures.get(id))?.error ?? null;
     },
 
     /** The union of the given workspaces' catalogs; null while none of them is read.
@@ -462,6 +466,12 @@ export function createStore(api, options = {}) {
       const read = toRead(idOrUuid);
       begin(read);
       return read.promise;
+    },
+
+    /** Resolves once no read of the ticket is under way, however they ended. @param {string} id */
+    async readsOver(id) {
+      for (let r = underWay(id); r; r = underWay(id))
+        await (r.next ?? r).promise.catch(() => undefined);
     },
 
     /** The ticket's detail: the one held when it is fresh, else a read's, joined when one has
@@ -577,12 +587,6 @@ export function createStore(api, options = {}) {
         .map((/** @type {any} */ r) => r.id);
       return { count: ids.length, ids };
     },
-
-    /** @param {(store: any) => void} fn */
-    onChange(fn) {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
   };
   return store;
 }
@@ -629,8 +633,8 @@ export function getStore() {
 /**
  * Whether the newest refresh, the first load included, or a ticket read has outlived
  * LOAD_TIMEOUT_MS (a closed copy's never answers): it then ends here as an offline failure, so
- * the views show it rather than wait. A clock check, read by ready(), by the Tickets list's poll
- * and by serveRequested(), since the Herdr runtime has no setTimeout.
+ * the views show it rather than wait. A clock check, read by ready() and by the window's
+ * one-second tick, since the Herdr runtime has no setTimeout.
  */
 export const loadExpired = () => getStore().expire();
 
@@ -676,26 +680,30 @@ export async function refresh() {
 }
 
 /** Asks for a refresh, for the overlays (dialogs, menus, pickers) and what they run: a read
- *  started in their copy may end with it, unanswered, and pass for an offline server. The list's
- *  poll or the window task reads instead (serveRequested). */
+ *  started in their copy may end with it, unanswered, and pass for an offline server. The window
+ *  task or the list reads instead (serve). */
 export function requestRefresh() {
   requested = true;
+  signal();
 }
 
 /** Asks for one ticket to be read again after a change to it, likewise.
  *  @param {string} id identifier or uuid */
 export function requestTicket(id) {
   asked.add(id);
+  signal();
 }
 
 /** Whether a refresh or a ticket was asked for and nobody has begun to read it. */
 export const refreshRequested = () => requested || asked.size > 0;
 
-/** Reads once what was asked for, all of it at the same time; only for the long-lived copies.
- *  Also ends the reads that hang, which would hold up their ticket. */
+/** Has what was asked for read, if anything was. @param {import("gpui-kit").Context} cx */
+export function serve(cx) {
+  if (refreshRequested()) lasting(cx, () => void serveRequested());
+}
+
+/** Reads once what was asked for, all of it at the same time; only for the long-lived copies. */
 export async function serveRequested() {
-  // sharing the count redraws every copy, so the views show the failure
-  if (loadExpired()) publishMyRuns();
   const all = requested;
   const ids = [...asked];
   requested = false;

@@ -1,8 +1,9 @@
 import { beforeEach, expect, test } from "bun:test";
-import { click, env, findText, flush, load, mount, reset, runs, texts } from "../harness";
+import { click, counted, env, findText, flush, load, mount, reset, runs, texts } from "../harness";
 
 import { activeSpace, backend, resetMod } from "../fixtures/shop";
 
+const { signal }: any = await import("../../mods/bakers/core/signal.js");
 const { DEFAULT_FILTER } = await import("../../mods/bakers/ticket/filter.js");
 
 beforeEach(() => {
@@ -45,6 +46,29 @@ test("status: refreshes every 60 s", async () => {
   mount(Bakers, { view: "shell.status" });
   await flush();
   expect(env.timers.some((t) => t.every && t.ms === 60000)).toBe(true);
+});
+
+test("a window task without an interval runs once", async () => {
+  await load("bakers/main.js");
+  registry._resetForTests();
+  let ran = 0;
+  registry.define("window.task", "once", { run: () => void ran++ });
+  mount(Status, { view: "shell.status" });
+  await flush();
+  expect(env.timers).toEqual([]);
+  expect(ran).toBe(1);
+});
+
+test("the status block redraws when something changed", async () => {
+  await load("bakers/main.js");
+  registry._resetForTests();
+  const { c, redraws } = counted();
+  new Status().init({}, c);
+  await flush();
+  const before = redraws();
+  signal();
+  await flush();
+  expect(redraws()).toBe(before + 1);
 });
 
 test("status: global keys open Go to ticket, the Tickets tab and the ticket panel", async () => {

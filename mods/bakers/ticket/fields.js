@@ -5,8 +5,9 @@
 // ({ ticket, field, text, error, at }) for the panel to show at the field: a picker is its own
 // mod copy (an overlay), so the note crosses copies. Then the ticket is read again, which
 // reloads the panel. No drawing.
-import { setShared, shared } from "herdr";
+import { shared } from "herdr";
 import { classify } from "../core/errors.js";
+import { share } from "../core/signal.js";
 import * as commands from "./commands.js";
 import { byName, noValues } from "./filter.js";
 import { parseEstimate } from "./form/edit.js";
@@ -179,7 +180,7 @@ const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /** Shows an outcome at the field, in every copy. @param {string} ticket @param {string} field @param {string} text @param {boolean} error */
 export function publishNote(ticket, field, text, error) {
-  setShared("bakers.fieldNote", { ticket, field, text, error, at: Date.now() });
+  share("bakers.fieldNote", { ticket, field, text, error, at: Date.now() });
 }
 
 /** How long a note shows at its field. */
@@ -195,14 +196,20 @@ export function lastNote(ticket) {
 /** The note to show for the ticket: its last one, for NOTE_MS; else null. @param {string} ticket */
 export function fieldNote(ticket) {
   const n = lastNote(ticket);
-  return n && Date.now() - n.at <= NOTE_MS ? n : null;
+  return n && Date.now() - n.at < NOTE_MS ? n : null;
 }
 
 /** Takes the note of the ticket away (only one of `field`, when given): a new change begins.
  *  @param {string} ticket @param {string} [field] */
 export function clearNote(ticket, field) {
   const n = lastNote(ticket);
-  if (n && (!field || n.field === field)) setShared("bakers.fieldNote", null);
+  if (n && (!field || n.field === field)) share("bakers.fieldNote", null);
+}
+
+/** Takes exactly this note away, once its time is over; a newer one stays.
+ *  @param {{ ticket: string, at: number }} note */
+export function endNote(note) {
+  if (lastNote(note.ticket)?.at === note.at) share("bakers.fieldNote", null);
 }
 
 /**

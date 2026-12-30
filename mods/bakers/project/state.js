@@ -5,6 +5,7 @@
 // are on: shared bakers.project (a uuid) and bakers.projectAt (when it was last opened).
 import { layout, notify, setShared, shared } from "herdr";
 import { findNode, showPanel } from "../core/herdr.js";
+import { share } from "../core/signal.js";
 import { listProjects } from "./repository.js";
 import { asProject } from "./model.js";
 
@@ -205,7 +206,7 @@ export function currentProjects() {
 }
 
 /** @param {string[]} uuids the projects to choose; none chooses every project */
-export const setProjects = (uuids) => setShared("bakers.projects", [...new Set(uuids)]);
+export const setProjects = (uuids) => share("bakers.projects", [...new Set(uuids)]);
 
 /** Chooses a project, or unchooses it when chosen. @param {string} uuid */
 export function toggleProject(uuid) {

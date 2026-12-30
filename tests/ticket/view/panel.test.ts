@@ -8,7 +8,6 @@ import {
   fetched,
   find,
   findText,
-  fireTimers,
   flush,
   key,
   reset,
@@ -18,6 +17,9 @@ import {
   tools,
   walk,
 } from "../../harness";
+
+const { share }: any = await import("../../../mods/bakers/core/signal.js");
+const { refresh }: any = await import("../../../mods/bakers/ticket/store.js");
 
 const main = await Bun.file(new URL("../../fixtures/herdr-main.json", import.meta.url)).json();
 const { findNode }: any = await import("../../../mods/bakers/core/herdr.js");
@@ -226,8 +228,7 @@ test("a refresh landing while a body is read keeps the body the user opened", as
   click(find(copy.render(), "comment-p0"));
   await flush();
   // A refresh replaces the detail with fresh, unloaded comments while the request is out.
-  env.shared["bakers.myRuns"] = { count: 0, ids: [], updated: Date.now() };
-  fireTimers();
+  void refresh();
   await flush();
   release();
   await flush();
@@ -389,8 +390,7 @@ test("the scroll holds one column that keeps its height, so a long ticket scroll
 test("a new selection loads that ticket and never takes the focus", async () => {
   const copy = await ticketPanel();
   expect(texts(find(copy.render(), "doc-header"))[0]).toBe("SHOP-41");
-  env.shared["bakers.selected"] = "SHOP-56";
-  fireTimers();
+  share("bakers.selected", "SHOP-56");
   await flush();
   copy.render();
   await flush();
@@ -414,8 +414,7 @@ test("the panel publishes the ticket it shows (bakers.panelTicket), once per tic
   const writes = () =>
     env.calls.filter((c) => c.fn === "setShared" && c.args[0] === "bakers.panelTicket").length;
   expect(writes()).toBe(1);
-  env.shared["bakers.selected"] = "SHOP-56";
-  fireTimers();
+  share("bakers.selected", "SHOP-56");
   await flush();
   copy.render();
   await flush();
@@ -426,9 +425,8 @@ test("the panel publishes the ticket it shows (bakers.panelTicket), once per tic
 
 test("the panel publishes nothing while no ticket is selected", async () => {
   const copy = await ticketPanel();
-  env.shared["bakers.selected"] = null;
   env.shared["bakers.panelTicket"] = undefined;
-  fireTimers();
+  share("bakers.selected", null);
   await flush();
   copy.render();
   expect(env.shared["bakers.panelTicket"]).toBeUndefined();
