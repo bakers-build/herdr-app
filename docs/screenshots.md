@@ -18,7 +18,8 @@ image it builds (`tests/shots/Dockerfile`). In a container it starts one seeded 
 the E2E run does), 1440 x 900, with that side's mod, installer and pinned Herdr:
 
 - **before** is the merge base with `origin/next`, so other tickets' changes do not show;
-- **after** is `HEAD`. Uncommitted changes of the UI are refused: the shots belong to a commit.
+- **after** is `HEAD`. Uncommitted changes of the UI or of `tests/shots` are refused: the shots belong to a
+  commit.
 
 The UI is `mods/`, `scripts/install.ts`, `scripts/layout.js` and `types/herdr-version.json`.
 
@@ -44,7 +45,7 @@ A scene is an entry of `tests/shots/scenes.ts`; it stays there for later tickets
 {
   name: "machines",            // the file name
   title: "Manage bakers, Machines",
-  only: "after",               // only for a new view; "before" for a removed one
+  only: { ticket: "HERDRAPP-7", side: "after" }, // your ticket's new view; "before" for a removed one
   async show(w) {
     w.do("bakers.manage");     // a command of Herdr or the mod, as `herdr-app do`
     w.key("Tab");              // a key by its X name
@@ -59,14 +60,16 @@ A scene is an entry of `tests/shots/scenes.ts`; it stays there for later tickets
   use a command there. Missing data goes into the seed (`tests/contract/*.php`).
 - A state no scene can reach (a hover, a server error): shoot the view it belongs to and name the missing
   state in the handoff.
-- Without `only`, a scene that fails on either side fails the command.
+- `only` counts for the ticket it names, so it can stay: for every other ticket the new view is shot on both
+  sides and the removed one on neither. Without it, a scene that fails on either side fails the command.
 
 ## The link
 
 `scripts/shots/serve.js` runs in the ticket's VM and answers only the page and its pictures. The run
 shares it with the tool `ports_up` (`shots`), and `<ticket url>/link/shots` leads there; service and link
-are configured in `.bakers/project.config.js`. The page outlives the run. It is there while the runner's
-machine is on and the ticket is not frozen.
+are configured in `.bakers/project.config.js`. The page outlives the run that started it, but
+ends with its VM: when a run is cancelled, the ticket is frozen or the runner's machine restarts. So a
+review run starts and shares it again before it looks, and once more before its handoff.
 
 When it is down, one command on the runner's machine brings it back under the same link; the handoff holds
 it with the values filled in:

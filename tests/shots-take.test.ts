@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { shotsDir } from "../scripts/shots/site.js";
-import { take } from "../scripts/shots/take.js";
+import { replaceSite, take } from "../scripts/shots/take.js";
 import { makeRepo, type Repo } from "./git-fixture";
 
 type Call = { cmd: string; args: string[] };
@@ -77,6 +77,12 @@ test("refuses uncommitted changes of the UI", () => {
   expect(calls.some((c) => c.cmd === "docker")).toBe(false);
 });
 
+test("refuses uncommitted changes of the scenes", () => {
+  mkdirSync(join(repo.dir, "tests/shots"), { recursive: true });
+  writeFileSync(join(repo.dir, "tests/shots/scenes.ts"), "new");
+  expect(shoot).toThrow("commit the UI first: tests/shots/scenes.ts");
+});
+
 test("uncommitted changes elsewhere do not matter", () => {
   writeFileSync(join(repo.dir, "notes.md"), "text");
   expect(shoot()).toBe(site());
@@ -94,6 +100,8 @@ test("shows the merge base with next as before and HEAD as after", () => {
   repo.git("checkout", "-q", "feat/herdrapp-7-new-view");
   expect(shoot()).toBe(site());
   expect(seen).toBe("one");
+  // The scenes are chosen for this ticket.
+  expect(calls.find((c) => c.args[0] === "run")?.args.at(-1)).toBe("HERDRAPP-7");
   expect(JSON.parse(readFileSync(join(site(), "shots.json"), "utf8"))).toEqual({
     ticket: "HERDRAPP-7",
     before: base,
@@ -133,6 +141,14 @@ test("a failed run keeps the old site", () => {
     return { code: 1, out: "started\nshots: after/tickets: waited 30000 ms for the list\n" };
   };
   expect(shoot).toThrow("after/tickets: waited 30000 ms for the list");
+  expect(readdirSync(dir())).toEqual(["site"]);
+  expect(readFileSync(join(site(), "index.html"), "utf8")).toBe("old");
+});
+
+test("a new site that cannot take its place leaves the old one there", () => {
+  mkdirSync(site(), { recursive: true });
+  writeFileSync(join(site(), "index.html"), "old");
+  expect(() => replaceSite(join(dir(), "missing"), site(), join(dir(), "site.old"))).toThrow();
   expect(readdirSync(dir())).toEqual(["site"]);
   expect(readFileSync(join(site(), "index.html"), "utf8")).toBe("old");
 });

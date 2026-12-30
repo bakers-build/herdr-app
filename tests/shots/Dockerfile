@@ -1,5 +1,5 @@
-# What a real Herdr window with the mod needs, like CI's job `e2e` (.github/workflows/ci.yml), plus
-# ImageMagick to read the screen. scripts/shots/take.js builds it; the repository is mounted, not copied.
+# What a real Herdr window with the mod needs, like CI's job `e2e` (.github/workflows/ci.yml).
+# scripts/shots/take.js builds it; the repository is mounted, not copied.
 FROM oven/bun:1.4.4 AS bun
 FROM node:24-bookworm-slim AS node
 FROM docker:cli AS docker
@@ -9,7 +9,7 @@ RUN apt-get update -q \
   && DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
     libxkbcommon0 libxkbcommon-x11-0 libxcb1 libwayland-client0 \
     libvulkan1 mesa-vulkan-drivers libfontconfig1 libfreetype6 xvfb xauth xdotool \
-    ca-certificates git imagemagick \
+    ca-certificates git \
   && rm -rf /var/lib/apt/lists/*
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=node /usr/local/bin/node /usr/local/bin/node

@@ -35,7 +35,9 @@ check.
   shows it, run `npm run shots`, open **every** picture, correct what is wrong, commit and repeat.
   Then run `npm run shots:serve` and the tool `ports_up` with `shots`. A state no scene can reach (a hover, a server error):
   shoot the view it belongs to and name the missing state in the handoff.
-- In `review`: open the pictures of the commit under review. Missing or older than the UI: the review does not pass.
+- In `review`: first `npm run shots:serve` and the tool `ports_up` with `shots`, as the server ends with its VM (a cancelled run,
+  a freeze). Then open the pictures of the commit under review: missing or older than the UI, and the review
+  does not pass. Directly before the handoff run both again.
 - Shots that cannot be taken or shared are a problem with a reason, never "nothing to show". The ticket stays in `working`.
 
 ## bb-phase-deliver

@@ -140,37 +140,46 @@ async function start(/** @type {Place} */ at) {
 
 function listen(/** @type {Place} */ at) {
   createServer(handler(at.root, join(at.dir, "site"))).listen(at.port, HOST, () => {
-    writeFileSync(join(at.dir, "server.json"), JSON.stringify({ pid: process.pid, port: at.port }));
+    writeFileSync(join(at.dir, "server.json"), JSON.stringify({ pid: process.pid }));
   });
 }
 
-/** Ends the server; its pid counts only while its port answers for this ticket. */
-async function stop(/** @type {Place} */ at) {
-  const file = join(at.dir, "server.json");
-  /** @type {{ pid: number, port: number }} */
-  let server;
+/**
+ * Ends the server; its pid counts only while its port answers for its ticket. Without a ticket
+ * (a detached HEAD) whatever shots answer are meant.
+ */
+async function stop(
+  /** @type {string} */ root,
+  /** @type {number} */ port,
+  /** @type {string | null} */ wanted,
+) {
+  const ticket = await answering(port);
+  if (!ticket || (wanted && ticket !== wanted)) return "no server running";
+  const file = join(shotsDir(root, ticket), "server.json");
+  /** @type {number} */
+  let pid;
   try {
-    server = JSON.parse(readFileSync(file, "utf8"));
+    pid = JSON.parse(readFileSync(file, "utf8")).pid;
   } catch {
-    return "no server running";
+    throw new Error(
+      `the shots of ${ticket} still answer on port ${port}, but ${file} does not name the process: end it by hand`,
+    );
   }
-  const ours = (await answering(server.port)) === at.ticket;
-  if (ours) {
-    process.kill(server.pid);
-    while ((await answering(server.port)) === at.ticket)
-      await new Promise((r) => setTimeout(r, 50));
-  }
+  process.kill(pid);
+  while ((await answering(port)) === ticket) await new Promise((r) => setTimeout(r, 50));
   rmSync(file, { force: true });
-  return ours ? "stopped" : "no server running";
+  return "stopped";
 }
 
 async function main(/** @type {string} */ mode) {
   const root = git(process.cwd(), "rev-parse", "--show-toplevel").trim();
-  const ticket = ticketOf(git(root, "rev-parse", "--abbrev-ref", "HEAD").trim());
+  const branch = git(root, "rev-parse", "--abbrev-ref", "HEAD").trim();
   const port = Number(process.env.SHOTS_PORT) || PORT;
+  if (mode === "--stop")
+    return console.log(await stop(root, port, branch === "HEAD" ? null : ticketOf(branch)));
+  const ticket = ticketOf(branch);
   const at = { root, dir: shotsDir(root, ticket), ticket, port };
   if (mode === "--listen") return listen(at);
-  if (mode === "--stop") return console.log(await stop(at));
   await start(at);
   console.log(`http://${HOST}:${port}/`);
 }

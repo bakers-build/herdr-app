@@ -1,7 +1,7 @@
 // Takes the shots of a UI change: one seeded bakers server, then per side (before, after) one real
 // Herdr window with that side's mod, in which every scene of scenes.ts is opened and shot. Runs in
 // the container scripts/shots/take.js starts, under xvfb-run with a screen of the window's size.
-//   bun tests/shots/run.ts <before-tree> <after-tree> <out>
+//   bun tests/shots/run.ts <before-tree> <after-tree> <out> <TICKET>
 // Writes <scene>-<side>.png and scenes.json into <out>. A failure ends with exit code 1 and
 // `shots: <side>/<scene>: <reason>` as the last line of stdout; all else goes to stderr.
 
@@ -12,9 +12,8 @@ import { herdrCli, readShared, statusErrors, tabNames, waitFor } from "../e2e/he
 import { type HerdrWindow, openTickets, startWindow } from "../e2e/session";
 import { SHOTS_SERVER, type Server, startServer } from "../server/bakers-server";
 import { common, frames, steady } from "./capture";
-import { SCENES, type Scene, type SceneWindow } from "./scenes";
+import { SCENES, type Scene, type SceneWindow, type Side, scenesOf } from "./scenes";
 
-type Side = "before" | "after";
 const SIZE = { width: 1440, height: 900 };
 /** A view may stand still while it still loads: the time its reads get before the first picture. */
 const SETTLE_MS = 2000;
@@ -93,7 +92,7 @@ async function shoot(window: HerdrWindow): Promise<{ pictures: Uint8Array[]; ste
   return { pictures: [shot.png, ...(await frames(picture))], steady: shot.steady };
 }
 
-type Job = { server: Server; tree: string; side: Side };
+type Job = { server: Server; tree: string; side: Side; ticket: string };
 /** A scene's name → its pictures. */
 type Shots = Map<string, Uint8Array[]>;
 
@@ -106,7 +105,7 @@ async function shootSide(o: Job): Promise<Shots> {
     window = await startWindow({ ...o, known: true, log: (l) => log(`${o.side}: ${l}`) });
     await fit();
     const w = sceneWindow(window, await openTickets(o.server));
-    for (const scene of scenesOf(o.side)) {
+    for (const scene of scenesOf(SCENES, o.side, o.ticket)) {
       at = `${o.side}/${scene.name}`;
       await closeOverlays(w);
       await scene.show(w);
@@ -124,8 +123,6 @@ async function shootSide(o: Job): Promise<Shots> {
   }
   return shots;
 }
-
-const scenesOf = (side: Side): Scene[] => SCENES.filter((s) => (s.only ?? side) === side);
 
 /** Writes a scene's pictures and tells whether its two sides differ. */
 function write(scene: Scene, out: string, shots: Record<Side, Shots>): ShotScene {
@@ -148,16 +145,18 @@ function write(scene: Scene, out: string, shots: Record<Side, Shots>): ShotScene
 }
 
 if (import.meta.main) {
-  const [before, after, out] = process.argv.slice(2);
+  const [before, after, out, ticket] = process.argv.slice(2);
   let code = 1;
   let last = "";
   try {
     const server = await startServer({ ...SHOTS_SERVER, log });
     const shots = {
-      before: await shootSide({ server, tree: before, side: "before" }),
-      after: await shootSide({ server, tree: after, side: "after" }),
+      before: await shootSide({ server, tree: before, side: "before", ticket }),
+      after: await shootSide({ server, tree: after, side: "after", ticket }),
     };
-    const scenes = SCENES.map((s) => write(s, out, shots));
+    // A view another ticket removed is on neither side.
+    const taken = SCENES.filter((s) => shots.before.has(s.name) || shots.after.has(s.name));
+    const scenes = taken.map((s) => write(s, out, shots));
     writeFileSync(join(out, "scenes.json"), JSON.stringify(scenes));
     code = 0;
   } catch (e) {

@@ -12,6 +12,8 @@ import { renderSite, shotsDir, ticketOf, UI_PATHS } from "./site.js";
 
 const IMAGE = "herdr-shots";
 const SOCKET = "/var/run/docker.sock";
+/** Not the UI, but it decides what the pictures show. */
+const SCENES = "tests/shots";
 const SIZE = { width: 1440, height: 900 };
 
 /** @typedef {(cmd: string, args: string[], opts?: object) => { code: number, out: string }} Run */
@@ -37,8 +39,8 @@ function user(/** @type {Run} */ run) {
 /** xvfb-run folds stderr into stdout; past it on 9, so progress shows and stdout holds the reason. */
 const XVFB = 'exec xvfb-run -a -s "$0" sh -c \'exec "$@" 2>&9\' sh "$@" 9>&2';
 
-/** @param {{ root: string, run: Run, before: string, out: string }} o */
-function shoot({ root, run, before, out }) {
+/** @param {{ root: string, run: Run, before: string, out: string, ticket: string }} o */
+function shoot({ root, run, before, out, ticket }) {
   const ca = authority();
   const built = run("docker", ["build", "-q", ...ca.build, "-t", IMAGE, join(root, "tests/shots")]);
   if (built.code !== 0) throw new Error(`docker build failed (${built.code})`);
@@ -46,7 +48,7 @@ function shoot({ root, run, before, out }) {
   const args = [
     ["run", "--rm", "--init", "--network", "host", ...user(run), ...ca.run, "-e", "HOME=/tmp"],
     ["-v", `${SOCKET}:${SOCKET}`, "-v", `${root}:${root}`, "-w", root, IMAGE],
-    ["sh", "-c", XVFB, screen, "bun", "tests/shots/run.ts", before, root, out],
+    ["sh", "-c", XVFB, screen, "bun", "tests/shots/run.ts", before, root, out, ticket],
   ];
   const shot = run("docker", args.flat());
   if (shot.code === 0) return;
@@ -56,6 +58,22 @@ function shoot({ root, run, before, out }) {
     .at(-1)
     ?.replace(/^shots: /, "");
   throw new Error(last || `the container ended with ${shot.code}`);
+}
+
+/** Puts the new site in the place of the old one, which returns when that fails. */
+export function replaceSite(
+  /** @type {string} */ next,
+  /** @type {string} */ site,
+  /** @type {string} */ old,
+) {
+  const had = existsSync(site);
+  if (had) renameSync(site, old);
+  try {
+    renameSync(next, site);
+  } catch (e) {
+    if (had) renameSync(old, site);
+    throw e;
+  }
 }
 
 /**
@@ -69,7 +87,7 @@ export function take({ root, run, now }) {
     return r.out;
   };
   const ticket = ticketOf(need("git", "rev-parse", "--abbrev-ref", "HEAD").trim());
-  const changed = need("git", "status", "--porcelain", "-uall", "--", ...UI_PATHS)
+  const changed = need("git", "status", "--porcelain", "-uall", "--", ...UI_PATHS, SCENES)
     .split("\n")
     .filter(Boolean)
     .map((line) => line.slice(3));
@@ -91,15 +109,14 @@ export function take({ root, run, now }) {
   try {
     need("git", "archive", "--format=tar", "-o", tar, before);
     need("tar", "-xf", tar, "-C", tree);
-    shoot({ root, run, before: tree, out: next });
+    shoot({ root, run, before: tree, out: next, ticket });
     const list = join(next, "scenes.json");
     const scenes = JSON.parse(readFileSync(list, "utf8"));
     rmSync(list);
     const manifest = { ticket, before, after, taken: now().toISOString(), ...SIZE, scenes };
     writeFileSync(join(next, "shots.json"), `${JSON.stringify(manifest, null, 2)}\n`);
     writeFileSync(join(next, "index.html"), renderSite(manifest));
-    if (existsSync(site)) renameSync(site, old);
-    renameSync(next, site);
+    replaceSite(next, site, old);
     return site;
   } finally {
     clean();

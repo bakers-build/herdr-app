@@ -228,6 +228,25 @@ describe("the command", () => {
     expect(serve("--stop").code).toBe(0);
   });
 
+  test("--stop fails while the server answers and its pid is unknown", () => {
+    writeSite();
+    serve();
+    const running = pid();
+    rmSync(join(site, "..", "server.json"));
+    const r = serve("--stop");
+    process.kill(running);
+    expect(r.code).toBe(1);
+    expect(r.err).toContain(`the shots of ${TICKET} still answer on port ${port}`);
+  });
+
+  test("--stop ends it on a detached HEAD too", async () => {
+    writeSite();
+    serve();
+    repo.git("checkout", "-q", "--detach");
+    expect(serve("--stop")).toEqual({ code: 0, last: "stopped", err: "" });
+    await expect(ask(`http://127.0.0.1:${port}/`)).rejects.toThrow();
+  });
+
   test("leaves a port of another process alone and names it", async () => {
     writeSite();
     const other = createServer((_, res) => res.end("other"));

@@ -19,15 +19,25 @@ export type SceneWindow = {
   tickets: Map<string, string>;
 };
 
+export type Side = "before" | "after";
+
 export type Scene = {
   /** Names the files: a-z, 0-9 and "-". */
   name: string;
   title: string;
-  /** For a view that exists on one side only: "after" is new, "before" is removed. */
-  only?: "before" | "after";
+  /** For a view the ticket adds ("after") or removes ("before"): it exists on that side only. For
+   *  every other ticket the added view is on both sides and the removed one on neither. */
+  only?: { ticket: string; side: Side };
   /** Opens the view and returns once its data is there. */
   show(w: SceneWindow): Promise<void>;
 };
+
+/** The scenes to shoot on one side of a ticket's change. */
+export const scenesOf = (scenes: Scene[], side: Side, ticket: string): Scene[] =>
+  scenes.filter(({ only }) => {
+    if (!only) return true;
+    return only.ticket === ticket ? only.side === side : only.side === "after";
+  });
 
 const ok = (yes: boolean) => (yes ? true : null);
 
@@ -36,7 +46,11 @@ export const SCENES: Scene[] = [
     name: "tickets",
     title: "Tickets",
     async show(w) {
-      w.do("tab.new", { mod: "bakers", props: { view: "ticket.list" }, name: "Tickets" });
+      // Right after the install Herdr may not have found the mod's folder yet, and refuses.
+      await w.wait(async () => {
+        w.do("tab.new", { mod: "bakers", props: { view: "ticket.list" }, name: "Tickets" });
+        return true;
+      }, "Herdr to open a tab of the mod");
       await w.wait(async () => ok(w.tabs().includes("Tickets")), "the Tickets tab");
       await w.wait(
         async () => ok(w.tickets.has(String(w.shared()["bakers.selected"]))),
