@@ -113,7 +113,7 @@ function placeCenter(l) {
           {
             id: "thread-stack",
             type: "stack",
-            size: { weight: 1 },
+            size: { weight: 2 }, // the overview holds little: a header and the description
             active: "thread-main",
             children: [block("thread-main", "thread.main")],
           },

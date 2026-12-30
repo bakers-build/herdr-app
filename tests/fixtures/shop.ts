@@ -554,6 +554,7 @@ export async function ticketPanel(id = "SHOP-41", extra: Record<string, unknown>
 }
 
 const projectData: any = await import("../../mods/bakers/project/state.js");
+const projectDetails: any = await import("../../mods/bakers/project/detail.js");
 const ticketData: any = await import("../../mods/bakers/ticket/store.js");
 const api: any = await import("../../mods/bakers/core/api.js");
 const runnerData: any = await import("../../mods/bakers/runner/store.js");
@@ -573,6 +574,7 @@ const signalData: any = await import("../../mods/bakers/core/signal.js");
 export function resetMod() {
   api._resetForTests();
   projectData._resetForTests();
+  projectDetails._resetForTests();
   ticketData._resetForTests();
   runnerData._resetForTests();
   machineData._resetForTests();

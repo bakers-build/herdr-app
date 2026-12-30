@@ -1,4 +1,5 @@
-// The overview of the open project in the middle (route project.context), above its main thread.
+// The open project: its header and description in the middle (route project.context), above its main
+// thread, and the tab Properties beside it (route project.properties).
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { bakersLayout } from "../../scripts/layout.js";
 import { MACHINES, RUNNERS, world } from "../fixtures/runners";
@@ -86,11 +87,13 @@ async function serve(jsonapi: any = {}) {
   await Promise.all([tickets.ready(), runners.load(), state.loadChoices().catch(() => null)]);
   await flush();
 }
-/** The panel's project child, mounted as Herdr does with the layout: also while it is not shown. */
+/** The middle and the tab Properties, mounted as Herdr does with the layout: also while not shown. */
 async function mounted() {
-  const copy = mount(await load("bakers/main.js"), { view: "project.context" });
+  const Bakers = await load("bakers/main.js");
+  const side = mount(Bakers, { view: "project.properties" });
+  const middle = mount(Bakers, { view: "project.context" });
   await flush();
-  return copy;
+  return { inner: middle.inner, middle: () => middle.render(), side: () => side.render() };
 }
 /** Opens a project and lets Herdr, the poll and the reads follow. Returns no drawn node: a node
  *  answers any property, so await would take it for a promise. */
@@ -121,19 +124,48 @@ const environmentReads = () => fetched().filter((u) => u.includes("/bb_environme
 
 test("nothing selected says so", async () => {
   await serve();
-  expect(texts((await mounted()).render())).toEqual(["No project selected"]);
+  expect(texts((await mounted()).middle())).toEqual(["No project selected"]);
 });
 
-test("AC6: description, repository, environments, runners with state; no tickets", async () => {
-  const root = (await opened()).render();
-  expect(texts(find(root, "project-header"))).toEqual([
+test("the middle has the header and the description, nothing else", async () => {
+  const root = (await opened()).middle();
+  expect(texts(root)).toEqual([
     "acme-shop",
     "ACMESHOP",
     "Acme Inc",
     "Open on the web",
     "Open as space",
+    "DESCRIPTION",
+    "The shop of acme",
   ]);
-  expect(section(root, "project-description")).toEqual(["DESCRIPTION", "The shop of acme"]);
+});
+
+test("Properties is the project's third tab, after Threads and Runs", async () => {
+  await serve();
+  await mounted();
+  const { sideTabs }: any = await import("../../mods/bakers/core/side.js");
+  expect(sideTabs("project", "p1").map((t: any) => [t.id, t.label("p1"), t.route])).toEqual([
+    ["threads", "Threads", "thread.list"],
+    ["runs", "Runs", "ticket.project-runs"],
+    ["project-properties", "Properties", "project.properties"],
+  ]);
+});
+
+test("Properties without a project says so; R there reads the project again", async () => {
+  await serve();
+  const copy = await mounted();
+  expect(texts(copy.side())).toEqual(["No project selected"]);
+  await show();
+  const before = environmentReads();
+  key(copy.side(), "r");
+  await flush();
+  expect(environmentReads()).toBe(before + 1);
+});
+
+test("AC6: repository, environments, runners with state in Properties; no tickets", async () => {
+  const copy = await opened();
+  const root = copy.side();
+  expect(find(root, "project-description")).toBeUndefined();
   expect(section(root, "project-repository")).toEqual([
     "REPOSITORY",
     "git@git.example:acme/shop.git",
@@ -162,7 +194,7 @@ test("AC6: description, repository, environments, runners with state; no tickets
 });
 
 test("an environment with an address opens it, one without does nothing", async () => {
-  const root = (await opened()).render();
+  const root = (await opened()).side();
   env.calls.length = 0;
   click(find(root, "environment-e1"));
   expect(env.calls).toEqual([{ fn: "exec", args: ["open", ["https://shop.example"]] }]);
@@ -171,7 +203,7 @@ test("an environment with an address opens it, one without does nothing", async 
 
 test("an environment's address that cannot be opened is shown as text only", async () => {
   const bare = { id: "e3", name: "local", project: "p1", base_url: "shop.example" };
-  const root = (await opened({ environments: [...ENVIRONMENTS, bare] })).render();
+  const root = (await opened({ environments: [...ENVIRONMENTS, bare] })).side();
   const local = find(root, "environment-e3");
   expect(texts(local)).toEqual(["local", "shop.example"]);
   expect(local.calls.on_click).toBeUndefined();
@@ -181,8 +213,8 @@ test("an environment's address that cannot be opened is shown as text only", asy
 test("AC6: nothing held reads None", async () => {
   const bare = { ...SHOP, description: "", repository: null };
   const copy = await opened({ projects: [bare], environments: [], tickets: [], runners: [] });
-  const root = copy.render();
-  expect(section(root, "project-description")).toEqual(["DESCRIPTION", "None"]);
+  const root = copy.side();
+  expect(section(copy.middle(), "project-description")).toEqual(["DESCRIPTION", "None"]);
   expect(section(root, "project-repository")).toEqual(["REPOSITORY", "None"]);
   expect(section(root, "project-environments")).toEqual(["ENVIRONMENTS", "None that you can see"]);
   expect(section(root, "related-project-runners")).toEqual(["Runners", "None"]);
@@ -190,27 +222,33 @@ test("AC6: nothing held reads None", async () => {
 
 test("AC6: a field the server leaves out reads Not readable for you", async () => {
   const hidden = { ...SHOP, leaveOut: ["description", "repository"] };
-  const root = (await opened({ projects: [hidden] })).render();
-  expect(section(root, "project-description")).toEqual(["DESCRIPTION", "Not readable for you"]);
-  expect(section(root, "project-repository")).toEqual(["REPOSITORY", "Not readable for you"]);
+  const copy = await opened({ projects: [hidden] });
+  expect(section(copy.middle(), "project-description")).toEqual([
+    "DESCRIPTION",
+    "Not readable for you",
+  ]);
+  expect(section(copy.side(), "project-repository")).toEqual([
+    "REPOSITORY",
+    "Not readable for you",
+  ]);
 });
 
 test("AC8: a click on a runner's name opens no overlay and unfolds its settings", async () => {
   const copy = await opened();
   env.calls.length = 0;
-  click(find(copy.render(), "runner-c2-name"));
+  click(find(copy.side(), "runner-c2-name"));
   await flush(1);
   expect(env.calls.some((c) => c.fn === "openOverlay")).toBe(false);
-  expect(find(copy.render(), "field-c2-autostart")).toBeDefined();
-  expect(find(copy.render(), "field-c1-autostart")).toBeUndefined();
+  expect(find(copy.side(), "field-c2-autostart")).toBeDefined();
+  expect(find(copy.side(), "field-c1-autostart")).toBeUndefined();
 });
 
 test("a failed refresh stands above the runners and keeps an unfolded one usable", async () => {
   const copy = await opened();
-  click(find(copy.render(), "runner-c1-name"));
+  click(find(copy.side(), "runner-c1-name"));
   intercept("/bb_conductor/", broken);
   await runners.load();
-  const root = copy.render();
+  const root = copy.side();
   expect(section(root, "related-project-runners").slice(0, 3)).toEqual([
     "Runners",
     "HTTP 500: bb_conductor/bb_conductor",
@@ -222,19 +260,19 @@ test("a failed refresh stands above the runners and keeps an unfolded one usable
 
 test("a stop question ends when another project is selected, also one without runners", async () => {
   const copy = await opened({ runners: [RUNNERS[0], RUNNERS[1]] });
-  click(find(copy.render(), "runner-c2-stop"));
+  click(find(copy.side(), "runner-c2-stop"));
   await flush();
-  expect(find(copy.render(), "runner-c2-ask")).toBeDefined();
+  expect(find(copy.side(), "runner-c2-ask")).toBeDefined();
   await show("p2");
-  expect(section(copy.render(), "related-project-runners")).toEqual(["Runners", "None"]);
+  expect(section(copy.side(), "related-project-runners")).toEqual(["Runners", "None"]);
   await show("p1");
-  expect(find(copy.render(), "runner-c2")).toBeDefined();
-  expect(find(copy.render(), "runner-c2-ask")).toBeUndefined();
+  expect(find(copy.side(), "runner-c2")).toBeDefined();
+  expect(find(copy.side(), "runner-c2-ask")).toBeUndefined();
   expect(runners.getRunners().job("c2")).toBeNull();
 });
 
 test("AC10: Open on the web opens the project's page; the panel holds no input", async () => {
-  const root = (await opened()).render();
+  const root = (await opened()).middle();
   env.calls.length = 0;
   click(find(root, "project-web"));
   expect(env.calls).toEqual([
@@ -246,7 +284,7 @@ test("AC10: Open on the web opens the project's page; the panel holds no input",
 });
 
 test("AC10: without a known address Open on the web is off and says why", async () => {
-  const root = (await opened({ projects: [{ ...SHOP, workspace: null }] })).render();
+  const root = (await opened({ projects: [{ ...SHOP, workspace: null }] })).middle();
   const button = find(root, "project-web");
   expect(button.calls.disabled).toEqual([true]);
   expect(button.calls.on_click).toBeUndefined();
@@ -258,16 +296,19 @@ test("AC11: the project's read fails alone, with Retry", async () => {
   const heal = intercept("/bb_project/bb_project/p1", broken);
   const copy = await mounted();
   await show();
-  const root = copy.render();
+  const root = copy.middle();
   expect(texts(find(root, "project-header")).slice(0, 2)).toEqual(["acme-shop", "ACMESHOP"]);
   expect(section(root, "project-failure")).toEqual(["HTTP 500: bb_project/bb_project/p1", "Retry"]);
   expect(texts(root)).not.toContain("None");
-  expect(section(root, "project-environments")).toContain("live");
+  const side = copy.side();
+  expect(section(side, "project-failure")).toEqual(["HTTP 500: bb_project/bb_project/p1", "Retry"]);
+  expect(section(side, "project-environments")).toContain("live");
   heal();
-  click(find(find(root, "project-failure"), "retry"));
+  click(find(find(side, "project-failure"), "retry"));
   await flush();
-  expect(section(copy.render(), "project-description")).toContain("The shop of acme");
-  expect(find(copy.render(), "project-failure")).toBeUndefined();
+  expect(section(copy.middle(), "project-description")).toContain("The shop of acme");
+  expect(find(copy.middle(), "project-failure")).toBeUndefined();
+  expect(find(copy.side(), "project-failure")).toBeUndefined();
 });
 
 test("AC11: the environments' read fails alone, keeping what was read before", async () => {
@@ -275,21 +316,21 @@ test("AC11: the environments' read fails alone, keeping what was read before", a
   const heal = intercept("/bb_environment/", broken);
   const copy = await mounted();
   await show();
-  let root = copy.render();
+  let root = copy.side();
   expect(section(root, "project-environments")).toEqual([
     "ENVIRONMENTS",
     "HTTP 500: bb_environment/bb_environment",
     "Retry",
   ]);
-  expect(section(root, "project-description")).toContain("The shop of acme");
+  expect(section(copy.middle(), "project-description")).toContain("The shop of acme");
   heal();
   click(find(find(root, "project-environments"), "retry"));
   await flush();
-  expect(section(copy.render(), "project-environments")).toContain("live");
+  expect(section(copy.side(), "project-environments")).toContain("live");
   intercept("/bb_environment/", broken);
-  key(copy.render(), "r");
+  key(copy.middle(), "r");
   await flush();
-  root = copy.render();
+  root = copy.side();
   expect(section(root, "project-environments").slice(0, 4)).toEqual([
     "ENVIRONMENTS",
     "HTTP 500: bb_environment/bb_environment",
@@ -304,11 +345,11 @@ test("AC11: a read without an answer has failed after 30 s", async () => {
   const start = Date.now();
   const copy = await mounted();
   await show();
-  const root = copy.render();
+  const root = copy.middle();
   expect(section(root, "project-description")).toEqual(["DESCRIPTION", "Loading…"]);
   setSystemTime(start + 32000);
   fireTimers(300);
-  expect(section(copy.render(), "project-failure")).toEqual([
+  expect(section(copy.middle(), "project-failure")).toEqual([
     "bakers offline: the project did not load within 30 s",
     "Retry",
   ]);
@@ -337,7 +378,7 @@ test("reads only while the panel shows it", async () => {
   fireTimers(300);
   await flush();
   expect(environmentReads()).toBe(1); // opened again: read once more
-  expect(section(copy.render(), "project-description")).toContain("The shop of acme");
+  expect(section(copy.middle(), "project-description")).toContain("The shop of acme");
 });
 
 test("AC5: the panel follows the list's selection; a project moved on from does not come back", async () => {
@@ -360,11 +401,11 @@ test("AC5: the panel follows the list's selection; a project moved on from does 
   state.selectProject("p2");
   fireTimers(300);
   await flush();
-  expect(texts(copy.render())).toContain("acme-api");
+  expect(texts(copy.middle())).toContain("acme-api");
   release();
   await flush();
-  expect(texts(copy.render())).toContain("acme-api");
-  expect(texts(copy.render())).not.toContain("The shop of acme");
+  expect(texts(copy.middle())).toContain("acme-api");
+  expect(texts(copy.middle())).not.toContain("The shop of acme");
 });
 
 test("the poll redraws when another module's rows change", async () => {
@@ -382,7 +423,7 @@ test("the poll redraws when another module's rows change", async () => {
   await runners.load();
   poll();
   expect(notified).toBe(1);
-  expect(section(copy.render(), "related-project-runners")).toContain(
+  expect(section(copy.side(), "related-project-runners")).toContain(
     "HTTP 500: bb_conductor/bb_conductor",
   );
 });
@@ -398,17 +439,17 @@ test("a machine of its runners that Herdr does not have shows once, with its but
     ],
     machines: [{ ...MACHINES[0], id: FW, address: "ssh://cw@fw" }, MACHINES[2]],
   });
-  const row = () => section(copy.render(), "related-project-machines");
-  expect(find(copy.render(), "related-project-machines")).toBeUndefined(); // worker is it
+  const row = () => section(copy.side(), "related-project-machines");
+  expect(find(copy.side(), "related-project-machines")).toBeUndefined(); // worker is it
   env.machines = [{ name: null, layout: "ready" }];
   const h = sshHome();
   h.put(h.config, "Include bakers-machines\n");
   await adds.follow();
   const shown = ["Machines not in Herdr", "cw-framework", "Not in Herdr"];
   expect(row()).toEqual([...shown, "Add cw-framework to Herdr"]);
-  expect(find(copy.render(), `related-${FW}`).calls.on_click).toBeUndefined(); // opens nothing
+  expect(find(copy.side(), `related-${FW}`).calls.on_click).toBeUndefined(); // opens nothing
   env.hc = () => ({ code: 1, stdout: "", stderr: '{"error":{"message":"cannot reach it"}}' });
-  click(find(copy.render(), `related-${FW}-add`));
+  click(find(copy.side(), `related-${FW}-add`));
   await flush();
   expect(row()).toEqual([...shown, "Connecting…"]);
   await adds.serveAdds();
@@ -417,8 +458,8 @@ test("a machine of its runners that Herdr does not have shows once, with its but
 });
 
 // HERDRAPP-66: Open as space, which the runner module adds to the project (project.action).
-const spaceButton = (copy: any) => find(copy.render(), "project-action-space");
-const spaceReason = (copy: any) => find(copy.render(), "project-action-reason-space");
+const spaceButton = (copy: any) => find(copy.middle(), "project-action-space");
+const spaceReason = (copy: any) => find(copy.middle(), "project-action-reason-space");
 
 test("Open as space opens the project's checkout", async () => {
   const copy = await opened();
@@ -477,7 +518,7 @@ test("Open as space follows its machine and a runner that appears", async () => 
   changed();
   w.runners.push({ ...RUNNERS[1] });
   await runners.load();
-  expect(changed()).toBe(1);
+  expect(changed()).toBe(2); // the header's button, and the list in Properties
   expect(spaceButton(copy).calls.disabled).toBeUndefined();
   expect(spaceReason(copy)).toBeUndefined();
 });
@@ -489,10 +530,10 @@ const resizes = () => runs().filter(([c]: any) => c === "layout.resize");
 test("the fold control leaves the header and brings the overview back", async () => {
   const copy = await opened();
   env.calls.length = 0;
-  click(find(copy.render(), "project-fold"));
+  click(find(copy.middle(), "project-fold"));
   expect(env.shared["bakers.overviewFolded"]).toBe(true);
   expect(resizes()).toEqual([["layout.resize", { id: "project-overview", px: 48 }]]);
-  let root = copy.render();
+  let root = copy.middle();
   expect(find(root, "project-header").calls.h).toEqual([48]);
   expect(texts(root)).toEqual([
     "acme-shop",
@@ -505,13 +546,13 @@ test("the fold control leaves the header and brings the overview back", async ()
   click(find(root, "project-fold"));
   expect(env.shared["bakers.overviewFolded"]).toBe(false);
   expect(resizes()).toEqual([["layout.resize", { id: "project-overview", weight: 1 }]]);
-  root = copy.render();
+  root = copy.middle();
   expect(section(root, "project-description")).toEqual(["DESCRIPTION", "The shop of acme"]);
 });
 
 test("a folded overview the user drags larger, or a new layout, unfolds it", async () => {
   const copy = await opened();
-  click(find(copy.render(), "project-fold"));
+  click(find(copy.middle(), "project-fold"));
   fireTimers(300);
   expect(env.shared["bakers.overviewFolded"]).toBe(true); // layout() may not tell the fold yet
   overview().size = { px: 48 };
@@ -521,7 +562,7 @@ test("a folded overview the user drags larger, or a new layout, unfolds it", asy
   overview().size = { px: 200 };
   fireTimers(300);
   expect(env.shared["bakers.overviewFolded"]).toBe(false);
-  expect(find(copy.render(), "project-description")).toBeDefined();
+  expect(find(copy.middle(), "project-description")).toBeDefined();
 });
 
 test("the overview takes the keyboard when it is asked to, once, and only in front", async () => {

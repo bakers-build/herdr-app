@@ -98,7 +98,7 @@ for (const [name, source] of LAYOUTS) {
         {
           id: "thread-stack",
           type: "stack",
-          size: { weight: 1 },
+          size: { weight: 2 },
           active: "thread-main",
           children: [view("thread-main", "thread.main")],
         },

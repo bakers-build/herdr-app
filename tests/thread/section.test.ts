@@ -112,9 +112,13 @@ test("a thread's new state shows without opening the project again", async () =>
   ]);
 });
 
-test("Threads and Runs are the tabs beside a project; there is none for comments", async () => {
+test("Threads, Runs and Properties are the tabs beside a project; there is none for comments", async () => {
   await read([]);
-  expect(sideTabs("project", "p1").map((t: any) => t.label("p1"))).toEqual(["Threads", "Runs"]);
+  expect(sideTabs("project", "p1").map((t: any) => t.label("p1"))).toEqual([
+    "Threads",
+    "Runs",
+    "Properties",
+  ]);
 });
 
 test("a click on the main thread focuses the middle, one on another opens the overlay", async () => {

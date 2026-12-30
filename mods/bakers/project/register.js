@@ -3,6 +3,7 @@
 import { define } from "../core/registry.js";
 import { openProject, projectOf, selectedProject } from "./state.js";
 import Context from "./view/context.js";
+import Properties from "./view/properties.js";
 
 export function register() {
   define("route", "project.context", { view: Context }); // the block project-overview
@@ -10,6 +11,13 @@ export function register() {
     width: { weight: 1 }, // a third beside the middle
     id: selectedProject,
     label: (/** @type {string} */ uuid) => projectOf(uuid)?.name ?? "Project",
+  });
+  define("route", "project.properties", { view: Properties });
+  define("side.tab", "project-properties", {
+    of: "project",
+    order: 2,
+    label: () => "Properties",
+    route: "project.properties",
   });
   define("action", "project.open", { run: openProject });
   // a toast's click: bakers.project:<uuid>; without a label it is not in cmd-K
