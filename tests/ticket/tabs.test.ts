@@ -4,6 +4,8 @@ import { env, reset, runs } from "../harness";
 
 const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
 const ticketTabs: any = await import("../../mods/bakers/ticket/tabs.js");
+const opened: any = await import("../../mods/bakers/core/opened.js");
+const { registerAll }: any = await import("../../mods/bakers/main.js");
 
 const tab = (id: string, name: string, index: number, extra: any = {}) => ({
   id,
@@ -33,6 +35,7 @@ function space(...list: any[]) {
 beforeEach(() => {
   reset();
   resetMod();
+  registerAll();
 });
 
 test("openTicket selects the ticket and shows it in the middle, never a tab", () => {
@@ -42,6 +45,23 @@ test("openTicket selects the ticket and shows it in the middle, never a tab", ()
   expect(ticketTabs.selectedTicket()).toBe("SHOP-41");
   expect(runs()).toContainEqual(["layout.select", { stack: "center", child: "detail-ticket" }]);
   expect(runs().filter(([c]) => String(c).startsWith("tab."))).toEqual([]);
+});
+
+test("openTicket gives the ticket a tab of the bar: lasting, or the preview", () => {
+  const { openTabs } = opened;
+  ticketTabs.openTicket("SHOP-41");
+  ticketTabs.openTicket("SHOP-56", { as: "preview" });
+  ticketTabs.openTicket("SHOP-57", { as: "preview" });
+  expect(openTabs().map((t: any) => [t.kind, t.id, t.label, t.preview])).toEqual([
+    ["ticket", "SHOP-41", "SHOP-41", false],
+    ["ticket", "SHOP-57", "SHOP-57", true],
+  ]);
+  opened.showObject("ticket", "SHOP-41");
+  expect(ticketTabs.selectedTicket()).toBe("SHOP-41");
+  opened.closeObject("ticket", "SHOP-41");
+  expect(ticketTabs.selectedTicket()).toBe("SHOP-57");
+  opened.closeObject("ticket", "SHOP-57");
+  expect(ticketTabs.selectedTicket()).toBe(null);
 });
 
 test("closeAll closes every leftover ticket tab", () => {

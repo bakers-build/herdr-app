@@ -35,15 +35,6 @@ beforeEach(() => {
   note();
 });
 
-test("reconcile moves a new preview to where the old one stood", () => {
-  env.shared["bakers.preview"] = { id: "N2", index: 2 };
-  space(tab("t0", "Notes", 1), tab("t6", "1", 2), tab("t7", "N2 draft", 3));
-  tabs.reconcile();
-  expect(runs()).toEqual([["tab.move", { id: "t7", index: 2 }]]);
-  expect(env.shared["bakers.preview"]).toEqual({ id: "N2", index: null });
-  expect(tabs.preview()).toEqual({ kind: "note", key: "N2", index: null });
-});
-
 test("closeWhere closes matching keyed tabs, no other", () => {
   space(
     tab("t0", "Notes", 1),

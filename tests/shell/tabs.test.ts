@@ -27,7 +27,7 @@ beforeEach(() => {
   front._resetForTests();
 });
 
-test("bakers-tabs draws the tabs and the italic preview; a leftover ticket tab gets no dot", async () => {
+test("bakers-tabs draws Herdr's tabs; a leftover ticket tab gets no dot", async () => {
   const Tabs = await load("bakers/main.js");
   space(
     tab("t0", "notes", 1, { active: true }),
@@ -35,7 +35,7 @@ test("bakers-tabs draws the tabs and the italic preview; a leftover ticket tab g
     tab("t6", "SHOP-56 plan", 3),
     tab("t7", "SHOP-49 closed", 4),
   );
-  env.shared["bakers.preview"] = { id: "SHOP-56", index: null };
+
   const view = mount(Tabs, { view: "shell.tabs" });
   const root = view.render();
   expect(texts(root).slice(0, 4)).toEqual([
@@ -49,8 +49,7 @@ test("bakers-tabs draws the tabs and the italic preview; a leftover ticket tab g
   expect(first.calls.px).toEqual([10]);
   expect(first.calls.text_size).toEqual([12]);
   expect(first.calls.font_semibold).toBeDefined();
-  expect(find(root, "tab-t6").calls.italic).toBeDefined();
-  expect(find(root, "tab-t5").calls.italic).toBeUndefined();
+
   expect(find(root, "dot-t5")).toBeUndefined();
   expect(find(root, "dot-t7")).toBeUndefined();
   expect(root.calls.h).toEqual([40]);
@@ -75,28 +74,97 @@ function inFront(child: string, panelHidden = true) {
   };
 }
 
-test("the first entry is the open object: active only while it is in front, a click shows it", async () => {
+/** The bar's tabs from left to right: an object's id, or Herdr's tab. */
+const bar = (root: any) => {
+  const out: string[] = [];
+  walk(root, (n: any) => {
+    const m = /^(?:object-(?!.*-close$)|tab-(?=t\d))(.+)$/.exec(String(n.calls.id?.[0] ?? ""));
+    if (m) out.push(m[1]);
+  });
+  return out;
+};
+const { openTicket }: any = await import("../../mods/bakers/ticket/tabs.js");
+
+test("each opened object has a tab before Herdr's; only the one in front is active", async () => {
   const Tabs = await load("bakers/main.js");
   space(tab("t1", "1", 1, { active: true }));
   inFront("main");
   const view = mount(Tabs, { view: "shell.tabs" });
-  expect(find(view.render(), "tab-object")).toBeUndefined(); // nothing was opened yet
-  env.shared["bakers.selected"] = "SHOP-41";
-  env.shared["bakers.detail"] = "ticket";
-  let root = view.render();
-  const ids: string[] = [];
-  walk(root, (n: any) => void ids.push(n.calls.id?.[0]));
-  expect(ids.indexOf("tab-object")).toBeLessThan(ids.indexOf("tab-t1"));
-  expect(texts(find(root, "tab-object")).join("")).toContain("SHOP-41");
-  expect(find(root, "tab-object").calls.font_semibold).toBeUndefined();
-  expect(find(root, "tab-t1").calls.font_semibold).toBeDefined();
-  env.calls.length = 0;
-  click(find(root, "tab-object"));
-  expect(runs()).toContainEqual(["layout.select", { stack: "center", child: "detail-ticket" }]);
+  expect(bar(view.render())).toEqual(["t1"]); // nothing was opened yet
+  openTicket("SHOP-41");
+  openTicket("SHOP-56", { as: "preview" });
   inFront("detail-ticket");
+  let root = view.render();
+  expect(bar(root)).toEqual(["ticket-SHOP-41", "ticket-SHOP-56", "t1"]);
+  expect(texts(find(root, "object-ticket-SHOP-41"))).toEqual(["SHOP-41", "×"]);
+  const drawn = (id: string, how: string) => Boolean(find(root, id).calls[how]);
+  expect(drawn("object-ticket-SHOP-56", "font_semibold")).toBe(true);
+  expect(drawn("object-ticket-SHOP-56", "italic")).toBe(true);
+  expect(drawn("object-ticket-SHOP-41", "font_semibold")).toBe(false);
+  expect(drawn("object-ticket-SHOP-41", "italic")).toBe(false);
+  expect(drawn("tab-t1", "font_semibold")).toBe(false);
+  env.shared["bakers.front"] = null;
+  inFront("main");
   root = view.render();
-  expect(find(root, "tab-object").calls.font_semibold).toBeDefined();
-  expect(find(root, "tab-t1").calls.font_semibold).toBeUndefined();
+  expect(drawn("object-ticket-SHOP-56", "font_semibold")).toBe(false);
+  expect(drawn("tab-t1", "font_semibold")).toBe(true);
+});
+
+test("a click on an object's tab shows it, × closes it and opens nothing", async () => {
+  const Tabs = await load("bakers/main.js");
+  space(tab("t1", "1", 1, { active: true }));
+  inFront("main");
+  const view = mount(Tabs, { view: "shell.tabs" });
+  for (const id of ["SHOP-41", "SHOP-56"]) openTicket(id);
+  env.calls.length = 0;
+  click(find(view.render(), "object-ticket-SHOP-41"));
+  expect(env.shared["bakers.selected"]).toBe("SHOP-41");
+  expect(runs()).toContainEqual(["layout.select", { stack: "center", child: "detail-ticket" }]);
+  env.calls.length = 0;
+  let stopped = 0;
+  const close = find(view.render(), "object-ticket-SHOP-56-close");
+  close.calls.on_click[0]({}, { stop_propagation: () => stopped++, notify() {} });
+  expect(stopped).toBe(1);
+  expect(runs()).toEqual([]);
+  expect(bar(view.render())).toEqual(["ticket-SHOP-41", "t1"]);
+});
+
+test("the active tab is scrolled into view, an object's and Herdr's", async () => {
+  const Tabs = await load("bakers/main.js");
+  space(tab("t1", "1", 1), tab("t2", "2", 2, { active: true }));
+  inFront("main");
+  const view = mount(Tabs, { view: "shell.tabs" });
+  for (const id of ["SHOP-41", "SHOP-56", "SHOP-57"]) openTicket(id);
+  inFront("detail-ticket");
+  view.render();
+  expect(env.scrolls.at(-1)).toBe(2);
+  openTicket("SHOP-41");
+  view.render();
+  expect(env.scrolls.at(-1)).toBe(0);
+  const before = env.scrolls.length;
+  view.render();
+  expect(env.scrolls.length).toBe(before);
+  env.shared["bakers.front"] = null;
+  inFront("main");
+  view.render();
+  expect(env.scrolls.at(-1)).toBe(4);
+});
+
+test("the wheel changes Herdr's tab only while the terminals are in front", async () => {
+  const Tabs = await load("bakers/main.js");
+  space(tab("t1", "1", 1, { active: true }));
+  const view = mount(Tabs, { view: "shell.tabs" });
+  openTicket("SHOP-41");
+  const wheel = () => {
+    env.calls.length = 0;
+    view.render().calls.on_scroll_wheel[0]({ delta: { x: 0, y: -3 } });
+    return runs();
+  };
+  inFront("detail-ticket");
+  expect(wheel()).toEqual([]);
+  env.shared["bakers.front"] = null;
+  inFront("main");
+  expect(wheel()).toEqual([["tab.next"]]);
 });
 
 test("a click on a tab brings the terminals before it selects the tab", async () => {
@@ -176,7 +244,6 @@ test("a tab no kind matches is a plain tab", async () => {
   registry._resetForTests();
   const root = view.render();
   const item = find(root, "tab-t1");
-  expect(item.calls.italic).toBeUndefined();
   expect(item.nodes.some((n: any) => n.kind === "image")).toBe(true);
   env.calls.length = 0;
   item.calls["on_mouse_down:left"][1]({ click_count: 2 }, { stop_propagation() {} });

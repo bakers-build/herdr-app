@@ -4,6 +4,7 @@
 import { layout, notify, setShared, shared } from "herdr";
 import { showDetail } from "../core/front.js";
 import { findNode } from "../core/herdr.js";
+import { noteOpen } from "../core/opened.js";
 import { listProjects } from "./repository.js";
 import { asProject } from "./model.js";
 
@@ -119,7 +120,7 @@ export const projectOf = (uuid) => choices.find((p) => p.uuid === uuid) ?? null;
 export const selectedProject = () =>
   /** @type {string | null} */ (shared("bakers.project")) ?? null;
 
-/** @param {string} uuid */
+/** @param {string | null} uuid */
 export const selectProject = (uuid) => setShared("bakers.project", uuid);
 
 /** Whether the layout has a place for an open project: one installed by an older version does not.
@@ -129,10 +130,13 @@ function placeReady() {
   return !root || findNode(root, "detail-project") !== null;
 }
 
-/** Selects a project and shows it in the middle, reading it anew. @param {string} uuid */
-export function openProject(uuid) {
+/** Selects a project and shows it in the middle, reading it anew. @param {string} uuid
+ *  @param {{ as?: import("../core/opened.js").As }} [opts] its tab */
+export function openProject(uuid, { as } = {}) {
+  const place = placeReady();
+  if (place) noteOpen("project", uuid, as);
   selectProject(uuid);
-  if (!placeReady()) {
+  if (!place) {
     notify({ title: "Run the bakers installer again to show projects", level: "warning" });
     return;
   }

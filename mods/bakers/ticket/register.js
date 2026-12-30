@@ -18,7 +18,7 @@ import Runs from "./view/runs.js";
 import Testing, { testable } from "./view/testing.js";
 import * as commands from "./view/commands.js";
 import { windowTask } from "./window.js";
-import { openTicket, selectedTicket } from "./tabs.js";
+import { openTicket, selectedTicket, selectTicket } from "./tabs.js";
 import { openRun, runArea, runChild, showAgent } from "./terminal.js";
 import { watchTask } from "./watch.js";
 import { openRoute } from "../core/router.js";
@@ -72,6 +72,8 @@ export function register() {
     width: { weight: 2 }, // half beside the middle
     id: selectedTicket,
     label: (/** @type {string} */ id) => id,
+    open: openTicket,
+    select: selectTicket,
   });
   define("layout.area", "ticket.run", runArea());
   // the tabs beside the ticket; Run is the live terminal's block, else the earlier runs

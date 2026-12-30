@@ -1,6 +1,6 @@
 // ticket/view/tree (route ticket.tree, the block spaces in the sidebar): the readable projects with
 // their open tickets, the way into both. A click or Enter opens a row in the middle, the arrow folds;
-// Up and Down move and the middle follows. The head has the search, My runs with its number, the
+// Up and Down move and the middle follows, in the preview tab (core/opened.js). The head has the search, My runs with its number, the
 // filter's dropdown (view/filter.js) with a chip per active filter below it, + and ...; a failed read
 // stands above the rows, which stay. The state Recently closed
 // lists the server's closed tickets, page by page. The tree takes the keyboard when a detail comes to
@@ -216,12 +216,12 @@ export default class Tree {
     return { rows, matches, first, failure, empty, more: closed && !loading && this.pages.more };
   }
 
-  /** Opens what a row stands for. @param {Row} r */
-  open(r) {
+  /** Opens what a row stands for. @param {Row} r @param {import("../../core/opened.js").As} [as] */
+  open(r, as) {
     this.cursor = keyOf(r);
     this.picked = true;
-    if (r.kind === "ticket") openTicket(r.id);
-    else if (r.uuid !== OTHER) openProject(r.uuid);
+    if (r.kind === "ticket") openTicket(r.id, { as });
+    else if (r.uuid !== OTHER) openProject(r.uuid, { as });
     this.opened = openKey();
   }
 
@@ -235,7 +235,7 @@ export default class Tree {
     const { rows } = this.result();
     const at = this.at(rows);
     const next = at < 0 ? 0 : Math.min(rows.length - 1, Math.max(0, at + delta));
-    if (rows[next] && next !== at) this.open(rows[next]);
+    if (rows[next] && next !== at) this.open(rows[next], "preview");
   }
 
   /** Right unfolds a project; Left folds it, and goes from a ticket to its project.
@@ -246,7 +246,7 @@ export default class Tree {
     if (!r) return;
     if (r.kind === "ticket") {
       const its = rows.find((p) => p.kind === "project" && p.uuid === r.project);
-      if (!on && its) this.open(its);
+      if (!on && its) this.open(its, "preview");
     } else setUnfolded(r.uuid, on);
   }
 

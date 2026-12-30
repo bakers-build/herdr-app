@@ -4,8 +4,9 @@
 //   label(id) its words; shown(id) whether there is one now (absent: always)
 //   route     the view drawn below the tabs
 //   child(id) the panel's child that shows it: "side" (that view, the default) or another block
-// A kind registers as "front.object": { id() the open one or null, label(id), width }. With Herdr's
-// tabs in front the panel is Herdr's again (Files, Changes).
+// A kind registers as "front.object": { id() the selected one or null, label(id), width, open(id),
+// select(id) } (the last two: core/opened.js). With Herdr's tabs in front the panel is Herdr's again
+// (Files, Changes).
 import { layout, shared } from "herdr";
 import { askKeyboard, focusedBlock, front, isDetail, showDetail } from "./front.js";
 import { findNode, hidePanel, showPanel } from "./herdr.js";

@@ -1,9 +1,11 @@
-// ticket/tabs: which ticket the window is on. A ticket opens in the middle, never as a tab: the
-// selection (shared "bakers.selected") is the one source, and the block detail-ticket follows it.
+// ticket/tabs: which ticket the window is on. A ticket opens in the middle, with a tab of the bar
+// (core/opened.js) but never one of Herdr's: the selection (shared "bakers.selected") is the one source,
+// and the block detail-ticket follows it.
 // The tab kind "ticket" (ticket/register.js) only recognises leftover ticket tabs of older versions,
 // which the window task closes with their lists' tabs.
 import { panes, shared, spaces } from "herdr";
 import { front, ownRun, showDetail } from "../core/front.js";
+import { noteOpen } from "../core/opened.js";
 import { share } from "../core/signal.js";
 import { closeWhere } from "../core/tabs.js";
 
@@ -14,10 +16,15 @@ export function selectedTicket() {
   return /** @type {string | null} */ (shared("bakers.selected")) ?? null;
 }
 
-/** Selects a ticket and shows it in the middle. @param {string} id @param {{ keyboard?: boolean }} [opts]
- *  as for showDetail */
-export function openTicket(id, opts) {
-  share("bakers.selected", id);
+/** @param {string | null} id */
+export const selectTicket = (id) => share("bakers.selected", id);
+
+/** Selects a ticket and shows it in the middle. @param {string} id
+ *  @param {{ keyboard?: boolean, as?: import("../core/opened.js").As }} [opts] keyboard: as for
+ *  showDetail; as: its tab */
+export function openTicket(id, { as, ...opts } = {}) {
+  noteOpen(KIND, id, as);
+  selectTicket(id);
   showDetail(KIND, opts);
 }
 

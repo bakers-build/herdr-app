@@ -20,6 +20,7 @@ import {
 } from "../../harness";
 
 const { findNode }: any = await import("../../../mods/bakers/core/herdr.js");
+const { openTabs }: any = await import("../../../mods/bakers/core/opened.js");
 const { showDetail, showTerminals, keyboardAsked }: any = await import(
   "../../../mods/bakers/core/front.js"
 );
@@ -145,6 +146,28 @@ test("Up and Down move and the detail follows; Right unfolds, Left folds and goe
   press("up");
   press("up"); // the first row stays
   expect(env.shared["bakers.project"]).toBe("p2");
+});
+
+test("the arrow keys replace one preview tab; a click and Enter open a lasting one", async () => {
+  env.shared["bakers.unfolded"] = ["p1"];
+  const copy = await tree();
+  const tabs = () => openTabs().map((t: any) => (t.preview ? `(${t.id})` : t.id));
+  const press = (k: string) => key(copy.render(), k);
+  for (const [k, now] of [
+    ["down", ["(p2)"]],
+    ["down", ["(p1)"]],
+    ["down", ["(SHOP-1)"]],
+    ["enter", ["SHOP-1"]],
+    ["down", ["SHOP-1", "(SHOP-2)"]],
+    ["left", ["SHOP-1", "(p1)"]],
+  ] as [string, string[]][]) {
+    press(k);
+    expect(tabs()).toEqual(now);
+  }
+  click(find(copy.render(), "row-SHOP-2"));
+  expect(tabs()).toEqual(["SHOP-1", "(p1)", "SHOP-2"]);
+  click(find(copy.render(), "project-p1"));
+  expect(tabs()).toEqual(["SHOP-1", "p1", "SHOP-2"]);
 });
 
 test("the row the keys reach is scrolled to; a redraw alone scrolls nothing", async () => {

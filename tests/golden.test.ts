@@ -83,7 +83,10 @@ async function tabsR24() {
     },
   ];
   env.panes = [{ id: "p8", tab: "t8", program: { name: "zsh" } }];
-  env.shared["bakers.preview"] = { id: "SHOP-56", index: null };
+  env.shared["bakers.openTabs"] = [
+    { kind: "ticket", id: "SHOP-41" },
+    { kind: "ticket", id: "SHOP-56", preview: true },
+  ];
   env.shared["workspace.panels"] = ["files", "changes"];
   env.layout = panelLayout(true, "files");
   return mount(Bakers, { view: "shell.tabs" });

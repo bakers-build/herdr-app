@@ -325,6 +325,357 @@ exports[`golden: shell.tabs R2-4 1`] = `
             ],
             "border_color": [
               [
+                "border",
+              ],
+            ],
+            "flex_none": [
+              [],
+            ],
+            "gap": [
+              [
+                4,
+              ],
+            ],
+            "h": [
+              [
+                26,
+              ],
+            ],
+            "hover": [
+              [
+                "[fn]",
+              ],
+            ],
+            "id": [
+              [
+                "object-ticket-SHOP-41",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_mouse_down:left": [
+              [
+                "left",
+                "[fn]",
+              ],
+            ],
+            "on_size_change": [
+              [
+                "[fn]",
+              ],
+            ],
+            "pl": [
+              [
+                10,
+              ],
+            ],
+            "pr": [
+              [
+                4,
+              ],
+            ],
+            "rounded": [
+              [
+                6,
+              ],
+            ],
+            "text_color": [
+              [
+                "muted",
+              ],
+            ],
+            "text_size": [
+              [
+                12,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "max_w": [
+                  [
+                    200,
+                  ],
+                ],
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "SHOP-41",
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "accessibility_label": [
+                  [
+                    "Close the tab SHOP-41",
+                  ],
+                ],
+                "flex": [
+                  [],
+                ],
+                "flex_none": [
+                  [],
+                ],
+                "hover": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "id": [
+                  [
+                    "object-ticket-SHOP-41-close",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "justify_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "on_mouse_down:left": [
+                  [
+                    "left",
+                    "[fn]",
+                  ],
+                ],
+                "rounded": [
+                  [
+                    4,
+                  ],
+                ],
+                "size": [
+                  [
+                    18,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "muted",
+                  ],
+                ],
+                "tooltip": [
+                  [
+                    "Close this tab; what runs goes on",
+                  ],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "×",
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "bg": [
+              [
+                "surface",
+              ],
+            ],
+            "border": [
+              [
+                1,
+              ],
+            ],
+            "border_color": [
+              [
+                "border",
+              ],
+            ],
+            "flex_none": [
+              [],
+            ],
+            "gap": [
+              [
+                4,
+              ],
+            ],
+            "h": [
+              [
+                26,
+              ],
+            ],
+            "hover": [
+              [
+                "[fn]",
+              ],
+            ],
+            "id": [
+              [
+                "object-ticket-SHOP-56",
+              ],
+            ],
+            "italic": [
+              [],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_mouse_down:left": [
+              [
+                "left",
+                "[fn]",
+              ],
+            ],
+            "on_size_change": [
+              [
+                "[fn]",
+              ],
+            ],
+            "pl": [
+              [
+                10,
+              ],
+            ],
+            "pr": [
+              [
+                4,
+              ],
+            ],
+            "rounded": [
+              [
+                6,
+              ],
+            ],
+            "text_color": [
+              [
+                "muted",
+              ],
+            ],
+            "text_size": [
+              [
+                12,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "max_w": [
+                  [
+                    200,
+                  ],
+                ],
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "SHOP-56",
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "accessibility_label": [
+                  [
+                    "Close the tab SHOP-56",
+                  ],
+                ],
+                "flex": [
+                  [],
+                ],
+                "flex_none": [
+                  [],
+                ],
+                "hover": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "id": [
+                  [
+                    "object-ticket-SHOP-56-close",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "justify_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "on_mouse_down:left": [
+                  [
+                    "left",
+                    "[fn]",
+                  ],
+                ],
+                "rounded": [
+                  [
+                    4,
+                  ],
+                ],
+                "size": [
+                  [
+                    18,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "muted",
+                  ],
+                ],
+                "tooltip": [
+                  [
+                    "Close this tab; what runs goes on",
+                  ],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "×",
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "bg": [
+              [
+                "surface",
+              ],
+            ],
+            "border": [
+              [
+                1,
+              ],
+            ],
+            "border_color": [
+              [
                 "foreground",
               ],
             ],
@@ -566,9 +917,6 @@ exports[`golden: shell.tabs R2-4 1`] = `
               [
                 "tab-t6",
               ],
-            ],
-            "italic": [
-              [],
             ],
             "items_center": [
               [],
@@ -1093,104 +1441,6 @@ exports[`golden: shell.tabs R2-3 1`] = `
     {
       "arg": undefined,
       "calls": {
-        "bg": [
-          [
-            "surface",
-          ],
-        ],
-        "border": [
-          [
-            1,
-          ],
-        ],
-        "border_color": [
-          [
-            "foreground",
-          ],
-        ],
-        "flex": [
-          [],
-        ],
-        "flex_none": [
-          [],
-        ],
-        "font_semibold": [
-          [],
-        ],
-        "h": [
-          [
-            26,
-          ],
-        ],
-        "hover": [
-          [
-            "[fn]",
-          ],
-        ],
-        "id": [
-          [
-            "tab-object",
-          ],
-        ],
-        "items_center": [
-          [],
-        ],
-        "max_w": [
-          [
-            220,
-          ],
-        ],
-        "on_click": [
-          [
-            "[fn]",
-          ],
-        ],
-        "on_mouse_down:left": [
-          [
-            "left",
-            "[fn]",
-          ],
-        ],
-        "px": [
-          [
-            10,
-          ],
-        ],
-        "rounded": [
-          [
-            6,
-          ],
-        ],
-        "text_color": [
-          [
-            "foreground",
-          ],
-        ],
-        "text_size": [
-          [
-            12,
-          ],
-        ],
-      },
-      "kind": "div",
-      "nodes": [
-        {
-          "arg": undefined,
-          "calls": {
-            "truncate": [
-              [],
-            ],
-          },
-          "kind": "div",
-          "nodes": [
-            "SHOP-41",
-          ],
-        },
-      ],
-    },
-    {
-      "arg": undefined,
-      "calls": {
         "flex_1": [
           [],
         ],
@@ -1234,6 +1484,183 @@ exports[`golden: shell.tabs R2-3 1`] = `
       },
       "kind": "h_flex",
       "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "bg": [
+              [
+                "surface",
+              ],
+            ],
+            "border": [
+              [
+                1,
+              ],
+            ],
+            "border_color": [
+              [
+                "foreground",
+              ],
+            ],
+            "flex_none": [
+              [],
+            ],
+            "font_semibold": [
+              [],
+            ],
+            "gap": [
+              [
+                4,
+              ],
+            ],
+            "h": [
+              [
+                26,
+              ],
+            ],
+            "hover": [
+              [
+                "[fn]",
+              ],
+            ],
+            "id": [
+              [
+                "object-ticket-SHOP-41",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_mouse_down:left": [
+              [
+                "left",
+                "[fn]",
+              ],
+            ],
+            "on_size_change": [
+              [
+                "[fn]",
+              ],
+            ],
+            "pl": [
+              [
+                10,
+              ],
+            ],
+            "pr": [
+              [
+                4,
+              ],
+            ],
+            "rounded": [
+              [
+                6,
+              ],
+            ],
+            "text_color": [
+              [
+                "foreground",
+              ],
+            ],
+            "text_size": [
+              [
+                12,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "max_w": [
+                  [
+                    200,
+                  ],
+                ],
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "SHOP-41",
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "accessibility_label": [
+                  [
+                    "Close the tab SHOP-41",
+                  ],
+                ],
+                "flex": [
+                  [],
+                ],
+                "flex_none": [
+                  [],
+                ],
+                "hover": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "id": [
+                  [
+                    "object-ticket-SHOP-41-close",
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "justify_center": [
+                  [],
+                ],
+                "on_click": [
+                  [
+                    "[fn]",
+                  ],
+                ],
+                "on_mouse_down:left": [
+                  [
+                    "left",
+                    "[fn]",
+                  ],
+                ],
+                "rounded": [
+                  [
+                    4,
+                  ],
+                ],
+                "size": [
+                  [
+                    18,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "muted",
+                  ],
+                ],
+                "tooltip": [
+                  [
+                    "Close this tab; what runs goes on",
+                  ],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "×",
+              ],
+            },
+          ],
+        },
         {
           "arg": undefined,
           "calls": {
@@ -1293,11 +1720,6 @@ exports[`golden: shell.tabs R2-3 1`] = `
             "on_mouse_up:left": [
               [
                 "left",
-                "[fn]",
-              ],
-            ],
-            "on_size_change": [
-              [
                 "[fn]",
               ],
             ],
@@ -1402,11 +1824,6 @@ exports[`golden: shell.tabs R2-3 1`] = `
             "on_mouse_up:left": [
               [
                 "left",
-                "[fn]",
-              ],
-            ],
-            "on_size_change": [
-              [
                 "[fn]",
               ],
             ],

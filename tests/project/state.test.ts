@@ -170,6 +170,19 @@ test("openProject selects, stamps and shows the project in the middle", () => {
   expect(runs().map(([c]) => c)).not.toContain("tab.new");
 });
 
+test("openProject gives the project a tab of the bar, named after it", async () => {
+  const opened: any = await import("../../mods/bakers/core/opened.js");
+  (await import("../../mods/bakers/main.js")).registerAll();
+  ctx.openProject("p1");
+  ctx.openProject("p2", { as: "preview" });
+  expect(opened.openTabs().map((t: any) => [t.kind, t.id, t.label, t.preview])).toEqual([
+    ["project", "p1", "Project", false], // its name comes with the list
+    ["project", "p2", "Project", true],
+  ]);
+  opened.closeObject("project", "p2");
+  expect(ctx.selectedProject()).toBe("p1");
+});
+
 test("a layout without the detail: openProject says to run the installer again", () => {
   env.layout = centerWith("main", "detail-ticket");
   ctx.openProject("p1");

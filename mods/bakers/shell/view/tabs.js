@@ -5,21 +5,21 @@
 // - tabs are 26 px high, 10 px padding, 12 px text, 6 px corners, a 1 px border
 //   (foreground on the active tab, which is also semibold), 6 px apart, in a 40 px bar;
 // - every tab is offered to every `tabs.decorate` contribution (a plain tab with kind
-//   null): a label and a 6 px dot in a theme color, drawn here; the preview tab
-//   (shared "bakers.preview") is italic; keyed tabs show no program icon and do not
-//   rename on double-click;
-// - the first entry is the open object (core/side.js), the way back to its detail; while that is in
-//   front no tab is drawn as active, and the panel is not Herdr's: syncPanel waits;
+//   null): a label and a 6 px dot in a theme color, drawn here; keyed tabs show no program icon
+//   and do not rename on double-click;
+// - before Herdr's tabs stand those of the open projects and tickets (core/opened.js), each with a
+//   close control, the preview italic; while one is in front no tab of Herdr's is drawn as active, the
+//   wheel changes none, and the panel is not Herdr's: syncPanel waits;
 // - the panel buttons are the `tabs.panel` contributions that are enabled, as text.
 // The window button icons are Herdr's own, mods/tabs/win-*.svg, shipped with every install.
 import { div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
 import { spaces, run, openOverlay, window, layout, settings, shared } from "herdr";
-import { isDetail, showDetail, showTerminals } from "../../core/front.js";
+import { isDetail, showTerminals } from "../../core/front.js";
 import { hidePanel, showPanel } from "../../core/herdr.js";
+import { closeObject, openTabs, showObject } from "../../core/opened.js";
 import { all } from "../../core/registry.js";
-import { parseName, plainName, preview, programOf, reconcile } from "../../core/tabs.js";
-import { openObject } from "../../core/side.js";
+import { parseName, plainName, programOf } from "../../core/tabs.js";
 import { tokens } from "../../ui/theme.js";
 
 /** @param {any} node @param {string} id @returns {any} */
@@ -124,18 +124,26 @@ export default class BakersTabs {
 
   render() {
     const t = tokens();
-    reconcile();
     const space = spaces().find((p) => p.active);
     const shown = space?.tabs ?? [];
-    const active = shown.findIndex((tab) => tab.active);
-    const selected = shown[active]?.id;
+    const objects = openTabs();
+    const detail = isDetail();
+    // Among all entries of the bar: the objects, then Herdr's tabs.
+    const at = detail ? objects.findIndex((o) => o.front) : shown.findIndex((tab) => tab.active);
+    const active = detail || at < 0 ? at : objects.length + at;
+    const object = objects[active];
+    const selected = object ? `${object.kind}-${object.id}` : detail ? undefined : shown[at]?.id;
     if (selected !== this.selected || active !== this.selectedIndex) {
       this.selected = selected;
       this.selectedIndex = active;
       if (active >= 0) this.scroll.scroll_to_item(active);
     }
-    const previewed = preview();
-    const detail = isDetail();
+    // An entry up to the active one that gets wider moves it.
+    const follow = (/** @type {import("gpui-kit").NativeElement} */ el) =>
+      el.on_size_change((_size, cx) => {
+        this.scroll.scroll_to_item(active);
+        cx.notify();
+      });
     const stop = (/** @type {unknown} */ _e, /** @type {import("gpui-kit").Context} */ cx) =>
       cx.stop_propagation();
     /** @param {string} id @param {any} label @param {(e: any, cx: import("gpui-kit").Context) => void} action */
@@ -181,23 +189,12 @@ export default class BakersTabs {
         .items_center()
         .flex_none()
         .text_size(12)
-        .when(i <= active, (el) =>
-          el.on_size_change((_size, cx) => {
-            this.scroll.scroll_to_item(active);
-            cx.notify();
-          }),
-        )
+        .when(objects.length + i <= active, follow)
         .border(1)
         .border_color(shows ? t.foreground : t.border)
         .bg(t.surface)
         .text_color(shows ? t.foreground : t.muted)
         .when(shows, (el) => el.font_semibold())
-        .when(
-          Boolean(
-            parsed && previewed && previewed.kind === parsed.kind && previewed.key === parsed.key,
-          ),
-          (el) => el.italic(),
-        )
         .hover((s) => s.bg(t.hover))
         .on_mouse_down("left", (e, cx) => {
           cx.stop_propagation();
@@ -306,28 +303,51 @@ export default class BakersTabs {
         .on_click(() => this.togglePanel(space?.id, id, on))
         .child(label);
     };
-    const object = openObject();
-    /** @param {{ kind: string, label: string }} o the open object */
-    const back = (o) =>
-      div()
-        .id("tab-object")
+    /** The tab of an open project or ticket. @param {ReturnType<typeof openTabs>[number]} o
+     *  @param {number} i */
+    const objectTab = (o, i) =>
+      h_flex()
+        .id(`object-${o.kind}-${o.id}`)
         .h(26)
-        .px(10)
-        .flex()
+        .pl(10)
+        .pr(4)
+        .gap(4)
         .flex_none()
         .items_center()
-        .max_w(220)
         .rounded(6)
         .text_size(12)
+        .when(i <= active, follow)
         .border(1)
-        .border_color(detail ? t.foreground : t.border)
+        .border_color(o.front ? t.foreground : t.border)
         .bg(t.surface)
-        .text_color(detail ? t.foreground : t.muted)
-        .when(detail, (el) => el.font_semibold())
+        .text_color(o.front ? t.foreground : t.muted)
+        .when(o.front, (el) => el.font_semibold())
+        .when(o.preview, (el) => el.italic())
         .hover((s) => s.bg(t.hover))
         .on_mouse_down("left", stop)
-        .on_click(() => showDetail(o.kind))
-        .child(div().truncate().child(o.label));
+        .on_click(() => showObject(o.kind, o.id))
+        .child(div().max_w(200).truncate().child(o.label))
+        .child(
+          div()
+            .id(`object-${o.kind}-${o.id}-close`)
+            .size(18)
+            .flex_none()
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(4)
+            .text_color(t.muted)
+            .hover((s) => s.bg(t.selected).text_color(t.foreground))
+            .tooltip("Close this tab; what runs goes on")
+            .accessibility_label(`Close the tab ${o.label}`)
+            .on_mouse_down("left", stop)
+            .on_click((_e, cx) => {
+              cx.stop_propagation(); // the tab's own click would show it
+              closeObject(o.kind, o.id);
+              cx.notify();
+            })
+            .child("×"),
+        );
     return h_flex()
       .size_full()
       .h(40)
@@ -343,9 +363,9 @@ export default class BakersTabs {
         this.pressed = null;
       })
       .on_scroll_wheel((e) => {
-        if (Math.abs(e.delta.y) >= 1) run(e.delta.y > 0 ? "tab.prev" : "tab.next");
+        if (!detail && Math.abs(e.delta.y) >= 1) run(e.delta.y > 0 ? "tab.prev" : "tab.next");
       })
-      .children(object ? [back(object)] : [])
+
       .child(
         h_flex()
           .id("tab-scroll")
@@ -362,6 +382,7 @@ export default class BakersTabs {
               cx.notify();
             }
           })
+          .children(objects.map(objectTab))
           .children(shown.map(item))
           .child(
             button("tab-new", "+", () =>
