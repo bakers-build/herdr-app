@@ -43,8 +43,8 @@ class Inline {
 
 /** @type {TicketDocument | null} whose edit form was opened last */
 let edited = null;
-/** Whether the open ticket's edit form has the keyboard. */
-export const typing = () => Boolean(edited?.editor?.inputs.focused);
+/** Whether the open ticket's edit form has the keyboard; null without a form. */
+export const typing = () => edited?.editor?.inputs.focused ?? null;
 
 /** One ticket's document: its detail, the open edit form and the keys. The panel
  *  (view/context.js) makes one per followed ticket and draws its parts. */

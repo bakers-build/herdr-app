@@ -97,10 +97,13 @@ test("filter shows the tree and opens its filter", async () => {
 });
 
 test("the filter opens where its button stands, from every copy", async () => {
-  const at = { x: 90, y: 104 };
-  expect(await command("filter", { tab: "t6" }, { "bakers.filterAt": at })).toMatchObject([
-    { kind: "popup", at },
-  ]);
+  expect(
+    await command("filter", { tab: "t6" }, { "bakers.filterAt": { x: 90, y: 104, zoom: 1 } }),
+  ).toMatchObject([{ kind: "popup", at: { x: 90, y: 104 } }]);
+  env.zoom = 1.5; // the button moved, and no pointer told where
+  env.calls.length = 0;
+  const [o] = await command("filter", { tab: "t6" });
+  expect(o.at).toBeUndefined();
 });
 
 test("my-runs switches the filter My runs on and off, leaves the others and goes to the tree", async () => {

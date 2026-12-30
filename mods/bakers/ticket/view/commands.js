@@ -2,7 +2,7 @@
 // bakers.goto, .tickets, .filter, .my-runs, .panel, .new, .open:<id>, .actions). They open overlays, the tree
 // and the ticket, so they live with the views. A command with a label is listed in the actions
 // palette.
-import { setShared, shared } from "herdr";
+import { setShared, settings, shared } from "herdr";
 import { openRoute } from "../../core/router.js";
 import { showTree, treeOverlay } from "../../core/front.js";
 import { toggleSide } from "../../core/side.js";
@@ -35,15 +35,23 @@ export const actions = {
  *  reports it. @param {{ x: number, y: number, height: number } | undefined} bounds */
 export function filterButtonAt(bounds) {
   if (!bounds) return;
-  const at = { x: bounds.x, y: bounds.y + bounds.height + 4 };
-  const was = filterAt();
-  if (was?.x !== at.x || was?.y !== at.y) setShared("bakers.filterAt", at);
+  const at = { x: bounds.x, y: bounds.y + bounds.height + 4, zoom: zoom() };
+  if (JSON.stringify(shared("bakers.filterAt")) !== JSON.stringify(at))
+    setShared("bakers.filterAt", at);
 }
-const filterAt = () =>
-  /** @type {{ x: number, y: number } | undefined} */ (shared("bakers.filterAt"));
+const zoom = () => Number(settings().zoom ?? 1);
 
-/** Opens the tree's filter below its button, also by key; it gives the tree the keyboard back. Before
- *  the first pointer move the place is not known, and Herdr chooses it. */
+/** The place below the button; none before the first pointer move, or the first at another zoom.
+ *  @returns {{ x: number, y: number } | null} */
+function filterAt() {
+  const at = /** @type {{ x: number, y: number, zoom: number } | undefined} */ (
+    shared("bakers.filterAt")
+  );
+  return at && at.zoom === zoom() ? { x: at.x, y: at.y } : null;
+}
+
+/** Opens the tree's filter below its button, also by key; it gives the tree the keyboard back. While its
+ *  place is not known, Herdr chooses one. */
 export function openFilter() {
   const at = filterAt();
   treeOverlay(openRoute("ticket.filter", {}, at ? { at } : {}));

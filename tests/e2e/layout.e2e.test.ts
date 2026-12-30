@@ -394,7 +394,8 @@ describe.skipIf(!ON)("the tree layout", () => {
     await Bun.sleep(400);
     type("zq");
     await until("the letters in the description", () => Boolean(typed()?.includes("zq")));
-    await press("field-title");
+    const title = (await boxes("field-title"))["field-title"];
+    click(Math.round(title.x + 3), Math.round(title.y + 3)); // its edge, beside the text
     await Bun.sleep(400);
     type("xj");
     await until("the letters in the title", () => Boolean(typed()?.includes("xj")));
@@ -459,18 +460,24 @@ describe.skipIf(!ON)("the tree layout", () => {
   }, 60_000);
 
   test("the filter opened by its key stands below its button, wherever the mouse pressed last", async () => {
-    await openProject(); // a press in the tree's rows
-    const button = (await boxes("tree/filter"))["tree/filter"];
-    xdotool("key", "f");
-    await until("the dropdown", () => overlays().includes("bakers"));
-    await Bun.sleep(900);
-    const row = (await boxes("pick-state"))["pick-state"];
-    xdotool("key", "Escape");
-    await until("the dropdown to close", () => !overlays().includes("bakers"));
-    expect(row.x - button.x).toBeGreaterThanOrEqual(0);
-    expect(row.x - button.x).toBeLessThan(20);
-    expect(row.y).toBeGreaterThanOrEqual(button.y + button.height);
-    expect(row.y).toBeLessThan(button.y + button.height + 24);
+    for (const zoom of ["app.zoom_reset", "app.zoom_in"]) {
+      run(zoom);
+      await Bun.sleep(700);
+      await openProject(); // a press in the tree's rows
+      const button = (await boxes("tree/filter"))["tree/filter"];
+      xdotool("key", "f");
+      await until("the dropdown", () => overlays().includes("bakers"));
+      await Bun.sleep(900);
+      const row = (await boxes("pick-state"))["pick-state"];
+      xdotool("key", "Escape");
+      await until("the dropdown to close", () => !overlays().includes("bakers"));
+      expect(row.x - button.x).toBeGreaterThanOrEqual(0);
+      expect(row.x - button.x).toBeLessThan(20);
+      expect(row.y).toBeGreaterThanOrEqual(button.y + button.height);
+      expect(row.y).toBeLessThan(button.y + button.height + 24);
+    }
+    run("app.zoom_reset");
+    await Bun.sleep(700);
   }, 40_000);
 
   test("without the mouse: the filter opens, takes a project and is cleared, and the tree goes on", async () => {

@@ -148,6 +148,7 @@ function control(f, inputs) {
   const input = inputs.input(f.name);
   const box = div()
     .id(`field-${f.name}`)
+    .on_mouse_down("left", () => input.focus()) // also a press beside the text
     .p(8)
     .rounded(6)
     .border(1)

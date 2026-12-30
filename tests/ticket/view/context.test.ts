@@ -1223,6 +1223,37 @@ test("a form sent and left meanwhile takes no keyboard once it is saved", async 
   expect(env.shared["bakers.keyboard"]).toBe(null);
 });
 
+test("a form saved under an overlay leaves the keyboard to the tree", async () => {
+  onTicket();
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  const { inputs } = copy.inner.doc.editor;
+  const send = () => {
+    key(find(copy.render(), "ticket-panel"), "cmd-enter");
+    inputs.input("title").blur(); // the overlay has the keyboard
+  };
+  const front: any = await import("../../../mods/bakers/core/front.js");
+  front.returnKeyboard();
+  env.shared["bakers.keyboard"] = null;
+  const Bakers = await load("bakers/main.js");
+  asCopy("above", () => mount(Bakers, { view: "none", overlay: "above-1" }));
+  send();
+  await flush();
+  expect(copy.inner.doc.editor).toBe(null);
+  retire("above");
+  front.returnKeyboard();
+  expect(front.keyboardAsked()).toMatchObject({ by: "tree" });
+});
+
+test("a press on a field's edge gives the field the keyboard", async () => {
+  onTicket();
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  const { inputs } = copy.inner.doc.editor;
+  find(copy.render(), "field-description").calls["on_mouse_down:left"]?.[1]({}, {});
+  expect(inputs.input("description").focused).toBe(true);
+});
+
 test("a press in the edit form does not reach the frame, which would take the keyboard", async () => {
   onTicket();
   const copy = await panel();

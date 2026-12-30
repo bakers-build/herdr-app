@@ -51,7 +51,8 @@ let given = false;
 /** Whether the detail was typed into at the last look without an overlay, which takes its keyboard; not
  *  once something else was shown. */
 let typed = false;
-/** @type {string | null} the overlay that belongs to the tree */
+/** @type {{ id: string | null, tab: string | null, panes: string[] } | null} the overlay that belongs to the
+ *  tree, and Herdr's active tab and its panes when it opened */
 let trees = null;
 /** @type {{ front: Front, at: number, size: Size } | null} whose width the panel has, since when */
 let width = null;
@@ -140,17 +141,35 @@ export function giveBackKeyboard() {
 /** An overlay of the tree's own, such as its filter: closed by a key it gives the tree the keyboard,
  *  whatever is in front, unless something else was brought there meanwhile. @param {string | null} id */
 export function treeOverlay(id) {
-  trees = id;
+  const { tab } = look();
+  trees = { id, tab, panes: panesOf(tab) };
+}
+
+/** @param {string | null} tab */
+const panesOf = (tab) =>
+  panes()
+    .filter((p) => p.tab === tab)
+    .map((p) => p.pane);
+
+/** Whether a tab or a pane was opened or chosen since the tree's overlay opened, which then has the
+ *  keyboard; not when the tab of then is only gone. */
+function leftTree() {
+  if (!trees) return false;
+  const { tab, panes: before } = trees;
+  const now = look().tab;
+  if (now !== tab) return spaces().some((s) => s.tabs.some((t) => t.id === tab));
+  return panesOf(now).some((p) => !before.includes(p));
 }
 
 /** A tick: gives back the keyboard owed, or the one an overlay had that closed, which Herdr gives nobody;
  *  not when something else has it or is to get it by now. */
 export function returnKeyboard() {
   if (overlayOpen()) return;
-  const had = typed;
-  typed = Boolean(get("front.object", front())?.typing?.());
+  const now = get("front.object", front())?.typing?.() ?? null;
+  const had = typed && now !== null; // a form saved meanwhile is gone
+  typed = Boolean(now);
   const closed = closedByKey();
-  const ofTree = closed !== null && closed === trees;
+  const ofTree = closed !== null && closed === trees?.id && !leftTree();
   const left = closed !== null && !given && !focusedBlock();
   given = false;
   if (!owed && !left && !ofTree) return;
@@ -240,16 +259,14 @@ export function followTerminals(now = Date.now()) {
   const theirs = pressed?.();
   const agent = theirs && focused()?.pane != null;
   if (theirs !== null) pressed = null;
-  if (!before) return;
-  const moved = before.space !== next.space || before.tab !== next.tab;
-  const there = !before.tab || spaces().some((s) => s.tabs.some((t) => t.id === before.tab));
-  const chosen = moved && there && next.tab !== null && now - ownAt >= OWN_MS;
-  if (chosen) trees = null; // the keyboard is the new tab's, also when terminals were in front
-  if (front() === TERMINALS) return;
-  if (agent || chosen) return showTerminals();
-  if (!moved || there) return;
-  if (focused()?.pane == null) return;
-  if (before.terminal) run("pane.focus", { terminal: before.terminal });
+  if (!before || front() === TERMINALS) return;
+  if (agent) return showTerminals();
+  if (before.space === seen.space && before.tab === seen.tab) return;
+  const there = spaces().some((s) => s.tabs.some((t) => t.id === before.tab));
+  if (!before.tab || there) {
+    if (seen.tab && now - ownAt >= OWN_MS) showTerminals();
+  } else if (focused()?.pane == null) return;
+  else if (before.terminal) run("pane.focus", { terminal: before.terminal });
   else askKeyboard();
 }
 

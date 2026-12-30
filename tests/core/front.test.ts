@@ -422,6 +422,25 @@ test("a run opened over the tree's own overlay keeps the keyboard for its termin
   expect(f.keyboardAsked()).toBe(null);
 });
 
+test("a tab or pane opened under the tree's own overlay keeps the keyboard, also before the next look", async () => {
+  const opens = [
+    () => tabs(["a", "b"], "b"),
+    () => env.panes.push({ pane: "p-split", tab: "a", terminal: "t-split" }), // the same tab, split
+  ];
+  for (const [i, open] of opens.entries()) {
+    tabs(["a"], "a");
+    env.layout = tree();
+    f.followTerminals(clock);
+    f.treeOverlay(`over${i}-1`);
+    await openList("ticket.filter", `over${i}`);
+    f.returnKeyboard();
+    open();
+    retire(`over${i}`);
+    f.returnKeyboard(); // a tick of the areas, which does not look at the tabs
+    expect(f.keyboardAsked()).toBe(null);
+  }
+});
+
 test("a tab whose program exits under the tree's own overlay leaves the tree its keyboard", async () => {
   tabs(["a", "b"], "b");
   env.layout = tree();
