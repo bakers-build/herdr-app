@@ -12,7 +12,7 @@
 //              whether the place is on screen; null leaves the area alone
 // Nothing here starts, ends, moves or relabels a terminal.
 import { layout, notify, run, setShared, shared } from "herdr";
-import { askKeyboard, asWanted, focusedBlock, isDetail, putBack } from "./front.js";
+import { asWanted, focusedBlock, giveBackKeyboard, putBack, returnKeyboard } from "./front.js";
 import {
   asShown,
   findNode,
@@ -136,7 +136,7 @@ function refused(area, kids, reason) {
   const ask = /** @type {{ terminal: string } | null} */ (shared("bakers.focus"));
   if (ask && kids.some((k) => k.terminal === ask.terminal)) {
     setShared("bakers.focus", null);
-    if (isDetail()) askKeyboard();
+    giveBackKeyboard();
   }
   notify({ title: `${area.label} not updated`, body: reason, level: "error" });
   signal(); // the view in its place says so
@@ -184,7 +184,7 @@ function select(root, area, want, now) {
   const typed = focusedBlock();
   const next = want.kids.find((k) => k.id === want.active);
   if (typed && stack.children?.some((/** @type {any} */ c) => c.content?.terminal === typed)) {
-    if (!next) askKeyboard();
+    if (!next) giveBackKeyboard();
     else if (next.terminal !== typed)
       setShared("bakers.focus", { terminal: next.terminal, at: now });
   }
@@ -198,6 +198,7 @@ function select(root, area, want, now) {
  * @param {number} [now]
  */
 export function syncAreas(now = Date.now()) {
+  returnKeyboard();
   const root = layout();
   const free = pending === null || now - pending.at >= GIVE_UP;
   /** @type {Set<string>} */

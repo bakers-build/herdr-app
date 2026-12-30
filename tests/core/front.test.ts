@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { asCopy, env, load, mount, reset, retire, runs } from "../harness";
+import { asCopy, env, flush, load, mount, reset, retire, runs, walk } from "../harness";
 
 const f: any = await import("../../mods/bakers/core/front.js");
 const { setLayout }: any = await import("../../mods/bakers/core/herdr.js");
@@ -280,6 +280,71 @@ test("a press while an overlay of the mod is open shows nothing; once it closed,
   press(100, 600);
   f.followTerminals(NOW + 500);
   expect(selected()).toEqual([["layout.select", { stack: "center", child: "main" }]]);
+});
+
+/** Opens the palette or a menu in a copy of its own and draws it. */
+async function openList(view: string, copy = "list") {
+  const Bakers = await load("bakers/main.js");
+  const list = asCopy(copy, () =>
+    mount(Bakers, { view, overlay: `${copy}-1`, items: [{ label: "Refresh", action: ["x"] }] }),
+  );
+  await flush();
+  /** A press outside the list, as it learns of it. */
+  return () =>
+    asCopy(copy, () => {
+      let past: any;
+      walk(list.render(), (n: any) => {
+        past ??= n.calls.on_mouse_down_out?.[0];
+      });
+      past({ position: { x: 100, y: 600 } });
+    });
+}
+
+for (const view of ["ticket.actions", "menu"])
+  test(`a press on an agent past ${view} closes that and shows the terminals`, async () => {
+    tabs(["a"], "a");
+    env.layout = tree({ center: "detail-ticket" });
+    env.focused = { space: "s1", tab: "a", pane: "p-a" };
+    f.followTerminals(NOW);
+    const past = await openList(view);
+    env.calls.length = 0;
+    press(100, 600);
+    past();
+    retire("list");
+    f.followTerminals(NOW + 250);
+    expect(selected()).toEqual([["layout.select", { stack: "center", child: "main" }]]);
+  });
+
+test("a press in a menu over the agents, or on the palette's frame, shows nothing", async () => {
+  tabs(["a"], "a");
+  env.layout = tree({ center: "detail-ticket" });
+  env.focused = { space: "s1", tab: "a", pane: "p-a" };
+  f.followTerminals(NOW);
+  const past = await openList("menu");
+  press(100, 600);
+  past();
+  f.followTerminals(NOW + 250); // still open: the press was on its frame
+  expect(selected()).toEqual([]);
+  clock = NOW + 1000;
+  press(100, 600);
+  retire("list"); // its row was chosen
+  f.followTerminals(NOW + 1250);
+  expect(selected()).toEqual([]);
+});
+
+test("a dialog open below a menu keeps the press", async () => {
+  tabs(["a"], "a");
+  env.layout = tree({ center: "detail-ticket" });
+  env.focused = { space: "s1", tab: "a", pane: "p-a" };
+  f.followTerminals(NOW);
+  const Bakers = await load("bakers/main.js");
+  asCopy("dialog", () => mount(Bakers, { view: "dialog", overlay: "dialog-1" }));
+  const past = await openList("menu");
+  press(100, 600);
+  past();
+  retire("list");
+  f.followTerminals(NOW + 250);
+  expect(selected()).toEqual([]);
 });
 
 test("each front gets its own width back", () => {

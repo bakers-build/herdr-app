@@ -12,6 +12,7 @@ import { closeOverlay, keys, props } from "herdr";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
 import { fuzzyScore } from "../../core/fuzzy.js";
+import { pressedPast } from "../../core/overlays.js";
 import { all, get } from "../../core/registry.js";
 import { ticketActions } from "../operations/actions.js";
 import { STATE_MENU_FOOTER, stateItems } from "../operations/state.js";
@@ -566,8 +567,9 @@ export default class Actions {
         // keyboard back.
         .on_mouse_down_out((e) => {
           if (this.closed) return;
-          if (onFrame(e)) this.takeKeyboard();
-          else this.close();
+          if (onFrame(e)) return this.takeKeyboard();
+          pressedPast(props()?.overlay);
+          this.close();
         })
         .on_key_down((e, cx) => {
           if (e.key === "escape") {

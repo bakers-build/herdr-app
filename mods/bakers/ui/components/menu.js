@@ -5,6 +5,7 @@ import { div } from "gpui-kit";
 import { h_flex, Input, Scrollbar, ScrollHandle, v_flex } from "gpui-base";
 import { closeOverlay, props } from "herdr";
 import { perform } from "../../core/actions.js";
+import { pressedPast } from "../../core/overlays.js";
 import { openRoute } from "../../core/router.js";
 import { claimLater } from "../keyboard.js";
 import { tokens, UI_FONT } from "../theme.js";
@@ -202,6 +203,7 @@ export class PopupList {
       .on_mouse_down("left", () => {
         this.pressed = true;
       })
+      .on_mouse_down_out(() => pressedPast(this.overlay)) // Herdr closes the popup
       .on_key_down((e, cx) => {
         const n = choosable.length;
         if (this.onKey(e)) {

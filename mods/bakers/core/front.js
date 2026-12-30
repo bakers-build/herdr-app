@@ -6,7 +6,7 @@
 // it taken (keyboardAsked). Each front has a panel width of its own (syncWidth).
 import { focused, layout, panes, run, setShared, shared, spaces } from "herdr";
 import { findNode, writingTree } from "./herdr.js";
-import { overlayOpen } from "./overlays.js";
+import { overlayOpen, pressGoesOn } from "./overlays.js";
 import { get } from "./registry.js";
 import { share } from "./signal.js";
 
@@ -39,14 +39,18 @@ const TREE = 280;
  *  the active tab, and the layout's terminal that had the keyboard; null before it */
 let seen = null;
 let ownAt = Number.NEGATIVE_INFINITY;
-let pressed = false;
+/** @type {(() => boolean) | null} a press where Herdr's agents stand, and whether it was theirs */
+let pressed = null;
+/** Whether the keyboard goes back to the tree or the detail once no overlay is open. */
+let owed = false;
 /** @type {{ front: Front, at: number, size: Size } | null} whose width the panel has, since when */
 let width = null;
 
 export function _resetForTests() {
   seen = null;
   ownAt = Number.NEGATIVE_INFINITY;
-  pressed = false;
+  pressed = null;
+  owed = false;
   width = null;
 }
 
@@ -75,6 +79,7 @@ export const isDetail = () => front() !== TERMINALS;
 /** @param {Front} next @returns {boolean} false without the stack */
 function show(next) {
   if (!center()) return false;
+  owed = false;
   share("bakers.front", { front: next, at: Date.now() });
   run("layout.select", { stack: CENTER, child: childOf(next) });
   return true;
@@ -102,6 +107,20 @@ export function showTree() {
 /** Has the tree, or the detail without it, take the keyboard. */
 export const askKeyboard = () =>
   share("bakers.keyboard", { by: treeShown() ? "tree" : "detail", at: Date.now() });
+
+/** Has the tree or the detail take the keyboard a hidden terminal may still have; while an overlay
+ *  of the mod is open that has it, and returnKeyboard follows. */
+export function giveBackKeyboard() {
+  owed = true;
+  returnKeyboard();
+}
+
+/** A tick: gives back the keyboard owed, unless something else is to get it by now. */
+export function returnKeyboard() {
+  if (!owed || overlayOpen()) return;
+  owed = false;
+  if (isDetail() && !shared("bakers.focus")) askKeyboard();
+}
 
 /** Who shall take the keyboard from the hidden terminal, and since when; null when nobody.
  *  @returns {{ by: "tree" | "detail", at: number } | null} */
@@ -153,8 +172,8 @@ export function ownRun(name, args) {
 export function followTerminals(now = Date.now()) {
   const before = seen;
   seen = look();
-  const agent = pressed && focused()?.pane != null;
-  pressed = false;
+  const agent = pressed?.() && focused()?.pane != null;
+  pressed = null;
   if (!before || front() === TERMINALS) return;
   if (agent) return showTerminals();
   if ((before.space === seen.space && before.tab === seen.tab) || now - ownAt < OWN_MS) return;
@@ -176,15 +195,16 @@ function agentsHeight(tree) {
 
 /**
  * A press outside the tree: below it stand Herdr's agents. Herdr tells no change for the agent whose
- * pane had the keyboard last, so its press is known only by its place. A press in or beside an overlay
- * of the mod is none: the overlay may lie over the agents.
+ * pane had the keyboard last, so its press is known only by its place. A press an overlay of the mod
+ * took is none: the overlay may lie over the agents.
  * @param {{ position: { x: number, y: number }, bounds?: { x: number, y: number, width: number, height: number } }} e
  */
 export function pressedOutside({ position, bounds }) {
-  if (!bounds || overlayOpen()) return;
+  if (!bounds) return;
   const below = position.y - bounds.y - bounds.height;
-  pressed =
+  const there =
     below > 0 && below <= agentsHeight(bounds.height) && position.x < bounds.x + bounds.width;
+  pressed = there ? pressGoesOn() : null;
 }
 
 /** The middle's weight as installed: a kept weight is the panel's beside it. */

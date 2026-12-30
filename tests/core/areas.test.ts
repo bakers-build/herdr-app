@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from "bun:test";
-import { env, flush, reset, sent } from "../harness";
+import { asCopy, counted, env, flush, load, mount, reset, retire, sent } from "../harness";
 
+const { follow }: any = await import("../../mods/bakers/core/signal.js");
 const areas: any = await import("../../mods/bakers/core/areas.js");
 const front: any = await import("../../mods/bakers/core/front.js");
 const { findNode, hidePanel, showPanel }: any = await import("../../mods/bakers/core/herdr.js");
@@ -428,6 +429,50 @@ test("a refusal drops only the focus asked for its own terminals", async () => {
   await refuseNow();
   expect(env.shared["bakers.focus"]).toMatchObject({ terminal: "t9" });
   expect(front.keyboardAsked()).toBe(null);
+});
+
+test("a refusal while an overlay of the mod is open asks for the keyboard once it closed", async () => {
+  const Bakers = await load("bakers/main.js");
+  asCopy("form", () => mount(Bakers, { view: "none", overlay: "form-1" }));
+  const refuseNow = slowRefusal();
+  a = want("a-term", "t7");
+  areas.focusTerminal("t7");
+  await refuseNow();
+  areas.syncAreas();
+  expect(env.shared["bakers.focus"]).toBe(null);
+  expect(front.keyboardAsked()).toBe(null); // the form has it
+  retire("form");
+  areas.syncAreas();
+  expect(front.keyboardAsked()).not.toBe(null);
+  env.shared["bakers.keyboard"] = null;
+  areas.syncAreas();
+  expect(front.keyboardAsked()).toBe(null); // asked for once
+});
+
+test("what shows meanwhile keeps the keyboard when the overlay closes", async () => {
+  const Bakers = await load("bakers/main.js");
+  asCopy("form", () => mount(Bakers, { view: "none", overlay: "form-1" }));
+  const refuseNow = slowRefusal();
+  a = want("a-term", "t7");
+  areas.focusTerminal("t7");
+  await refuseNow();
+  front.showDetail("a", { keyboard: false }); // its terminal shall get it
+  retire("form");
+  areas.syncAreas();
+  expect(front.keyboardAsked()).toBe(null);
+});
+
+test("a refusal redraws the view that stands in the terminals' place", async () => {
+  const { c, redraws } = counted();
+  follow(c);
+  const refuseNow = slowRefusal();
+  a = want("a-term", "t7");
+  areas.syncAreas();
+  await flush();
+  expect(redraws()).toBe(0);
+  await refuseNow();
+  expect(areas.isRefused("a", a?.kids)).toBe(true);
+  expect(redraws()).toBe(1);
 });
 
 test("a refused focus leaves the keyboard alone once the terminals are in front", async () => {

@@ -1,17 +1,48 @@
-// core/overlays: whether an overlay of the mod is open. Herdr tells a mod nothing of open overlays, but
+// core/overlays: which overlays of the mod are open. Herdr tells a mod nothing of open overlays, but
 // each runs a copy of the mod, and a task of a copy is done once the copy closed (core/signal.js).
 import { props } from "herdr";
+import { get } from "./registry.js";
 
-/** @type {Set<{ is_done(): boolean }>} a task per open overlay, which ends only with it */
+/** @typedef {{ id: string, light: boolean, past: number, task: { is_done(): boolean } }} Overlay
+ *  light: a menu or the palette, which a press outside closes and which keeps nothing back; past:
+ *  when such a press was. The task ends only with the overlay. */
+
+/** @type {Set<Overlay>} */
 const open = new Set();
+/** One press reaches every copy within this time. */
+const PRESS_MS = 100;
 
 /** Counts the copy while it is open, when it is an overlay's. @param {import("gpui-kit").AsyncContext} cx */
 export function countOverlay(cx) {
-  if (props()?.overlay) open.add(cx.spawn(() => new Promise(() => {})));
+  const p = props();
+  if (!p?.overlay) return;
+  const kind = get("route", p.view)?.open?.kind;
+  open.add({
+    id: p.overlay,
+    light: kind === "popup" || kind === "window",
+    past: Number.NEGATIVE_INFINITY,
+    task: cx.spawn(() => new Promise(() => {})),
+  });
+}
+
+function opened() {
+  for (const o of open) if (o.task.is_done()) open.delete(o);
+  return [...open];
 }
 
 /** Whether an overlay of the mod is open. */
-export function overlayOpen() {
-  for (const task of open) if (task.is_done()) open.delete(task);
-  return open.size > 0;
+export const overlayOpen = () => opened().length > 0;
+
+/** A menu or the palette tells a press outside it. @param {string | undefined} id its overlay */
+export function pressedPast(id) {
+  for (const o of open) if (o.id === id) o.past = Date.now();
+}
+
+/** Whose a press outside the tree is, to be asked on a later tick: true when no overlay took it, so
+ *  each open one was a menu or the palette, lay elsewhere and closed on it.
+ *  @returns {() => boolean} */
+export function pressGoesOn() {
+  const at = Date.now();
+  const over = opened();
+  return () => over.every((o) => o.light && o.task.is_done() && Math.abs(o.past - at) <= PRESS_MS);
 }
