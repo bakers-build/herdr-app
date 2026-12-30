@@ -38,10 +38,10 @@
 
 **Interfaces:**
 - Produces: route `runner.project`, default export `ProjectRunners` with `show(project: string)` and `render()`. Without a project it draws an empty element.
-- Produces: `related(of, id, views = {})`, `views: Record<string, { show(id: string): void, render(cx?: any): any }>` by contribution id. For a contribution with a view and at least one row it calls `show(id)`, then draws `render()` instead of the rows. Head, failure, `Loading…` and `None` stay as they are.
+- Produces: `related(of, id, views = {})`, `views: Record<string, { show(id: string): void, render(cx?: any): any }>` by contribution id. For a contribution with a view it always calls `show(id)`, also without rows, so the view learns of every project change; with at least one row it draws `render()` instead of the rows. Head, failure, `Loading…` and `None` stay as they are.
 - Element ids: `runner-<uuid>` (block), `runner-<uuid>-name` (folds), `runner-<uuid>-start`, `runner-<uuid>-stop`, `runner-<uuid>-ask`, `runner-<uuid>-ask-yes`, `runner-<uuid>-ask-no`; fields `field-<uuid>-autostart` and `field-<uuid>-assignment`, choices with `-on`, `-off`, `-machine`, `-allow`, `-forbid` appended.
 
-- [ ] **Step 1: Write the failing tests.** `related.test.ts`: with a view its `render` replaces the rows; without rows `None` shows and the view is not drawn. `context.test.ts`: AC6 expects each runner's name, state and button in `related-project-runners`; AC8 becomes "a click on a runner's name opens no overlay and unfolds its settings". `project.test.ts` takes the cases of `tests/runner/detail.test.ts` over to `world()` and project `p1` with the new ids, and adds:
+- [ ] **Step 1: Write the failing tests.** `related.test.ts`: with a view its `render` replaces the rows; without rows `None` shows, `show` was called and `render` was not. `context.test.ts`: AC6 expects each runner's name, state and button in `related-project-runners`; AC8 becomes "a click on a runner's name opens no overlay and unfolds its settings". `project.test.ts` takes the cases of `tests/runner/detail.test.ts` over to `world()` and project `p1` with the new ids, and adds:
 
 ```ts
 test("settings are folded until the name is clicked", …
