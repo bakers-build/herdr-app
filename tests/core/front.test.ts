@@ -322,3 +322,28 @@ test("the tree is too narrow below 120 px; without a sidebar there is nothing to
   f.showTree();
   expect(runs()).toEqual([]);
 });
+
+/** The middle's weight, which Herdr changes too when the divider is dragged. */
+const middle = (weight: number) => {
+  env.layout.children[1].children[0].size = { weight };
+};
+
+test("a dragged divider changes the middle's weight too: every front keeps its share", () => {
+  env.layout = tree({ center: "detail-ticket", panel: { weight: 2 } });
+  middle(2);
+  f.syncWidth(NOW);
+  env.layout = tree({ center: "detail-ticket", panel: { weight: 1.65 } });
+  middle(2.35);
+  f.syncWidth(NOW + 5000);
+  // as beside a middle of 2
+  expect(env.shared["bakers.widths"]).toEqual({ ticket: { weight: 1.404 } });
+  // a project's third is a third also beside a middle of 2.35
+  env.layout.children[1].children[0].active = "detail-project";
+  f.syncWidth(NOW + 5100);
+  expect(resized()).toEqual([["layout.resize", { id: "panel", weight: 1.175 }]]);
+  const old = tree({ center: "detail-project", panel: { weight: 9 } });
+  (old as any).children[1].children[0].size = { weight: 3 };
+  clock = NOW + 5100;
+  f.asWanted(old);
+  expect((old as any).children[1].children[1].size).toEqual({ weight: 1.5 });
+});

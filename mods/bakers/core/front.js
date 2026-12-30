@@ -162,8 +162,25 @@ export function pressedOutside({ position, bounds }) {
   pressed = position.y > bounds.y + bounds.height && position.x < bounds.x + bounds.width;
 }
 
-/** @param {any} size @returns {Size} */
-const sizeOf = (size) => (size?.px != null ? { px: size.px } : { weight: size?.weight ?? 1 });
+/** The middle's weight as installed: a kept weight is the panel's beside it. */
+const MIDDLE = 2;
+/** The middle's weight in a tree: Herdr changes it too when the divider is dragged. @param {any} tree */
+const middleOf = (tree) => findNode(tree, CENTER)?.size?.weight ?? MIDDLE;
+
+/** The panel's size in a tree as it is kept. @param {any} tree @returns {Size} */
+function sizeIn(tree) {
+  const size = findNode(tree, "panel")?.size;
+  if (size?.px != null) return { px: size.px };
+  return { weight: Math.round((((size?.weight ?? 1) * MIDDLE) / middleOf(tree)) * 1000) / 1000 };
+}
+
+/** A kept size as a tree takes it. @param {Size} size @param {any} tree @returns {Size} */
+const sizeFor = (size, tree) =>
+  "px" in size ? { px: size.px } : { weight: (size.weight * middleOf(tree)) / MIDDLE };
+
+/** @param {Size} size a kept one */
+const resizePanel = (size) => run("layout.resize", { id: "panel", ...sizeFor(size, layout()) });
+
 const widths = () => /** @type {Partial<Record<Front, Size>>} */ (shared("bakers.widths") ?? {});
 
 /** A tick: gives the panel the width of what is in front and keeps the one the user dragged. The
@@ -172,11 +189,11 @@ export function syncWidth(now = Date.now()) {
   const panel = center() && findNode(layout(), "panel");
   if (!panel) return;
   const at = front();
-  const size = sizeOf(panel.size);
+  const size = sizeIn(layout());
   if (width && width.front !== at) {
     width = { front: at, at: now, size: widths()[at] ?? defaultWidth(at) };
     // Also when layout() tells that size already: it may still tell it from before.
-    run("layout.resize", { id: "panel", ...width.size });
+    resizePanel(width.size);
     return;
   }
   if (width && now - width.at < LAG_MS) return;
@@ -192,7 +209,8 @@ export function asWanted(tree) {
   const stack = findNode(tree, CENTER);
   if (asked && stack) stack.active = childOf(asked);
   const panel = findNode(tree, "panel");
-  if (panel && stack && width && Date.now() - width.at < LAG_MS) panel.size = { ...width.size };
+  if (panel && stack && width && Date.now() - width.at < LAG_MS)
+    panel.size = sizeFor(width.size, tree);
 }
 
 /** Asks again for the front and its width when they changed after `since`: a tree copied before then
@@ -200,5 +218,5 @@ export function asWanted(tree) {
 export function putBack(since) {
   const w = /** @type {{ front: Front, at: number } | undefined} */ (shared("bakers.front"));
   if (w && w.at >= since) run("layout.select", { stack: CENTER, child: childOf(w.front) });
-  if (width && width.at >= since) run("layout.resize", { id: "panel", ...width.size });
+  if (width && width.at >= since) resizePanel(width.size);
 }
