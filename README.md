@@ -129,6 +129,43 @@ It never overwrites a key you already use; it prints the ones it kept. An open H
 and started again, as under *Update*. Run it outside a sandbox: if it cannot reach Herdr's
 socket, it stops before writing anything.
 
+## Try a branch
+
+See a branch in a real window before it is merged, beside your everyday Herdr, which keeps running
+unchanged. In a checkout of this repository, on macOS or Linux:
+
+```sh
+bun run try HERDRAPP-66            # a ticket: the branch on origin that carries it
+bun run try feat/some-branch       # or a branch
+bun run try --close HERDRAPP-66    # close the test window and remove its folders
+```
+
+**The test window works on real tickets: a change made there is real.**
+
+It needs what *Install* needs: Herdr (started once) and a signed-in `bakers` CLI on the PATH. Your
+checkout stays as it is, with its branch and its uncommitted changes. Only what is pushed to `origin`
+shows. An amber bar at the foot and the window's title name the branch and the short commit.
+
+Run it again to replace the window with the branch's newest commit: the settings, the selected project
+and open shells of that test window stay. Each branch has its own window, and all of them can be open
+at once.
+
+`--close` also works once the branch is gone from `origin`. It ends the shells opened in the test window
+and removes `~/.herdr-try/<branch>-<hash>`, where everything of it lies, herdr-core's state for it and the
+ref `refs/herdr-try/...` in the checkout. It refuses while an agent's run lives in the test window, and in a
+terminal of that window.
+
+Good to know:
+
+- Tickets, runners and `~/.ssh/bakers-machines` are the real ones.
+- The test window has its own herdr-core. It does not show the terminals of your everyday Herdr, nor its
+  machines, so *Show agent* does not reach a run there. Add a machine as in any new Herdr.
+- *Start runner* is fine: that runner belongs to your everyday Herdr and outlives the test window. Do not
+  start a runner in a shell of the test window.
+- Another layout than `bakers` has no bar; the title stays.
+- Herdr does not update itself from a test window.
+- When something fails, the message names the step and Herdr's log.
+
 ## Keys
 
 | Key | What it does |
