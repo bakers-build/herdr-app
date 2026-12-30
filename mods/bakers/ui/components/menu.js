@@ -76,6 +76,8 @@ export class PopupList {
   overflows = false;
   /** The popup's width; a picker with long rows takes more. */
   width = 220;
+  /** @type {string | undefined} its own id: a save that closes it may run in another copy's call */
+  overlay = undefined;
   /** The keyboard-selected row among the choosable ones. */
   at = 0;
   /** True while a text field of the popup has the keyboard: Enter belongs to it. */
@@ -90,6 +92,7 @@ export class PopupList {
 
   /** @param {unknown} _props @param {any} cx */
   init(_props, cx) {
+    this.overlay = props()?.overlay;
     this.scroll = ScrollHandle.new();
     this.overflows = false;
     this.handle = cx.focus_handle();
@@ -104,7 +107,7 @@ export class PopupList {
 
   close() {
     this.closed = true;
-    closeOverlay(props().overlay);
+    closeOverlay(/** @type {string} */ (this.overlay));
   }
 
   /** Gives focusTarget() the keyboard, unless the popup closed or a press inside placed it. */

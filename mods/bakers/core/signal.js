@@ -94,8 +94,30 @@ export function lasting(cx, fn) {
   if (left.length === 1) run(`bakers.${WORK}`); // one command takes it all
 }
 
+/** When the status block last took work: it does so once a second, also while it is hidden. */
+let taken = 0;
+/** After this long without it, in ms, a layout without the status block shows. */
+const NOBODY_MS = 5000;
+
+/**
+ * Runs `fn`, a write and what follows it, to its end, also when the overlay that asks for it closes
+ * meanwhile; call it in the overlay's own call (a click, a key). Without a status block to take it
+ * the asking copy runs it: a write must not wait for nobody.
+ * @template T @param {import("gpui-kit").Context} cx @param {() => Promise<T>} fn
+ * @returns {Promise<T>} what `fn` gives
+ */
+export function finishing(cx, fn) {
+  return new Promise((ok, no) => {
+    /** @param {import("gpui-kit").Context} cx */
+    const work = (cx) => void cx.spawn(() => fn().then(ok, no));
+    if (Date.now() - taken < NOBODY_MS) lasting(cx, work);
+    else work(cx);
+  });
+}
+
 /** Runs what overlays' calls left; only for the status block. @param {import("gpui-kit").Context} cx */
 export function takeWork(cx) {
+  taken = Date.now();
   const all = left;
   left = [];
   for (const fn of all) guarded(() => fn(cx));
@@ -103,5 +125,6 @@ export function takeWork(cx) {
 
 export function _resetForTests() {
   left = [];
+  taken = 0;
   told.clear();
 }

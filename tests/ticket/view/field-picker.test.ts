@@ -2,16 +2,22 @@
 import { beforeEach, expect, test } from "bun:test";
 import { activeSpace, backend, list as tickets, resetMod } from "../../fixtures/shop";
 import {
+  asCopy,
+  click,
   cx,
   env,
   fetched,
   find,
   fireTimers,
   flush,
+  hostCall,
   key,
+  liveCopy,
   load,
   mount,
   reset,
+  retire,
+  texts,
   tools,
 } from "../../harness";
 
@@ -263,4 +269,132 @@ test("typing in the search and submitting it each scroll to the selected row", a
   copy.inner.at = 1;
   copy.inner.input.submit();
   expect(shown).toEqual([0, 1]);
+});
+
+// --- An overlay closed while its write is under way: Herdr ends the overlay's tasks ------------
+
+/**
+ * The window (status block, list, panel on SHOP-41) and an overlay `props`, whose write `answer`
+ * plays on the server. close() closes the overlay and only then lets the write answer; nothing the
+ * overlay's own copy started answers after that.
+ */
+async function overlayInWindow(props: any, answer: (args: any) => unknown) {
+  activeSpace();
+  backend({ ...writeTools, bakers_ticket_update: answer });
+  env.shared["bakers.selected"] = "SHOP-41";
+  const Bakers = await load("bakers/main.js");
+  asCopy("status", () => mount(Bakers, { view: "shell.status" }));
+  const list = mount(Bakers, { view: "ticket.list" });
+  const panel = mount(Bakers, { view: "ticket.context" });
+  await flush();
+  const overlay = asCopy("overlay", () => mount(Bakers, { overlay: "overlay-7", ...props }));
+  await flush();
+  let letGo = () => {};
+  const gate = new Promise<void>((ok) => (letGo = ok));
+  let closed = false;
+  const { exec, fetch } = env;
+  const ofCopy = (real: any, gated: (...a: any[]) => boolean) => {
+    return async (...a: any[]) => {
+      const mine = liveCopy() === "overlay";
+      const reply = await real(...a);
+      if (gated(...a)) await gate;
+      return mine && closed ? new Promise(() => {}) : reply;
+    };
+  };
+  env.exec = ofCopy(exec, (_cmd, argv) => argv[1] === "bakers_ticket_update") as any;
+  env.fetch = ofCopy(fetch, () => false);
+  env.calls.length = 0;
+  const close = async () => {
+    closed = true;
+    retire("overlay");
+    env.calls.length = 0;
+    letGo();
+    await flush();
+  };
+  return { overlay, list, panel, close };
+}
+const shop41: any = tickets.find((t) => t.id === "u41");
+/** The server's part of a label's removal; the test puts the labels back. */
+const removeLabels = (a: any) => {
+  shop41.labels = shop41.labels.filter((l: string) => !a.labels_remove.includes(l));
+  return {};
+};
+const ticketRequests = () => fetched().filter((u) => u.includes("/bb_ticket/bb_ticket")).length;
+
+test("a label toggled in a popup closed before the write answers is written and read once", async () => {
+  const { overlay, list, panel, close } = await overlayInWindow(LABELS, removeLabels);
+  try {
+    const row = overlay.inner.items().find((i: any) => i.label === "checkout");
+    await hostCall("overlay", () => row.choose(cx()));
+    await flush();
+    const sent = [["bakers_ticket_update", { ticket: "SHOP-41", labels_remove: ["checkout"] }]];
+    expect(writes()).toEqual(sent as any);
+    await close();
+    expect(writes()).toEqual([]);
+    expect(ticketRequests()).toBe(1);
+    expect(texts(find(list.render(), "row-SHOP-41"))).not.toContain("checkout");
+    expect(find(panel.render(), "label-x-checkout")).toBeUndefined();
+    expect(find(panel.render(), "label-x-Question")).toBeDefined();
+    expect(texts(panel.render())).toContain("Saved");
+  } finally {
+    shop41.labels = LABELS.base;
+  }
+});
+
+test("toggles queued in a popup that closed are written one after the other", async () => {
+  const { overlay, close } = await overlayInWindow(LABELS, removeLabels);
+  try {
+    for (const label of ["checkout", "Question"]) {
+      const row = overlay.inner.items().find((i: any) => i.label === label);
+      await hostCall("overlay", () => row.choose(cx()));
+    }
+    await flush();
+    expect(writes()).toHaveLength(1);
+    await close();
+    expect(writes()).toEqual([
+      ["bakers_ticket_update", { ticket: "SHOP-41", labels_remove: ["Question"] }],
+    ]);
+    const store: any = await import("../../../mods/bakers/ticket/store.js");
+    expect(store.getStore().byId("SHOP-41").labels).toEqual([]);
+  } finally {
+    shop41.labels = LABELS.base;
+  }
+});
+
+test("a save refused after its popup closed says so at the field; the server's value stays", async () => {
+  const { overlay, panel, close } = await overlayInWindow(
+    LABELS,
+    () => new Error("Labels are locked."),
+  );
+  const row = overlay.inner.items().find((i: any) => i.label === "checkout");
+  await hostCall("overlay", () => row.choose(cx()));
+  await flush();
+  await close();
+  expect(ticketRequests()).toBe(1);
+  expect(texts(panel.render())).toContain("Labels are locked.");
+  expect(find(panel.render(), "label-x-checkout")).toBeDefined();
+});
+
+test("a refused save closes its own popup, whichever copy ran it", async () => {
+  const { overlay, close } = await overlayInWindow(LABELS, () => new Error("Labels are locked."));
+  const row = overlay.inner.items().find((i: any) => i.label === "checkout");
+  await hostCall("overlay", () => row.choose(cx()));
+  await flush();
+  await close();
+  expect(env.calls.filter((c) => c.fn === "closeOverlay").map((c) => c.args)).toEqual([
+    ["overlay-7"],
+  ]);
+});
+
+test("a dialog closed before its write answers still has its ticket read", async () => {
+  const { overlay, close } = await overlayInWindow(
+    { view: "dialog", form: "freeze", ticket: "SHOP-41" },
+    () => ({}),
+  );
+  await hostCall("overlay", () => void click(find(overlay.render(), "primary")));
+  await flush();
+  expect(writes()).toHaveLength(1);
+  await close();
+  expect(writes()).toEqual([]);
+  expect(ticketRequests()).toBe(1);
 });
