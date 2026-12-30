@@ -43,21 +43,23 @@ A scene is an entry of `tests/shots/scenes.ts`; it stays there for later tickets
 
 ```ts
 {
-  name: "machines",            // the file name
-  title: "Manage bakers, Machines",
+  name: "goto",                // the file name
+  title: "Go to ticket",
   only: { ticket: "HERDRAPP-7", side: "after" }, // your ticket's new view; "before" for a removed one
   async show(w) {
-    w.do("bakers.manage");     // a command of Herdr or the mod, as `herdr-app do`
-    w.key("Tab");              // a key by its X name
-    await w.wait(async () => (w.status()?.overlays ?? []).includes("bakers") || null, "the window");
+    w.do("bakers.goto");       // a command of Herdr or the mod, as `herdr-app do`
+    // A signal that this view is there; no other overlay is open when a scene starts.
+    await w.wait(async () => (w.status()?.overlays ?? []).includes("bakers") || null, "the popup");
   },
 }
 ```
 
-- Scenes run in order in one window; open overlays are closed before each. Then the window has 2 s to
-  read its data, and is shot until two pictures in a row are equal, at most 15 s.
-- Scenes use commands and keys, no clicks. An overlay takes keys; a list does only after a click, so
-  use a command there. Missing data goes into the seed (`tests/contract/*.php`).
+- Scenes run in order in one window; before each, Escape closes the open overlays. After `show` the
+  window has 2 s to read its data, and is shot until two pictures in a row are equal, at most 15 s.
+- Wait for a signal of the view itself (`w.status()`, `w.shared()`, `w.tabs()`), then open the picture:
+  only it shows that the scene reached the view.
+- Scenes use commands and keys (`w.key("Down")`, by the X name), no clicks. An overlay takes keys; a
+  list does only after a click, so use a command there. Missing data goes into the seed (`tests/contract/*.php`).
 - A state no scene can reach (a hover, a server error): shoot the view it belongs to and name the missing
   state in the handoff.
 - `only` counts for the ticket it names, so it can stay: for every other ticket the new view is shot on both

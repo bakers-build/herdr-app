@@ -37,6 +37,7 @@ test("WORKFLOW.md asks every ticket type for the shots, their link and the clean
   const review = section("bb-phase-validate").split("- In `review`:")[1]?.split("\n- ")[0] ?? "";
   expect(review).toContain("npm run shots:serve");
   expect(review).toContain("`ports_up`");
+  expect(review).toMatch(/directly before the handoff run both again/i);
   expect(section("bb-phase-outtake")).toContain("/link/shots");
   expect(section("bb-phase-outtake")).toContain("no visible change");
   expect(section("bb-phase-transition")).toContain("ports_down");

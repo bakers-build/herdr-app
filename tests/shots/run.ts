@@ -8,7 +8,15 @@
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { ShotScene } from "../../scripts/shots/site.js";
-import { herdrCli, readShared, statusErrors, tabNames, waitFor } from "../e2e/herdr";
+import {
+  closeOverlays,
+  herdrCli,
+  readShared,
+  statusErrors,
+  tabNames,
+  waitFor,
+  xdotool,
+} from "../e2e/herdr";
 import { type HerdrWindow, openTickets, startWindow } from "../e2e/session";
 import { SHOTS_SERVER, type Server, startServer } from "../server/bakers-server";
 import { common, frames, steady } from "./capture";
@@ -18,12 +26,6 @@ const SIZE = { width: 1440, height: 900 };
 /** A view may stand still while it still loads: the time its reads get before the first picture. */
 const SETTLE_MS = 2000;
 const log = (line: string) => process.stderr.write(`shots: ${line}\n`);
-
-function xdotool(...args: (string | number)[]): string {
-  const r = Bun.spawnSync(["xdotool", ...args.map(String)], { stderr: "pipe" });
-  if (r.exitCode !== 0) throw new Error(`xdotool ${args.join(" ")}: ${r.stderr}`);
-  return r.stdout.toString().trim();
-}
 
 /** Puts the only window of the screen at 0,0 in the size of the shots; without a window manager
  *  it gets the keyboard only when told. */
@@ -63,21 +65,6 @@ function sceneWindow(window: HerdrWindow, tickets: Map<string, string>): SceneWi
   };
 }
 
-/** Closes what the scene before left open. */
-async function closeOverlays(w: SceneWindow) {
-  const open = () => (w.status()?.overlays ?? []) as string[];
-  await waitFor(
-    async () => {
-      if (open().length === 0) return true;
-      w.do("overlay.close");
-      return null;
-    },
-    10_000,
-    "the overlays to close",
-    200,
-  );
-}
-
 /** The view's pictures, the one that counts first; more than one where a text cursor blinks. */
 async function shoot(window: HerdrWindow): Promise<{ pictures: Uint8Array[]; steady: boolean }> {
   const tmp = join(dirname(window.home), "shot.png");
@@ -107,7 +94,7 @@ async function shootSide(o: Job): Promise<Shots> {
     const w = sceneWindow(window, await openTickets(o.server));
     for (const scene of scenesOf(SCENES, o.side, o.ticket)) {
       at = `${o.side}/${scene.name}`;
-      await closeOverlays(w);
+      await closeOverlays(() => (w.status()?.overlays ?? []).length > 0);
       await scene.show(w);
       const shot = await shoot(window);
       shots.set(scene.name, shot.pictures);

@@ -83,14 +83,14 @@ ports_up shots                     the run shares it
   UI paths: `mods/`, `scripts/install.ts`, `scripts/layout.js`, `types/herdr-version.json`.
 - A scene waits for its signal (`shared.json`, `status`), then shoots until two pictures in a row are equal, at most 15 s.
   Still changing after that: the last one counts and the command names the scene.
-- **If `herdr-app shot` gives no usable picture**, the X screen is captured instead (`import -window root`): the same
-  window, without a frame, as it fills the screen. If that fails too, the work stops and is reported.
+- `herdr-app shot` gives the pictures; it works under `xvfb`, so no capture of the X screen is needed.
 
 ### Scenes
 
 `tests/shots/scenes.ts` is a list. It starts with `tickets`, `ticket`, `projects`, `project` and `manage`. A ticket adds
-its view or state as an entry, which stays. An entry may say `only: "after"` (new view) or `only: "before"` (removed
-view); the website then says so on the empty side. Any other scene that fails on either side fails the command.
+its view or state as an entry, which stays. An entry may say `only: { ticket, side }`, with side `"after"` (new view) or
+`"before"` (removed view); the website then says so on the empty side. For every other ticket the new view is on
+both sides and the removed one on neither. Any other scene that fails on either side fails the command.
 
 **Found while building:** Herdr's first-run welcome and its update notice lie over the window and hold the keyboard, so the
 shots start Herdr as already known (`startWindow`, `known`). A list takes keys only after a click, so the scene `project`

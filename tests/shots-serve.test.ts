@@ -15,6 +15,8 @@ let repo: Repo;
 let site = "";
 let shot = "";
 let port = 0;
+/** The servers a test started: ended by pid, as a failing test may have broken `--stop`. */
+const started = new Set<number>();
 
 function commitFile(path: string, text: string): string {
   mkdirSync(join(repo.dir, path, ".."), { recursive: true });
@@ -59,6 +61,7 @@ function serve(...args: string[]) {
     env: { ...process.env, SHOTS_PORT: String(port) },
     stderr: "pipe",
   });
+  if (existsSync(join(site, "..", "server.json")) && pid()) started.add(pid());
   const out = r.stdout.toString().trim();
   return { code: r.exitCode, last: out.split("\n").at(-1) ?? "", err: r.stderr.toString().trim() };
 }
@@ -113,7 +116,13 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
-  serve("--stop");
+  for (const p of started)
+    try {
+      process.kill(p, "SIGKILL");
+    } catch {
+      // the test ended it
+    }
+  started.clear();
   repo.remove();
 });
 
@@ -245,6 +254,23 @@ describe("the command", () => {
     repo.git("checkout", "-q", "--detach");
     expect(serve("--stop")).toEqual({ code: 0, last: "stopped", err: "" });
     await expect(ask(`http://127.0.0.1:${port}/`)).rejects.toThrow();
+  });
+
+  test("--stop fails and names the port while a server hangs on it", async () => {
+    // Takes connections and never answers.
+    const hung = createServer(() => {});
+    await new Promise<void>((done) => hung.listen(port, "127.0.0.1", done));
+    const p = Bun.spawn(["node", SERVE, "--stop"], {
+      cwd: repo.dir,
+      env: { ...process.env, SHOTS_PORT: String(port) },
+      stderr: "pipe",
+    });
+    const err = await new Response(p.stderr).text();
+    const code = await p.exited;
+    hung.closeAllConnections();
+    hung.close();
+    expect(code).toBe(1);
+    expect(err).toContain(`port ${port} does not answer as the shots`);
   });
 
   test("leaves a port of another process alone and names it", async () => {

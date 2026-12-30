@@ -153,6 +153,20 @@ test("a new site that cannot take its place leaves the old one there", () => {
   expect(readFileSync(join(site(), "index.html"), "utf8")).toBe("old");
 });
 
+test("a run whose site cannot take its place keeps the old one", () => {
+  mkdirSync(site(), { recursive: true });
+  writeFileSync(join(site(), "index.html"), "old");
+  container = (out) => {
+    // The old site cannot step aside.
+    mkdirSync(join(dir(), "site.old"));
+    writeFileSync(join(dir(), "site.old", "file"), "");
+    return works(out);
+  };
+  expect(shoot).toThrow("site.old");
+  expect(readdirSync(dir())).toEqual(["site"]);
+  expect(readFileSync(join(site(), "index.html"), "utf8")).toBe("old");
+});
+
 test("a failed run without a word names the container", () => {
   container = () => ({ code: 125, out: "" });
   expect(shoot).toThrow("the container ended with 125");

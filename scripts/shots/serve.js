@@ -154,7 +154,11 @@ async function stop(
   /** @type {string | null} */ wanted,
 ) {
   const ticket = await answering(port);
-  if (!ticket || (wanted && ticket !== wanted)) return "no server running";
+  if (ticket === "")
+    throw new Error(
+      `port ${port} does not answer as the shots: a server that hangs, or another process; end it by hand`,
+    );
+  if (ticket === null || (wanted && ticket !== wanted)) return "no server running";
   const file = join(shotsDir(root, ticket), "server.json");
   /** @type {number} */
   let pid;

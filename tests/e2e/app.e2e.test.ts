@@ -4,6 +4,7 @@
 // shared.json, which Herdr writes from the mod's shared state, and its layout files.
 import { describe, expect, test } from "bun:test";
 import {
+  closeOverlays,
   herdrCli,
   layoutName,
   panelChildren,
@@ -13,6 +14,7 @@ import {
   statusErrors,
   tabNames,
   waitFor,
+  xdotool,
 } from "./herdr";
 import { openTickets } from "./session";
 
@@ -93,12 +95,6 @@ function cleanUp(...steps: (() => unknown)[]) {
 
 /** Whether an overlay of the mod is open: herdr-app status names an overlay by its mod. */
 const overlayOpen = () => (herdr("status").json as any).overlays.includes("bakers");
-
-function xdotool(...args: (string | number)[]): string {
-  const r = Bun.spawnSync(["xdotool", ...args.map(String)], { stderr: "pipe" });
-  if (r.exitCode !== 0) throw new Error(`xdotool ${args.join(" ")}: ${r.stderr}`);
-  return r.stdout.toString().trim();
-}
 
 describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
   let open = new Map<string, string>();
@@ -311,4 +307,16 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
     );
     expect(statusErrors(herdr("status").json)).toEqual([]);
   });
+
+  // The shots end a scene's window this way before the next scene.
+  test.skipIf(!Bun.which("xdotool"))(
+    "Manage bakers closes the way the shots close it",
+    async () => {
+      const window = xdotool("search", "--onlyvisible", "--name", ".*").split("\n").pop() ?? "";
+      xdotool("windowfocus", window);
+      expect(overlayOpen()).toBe(true);
+      await closeOverlays(overlayOpen);
+      expect(statusErrors(herdr("status").json)).toEqual([]);
+    },
+  );
 });
