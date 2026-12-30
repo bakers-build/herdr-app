@@ -4,19 +4,18 @@
 // shared.json, which Herdr writes from the mod's shared state, and its layout files.
 import { describe, expect, test } from "bun:test";
 import {
+  activeChild,
   closeOverlays,
   herdrCli,
   layoutName,
-  panelChildren,
   type RunArea,
   readShared,
   runArea,
   statusErrors,
-  tabNames,
   waitFor,
   xdotool,
 } from "./herdr";
-import { openTickets } from "./session";
+import { openTickets, startTerminal } from "./session";
 
 const HOME = process.env.BAKERS_E2E_HOME ?? "";
 const URL = process.env.BAKERS_E2E_URL ?? "";
@@ -34,14 +33,8 @@ function run(command: string, args?: object) {
 }
 
 /** Starts a shell in the window's herdr-core with these labels; returns its address. */
-function start(labels: Record<string, string>): string {
-  const args = ["run", "--json", "--bg", "--no-parent", "--cwd", HOME];
-  for (const [k, v] of Object.entries(labels)) args.push("--label", `${k}=${v}`);
-  const r = herdrCli(HC, env, ...args);
-  const address = /\bt\d+\b/.exec(r.text)?.[0];
-  if (r.code !== 0 || !address) throw new Error(`hc ${args.join(" ")}: ${r.code} ${r.text}`);
-  return address;
-}
+const start = (labels: Record<string, string>) =>
+  startTerminal({ core: HC, env: env as Record<string, string>, home: HOME }, labels);
 
 /** Waits up to 5 s, the time a developer is promised, for the run area to be as `want` says. */
 async function area(want: Partial<RunArea>) {
@@ -69,7 +62,7 @@ function transition(ticket: string, state: string) {
   if (r.exitCode !== 0) throw new Error(`bakers ${args.join(" ")}: ${r.stderr}`);
 }
 
-/** Waits until the panel shows the ticket, read in full, in this state. */
+/** Waits until the middle shows the ticket, read in full, in this state. */
 const panelShows = (id: string, state: string, ms: number) =>
   waitFor(
     async () =>
@@ -98,67 +91,37 @@ const overlayOpen = () => (herdr("status").json as any).overlays.includes("baker
 
 describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
   let open = new Map<string, string>();
-  let selected = "";
   /** The tickets the window has read in full so far. */
   const read = new Set<string>();
 
-  test("opens the Tickets tab in the bakers layout", async () => {
-    // Right after the install Herdr may not have found the mod's folder yet, and refuses.
+  test("the bakers layout reads the tickets for its tree", async () => {
+    open = await openTickets({ url: URL, key: KEY, project: PROJECT });
+    expect(open.size).toBeGreaterThan(0);
+    // The window task publishes it after the tree's load, possibly a moment later.
     await waitFor(
-      async () => {
-        run("tab.new", { mod: "bakers", props: { view: "ticket.list" }, name: "Tickets" });
-        return true;
-      },
-      10_000,
-      "Herdr to open a tab of the mod",
-    );
-    await waitFor(
-      async () => (tabNames(herdr("ls").json).includes("Tickets") ? true : null),
-      30_000,
-      "the Tickets tab in herdr-app ls",
+      async () => (typeof lastFullRead() === "number" ? true : null),
+      70_000,
+      "bakers.myRuns.updated in shared.json",
     );
     const status = herdr("status").json;
     expect(layoutName(status)).toBe("bakers");
     expect(statusErrors(status)).toEqual([]);
+    // Herdr's own terminals stand in front until something is opened.
+    expect(activeChild(HOME, "center")).toBe("main");
   });
 
-  test("lists the seeded project's open tickets", async () => {
-    open = await openTickets({ url: URL, key: KEY, project: PROJECT });
-    expect(open.size).toBeGreaterThan(0);
-    selected = await waitFor(
-      async () => {
-        const id = readShared(HOME)["bakers.selected"];
-        return typeof id === "string" && open.has(id) ? id : null;
-      },
-      60_000,
-      `bakers.selected in shared.json to be one of ${[...open.keys()].join(", ")}`,
-    );
-    read.add(selected);
-    // The window task publishes it after the same load, possibly a moment later.
-    await waitFor(
-      async () => {
-        const mine: any = readShared(HOME)["bakers.myRuns"];
-        return typeof mine?.updated === "number" ? true : null;
-      },
-      70_000,
-      "bakers.myRuns.updated in shared.json",
-    );
-  });
-
-  test("opens a ticket in the right panel with its server state", async () => {
-    expect(selected).not.toBe("");
-    // Another open ticket than the list's first row, so the panel has to follow the open.
-    const id = [...open.keys()].find((k) => k !== selected) ?? selected;
+  test("opens a ticket in the middle with its server state", async () => {
+    const [id] = [...open.keys()];
     read.add(id);
     const want = { id, state: open.get(id) };
-    // The mod's own command, which selects the ticket and shows the panel.
+    // The mod's own command, which selects the ticket and shows it.
     run(`bakers.open:${id}`);
     await waitFor(
       async () => (readShared(HOME)["bakers.selected"] === id ? true : null),
       30_000,
       `bakers.selected in shared.json to be ${id}`,
     );
-    // The panel publishes the ticket it draws, read in full from the server: bakers.panelTicket.
+    // The middle publishes the ticket it draws, read in full from the server: bakers.panelTicket.
     await waitFor(
       async () => {
         const shown: any = readShared(HOME)["bakers.panelTicket"];
@@ -167,6 +130,7 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
       60_000,
       `bakers.panelTicket in shared.json to be ${JSON.stringify(want)}`,
     );
+    expect(activeChild(HOME, "center")).toBe("detail-ticket");
     expect(statusErrors(herdr("status").json)).toEqual([]);
   });
 
@@ -217,7 +181,7 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
   // The palette closes as it selects, and Herdr ends what its copy started: a copy that stays must
   // make the read. A stranded one would show nothing before its 30 s deadline.
   test.skipIf(!Bun.which("xdotool"))(
-    "a ticket chosen in the palette with the keyboard loads in the panel",
+    "a ticket chosen in the palette with the keyboard loads in the middle",
     async () => {
       const ticket = [...open].reverse().find(([k]) => !read.has(k));
       if (!ticket) throw new Error("the window has read every ticket already");
@@ -259,55 +223,34 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
         100,
       );
     };
+    // Without a live run the panel shows the earlier ones; the area behind it stays as it was.
     await select(none);
-    await area({ hidden: true });
+    await area({ panel: "side" });
     const a = start({ "bakers.ticket": one });
     const b = start({ "bakers.ticket": two });
     await select(one);
-    await area({ hidden: false, active: "run-terminal", terminals: [a] });
+    await area({ panel: "run", active: "run-terminal", terminals: [a] });
     await select(two);
-    await area({ hidden: false, active: "run-terminal", terminals: [b] });
+    await area({ panel: "run", active: "run-terminal", terminals: [b] });
     const shell = start({ "bakers.exec": two, "bakers.opened": "1000" });
-    await area({ hidden: false, active: "run-terminal", terminals: [b, shell] });
+    await area({ panel: "run", active: "run-terminal", terminals: [b, shell] });
     run("terminal.kill", { terminal: shell });
-    await area({ hidden: false, active: "run-terminal", terminals: [b] });
+    await area({ panel: "run", active: "run-terminal", terminals: [b] });
     await select(none);
-    await area({ hidden: true });
+    await area({ panel: "side" });
     await select(one);
-    await area({ hidden: false, active: "run-terminal", terminals: [a] });
+    await area({ panel: "run", active: "run-terminal", terminals: [a] });
     expect(statusErrors(herdr("status").json)).toEqual([]);
   });
 
-  test("the Projects tab opens on a project the server lists", async () => {
-    // The installed layout holds the panel's child that shows a project.
-    expect(panelChildren(HOME)).toContain("project");
-    run("tab.new", { mod: "bakers", props: { view: "project.list" }, name: "Projects" });
+  test("a runner's toast link opens its project in the middle", async () => {
+    run(`bakers.project:${PROJECT}`);
     await waitFor(
-      async () => (tabNames(herdr("ls").json).includes("Projects") ? true : null),
+      async () => (activeChild(HOME, "center") === "detail-project" ? true : null),
       30_000,
-      "the Projects tab in herdr-app ls",
+      "the project in front",
     );
-    // The list selects its first row once the projects are read.
-    await waitFor(
-      async () =>
-        /^[0-9a-f-]{36}$/.test(String(readShared(HOME)["bakers.project"])) ? true : null,
-      60_000,
-      "a project's uuid as bakers.project in shared.json",
-    );
-    expect(statusErrors(herdr("status").json)).toEqual([]);
-  });
-
-  test("a runner's toast link opens its project in the panel", async () => {
-    const uuid = String(readShared(HOME)["bakers.project"]);
-    expect(uuid).toMatch(/^[0-9a-f-]{36}$/);
-    run(`bakers.project:${uuid}`);
-    await waitFor(
-      async () =>
-        (readShared(HOME)["bakers.panelShown"] as any)?.child === "project" ? true : null,
-      30_000,
-      "bakers.panelShown in shared.json to be on project",
-    );
-    expect(readShared(HOME)["bakers.project"]).toBe(uuid);
+    expect(readShared(HOME)["bakers.project"]).toBe(PROJECT);
     expect(overlayOpen()).toBe(false);
     expect(statusErrors(herdr("status").json)).toEqual([]);
   });

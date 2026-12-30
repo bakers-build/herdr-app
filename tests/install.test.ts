@@ -3,6 +3,7 @@ import { chmod, mkdtemp, readFile, readdir, rm, mkdir, stat, writeFile } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { olderLayout } from "./fixtures/older-layout";
 import "./harness";
 
 const { bakersLayout, mergeKeys, BAKERS_KEYS } = await import("../scripts/layout.js");
@@ -52,27 +53,6 @@ const view = (id: string, name: string) => ({
   type: "block",
   content: { mod: "bakers", props: { view: name } },
 });
-
-/** A layout as the version before the tree installed it: a rail, the panel's children, a run column. */
-function older(source: any) {
-  const l = structuredClone(source);
-  l.children.unshift({ ...view("bakers-rail", "shell.rail"), size: { px: 56 }, resizable: false });
-  Object.assign(find(l, "sidebar"), { size: { px: 220 }, hidden: true });
-  find(l, "main").size = { weight: 3 };
-  find(l, "panel").size = { weight: 7 };
-  find(l, "panel-body").children.push(
-    view("ticket", "ticket.context"),
-    view("project", "project.context"),
-  );
-  find(l, "panel").children.push({
-    id: "run",
-    type: "column",
-    size: { weight: 1 },
-    hidden: true,
-    children: [RUN_HEADER],
-  });
-  return l;
-}
 
 for (const [name, source] of LAYOUTS) {
   test(`the tree replaces the content of spaces; header, agents and footer stay: ${name}`, () => {
@@ -147,7 +127,7 @@ for (const [name, source] of LAYOUTS) {
   });
 
   test(`no node has the id bakers-rail, ticket or project, also from a layout that has them: ${name}`, () => {
-    const l = bakersLayout(older(source));
+    const l = bakersLayout(olderLayout(source));
     for (const id of ["bakers-rail", "ticket", "project", "bakers-sidebar"])
       expect(find(l, id)).toBeNull();
     expect(l).toEqual(bakersLayout(source));
@@ -369,7 +349,7 @@ const CLICKS = {
 
 async function olderHome() {
   await freshHome();
-  await writeFile(join(home, "layouts", "bakers.json"), JSON.stringify(older(main)));
+  await writeFile(join(home, "layouts", "bakers.json"), JSON.stringify(olderLayout(main)));
   await mkdir(join(home, "layouts", ".state"));
   const clicks = join(home, "layouts", ".state", "bakers.json");
   await writeFile(clicks, JSON.stringify(CLICKS));
@@ -412,12 +392,12 @@ test("--dry-run names the clicks it would forget and writes nothing", async () =
 test("clicks Herdr wrote in another form, or none, do not stop the install", async () => {
   const clicks = await olderHome();
   for (const text of ["not json", "{}", '{"nodes":[]}']) {
-    await writeFile(join(home, "layouts", "bakers.json"), JSON.stringify(older(main)));
+    await writeFile(join(home, "layouts", "bakers.json"), JSON.stringify(olderLayout(main)));
     await writeFile(clicks, text);
     await install(quiet());
     expect(await readFile(clicks, "utf8")).toBe(text);
   }
-  await writeFile(join(home, "layouts", "bakers.json"), JSON.stringify(older(main)));
+  await writeFile(join(home, "layouts", "bakers.json"), JSON.stringify(olderLayout(main)));
   await rm(clicks);
   await install(quiet());
   expect(await exists(clicks)).toBe(false);

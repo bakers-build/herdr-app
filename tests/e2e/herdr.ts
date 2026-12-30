@@ -105,29 +105,39 @@ function findNode(node: any, id: string): any {
   return null;
 }
 
-/** The children of the right panel's stack in the bakers layout as Herdr stored it. */
-export function panelChildren(home: string): string[] {
-  const body = findNode(readJson(join(home, "layouts", "bakers.json")), "panel-body");
-  return (body?.children ?? []).map((c: any) => String(c.id));
-}
+/** The bakers layout as Herdr stored it, and over it what was clicked: layouts/.state/bakers.json. */
+const stored = (home: string) => readJson(join(home, "layouts", "bakers.json"));
+const clicked = (home: string) =>
+  readJson(join(home, "layouts", ".state", "bakers.json"))?.nodes ?? {};
 
-export type RunArea = { hidden: boolean; active: string | null; terminals: string[] };
+/** The shown child of a stack of the bakers layout, or null. */
+export const activeChild = (home: string, stack: string): string | null =>
+  clicked(home)[stack]?.active ?? findNode(stored(home), stack)?.active ?? null;
 
-/**
- * The run area of the bakers layout as Herdr stored it: layouts/bakers.json, and over it the
- * clicks (show, hide, select) in layouts/.state/bakers.json. Null without a layout or a run column.
- */
-export function runArea(home: string): RunArea | null {
-  const run = findNode(readJson(join(home, "layouts", "bakers.json")), "run");
-  if (!run) return null;
-  const clicks = readJson(join(home, "layouts", ".state", "bakers.json"))?.nodes ?? {};
-  const stack = findNode(run, "run-stack");
-  return {
-    hidden: clicks.run?.hidden ?? run.hidden === true,
-    active: clicks["run-stack"]?.active ?? stack?.active ?? null,
-    terminals: (stack?.children ?? []).map((c: any) => String(c.content?.terminal)),
-  };
-}
+/** Whether a node of the bakers layout is hidden. */
+export const isHidden = (home: string, id: string): boolean =>
+  clicked(home)[id]?.hidden ?? findNode(stored(home), id)?.hidden === true;
+
+/** The terminals that stand in a stack of the bakers layout. */
+export const terminalsIn = (home: string, stack: string): string[] =>
+  (findNode(stored(home), stack)?.children ?? [])
+    .map((c: any) => c.content?.terminal)
+    .filter(Boolean)
+    .map(String);
+
+export type RunArea = {
+  /** the panel's shown child: "run" for the run's terminal, "side" for a view */
+  panel: string | null;
+  active: string | null;
+  terminals: string[];
+};
+
+/** The run's place in the bakers layout as Herdr stored it. */
+export const runArea = (home: string): RunArea => ({
+  panel: isHidden(home, "panel") ? null : activeChild(home, "panel-body"),
+  active: activeChild(home, "run-stack"),
+  terminals: terminalsIn(home, "run-stack"),
+});
 
 /** Runs `herdr-app <args>` (or any binary) and parses its JSON answer; json is null when none. */
 export function herdrCli(

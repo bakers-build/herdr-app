@@ -1,0 +1,460 @@
+// The tree layout in a real Herdr window of its own, with real keys and presses (xdotool, X11): the
+// stubbed tests see neither where the keyboard goes nor how wide a block is drawn. The window has a
+// copy of the mod that shares where some parts lie, as every pointer move reports them. Runs only
+// from tests/e2e/run.ts, against its server, where xdotool is installed.
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { olderLayout } from "../fixtures/older-layout";
+import {
+  activeChild,
+  type Box,
+  cutOff,
+  herdrCli,
+  isHidden,
+  readShared,
+  statusErrors,
+  tempRoot,
+  terminalsIn,
+  waitFor,
+  xdotool,
+} from "./herdr";
+import {
+  type HerdrWindow,
+  openTickets,
+  runningThreads,
+  startTerminal,
+  startWindow,
+} from "./session";
+
+const ON = Boolean(process.env.BAKERS_E2E_HOME) && Boolean(Bun.which("xdotool"));
+const ROOT = join(import.meta.dir, "../..");
+const PROBE = "layout-probe";
+/** Within the screen xvfb-run gives, 1280 x 1024: the pointer reaches every part. */
+const SIZE = { width: 1240, height: 900 };
+
+/** Shares a part's box under the pointer's place: parts of one place belong together. Each block is
+ *  a copy of the mod, so each part has a key of its own. */
+const PROBE_JS = `import { setShared } from "herdr";
+export const box = (name) => (e) =>
+  setShared("${PROBE}/" + name, {
+    at: Math.round(e.position.x) + "/" + Math.round(e.position.y),
+    x: e.position.x - e.local_position.x,
+    width: e.bounds.width,
+    y: e.position.y - e.local_position.y,
+    height: e.bounds.height,
+  });
+`;
+
+type Place = Box & { y: number; height: number };
+
+/** Code that shares an element's box; `name` is a JS expression. */
+const at = (name: string) => `.on_window_mouse_move(box(${name}))`;
+
+/** What the copy's files get: [the text, which occurs once, what follows it]. */
+const PATCHES: Record<string, [string, string][]> = {
+  "ticket/view/follower.js": [[".id(id)", at("id")]],
+  "project/view/context.js": [['.id("project-panel")', at('"project-panel"')]],
+  "shell/view/side.js": [
+    ['.id("side-tabs")', at('"side"')],
+    [`.id(\`side-tab-\${id}\`)`, at('"side/" + id')],
+  ],
+  "ticket/view/tree.js": [
+    ['.id("tree")', at('"tree"')],
+    [".id(id)", at("id")],
+    [".id(`fold-${r.uuid}`)", at("'fold-' + r.uuid")],
+    ['.id("tree-search")', at('"tree/search"')],
+    ['button("tree-new", "+", () => openForm("create"), small)', at('"tree/new"')],
+    [
+      `openMenu([{ label: "Refresh", action: ["ticket.refresh"] }]),\n              small,\n            )`,
+      at('"tree/menu"'),
+    ],
+    [".child(div().text_color(t.muted).child(String(n.myRuns)))", at('"tree/my-runs"')],
+    [".flex_shrink(1)", at('"tree/filter"')],
+  ],
+};
+
+/** The checkout with the patched mod, from which the window is installed. */
+function patchedTree(): string {
+  const tree = mkdtempSync(join(tempRoot(), "layout-e2e-"));
+  for (const dir of ["mods", "scripts", "types"])
+    cpSync(join(ROOT, dir), join(tree, dir), { recursive: true });
+  writeFileSync(join(tree, "mods/bakers/probe.js"), PROBE_JS);
+  for (const [file, patches] of Object.entries(PATCHES)) {
+    const path = join(tree, "mods/bakers", file);
+    let code = readFileSync(path, "utf8");
+    for (const [text, more] of patches) {
+      const parts = code.split(text);
+      if (parts.length !== 2) throw new Error(`${file}: expected ${text} exactly once`);
+      code = parts.join(text + more);
+    }
+    writeFileSync(path, `import { box } from "../../probe.js";\n${code}`);
+  }
+  return tree;
+}
+
+describe.skipIf(!ON)("the tree layout", () => {
+  let tree = "";
+  let win: HerdrWindow;
+  let id = "";
+  let tickets: string[] = [];
+  let moves = 0;
+  const server = {
+    url: process.env.BAKERS_E2E_URL ?? "",
+    key: process.env.BAKERS_E2E_KEY ?? "",
+    project: process.env.BAKERS_E2E_PROJECT ?? "",
+    ticket: "",
+    stop() {},
+  };
+
+  const cli = (...args: string[]) => herdrCli(win.bin, win.env, ...args);
+  function run(command: string, args?: object) {
+    const r = cli("do", command, ...(args ? [JSON.stringify(args)] : []));
+    if (r.code !== 0) throw new Error(`herdr-app do ${command}: ${r.text}`);
+    return r.json;
+  }
+  const until = (what: string, ok: () => boolean, ms = 10_000) =>
+    waitFor(async () => (ok() ? true : null), ms, what, 100);
+  const inFront = (child: string) =>
+    until(`${child} in front`, () => activeChild(win.home, "center") === child);
+  const overlays = (): string[] => cli("status").json?.overlays ?? [];
+
+  /** Finds this test's window, puts it at 0,0 above the run's own one and gives it the keyboard. */
+  async function fit(size = SIZE) {
+    id = await waitFor(
+      async () =>
+        xdotool("search", "--onlyvisible", "--name", "Herdr")
+          .split("\n")
+          .filter((w) => xdotool("getwindowpid", w) !== process.env.BAKERS_E2E_PID)
+          .pop() ?? null,
+      20_000,
+      "the window",
+    );
+    xdotool("windowmove", id, 0, 0, "windowsize", id, size.width, size.height, "windowraise", id);
+    await until("the window's place", () => {
+      const now = xdotool("getwindowgeometry", "--shell", id);
+      return ["X=0", "Y=0", `WIDTH=${size.width}`].every((x) => now.split("\n").includes(x));
+    });
+    xdotool("windowfocus", id);
+    await Bun.sleep(800); // the new size is drawn
+  }
+
+  const answers = () => cli("status").code === 0;
+  /** Closes the window; one started before its process has ended gives up. */
+  async function close() {
+    run("window.close");
+    await until("the window to close", () => !answers(), 15_000);
+    await Bun.sleep(1500);
+  }
+  async function start() {
+    Bun.spawn([win.bin], { env: win.env, stdio: ["ignore", "ignore", "ignore"] });
+    await until("the window to answer", answers, 30_000);
+    await fit();
+  }
+
+  /** Every shared box, as one pointer move finds them, once `wanted` are among them. No place is
+   *  used twice: shared.json still holds the boxes of the places before. A window just started may
+   *  miss a move, so another follows. */
+  async function boxes(...wanted: string[]): Promise<Record<string, Place>> {
+    let x = 0;
+    let moved = 0;
+    let seen = "";
+    let since = 0;
+    return waitFor(
+      async () => {
+        if (Date.now() - moved > 2000) {
+          x = 400 + moves++;
+          xdotool("mousemove", x, 500);
+          moved = Date.now();
+        }
+        const now: Record<string, Place> = {};
+        for (const [key, b] of Object.entries(readShared(win.home)) as [string, any][])
+          if (key.startsWith(`${PROBE}/`) && b.at === `${x}/500`)
+            now[key.slice(PROBE.length + 1)] = b;
+        const text = JSON.stringify(now);
+        if (text !== seen) {
+          seen = text;
+          since = Date.now();
+        }
+        const all = text !== "{}" && wanted.every((name) => now[name]);
+        return all && Date.now() - since >= 600 ? now : null;
+      },
+      10_000,
+      `the boxes ${wanted.join(", ")}`,
+      100,
+    );
+  }
+  /** The panel's share of the middle and the panel together. */
+  async function share(middle: string) {
+    await Bun.sleep(700); // a width follows what is in front within a tick
+    const b = await boxes("side", middle);
+    return b.side.width / (b.side.width + b[middle].width);
+  }
+
+  /** A program that writes every byte it gets to a file. `report` comes first. */
+  const recorder = (name: string, report = "") => {
+    const file = join(win.home, `${name}.typed`);
+    return {
+      argv: ["sh", "-c", `printf '${report}'; stty raw -echo; echo READY; exec cat > '${file}'`],
+      typed: () => (existsSync(file) ? readFileSync(file, "utf8") : ""),
+      ready: async () => {
+        await until(`${name} to listen`, () => existsSync(file));
+        await Bun.sleep(500); // its pane has the keyboard
+      },
+    };
+  };
+  const type = (text: string) => xdotool("type", "--delay", 60, text);
+  const click = (x: number, y: number) => xdotool("mousemove", x, y, "click", 1);
+
+  /** Presses the middle of a part. */
+  async function press(name: string) {
+    const b = (await boxes(name))[name];
+    click(Math.round(b.x + b.width / 2), Math.round(b.y + b.height / 2));
+  }
+  // Rows of the tree, not key commands: Herdr at times hands a mod none after a restart.
+  const openTicket = async (ticket: string) => {
+    await press(`row-${ticket}`);
+    await inFront("detail-ticket");
+  };
+  const openProject = async () => {
+    await press(`project-${server.project}`);
+    await inFront("detail-project");
+  };
+
+  beforeAll(async () => {
+    tree = patchedTree();
+    tickets = [...(await openTickets(server)).keys()];
+    win = await startWindow({ server, tree, log: () => {} });
+    await fit();
+    await until("the tickets", () => Boolean(readShared(win.home)["bakers.myRuns"]), 60_000);
+  }, 120_000);
+
+  afterAll(async () => {
+    if (win) {
+      if (answers()) await close();
+      await win.stop();
+    }
+    if (tree) rmSync(tree, { recursive: true, force: true });
+  }, 40_000);
+
+  test("the arrow unfolds a project's tickets and opens nothing", async () => {
+    await press(`fold-${server.project}`);
+    const rows = Object.keys(await boxes(...tickets.map((t) => `row-${t}`)));
+    expect(rows.filter((r) => r.startsWith("row-"))).toHaveLength(tickets.length);
+    expect(activeChild(win.home, "center")).toBe("main");
+  }, 40_000);
+
+  test("what is typed with a ticket in front never reaches the hidden shell", async () => {
+    const shell = recorder("shell");
+    run("tab.new", { name: "shell", argv: shell.argv });
+    await shell.ready();
+    type("ab");
+    await until("the typed text", () => shell.typed() === "ab");
+    await openTicket(tickets[0]);
+    await Bun.sleep(700);
+    type("12");
+    await Bun.sleep(800);
+    expect(shell.typed()).toBe("ab");
+
+    // without the tree the ticket itself has to take the keyboard
+    run("layout.hide", { id: "sidebar" });
+    run("tab.new", { name: "between" });
+    await inFront("main");
+    run(`bakers.open:${tickets[1]}`);
+    await inFront("detail-ticket");
+    await Bun.sleep(700);
+    type("34");
+    await Bun.sleep(800);
+    expect(shell.typed()).toBe("ab");
+    run("layout.show", { id: "sidebar" });
+  }, 60_000);
+
+  test("a new tab with a ticket in front comes to the front with the keyboard", async () => {
+    await openTicket(tickets[0]);
+    const shell = recorder("new-tab");
+    run("tab.new", { name: "new", argv: shell.argv });
+    await inFront("main");
+    await shell.ready();
+    type("cd");
+    await until("the typed text", () => shell.typed() === "cd");
+  }, 40_000);
+
+  // Herdr reports no change for the agent whose pane had the keyboard last.
+  test("a press on the agent that had the keyboard last brings the terminals", async () => {
+    const agent = recorder("agent", "\\033]7501;state=idle:app=claude\\007");
+    run("tab.new", { name: "agent", argv: agent.argv });
+    await inFront("main");
+    await agent.ready();
+    await openTicket(tickets[0]);
+    await Bun.sleep(1500); // the agent's row is drawn, the keyboard taken
+    click(100, 646); // the first row below "Agents"
+    await inFront("main");
+    type("ef");
+    await until("the typed text", () => agent.typed() === "ef");
+  }, 40_000);
+
+  test("a ticket opens half and half, a project with a narrower panel; dragged widths stay", async () => {
+    await openTicket(tickets[0]);
+    const half = await share("ticket-panel");
+    expect(half).toBeGreaterThan(0.48);
+    expect(half).toBeLessThan(0.52);
+    await openProject();
+    const project = await share("project-panel");
+    expect(project).toBeLessThan(0.45);
+
+    await openTicket(tickets[0]);
+    await Bun.sleep(2200); // a width is taken for the user's once its command has landed
+    const from = Math.round((await boxes("side")).side.x);
+    xdotool("mousemove", from, 500, "mousedown", 1);
+    for (const x of [from + 20, from + 60, from + 100]) {
+      xdotool("mousemove", x, 500);
+      await Bun.sleep(120);
+    }
+    xdotool("mouseup", 1);
+    await Bun.sleep(1500);
+    const dragged = await share("ticket-panel");
+    expect(dragged).toBeLessThan(half - 0.05);
+
+    await openProject();
+    expect(await share("project-panel")).toBeCloseTo(project, 2);
+    await openTicket(tickets[1]);
+    expect(await share("ticket-panel")).toBeCloseTo(dragged, 2);
+
+    await close();
+    await start();
+    await openTicket(tickets[0]);
+    expect(await share("ticket-panel")).toBeCloseTo(dragged, 2);
+    await openProject();
+    expect(await share("project-panel")).toBeCloseTo(project, 2);
+  }, 90_000);
+
+  test("the main thread's terminal stands in the project's middle; after its end the reason", async () => {
+    const [thread] = await runningThreads(server);
+    expect(thread).toBeString();
+    const talk = recorder("thread");
+    const terminal = startTerminal(win, { "bakers.thread": thread }, talk.argv);
+    await openProject();
+    await until("the thread's terminal", () =>
+      terminalsIn(win.home, "thread-stack").includes(terminal),
+    );
+    expect(activeChild(win.home, "thread-stack")).toBe("thread-terminal");
+    await talk.ready();
+    click(560, 780); // into the terminal, below the overview
+    type("gh");
+    await until("the typed text", () => talk.typed() === "gh");
+    run("terminal.kill", { terminal });
+    await until("the block to go", () => terminalsIn(win.home, "thread-stack").length === 0);
+    expect(activeChild(win.home, "thread-stack")).toBe("thread-main");
+  }, 60_000);
+
+  test("a run takes keys in its tab and in the overlay; Close leaves it live", async () => {
+    const agent = recorder("run");
+    const terminal = startTerminal(
+      win,
+      { "bakers.ticket": tickets[0], "bakers.run": "9" },
+      agent.argv,
+    );
+    await openTicket(tickets[0]);
+    await until("the run's terminal", () => terminalsIn(win.home, "run-stack").includes(terminal));
+    expect(activeChild(win.home, "panel-body")).toBe("run");
+    await agent.ready();
+    const side = (await boxes("side")).side;
+    const right = side.x + side.width;
+    click(side.x + 100, 600);
+    type("ij");
+    await until("the text typed in the tab", () => agent.typed() === "ij");
+
+    click(right - 34, 92); // Large, at the right of the run's header
+    await until("the overlay", () => overlays().includes("layout"));
+    await Bun.sleep(1200);
+    type("kl");
+    await until("the text typed in the overlay", () => agent.typed() === "ijkl");
+    click(Math.round(SIZE.width * 0.9) - 36, Math.round(SIZE.height * 0.1) + 20); // Close
+    await until("the overlay to close", () => !overlays().includes("layout"));
+    const live = JSON.stringify(herdrCli(win.core, win.env, "ls", "--json").json ?? "");
+    expect(live).toContain(`"${terminal}"`);
+    expect(terminalsIn(win.home, "run-stack")).toEqual([terminal]);
+    run("terminal.kill", { terminal });
+    await until("the earlier runs", () => activeChild(win.home, "panel-body") === "side");
+    expect(statusErrors(cli("status").json)).toEqual([]);
+  }, 60_000);
+
+  test("nothing in the tree's head or the sidebar's tabs is cut off", async () => {
+    await openTicket(tickets[0]);
+    for (const width of [1440, 1100]) {
+      await fit({ ...SIZE, width });
+      const b = await boxes();
+      for (const name of [
+        "tree/search",
+        "tree/new",
+        "tree/menu",
+        "tree/my-runs",
+        "tree/filter",
+        "side/run",
+        "side/properties",
+        "side/comments",
+      ])
+        expect(Object.keys(b)).toContain(name);
+      expect(cutOff(b)).toEqual([]);
+      expect(b["tree/search"].width).toBeGreaterThan(100);
+    }
+    await fit();
+  }, 40_000);
+
+  test("an update from the layout with the rail shows the tree and opens a ticket half and half; a second one changes nothing", async () => {
+    const file = (...path: string[]) => join(win.home, ...path);
+    const install = () => {
+      const r = Bun.spawnSync(["bun", join(tree, "scripts/install.ts")], {
+        env: win.env,
+        stderr: "pipe",
+      });
+      if (r.exitCode !== 0) throw new Error(`install: ${r.stdout}${r.stderr}`);
+    };
+    await close();
+    const main = JSON.parse(readFileSync(file("layouts", "main.json"), "utf8"));
+    writeFileSync(file("layouts", "bakers.json"), JSON.stringify(olderLayout(main)));
+    rmSync(file("layouts", ".state", "bakers.json"), { force: true });
+    const shared = readShared(win.home);
+    delete shared["bakers.widths"]; // the version before kept none
+    writeFileSync(file("shared.json"), JSON.stringify(shared));
+    await start();
+    run("layout.hide", { id: "sidebar" });
+    run("layout.show", { id: "panel" });
+    run("layout.resize", { id: "panel", px: 300 });
+    await until("the clicks saved", () => isHidden(win.home, "sidebar"));
+
+    install(); // with Herdr open: it quits it and starts it again
+    await until("the window to answer", answers, 30_000);
+    await fit();
+    expect(isHidden(win.home, "sidebar")).toBe(false);
+    await openTicket(tickets[0]);
+    expect(await share("ticket-panel")).toBeCloseTo(0.5, 1);
+    expect((await boxes("tree")).tree.width).toBeCloseTo(280, 0);
+
+    await close();
+    install();
+    const hash = () => {
+      const h = createHash("sha256");
+      for (const dir of ["mods", "layouts"])
+        for (const e of readdirSync(file(dir), { recursive: true, withFileTypes: true })
+          .filter((e) => e.isFile())
+          .map((e) => join(e.parentPath, e.name))
+          .sort())
+          h.update(e).update(readFileSync(e));
+      return h.update(readFileSync(file("keys.json"))).digest("hex");
+    };
+    const before = hash();
+    install();
+    expect(hash()).toBe(before);
+    await start();
+  }, 90_000);
+});

@@ -130,9 +130,6 @@ function dump(bin: string, env: Record<string, string>, tmp: string, app: Bun.Su
 export async function startWindow(o: {
   server: Server;
   tree: string;
-  /** Start as for a person who knows Herdr and has the seeded project selected: no welcome over
-   *  the window (no command closes it), no word of an update. */
-  known?: boolean;
   log: Log;
 }): Promise<HerdrWindow> {
   const tmp = mkdtempSync(join(tempRoot(), "he2e-"));
@@ -155,20 +152,13 @@ export async function startWindow(o: {
     signIn(env, tmp, o.server);
     o.log("bakers CLI signed in (client credentials, connection e2e)");
 
-    // The Projects filter narrows the list to the seeded project; the open list needs no signed-in user.
+    // As for a person who knows Herdr: no welcome over the window, which no command closes, and no word
+    // of an update.
+    writeFileSync(join(home, "shared.json"), JSON.stringify({ "frame.welcomed": "skipped" }));
     writeFileSync(
-      join(home, "shared.json"),
-      JSON.stringify({
-        "bakers.projects": [o.server.project],
-        "bakers.view": "open",
-        ...(o.known && { "frame.welcomed": "skipped", "bakers.project": o.server.project }),
-      }),
+      join(home, "update-notes.json"),
+      JSON.stringify({ last_run: pin(o.tree).herdr, presented: [] }),
     );
-    if (o.known)
-      writeFileSync(
-        join(home, "update-notes.json"),
-        JSON.stringify({ last_run: pin(o.tree).herdr, presented: [] }),
-      );
     bin = await herdrBinary(o.tree);
     // The mod writes the layout with the herdr-app command, which an install puts on the PATH.
     env.PATH = `${dirname(bin)}:${env.PATH}`;
@@ -197,7 +187,9 @@ export async function startWindow(o: {
       "Herdr's layouts/main.json",
     );
     const { install } = await import(join(o.tree, "scripts/install.ts"));
-    await install({ home, log: o.log });
+    // Into the open window: an installer that finds herdr-app on the PATH would quit it.
+    const herdr = async () => ({ code: 127, out: "" });
+    await install({ home, log: o.log, herdr });
     // A fresh herdr-core has no space; tabs need one.
     for (const args of [
       ["do", "space.new", JSON.stringify({ name: "e2e", folder: tmp })],
@@ -224,12 +216,10 @@ export async function startWindow(o: {
   }
 }
 
-/** The seeded project's open tickets as the server returns them: identifier → state. */
-export async function openTickets(server: {
-  url: string;
-  key: string;
-  project: string;
-}): Promise<Map<string, string>> {
+type Reach = { url: string; key: string; project: string };
+
+/** Everything of a JSON:API collection of the seeded project, read as the window's user. */
+async function listed(server: Reach, path: string, filter: Record<string, string> = {}) {
   const { url, key, project } = server;
   const sep = key.indexOf(":");
   const t = await fetch(`${url}/oauth/token`, {
@@ -242,23 +232,50 @@ export async function openTickets(server: {
   });
   if (!t.ok) throw new Error(`token: HTTP ${t.status}`);
   const { access_token } = (await t.json()) as any;
-  const q = new URLSearchParams({
-    "filter[p][condition][path]": "project_id.id",
-    "filter[p][condition][value]": project,
-    "filter[c][condition][path]": "closed",
-    "filter[c][condition][value]": "0",
-    "page[limit]": "50",
-  });
-  const tickets = new Map<string, string>();
-  let next: string | null = `${url}/jsonapi/bb_ticket/bb_ticket?${q}`;
+  const q = new URLSearchParams({ "page[limit]": "50" });
+  for (const [field, value] of Object.entries({ "project_id.id": project, ...filter })) {
+    q.set(`filter[${field}][condition][path]`, field);
+    q.set(`filter[${field}][condition][value]`, value);
+  }
+  const out: any[] = [];
+  let next: string | null = `${url}/jsonapi/${path}?${q}`;
   while (next) {
     const r = await fetch(next, {
       headers: { Authorization: `Bearer ${access_token}`, Accept: "application/vnd.api+json" },
     });
-    if (!r.ok) throw new Error(`tickets: HTTP ${r.status}`);
+    if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
     const doc: any = await r.json();
-    for (const d of doc.data) tickets.set(d.attributes.identifier, d.attributes.state);
+    out.push(...doc.data);
     next = doc.links?.next?.href ?? null;
   }
-  return tickets;
+  return out;
+}
+
+/** The seeded project's open tickets as the server returns them: identifier → state. */
+export async function openTickets(server: Reach): Promise<Map<string, string>> {
+  const tickets = await listed(server, "bb_ticket/bb_ticket", { closed: "0" });
+  return new Map(tickets.map((d) => [d.attributes.identifier, d.attributes.state]));
+}
+
+/** The seeded project's running threads, the oldest first: the first is its main thread. */
+export async function runningThreads(server: Reach): Promise<string[]> {
+  const threads = await listed(server, "bb_thread/bb_thread", { state: "running" });
+  return threads
+    .sort((a, b) => String(a.attributes.created).localeCompare(String(b.attributes.created)))
+    .map((d) => d.id);
+}
+
+/** Starts a terminal outside every tab, with these labels, a shell without a program; returns its
+ *  address. */
+export function startTerminal(
+  w: Pick<HerdrWindow, "core" | "env" | "home">,
+  labels: Record<string, string>,
+  argv: string[] = [],
+): string {
+  const args = ["run", "--json", "--bg", "--no-parent", "--cwd", w.home];
+  for (const [k, v] of Object.entries(labels)) args.push("--label", `${k}=${v}`);
+  const r = herdrCli(w.core, w.env, ...args, ...(argv.length ? ["--", ...argv] : []));
+  const address = /\bt\w+\b/.exec(String(r.json?.address ?? ""))?.[0];
+  if (r.code !== 0 || !address) throw new Error(`hc ${args.join(" ")}: ${r.code} ${r.text}`);
+  return address;
 }
