@@ -5,8 +5,8 @@
 import { hc, notify, run, setShared, shared, terminals } from "herdr";
 import { machineIn } from "../core/herdr.js";
 
-export const EXEC = "bakers.exec";
-export const OPENED = "bakers.opened";
+const EXEC = "bakers.exec";
+const OPENED = "bakers.opened";
 export const TAB = "bakers.runTab";
 
 /** The ticket's live shells, oldest first; one without a numeric opened label (missing, empty or

@@ -127,7 +127,7 @@ const iso = (ms: number) => new Date(ms).toISOString();
  * The project as JSON:API resources, as the bakers server serves them.
  * @param o tickets, activity, runners or projects to use instead of the defaults
  */
-export function resources(
+function resources(
   o: {
     tickets?: any[];
     activity?: any[];

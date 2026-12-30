@@ -236,7 +236,7 @@ bun run check   # every check below, as CI runs them; or `just check`
 - Actionlint (CI step; `bun run lint:ci` runs the same pinned image locally, needs Docker):
   the workflow files, including shellcheck on their `run:` scripts.
 - `bun run lint`: Biome; unused imports and variables, floating promises and `console` in `mods/`
-  are errors.
+  are errors; functions that are too complex, too long or take too many parameters are warnings.
 - `bun run format:check`: Biome formatting.
 - `bun run typecheck`: `tsc` with `strictNullChecks` and `noImplicitAny` against the vendored
   Herdr types in `types/`.
@@ -244,6 +244,7 @@ bun run check   # every check below, as CI runs them; or `just check`
   `coverage/`, `mods/**/gpui-kit.d.ts`, ...).
 - `bun run herdr-types`: the vendored Herdr types match `types/herdr-version.json`, and so does an
   installed `herdr-app`.
+- `bun run dead-code`: Knip; an unused export, file or package fails (`knip.jsonc`).
 - `bun run test:contract` (CI job `contract`; needs Docker, not part of `check`): starts the
   newest bakers dev server (`php:next`) on SQLite, seeds its e2e test world, and runs
   `tests/contract/*.test.ts`, the mod's JSON:API reads, against it with a real token.

@@ -5,7 +5,7 @@
 // module draws nothing.
 import { shared } from "herdr";
 import { share } from "../core/signal.js";
-import { currentProjects, pruneProjects, setProjects, toggleProject } from "../project/state.js";
+import { currentProjects, setProjects, toggleProject } from "../project/state.js";
 import { listFor } from "./list/index.js";
 import { onMyRunner, STATES } from "./rules.js";
 
@@ -34,7 +34,7 @@ export const setFilter = (patch) => share("bakers.filter", { ...currentFilter(),
 
 export const clearFilter = () => share("bakers.filter", { ...DEFAULT_FILTER });
 
-export { currentProjects, pruneProjects, setProjects, toggleProject };
+export { currentProjects, setProjects, toggleProject };
 
 /** Whether a record belongs to the chosen projects. @param {any} r @param {string[]} projects */
 const inProjects = (r, projects) => !projects.length || projects.includes(r.project);

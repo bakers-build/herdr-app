@@ -21,9 +21,9 @@ import { getStore } from "./store.js";
 import { selectTicket, selectedTicket } from "./tabs.js";
 
 // The layout ids, stored in layout files: never rename them.
-export const PANEL = "panel";
-export const PANEL_BODY = "panel-body";
-export const RUN = "run";
+const PANEL = "panel";
+const PANEL_BODY = "panel-body";
+const RUN = "run";
 const HEADER = "run-header";
 export const TERMINAL = "run-terminal";
 export const STACK = "run-stack";
@@ -39,9 +39,9 @@ export function runTerminal(id, uuid) {
   return live.find((t) => t.status === "blocked") ?? live[0];
 }
 
-export const NO_TERMINAL = "No live run terminal";
+const NO_TERMINAL = "No live run terminal";
 /** The executor whose terminals are Herdr's. */
-export const EXECUTOR = "herdr-core";
+const EXECUTOR = "herdr-core";
 
 /**
  * Why "Show agent" cannot show the run, or null when it can.

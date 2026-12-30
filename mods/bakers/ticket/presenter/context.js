@@ -114,7 +114,7 @@ export function testing(detail) {
 }
 
 /** What happened, in words: bb_activity's kind with its states. @param {any} a */
-export function activityText(a) {
+function activityText(a) {
   if (a.kind === "created") return a.actor ? `Created by ${a.actor}` : "Created";
   if (a.kind === "status_changed") return `${a.previous ?? "new"} to ${a.next ?? "?"}`;
   if (a.kind === "claimed") return a.step ? `Run started, ${a.step}` : "Run started";
@@ -126,7 +126,7 @@ export function activityText(a) {
 }
 
 /** bb_ticket priority: 1 High, 2 Medium, 3 Low; another number as itself. @param {unknown} p */
-export function priorityText(p) {
+function priorityText(p) {
   if (p == null) return "-";
   return { 1: "High", 2: "Medium", 3: "Low" }[/** @type {1|2|3} */ (p)] ?? String(p);
 }
@@ -143,7 +143,7 @@ export function estimateText(s) {
  * The web's run trail: the two newest runs by start, oldest first, after "+N earlier"; all of
  * them for the expanded list. @param {any[] | undefined} runs @param {number} now
  */
-export function runTrail(runs, now) {
+function runTrail(runs, now) {
   const all = [...(runs ?? [])]
     .sort((a, b) => (toMs(a.started_at) ?? 0) - (toMs(b.started_at) ?? 0))
     .map((r) => ({
@@ -164,7 +164,7 @@ export function runTrail(runs, now) {
  * The document tabs: per present kind, in the web's order, its newest comment.
  * @param {any} detail @param {number} now
  */
-export function documents(detail, now) {
+function documents(detail, now) {
   const entries = comments({ comments: detail.comments }, now);
   const list = detail.comments ?? [];
   // comments come oldest first: the last of a kind is its newest
@@ -179,10 +179,10 @@ export function documents(detail, now) {
 }
 
 /** What an empty field shows, muted. */
-export const NONE = "None";
+const NONE = "None";
 
 /** The row label of each inspector field, as the web names it. */
-export const FIELD_LABELS = {
+const FIELD_LABELS = {
   assignee_user_id: "Assignee",
   reviewers: "Reviewers",
   ticket_type: "Type",

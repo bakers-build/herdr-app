@@ -119,7 +119,7 @@ export async function fieldOptions(field, o) {
 }
 
 /** Why an estimate or origin typed in place cannot be saved. */
-export const INLINE_ERRORS = {
+const INLINE_ERRORS = {
   time_estimate: "Write the estimate like 4, 4:30 or 8h 30m.",
   origin: "Enter a full http or https URL.",
 };
@@ -188,7 +188,7 @@ export const NOTE_MS = 10_000;
 
 /** The ticket's last note, however old, or null. @param {string} ticket
  *  @returns {{ ticket: string, field: string, text: string, error: boolean, at: number } | null} */
-export function lastNote(ticket) {
+function lastNote(ticket) {
   const n = /** @type {any} */ (shared("bakers.fieldNote"));
   return n && n.ticket === ticket ? n : null;
 }

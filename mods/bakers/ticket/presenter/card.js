@@ -8,7 +8,7 @@ export const KEY_HINT =
 
 /** The agent status of a record: the agent line, with the claiming machine when a run has one.
  *  @param {any} record @param {number} now @param {{ since: number | null } | null} [needs] */
-export function agentStatus(record, now, needs = null) {
+function agentStatus(record, now, needs = null) {
   const agent = agentLine(record, null, now, needs);
   return {
     tone: agent.tone,

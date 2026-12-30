@@ -9,7 +9,7 @@ import { CLOSING } from "../rules.js";
 
 /** What this copy already knows of the ticket's state and branch: the opener's `from`, then the
  *  last detail read, then the list. @param {{ ticket: string, from?: string }} p @returns {Facts} */
-export function known(p) {
+function known(p) {
   const s = getStore();
   const d = s.cached(p.ticket)?.ticket;
   return {

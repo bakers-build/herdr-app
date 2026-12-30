@@ -1,0 +1,40 @@
+{
+  "$schema": "./node_modules/knip/schema-jsonc.json",
+  // Knip also finds the scripts and tests by itself (package.json, the CI workflow, Bun's test
+  // file names), but checks the exports of an entry file only when it is listed here.
+  "entry": [
+    // Herdr loads it (mods/bakers/mod.json lies beside it).
+    "mods/bakers/main.js",
+    // tests/harness.test.ts loads it by path through load().
+    "tests/fixtures/click/main.js",
+    // package.json or the CI workflow runs them.
+    "scripts/check/coverage.ts",
+    "scripts/check/herdr-check.ts",
+    "scripts/check/herdr-types.ts",
+    "scripts/check/hygiene.ts",
+    "scripts/install.ts",
+    "scripts/release/package.ts",
+    "scripts/release/pr-title.ts",
+    "scripts/release/target.ts",
+    "scripts/release/version.ts",
+    "tests/contract/run.ts",
+    "tests/e2e/run.ts",
+    // bun test runs them.
+    "tests/**/*.test.ts"
+  ],
+  "project": ["{mods,scripts,tests}/**/*.{js,mjs,cjs,ts}"],
+  // Off by default: exports of a module that is imported as a namespace and passed on as an
+  // object (mods/bakers/ticket/store.js does that with repository.js).
+  "include": ["nsExports", "nsTypes"],
+  "includeEntryExports": true,
+  "treatConfigHintsAsErrors": true,
+  // Herdr provides these modules at run time; types/ declares them.
+  "ignoreDependencies": ["gpui-kit", "gpui-base", "gpui-shell"],
+  "ignoreIssues": {
+    // A copy of the types Herdr ships: it declares more than the mod uses.
+    "types/herdr.d.ts": ["exports", "types"],
+    // Herdr, or the harness in its place, loads the default export.
+    "mods/bakers/main.js": ["exports"],
+    "tests/fixtures/click/main.js": ["exports"]
+  }
+}

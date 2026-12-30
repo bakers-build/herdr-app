@@ -4,12 +4,11 @@ import { beforeEach, expect, test } from "bun:test";
 import { backend, activeSpace, resetMod } from "../fixtures/shop";
 import { env, reset, tools } from "../harness";
 
-const F = "../../mods/bakers/ticket/form";
-const { editForm } = await import(`${F}/edit.js`);
+const { editForm } = await import("../../mods/bakers/ticket/form/edit.js");
 const { stateForm, freezeForm, moveForm, cancelForm, consequence } = await import(
-  `${F}/confirm.js`
+  "../../mods/bakers/ticket/form/confirm.js"
 );
-const { createForm } = await import(`${F}/create.js`);
+const { createForm } = await import("../../mods/bakers/ticket/form/create.js");
 const { FormState } = await import("../../mods/bakers/form/state.js");
 const { submit } = await import("../../mods/bakers/form/submit.js");
 

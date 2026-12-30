@@ -2,13 +2,14 @@
 import { expect, test } from "bun:test";
 import "../harness";
 
-const P = "../../mods/bakers/ticket/presenter";
-const { agentLine } = await import(`${P}/field/agent-line.js`);
-const { card, KEY_HINT } = await import(`${P}/card.js`);
-const { full } = await import(`${P}/full.js`);
-const { context } = await import(`${P}/context.js`);
-const { railLabel, scopeLabel, statusParts } = await import(`${P}/counts.js`);
-const { search } = await import(`${P}/search.js`);
+const { agentLine } = await import("../../mods/bakers/ticket/presenter/field/agent-line.js");
+const { card, KEY_HINT } = await import("../../mods/bakers/ticket/presenter/card.js");
+const { full } = await import("../../mods/bakers/ticket/presenter/full.js");
+const { context } = await import("../../mods/bakers/ticket/presenter/context.js");
+const { railLabel, scopeLabel, statusParts } = await import(
+  "../../mods/bakers/ticket/presenter/counts.js"
+);
+const { search } = await import("../../mods/bakers/ticket/presenter/search.js");
 const { stateItems } = await import("../../mods/bakers/ticket/operations/state.js");
 
 const NOW = Date.parse("2026-11-15T12:00:00Z");
@@ -228,6 +229,7 @@ test("context: the panel's sections", () => {
   expect(vm.activity).toEqual({ api: true, items: [] });
   const withActivity = context(detail, {
     terminal: null,
+    reason: null,
     now: NOW,
     activityServed: true,
     activity: [
@@ -311,7 +313,9 @@ test("context: documents are the present kinds in web order, the newest of each"
 test("context: properties read like the web; an older server's missing values are None", () => {
   const value = (ticket: any, field: string) => {
     const vm = context({ ...detail, ticket: { ...detail.ticket, ...ticket } }, o);
-    return [...vm.properties, ...vm.relations.fields].find((p: any) => p.field === field);
+    const row = [...vm.properties, ...vm.relations.fields].find((p: any) => p.field === field);
+    if (!row) throw new Error(`no row for ${field}`);
+    return row;
   };
   expect(value({ priority: 1 }, "priority").value).toBe("High");
   expect(value({ priority: 2 }, "priority").value).toBe("Medium");
