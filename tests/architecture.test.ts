@@ -203,6 +203,14 @@ test("shell imports no other module", async () => {
   expect(show(bad)).toEqual([]);
 });
 
+// What another module adds to a project comes through the registry (HERDRAPP-57).
+test("project imports neither ticket nor runner", async () => {
+  const bad = (await edges()).filter(
+    (e) => parts(e.from)[0] === "project" && ["ticket", "runner"].includes(parts(e.to)[0]),
+  );
+  expect(show(bad)).toEqual([]);
+});
+
 test("one registry: no other define/register exports, define( only in register.js, old registries gone", async () => {
   const bad: string[] = [];
   for (const f of await files(ROOT)) {

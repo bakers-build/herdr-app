@@ -1,9 +1,11 @@
 // runner/register: what the runner module contributes to the registry: the window tasks that load
 // the runners and machines and run the starts and stops, the runners of a
-// project with their view, the machines of a project's runners that Herdr does not have, and the
-// palette's Start runner rows.
+// project with their view, the machines of a project's runners that Herdr does not have, the
+// palette's Start runner rows, and Open as space.
 import { define } from "../core/registry.js";
 import { addRow } from "../machine/presenter/add.js";
+import { whyNoCheckout } from "./checkout.js";
+import { openSpace, showSpace } from "./operations/space.js";
 import { runnerRow } from "./presenter/detail.js";
 import { startRows } from "./presenter/palette.js";
 import { enqueue, getRunners, load, requestLoad, serveJobs, serveRequested } from "./store.js";
@@ -42,10 +44,20 @@ export function register() {
       return [...new Set(its.map((r) => r.machine))].map(addRow).filter((row) => row !== null);
     },
   });
+  define("project.action", "space", {
+    order: 0,
+    label: "Open as space",
+    of: (/** @type {string} */ uuid) => ({
+      action: ["space.open", uuid],
+      reason: whyNoCheckout(uuid),
+    }),
+  });
   define("palette.rows", "runner.start", { rows: startRows });
   define("action", "runner.start", {
     run: (/** @type {string} */ uuid, /** @type {{ toast?: boolean }} */ o) =>
       enqueue("start", uuid, o),
   });
+  define("action", "space.open", { run: openSpace });
+  define("action", "space.show", { run: showSpace });
   define("action", "runner.refresh", { run: requestLoad });
 }

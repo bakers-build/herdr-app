@@ -98,6 +98,7 @@ export const SCENES: Scene[] = [
   {
     name: "manage",
     title: "Manage bakers",
+    only: { ticket: "HERDRAPP-64", side: "before" },
     async show(w) {
       w.do("bakers.manage");
       await w.wait(

@@ -313,14 +313,13 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
   });
 
   // The shots end a scene's window this way before the next scene.
-  test.skipIf(!Bun.which("xdotool"))(
-    "Manage bakers closes the way the shots close it",
-    async () => {
-      const window = xdotool("search", "--onlyvisible", "--name", ".*").split("\n").pop() ?? "";
-      xdotool("windowfocus", window);
-      expect(overlayOpen()).toBe(true);
-      await closeOverlays(overlayOpen);
-      expect(statusErrors(herdr("status").json)).toEqual([]);
-    },
-  );
+  test.skipIf(!Bun.which("xdotool"))("an overlay closes the way the shots close it", async () => {
+    const window = xdotool("search", "--onlyvisible", "--name", ".*").split("\n").pop() ?? "";
+    xdotool("windowfocus", window);
+    run("bakers.goto");
+    await waitFor(async () => (overlayOpen() ? true : null), 10_000, "the popup", 100);
+    await closeOverlays(overlayOpen);
+    expect(overlayOpen()).toBe(false);
+    expect(statusErrors(herdr("status").json)).toEqual([]);
+  });
 });

@@ -132,6 +132,7 @@ test("AC6: description, repository, environments, runners with state, open ticke
     "Acme Inc",
     "Show tickets",
     "Open on the web",
+    "Open as space",
   ]);
   expect(section(root, "project-description")).toEqual(["DESCRIPTION", "The shop of acme"]);
   expect(section(root, "project-repository")).toEqual([
@@ -446,4 +447,68 @@ test("a machine of its runners that Herdr does not have shows once, with its but
   await adds.serveAdds();
   expect(row()).toEqual([...shown, "cannot reach it", "Add cw-framework to Herdr"]);
   h.remove();
+});
+
+// HERDRAPP-66: Open as space, which the runner module adds to the project (project.action).
+const spaceButton = (copy: any) => find(copy.render(), "project-action-space");
+const spaceReason = (copy: any) => find(copy.render(), "project-action-reason-space");
+
+test("Open as space opens the project's checkout", async () => {
+  const copy = await opened();
+  expect(spaceReason(copy)).toBeUndefined();
+  env.calls.length = 0;
+  click(spaceButton(copy));
+  await flush(1);
+  expect(runs()).toEqual([
+    ["space.new", { name: "acme-shop", folder: "/work/acme-shop", machine: "" }],
+  ]);
+});
+
+test("without a checkout Open as space is off and says why, also below the buttons", async () => {
+  const copy = await opened({ runners: [] });
+  const why = "You have no runner in this project";
+  expect(spaceButton(copy).calls.disabled).toEqual([true]);
+  expect(spaceButton(copy).calls.on_click).toBeUndefined();
+  expect(spaceButton(copy).calls.tooltip).toEqual([why]);
+  expect(texts(spaceReason(copy))).toEqual([why]);
+});
+
+test("Open as space follows its machine and a runner that appears", async () => {
+  const w = world({ jsonapi: { projects: [SHOP, API], runners: [RUNNERS[0]] } });
+  await Promise.all([tickets.ready(), runners.load(), state.loadChoices()]);
+  const copy = await mounted();
+  await show();
+  let notified = 0;
+  const poll = () => {
+    for (const timer of env.timers.filter((x) => x.every && x.ms === 300))
+      timer.fn({ notify: () => notified++, spawn() {} });
+  };
+  const changed = () => {
+    notified = 0;
+    poll();
+    return notified;
+  };
+  const worker = (layout: string) => {
+    env.machines = [
+      { name: null, layout: "ready" },
+      { name: "worker", layout },
+    ];
+  };
+  poll();
+  expect(changed()).toBe(0);
+  expect(spaceButton(copy).calls.disabled).toBeUndefined();
+  worker("unavailable");
+  expect(changed()).toBe(1);
+  expect(spaceButton(copy).calls.disabled).toEqual([true]);
+  expect(texts(spaceReason(copy))).toEqual(["cw-framework: Not reachable: Herdr cannot reach it"]);
+  worker("ready");
+  expect(changed()).toBe(1);
+  expect(spaceButton(copy).calls.disabled).toBeUndefined();
+  worker("unavailable");
+  changed();
+  w.runners.push({ ...RUNNERS[1] });
+  await runners.load();
+  expect(changed()).toBe(1);
+  expect(spaceButton(copy).calls.disabled).toBeUndefined();
+  expect(spaceReason(copy)).toBeUndefined();
 });

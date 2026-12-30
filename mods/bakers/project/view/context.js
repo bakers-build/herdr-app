@@ -1,6 +1,7 @@
 // project/view/context (route project.context, the right panel's child "project"): the open project,
 // read only but for the lists that act. It follows the selected project (shared bakers.project) and draws, top to bottom in
-// one scroll: its name, key and workspace with Show tickets and Open on the web; description,
+// one scroll: its name, key and workspace with Show tickets, Open on the web and what other
+// modules let one do with a project (project.action); description,
 // repository and environments, which it reads (project/detail.js); then the lists other modules add
 // to a project (manage.related of "projects"), some drawn by a view of their own. It reads only while the panel shows it: a project
 // just selected, one opened again (bakers.projectAt), and on R. Each part fails on its own.
@@ -32,8 +33,12 @@ import { loadChoices, projectOf, selectedProject } from "../state.js";
 
 const CHECK_MS = 300;
 
-/** The contributions to a project. */
+/** The lists other modules add to a project. */
 const contributed = () => all("manage.related").filter((r) => r.of === "projects");
+/** What other modules let one do with it now: a button each, off with a reason.
+ *  @param {string} uuid @returns {{ id: string, label: string, action: any[], reason: string | null }[]} */
+const actionsOf = (uuid) =>
+  all("project.action").map(({ id, label, of }) => ({ id, label, ...of(uuid) }));
 
 export default class ProjectPanel {
   /** @type {import("gpui-kit").FocusHandle} init sets it; never focused from here but by a press */
@@ -41,7 +46,7 @@ export default class ProjectPanel {
   details = new ProjectDetails();
   /** @type {string | null} what the last read was for: project and when it was opened */
   key = null;
-  /** @type {string | null} what the other modules' lists last held, to redraw only on a change */
+  /** @type {string | null} what the other modules' parts last held, to redraw only on a change */
   seen = null;
   /** @type {Record<string, any>} the views of the contributions that draw themselves, by list */
   views = {};
@@ -68,12 +73,13 @@ export default class ProjectPanel {
     if (this.details.expire()) cx.notify();
     const uuid = selectedProject();
     if (!uuid || !panelShows("project")) return;
-    const seen = JSON.stringify(
+    const seen = JSON.stringify([
+      actionsOf(uuid),
       contributed().map((r) => {
         const state = r.state?.(uuid);
         return [r.rows(uuid), r.tool?.(uuid), state?.loaded, classify(state?.error)?.message];
       }),
-    );
+    ]);
     if (seen !== this.seen) {
       this.seen = seen;
       cx.notify();
@@ -108,6 +114,7 @@ export default class ProjectPanel {
   header(p, uuid) {
     const t = tokens();
     const url = p ? webUrl(p) : null;
+    const actions = actionsOf(uuid);
     return v_flex()
       .id("project-header")
       .gap(8)
@@ -160,6 +167,27 @@ export default class ProjectPanel {
               disabled: url === null,
               reason: NO_ADDRESS,
             }),
+          )
+          .children(
+            actions.map((a) =>
+              button(`project-action-${a.id}`, a.label, () => void perform(a.action), {
+                h: 24,
+                size: 12,
+                disabled: a.reason !== null,
+                reason: a.reason ?? "",
+              }),
+            ),
+          ),
+      )
+      .children(
+        actions
+          .filter((a) => a.reason !== null)
+          .map((a) =>
+            div()
+              .id(`project-action-reason-${a.id}`)
+              .text_size(11)
+              .text_color(t.muted)
+              .child(a.reason ?? ""),
           ),
       );
   }

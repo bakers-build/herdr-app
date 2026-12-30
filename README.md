@@ -26,6 +26,13 @@ started, stopped and set up right there. Show tickets shows the project's ticket
 in bakers. The projects themselves are only read here, and the names and values of their variables are never
 shown. After an update from a version without this panel, run the installer again.
 
+**Open as space** in the open project shows the Herdr space of its checkout, whatever that space is
+called, or makes one with the project's name. A checkout is the folder of one of your own runners in
+the project, online or not, on a machine Herdr is connected to. The only one on this computer is
+taken, else the only one there is; otherwise a menu asks, this computer first. Without a checkout the
+button is off and the reason stands below it. Symlinks, and `~` on other machines, are not resolved:
+for such a folder Herdr may make a second space or refuse it.
+
 **Threads** in the open project are agent conversations without a ticket. New thread needs a runner
 of your own in that project whose executor is `herdr-core`; without one the button is off and says
 why. A press on your running thread opens its terminal in a modal, once Herdr is connected to its

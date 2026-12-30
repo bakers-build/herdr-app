@@ -110,6 +110,9 @@ mods/bakers/
                                   autostart (bakers tool), assignment (dropsh update)
     store.js                      runners in memory; the queue of starts and stops, run by the
                                   window task and confirmed by the state read back
+    checkout.js                   a project's checkouts Herdr reaches (the folders of your own
+                                  runners), the one to use, and why there is none
+    operations/space              Open as space: shows the checkout's Herdr space or makes it
     presenter/                    its status, stop text, cmd-K rows; project (the project it leads to)
     view/project                  the runners of the open project: start, stop, settings
   machine/   module             a bakers machine
@@ -177,6 +180,7 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `tab` | kind (`ticket`, `project`) | `{ route?, props?(key), match?, home? }`: a keyed tab of the kind, or only a home tab (`project`); `match` reads the key (group 1) and the rest of the name (group 2), must accept `<key> <word>` (the key alone is tried as `<key> x`), and the kinds must not overlap; `home` is `{ name, route, index }`, and open home tabs stand first, in the order of `index` | `ticket`, `project` |
 | `rail.item` | e.g. `ticket` | `{ order, route }` | `ticket`, `project` |
 | `manage.related` | e.g. `project-tickets`, `project-threads`, `project-runners`, `project-machines` | `{ of, label, rows(id), route?, order?, optional?, state?(id) → { loaded, error }, open?(id), retry?, tool?(id) → { label, action, reason } }`: a list another module adds to the details of `of` (`projects`: the open project); an `optional` one is not drawn without rows; a row opens with the action `open(id)` and is no link without it; with a `route` the project panel makes that view once and draws it in place of the rows: it has `show(id)`, called before every drawing also while there are no rows, and `render()`; with `state` it says Loading…, None or the failure, whose Retry performs the action `retry`; `tool` is the button in the section's head, and a row may carry `tools` (buttons) and a `reason`; a button with a `reason` is off and says it | `runner`, `ticket`, `thread` |
+| `project.action` | e.g. `space` | `{ order, label, of(uuid) → { action, reason } }`: a button in the open project's header, after Show tickets and Open on the web, which performs `action`; with a `reason` (else null) it is off and the reason stands below the buttons | `runner` |
 | `project.count` | e.g. `open-tickets`, `active-runs` | `{ order, state() → { loaded, error }, of(uuid), text(n), retry? }`: a number of a project in the Projects tab, in words; `n` is `…` before the first read and `–` when it failed | `ticket` |
 | `palette.rows` | e.g. `runner.start`, `machine.include` | `{ rows(query) → { key, label, reason, action }[] }`: rows of the actions palette under Bakers | `runner`, `machine` |
 | `header.tool` | none today | `{ order, route }`: a button in the Tickets list header | none |
@@ -197,10 +201,10 @@ A type is any string. The registry knows none of them. The types the mod uses:
   whose view has `click()`.
 - `ticket/view/list.js` draws the `header.tool` contributions the same way.
 - `project/view/list.js` draws every `project.count` in each row, and `project/view/context.js`
-  every `manage.related` of `projects` (`ui/components/related.js`). So the project module names
+  every `project.action` and every `manage.related` of `projects` (`ui/components/related.js`). So the project module names
   neither tickets nor runners.
 - **A later module joins a project** through these: `manage.related` (a list in the open project),
-  `project.count` (a number in the Projects tab) and `tabs.panel` (a child of its own in the panel).
+  `project.action` (a button in its header), `project.count` (a number in the Projects tab) and `tabs.panel` (a child of its own in the panel).
 - `shell.status` also starts every `window.task` (now, and every `every` ms if it has one) and runs
   the key commands through `command`. One command is its own, `bakers.work`: it takes the work an
   overlay left (see Who loads, and when).
@@ -478,6 +482,8 @@ list *Machines not in Herdr* draw it.
     only in `register.js`. `list/registry.js` and `form/registry.js` are gone.
 13. **There is one mod.**
 14. **The mod says runner.** The word "conductor" appears only in names the server owns.
+15. **`project/` imports neither `ticket/` nor `runner/`.** What they add to a project comes
+    through the registry.
 
 ## Errors
 
