@@ -4,16 +4,15 @@
 // placementDrift; every difference is named in README.md under "## Terminal deviations".
 // No drawing, no reads.
 
-/** The panel's regions, each in screen order. properties: the property rows' fields as drawn,
- *  property-rows: their rows (fields joined by a space), relations: the collapsed Relations block
+/** The panel's regions, each in screen order. properties: the fields under
+ *  Properties, one per line, relations: the collapsed Relations block
  *  (view/inspector.js draws from these); below: the run
  *  under the panel; tabs: the ticket's tabs; actions: ticketActions (operations/actions.js) in its order;
  *  edit: the fields of the Edit... dialog (form/edit.js ticketEditForm). */
 export const PANEL_PLACEMENT = {
   canvas: ["Description", "Acceptance criteria", "Documents", "Summary", "Comments", "Activity"],
   documents: ["Spec", "Plan", "Test plan", "Review"],
-  inspector: ["Reviews", "Properties", "Relations", "Code", "Links", "Status", "Agent and runner"],
-  reviews: ["List"],
+  inspector: ["Properties", "Relations", "Code", "Links", "Status", "Agent and runner"],
   properties: [
     "assignee_user_id",
     "reviewers",
@@ -24,12 +23,6 @@ export const PANEL_PLACEMENT = {
     "recipe",
     "time_estimate",
     "time_logged",
-  ],
-  "property-rows": [
-    "assignee_user_id reviewers",
-    "ticket_type priority labels",
-    "conductor_id recipe",
-    "time_estimate time_logged",
   ],
   relations: ["parent_id", "blocked_by", "origin"],
   code: ["branch_name", "base_branch"],

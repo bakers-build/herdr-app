@@ -308,23 +308,6 @@ test("context: documents are the present kinds in web order, the newest of each"
   expect(context({ ...detail, comments: [] }, o).documents).toEqual([]);
 });
 
-test("context: reviews are the review comments, newest last, folded", () => {
-  const review = (id: string, m: number) => ({
-    id,
-    type: "review",
-    author: "pg",
-    created: new Date(min(m)).toISOString(),
-    body: `Verdict ${id}\n\nMore.`,
-  });
-  // comments come oldest first (toDetail sorts them)
-  const vm = context({ ...detail, comments: [review("r1", 60), review("r2", 5)] }, o);
-  expect(vm.reviews.map((r: any) => [r.key, r.firstLine, r.foldable])).toEqual([
-    ["r1", "Verdict r1", true],
-    ["r2", "Verdict r2", true],
-  ]);
-  expect(context(detail, o).reviews).toEqual([]);
-});
-
 test("context: properties read like the web; an older server's missing values are None", () => {
   const value = (ticket: any, field: string) => {
     const vm = context({ ...detail, ticket: { ...detail.ticket, ...ticket } }, o);

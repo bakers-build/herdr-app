@@ -1,5 +1,5 @@
-// The Ticket panel's inspector as the web draws it (spec d6e75db0, web bakers-build next
-// 5b8874c1): property rows from PANEL_PLACEMENT, Relations and Code collapsed with a summary.
+// The Ticket panel's inspector (spec d6e75db0, web bakers-build next 5b8874c1): Properties from
+// PANEL_PLACEMENT, one per line, Relations and Code collapsed with a summary.
 import { beforeEach, expect, test } from "bun:test";
 import { activeSpace, backend, read, resetMod } from "../../fixtures/shop";
 import {
@@ -22,6 +22,7 @@ import {
 const { PANEL_PLACEMENT }: any = await import("../../../mods/bakers/ticket/placement.js");
 const { publishNote }: any = await import("../../../mods/bakers/ticket/fields.js");
 const { share, version }: any = await import("../../../mods/bakers/core/signal.js");
+const { INSPECTOR_BESIDE_MIN }: any = await import("../../../mods/bakers/ticket/view/context.js");
 
 beforeEach(() => {
   reset();
@@ -58,35 +59,30 @@ const USERS = [
   { id: "usr-pat", display_name: "Pat Ray" },
 ];
 
-test("the property rows are drawn from the placement's rows, without headings between them", async () => {
+test("every property takes a line of its own, full width, in the placement's order, at every panel width", async () => {
   const copy = await panel();
-  const root = copy.render();
-  const rows = PANEL_PLACEMENT["property-rows"].map((r: string) => r.split(" "));
-  rows.forEach((fields: string[], i: number) => {
-    const row = find(root, `prop-row-${i}`);
-    expect(row).toBeDefined();
-    const cells = row.nodes.flatMap((line: any) => line.nodes.map((n: any) => n.calls.id?.[0]));
-    expect(cells).toEqual(fields.map((f) => `prop-${f}`));
-  });
-  expect(texts(find(root, "properties"))[0]).toBe("PROPERTIES");
-  expect(texts(find(root, "properties")).filter((t) => /^[A-Z ]+$/.test(t))).toEqual([
-    "PROPERTIES",
-  ]);
-});
-
-test("a multi-value property takes a line of its own, full width; single ones share theirs", async () => {
-  const root = (await panel()).render();
-  const lines = (i: number) =>
-    find(root, `prop-row-${i}`).nodes.map((line: any) =>
-      line.nodes.map((n: any) => n.calls.id?.[0]),
-    );
-  expect(lines(0)).toEqual([["prop-assignee_user_id"], ["prop-reviewers"]]);
-  expect(lines(1)).toEqual([["prop-ticket_type", "prop-priority"], ["prop-labels"]]);
-  expect(lines(2)).toEqual([["prop-conductor_id", "prop-recipe"]]);
-  expect(lines(3)).toEqual([["prop-time_estimate", "prop-time_logged"]]);
-  for (const f of ["reviewers", "labels"])
-    expect(find(root, `prop-${f}`).calls.w_full).toBeTruthy();
-  expect(find(root, "prop-ticket_type").calls.w_full).toBeUndefined();
+  for (const width of [INSPECTOR_BESIDE_MIN, INSPECTOR_BESIDE_MIN - 1]) {
+    find(copy.render(), "ticket-panel").calls.on_size_change[0]({ width, height: 800 }, cx());
+    const root = copy.render();
+    expect(Boolean(find(root, "panel-columns"))).toBe(width === INSPECTOR_BESIDE_MIN);
+    const [heading, ...rows] = find(root, "properties").nodes;
+    expect(texts(heading)).toEqual(["PROPERTIES"]);
+    expect(rows.map((n: any) => n.calls.id?.[0])).toEqual([
+      "prop-assignee_user_id",
+      "prop-reviewers",
+      "prop-ticket_type",
+      "prop-priority",
+      "prop-labels",
+      "prop-conductor_id",
+      "prop-recipe",
+      "prop-time_estimate",
+      "prop-time_logged",
+    ]);
+    for (const row of rows) {
+      expect(row.calls.w_full).toBeTruthy();
+      expect(row.calls.flex_1).toBeUndefined();
+    }
+  }
 });
 
 test("each property shows its label and value; empty ones a muted None", async () => {
