@@ -2,8 +2,8 @@
 // read, when bakers holds nothing and when the reader may not see it.
 
 export const LOADING = "Loading…";
-export const NONE = "None";
-export const HIDDEN = "Not readable for you";
+const NONE = "None";
+const HIDDEN = "Not readable for you";
 /** The server only leaves out environments the reader may not see, so none is never certain. */
 export const NO_ENVIRONMENT = "None that you can see";
 export const NO_ADDRESS = "The address of its web page is not known";

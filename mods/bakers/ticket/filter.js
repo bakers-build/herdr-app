@@ -4,7 +4,7 @@
 // project uuids, none = every project): Clear, the rail and the status click keep it. This
 // module draws nothing.
 import { setShared, shared } from "herdr";
-import { currentProjects, pruneProjects, setProjects, toggleProject } from "../project/state.js";
+import { currentProjects, setProjects, toggleProject } from "../project/state.js";
 import { listFor } from "./list/index.js";
 import { onMyRunner, STATES } from "./rules.js";
 
@@ -33,7 +33,7 @@ export const setFilter = (patch) => setShared("bakers.filter", { ...currentFilte
 
 export const clearFilter = () => setShared("bakers.filter", { ...DEFAULT_FILTER });
 
-export { currentProjects, pruneProjects, setProjects, toggleProject };
+export { currentProjects, setProjects, toggleProject };
 
 /** Whether a record belongs to the chosen projects. @param {any} r @param {string[]} projects */
 const inProjects = (r, projects) => !projects.length || projects.includes(r.project);

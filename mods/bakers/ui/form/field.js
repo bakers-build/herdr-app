@@ -8,7 +8,7 @@ import { classify } from "../../core/errors.js";
 import { tokens } from "../theme.js";
 
 /** What a field shows when the server does not tell its value. */
-export const UNKNOWN = "Not reported by bakers";
+const UNKNOWN = "Not reported by bakers";
 
 /**
  * @typedef {{ name: string, label: string, value: any, text?: string | null,

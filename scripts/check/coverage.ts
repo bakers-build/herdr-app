@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 
 /** The measured baseline (HERDRAPP-4: lines 92.76 %, functions 90.23 %), rounded down to a whole percent. Raise it, never lower it. */
-export const FLOOR = { lines: 0.92, functions: 0.9 };
+const FLOOR = { lines: 0.92, functions: 0.9 };
 
 export type Coverage = { lines: number; functions: number };
 
