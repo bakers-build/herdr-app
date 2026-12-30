@@ -28,6 +28,12 @@ test("withNode inserts after a sibling", () => {
   expect(out.children[1]).toEqual({ id: "status" });
 });
 
+test("withNode without a sibling puts the node last", () => {
+  const out = herdr.withNode(tree(), { id: "run" }, "body", null);
+  expect(out.children[0].children.map((c: any) => c.id)).toEqual(["main", "side", "run"]);
+  expect(herdr.withNode(tree(), { id: "run" }, "nope", null)).toBe(null);
+});
+
 test("withNode gives null without the parent or the sibling", () => {
   expect(herdr.withNode(tree(), { id: "run" }, "nope", "main")).toBe(null);
   expect(herdr.withNode(tree(), { id: "run" }, "body", "nope")).toBe(null);

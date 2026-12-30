@@ -175,3 +175,11 @@ export function asWanted(tree) {
   const panel = findNode(tree, "panel");
   if (panel && stack && width && Date.now() - width.at < LAG_MS) panel.size = { ...width.size };
 }
+
+/** Asks again for the front and its width when they changed after `since`: a tree copied before then
+ *  landed later. @param {number} since */
+export function putBack(since) {
+  const w = /** @type {{ front: Front, at: number } | undefined} */ (shared("bakers.front"));
+  if (w && w.at >= since) run("layout.select", { stack: CENTER, child: childOf(w.front) });
+  if (width && width.at >= since) run("layout.resize", { id: "panel", ...width.size });
+}
