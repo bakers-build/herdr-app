@@ -291,10 +291,13 @@ export function createStore(api, options = {}) {
     return true;
   };
 
-  /** @param {Read} read @param {unknown} error */
+  /** Who waits is told; it is a failure to show only while nothing newer has landed for the ticket.
+   *  @param {Read} read @param {unknown} error */
   const failRead = (read, error) => {
     if (!end(read)) return;
-    failures.set(keyOf(read.id), { at: read.seq, error: about(nameOf(read.id), error) });
+    const key = keyOf(read.id);
+    if (read.seq > Math.max(listed, detailAt.get(key) ?? 0))
+      failures.set(key, { at: read.seq, error: about(nameOf(read.id), error) });
     read.no(error);
     tell();
   };

@@ -249,9 +249,13 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
         .map(({ uuid, state, closed, owner }: any) => ({ uuid, state, closed, owner }))
         .sort(byUuid);
     const listed: Map<string, any[]> = await tickets.listRuns();
-    // Without a run whose runner has an owner this would compare nothing.
-    expect([...listed.values()].flat().some((r) => r.owner)).toBe(true);
-    for (const [ticket, runs] of [...listed].slice(0, 10))
+    const owned = (runs: any[]) => runs.some((r) => r.owner);
+    // Tickets with an owned run first: without one among the compared, no owner is compared.
+    const compared = [...listed]
+      .sort(([, a], [, b]) => Number(owned(b)) - Number(owned(a)))
+      .slice(0, 10);
+    expect(compared.some(([, runs]) => owned(runs))).toBe(true);
+    for (const [ticket, runs] of compared)
       expect(facts((await tickets.readTicket(ticket)).runs)).toEqual(facts(runs));
   });
 

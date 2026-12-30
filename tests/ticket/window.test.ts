@@ -132,7 +132,17 @@ test("requested tickets are read by the window's own task, one that hangs holdin
   expect(getStore().started).toBeNull();
   expect(getStore().isFresh("SHOP-57")).toBe(true);
   expect(loadError()).toBeNull();
-  // the task ends the hanging read by the clock
+  // the task ends the hanging read by the clock; the refresh since then is newer: nothing to show
+  setSystemTime(new Date(Date.now() + 30_000));
+  await task.run();
+  await flush();
+  expect(loadError()).toBeNull();
+  // the ticket is free again; a read that hangs with nothing newer is shown
+  env.calls.length = 0;
+  requestTicket("SHOP-41");
+  void task.run();
+  await flush();
+  expect(reads("u41").length).toBe(1);
   env.fetch = serve;
   setSystemTime(new Date(Date.now() + 30_000));
   await task.run();

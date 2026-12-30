@@ -847,6 +847,26 @@ test("a request made during a read that never answers is read once that read is 
   expect((await queued).ticket.title).toBe("second");
 });
 
+for (const [how, end] of [
+  ["never answers", (_api: any, expire: () => void) => expire()],
+  ["is refused", (api: any) => api.reads[0].no(new Error("HTTP 500"))],
+] as const) {
+  test(`a ticket read that ${how} is no failure once a newer refresh has landed`, async () => {
+    let clock = NOW;
+    const { api, store } = await loaded({ now: () => clock });
+    const old = store.ticket("SHOP-41").catch((e: any) => e);
+    const refresh = store.refresh();
+    api.lists[1].ok(listing());
+    await refresh;
+    end(api, () => {
+      clock += 30_000;
+      store.expire();
+    });
+    expect(await old).toBeInstanceOf(Error);
+    expect(store.failure()).toBeNull();
+  });
+}
+
 test("a failed requested ticket keeps its row and is named by the failure until it is read or refreshed", async () => {
   const { api, store } = await loaded();
   const failing = async (id: string) => {

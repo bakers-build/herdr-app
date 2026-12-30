@@ -1,6 +1,6 @@
 // The writes of ticket/commands.js that the section form sends, and the rules it reads.
 import { beforeEach, expect, test } from "bun:test";
-import { activeSpace, backend, list, read, resetMod } from "../fixtures/shop";
+import { activeSpace, backend, read, resetMod } from "../fixtures/shop";
 import { cli, env, fetched, reset, tools } from "../harness";
 
 const commands: any = await import("../../mods/bakers/ticket/commands.js");
@@ -149,31 +149,38 @@ test("labels the server sends without names are no conflict", async () => {
 });
 
 test("a save answered while an older refresh is still open keeps the new value", async () => {
-  await shop();
+  await shop({
+    bakers_ticket_update: (a: any) => {
+      read.u41.priority = a.priority;
+      return {};
+    },
+  });
   const serve = env.fetch;
-  // The list of the refresh is taken before the save and answers only after it.
+  // The list of the refresh is answered before the save and arrives only after it.
+  let captured = () => {};
+  const taken = new Promise<void>((ok) => (captured = ok));
   let release = () => {};
   const gate = new Promise<void>((ok) => (release = ok));
   env.fetch = async (url: string, opts?: any) => {
     const answer = await serve(url, opts);
-    if (/bb_ticket\/bb_ticket\?/.test(url) && url.includes("closed")) await gate;
+    if (/bb_ticket\/bb_ticket\?/.test(url) && url.includes("closed")) {
+      captured();
+      await gate;
+    }
     return answer;
   };
-  const refresh = store.refresh();
-  await Bun.sleep(5);
-  const row: any = list.find((t) => t.id === "u41");
-  const before = row.title;
-  row.title = "Saved title";
-  try {
-    store.requestTicket("SHOP-41");
+  const listed = () => store.getStore().tickets.find((t: any) => t.id === "u41").priority;
+  await withRead({}, async () => {
+    const refresh = store.refresh();
+    await taken;
+    expect(await saveField("SHOP-41", "priority", 2, { value: 1 })).toBe("saved");
     await store.serveRequested();
-    expect(store.getStore().byId("SHOP-41").title).toBe("Saved title");
+    expect(listed()).toBe(1);
     release();
     await refresh;
-    expect(store.getStore().byId("SHOP-41").title).toBe("Saved title");
-  } finally {
-    row.title = before;
-  }
+    expect(listed()).toBe(1);
+    expect(priority()).toBe(1);
+  });
 });
 
 const SHOP = { ticket: "SHOP-41" };
