@@ -4,7 +4,7 @@
 // get("tab", kind) = { route?, props?(key), match? }.
 // The preview tab is the key in shared("bakers.preview") = { id, index }; index is where the
 // replaced preview stood, applied by reconcile() once the new tab shows up.
-import { focused, run, setShared, shared, spaces } from "herdr";
+import { focused, panes, run, setShared, shared, spaces } from "herdr";
 import { all, get } from "./registry.js";
 
 const PENDING_MS = 3000;
@@ -28,6 +28,17 @@ export function parseName(name) {
 function space() {
   return spaces().find((s) => s.active) ?? null;
 }
+
+/** The program in a tab: the agent's before another. @param {string} id */
+export function programOf(id) {
+  const mine = panes().filter((p) => p.tab === id);
+  return (mine.find((p) => p.program?.agent) ?? mine[0])?.program;
+}
+
+/** A tab's name; one Herdr named itself (tb2) is called by its program.
+ *  @param {{ id: string, name: string }} tab */
+export const plainName = ({ id, name }) =>
+  /^tb\d+$/.test(name) ? (programOf(id)?.name ?? "Terminal") : name;
 
 /** @param {string} kind @returns {{ tab: any, key: string, rest: string }[]} */
 export function keyedTabs(kind) {

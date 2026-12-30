@@ -14,11 +14,11 @@
 // The window button icons are Herdr's own, mods/tabs/win-*.svg, shipped with every install.
 import { div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
-import { spaces, panes, run, openOverlay, window, layout, settings, shared } from "herdr";
+import { spaces, run, openOverlay, window, layout, settings, shared } from "herdr";
 import { isDetail, showDetail, showTerminals } from "../../core/front.js";
 import { hidePanel, showPanel } from "../../core/herdr.js";
 import { all } from "../../core/registry.js";
-import { parseName, preview, reconcile } from "../../core/tabs.js";
+import { parseName, plainName, preview, programOf, reconcile } from "../../core/tabs.js";
 import { openObject } from "../../core/side.js";
 import { tokens } from "../../ui/theme.js";
 
@@ -168,12 +168,8 @@ export default class BakersTabs {
         label: decorations.find((d) => d?.label)?.label,
         dot: decorations.find((d) => d?.dot)?.dot,
       };
-      const program = keyed
-        ? null
-        : (panes().find((p) => p.tab === c.id && p.program?.agent)?.program ??
-          panes().find((p) => p.tab === c.id)?.program);
-      const plain = /^tb\d+$/.test(c.name) ? (program?.name ?? "Terminal") : c.name;
-      const name = decoration?.label ?? plain;
+      const program = keyed ? null : programOf(c.id);
+      const name = decoration?.label ?? plainName(c);
       const dot = decoration?.dot ?? null;
       const shows = c.active && !detail;
       return h_flex()

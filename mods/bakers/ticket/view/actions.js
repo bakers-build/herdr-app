@@ -1,7 +1,7 @@
 // ticket/view/actions: the actions palette (cmd-K, route ticket.actions, a window Herdr centres),
 // navigated like Raycast: a stack of pages, each with its own field. The first page lists the
 // target's actions (props.ticket, from frontTicket), the commands that carry a label with the rows
-// other modules add (palette.rows) and, with
+// other modules add (palette.rows; one with a group stands under that title) and, with
 // text typed, the matching tickets. Change state, Move to, Go to ticket and a ticket's actions are
 // pages; nothing opens a popup elsewhere, only the confirming dialogs. Typing matches fuzzily
 // (core/fuzzy.js), best first. An action that cannot run stays listed with its reason and is
@@ -384,15 +384,19 @@ export default class Actions {
               : () => this.command(c.id),
         };
       });
-    const more = all("palette.rows").flatMap((p) =>
+    /** @param {any} p a contribution (palette.rows) */
+    const rowsOf = (p) =>
       p.rows(q).map((/** @type {any} */ r) => ({
         key: r.key,
         label: r.label,
         reason: r.reason,
         run: (/** @type {any} */ cx) => this.perform(r.action, cx),
-      })),
-    );
+      }));
+    const others = all("palette.rows");
+    const more = others.filter((p) => !p.group).flatMap(rowsOf);
     out.push({ title: "Bakers", rows: filter([...commands, ...more], q) });
+    for (const p of others.filter((p) => p.group))
+      out.push({ title: p.group, rows: filter(rowsOf(p), q) });
     if (q) out.push({ title: "Tickets", rows: this.ticketRows(q, MAX_TICKETS) });
     return out.filter((s) => s.rows.length);
   }

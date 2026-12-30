@@ -1,6 +1,7 @@
 // runner/operations/space: opening a project as a Herdr space: the space of its checkout is shown,
 // or made when there is none. Several checkouts are asked about in a menu.
 import { notify, run, spaces } from "herdr";
+import { isDetail, showTerminals } from "../../core/front.js";
 import { openRoute } from "../../core/router.js";
 import { checkoutsOf, chosen, normalized, whyNoCheckout } from "../checkout.js";
 
@@ -38,6 +39,8 @@ export function showSpace({ folder, herdr, name }) {
     (s) => s.machine === herdr && normalized(s.folder || "~", s.machine) === folder,
   );
   const space = found.find((s) => s.active) ?? found[0];
+  // Herdr tells no change when the space is the active one already.
+  if (isDetail()) showTerminals();
   // run() answers nothing: a refusal (a deleted folder) is shown by Herdr itself, as a toast.
   if (space) run("space.select", { id: space.id });
   // Always with the machine, "" for this computer: without it Herdr takes the active space's.

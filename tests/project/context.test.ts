@@ -426,7 +426,9 @@ test("Open as space opens the project's checkout", async () => {
   env.calls.length = 0;
   click(spaceButton(copy));
   await flush(1);
+  // the project is in front: the space's terminals come forward
   expect(runs()).toEqual([
+    ["layout.select", { stack: "center", child: "main" }],
     ["space.new", { name: "acme-shop", folder: "/work/acme-shop", machine: "" }],
   ]);
 });

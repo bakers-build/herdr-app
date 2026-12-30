@@ -78,3 +78,24 @@ test("goto opens the palette on its tickets page, with a text when given", async
   const [plain] = await command("goto", { tab: "t0" });
   expect(plain.props).toEqual({ view: "ticket.actions", ticket: null, page: "tickets" });
 });
+
+const run = () => env.calls.filter((c) => c.fn === "run").map((c) => c.args[0]);
+
+test("tickets shows the sidebar and gives the tree the keyboard", async () => {
+  findNode(env.layout, "sidebar").hidden = true;
+  await command("tickets", { tab: "t6" });
+  expect(run()).toContain("layout.show");
+  expect(env.shared["bakers.keyboard"]).toMatchObject({ by: "tree" });
+});
+
+test("panel brings the detail to the front, and when it is there hides and shows its side", async () => {
+  await command("panel", { tab: "t6" }, { "bakers.selected": "SHOP-41" });
+  expect(env.shared["bakers.front"]).toMatchObject({ front: "ticket" });
+  expect(env.shared["bakers.sideHidden"]).toBeFalsy();
+  reset();
+  resetMod();
+  inFront();
+  findNode(env.layout, "panel").hidden = false;
+  await command("panel", { tab: "t6" }, { "bakers.selected": "SHOP-41" });
+  expect(env.shared["bakers.sideHidden"]).toBe(true);
+});

@@ -31,8 +31,9 @@ export const actions = {
 
 export const tickets = { label: "Projects and tickets", run: () => showTree() };
 
+/** cmd-shift-T: the ticket or project to the front; when it is there, its sidebar off and on. */
 export const panel = {
-  label: "Ticket panel",
+  label: "Show detail, hide or show its sidebar",
   run: () => toggleSide(),
 };
 
