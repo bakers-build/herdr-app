@@ -5,7 +5,7 @@
 // Pattern from Herdr's scripts/picker.test.ts (v0.1.15), extended to ES-module imports.
 import { mock } from "bun:test";
 
-export type Call = { fn: string; args: unknown[] };
+type Call = { fn: string; args: unknown[] };
 
 export class El {
   kind: string;
@@ -121,11 +121,6 @@ export function ownerOf(state: unknown): string | undefined {
   return retained.get(state)?.owner;
 }
 
-/** The copy whose host call is live now. */
-export function liveCopy(): string {
-  return live;
-}
-
 /** Runs `fn` as a call of `copy`, synchronously: what it creates belongs to `copy`. */
 export function asCopy<T>(copy: string, fn: () => T): T {
   const prev = live;
@@ -210,7 +205,7 @@ const record =
     return result ? result(...args) : null;
   };
 
-export class InputStub {
+class InputStub {
   text: string;
   placeholder?: string;
   handlers: Record<string, (e: unknown, cx: unknown) => void> = {};
@@ -551,7 +546,7 @@ export function tools(): [string, any][] {
     });
 }
 
-export const TOKEN = {
+const TOKEN = {
   base_url: "https://bakers.test",
   token: "t0k3n",
   token_type: "Bearer",
