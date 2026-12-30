@@ -128,6 +128,9 @@ function dump(bin: string, env: Record<string, string>, tmp: string, app: Bun.Su
 export async function startWindow(o: {
   server: Server;
   tree: string;
+  /** Start as for a person who knows Herdr and has the seeded project selected: no welcome over
+   *  the window (no command closes it), no word of an update. */
+  known?: boolean;
   log: Log;
 }): Promise<HerdrWindow> {
   const tmp = mkdtempSync(join(tempRoot(), "he2e-"));
@@ -153,8 +156,17 @@ export async function startWindow(o: {
     // The Projects filter narrows the list to the seeded project; the open list needs no signed-in user.
     writeFileSync(
       join(home, "shared.json"),
-      JSON.stringify({ "bakers.projects": [o.server.project], "bakers.view": "open" }),
+      JSON.stringify({
+        "bakers.projects": [o.server.project],
+        "bakers.view": "open",
+        ...(o.known && { "frame.welcomed": "skipped", "bakers.project": o.server.project }),
+      }),
     );
+    if (o.known)
+      writeFileSync(
+        join(home, "update-notes.json"),
+        JSON.stringify({ last_run: pin(o.tree).herdr, presented: [] }),
+      );
     bin = await herdrBinary(o.tree);
     // The mod writes the layout with the herdr-app command, which an install puts on the PATH.
     env.PATH = `${dirname(bin)}:${env.PATH}`;
