@@ -376,7 +376,6 @@ test("the panel draws the whole ticket in order, canvas then inspector, nothing 
     "zone-summary",
     "zone-comments",
     "zone-activity",
-    "group-reviews",
     "group-properties",
     "group-code",
     "group-links",
