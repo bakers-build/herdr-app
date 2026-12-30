@@ -171,7 +171,10 @@ export function ownRun(name, args) {
  *  @param {number} [now] */
 export function followTerminals(now = Date.now()) {
   const before = seen;
-  seen = look();
+  const next = look();
+  // A window just started has no spaces yet; the first that come are no change of the user's.
+  if (!before && !next.space) return;
+  seen = next;
   const agent = pressed?.() && focused()?.pane != null;
   pressed = null;
   if (!before || front() === TERMINALS) return;

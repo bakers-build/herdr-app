@@ -416,8 +416,10 @@ describe.skipIf(!ON)("the tree layout", () => {
     expect(await tabs()).toEqual(expect.arrayContaining([one, two]));
 
     await close();
-    await start(); // the tabs are there again
+    await start(); // the tabs are there again, and the ticket in front
     expect(await tabs()).toEqual(expect.arrayContaining([one, two]));
+    await Bun.sleep(1000);
+    await showsRun(1);
     await press(`tab-${one}`);
     await showsRun(0);
 

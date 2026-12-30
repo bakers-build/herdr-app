@@ -231,6 +231,20 @@ test("a change of the mod's own tab or space command does not count, for 1 s", (
   expect(selected().length).toBe(1);
 });
 
+test("after a start the open object stays in front while Herdr's spaces arrive", () => {
+  env.spaces = [];
+  env.layout = tree({ center: "detail-ticket" });
+  f.followTerminals(NOW);
+  tabs(["a", "b"], "b");
+  clock = NOW + 250;
+  f.followTerminals(clock);
+  expect(runs()).toEqual([]);
+  tabs(["a", "b"], "a"); // the user's own change does count
+  clock = NOW + 500;
+  f.followTerminals(clock);
+  expect(selected()).toEqual([["layout.select", { stack: "center", child: "main" }]]);
+});
+
 const BOUNDS = { x: 0, y: 40, width: 280, height: 500 };
 const press = (x: number, y: number) =>
   f.pressedOutside({ position: { x, y }, bounds: BOUNDS }, NOW);
