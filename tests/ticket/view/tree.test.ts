@@ -168,13 +168,14 @@ test("Enter and cmd-Enter open the row again, also over Herdr's tabs", async () 
   }
 });
 
-test("/ goes to the search; it unfolds what matches and counts; Esc clears it", async () => {
+test("/ goes to the search; it counts what matches and folds nothing; Esc clears it", async () => {
   const copy = await tree();
   key(copy.render(), "/");
   expect(copy.inner.search.focused).toBe(true);
   copy.inner.search.handlers.focus({}, cx());
   copy.inner.search.type("card");
-  expect(rows(copy)).toEqual(["p1", "SHOP-1"]);
+  expect(rows(copy)).toEqual(["p1"]);
+  expect(texts(find(copy.render(), "project-p1"))).toEqual(["shop", "1"]);
   expect(texts(find(copy.render(), "tree-count"))).toEqual(["1 ticket"]);
   key(copy.render(), "n"); // a letter in the field is no key
   expect(env.calls.some((c) => c.fn === "openOverlay")).toBe(false);
@@ -216,14 +217,33 @@ test("a project without open tickets is found by the search", async () => {
   expect(findText(copy.render(), 'Nothing else matches "zzz".')).toBeDefined();
 });
 
-test("a project found by its name is unfolded by hand during the search", async () => {
+test("the arrow folds during a search and a filter, and that stays afterwards", async () => {
   const copy = await tree();
-  copy.inner.search.type("acmeapi"); // the project's key, in none of its tickets
-  expect(rows(copy)).toEqual(["p2"]);
-  click(find(copy.render(), "fold-p2"));
-  expect(rows(copy)).toEqual(["p2", "API-1"]);
-  click(find(copy.render(), "fold-p2"));
-  expect(rows(copy)).toEqual(["p2"]);
+  copy.inner.search.type("card");
+  click(find(copy.render(), "fold-p1"));
+  expect(rows(copy)).toEqual(["p1", "SHOP-1"]);
+  copy.inner.search.type("");
+  expect(rows(copy)).toEqual(["p2", "p1", "SHOP-1", "SHOP-2"]);
+  share("bakers.filter", { ...DEFAULT, type: "bug" });
+  await flush();
+  expect(rows(copy)).toEqual(["p1", "SHOP-1"]);
+  click(find(copy.render(), "fold-p1"));
+  expect(rows(copy)).toEqual(["p1"]);
+  share("bakers.filter", DEFAULT);
+  await flush();
+  expect(rows(copy)).toEqual(["p2", "p1"]);
+  expect(env.shared["bakers.unfolded"]).toEqual([]);
+});
+
+test("Right and Left fold under a filter as without one", async () => {
+  env.shared["bakers.filter"] = { ...DEFAULT, type: "bug" };
+  const copy = await tree();
+  key(copy.render(), "down");
+  key(copy.render(), "right");
+  expect(rows(copy)).toEqual(["p1", "SHOP-1"]);
+  expect(env.shared["bakers.unfolded"]).toEqual(["p1"]);
+  key(copy.render(), "left");
+  expect(rows(copy)).toEqual(["p1"]);
 });
 
 test("Enter in the search opens the ticket found, or the project found by its name", async () => {
@@ -231,10 +251,26 @@ test("Enter in the search opens the ticket found, or the project found by its na
   copy.inner.search.handlers.focus({}, cx());
   copy.inner.search.type("card");
   key(copy.render(), "enter");
-  expect(env.shared["bakers.selected"]).toBe("SHOP-1");
+  expect(env.shared["bakers.selected"]).toBe("SHOP-1"); // though its project is folded
+  expect(rows(copy)).toEqual(["p1"]);
+  expect(env.shared["bakers.unfolded"]).toBeUndefined();
   copy.inner.search.type("nil");
   key(copy.render(), "enter");
   expect(env.shared["bakers.project"]).toBe("p3");
+});
+
+test("Enter in the search stays on the folded project the arrows went to", async () => {
+  const copy = await tree();
+  copy.inner.search.handlers.focus({}, cx());
+  copy.inner.search.type("-"); // in every identifier
+  key(copy.render(), "down");
+  key(copy.render(), "down");
+  expect(env.shared["bakers.project"]).toBe("p1");
+  key(copy.render(), "enter");
+  expect(env.shared["bakers.selected"]).toBeUndefined();
+  copy.inner.search.type("card"); // another search starts anew
+  key(copy.render(), "enter");
+  expect(env.shared["bakers.selected"]).toBe("SHOP-1");
 });
 
 test("N and + open New ticket; R and ... Refresh read again", async () => {
@@ -256,6 +292,7 @@ test("N and + open New ticket; R and ... Refresh read again", async () => {
 });
 
 test("My runs is a button with its number", async () => {
+  env.shared["bakers.unfolded"] = ["p1"];
   const copy = await tree();
   expect(texts(find(copy.render(), "tree-my-runs"))).toEqual(["My runs", "1"]);
   click(find(copy.render(), "tree-my-runs"));
@@ -268,6 +305,7 @@ test("My runs is a button with its number", async () => {
 });
 
 test("the filter menu holds Mine, State, Label, Type and, while one is on, Clear", async () => {
+  env.shared["bakers.unfolded"] = ["p1"];
   const copy = await tree();
   click(find(copy.render(), "tree-filter"));
   const items = menu();
@@ -292,7 +330,7 @@ test("the filter menu holds Mine, State, Label, Type and, while one is on, Clear
 });
 
 test("the detail stays when its ticket is filtered out; Down then starts at the first row", async () => {
-  env.shared["bakers.unfolded"] = ["p2"];
+  env.shared["bakers.unfolded"] = ["p1", "p2"];
   const copy = await tree();
   click(find(copy.render(), "row-API-1"));
   env.calls.length = 0;
@@ -337,6 +375,7 @@ const closedOf = (n: number) =>
   }));
 
 test("Recently closed lists the server's closed tickets under their projects, 50 at a time", async () => {
+  env.shared["bakers.unfolded"] = ["p1"];
   env.shared["bakers.filter"] = { ...DEFAULT, state: "closed" };
   const copy = await tree({ tickets: [...TICKETS, ...closedOf(60)] });
   expect(rows(copy).slice(0, 3)).toEqual(["p1", "SHOP-900", "SHOP-899"]);
@@ -397,6 +436,7 @@ test("projects that fail say so with Retry; their tickets stand under Other mean
 });
 
 test("a closed page that fails, or hangs for 30 s, offers Retry", async () => {
+  env.shared["bakers.unfolded"] = ["p1"];
   env.shared["bakers.filter"] = { ...DEFAULT, state: "closed" };
   const copy = await tree({ tickets: [...TICKETS, ...closedOf(1)] });
   const good = env.fetch;

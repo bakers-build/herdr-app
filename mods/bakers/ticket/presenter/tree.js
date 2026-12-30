@@ -1,13 +1,13 @@
 // ticket/presenter/tree: the rows of the tree in the sidebar: the projects by name, below an unfolded
-// one its tickets in workflow order. A filter or a search leaves what matches and unfolds it for as
-// long as it is on.
+// one its tickets in workflow order. A filter or a search leaves what matches; it folds and unfolds
+// nothing.
 import { applyFilter, byName, isActive, matches } from "../filter.js";
 import { ALL_STATES } from "../rules.js";
 
 /**
  * @typedef {{ kind: "project", uuid: string, name: string, workspace: string | null, open: number,
- *   unfolded: boolean, fixed: boolean, named: boolean }} ProjectRow open: how many tickets it lists;
- *   workspace: only with several; fixed: a filter or search unfolds it; named: the search found it itself
+ *   unfolded: boolean, named: boolean }} ProjectRow open: how many tickets it lists, also folded;
+ *   workspace: only with several; named: the search found it itself
  * @typedef {{ kind: "ticket", id: string, uuid: string, project: string, state: string,
  *   title: string }} TicketRow
  * @typedef {ProjectRow | TicketRow} Row
@@ -32,7 +32,8 @@ const inOrder = (records) =>
  * @param {{ projects: Project[], records: any[], filter: import("../filter.js").Filter,
  *   query: string, user: import("../filter.js").User | null, unfolded: string[] }} o
  *   records: the open tickets, or with the state "closed" the closed ones read so far
- * @returns {{ rows: Row[], matches: number | null }} matches: null without a filter and a search
+ * @returns {{ rows: Row[], matches: number | null, first: Row | null }} matches: null without a filter
+ *   and a search; first: what a search found first, also in a folded project
  */
 export function treeRows({ projects, records, filter, query, user, unfolded }) {
   const q = query.trim().toLowerCase();
@@ -61,34 +62,38 @@ export function treeRows({ projects, records, filter, query, user, unfolded }) {
   /** @type {Row[]} */
   const rows = [];
   let count = 0;
+  /** @type {Row | null} */
+  let first = null;
   for (const { uuid, name, workspace, named } of groups) {
     const all = by.get(uuid) ?? [];
     const hits = q ? all.filter((r) => matches(r, q)) : all;
     if (!hits.length && !named) continue;
     count += hits.length;
     const shown = hits.length ? hits : all;
-    const fixed = on && hits.length > 0;
-    const open = fixed || unfolded.includes(uuid);
-    rows.push({
+    const open = unfolded.includes(uuid);
+    /** @type {ProjectRow} */
+    const project = {
       kind: "project",
       uuid,
       name,
       workspace,
       open: shown.length,
       unfolded: open,
-      fixed,
       named,
-    });
-    if (!open) continue;
-    for (const r of closed ? shown : inOrder(shown))
-      rows.push({
-        kind: "ticket",
-        id: r.id,
-        uuid: r.uuid,
-        project: uuid,
-        state: r.state,
-        title: r.title ?? "",
-      });
+    };
+    const tickets = (closed ? shown : inOrder(shown)).map(
+      (r) =>
+        /** @type {TicketRow} */ ({
+          kind: "ticket",
+          id: r.id,
+          uuid: r.uuid,
+          project: uuid,
+          state: r.state,
+          title: r.title ?? "",
+        }),
+    );
+    if (q) first ??= named ? project : tickets[0];
+    rows.push(project, ...(open ? tickets : []));
   }
-  return { rows, matches: on ? count : null };
+  return { rows, matches: on ? count : null, first };
 }

@@ -57,7 +57,7 @@ test("projects by name, with the number of open tickets; done and cancelled do n
     workspace: null,
     open: 2,
     unfolded: false,
-    fixed: false,
+
     named: false,
   });
 });
@@ -80,19 +80,18 @@ test("a project without open tickets is missing, and found by its name or key", 
   expect(short({ query: "nil" })).toEqual(["▸ empty 0"]);
 });
 
-test("a filter leaves the matching tickets, unfolds their projects and counts", () => {
-  expect(short({ filter: { label: "ui" } })).toEqual(["▾ Api 1", "API-1", "▾ shop 1", "SHOP-1"]);
+test("a filter or a search leaves the matching tickets, counts them and folds nothing", () => {
+  expect(short({ filter: { label: "ui" } })).toEqual(["▸ Api 1", "▸ shop 1"]);
+  expect(short({ filter: { label: "ui" }, unfolded: ["p1"] })).toEqual([
+    "▸ Api 1",
+    "▾ shop 1",
+    "SHOP-1",
+  ]);
   expect(rows({ filter: { label: "ui" } }).matches).toBe(2);
-  expect(short({ query: " CARD " })).toEqual(["▾ shop 1", "SHOP-2"]);
-  expect(short({ query: "shop-1" })).toEqual(["▾ shop 1", "SHOP-1"]);
-  expect(rows({ query: "nothing like it" })).toEqual({ rows: [], matches: 0 });
-});
-
-test("without the filter the projects are folded as unfolded says", () => {
-  const unfolded = ["p2"];
-  short({ unfolded, filter: { label: "ui" } });
-  expect(unfolded).toEqual(["p2"]);
-  expect(short({ unfolded })).toEqual(["▾ Api 1", "API-1", "▸ shop 2"]);
+  expect(short({ query: " CARD " })).toEqual(["▸ shop 1"]);
+  expect(rows({ query: "card" }).matches).toBe(1);
+  expect(short({ query: "shop-1", unfolded: ["p1"] })).toEqual(["▾ shop 1", "SHOP-1"]);
+  expect(rows({ query: "nothing like it" })).toEqual({ rows: [], matches: 0, first: null });
 });
 
 test("a project found only by its name keeps its fold and has all its tickets", () => {
@@ -103,8 +102,12 @@ test("a project found only by its name keeps its fold and has all its tickets", 
 });
 
 test("My runs and Label together narrow both", () => {
-  expect(short({ filter: { myRuns: true } })).toEqual(["▾ shop 2", "SHOP-2", "SHOP-1"]);
-  expect(short({ filter: { myRuns: true, label: "ui" } })).toEqual(["▾ shop 1", "SHOP-1"]);
+  const unfolded = ["p1"];
+  expect(short({ unfolded, filter: { myRuns: true } })).toEqual(["▾ shop 2", "SHOP-2", "SHOP-1"]);
+  expect(short({ unfolded, filter: { myRuns: true, label: "ui" } })).toEqual([
+    "▾ shop 1",
+    "SHOP-1",
+  ]);
 });
 
 test("tickets of a project the list does not know stand under Other, last", () => {
@@ -120,7 +123,7 @@ test("tickets of a project the list does not know stand under Other, last", () =
 
 test("Recently closed lists the closed tickets it is given in their order", () => {
   const records = [ticket("SHOP-9", "p1", "done"), ticket("SHOP-8", "p1", "cancelled")];
-  expect(short({ filter: { state: "closed" }, more: { records } })).toEqual([
+  expect(short({ filter: { state: "closed" }, unfolded: ["p1"], more: { records } })).toEqual([
     "▾ shop 2",
     "SHOP-9",
     "SHOP-8",

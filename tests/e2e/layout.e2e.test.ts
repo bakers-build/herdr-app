@@ -73,8 +73,8 @@ const PATCHES: Record<string, [string, string][]> = {
   "ticket/view/comments.js": [[".id(`comment-${c.key}`)", at('"comment"')]],
   "ticket/view/tree.js": [
     [
-      'this.search.on("change", (_e, cx) => cx.notify());',
-      `this.search.on("change", () => setShared("${PROBE}-search", this.search.value()));`,
+      "this.picked = false;\n      cx.notify();",
+      `setShared("${PROBE}-search", this.search.value());`,
     ],
     ['.id("tree")', at('"tree"')],
     [".id(id)", at("id")],

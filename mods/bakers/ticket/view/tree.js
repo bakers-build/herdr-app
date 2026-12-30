@@ -84,6 +84,8 @@ export default class Tree {
   handle = /** @type {any} */ (null);
   search = InputState.new({ placeholder: "Search" });
   searching = false;
+  /** Whether a row was opened since the search last changed: Enter then stays on it. */
+  picked = false;
   /** @type {import("gpui-base").ScrollHandle} */
   scroll = /** @type {any} */ (null);
   /** @type {string | null} the row the keys are on */
@@ -101,7 +103,10 @@ export default class Tree {
   init(_props, cx) {
     this.handle = cx.focus_handle();
     this.scroll = ScrollHandle.new();
-    this.search.on("change", (_e, cx) => cx.notify());
+    this.search.on("change", (_e, cx) => {
+      this.picked = false;
+      cx.notify();
+    });
     this.search.on("focus", (_e, cx) => {
       this.searching = true;
       cx?.notify?.();
@@ -192,8 +197,8 @@ export default class Tree {
       !failure &&
       (!projects.loaded ||
         (closed ? this.pages.page < 0 && !this.pages.rows.length : store.updated === null));
-    const { rows, matches } = loading
-      ? { rows: [], matches: null }
+    const { rows, matches, first } = loading
+      ? { rows: [], matches: null, first: null }
       : treeRows({
           projects: projectChoices(),
           records: closed ? this.pages.rows : store.records(),
@@ -207,12 +212,13 @@ export default class Tree {
       : rows.length || failure
         ? null
         : emptyText(list, this.search.value(), isActive(filter, store.user));
-    return { rows, matches, failure, empty, more: closed && !loading && this.pages.more };
+    return { rows, matches, first, failure, empty, more: closed && !loading && this.pages.more };
   }
 
   /** Opens what a row stands for. @param {Row} r */
   open(r) {
     this.cursor = keyOf(r);
+    this.picked = true;
     if (r.kind === "ticket") openTicket(r.id);
     else if (r.uuid !== OTHER) openProject(r.uuid);
     this.opened = openKey();
@@ -240,17 +246,17 @@ export default class Tree {
     if (r.kind === "ticket") {
       const its = rows.find((p) => p.kind === "project" && p.uuid === r.project);
       if (!on && its) this.open(its);
-    } else if (!r.fixed) setUnfolded(r.uuid, on);
+    } else setUnfolded(r.uuid, on);
   }
 
-  /** What Enter opens: the row the keys are on; in a search that found no such row itself the first
-   *  one it did. @returns {Row | undefined} */
+  /** What Enter opens: the row the keys are on; in a search the first one it found, also in a folded
+   *  project, unless the keys are on another found one or went to a row since.
+   *  @returns {Row | undefined} */
   entered() {
-    const { rows } = this.result();
+    const { rows, first } = this.result();
     const at = rows[this.at(rows)];
-    if (!this.search.value()) return at ?? rows[0];
-    const found = (/** @type {Row} */ r) => r.kind === "ticket" || r.named;
-    return at && found(at) ? at : (rows.find(found) ?? rows[0]);
+    if (at && (!first || this.picked || at.kind === "ticket" || at.named)) return at;
+    return first ?? rows[0];
   }
 
   /** Reads tickets and projects again, or the closed page that failed. Nothing while a refresh is
@@ -405,7 +411,7 @@ export default class Tree {
           .justify_center()
           .on_click((_e, cx) => {
             cx.stop_propagation(); // the row's click opens the project
-            if (!r.fixed) setUnfolded(r.uuid, !r.unfolded);
+            setUnfolded(r.uuid, !r.unfolded);
             cx.notify();
           })
           .child(
