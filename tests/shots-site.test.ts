@@ -12,7 +12,13 @@ const manifest = (scenes: object[] = []) => ({
   width: 1440,
   height: 900,
   scenes: [
-    { name: "tickets", title: "Tickets", before: "tickets-before.png", after: "tickets-after.png" },
+    {
+      name: "tickets",
+      title: "Tickets",
+      before: "tickets-before.png",
+      after: "tickets-after.png",
+      changed: false,
+    },
     ...scenes,
   ] as any[],
 });
@@ -59,22 +65,65 @@ describe("the page", () => {
 
   test("says when a view exists on one side only", () => {
     const added = renderSite(
-      manifest([{ name: "new", title: "New", before: null, after: "new-after.png" }]),
+      manifest([
+        { name: "new", title: "New", before: null, after: "new-after.png", changed: true },
+      ]),
     );
     expect(added).toContain("This view does not exist before the change.");
     expect(added).not.toContain("This view does not exist after the change.");
     const removed = renderSite(
-      manifest([{ name: "old", title: "Old", before: "old-before.png", after: null }]),
+      manifest([
+        { name: "old", title: "Old", before: "old-before.png", after: null, changed: true },
+      ]),
     );
     expect(removed).toContain("This view does not exist after the change.");
   });
 
+  const ticket = (changed: boolean) => ({
+    name: "ticket",
+    title: "An open ticket",
+    before: "ticket-before.png",
+    after: "ticket-after.png",
+    changed,
+  });
+
+  test("puts the changed views first and marks them, the others folded below", () => {
+    const page = renderSite(manifest([ticket(true)]));
+    const [shown, folded] = page.split("<details>");
+    expect(shown).toContain('An open ticket <span class="mark">Changed</span>');
+    expect(shown).not.toContain("tickets-after.png");
+    expect(folded).toContain("<summary>Unchanged: Tickets</summary>");
+    expect(folded).toContain("tickets-after.png");
+    expect(folded).not.toContain('class="mark"');
+  });
+
+  test("marks a view of one side as new or removed", () => {
+    const one = { name: "x", title: "X", changed: true };
+    expect(renderSite(manifest([{ ...one, before: null, after: "x-after.png" }]))).toContain(
+      'X <span class="mark">New</span>',
+    );
+    expect(renderSite(manifest([{ ...one, before: "x-before.png", after: null }]))).toContain(
+      'X <span class="mark">Removed</span>',
+    );
+  });
+
+  test("says when no view changed, and folds nothing when all did", () => {
+    expect(renderSite(manifest())).toContain("No view changed.");
+    const all = { ...manifest(), scenes: [ticket(true)] };
+    expect(renderSite(all)).not.toContain("<details>");
+    expect(renderSite(all)).not.toContain("No view changed.");
+  });
+
   test("escapes titles", () => {
     const page = renderSite(
-      manifest([{ name: "x", title: "<b>x</b>", before: null, after: "x-after.png" }]),
+      manifest([
+        { name: "x", title: "<b>x</b>", before: null, after: "x-after.png", changed: true },
+        { ...ticket(false), title: "<i>y</i>" },
+      ]),
     );
     expect(page).toContain("&lt;b&gt;x&lt;/b&gt;");
     expect(page).not.toContain("<b>x</b>");
+    expect(page).not.toContain("<i>y</i>");
   });
 
   test("has no script and no outside resource", () => {

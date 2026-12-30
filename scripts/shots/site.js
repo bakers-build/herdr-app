@@ -3,8 +3,10 @@
 import { join } from "node:path";
 
 /**
- * @typedef {{ name: string, title: string, before: string | null, after: string | null }} ShotScene
- *   before and after are file names; null when the view does not exist on that side
+ * @typedef {{ name: string, title: string, before: string | null, after: string | null,
+ *   changed: boolean }} ShotScene
+ *   before and after are file names; null when the view does not exist on that side. changed: the
+ *   two sides do not look the same
  * @typedef {{ ticket: string, before: string, after: string, taken: string, width: number,
  *   height: number, scenes: ShotScene[] }} Manifest
  */
@@ -49,6 +51,10 @@ dd { margin: 0; overflow-wrap: anywhere; }
 @media (min-width: 900px) { .pair { grid-template-columns: 1fr 1fr; } }
 figure { margin: 0; }
 img { display: block; width: 100%; height: auto; box-sizing: border-box; border: 1px solid var(--line); }
+.mark { margin-left: 6px; padding: 2px 8px; border-radius: 10px; background: #1f5fd0; color: #fff;
+  font-size: 12px; vertical-align: 2px; }
+details { margin-top: 48px; border-top: 1px solid var(--line); padding-top: 16px; }
+summary { cursor: pointer; color: var(--dim); }
 .none { border: 1px dashed var(--line); padding: 48px 16px; text-align: center; color: var(--dim); }
 `;
 
@@ -61,13 +67,34 @@ function figure(scene, side, m) {
   return `<figure><figcaption>${side === "before" ? "Before" : "After"}</figcaption>${shot}</figure>`;
 }
 
+/** What the reviewer has to look at: the word beside a changed view's title. */
+function mark(/** @type {ShotScene} */ s) {
+  if (!s.changed) return "";
+  const word = !s.before ? "New" : !s.after ? "Removed" : "Changed";
+  return ` <span class="mark">${word}</span>`;
+}
+
+/** The changed views first; the others, which only show that nothing else moved, folded below. */
+function views(/** @type {Manifest} */ m) {
+  const section = (/** @type {ShotScene} */ s) =>
+    `<section><h2>${esc(s.title)}${mark(s)}</h2><div class="pair">${figure(s, "before", m)}${figure(s, "after", m)}</div></section>`;
+  const changed = m.scenes.filter((s) => s.changed);
+  const rest = m.scenes.filter((s) => !s.changed);
+  const parts = changed.length > 0 ? changed.map(section) : ["<h2>No view changed.</h2>"];
+  if (rest.length > 0) {
+    const names = rest.map((s) => esc(s.title)).join(", ");
+    parts.push(
+      `<details><summary>Unchanged: ${names}</summary>`,
+      ...rest.map(section),
+      "</details>",
+    );
+  }
+  return parts.join("\n");
+}
+
 /** The whole page. No script and nothing from outside: it is served on a public address. */
 export function renderSite(/** @type {Manifest} */ m) {
   const taken = m.taken.replace("T", " ").replace(/(\.\d+)?Z$/, " UTC");
-  const scenes = m.scenes.map(
-    (s) =>
-      `<section><h2>${esc(s.title)}</h2><div class="pair">${figure(s, "before", m)}${figure(s, "after", m)}</div></section>`,
-  );
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -85,7 +112,7 @@ export function renderSite(/** @type {Manifest} */ m) {
 <dt>Taken</dt><dd>${esc(taken)}</dd>
 <dt>Window</dt><dd>${m.width} x ${m.height}, seeded test data. Click a picture for its full size.</dd>
 </dl>
-${scenes.join("\n")}
+${views(m)}
 </body>
 </html>
 `;

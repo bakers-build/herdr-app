@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { steady } from "./shots/capture";
+import { common, frames, steady } from "./shots/capture";
 import { SCENES } from "./shots/scenes";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
@@ -19,6 +19,18 @@ test("steady gives the last picture when they never stop changing", async () => 
   expect(r.steady).toBe(false);
   expect(r.png).toEqual(bytes(String(shots)));
   expect(shots).toBeGreaterThan(1);
+});
+
+test("frames gives each different picture once, as a text cursor blinks", async () => {
+  const pictures = ["on", "off", "off", "on"];
+  let shots = 0;
+  const seen = await frames(async () => bytes(pictures[shots++]), { times: 4, everyMs: 1 });
+  expect(seen).toEqual([bytes("on"), bytes("off")]);
+});
+
+test("common finds the picture both sides showed, so a blink is no change", () => {
+  expect(common([bytes("on")], [bytes("off"), bytes("on")])).toEqual(bytes("on"));
+  expect(common([bytes("old")], [bytes("new"), bytes("new, off")])).toBeNull();
 });
 
 test("the scenes have names of their own that make file names", () => {

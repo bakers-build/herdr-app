@@ -104,6 +104,9 @@ shoots the view the state belongs to and names the missing state in the handoff;
 
 - One static page: ticket, both commits, the time, the window size, then per scene before and after side by side. A click
   opens the picture at full size. No script, no outside resource.
+- The views that look different come first, marked *Changed*, *New* or *Removed*; the others are folded below (cw, 2026-12-30).
+  All are always taken, so an unwanted change shows too. Two sides are the same when they share a picture among several shots
+  within 1.2 s, so a blinking text cursor does not count.
 - New shots are written beside the old ones and replace them only when complete.
 - `serve.js` binds to 127.0.0.1 and answers only `/` and the pictures named in `shots.json`; all else is 404. It sends
   `X-Robots-Tag: noindex`.

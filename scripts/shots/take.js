@@ -123,8 +123,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const site = take({ root, run: command, now: () => new Date() });
     /** @type {import("./site.js").Manifest} */
     const { scenes } = JSON.parse(readFileSync(join(site, "shots.json"), "utf8"));
+    const changed = scenes.filter((s) => s.changed).map((s) => s.name);
     for (const s of scenes)
       for (const file of [s.before, s.after]) if (file) console.log(join(site, file));
+    console.log(`Changed: ${changed.join(", ") || "no view"}`);
     console.log("Open every picture, then: npm run shots:serve");
   } catch (e) {
     console.error(`shots: ${/** @type {Error} */ (e).message}`);

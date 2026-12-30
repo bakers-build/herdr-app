@@ -11,7 +11,7 @@ import type { ShotScene } from "../../scripts/shots/site.js";
 import { herdrCli, readShared, statusErrors, tabNames, waitFor } from "../e2e/herdr";
 import { type HerdrWindow, openTickets, startWindow } from "../e2e/session";
 import { SHOTS_SERVER, type Server, startServer } from "../server/bakers-server";
-import { steady } from "./capture";
+import { common, frames, steady } from "./capture";
 import { SCENES, type Scene, type SceneWindow } from "./scenes";
 
 type Side = "before" | "after";
@@ -79,24 +79,27 @@ async function closeOverlays(w: SceneWindow) {
   );
 }
 
-async function shoot(window: HerdrWindow, file: string): Promise<boolean> {
+/** The view's pictures, the one that counts first; more than one where a text cursor blinks. */
+async function shoot(window: HerdrWindow): Promise<{ pictures: Uint8Array[]; steady: boolean }> {
   const tmp = join(dirname(window.home), "shot.png");
-  await Bun.sleep(SETTLE_MS);
-  const shot = await steady(async () => {
+  const picture = async () => {
     rmSync(tmp, { force: true });
     const r = herdrCli(window.bin, window.env, "shot", tmp);
     if (r.code !== 0) throw new Error(`herdr-app shot: ${r.text.trim()}`);
-    return readFileSync(tmp);
-  });
-  writeFileSync(file, shot.png);
-  return shot.steady;
+    return new Uint8Array(readFileSync(tmp));
+  };
+  await Bun.sleep(SETTLE_MS);
+  const shot = await steady(picture);
+  return { pictures: [shot.png, ...(await frames(picture))], steady: shot.steady };
 }
 
-type Job = { server: Server; tree: string; side: Side; out: string };
+type Job = { server: Server; tree: string; side: Side };
+/** A scene's name → its pictures. */
+type Shots = Map<string, Uint8Array[]>;
 
-/** Shoots one side; returns the scenes whose last picture still changed. */
-async function shootSide(o: Job): Promise<string[]> {
-  const unsteady: string[] = [];
+/** Shoots every scene of one side. */
+async function shootSide(o: Job): Promise<Shots> {
+  const shots: Shots = new Map();
   let at = o.side as string;
   let window: HerdrWindow | null = null;
   try {
@@ -107,10 +110,11 @@ async function shootSide(o: Job): Promise<string[]> {
       at = `${o.side}/${scene.name}`;
       await closeOverlays(w);
       await scene.show(w);
-      if (!(await shoot(window, join(o.out, `${scene.name}-${o.side}.png`)))) unsteady.push(at);
+      const shot = await shoot(window);
+      shots.set(scene.name, shot.pictures);
       const errors = statusErrors(w.status());
       if (errors.length > 0) throw new Error(errors.join("; "));
-      log(at);
+      log(shot.steady ? at : `${at} still changed after 15 s; the last picture counts`);
     }
   } catch (e) {
     window?.dump();
@@ -118,13 +122,30 @@ async function shootSide(o: Job): Promise<string[]> {
   } finally {
     await window?.stop();
   }
-  return unsteady;
+  return shots;
 }
 
 const scenesOf = (side: Side): Scene[] => SCENES.filter((s) => (s.only ?? side) === side);
 
-const file = (scene: Scene, side: Side) =>
-  scenesOf(side).includes(scene) ? `${scene.name}-${side}.png` : null;
+/** Writes a scene's pictures and tells whether its two sides differ. */
+function write(scene: Scene, out: string, shots: Record<Side, Shots>): ShotScene {
+  const before = shots.before.get(scene.name);
+  const after = shots.after.get(scene.name);
+  const both = before && after ? common(before, after) : null;
+  const file = (side: Side, pictures: Uint8Array[] | undefined) => {
+    if (!pictures) return null;
+    const name = `${scene.name}-${side}.png`;
+    writeFileSync(join(out, name), both ?? pictures[0]);
+    return name;
+  };
+  return {
+    name: scene.name,
+    title: scene.title,
+    before: file("before", before),
+    after: file("after", after),
+    changed: !both,
+  };
+}
 
 if (import.meta.main) {
   const [before, after, out] = process.argv.slice(2);
@@ -132,18 +153,12 @@ if (import.meta.main) {
   let last = "";
   try {
     const server = await startServer({ ...SHOTS_SERVER, log });
-    const unsteady = [
-      ...(await shootSide({ server, tree: before, side: "before", out })),
-      ...(await shootSide({ server, tree: after, side: "after", out })),
-    ];
-    const scenes: ShotScene[] = SCENES.map((s) => ({
-      name: s.name,
-      title: s.title,
-      before: file(s, "before"),
-      after: file(s, "after"),
-    }));
+    const shots = {
+      before: await shootSide({ server, tree: before, side: "before" }),
+      after: await shootSide({ server, tree: after, side: "after" }),
+    };
+    const scenes = SCENES.map((s) => write(s, out, shots));
     writeFileSync(join(out, "scenes.json"), JSON.stringify(scenes));
-    for (const at of unsteady) log(`${at} still changed after 15 s; the last picture counts`);
     code = 0;
   } catch (e) {
     last = `shots: ${(e as Error).message.replaceAll("\n", " ")}\n`;

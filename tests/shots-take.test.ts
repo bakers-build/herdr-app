@@ -51,6 +51,7 @@ function works(out: string) {
         title: "Tickets",
         before: "tickets-before.png",
         after: "tickets-after.png",
+        changed: true,
       },
     ]),
   );
@@ -106,6 +107,7 @@ test("shows the merge base with next as before and HEAD as after", () => {
         title: "Tickets",
         before: "tickets-before.png",
         after: "tickets-after.png",
+        changed: true,
       },
     ],
   });

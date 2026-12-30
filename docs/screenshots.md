@@ -22,13 +22,18 @@ the E2E run does), 1440 x 900, with that side's mod, installer and pinned Herdr:
 
 The UI is `mods/`, `scripts/install.ts`, `scripts/layout.js` and `types/herdr-version.json`.
 
-Open **every** picture before you hand them over. The data is the server's test world, the same on both
-sides; only ages ("2m") may differ by a minute, and a text cursor blinks.
+Every scene is taken each time, also those the ticket does not mean to touch, so an unwanted change shows
+too. The page puts the views that **look different** first, marked *Changed*, *New* or *Removed*; the others
+are folded below them. The command names the changed ones as well.
+
+Open **every** picture before you hand them over. A view you changed that is not marked, or a marked one you
+did not touch, needs a look. The data is the server's test world, the same on both sides; only an age
+("1m", "2m") may differ and mark a view. A blinking text cursor does not.
 
 ## The files
 
 `assets-ai/<TICKET>/shots/site/`, which Git ignores: `index.html`, `<scene>-before.png`,
-`<scene>-after.png` and `shots.json` (ticket, both commits, time, scenes). New shots replace the old ones
+`<scene>-after.png` and `shots.json` (ticket, both commits, time, scenes and whether each changed). New shots replace the old ones
 only when all of them are taken.
 
 ## Adding a view or a state
