@@ -23,7 +23,7 @@ the E2E run does), 1440 x 900, with that side's mod, installer and pinned Herdr:
 The UI is `mods/`, `scripts/install.ts`, `scripts/layout.js` and `types/herdr-version.json`.
 
 Open **every** picture before you hand them over. The data is the server's test world, the same on both
-sides; only ages ("2m") may differ by a minute.
+sides; only ages ("2m") may differ by a minute, and a text cursor blinks.
 
 ## The files
 
