@@ -7,7 +7,7 @@ export const KEY_HINT =
   "Enter or a double click shows the ticket in the panel, N a new ticket, / the filter, R refreshes, cmd-K the actions of the selected ticket. The filter bar narrows the list. Up and down move the selection; the panel, when shown, follows it.";
 
 /** The agent status of a record: the agent line, with the claiming machine when a run has one. @param {any} record @param {number} now */
-export function agentStatus(record, now) {
+function agentStatus(record, now) {
   const agent = agentLine(record, null, now);
   return {
     tone: agent.tone,

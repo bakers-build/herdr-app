@@ -12,7 +12,7 @@ const store: any = await import("../../mods/bakers/thread/store.js");
 const main = await Bun.file(new URL("herdr-main.json", import.meta.url)).json();
 
 export const CORE = RUNNERS.map((r) => ({ ...r, executor: "herdr-core" }));
-export const PROJECTS = [
+const PROJECTS = [
   { id: "p1", name: "acme-shop", key: "ACMESHOP", workspace: { id: "w1", name: "acme" } },
   { id: "p2", name: "acme-api", key: "API", workspace: { id: "w1", name: "acme" } },
 ];

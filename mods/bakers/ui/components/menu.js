@@ -29,7 +29,7 @@ export function openMenu(items, o = {}) {
 }
 
 /** Draws one menu row; shared with the pickers of the slices. @param {any} t @param {any} it @param {boolean} hot @param {(cx: any) => void} choose */
-export function menuRow(t, it, hot, choose) {
+function menuRow(t, it, hot, choose) {
   return h_flex()
     .id(`pick-${it.key}`)
     .px(8)
