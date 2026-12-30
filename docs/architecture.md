@@ -85,8 +85,7 @@ mods/bakers/
     watch.js                      the window task that has a ticket read when a terminal of its
                                   run starts, ends or stops working
     window.js                     the window task that loads the tickets once, keeps the My runs
-                                  count and closes leftover ticket tabs; your offline runners with
-                                  waiting tickets
+                                  count and closes leftover ticket tabs
     presenter/                    view modes, one ticket → props: full, card, context,
                                   search, counts; field/agent-line; project (a
                                   project's counts and open tickets, for the project module)
@@ -111,7 +110,8 @@ mods/bakers/
                                   autostart (bakers tool), assignment (dropsh update)
     store.js                      runners in memory; the queue of starts and stops, run by the
                                   window task and confirmed by the state read back
-    presenter/, view/detail       its status, stop text, cmd-K rows; its detail in the overlay
+    presenter/                    its status, stop text, cmd-K rows; project (the project it leads to)
+    view/project                  the runners of the open project: start, stop, settings
   machine/   module             a bakers machine
     model.js, repository.js       its shape, who may change it; every machine the user sees
     state.js                      the one answer to "how does Herdr reach it" (connectionOf);
@@ -120,12 +120,12 @@ mods/bakers/
     ssh.js                        the mod's file ~/.ssh/bakers-machines and the one line in the
                                   user's ~/.ssh/config that includes it
     store.js                      which machines Herdr does not have (offer), adding one by a click
-    commands.js                   its fields (dropsh update)
     form/include                  asks before the line goes into the ssh config
-    presenter/, view/detail       the add button's words; its detail in the overlay
+    presenter/add                 the add button's words
   project/   module             a project
     register.js                   the Projects tab, its rail button, the panel's child, the
-                                  Projects popup, the action project.open
+                                  Projects popup, the action project.open, the command
+                                  project
     model.js, repository.js       its shape, its detail and its environments (never env_vars);
                                   its web page's address
     state.js                      the readable projects by workspace, the chosen ones
@@ -150,10 +150,9 @@ mods/bakers/
     operations/thread             opening its terminal in the modal, starting it
     view/bar                      the bar above the terminal: title, runner, Close
   shell/     module             the bakers part of Herdr's frame: register.js (routes
-                                  shell.rail, shell.tabs, shell.status, shell.gear,
-                                  shell.manage), view/ (the three regions, contributions.js,
-                                  which draws what modules contribute, the gear and the
-                                  overlay Manage bakers); knows no other module
+                                  shell.rail, shell.tabs, shell.status), view/ (the three
+                                  regions, contributions.js, which draws what modules
+                                  contribute); knows no other module
 ```
 
 ## Registry and extension points
@@ -171,20 +170,19 @@ A type is any string. The registry knows none of them. The types the mod uses:
 
 | type | id | definition | registered by |
 |---|---|---|---|
-| `route` | route name (`ticket.list`, `menu`, …) | `{ view, open? }`: the view class and the route's fixed overlay fields | every module, `ui` (`menu`, `dialog`) |
+| `route` | route name (`ticket.list`, `menu`, …) | `{ view, open? }`: the view class and the route's fixed overlay fields | every module but `machine`, `ui` (`menu`, `dialog`) |
 | `list` | list id (`my-runs`, `open`, `closed`) | the list definition | `ticket` |
 | `form` | form kind (`create`, `state`, `thread-create`, `machine-include`, …) | `{ build(props) }` | `ticket`, `thread`, `machine` |
-| `action` | action name (`ticket.refresh`, `form.open`, …) | `{ run(...args) }` | `ticket`, `thread`, `machine`, `ui` |
+| `action` | action name (`ticket.refresh`, `form.open`, …) | `{ run(...args) }` | `ticket`, `project`, `runner`, `thread`, `machine`, `ui` |
 | `tab` | kind (`ticket`, `project`) | `{ route?, props?(key), match?, home? }`: a keyed tab of the kind, or only a home tab (`project`); `match` reads the key (group 1) and the rest of the name (group 2), must accept `<key> <word>` (the key alone is tried as `<key> x`), and the kinds must not overlap; `home` is `{ name, route, index }`, and open home tabs stand first, in the order of `index` | `ticket`, `project` |
-| `rail.item` | e.g. `ticket` | `{ order, route, bottom? }`; `bottom` puts it at the rail's foot | `ticket`, `project`, `shell` (the gear) |
-| `manage.section` | list id (`runners`, `machines`) | `{ order, label, route, rows() → { id, label, note }[], state() → { loaded, error }, request?() }`: a list of the overlay; `route` is its detail view, which has `show(id)`, `typing()`, `escape()` and `render()` | `runner`, `machine` |
-| `manage.related` | e.g. `machine-runners`, `project-tickets`, `project-threads`, `project-runners`, `project-machines` | `{ of, label, list?, rows(id), order?, optional?, state?(id) → { loaded, error }, open?(id), retry?, tool?(id) → { label, action, reason } }`: a list another module adds to the details of the list `of` (`machines`, `runners`, or `projects` for the open project); an `optional` one is not drawn without rows; a row opens with the action `open(id)`, else in the overlay's list `list`; with `state` it says Loading…, None or the failure, whose Retry performs the action `retry`; `tool` is the button in the section's head, and a row may carry `tools` (buttons) and a `reason`; a button with a `reason` is off and says it | `runner`, `ticket`, `thread` |
+| `rail.item` | e.g. `ticket` | `{ order, route }` | `ticket`, `project` |
+| `manage.related` | e.g. `project-tickets`, `project-threads`, `project-runners`, `project-machines` | `{ of, label, rows(id), route?, order?, optional?, state?(id) → { loaded, error }, open?(id), retry?, tool?(id) → { label, action, reason } }`: a list another module adds to the details of `of` (`projects`: the open project); an `optional` one is not drawn without rows; a row opens with the action `open(id)` and is no link without it; with a `route` the project panel makes that view once and draws it in place of the rows: it has `show(id)`, called before every drawing also while there are no rows, and `render()`; with `state` it says Loading…, None or the failure, whose Retry performs the action `retry`; `tool` is the button in the section's head, and a row may carry `tools` (buttons) and a `reason`; a button with a `reason` is off and says it | `runner`, `ticket`, `thread` |
 | `project.count` | e.g. `open-tickets`, `active-runs` | `{ order, state() → { loaded, error }, of(uuid), text(n), retry? }`: a number of a project in the Projects tab, in words; `n` is `…` before the first read and `–` when it failed | `ticket` |
 | `palette.rows` | e.g. `runner.start`, `machine.include` | `{ rows(query) → { key, label, reason, action }[] }`: rows of the actions palette under Bakers | `runner`, `machine` |
 | `header.tool` | none today | `{ order, route }`: a button in the Tickets list header | none |
 | `status.item` | e.g. `ticket` | `{ order, route }` | `ticket` |
-| `window.task` | `ticket.refresh`, `ticket.requested`, `ticket.run`, `ticket.watch`, `ticket.waiting`, `runner.load`, `runner.requested`, `runner.jobs`, `machine.follow`, `machine.adds`, `thread.refresh` | `{ every?, run(cx) }`: run when the status block starts and then every `every` ms; without `every` only once (`ticket.refresh`, `ticket.requested`) | `ticket`, `runner`, `machine`, `thread` |
-| `command` | a key command's name (`goto`, `new`, `tickets`, `panel`, `open`, `actions`, `manage`) | `{ label?, run(arg, ctx) }`: `arg` is the text after the name, `ctx = { width, left }` (the status bar width, the x of its left edge); a command with a `label` is listed in the actions palette, in registry order | `ticket`, `shell` (`manage`) |
+| `window.task` | `ticket.refresh`, `ticket.requested`, `ticket.run`, `ticket.watch`, `runner.load`, `runner.requested`, `runner.jobs`, `machine.follow`, `machine.adds`, `thread.refresh` | `{ every?, run(cx) }`: run when the status block starts and then every `every` ms; without `every` only once (`ticket.refresh`, `ticket.requested`) | `ticket`, `runner`, `machine`, `thread` |
+| `command` | a key command's name (`goto`, `new`, `tickets`, `panel`, `open`, `actions`, `project`) | `{ label?, run(arg, ctx) }`: `arg` is the text after the name, `ctx = { width, left }` (the status bar width, the x of its left edge); a command with a `label` is listed in the actions palette, in registry order | `ticket`, `project` (`project:<uuid>`, a toast's click) |
 | `tabs.decorate` | e.g. `ticket` | `{ decorate(tab, info) → { label?, dot? } \| null }`: `info = { kind, key, rest, home }` (`kind`, `key` and `rest` are null on a plain tab); `dot` is a theme token | `ticket` |
 | `tabs.panel` | panel child id (`files`, `changes`, `ticket`, `project`) | `{ order, label, bordered, enabled?() }` | `shell` (Files, Changes), `ticket` (Ticket), `project` (Project, once one is selected) |
 
@@ -260,14 +258,12 @@ such as `at`, and wins over `open`. Herdr's own `menu` mod (the tab context menu
 | `ticket.rail`, `ticket.status` | `ticket/view/…` | what the ticket module contributes to the shell's rail and status |
 | `ticket.field-picker` | `ticket/view/field-picker.js` | a popup: the choices of one inspector field, asked of the ticket's own project |
 | `project.list` | `project/view/list.js` | the tab "Projects", right after "Tickets" |
-| `project.context` | `project/view/context.js` | the right panel's child `project`: the selected project, read only |
+| `project.context` | `project/view/context.js` | the right panel's child `project`: the selected project, read only but for its runners |
+| `runner.project` | `runner/view/project.js` | the runners in `project.context` (`manage.related`) |
 | `project.rail` | `project/view/rail.js` | the rail's button Projects (`rail.item`) |
 | `project.filter` | `project/view/filter.js` | a popup from the Projects control of the Tickets list's filter bar: every readable project under its workspace (a muted heading); a click or Enter chooses or unchooses a project and keeps it open, All projects clears and closes |
 | `thread.bar` | `thread/view/bar.js` | the bar of the modal `openTerminal` opens on a thread's terminal; props `thread` |
 | `shell.rail`, `shell.tabs`, `shell.status` | `shell/view/…` | layout blocks (`scripts/layout.js`) |
-| `shell.gear` | `shell/view/gear.js` | the rail's button at the foot (`rail.item`) |
-| `shell.manage` | `shell/view/manage.js` | the overlay Manage bakers: a window (key `bakers.manage`, 80 %) that a press outside does not close and whose Esc first ends an edit or a pending stop; props `list?`, `id?` |
-| `runner.detail`, `machine.detail` | `<module>/view/detail.js` | the right half of `shell.manage` |
 | `menu`, `dialog` | `ui/components/menu.js`, `ui/form/dialog.js` | popup menus, form dialogs; each popup and dialog takes the keyboard again on its first layout and once more after 600 ms (`ui/keyboard.js`, unless it closed or was pressed), so Herdr's and the mod's Esc reach it also as the first one after a start or after R; a popup's rows scroll by wheel and follow the keyboard, and a bar shows when some are hidden |
 
 Herdr stores route names in its open tabs and layouts, so a route is never renamed. A route
@@ -428,10 +424,10 @@ developer's own sign-in:
 moving or cancelling a run and classifying are operations with workflow rules, not field
 updates.
 
-There is one deviation: no bakers tool writes a machine's fields or a runner's assignment, so
-their `commands.js` use `bakers dropsh update`. Only the owner may change a
-field, and only one the server tells (`whyLocked` in `machine/model.js`). The E2E run writes each
-of them on a real server (`tests/e2e/writes.e2e.test.ts`).
+There is one deviation: no bakers tool writes a runner's assignment, so
+`runner/commands.js` uses `bakers dropsh update`. Only the owner may change a
+field, and only one the server tells (`whyLocked` in `machine/model.js`). The E2E run writes
+assignment and autostart on a real server (`tests/e2e/writes.e2e.test.ts`).
 
 A second one: `thread/commands.js` also calls the read `bakers_thread_read`, because only that tool
 says why a thread failed; the run's log is closed to other readers.
@@ -469,7 +465,7 @@ list *Machines not in Herdr* draw it.
    reaches another module's view only through route names.
 5. **Reads only in `repository.js` (JSON:API), writes only in `commands.js` (bakers tools).**
 6. **Every route is named after its module and reaches the router.** Each module's
-   `register.js` defines routes with its own prefix (`ticket.`, `runner.`, `machine.`, `project.`, `thread.`, `shell.`), and
+   `register.js` defines routes with its own prefix (`ticket.`, `runner.`, `machine.`, `project.`, `thread.`, `shell.`; `machine` has none today), and
    `viewOf` finds a view class for each.
 7. **Every route is `menu`, `dialog` or named after a domain module.**
 8. **Only `core/router.js` opens a bakers overlay.** No other file calls `openOverlay` with
@@ -515,10 +511,8 @@ list *Machines not in Herdr* draw it.
   shown there and when), `bakers.catalog` (the workspace whose catalog landed last, and when; it redraws the copies),
   `bakers.runHidden`, `bakers.runFocus`,
   `bakers.panelAt`, `bakers.panelHiddenAt`, `bakers.panelTicket` (the
-  identifier and state of the ticket the panel shows; the E2E test reads it), `bakers.manageList` (the overlay's last
-  list), `bakers.machineIds` (the `machine_id` by Herdr machine name), `bakers.sshNames` (the `bb-` name by
-  machine uuid, as in `~/.ssh/bakers-machines`), `bakers.waitingOffline`
-  (uuid and label of your offline runners with waiting tickets), `bakers.machineAdds` and
+  identifier and state of the ticket the panel shows; the E2E test reads it), `bakers.machineIds` (the `machine_id` by Herdr machine name), `bakers.sshNames` (the `bb-` name by
+  machine uuid, as in `~/.ssh/bakers-machines`), `bakers.machineAdds` and
   `bakers.runnersAt` (counters that redraw the copies), and core's `bakers.preview` for keyed tabs). No other ticket content.
 - **Per copy:** a view's own state, such as the selection, the page, a form's values and
   the open comment folds.

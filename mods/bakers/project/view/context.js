@@ -1,5 +1,5 @@
 // project/view/context (route project.context, the right panel's child "project"): the open project,
-// read only. It follows the selected project (shared bakers.project) and draws, top to bottom in
+// read only but for the lists that act. It follows the selected project (shared bakers.project) and draws, top to bottom in
 // one scroll: its name, key and workspace with Show tickets and Open on the web; description,
 // repository and environments, which it reads (project/detail.js); then the lists other modules add
 // to a project (manage.related of "projects"), some drawn by a view of their own. It reads only while the panel shows it: a project
