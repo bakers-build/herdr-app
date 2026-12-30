@@ -104,7 +104,12 @@ async function shootSide(o: Job): Promise<Shots> {
   let at = o.side as string;
   let window: HerdrWindow | null = null;
   try {
-    window = await startWindow({ ...o, log: (l) => log(`${o.side}: ${l}`) });
+    window = await startWindow({
+      ...o,
+      log: (l) => log(`${o.side}: ${l}`),
+      // Before HERDRAPP-68 a list of every project broke at the seed's tickets without a state.
+      shared: { "bakers.projects": [o.server.project] },
+    });
     await fit();
     const w = sceneWindow(window, {
       project: o.server.project,

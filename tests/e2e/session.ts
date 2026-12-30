@@ -131,6 +131,8 @@ export async function startWindow(o: {
   server: Server;
   tree: string;
   log: Log;
+  /** What the mod's shared state starts with. */
+  shared?: Record<string, unknown>;
 }): Promise<HerdrWindow> {
   const tmp = mkdtempSync(join(tempRoot(), "he2e-"));
   const env = e2eEnv(process.env, tmp);
@@ -154,7 +156,10 @@ export async function startWindow(o: {
 
     // As for a person who knows Herdr: no welcome over the window, which no command closes, and no word
     // of an update.
-    writeFileSync(join(home, "shared.json"), JSON.stringify({ "frame.welcomed": "skipped" }));
+    writeFileSync(
+      join(home, "shared.json"),
+      JSON.stringify({ "frame.welcomed": "skipped", ...o.shared }),
+    );
     writeFileSync(
       join(home, "update-notes.json"),
       JSON.stringify({ last_run: pin(o.tree).herdr, presented: [] }),
