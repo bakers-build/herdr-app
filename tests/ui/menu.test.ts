@@ -256,3 +256,11 @@ test("the rows make room for the bar only while some are hidden", async () => {
   expect(measure(320)).toBe(1);
   expect(room()).toBeUndefined();
 });
+
+test("the menu is as wide as its props say, else 220", async () => {
+  const items = [{ label: "/work/a/long/path", action: ["ticket.refresh"] }];
+  const wide = await open({ view: "menu", items, width: 420 });
+  expect(find(wide.render(), "picker").calls.w).toEqual([420]);
+  const usual = await open({ view: "menu", items });
+  expect(find(usual.render(), "picker").calls.w).toEqual([220]);
+});

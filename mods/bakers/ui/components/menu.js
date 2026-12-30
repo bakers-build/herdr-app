@@ -230,8 +230,15 @@ export class PopupList {
   }
 }
 
-/** The view "menu": props.items with actions, an optional footer note with the API chip. */
+/** The view "menu": props.items with actions, an optional footer note with the API chip, and
+ *  props.width for rows longer than usual. */
 export default class Menu extends PopupList {
+  /** @param {unknown} p @param {any} cx */
+  init(p, cx) {
+    super.init(p, cx);
+    this.width = props()?.width ?? 220;
+  }
+
   items() {
     const p = props() ?? {};
     return (p.items ?? []).map((/** @type {any} */ it, /** @type {number} */ i) => ({
