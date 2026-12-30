@@ -261,6 +261,18 @@ test("after a start the open object stays in front while Herdr's spaces arrive",
   expect(selected()).toEqual([["layout.select", { stack: "center", child: "main" }]]);
 });
 
+test("after a start a space that comes before its tab does not bring the terminals", () => {
+  env.spaces = [];
+  env.layout = tree({ center: "detail-ticket" });
+  f.followTerminals(NOW);
+  env.spaces = [{ id: "s1", active: true, tabs: [] }];
+  f.followTerminals(NOW + 250);
+  tabs(["a"], "a");
+  f.followTerminals(NOW + 500);
+  expect(runs()).toEqual([]);
+  expect(f.keyboardAsked()).toMatchObject({ by: "tree" }); // the hidden terminal loses it
+});
+
 const BOUNDS = { x: 0, y: 40, width: 280, height: 500 };
 const press = (x: number, y: number) =>
   f.pressedOutside({ position: { x, y }, bounds: BOUNDS }, NOW);
@@ -344,6 +356,41 @@ for (const view of ["ticket.actions", "menu"])
     f.followTerminals(NOW + 250);
     expect(selected()).toEqual([["layout.select", { stack: "center", child: "main" }]]);
   });
+
+test("a press on an agent past a menu counts also when the menu closes a tick later", async () => {
+  tabs(["a"], "a");
+  env.layout = tree({ center: "detail-ticket" });
+  env.focused = { space: "s1", tab: "a", pane: "p-a" };
+  const look = (after: number) => {
+    clock = NOW + after;
+    f.followTerminals(clock);
+  };
+  look(0);
+  const past = await openList("menu");
+  press(100, 600);
+  past();
+  look(250);
+  expect(selected()).toEqual([]);
+  retire("list");
+  look(500);
+  expect(selected()).toEqual([["layout.select", { stack: "center", child: "main" }]]);
+});
+
+test("a press on a menu's frame does not count once the menu closes later", async () => {
+  tabs(["a"], "a");
+  env.layout = tree({ center: "detail-ticket" });
+  env.focused = { space: "s1", tab: "a", pane: "p-a" };
+  f.followTerminals(NOW);
+  const past = await openList("menu");
+  press(100, 600);
+  past();
+  clock = NOW + 750;
+  f.followTerminals(clock);
+  retire("list");
+  clock = NOW + 1000;
+  f.followTerminals(clock);
+  expect(selected()).toEqual([]);
+});
 
 test("a press in a menu over the agents, or on the palette's frame, shows nothing", async () => {
   tabs(["a"], "a");

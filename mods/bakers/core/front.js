@@ -39,7 +39,8 @@ const TREE = 280;
  *  the active tab, and the layout's terminal that had the keyboard; null before it */
 let seen = null;
 let ownAt = Number.NEGATIVE_INFINITY;
-/** @type {(() => boolean) | null} a press where Herdr's agents stand, and whether it was theirs */
+/** @type {(() => boolean | null) | null} a press where Herdr's agents stand, and whether it was theirs;
+ *  null while an overlay it closes may still be open */
 let pressed = null;
 /** Whether the keyboard goes back to the tree or the detail once no overlay is open. */
 let owed = false;
@@ -172,12 +173,14 @@ export function ownRun(name, args) {
 export function followTerminals(now = Date.now()) {
   const before = seen;
   const next = look();
-  // A window just started has no spaces yet; the first that come are no change of the user's.
-  if (!before && !next.space) return;
+  // A window just started has no spaces yet, or one without its tab; the first tab that comes is no
+  // change of the user's.
+  if (!before && !next.tab) return;
   seen = next;
   if (!before && isDetail()) giveBackKeyboard(); // Herdr gives it to the hidden terminal
-  const agent = pressed?.() && focused()?.pane != null;
-  pressed = null;
+  const theirs = pressed?.();
+  const agent = theirs && focused()?.pane != null;
+  if (theirs !== null) pressed = null;
   if (!before || front() === TERMINALS) return;
   if (agent) return showTerminals();
   if ((before.space === seen.space && before.tab === seen.tab) || now - ownAt < OWN_MS) return;

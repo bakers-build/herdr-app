@@ -11,6 +11,8 @@ import { get } from "./registry.js";
 const open = new Set();
 /** One press reaches every copy within this time. */
 const PRESS_MS = 100;
+/** For this long an overlay may stay open after the press that closes it: two ticks. */
+const CLOSE_MS = 500;
 
 /** Counts the copy while it is open, when it is an overlay's. @param {import("gpui-kit").AsyncContext} cx */
 export function countOverlay(cx) {
@@ -39,10 +41,15 @@ export function pressedPast(id) {
 }
 
 /** Whose a press outside the tree is, to be asked on a later tick: true when no overlay took it, so
- *  each open one was a menu or the palette, lay elsewhere and closed on it.
- *  @returns {() => boolean} */
+ *  each open one was a menu or the palette, lay elsewhere and closed on it;
+ *  null while such a one may still close.
+ *  @returns {() => boolean | null} */
 export function pressGoesOn() {
   const at = Date.now();
   const over = opened();
-  return () => over.every((o) => o.light && o.task.is_done() && Math.abs(o.past - at) <= PRESS_MS);
+  return () => {
+    if (!over.every((o) => o.light && Math.abs(o.past - at) <= PRESS_MS)) return false;
+    if (over.every((o) => o.task.is_done())) return true;
+    return Date.now() - at < CLOSE_MS ? null : false;
+  };
 }
