@@ -102,6 +102,7 @@ test("Cancel run: the dialog, then run_cancel with the reason", async () => {
   const root = copy.render();
   expect(findText(root, "Cancel the run of SHOP-41?")).toBeDefined();
   key(root, "enter");
+  await flush();
   expect(writes()).toEqual([]);
   copy = await open({ view: "dialog", form: "cancel", ticket: "SHOP-41" });
   click(find(copy.render(), "primary"));
