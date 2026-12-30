@@ -1,7 +1,7 @@
 # Real screenshots of a UI change for the review (HERDRAPP-63)
 
-Status: proposal, second version, 2026-12-30. Points the ticket left open are decided here; each is marked **Call**.
-Of all this only the sharing has been tried, with a throwaway server that answers one word.
+Status: proposal, third version, 2026-12-30. Points the ticket left open are decided here; each is marked **Call**.
+Of all this only the way to the website has been tried, with a throwaway server that answers one word.
 
 ## Intent
 
@@ -30,29 +30,30 @@ Read in this repository at `3eb6bf2` and in the installed bakers CLI 0.36.0; onl
 | Question of the ticket | Answer |
 |---|---|
 | 1. `herdr-app shot` under `xvfb` | **Open.** Task 1 of the plan tries it before anything is built on it |
-| 2. Can the website be shared? | Yes, by configuration. `@bakers-build/addon-ports` takes `services: [{ key, match }]` in the project config and claims the listening process whose command line contains `match` and whose folder is in the worktree |
-| 3. Does the runner's machine have what is needed? | Docker and Node: yes. Bun, `xvfb`, Herdr, a Vulkan driver: no. The VM may not reach `releases.herdr.dev`, `bun.sh`, `ghcr.io` or `deb.debian.org`; `registry.npmjs.org` answers |
+| 2. Can the website be shared? | Yes, tried. `@bakers-build/addon-ports` claims the listening process whose command line contains `scripts/shots/serve.js` and whose folder is in the worktree; `hooks.links.shots` gives the ticket the permanent address `<ticket url>/link/shots` |
+| 3. Does the runner's machine have what is needed? | Docker and Node: yes. Bun, `xvfb`, Herdr, a Vulkan driver: no. A VM may reach the hosts Herdr's checks need since `e61f4fc`; a VM started before that does not, and gets them only when it is replaced |
 | What keeps the website running? | A ticket has one microVM, which stays up after a run ("so its links stay up while the ticket holds its place"), is stopped by a freeze and removed when the ticket closes. `assets-ai/` survives the next run: its checkout cleans with `git clean -ffdq`, which keeps ignored files |
-| What brings it back? | One command on the runner's machine (below). The first version used `hooks.links` and `after_done`; the loader refuses both |
+| What brings it back? | One command on the runner's machine (below), then the same link |
 
-**Why there is no `<ticket url>/link/shots`.** As soon as the machine also offers a runtime that works on the host, bakers
-0.36.0 accepts a hook command only when it starts with a script under `.bakers`. It checks every hook, so `after_done` too, even
-as a bare `bakers ports down shots` (tried against the loader's rule). A script under `.bakers` that calls `serve.js` from the
-worktree would pass the check and defeat it: a run's code could reach the host. So the project sets no hook.
+**What the link may do.** As soon as the machine also offers a runtime that works on the host, bakers 0.36.0 accepts a hook
+command only when it starts with a script under `.bakers`. A script there that calls code of the worktree would let a run's code
+reach the host. So `.bakers/links/shots.sh` only prints `http://127.0.0.1:18090/`; bakers finds the tunnel of that address and
+leads there. The link therefore cannot start a server that is down. `after_done` is refused too, so the runs clean up.
 
-**What was tried instead**, in this ticket's VM on 2026-12-30 with the service `shots` in the runner's config:
+**Tried** on 2026-12-30, in this ticket's VM and with the config now in `next` (`448f73b`):
 
 | Tried | Seen |
 |---|---|
 | a detached server on 127.0.0.1:18090 in the VM, then the tool `ports_up shots` | shared at `https://herdrapp-63-shots-<suffix>.bakers.run` |
-| kill the server, start it on the same port | the same relay in the VM still leads to it; no new sharing needed |
-| `ports_down shots`, then `ports_up shots` | the relay is gone, then the same address again |
-| open the address | **not seen**: neither the VM nor the web tool resolves `bakers.run`. cw has to look |
-| the server after the run has ended | **not seen** yet |
+| cw opens `<ticket url>/link/shots`, signed in | the page; the request is in the server's log |
+| cw opens the tunnel address directly, before the link existed | 404, and no request reached the server. So the handoff names only the ticket's link |
+| kill the server, start it on the same port | the same relay in the VM still leads to it |
+| `ports_down shots`, then `ports_up shots` | the same address again |
+| restart of the runner | server and link live on |
+| the server after the run has ended; the link while nothing is shared | **not seen** yet |
 
 **Where the config counts:** the runner reads `.bakers/project.config.js` from its own checkout, never from a ticket's
-worktree. The hosts are in `next` since `e61f4fc`; the service `shots` is in the runner's checkout, not yet committed. The
-plan's Task 5 commits exactly that entry; nothing else is needed.
+worktree. Hosts, service and link are in `next` and active; this ticket changes nothing there.
 
 ## Design
 
@@ -64,7 +65,8 @@ npm run shots                      scripts/shots/take.js, plain Node on the runn
   assets-ai/<TICKET>/shots/site/   index.html, <scene>-before.png, <scene>-after.png, shots.json
 
 npm run shots:serve                scripts/shots/serve.js: starts the website in the VM, 127.0.0.1:18090
-ports_up shots                     the run shares it; the address goes into the handoff
+ports_up shots                     the run shares it
+<ticket url>/link/shots            leads there; this link goes into the handoff
 ```
 
 ### The shots
@@ -105,9 +107,9 @@ shoots the view the state belongs to and names the missing state in the handoff;
   server checks the same at each request and then answers 410 with the reason instead of old pictures.
 - **Call: port 18090, always.** Each ticket has its own VM, so the port is free, and a restarted server is found again
   without sharing anew.
-- **The link** is the tunnel address, which stays the same for the ticket. The handoff holds it.
-- **When it is down**, one command on the runner's machine, named in the handoff with this ticket's values. It starts a stopped
-  VM too; the server runs in the VM, never on the host:
+- **The link** is `<ticket url>/link/shots`. The handoff holds it.
+- **When it is down**, one command on the runner's machine, named in the handoff with this ticket's values. It should start a
+  stopped VM too; the server runs in the VM, never on the host. Then the same link works again:
 
   ```
   msb exec --no-stdin -u node -w <worktree> <vm> -- node scripts/shots/serve.js && (cd <worktree> && bakers ports up shots)
@@ -115,8 +117,7 @@ shoots the view the state belongs to and names the missing state in the handoff;
 
   `<vm>` is the VM's host name, e.g. `bb-7675b1e8-herdrapp-63`. `msb` exists only on the host, so this is not tried yet. If the
   VM was replaced (for example after a changed host list), the pictures are gone with it and a run takes them again.
-- **Call: whoever the tunnel lets in may look.** The pictures hold only the seeded test data. bakers marks these routes as
-  "gated"; whether that asks for a bakers sign-in shows when cw opens the address.
+- **Call: whoever may open the ticket's link may look.** The pictures hold only the seeded test data.
 - It works while the runner's machine is on and the ticket is not frozen.
 - **At the end:** the run that brings the ticket to `done` stops the server and takes the tunnel down. When a person closes the
   ticket, bakers removes the VM and the server with it; the tunnel's entry goes at the next `ports_up` of any ticket, or at
@@ -130,16 +131,6 @@ new section `## bb-phase-outtake` hold the rule for every ticket type; `## bb-ph
 A run decides by the diff: nothing changed in the UI paths, or nothing visible, is one line in the handoff. Otherwise
 it takes the shots after its last commit, opens every picture, corrects, repeats, and puts the link in the handoff.
 Shots that cannot be taken or shared are named as a problem with the reason, and the ticket does not go to `review`.
-
-## For cw to decide
-
-Accept the tunnel address as the link (recommended), or keep `<ticket url>/link/shots`, which would also start the website on a
-click. For the second, two ways, neither tried:
-
-- **`runtime.enabled` in the project config lists only the VM runtime.** The loader's rule then does not apply, and by the
-  code the command runs in the VM. bakers' documentation says links run on the host, so ask bakers-build first. The
-  project could then no longer run on the host at all.
-- **A request to bakers-build** for a link that names a service: share it, run nothing on the host.
 
 ## Left to the builder
 

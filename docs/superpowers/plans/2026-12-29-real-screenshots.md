@@ -4,7 +4,7 @@
 
 **Goal:** One command takes before/after shots of the running Herdr with the mod, and one link on the ticket shows them.
 
-**Architecture:** `scripts/shots/take.js` (plain Node) builds and runs a container like CI's e2e job; in it `tests/shots/run.ts` drives a real Herdr window per side through the setup shared with the e2e run. `scripts/shots/serve.js` serves the result inside the ticket's VM; `.bakers/project.config.js` claims it as the service `shots`, and the run shares it with `ports_up shots`. No hook: the loader refuses them.
+**Architecture:** `scripts/shots/take.js` (plain Node) builds and runs a container like CI's e2e job; in it `tests/shots/run.ts` drives a real Herdr window per side through the setup shared with the e2e run. `scripts/shots/serve.js` serves the result inside the ticket's VM; the run shares it with `ports_up shots`, and `<ticket url>/link/shots` leads there. Service and link are already configured in `next` (`448f73b`).
 
 **Tech Stack:** Node 24 (runner's machine), Docker, Bun 1.4.4 (container, tests), Xvfb, xdotool, ImageMagick, Herdr as pinned.
 
@@ -17,8 +17,8 @@
 - UI paths, exactly: `mods`, `scripts/install.ts`, `scripts/layout.js`, `types/herdr-version.json`.
 - Window 1440 x 900. Server container `herdr-shots`, port 18082 (contract 18080, e2e 18081).
 - `bun run check` passes after every task; the coverage floor is not lowered. Where Bun is missing: `npm install -g bun@1.4.4`.
-- The runner's config is ready: hosts in `next` since `e61f4fc`, the service `shots` in its checkout. First merge `next` into the branch (`forge_update_branch`); if a host is still refused, report the live checks as blocked and do not go to `review`.
-- No `hooks` in the project config, and no script under `.bakers` that calls code of the worktree.
+- The runner's config is ready and in this branch: hosts, service `shots`, link `shots`. Change nothing under `.bakers`. The hosts count only in a VM started after `e61f4fc`; if one is still refused, report the live checks as blocked and do not go to `review`.
+- `.bakers/links/shots.sh` only prints the address. No script under `.bakers` ever calls code of the worktree.
 
 ## Review Focus
 
@@ -39,7 +39,7 @@ Decides whether the rest is built. Nothing but the Dockerfile is kept.
 - [ ] **Step 1: Write the Dockerfile.** `FROM ubuntu:24.04`; the apt packages of CI's job `e2e` ("Herdr runtime libraries") plus `ca-certificates imagemagick`; `bun` copied from `oven/bun:1.4.4`; Node and npm from `node:24-bookworm-slim`; the `docker` client from `docker:cli`; `npm install -g @bakers-build/bakers@next`.
 - [ ] **Step 2: Build it and run the unchanged e2e test in it:** `docker run --rm --network host -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:$PWD" -w "$PWD" <image> xvfb-run -a bun run test:e2e`. Expected: all tests pass, as in CI.
 - [ ] **Step 3: With `KEEP=1` and a screen of 1440x900x24, open the Tickets tab, then `herdr-app shot <file>.png` and `import -window root <file>.png`.** Open both pictures. Usable: 1440 x 900, text readable, not black. Take `herdr-app shot` if usable, else `import`; write the choice and the reason into the spec.
-- [ ] **Step 4: Check the lifetime.** Sharing a detached server with `ports_up` works (spec). Open: does it live on after the run? The probe of the plan run (port 18090, pid in `ss -ltnp`) answers that if the VM was not replaced: `curl http://127.0.0.1:18090/` says `probe`. Then end it, call `ports_down shots` and delete `assets-ai/HERDRAPP-63/shell/probe/`. A probe that is gone although the VM is the same: stop and report, as AC5 then has no base.
+- [ ] **Step 4: Check the lifetime.** Sharing and the ticket's link work (spec). Open: does the server live on after the run? The probe of the plan run (port 18090, pid in `ss -ltnp`) answers that if the VM was not replaced: `curl http://127.0.0.1:18090/` says `probe`. Then end it, call `ports_down shots` and delete `assets-ai/HERDRAPP-63/shell/probe/`. A probe that is gone although the VM is the same (`uptime -s` before the plan run ended): stop and report, as AC5 then has no base. In a new VM the question stays open until F7 of the test plan.
 - [ ] **Step 5: If Step 2 fails, or neither picture is usable, stop:** publish the output in the ticket and build nothing further.
 - [ ] **Step 6: Commit** `test(shots): image with what a Herdr window needs`.
 
@@ -123,17 +123,13 @@ Decides whether the rest is built. Nothing but the Dockerfile is kept.
 
 ### Task 5: Link, rule and guide
 
-**Files:** Modify `.bakers/project.config.js` (one entry), `WORKFLOW.md`, `docs/screenshots.md`, `docs/conventions.md` (row "Screenshots"), `README.md` (Checks; the sentence on screenshots); test `tests/shots-config.test.ts`.
+**Files:** Modify `WORKFLOW.md`, `docs/screenshots.md`, `docs/conventions.md` (row "Screenshots"), `README.md` (Checks; the sentence on screenshots); test `tests/shots-config.test.ts`.
 
-- [ ] **Step 1: Failing test:** the config claims `{ key: "shots", match: "scripts/shots/serve.js" }` and has no `hooks`; `WORKFLOW.md` has `## bb-phase-validate` and `## bb-phase-outtake`, both naming `shots`, and `## bb-phase-transition` names `ports_down`.
-- [ ] **Step 2: Add one entry to `addons` in `.bakers/project.config.js`,** as it is in the runner's checkout:
-
-```js
-    // The website with the shots of a UI change (docs/screenshots.md).
-    { use: '@bakers-build/addon-ports', with: { services: [{ key: 'shots', match: 'scripts/shots/serve.js' }] } },
-```
-
-  Check with `bakers config check --scope project`: no finding about the project file.
+- [ ] **Step 1: Write the test.**
+  - The config claims `{ key: "shots", match: "scripts/shots/serve.js" }`, `hooks.links.shots.command` is `sh .bakers/links/shots.sh`, and `hooks` has no other key.
+  - `sh .bakers/links/shots.sh` prints exactly `http://127.0.0.1:18090/`, the address `serve.js` uses without `SHOTS_PORT`.
+  - `WORKFLOW.md` has `## bb-phase-validate` and `## bb-phase-outtake`, both naming `shots`, the latter also `/link/shots`; `## bb-phase-transition` names `ports_down`.
+- [ ] **Step 2: Run `bun test tests/shots-config.test.ts`.** Expected: the two config tests pass (they guard what is in `next`), the one on `WORKFLOW.md` fails.
 - [ ] **Step 3: Change `WORKFLOW.md`.** The introduction becomes: "The table and the parts marked *For tickets of type `deployment`* apply only to those tickets (recipe `bb-recipe-deploy-and-release`). The rule on screenshots applies to every ticket type." Then the exact text:
 
 ```markdown
@@ -154,8 +150,8 @@ Decides whether the rest is built. Nothing but the Dockerfile is kept.
 
 **Screenshots, for every ticket type.** *Manual review* holds one of these lines:
 
-- `Screenshots: <address>`, as `ports_up` returned it, with the commit it shows, and the command that brings it back, with
-  this ticket's worktree and VM (`hostname`) filled in:
+- `Screenshots: <ticket url>/link/shots`, with the commit it shows, and the command that brings it back, with this ticket's
+  worktree and VM (`hostname`) filled in. After it the same link works again:
   `msb exec --no-stdin -u node -w <worktree> <vm> -- node scripts/shots/serve.js && (cd <worktree> && bakers ports up shots)`.
 - `Screenshots: no visible change, <reason>`.
 - `Screenshots: missing, <reason>`, which is also listed under *Problems*.
@@ -170,8 +166,8 @@ Decides whether the rest is built. Nothing but the Dockerfile is kept.
 
 - [ ] **Step 4: Rewrite `docs/screenshots.md`:** what the shots are, `npm run shots`, adding a scene (with `only`), where the files are, the link and what brings it back, what it needs, what to do when it fails. The comparison with the wireframe frames R2-4 and R2-3 stays as a last section, without the instructions to shoot by hand.
 - [ ] **Step 5: Run `bun run check`.** Expected: PASS. Commit `feat(shots): every UI change is linked with its screenshots`.
-- [ ] **Step 6: Prove it live:** `ports_up shots`; kill the server, start it again, `ports_status` shows the same address; `curl` on 127.0.0.1:18090 gives the page, 404 for `/shots.json`. The VM does not resolve `bakers.run`, so cw opens the address, clicks a picture and runs the command from the handoff once after the run has ended.
+- [ ] **Step 6: Prove it live:** `ports_up shots`; kill the server, start it again, `ports_status` shows the same address; `curl` on 127.0.0.1:18090 gives the page, 404 for `/shots.json`. The VM does not resolve `bakers.run`, so cw opens `<ticket url>/link/shots`, clicks a picture and runs the command from the handoff once after the run has ended.
 
 ## After the merge
 
-Close of this ticket: the address no longer answers and `bakers ports status` lists no tunnel (AC8); when a person closed it, after `bakers ports reap`. The next ticket that changes the UI is the first real use.
+Close of this ticket: the link no longer shows the website and `bakers ports status` lists no tunnel (AC8); when a person closed it, after `bakers ports reap`. The next ticket that changes the UI is the first real use.
