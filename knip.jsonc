@@ -19,6 +19,9 @@
     "scripts/release/version.ts",
     "scripts/shots/serve.js",
     "scripts/shots/take.js",
+    "scripts/try.ts",
+    // scripts/try/label.ts copies it into a test window's Herdr home, which loads it.
+    "scripts/try/label/main.js",
     "tests/contract/run.ts",
     "tests/e2e/run.ts",
     // scripts/shots/take.js runs it in its container.
@@ -39,6 +42,7 @@
     "types/herdr.d.ts": ["exports", "types"],
     // Herdr, or the harness in its place, loads the default export.
     "mods/bakers/main.js": ["exports"],
+    "scripts/try/label/main.js": ["exports"],
     "tests/fixtures/click/main.js": ["exports"]
   }
 }

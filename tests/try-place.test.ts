@@ -67,9 +67,9 @@ function wrapped(base: Record<string, string>, ...args: string[]) {
   tmp = mkdtempSync(join(tmpdir(), "try-"));
   const real = join(tmp, "it's bakers");
   const wrapper = join(tmp, "bakers");
-  // biome-ignore lint/suspicious/noTemplateCurlyInString: shell
   writeFileSync(
     real,
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: shell
     '#!/bin/sh\necho "${HC_SESSION-none}|${HC_SOCKET-none}"\nprintf "<%s>" "$@"\n',
   );
   writeFileSync(wrapper, bakersWrapper(real, base));

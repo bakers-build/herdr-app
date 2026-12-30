@@ -24,6 +24,7 @@
     "herdr-types": "bun scripts/check/herdr-types.ts",
     "herdr-check": "bun scripts/check/herdr-check.ts",
     "install:herdr": "bun scripts/install.ts",
+    "try": "bun scripts/try.ts",
     "release:package": "bun scripts/release/package.ts",
     "release:version": "bun scripts/release/version.ts"
   },

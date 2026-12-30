@@ -6,16 +6,18 @@ import { fileURLToPath } from "node:url";
 
 export type Label = { branch: string; commit: string };
 
+type Node = { id?: string; children?: Node[]; [field: string]: unknown };
+
 const BAR = "bakers-try";
 /** What Herdr reads on a layout's root only. */
 const WINDOW = ["titlebar", "traffic_lights", "background", "terminal_padding", "options"];
 
-const without = (children: any[]) => children.filter((c) => c.id !== BAR);
+const without = (children: Node[] = []) => children.filter((c) => c.id !== BAR);
 
 /** The layout with the bar at its foot; an older bar is replaced. */
-export function withLabel(layout: any, label: Label): any {
+export function withLabel(layout: Node, label: Label): Node {
   const root = structuredClone(layout);
-  const bar = {
+  const bar: Node = {
     id: BAR,
     type: "block",
     size: { px: 24 },
@@ -23,8 +25,7 @@ export function withLabel(layout: any, label: Label): any {
     content: { mod: BAR, props: { ...label } },
   };
   // In `work` where there is one: a new root nests the tree deeper than layout.set may take.
-  const column =
-    root.id === `${BAR}-root` ? root : root.children?.find((c: any) => c.id === "work");
+  const column = root.id === `${BAR}-root` ? root : root.children?.find((c) => c.id === "work");
   if (column) {
     column.children = [...without(column.children), bar];
     return root;
