@@ -3,6 +3,7 @@
 // (never a herdr.* label). The run area's tab bar shows the agent's run or one shell; which one is
 // shared("bakers.runTab") = { [identifier]: tab key of the shown shell }, absent = the agent's tab.
 import { hc, notify, run, setShared, shared, terminals } from "herdr";
+import { machineIn } from "../core/herdr.js";
 
 export const EXEC = "bakers.exec";
 export const OPENED = "bakers.opened";
@@ -51,8 +52,7 @@ export function selectTab(id, key) {
  *  a directory. @param {string} id @param {any} run the ticket's run terminal @param {number} now */
 export function shellArgs(id, run, now) {
   if (!run?.cwd) return null;
-  const address = String(run.address ?? "");
-  const machine = address.includes("/") ? address.slice(0, address.indexOf("/")) : null;
+  const machine = machineIn(run.address);
   return [
     "run",
     "--json",

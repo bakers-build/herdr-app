@@ -1,22 +1,24 @@
 // ticket/watch: a ticket is read when a terminal of its run starts, ends or stops working. Once a
 // second the window compares Herdr's terminals with those it last saw: local data, no request.
 // While Herdr does not report a machine as ready, what was seen of it stays as it is; what the
-// first look at a machine finds is only remembered. The server may close or open the run a moment
-// after the terminal: when its answer contradicts the terminal, the ticket is read again 3 s and
-// 10 s after the event, then never.
+// first look at a machine finds is only remembered. Its terminals may go a moment before it turns:
+// a run that went is remembered a few looks longer, and counts as live again if the machine turns.
+// The server may close or open the run a moment after the terminal: when its answer contradicts
+// the terminal, the ticket is read again 3 s and 10 s after the event, then never.
 import { machines, terminals } from "herdr";
+import { machineIn } from "../core/herdr.js";
 import { activeRun } from "./rules.js";
 import { getStore, loadExpired, readPending, requestTicket } from "./store.js";
 
 /** When the ticket is read again after an event the server contradicts, in ms. */
 const AGAIN = [3000, 10_000];
+/** How many more looks, one per second, a run whose terminal went is remembered. */
+const GONE_LOOKS = 5;
 
-/** @typedef {{ ticket: string, status: string | null }} Run a run terminal: its label, its status */
+/** @typedef {{ ticket: string, status: string | null, gone: number }} Run a run terminal: its label,
+ *  its status, for how many looks it has been gone (0: live) */
 /** @typedef {Map<string | null, Map<string, Run>>} Seen machine (null: this computer) -> address -> run */
 /** @typedef {{ ticket: string, kind: "started" | "ended" | "stopped" }} Event */
-
-/** The machine in an address, null for this computer. @param {string} address */
-const machineIn = (address) => (address.includes("/") ? address.split("/")[0] : null);
 
 /** The live run terminals by machine. @param {any[]} list @returns {Seen} */
 function runsOf(list) {
@@ -28,7 +30,7 @@ function runsOf(list) {
     const address = String(t.address);
     const machine = machineIn(address);
     const runs = found.get(machine) ?? new Map();
-    found.set(machine, runs.set(address, { ticket, status: t.status ?? null }));
+    found.set(machine, runs.set(address, { ticket, status: t.status ?? null, gone: 0 }));
   }
   return found;
 }
@@ -51,18 +53,25 @@ export function observe(seen, terminals, machines) {
   const events = { stopped: [], ended: [], started: [] };
   const add = (/** @type {Event["kind"]} */ kind, /** @type {Run} */ run) =>
     events[kind].push({ ticket: run.ticket, kind });
+  // Runs that went just before their machine turned went with it: they count as live again.
+  for (const [machine, runs] of next)
+    if (!ready.includes(machine))
+      next.set(machine, new Map([...runs].map(([address, run]) => [address, { ...run, gone: 0 }])));
   for (const machine of ready) {
     const before = seen?.get(machine);
     const now = found.get(machine) ?? new Map();
     next.set(machine, now);
     if (!before) continue;
-    for (const [address, run] of before) {
-      const same = now.get(address);
-      if (same?.ticket !== run.ticket) add("ended", run);
-      else if (run.status === "working" && same.status !== "working") add("stopped", run);
+    for (const [address, run] of now) {
+      const was = before.get(address);
+      if (!was || was.gone || was.ticket !== run.ticket) add("started", run);
+      else if (was.status === "working" && run.status !== "working") add("stopped", run);
     }
-    for (const [address, run] of now)
-      if (before.get(address)?.ticket !== run.ticket) add("started", run);
+    for (const [address, run] of before) {
+      if (!run.gone && now.get(address)?.ticket !== run.ticket) add("ended", run);
+      if (!now.has(address) && run.gone < GONE_LOOKS)
+        now.set(address, { ...run, gone: run.gone + 1 });
+    }
   }
   return { seen: next, events: [...events.stopped, ...events.ended, ...events.started] };
 }
@@ -77,32 +86,36 @@ export function _resetForTests() {
   checks = [];
 }
 
+/** Whether the event tells what to expect of the server: not a stop, nor an end while a terminal of
+ *  the ticket is live, also one of a machine that is away. @param {Event} event */
+function expects({ ticket, kind }) {
+  if (kind !== "ended") return kind === "started";
+  const { keyOf } = getStore();
+  const runs = [...(seen?.values() ?? [])].flatMap((byAddress) => [...byAddress.values()]);
+  return !runs.some((r) => !r.gone && keyOf(r.ticket) === keyOf(ticket));
+}
+
 /** Whether the server's last answer does not fit the event; a failed read answered nothing.
  *  @param {Event} event */
 function contradicted({ ticket, kind }) {
   const s = getStore();
-  const key = s.keyOf(ticket);
-  const live = [...(seen?.values() ?? [])].some((runs) =>
-    [...runs.values()].some((r) => s.keyOf(r.ticket) === key),
-  );
-  if (kind === "ended" && live) return false;
   if (s.failureOf(ticket)) return true;
   const row = s.byId(ticket);
   const active = Boolean(row ? row.run : activeRun(s.cached(ticket)?.runs));
   return active !== (kind === "started");
 }
 
-/** Asks for the tickets due to be read again. A read still open then is the one that counts: no
- *  other is asked for. @param {number} now */
+/** Asks for the tickets due to be read again. A read still open may have begun before the server
+ *  closed or opened the run: the next moment judges its answer, and the last one, with none after
+ *  it, has one more read follow. @param {number} now */
 function readAgain(now) {
   checks = checks.filter((check) => {
     const later = check.due.filter((at) => at > now);
     if (later.length === check.due.length) return true;
     check.due = later;
-    if (!readPending(check.ticket)) {
-      if (!contradicted(check)) return false;
-      requestTicket(check.ticket);
-    }
+    const open = readPending(check.ticket);
+    if (!expects(check) || (!open && !contradicted(check))) return false;
+    if (!open || !later.length) requestTicket(check.ticket);
     return later.length > 0;
   });
 }
@@ -117,10 +130,11 @@ export function watchTask() {
       seen = look.seen;
       const { keyOf } = getStore();
       const newest = new Map(look.events.map((e) => [keyOf(e.ticket), e]));
-      checks = checks.filter((c) => !newest.has(keyOf(c.ticket)));
-      for (const event of newest.values()) {
-        if (event.kind !== "stopped") checks.push({ ...event, due: AGAIN.map((ms) => now + ms) });
+      for (const [key, event] of newest) {
         requestTicket(event.ticket);
+        if (!expects(event)) continue;
+        checks = checks.filter((c) => keyOf(c.ticket) !== key);
+        checks.push({ ...event, due: AGAIN.map((ms) => now + ms) });
       }
       readAgain(now);
     },

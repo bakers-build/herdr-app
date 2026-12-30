@@ -100,6 +100,37 @@ test("a machine first seen without a run has its next one started", () => {
   ).toEqual([[], ["SHOP-1 started"]]);
 });
 
+test("runs whose terminals go just before their machine turns are remembered as they were", () => {
+  const run = {
+    terminals: [working("vps/t1"), working("vps/t2", "SHOP-2")],
+    machines: vps("ready"),
+  };
+  const gone = { terminals: [], machines: vps("ready") };
+  const away = { terminals: [], machines: vps("unavailable") };
+  const ended = ["SHOP-1 ended", "SHOP-2 ended"];
+  for (const wait of [1, 5]) {
+    const drop = [run, ...Array(wait).fill(gone), away, away];
+    const quiet = Array(wait + 1).fill([]);
+    expect(looks(...drop, run)).toEqual([[], ended, ...quiet, []]);
+    // one of them ended meanwhile
+    const back = { terminals: [working("vps/t1")], machines: vps("ready") };
+    expect(looks(...drop, back)).toEqual([[], ended, ...quiet, ["SHOP-2 ended"]]);
+  }
+});
+
+test("a run that ended on a machine that stays ready is forgotten after 5 more looks", () => {
+  const run = { terminals: [working("vps/t1")], machines: vps("ready") };
+  const gone = { terminals: [], machines: vps("ready") };
+  const away = { terminals: [], machines: vps("unavailable") };
+  expect(looks(run, ...Array(6).fill(gone), away, gone)).toEqual([
+    [],
+    ["SHOP-1 ended"],
+    ...Array(7).fill([]),
+  ]);
+  // back while the machine stayed ready: a start, also within those looks
+  expect(looks(run, gone, run)).toEqual([[], ["SHOP-1 ended"], ["SHOP-1 started"]]);
+});
+
 test("this computer counts as ready unless Herdr says otherwise", () => {
   const terminals = [working("t1")];
   const loading = [{ name: null, layout: "loading" }];
@@ -245,7 +276,7 @@ test("a run that stops working is read once", async () => {
   expect(await tick(11_000)).toBe(0);
 });
 
-test("while a read has not answered no other is asked for", async () => {
+test("a read still open after 3 s is not asked for again then", async () => {
   const { tick } = await served([RUN]);
   env.terminals = [working("t1")];
   await tick(0);
@@ -267,6 +298,96 @@ test("while a read has not answered no other is asked for", async () => {
   expect(reads()).toBe(0); // none was waiting behind it
   expect(await tick(5000)).toBe(0);
   expect(await tick(11_000)).toBe(1);
+  expect(await tick(12_000)).toBe(0);
+});
+
+test("a read still open at the last moment is followed by exactly one more", async () => {
+  const { ticket, tick } = await served([RUN]);
+  env.terminals = [working("t1")];
+  await tick(0);
+  const serve = env.fetch;
+  let answer = () => {};
+  const held = new Promise<void>((ok) => {
+    answer = ok;
+  });
+  // answers from before the run was closed, but late
+  env.fetch = (async (url: string, o: any) => {
+    const early = await serve(url, o);
+    await held;
+    return early;
+  }) as any;
+  env.terminals = [];
+  expect(await tick(1000)).toBe(1);
+  ticket.runs = [{ ...RUN, state: "done", closed: true }];
+  for (const ms of [4000, 11_000, 12_000]) expect(await tick(ms)).toBe(0);
+  env.fetch = serve;
+  env.calls.length = 0;
+  answer();
+  await flush();
+  expect(reads()).toBe(1);
+  expect(tickets.getStore().myRuns().ids).toEqual([]);
+  expect(env.shared["bakers.myRuns"]).toMatchObject({ count: 0 });
+  expect(await tick(13_000)).toBe(0);
+  expect(await tick(61_000)).toBe(0);
+});
+
+test("a disconnect whose terminals go first costs one read, and none on return", async () => {
+  const { tick } = await served([RUN]);
+  env.machines = vps("ready");
+  env.terminals = [working("vps/t1")];
+  await tick(0);
+  env.terminals = [];
+  expect(await tick(1000)).toBe(1);
+  env.machines = vps("unavailable");
+  for (const ms of [2000, 4000, 11_000, 12_000]) expect(await tick(ms)).toBe(0);
+  env.machines = vps("ready");
+  env.terminals = [working("vps/t1")];
+  for (const ms of [13_000, 16_000, 23_000]) expect(await tick(ms)).toBe(0);
+});
+
+test("a run that ended while its machine was away is read on return", async () => {
+  const { ticket, tick } = await served([RUN]);
+  env.machines = vps("ready");
+  env.terminals = [working("vps/t1")];
+  await tick(0);
+  env.terminals = [];
+  expect(await tick(1000)).toBe(1);
+  env.machines = vps("unavailable");
+  expect(await tick(2000)).toBe(0);
+  ticket.runs = [];
+  expect(await tick(20_000)).toBe(0);
+  env.machines = vps("ready");
+  expect(await tick(21_000)).toBe(1);
+  expect(tickets.getStore().myRuns().ids).toEqual([]);
+  expect(await tick(24_000)).toBe(0);
+});
+
+test("a stop leaves a start's reads going, so a run the server lists late is held", async () => {
+  const { ticket, tick } = await served([]);
+  await tick(0);
+  env.terminals = [working("t1")];
+  expect(await tick(1000)).toBe(1);
+  env.terminals = [live("t1", "SHOP-1", { status: "blocked" })];
+  expect(await tick(2000)).toBe(1);
+  ticket.runs = [RUN];
+  expect(await tick(4000)).toBe(1);
+  expect(tickets.getStore().myRuns().ids).toEqual(["SHOP-1"]);
+  expect(await tick(11_000)).toBe(0);
+});
+
+test("an older terminal that ends leaves a newer one's start its reads", async () => {
+  const { ticket, tick } = await served([]);
+  env.terminals = [working("t1")];
+  await tick(0);
+  env.terminals = [working("t1"), working("t2")];
+  expect(await tick(1000)).toBe(1);
+  env.terminals = [working("t2")];
+  expect(await tick(2000)).toBe(1);
+  expect(await tick(4000)).toBe(1);
+  expect(await tick(5000)).toBe(0);
+  ticket.runs = [RUN];
+  expect(await tick(11_000)).toBe(1);
+  expect(tickets.getStore().myRuns().ids).toEqual(["SHOP-1"]);
   expect(await tick(12_000)).toBe(0);
 });
 
