@@ -81,6 +81,15 @@ async function layoutSet(command, tree) {
   return String(error || r.stderr.trim() || `herdr-app exited with ${r.code}`);
 }
 
+/** @type {number | null} when the newest tree under way was sent */
+let writing = null;
+/** An answer later than this never comes: the copy that asked closed. setLayout answers within 3 s. */
+const GIVE_UP = 3500;
+
+/** Whether a layout tree is being written: until Herdr answers, layout() tells the one before.
+ *  @param {number} now */
+export const writingTree = (now) => writing !== null && now - writing < GIVE_UP;
+
 /**
  * Replaces the shown layout's tree, through the `herdr-app` command: run("layout.set") refuses a
  * tree nested deeper than 16 levels, which Herdr's own layout with a run in the panel is, and
@@ -88,6 +97,17 @@ async function layoutSet(command, tree) {
  * @param {any} tree @returns {Promise<string | null>}
  */
 export async function setLayout(tree) {
+  const mine = Date.now();
+  writing = mine;
+  try {
+    return await sendTree(tree);
+  } finally {
+    if (writing === mine) writing = null;
+  }
+}
+
+/** @param {any} tree @returns {Promise<string | null>} */
+async function sendTree(tree) {
   const reason = (/** @type {any} */ e) => String(e?.message ?? e);
   try {
     return await layoutSet("herdr-app", tree);
