@@ -9,8 +9,9 @@ import { get } from "./registry.js";
 
 /** @type {Set<Overlay>} */
 const open = new Set();
-/** Whether one closed since closedByKey() was last asked, on no press outside it. */
-let closed = false;
+/** @type {string | null} the last one that closed since closedByKey() was last asked, unless on a press
+ *  outside it */
+let closed = null;
 /** One press reaches every copy within this time. */
 const PRESS_MS = 100;
 /** For this long an overlay may stay open after the press that closes it: two ticks. */
@@ -33,7 +34,7 @@ function opened() {
   for (const o of open)
     if (o.task.is_done()) {
       open.delete(o);
-      closed = o.past === Number.NEGATIVE_INFINITY;
+      closed = o.past === Number.NEGATIVE_INFINITY ? o.id : null;
     }
   return [...open];
 }
@@ -41,12 +42,12 @@ function opened() {
 /** Whether an overlay of the mod is open. */
 export const overlayOpen = () => opened().length > 0;
 
-/** Whether the last overlay closed since this was last asked, by a key or a choice in it: a press outside
- *  puts the keyboard somewhere itself. */
+/** The last overlay that closed since this was last asked, by a key or a choice in it, else null: a press
+ *  outside puts the keyboard somewhere itself. */
 export function closedByKey() {
-  if (overlayOpen()) return false;
+  if (overlayOpen()) return null;
   const was = closed;
-  closed = false;
+  closed = null;
   return was;
 }
 

@@ -48,8 +48,11 @@ let pressed = null;
 let owed = false;
 /** Whether an open overlay showed a detail whose terminal shall get the keyboard. */
 let given = false;
-/** Whether the detail was typed into at the last look without an overlay, which takes its keyboard. */
+/** Whether the detail was typed into at the last look without an overlay, which takes its keyboard; not
+ *  once something else was shown. */
 let typed = false;
+/** @type {string | null} the overlay that belongs to the tree */
+let trees = null;
 /** @type {{ front: Front, at: number, size: Size } | null} whose width the panel has, since when */
 let width = null;
 
@@ -61,6 +64,7 @@ export function _resetForTests() {
   owed = false;
   given = false;
   typed = false;
+  trees = null;
   width = null;
 }
 
@@ -90,6 +94,7 @@ export const isDetail = () => front() !== TERMINALS;
 function show(next) {
   if (!center()) return false;
   owed = false;
+  typed = false;
   share("bakers.front", { front: next, at: Date.now() });
   run("layout.select", { stack: CENTER, child: childOf(next) });
   return true;
@@ -109,6 +114,7 @@ function treeShown() {
 
 /** Shows the tree and gives it the keyboard. */
 export function showTree() {
+  typed = false;
   if (sidebar()?.hidden) run("layout.show", { id: "sidebar" });
   if (treeNarrow()) widenTree();
   share("bakers.keyboard", { by: "tree", at: Date.now() });
@@ -125,18 +131,26 @@ export function giveBackKeyboard() {
   returnKeyboard();
 }
 
+/** An overlay of the tree's own, such as its filter: closed by a key it gives the tree the keyboard,
+ *  whatever is in front. @param {string | null} id */
+export function treeOverlay(id) {
+  trees = id;
+}
+
 /** A tick: gives back the keyboard owed, or the one an overlay had that closed, which Herdr gives nobody;
  *  not when something else has it or is to get it by now. */
 export function returnKeyboard() {
   if (overlayOpen()) return;
   const had = typed;
   typed = Boolean(get("front.object", front())?.typing?.());
-  const left = closedByKey() && !given && !focusedBlock();
+  const closed = closedByKey();
+  const ofTree = closed !== null && closed === trees;
+  const left = closed !== null && !given && !focusedBlock();
   given = false;
-  if (!owed && !left) return;
+  if (!owed && !left && !ofTree) return;
   owed = false;
-  if (!isDetail() || shared("bakers.focus")) return;
-  if (had || typed) share("bakers.keyboard", { by: "detail", at: Date.now() });
+  if ((!isDetail() && !ofTree) || shared("bakers.focus")) return;
+  if ((had || typed) && !ofTree) share("bakers.keyboard", { by: "detail", at: Date.now() });
   else askKeyboard();
 }
 

@@ -33,7 +33,7 @@ only.
 - **Filter** (`F`, or *Filter projects and tickets...* in cmd-K) opens in two steps: State, Label, Type, Mine or Project, then its values, with a search for
   labels, types and projects. Project offers the projects with open tickets and takes one at a time; it
   narrows the tree only. Each filter that is on stands below the buttons; its `×` removes it, as does choosing its value
-  again; *Clear* removes all. The state *Recently
+  again (for State: *Open*); *Clear* removes all. The state *Recently
   closed* lists the closed tickets, read page by page.
 
 A search or a filter leaves what matches and its projects and counts the tickets found. It folds and unfolds

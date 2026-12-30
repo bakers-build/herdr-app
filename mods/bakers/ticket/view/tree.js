@@ -11,7 +11,6 @@ import { shared } from "herdr";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
 import { pressedOutside, treeNarrow, widenTree } from "../../core/front.js";
-import { openRoute } from "../../core/router.js";
 import { openObject } from "../../core/side.js";
 import { follow, lasting, share, signal } from "../../core/signal.js";
 import { toQuery } from "../../list/query.js";
@@ -47,6 +46,7 @@ import {
   serve,
 } from "../store.js";
 import { openTicket } from "../tabs.js";
+import { openFilter } from "./commands.js";
 
 /** @typedef {import("../presenter/tree.js").Row} Row */
 /**
@@ -320,7 +320,7 @@ export default class Tree {
     else if (k === "/") {
       this.folding = false;
       this.search.focus();
-    } else if (k === "f") openRoute("ticket.filter");
+    } else if (k === "f") openFilter();
     else if (k === "n") openForm("create");
     else if (k === "r") this.refresh(cx);
     else return;
@@ -382,7 +382,7 @@ export default class Tree {
     )
       .gap(6)
       .child(div().text_color(t.muted).child(String(n.myRuns)));
-    const filterButton = button("tree-filter", "Filter", () => openRoute("ticket.filter"), small)
+    const filterButton = button("tree-filter", "Filter", openFilter, small)
       .gap(6)
       .child(svg(icons.down).size(10).text_color(t.muted));
     const lit = (/** @type {any} */ el) => el.border_color(t.accent).bg(t.selected);

@@ -3,7 +3,7 @@
 // and the ticket, so they live with the views. A command with a label is listed in the actions
 // palette.
 import { openRoute } from "../../core/router.js";
-import { showTree } from "../../core/front.js";
+import { showTree, treeOverlay } from "../../core/front.js";
 import { toggleSide } from "../../core/side.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { getStore, ready } from "../store.js";
@@ -29,11 +29,14 @@ export const actions = {
   },
 };
 
+/** Opens the tree's filter, which gives the tree the keyboard back. */
+export const openFilter = () => treeOverlay(openRoute("ticket.filter"));
+
 export const filter = {
   label: "Filter projects and tickets...",
   run() {
     showTree();
-    openRoute("ticket.filter");
+    openFilter();
   },
 };
 

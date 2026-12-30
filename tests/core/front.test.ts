@@ -358,6 +358,30 @@ test("after a run was opened from an overlay a later overlay gives the tree the 
   expect(f.keyboardAsked()).toMatchObject({ by: "tree" });
 });
 
+test("the tree's own overlay gives it the keyboard back, also over the terminals or a form", async () => {
+  const close = async (
+    center: string,
+    copy: string,
+    how: (past: () => void) => void = () => {},
+  ) => {
+    tabs(["a"], "a");
+    env.layout = tree({ center });
+    env.shared["bakers.keyboard"] = null;
+    f.returnKeyboard();
+    f.treeOverlay(`${copy}-1`);
+    const past = await openList("ticket.filter", copy);
+    f.returnKeyboard();
+    how(past);
+    retire(copy);
+    f.returnKeyboard();
+    return f.keyboardAsked()?.by ?? null;
+  };
+  expect(await close("main", "x")).toBe("tree");
+  expect(await close("main", "y", (past) => past())).toBe(null); // the press put it elsewhere
+  define("front.object", "ticket", { width: { weight: 2 }, typing: () => true });
+  expect(await close("detail-ticket", "z")).toBe("tree");
+});
+
 test("an overlay a press outside closed leaves the keyboard where the press put it", async () => {
   const past = await covered();
   past();

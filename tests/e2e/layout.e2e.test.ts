@@ -418,6 +418,22 @@ describe.skipIf(!ON)("the tree layout", () => {
     await Bun.sleep(700);
     await press("chip-project");
     await until("the filter to go", () => project() === null);
+
+    // over Herdr's terminals the tree goes on too, and the shell hears nothing
+    const shell = recorder("filtering");
+    run("tab.new", { name: "filtering", argv: shell.argv });
+    await inFront("main");
+    await shell.ready();
+    run("bakers.tickets");
+    await Bun.sleep(700);
+    await dropdown(() => xdotool("key", "f"));
+    xdotool("key", "Escape");
+    await closed();
+    await Bun.sleep(700);
+    await dropdown(() => xdotool("key", "f"));
+    xdotool("key", "Escape");
+    await closed();
+    expect(shell.typed()).toBe("");
   }, 60_000);
 
   test("Files and Changes are in the bar only while a space's terminals are in front", async () => {

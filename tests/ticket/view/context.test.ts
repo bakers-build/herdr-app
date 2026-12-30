@@ -1138,6 +1138,41 @@ test("an edit form that had lost the keyboard before the overlay does not get it
   expect(title.focused).toBe(false);
 });
 
+test("another ticket opened from an overlay over the edit form gives the tree the keyboard", async () => {
+  onTicket();
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  const title = copy.inner.doc.editor.inputs.input("title");
+  const other = () => {
+    title.blur();
+    tabs.openTicket("SHOP-56");
+  };
+  expect(await overlayCloses(other)).toBe("tree");
+});
+
+test("Projects and tickets from an overlay over the edit form gives the tree the keyboard", async () => {
+  const { showTree }: any = await import("../../../mods/bakers/core/front.js");
+  onTicket();
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  const title = copy.inner.doc.editor.inputs.input("title");
+  const toTree = () => {
+    title.blur();
+    showTree();
+  };
+  expect(await overlayCloses(toTree)).toBe("tree");
+});
+
+test("the field typed into stays known when the other one tells later that it lost the keyboard", async () => {
+  onTicket();
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  const { inputs } = copy.inner.doc.editor;
+  inputs.input("description").focus();
+  inputs.input("title").blur();
+  expect(inputs.focused).toBe(true);
+});
+
 test("an edit form left for another ticket is no longer typed into", async () => {
   onTicket();
   const copy = await panel();

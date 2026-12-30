@@ -330,8 +330,10 @@ These ids are stored in layout files, so none is ever renamed.
   nothing while the user keeps it hidden. It switches the panel once per change, so Herdr's own commands
   on the panel are not fought.
 - **After an overlay** of the mod closed over an open object, Herdr gives the keyboard to nobody. So
-  `returnKeyboard` has the tree or the detail take it (the detail when its edit form had it before the overlay: `typing`), unless a terminal beside the detail has it, one is to
-  get it, or a press outside closed the overlay and put it somewhere itself.
+  `returnKeyboard` has the tree take it, or the detail when its edit form had it before the overlay
+  (`typing`). It does nothing when a terminal beside the detail has it or is to get it, or when a press outside
+  closed the overlay and put it somewhere itself. The tree's filter gives it to the tree whatever is in
+  front, also over Herdr's terminals (`treeOverlay`).
 - **After a start** Herdr's spaces, tabs and panes arrive one after the other. The first tab
   leaves the open object in front, unless its space was never seen before (`bakers.spaces`): then the user made
   it, and it brings the terminals.
