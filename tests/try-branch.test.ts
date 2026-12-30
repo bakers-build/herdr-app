@@ -1,7 +1,13 @@
 import { expect, test } from "bun:test";
 import { pickBranch } from "../scripts/try/branch";
 
-const all = ["main", "feat/herdrapp-6-a", "feat/herdrapp-66-b", "fix/herdrapp-7-x", "fix/herdrapp-7-x-2"];
+const all = [
+  "main",
+  "feat/herdrapp-6-a",
+  "feat/herdrapp-66-b",
+  "fix/herdrapp-7-x",
+  "fix/herdrapp-7-x-2",
+];
 
 test("a ticket takes the branch that carries exactly its identifier, whatever the case", () => {
   expect(pickBranch("HERDRAPP-6", all)).toBe("feat/herdrapp-6-a");

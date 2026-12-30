@@ -68,7 +68,10 @@ function wrapped(base: Record<string, string>, ...args: string[]) {
   const real = join(tmp, "it's bakers");
   const wrapper = join(tmp, "bakers");
   // biome-ignore lint/suspicious/noTemplateCurlyInString: shell
-  writeFileSync(real, '#!/bin/sh\necho "${HC_SESSION-none}|${HC_SOCKET-none}"\nprintf "<%s>" "$@"\n');
+  writeFileSync(
+    real,
+    '#!/bin/sh\necho "${HC_SESSION-none}|${HC_SOCKET-none}"\nprintf "<%s>" "$@"\n',
+  );
   writeFileSync(wrapper, bakersWrapper(real, base));
   chmodSync(real, 0o755);
   chmodSync(wrapper, 0o755);
@@ -92,8 +95,9 @@ test("a home too deep for a socket is refused with the path", () => {
   expect(() => checkSockets(placeOf("main", {}, "/Users/dev"))).not.toThrow();
   const long = placeOf("main", {}, `/${"é".repeat(40)}`);
   expect(() => checkSockets(long)).toThrow(long.dir);
-  // The holder's socket beside hc.sock is as long as the window's own: the limit is 103 bytes.
-  const spare = 103 - `${placeOf("main", {}, "").dir}/home/herdr-app.sock`.length;
-  expect(() => checkSockets(placeOf("main", {}, `/${"x".repeat(spare - 1)}`))).not.toThrow();
-  expect(() => checkSockets(placeOf("main", {}, `/${"x".repeat(spare)}`))).toThrow(/103/);
+  // The longest socket is the one herdr-core's holder makes beside hc.sock.
+  const spare = 103 - `${placeOf("main", {}, "/").dir}/hc.holder.12345678.sock`.length;
+  const home = (bytes: number) => `/${"x".repeat(bytes - 1)}`;
+  expect(() => checkSockets(placeOf("main", {}, home(spare)))).not.toThrow();
+  expect(() => checkSockets(placeOf("main", {}, home(spare + 1)))).toThrow(/103/);
 });

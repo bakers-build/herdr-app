@@ -47,11 +47,7 @@ export function placeOf(branch: string, env: Env, userHome: string): Place {
     socket: join(dir, "hc.sock"),
     log: join(dir, "herdr.log"),
     bin: join(dir, "bin"),
-    coreState: join(
-      env.XDG_STATE_HOME || join(userHome, ".local", "state"),
-      "herdr-core",
-      session,
-    ),
+    coreState: join(env.XDG_STATE_HOME || join(userHome, ".local", "state"), "herdr-core", session),
     ref: `refs/herdr-try/${key}`,
   };
 }
