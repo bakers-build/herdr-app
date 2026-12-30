@@ -1,8 +1,11 @@
 // shell/register: what the shell contributes to the registry: its routes and the Files and Changes
-// panel buttons.
+// panel buttons, and the window tasks that keep the layout to what is in front.
 import { shared } from "herdr";
+import { syncAreas } from "../core/areas.js";
+import { followTerminals, syncWidth } from "../core/front.js";
 import { define } from "../core/registry.js";
-import Rail from "./view/rail.js";
+import { syncSide } from "../core/side.js";
+import { SideBody, SideTabs } from "./view/side.js";
 import Status from "./view/status.js";
 import Tabs from "./view/tabs.js";
 
@@ -13,9 +16,19 @@ const panelOn = (id) => {
 };
 
 export function register() {
-  define("route", "shell.rail", { view: Rail }); // block bakers-rail, 56 px
   define("route", "shell.tabs", { view: Tabs }); // block tabs, 40 px
   define("route", "shell.status", { view: Status }); // block bakers-status, beside Herdr's status
+  define("route", "shell.side", { view: SideTabs }); // block side-tabs, 36 px
+  define("route", "shell.side-body", { view: SideBody }); // the panel's child "side"
+  define("window.task", "shell.front", {
+    every: 250,
+    run: () => {
+      followTerminals();
+      syncWidth();
+      syncSide();
+    },
+  });
+  define("window.task", "shell.areas", { every: 1000, run: () => syncAreas() });
   define("tabs.panel", "files", {
     order: 0,
     label: "Files",

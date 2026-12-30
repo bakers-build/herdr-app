@@ -6,15 +6,14 @@ import Actions from "./view/actions.js";
 import Context from "./view/context.js";
 import FieldPicker from "./view/field-picker.js";
 import List from "./view/list.js";
-import Rail from "./view/rail.js";
 import Status from "./view/status.js";
 import RunHeader from "./view/run.js";
 import * as commands from "./view/commands.js";
 import { showTicketsOf } from "./operations/project.js";
 import { projectCounts, ticketRows } from "./presenter/project.js";
 import { windowTask } from "./window.js";
-import { selectTicket } from "./tabs.js";
-import { showAgent, syncRun } from "./terminal.js";
+import { selectTicket, selectedTicket } from "./tabs.js";
+import { hasRun, runArea, showAgent } from "./terminal.js";
 import { watchTask } from "./watch.js";
 import { openRoute } from "../core/router.js";
 import { classify, labels } from "./commands.js";
@@ -66,9 +65,9 @@ export function register() {
     home: { name: "Tickets", route: "ticket.list", index: 1 },
   });
   define("route", "ticket.list", { view: List }); // tab "Tickets"
-  define("route", "ticket.context", { view: Context }); // the right panel's child "ticket"
+  define("route", "ticket.tree", { view: List }); // the block spaces in the sidebar
+  define("route", "ticket.context", { view: Context }); // the block detail-ticket
   define("route", "ticket.run", { view: RunHeader }); // the run header block "run-header" in the panel
-  define("route", "ticket.rail", { view: Rail }); // the rail button
   define("route", "ticket.status", { view: Status }); // the status block's item
   // window, cmd-K: centred by Herdr (mods get no window size). A window does not take the
   // keyboard, so Esc reaches the palette only once its field has it: on the first layout, after
@@ -82,9 +81,21 @@ export function register() {
     view: FieldPicker,
     open: { kind: "popup", width: 280 },
   }); // popup, props.ticket, props.field, props.base (ticket/fields.js)
-  define("rail.item", "ticket", { order: 0, route: "ticket.rail" });
   define("status.item", "ticket", { order: 0, route: "ticket.status" });
-  define("tabs.panel", "ticket", { order: 2, label: "Ticket", bordered: true });
+  define("front.object", "ticket", {
+    width: { weight: 2 }, // half beside the middle
+    id: selectedTicket,
+    label: (/** @type {string} */ id) => id,
+  });
+  define("layout.area", "ticket.run", runArea());
+  define("side.tab", "run", {
+    of: "ticket",
+    order: 0,
+    label: () => "Run",
+    route: "ticket.run",
+    shown: hasRun,
+    child: () => "run",
+  });
   define("tabs.decorate", "ticket", { decorate });
   define("window.task", "ticket.refresh", windowTask());
   // what is asked for (a refresh, a ticket) is read here, with or without a Tickets list
@@ -94,8 +105,6 @@ export function register() {
       serve(cx);
     },
   });
-  // the run follows the selected ticket
-  define("window.task", "ticket.run", { every: 1000, run: () => syncRun() });
   // a run that starts, ends or stops has its ticket read; a load past its deadline ends
   const watch = watchTask();
   define("window.task", "ticket.watch", { every: watch.every, run: () => watch.run() });

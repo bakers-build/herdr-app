@@ -1,11 +1,11 @@
-// ticket/tabs: which ticket the window is on. A ticket opens in the right panel, never as a tab:
-// the selection (shared "bakers.selected") is the one source, and the panel's child "ticket"
-// follows it. The tab kind "ticket" (ticket/register.js) only keeps the home tab "Tickets" and
+// ticket/tabs: which ticket the window is on. A ticket opens in the middle, never as a tab: the
+// selection (shared "bakers.selected") is the one source, and the block detail-ticket follows it.
+// The tab kind "ticket" (ticket/register.js) only keeps the home tab "Tickets" and
 // recognises leftover ticket tabs of older versions, which the window task closes.
-import { focused, panes, setShared, shared } from "herdr";
-import { panelShows, showPanel } from "../core/herdr.js";
+import { panes, shared } from "herdr";
+import { front, showDetail } from "../core/front.js";
 import { share } from "../core/signal.js";
-import { closeWhere, homeTab, openHome } from "../core/tabs.js";
+import { closeWhere, openHome } from "../core/tabs.js";
 
 const KIND = "ticket";
 
@@ -14,31 +14,20 @@ export function selectedTicket() {
   return /** @type {string | null} */ (shared("bakers.selected")) ?? null;
 }
 
-/** Selects a ticket and shows it in the panel, unhiding the panel. @param {string} id */
-export function selectTicket(id) {
+/** Selects a ticket and shows it in the middle. @param {string} id @param {{ keyboard?: boolean }} [opts]
+ *  as for showDetail */
+export function selectTicket(id, opts) {
   share("bakers.selected", id);
-  setShared("bakers.panelAt", Date.now());
-  showPanel("ticket");
+  showDetail(KIND, opts);
 }
 
 export function ensureTicketsTab() {
   openHome(KIND);
 }
 
-/** Whether the panel is shown on its child "ticket". */
-export function panelShowsTicket() {
-  return panelShows("ticket");
-}
-
-/** The ticket the window is on: the selected ticket while the Tickets tab is focused or the panel
- *  shows it (also while its run has the focus), else null. @returns {string | null} */
-export function frontTicket() {
-  const id = selectedTicket();
-  if (!id) return null;
-  const home = homeTab(KIND);
-  if (home && home.id === focused()?.tab) return id;
-  return panelShowsTicket() ? id : null;
-}
+/** The ticket the window is on: the selected one while it is in front, also while its run has the
+ *  keyboard; else null. @returns {string | null} */
+export const frontTicket = () => (front() === KIND ? selectedTicket() : null);
 
 /** Whether a tab holds only bakers mod panes: no terminal, so closing it ends no shell or run.
  *  @param {string} tabId @param {import("herdr").PaneInfo[]} all */

@@ -4,6 +4,8 @@ import { beforeEach, expect, test } from "bun:test";
 import { activeSpace, backend, resetMod } from "../fixtures/shop";
 import { env, flush, load, mount, reset } from "../harness";
 
+const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
+
 beforeEach(() => {
   reset();
   resetMod();
@@ -26,21 +28,13 @@ async function command(c: string, focused: any, shared: Record<string, unknown> 
   return env.calls.filter((x) => x.fn === "openOverlay").map((x) => x.args[0] as any);
 }
 
-const PANEL = {
-  id: "root",
-  type: "row",
-  children: [
-    { id: "work-body", type: "row", children: [{ id: "main", type: "tabs" }] },
-    {
-      id: "panel",
-      type: "column",
-      children: [{ id: "panel-body", type: "stack", active: "ticket", children: [] }],
-    },
-  ],
+/** The ticket's detail in front. */
+const inFront = () => {
+  findNode(env.layout, "center").active = "detail-ticket";
 };
 
-test("actions while the panel shows a ticket opens the palette for it, centred by Herdr as one window", async () => {
-  env.layout = PANEL;
+test("actions with a ticket in front opens the palette for it, centred by Herdr as one window", async () => {
+  inFront();
   expect(await command("actions", { tab: "t6" }, { "bakers.selected": "SHOP-41" })).toEqual([
     {
       mod: "bakers",
@@ -53,8 +47,8 @@ test("actions while the panel shows a ticket opens the palette for it, centred b
   ]);
 });
 
-test("actions with the run focused targets the ticket the panel shows", async () => {
-  env.layout = PANEL;
+test("actions with the run focused targets the ticket in front", async () => {
+  inFront();
   const [o] = await command(
     "actions",
     { tab: "t6", pane: null, terminal: "t7" },
@@ -63,22 +57,13 @@ test("actions with the run focused targets the ticket the panel shows", async ()
   expect(o.props.ticket).toBe("SHOP-41");
 });
 
-test("actions on the Tickets tab targets the selected row, or none", async () => {
-  const [o] = await command("actions", { tab: "t0" }, { "bakers.selected": "SHOP-56" });
-  expect(o.props.ticket).toBe("SHOP-56");
-  reset();
-  resetMod();
-  const [none] = await command("actions", { tab: "t0" });
-  expect(none.props.ticket).toBeNull();
-});
-
-test("actions on any other tab targets no ticket", async () => {
+test("actions with Herdr's tabs in front targets no ticket", async () => {
   const [o] = await command("actions", { tab: "t6" }, { "bakers.selected": "SHOP-56" });
   expect(o.props.ticket).toBeNull();
 });
 
 test("goto opens the palette on its tickets page, with a text when given", async () => {
-  env.layout = PANEL;
+  inFront();
   const [o] = await command("goto:deliv", { tab: "t6" }, { "bakers.selected": "SHOP-41" });
   expect(o).toEqual({
     mod: "bakers",

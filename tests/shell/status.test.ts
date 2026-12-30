@@ -71,14 +71,11 @@ test("the status block redraws when something changed", async () => {
   expect(redraws()).toBe(before + 1);
 });
 
-test("status: global keys open Go to ticket, the Tickets tab and the ticket panel", async () => {
+test("status: global keys open Go to ticket, the Tickets tab and the open ticket", async () => {
   const Bakers = await load("bakers/main.js");
   activeSpace();
   backend();
-  env.layout = {
-    id: "root",
-    children: [{ id: "panel", hidden: true, children: [{ id: "panel-body", active: "files" }] }],
-  };
+  env.shared["bakers.selected"] = "SHOP-41";
   env.commands.push("goto", "tickets", "panel");
   mount(Bakers, { view: "shell.status" });
   await flush();
@@ -90,8 +87,7 @@ test("status: global keys open Go to ticket, the Tickets tab and the ticket pane
     width: 480,
   });
   expect(runs()).toContainEqual(["tab.select", { id: "t0" }]);
-  expect(runs()).toContainEqual(["layout.select", { stack: "panel-body", child: "ticket" }]);
-  expect(runs()).toContainEqual(["layout.show", { id: "panel" }]);
+  expect(runs()).toContainEqual(["layout.select", { stack: "center", child: "detail-ticket" }]);
 });
 
 const registry = await import("../../mods/bakers/core/registry.js");
@@ -110,7 +106,7 @@ test("a command dispatches to its registered handler with width and left", async
   env.commands.push("probe:a:b");
   mount(Status, { view: "shell.status" });
   await flush();
-  expect(seen).toEqual([["a:b", { width: 1440 - 56, left: 56 + 220 }]]);
+  expect(seen).toEqual([["a:b", { width: 1440, left: 220 }]]);
 });
 
 test("an unknown command does nothing", async () => {

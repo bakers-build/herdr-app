@@ -1,6 +1,6 @@
 // core/herdr: reading Herdr's live data: where a terminal runs, the layout tree (find, put and
 // remove a node) and writing it.
-import { exec, home, layout, run, setShared, shared } from "herdr";
+import { exec, home, run, setShared, shared } from "herdr";
 
 /** Where an address is: the name before the slash, null for this computer.
  *  @param {any} address */
@@ -143,16 +143,9 @@ export function lastShown() {
   return /** @type {any} */ (shared("bakers.panelShown")) ?? null;
 }
 
-/** Whether the right panel is shown on this child. @param {string} child */
-export function panelShows(child) {
-  const panel = findNode(layout(), "panel");
-  return Boolean(panel && !panel.hidden && findNode(panel, "panel-body")?.active === child);
-}
-
 /** Hides the right panel. The time is kept for a layout tree copied before it was hidden, which
- *  would show the panel again; the last selection's "keep it shown" ends. */
+ *  would show the panel again. */
 export function hidePanel() {
-  setShared("bakers.panelAt", null);
   setShared("bakers.panelHiddenAt", Date.now());
   run("layout.hide", { id: "panel" });
 }

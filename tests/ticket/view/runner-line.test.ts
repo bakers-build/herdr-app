@@ -98,7 +98,7 @@ test("its name and Open beside Runner open its project; the value opens the pick
     click(find(p.root(), id));
     await flush();
     expect(env.shared["bakers.project"]).toBe("p1");
-    expect(runs()).toContainEqual(["layout.select", { stack: "panel-body", child: "project" }]);
+    expect(runs()).toContainEqual(["layout.select", { stack: "center", child: "detail-project" }]);
     expect(opened()).toEqual([]);
   }
   click(find(p.root(), "value-conductor_id"));

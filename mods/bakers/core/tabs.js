@@ -39,7 +39,7 @@ export function keyedTabs(kind) {
 }
 
 /** @param {string} kind */
-export function homeTab(kind) {
+function homeTab(kind) {
   const name = get("tab", kind)?.home?.name;
   return name ? ((space()?.tabs ?? []).find((t) => t.name === name) ?? null) : null;
 }

@@ -1,12 +1,5 @@
-// ticket/presenter/counts: the My runs count for the rail and the status item.
+// ticket/presenter/counts: the words of the status item.
 import { age } from "../../core/format.js";
-
-/** @param {number} count */
-export const railLabel = (count) => ({
-  text: count ? `b ${count}` : "b",
-  aria: `bakers, My runs: ${count} ${count === 1 ? "ticket" : "tickets"}`,
-  tone: count ? "blocked" : "accent",
-});
 
 /**
  * The status item's name for the project choice: every project, the one chosen, or how many.

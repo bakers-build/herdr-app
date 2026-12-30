@@ -203,15 +203,13 @@ test("an older listing answering late does not replace a newer one", async () =>
   expect(ctx.projectChoices()).toHaveLength(2);
 });
 
-const panelWith = (...ids: string[]) => ({
+const centerWith = (...ids: string[]) => ({
   id: "root",
-  children: [
-    { id: "panel", children: [{ id: "panel-body", children: ids.map((id) => ({ id })) }] },
-  ],
+  children: [{ id: "center", active: "main", children: ids.map((id) => ({ id })) }],
 });
 
-test("openProject selects, stamps and shows the panel child project", () => {
-  env.layout = panelWith("ticket", "project");
+test("openProject selects, stamps and shows the project in the middle", () => {
+  env.layout = centerWith("main", "detail-ticket", "detail-project");
   expect(ctx.selectedProject()).toBeNull();
   ctx.selectProject("p2");
   expect(ctx.selectedProject()).toBe("p2");
@@ -220,37 +218,33 @@ test("openProject selects, stamps and shows the panel child project", () => {
   ctx.openProject("p1");
   expect(env.shared["bakers.project"]).toBe("p1");
   expect(env.shared["bakers.projectAt"]).toBeGreaterThanOrEqual(before);
-  expect(runs()).toEqual([
-    ["layout.select", { stack: "panel-body", child: "project" }],
-    ["layout.show", { id: "panel" }],
-  ]);
+  expect(runs()).toContainEqual(["layout.select", { stack: "center", child: "detail-project" }]);
+  expect(runs().map(([c]) => c)).not.toContain("tab.new");
 });
 
-test("a layout without the child: openProject says to run the installer again", () => {
-  env.layout = panelWith("files", "ticket");
+test("a layout without the detail: openProject says to run the installer again", () => {
+  env.layout = centerWith("main", "detail-ticket");
   ctx.openProject("p1");
   expect(runs()).toEqual([]);
   expect(env.calls.filter((c) => c.fn === "notify").map((c) => c.args[0])).toEqual([
     { title: "Run the bakers installer again to show projects", level: "warning" },
   ]);
   env.calls.length = 0;
-  env.layout = null; // not told yet: taken for present
+  env.layout = null; // not told yet: no reason to ask for the installer
   ctx.openProject("p1");
-  expect(runs()).toContainEqual(["layout.select", { stack: "panel-body", child: "project" }]);
+  expect(env.calls.filter((c) => c.fn === "notify")).toEqual([]);
 });
 
 test("the command project opens the project a toast names; it is not in cmd-K", async () => {
   const { get }: any = await import("../../mods/bakers/core/registry.js");
   const command = get("command", "project");
-  env.layout = panelWith("ticket", "project");
+  env.layout = centerWith("main", "detail-ticket", "detail-project");
   command.run("");
   expect(env.shared["bakers.project"]).toBeUndefined();
   expect(runs()).toEqual([]);
   command.run("p1");
   expect(env.shared["bakers.project"]).toBe("p1");
-  expect(runs()).toEqual([
-    ["layout.select", { stack: "panel-body", child: "project" }],
-    ["layout.show", { id: "panel" }],
-  ]);
+  expect(runs()).toContainEqual(["layout.select", { stack: "center", child: "detail-project" }]);
+  expect(runs().map(([c]) => c)).not.toContain("tab.new");
   expect(command.label).toBeUndefined();
 });

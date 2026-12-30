@@ -8,14 +8,18 @@
 //   null): a label and a 6 px dot in a theme color, drawn here; the preview tab
 //   (shared "bakers.preview") is italic; keyed and home tabs show no program icon and do
 //   not rename on double-click;
+// - the first entry is the open object (core/side.js), the way back to its detail; while that is in
+//   front no tab is drawn as active, and the panel is not Herdr's: syncPanel waits;
 // - the panel buttons are the `tabs.panel` contributions that are enabled, as text.
 // The window button icons are Herdr's own, mods/tabs/win-*.svg, shipped with every install.
 import { div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
 import { spaces, panes, run, openOverlay, window, layout, settings, shared } from "herdr";
+import { isDetail, showDetail, showTerminals } from "../../core/front.js";
 import { hidePanel, showPanel } from "../../core/herdr.js";
 import { all } from "../../core/registry.js";
 import { isHome, parseName, preview, reconcile } from "../../core/tabs.js";
+import { openObject } from "../../core/side.js";
 import { tokens } from "../../ui/theme.js";
 
 /** @param {any} node @param {string} id @returns {any} */
@@ -54,7 +58,8 @@ export default class BakersTabs {
   scroll = /** @type {any} */ (null);
   /** @type {Record<string, string | null>} the open panel per space */
   panels = {};
-  /** @type {string | undefined} the space last synced; undefined before the first */
+  /** @type {string | null | undefined} the space last synced; undefined before the first, null while
+   *  an open object has the panel: its space's panel comes back after it */
   space = undefined;
   /** @type {{ want: string | null, until: number } | null} a panel switch on its way */
   pending = null;
@@ -69,9 +74,29 @@ export default class BakersTabs {
     this.panels = JSON.parse(storage.get("panels") ?? "{}");
   }
 
-  // The side panel is remembered per space (Herdr's tabs mod, unchanged).
+  /** @param {string} space @param {string | null} panel */
+  remember(space, panel) {
+    this.panels[space] = panel;
+    storage.set("panels", JSON.stringify(this.panels));
+  }
+
+  /** The button of a panel: with an open object in front it brings the terminals, whose folder Files
+   *  and Changes follow. @param {string | undefined} space @param {string} id @param {boolean} on */
+  togglePanel(space, id, on) {
+    if (on) return hidePanel();
+    if (space) this.remember(space, id);
+    if (isDetail()) showTerminals();
+    showPanel(id);
+  }
+
+  // The side panel is remembered per space (Herdr's tabs mod).
   /** @param {any} space @param {any} panel @param {any} body @param {(string | null)[]} enabled */
   syncPanel(space, panel, body, enabled) {
+    if (isDetail()) {
+      this.space = null;
+      this.pending = null;
+      return;
+    }
     if (!space || !panel) return;
     const now = panel.hidden ? null : (body?.active ?? null);
     if (space.id !== this.space) {
@@ -94,8 +119,7 @@ export default class BakersTabs {
       this.pending = null;
     }
     if (this.panels[space.id] === now) return;
-    this.panels[space.id] = now;
-    storage.set("panels", JSON.stringify(this.panels));
+    this.remember(space.id, now);
   }
 
   render() {
@@ -111,6 +135,7 @@ export default class BakersTabs {
       if (active >= 0) this.scroll.scroll_to_item(active);
     }
     const previewed = preview();
+    const detail = isDetail();
     const stop = (/** @type {unknown} */ _e, /** @type {import("gpui-kit").Context} */ cx) =>
       cx.stop_propagation();
     /** @param {string} id @param {any} label @param {(e: any, cx: import("gpui-kit").Context) => void} action */
@@ -153,6 +178,7 @@ export default class BakersTabs {
       const plain = /^tb\d+$/.test(c.name) ? (program?.name ?? "Terminal") : c.name;
       const name = decoration?.label ?? plain;
       const dot = decoration?.dot ?? null;
+      const shows = c.active && !detail;
       return h_flex()
         .id(`tab-${c.id}`)
         .h(26)
@@ -169,10 +195,10 @@ export default class BakersTabs {
           }),
         )
         .border(1)
-        .border_color(c.active ? t.foreground : t.border)
+        .border_color(shows ? t.foreground : t.border)
         .bg(t.surface)
-        .text_color(c.active ? t.foreground : t.muted)
-        .when(c.active, (el) => el.font_semibold())
+        .text_color(shows ? t.foreground : t.muted)
+        .when(shows, (el) => el.font_semibold())
         .when(
           Boolean(
             parsed && previewed && previewed.kind === parsed.kind && previewed.key === parsed.key,
@@ -193,7 +219,11 @@ export default class BakersTabs {
               id: shown[from].id,
               index: shown.findIndex((x) => x.id === c.id) + 1,
             });
-          else run("tab.select", { id: c.id });
+          else {
+            // Herdr tells no change when the active tab is selected again.
+            if (detail) showTerminals();
+            run("tab.select", { id: c.id });
+          }
         })
         .on_mouse_down("right", (_e, cx) => {
           cx.stop_propagation();
@@ -260,7 +290,7 @@ export default class BakersTabs {
     this.syncPanel(space, panel, body, [...listed, ...ids.filter((id) => !listed.includes(id))]);
     /** @param {string} id @param {string} label @param {boolean} bordered */
     const panelButton = (id, label, bordered) => {
-      const on = panel && !panel.hidden && body?.active === id;
+      const on = !detail && Boolean(panel && !panel.hidden && body?.active === id);
       return h_flex()
         .id(`panel-${id}`)
         .h(26)
@@ -277,15 +307,34 @@ export default class BakersTabs {
         )
         .when(!bordered && on, (el) => el.bg(t.selected))
         .text_color(on ? t.foreground : t.muted)
-        .when(Boolean(on), (el) => el.font_semibold())
+        .when(on, (el) => el.font_semibold())
         .hover((s) => s.bg(t.hover))
         .on_mouse_down("left", stop)
-        .on_click(() => {
-          if (on) hidePanel();
-          else showPanel(id);
-        })
+        .on_click(() => this.togglePanel(space?.id, id, on))
         .child(label);
     };
+    const object = openObject();
+    /** @param {{ kind: string, label: string }} o the open object */
+    const back = (o) =>
+      div()
+        .id("tab-object")
+        .h(26)
+        .px(10)
+        .flex()
+        .flex_none()
+        .items_center()
+        .max_w(220)
+        .rounded(6)
+        .text_size(12)
+        .border(1)
+        .border_color(detail ? t.foreground : t.border)
+        .bg(t.surface)
+        .text_color(detail ? t.foreground : t.muted)
+        .when(detail, (el) => el.font_semibold())
+        .hover((s) => s.bg(t.hover))
+        .on_mouse_down("left", stop)
+        .on_click(() => showDetail(o.kind))
+        .child(div().truncate().child(o.label));
     return h_flex()
       .size_full()
       .h(40)
@@ -303,6 +352,7 @@ export default class BakersTabs {
       .on_scroll_wheel((e) => {
         if (Math.abs(e.delta.y) >= 1) run(e.delta.y > 0 ? "tab.prev" : "tab.next");
       })
+      .children(object ? [back(object)] : [])
       .child(
         h_flex()
           .id("tab-scroll")

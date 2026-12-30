@@ -17,9 +17,9 @@ test("bakers routes each placement to its view by props().view", async () => {
     "project.context",
     "project.filter",
     "project.list",
-    "project.rail",
     "runner.project",
-    "shell.rail",
+    "shell.side",
+    "shell.side-body",
     "shell.status",
     "shell.tabs",
     "thread.bar",
@@ -27,9 +27,9 @@ test("bakers routes each placement to its view by props().view", async () => {
     "ticket.context",
     "ticket.field-picker",
     "ticket.list",
-    "ticket.rail",
     "ticket.run",
     "ticket.status",
+    "ticket.tree",
   ]);
   for (const view of names) {
     const copy = mount(Bakers, { view, ticket: "SHOP-41", items: [] });

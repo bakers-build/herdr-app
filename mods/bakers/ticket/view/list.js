@@ -168,7 +168,7 @@ export default class TicketList {
     // when the store has none yet, and what was asked for is read.
     if (needsLoad()) lasting(cx, () => void ready());
     serve(cx);
-    // The rail counts My runs among the chosen projects.
+    // The status item counts My runs among the chosen projects.
     publishMyRuns();
     this.shareCounts();
     // The server list's rows belong to a project choice and to the last refresh: a new one of

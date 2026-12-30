@@ -11,11 +11,9 @@ import { follow, takeWork, WORK } from "../../core/signal.js";
 import { tokens, UI_FONT } from "../../ui/theme.js";
 import { draw, launch, settle, stop } from "./contributions.js";
 
-const RAIL = 56;
-
 export default class Status {
   /** The status bar's width; Herdr reports it on resize. */
-  width = 1440 - RAIL;
+  width = 1440;
   /** @type {any[]} one view per status item, made once */
   items = [];
 
@@ -52,7 +50,7 @@ export default class Status {
   async command(c) {
     const [name, ...rest] = String(c).split(":");
     const sidebar = findNode(layout(), "sidebar");
-    const left = RAIL + (sidebar && !sidebar.hidden ? (sidebar.size?.px ?? 0) : 0);
+    const left = sidebar && !sidebar.hidden ? (sidebar.size?.px ?? 0) : 0;
     await get("command", name)?.run(rest.join(":"), { width: this.width, left });
   }
 

@@ -1,7 +1,7 @@
 // ticket/filter: the Tickets tab's filter: Projects, My runs, Mine, State, Label and Type, AND-ed.
-// The chosen filter is shared (so the rail, status item and menus agree); it holds names and
+// The chosen filter is shared (so the status item and menus agree); it holds names and
 // flags only, no ticket content. The project choice is shared apart from it (bakers.projects,
-// project uuids, none = every project): Clear, the rail and the status click keep it. This
+// project uuids, none = every project): Clear and the status click keep it. This
 // module draws nothing.
 import { shared } from "herdr";
 import { share } from "../core/signal.js";

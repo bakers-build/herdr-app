@@ -1,4 +1,5 @@
 // The acme-shop project of the wireframe frames, served by a fake bakers CLI.
+import { bakersLayout } from "../../scripts/layout.js";
 import { cli, env, flush, load, mount, sent } from "../harness";
 import { jsonapiServer, ref, type Resource } from "./jsonapi-server";
 
@@ -508,12 +509,16 @@ const api: any = await import("../../mods/bakers/core/api.js");
 const runnerData: any = await import("../../mods/bakers/runner/store.js");
 const machineData: any = await import("../../mods/bakers/machine/state.js");
 const machineAdds: any = await import("../../mods/bakers/machine/store.js");
-const runColumn: any = await import("../../mods/bakers/ticket/terminal.js");
+const areasData: any = await import("../../mods/bakers/core/areas.js");
+const frontData: any = await import("../../mods/bakers/core/front.js");
+const sideData: any = await import("../../mods/bakers/core/side.js");
+const herdrMain = await Bun.file(new URL("./herdr-main.json", import.meta.url)).json();
 const watchData: any = await import("../../mods/bakers/ticket/watch.js");
 const threadData: any = await import("../../mods/bakers/thread/store.js");
 const signalData: any = await import("../../mods/bakers/core/signal.js");
 
-/** Forgets the window's project, store, pending tabs and API session between tests. */
+/** Forgets the window's project, store, pending tabs and API session between tests; the layout is the
+ *  installed one. */
 export function resetMod() {
   api._resetForTests();
   projectData._resetForTests();
@@ -522,8 +527,25 @@ export function resetMod() {
   machineData._resetForTests();
   machineAdds._resetForTests();
   tabsModel._resetForTests();
-  runColumn._resetForTests();
+  areasData._resetForTests();
+  frontData._resetForTests();
+  sideData._resetForTests();
+  env.layout = bakersLayout(herdrMain);
   watchData._resetForTests();
   threadData._resetForTests();
   signalData._resetForTests();
+}
+
+/** Herdr takes what was sent and the window's ticks run, a few times over.
+ *  @returns the terminals that got the keyboard */
+export async function settled() {
+  const focused: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    await applies();
+    sideData.syncSide();
+    areasData.syncAreas();
+    for (const [c, a] of sent() as [string, any][])
+      if (c === "pane.focus") focused.push(a.terminal);
+  }
+  return focused;
 }

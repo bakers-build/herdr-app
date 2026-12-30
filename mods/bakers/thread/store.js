@@ -1,10 +1,10 @@
 // thread/store: the open project's threads in memory, shared by every copy of the mod. The window
-// task (serve) reads them while the panel shows the project: at once when it was just selected,
+// task (serve) reads them while the project is in front: at once when it was just selected,
 // opened again or asked for (requestThreads), else every few seconds while a thread waits or runs
 // and more rarely otherwise. A failed read keeps the rows. With them come the labels a new thread
 // may carry and, once each, why a thread failed.
 import { shared } from "herdr";
-import { panelShows } from "../core/herdr.js";
+import { front } from "../core/front.js";
 import {
   LOAD_TIMEOUT_MS,
   offline,
@@ -146,12 +146,12 @@ async function readThreads(project, entry, now) {
   await askReasons(project);
 }
 
-/** The window task: reads what is due for the project the panel shows, one read of its threads at
+/** The window task: reads what is due for the project in front, one read of its threads at
  *  a time; a read open for LOAD_TIMEOUT_MS has failed (a late answer still counts).
  *  @param {number} [now] */
 export async function serve(now = Date.now()) {
   const project = selectedProject();
-  if (!project || !panelShows("project")) return;
+  if (!project || front() !== "project") return;
   const entry = entries.get(project) ?? {
     threads: [],
     loaded: false,

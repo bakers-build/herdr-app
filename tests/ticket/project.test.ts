@@ -119,7 +119,7 @@ test("a ticket of the list opens as from the Tickets list, and Retry asks for a 
   expect([list.of, list.label, list.order]).toEqual(["projects", "Open tickets", 2]);
   await perform(list.open("A-1"));
   expect(env.shared["bakers.selected"]).toBe("A-1");
-  expect(runs()).toContainEqual(["layout.select", { stack: "panel-body", child: "ticket" }]);
+  expect(runs()).toContainEqual(["layout.select", { stack: "center", child: "detail-ticket" }]);
   await perform(list.retry);
   expect(store.refreshRequested()).toBe(true);
 });

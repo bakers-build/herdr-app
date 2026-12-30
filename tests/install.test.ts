@@ -40,24 +40,128 @@ afterEach(async () => {
   home = "";
 });
 
-test("a 56 px rail block is the first child of root", () => {
-  const l = bakersLayout(main);
-  expect(l.children[0]).toEqual({
-    id: "bakers-rail",
-    type: "block",
-    size: { px: 56 },
-    resizable: false,
-    content: { mod: "bakers", props: { view: "shell.rail" } },
-  });
+const main21 = JSON.parse(
+  await readFile(new URL("./fixtures/herdr-main-0.1.21.json", import.meta.url), "utf8"),
+);
+const LAYOUTS: [string, any][] = [
+  ["Herdr's main", main],
+  ["Herdr 0.1.21's main", main21],
+];
+const view = (id: string, name: string) => ({
+  id,
+  type: "block",
+  content: { mod: "bakers", props: { view: name } },
 });
 
-test("the sidebar is 220 px and hidden, and carries no bakers box", () => {
-  const l = bakersLayout(main);
-  const sidebar = find(l, "sidebar");
-  expect(sidebar.size).toEqual({ px: 220 });
-  expect(sidebar.hidden).toBe(true);
-  expect(find(l, "bakers-sidebar")).toBeNull();
-});
+/** A layout as the version before the tree installed it: a rail, the panel's children, a run column. */
+function older(source: any) {
+  const l = structuredClone(source);
+  l.children.unshift({ ...view("bakers-rail", "shell.rail"), size: { px: 56 }, resizable: false });
+  Object.assign(find(l, "sidebar"), { size: { px: 220 }, hidden: true });
+  find(l, "main").size = { weight: 3 };
+  find(l, "panel").size = { weight: 7 };
+  find(l, "panel-body").children.push(
+    view("ticket", "ticket.context"),
+    view("project", "project.context"),
+  );
+  find(l, "panel").children.push({
+    id: "run",
+    type: "column",
+    size: { weight: 1 },
+    hidden: true,
+    children: [RUN_HEADER],
+  });
+  return l;
+}
+
+for (const [name, source] of LAYOUTS) {
+  test(`the tree replaces the content of spaces; header, agents and footer stay: ${name}`, () => {
+    const l = bakersLayout(source);
+    expect(find(l, "spaces")).toEqual({
+      ...find(source, "spaces"),
+      size: { weight: 2 },
+      content: { mod: "bakers", props: { view: "ticket.tree" } },
+    });
+    const sidebar = find(l, "sidebar");
+    expect(sidebar.size).toEqual({ px: 280 });
+    expect(sidebar.hidden ?? false).toBe(false);
+    expect(l.children[0].id).toBe("sidebar");
+    expect(ids(sidebar)).toEqual(ids(find(source, "sidebar")));
+    for (const id of ["agents", "brand", "sidebar-top", "sidebar-footer"])
+      expect(find(l, id)).toEqual(find(source, id));
+    expect(find(l, "agents").size).toEqual({ weight: 1 });
+  });
+
+  test(`main sits untouched in center beside the two details: ${name}`, () => {
+    const l = bakersLayout(source);
+    const center = find(l, "center");
+    expect({ ...center, children: center.children.map((c: any) => c.id) }).toEqual({
+      id: "center",
+      type: "stack",
+      size: { weight: 2 },
+      active: "main",
+      children: ["main", "detail-project", "detail-ticket"],
+    });
+    expect(parentOf(l, "center").id).toBe(parentOf(source, "main").id);
+    expect(parentOf(l, "center").children.map((c: any) => c.id)).toEqual(["center", "panel"]);
+    const pane = { ...find(source, "main").content.pane, radius: 8 };
+    expect(find(l, "main")).toEqual({
+      ...find(source, "main"),
+      content: { ...find(source, "main").content, pane },
+    });
+    expect(find(l, "detail-ticket")).toEqual(view("detail-ticket", "ticket.context"));
+    expect(find(l, "detail-project")).toEqual({
+      id: "detail-project",
+      type: "column",
+      children: [
+        { ...view("project-overview", "project.context"), size: { weight: 1 } },
+        {
+          id: "thread-stack",
+          type: "stack",
+          size: { weight: 1 },
+          active: "thread-main",
+          children: [view("thread-main", "thread.main")],
+        },
+      ],
+    });
+  });
+
+  test(`the panel: the tabs above Files, Changes, the side and the run; hidden at first: ${name}`, () => {
+    const l = bakersLayout(source);
+    const panel = find(l, "panel");
+    expect(panel.children.map((c: any) => c.id)).toEqual(["side-tabs", "panel-body"]);
+    expect(find(l, "side-tabs")).toEqual({
+      ...view("side-tabs", "shell.side"),
+      size: { px: 36 },
+      resizable: false,
+    });
+    const body = find(l, "panel-body");
+    expect(body.children.map((c: any) => c.id)).toEqual(["files", "changes", "side", "run"]);
+    expect(find(l, "side")).toEqual(view("side", "shell.side-body"));
+    expect(find(l, "run")).toEqual({ id: "run", type: "column", children: [RUN_HEADER] });
+    for (const id of ["files", "changes"]) expect(find(l, id)).toEqual(find(source, id));
+    expect(panel.size).toEqual({ px: 368 });
+    expect(panel.min).toBe(280);
+    expect("max" in panel).toBe(false);
+    expect(panel.hidden).toBe(true);
+  });
+
+  test(`no node has the id bakers-rail, ticket or project, also from a layout that has them: ${name}`, () => {
+    const l = bakersLayout(older(source));
+    for (const id of ["bakers-rail", "ticket", "project", "bakers-sidebar"])
+      expect(find(l, id)).toBeNull();
+    expect(l).toEqual(bakersLayout(source));
+  });
+
+  test(`ids are unique, the source is left alone and applying it twice changes nothing: ${name}`, () => {
+    const before = structuredClone(source);
+    const l = bakersLayout(source);
+    expect(source).toEqual(before);
+    const all = ids(l);
+    expect(new Set(all).size).toBe(all.length);
+    expect(bakersLayout(l)).toEqual(l);
+  });
+}
 
 test("a layout that already carries the bakers box loses it; other blocks stay", () => {
   const withBox = structuredClone(main);
@@ -82,45 +186,6 @@ test("the tab bar is the bakers view tabs at 40 px", () => {
   expect(tabs.content).toEqual({ mod: "bakers", props: { view: "shell.tabs" } });
 });
 
-test("the panel stack gains the ticket child; main and the panel split the work area 3:7, the panel hidden", () => {
-  const l = bakersLayout(main);
-  const body = find(l, "panel-body");
-  expect(body.children.map((c: any) => c.id)).toEqual(["files", "changes", "ticket", "project"]);
-  expect(find(l, "ticket").content).toEqual({ mod: "bakers", props: { view: "ticket.context" } });
-  expect(body.children[3]).toEqual({
-    id: "project",
-    type: "block",
-    content: { mod: "bakers", props: { view: "project.context" } },
-  });
-  const panel = find(l, "panel");
-  expect(panel.size).toEqual({ weight: 7 });
-  expect(panel.min).toBe(280);
-  expect("max" in panel).toBe(false);
-  expect(panel.hidden).toBe(true);
-  expect(find(l, "main").size).toEqual({ weight: 3 });
-  expect(bakersLayout(l)).toEqual(l);
-});
-
-test("a main with its own px size still gets weight 3", () => {
-  const clone = structuredClone(main);
-  find(clone, "main").size = { px: 700 };
-  expect(find(bakersLayout(clone), "main").size).toEqual({ weight: 3 });
-});
-
-test("on Herdr 0.1.21's layout main and the panel split 3:7 too", async () => {
-  const main21 = JSON.parse(
-    await readFile(new URL("./fixtures/herdr-main-0.1.21.json", import.meta.url), "utf8"),
-  );
-  const l = bakersLayout(main21);
-  const panel = find(l, "panel");
-  expect(find(l, "main").size).toEqual({ weight: 3 });
-  expect(panel.size).toEqual({ weight: 7 });
-  expect(panel.min).toBe(280);
-  expect("max" in panel).toBe(false);
-  // The weights share one row only while both are its children.
-  expect(parentOf(l, "panel").id).toBe(parentOf(l, "main").id);
-});
-
 const RUN_HEADER = {
   id: "run-header",
   type: "block",
@@ -129,36 +194,15 @@ const RUN_HEADER = {
   content: { mod: "bakers", props: { view: "ticket.run" } },
 };
 
-test("the panel holds the hidden run column below panel-body, 1:1; work-body has none", () => {
-  const l = bakersLayout(main);
-  const panel = find(l, "panel");
-  expect(panel.children.map((c: any) => c.id)).toEqual(["panel-body", "run"]);
-  expect(find(l, "panel-body").size).toEqual({ weight: 1 });
-  expect(find(l, "run")).toEqual({
-    id: "run",
-    type: "column",
-    size: { weight: 1 },
-    hidden: true,
-    children: [RUN_HEADER],
-  });
-  expect(find(l, "work-body").children.map((c: any) => c.id)).toEqual(["main", "panel"]);
-  expect(bakersLayout(l)).toEqual(l);
-});
-
-test("a run column left in work-body by an older version moves into the panel", () => {
+test("a run column left in work-body by an older version moves into the panel's stack", () => {
   const old = structuredClone(main);
-  const body = find(old, "work-body");
-  body.children.splice(1, 0, {
+  find(old, "work-body").children.splice(1, 0, {
     id: "run",
     type: "column",
     size: { weight: 1 },
     children: [RUN_HEADER, { id: "run-terminal", type: "block", content: { terminal: "t7" } }],
   });
-  const l = bakersLayout(old);
-  expect(find(l, "work-body").children.map((c: any) => c.id)).toEqual(["main", "panel"]);
-  expect(find(l, "panel").children.map((c: any) => c.id)).toEqual(["panel-body", "run"]);
-  expect(find(l, "run").hidden).toBe(true);
-  expect(find(l, "run").children).toEqual([RUN_HEADER]);
+  expect(bakersLayout(old)).toEqual(bakersLayout(main));
 });
 
 test("the status row holds Herdr's status and the bakers status item", () => {
@@ -176,20 +220,6 @@ test("the status row holds Herdr's status and the bakers status item", () => {
 
 test("panes are framed with 8 px corners as drawn", () => {
   expect(find(bakersLayout(main), "main").content.pane.radius).toBe(8);
-});
-
-test("ids are unique and every other block is unchanged", () => {
-  const l = bakersLayout(main);
-  const all = ids(l);
-  expect(new Set(all).size).toBe(all.length);
-  for (const id of ["spaces", "agents", "brand", "sidebar-footer", "files", "changes"])
-    expect(find(l, id)).toEqual(find(main, id));
-  expect(main.children[0].id).toBe("sidebar");
-});
-
-test("the transform is idempotent", () => {
-  const once = bakersLayout(main);
-  expect(bakersLayout(once)).toEqual(once);
 });
 
 test("mergeKeys adds the bakers keys and never overwrites", () => {
@@ -239,7 +269,7 @@ test("install copies the mods, writes the bakers layout and merges keys; --dry-r
   expect(lines.at(-1)).toEndWith("(bakers 0.0.0-dev)");
   expect(done.written).toContain(join(home, "layouts", "bakers.json"));
   const layout = JSON.parse(await readFile(join(home, "layouts", "bakers.json"), "utf8"));
-  expect(find(layout, "bakers-rail")).toBeDefined();
+  expect(find(layout, "center")).not.toBeNull();
   const keys = JSON.parse(await readFile(join(home, "keys.json"), "utf8"));
   expect(keys.global["cmd-shift-t"]).toBe("bakers.panel");
   expect(keys.global["cmd-shift-o"]).toBe("pane.split:right");
@@ -326,21 +356,71 @@ test("install removes stale mod files and keeps the files Herdr generates", asyn
   expect(await files(mod)).toEqual([...new Set([...repo, ...generated])].sort());
 });
 
-test("an installed 50/50 layout becomes 30/70; the next install leaves the layout alone", async () => {
+// Herdr keeps what a person clicked (sizes, hidden, the shown child) apart from the layout file, in
+// layouts/.state/<layout>.json, and it wins over the file.
+const CLICKS = {
+  nodes: {
+    sidebar: { hidden: true },
+    panel: { size: { px: 900 } },
+    "panel-body": { active: "ticket" },
+    other: { hidden: true },
+  },
+};
+
+async function olderHome() {
   await freshHome();
-  const path = join(home, "layouts", "bakers.json");
-  const half = bakersLayout(main);
-  find(half, "main").size = { weight: 1 };
-  find(half, "panel").size = { weight: 1 };
-  await writeFile(path, JSON.stringify(half));
-  const first = await install({ home, herdr: fakeHerdr().run, log: () => {} });
-  expect(first.written).toContain(path);
-  const text = await readFile(path, "utf8");
-  expect(find(JSON.parse(text), "main").size).toEqual({ weight: 3 });
-  expect(find(JSON.parse(text), "panel").size).toEqual({ weight: 7 });
-  const next = await install({ home, herdr: fakeHerdr().run, log: () => {} });
-  expect(next.written).not.toContain(path);
-  expect(await readFile(path, "utf8")).toBe(text);
+  await writeFile(join(home, "layouts", "bakers.json"), JSON.stringify(older(main)));
+  await mkdir(join(home, "layouts", ".state"));
+  const clicks = join(home, "layouts", ".state", "bakers.json");
+  await writeFile(clicks, JSON.stringify(CLICKS));
+  return clicks;
+}
+const quiet = () => ({ home, herdr: fakeHerdr().run, log: () => {} });
+
+test("an install over the old layout forgets its clicks on the moved blocks, and only those", async () => {
+  const clicks = await olderHome();
+  const { written } = await install(quiet());
+  expect(written).toContain(clicks);
+  expect(JSON.parse(await readFile(clicks, "utf8"))).toEqual({
+    nodes: { other: { hidden: true } },
+  });
+});
+
+test("a second install leaves the layout and the clicks byte for byte", async () => {
+  const clicks = await olderHome();
+  await install(quiet());
+  const layout = join(home, "layouts", "bakers.json");
+  const text = await readFile(layout, "utf8");
+  const dragged = JSON.stringify({
+    nodes: { sidebar: { hidden: true }, panel: { size: { px: 611 } } },
+  });
+  await writeFile(clicks, dragged);
+  const { written } = await install(quiet());
+  expect(written.filter((p: string) => !p.includes("/mods/"))).toEqual([]);
+  expect(await readFile(layout, "utf8")).toBe(text);
+  expect(await readFile(clicks, "utf8")).toBe(dragged);
+});
+
+test("--dry-run names the clicks it would forget and writes nothing", async () => {
+  const clicks = await olderHome();
+  const lines: string[] = [];
+  await install({ ...quiet(), dryRun: true, log: (l: string) => lines.push(l) });
+  expect(lines).toContain("would forget the old layout's clicks on sidebar, panel, panel-body");
+  expect(await readFile(clicks, "utf8")).toBe(JSON.stringify(CLICKS));
+});
+
+test("clicks Herdr wrote in another form, or none, do not stop the install", async () => {
+  const clicks = await olderHome();
+  for (const text of ["not json", "{}", '{"nodes":[]}']) {
+    await writeFile(join(home, "layouts", "bakers.json"), JSON.stringify(older(main)));
+    await writeFile(clicks, text);
+    await install(quiet());
+    expect(await readFile(clicks, "utf8")).toBe(text);
+  }
+  await writeFile(join(home, "layouts", "bakers.json"), JSON.stringify(older(main)));
+  await rm(clicks);
+  await install(quiet());
+  expect(await exists(clicks)).toBe(false);
 });
 
 test("install into a running Herdr quits it, installs, then starts it again", async () => {

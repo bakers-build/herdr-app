@@ -40,6 +40,13 @@ const panelLayout = (hidden: boolean, active: string) => ({
   ],
 });
 
+/** A ticket in front, its side beside it. */
+const detailLayout = () => {
+  const root: any = panelLayout(false, "side");
+  root.children.push({ id: "center", active: "detail-ticket", children: [] });
+  return root;
+};
+
 /** The commands and overlays sent to Herdr, as [name, ...args]. */
 function sent(): unknown[][] {
   return env.calls
@@ -91,16 +98,10 @@ async function tabsR23() {
     },
   ];
   env.shared["bakers.myRuns"] = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: NOW };
-  env.layout = panelLayout(false, "ticket");
+  env.shared["bakers.selected"] = "SHOP-41";
+  env.layout = detailLayout();
   return mount(Bakers, { view: "shell.tabs" });
 }
-
-test("golden: shell.rail", async () => {
-  const Bakers = await load("bakers/main.js");
-  env.shared["bakers.myRuns"] = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: NOW };
-  activeSpace();
-  expect(serialise(mount(Bakers, { view: "shell.rail" }).render())).toMatchSnapshot();
-});
 
 test("golden: shell.status", async () => {
   const view = await shell("shell.status");
@@ -162,16 +163,6 @@ test("golden: ticket.context, the whole ticket in the panel", async () => {
   expect(serialise((await ticketPanel()).render())).toMatchSnapshot();
 });
 
-test("golden calls: rail click", async () => {
-  const Bakers = await load("bakers/main.js");
-  env.shared["bakers.myRuns"] = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: NOW };
-  activeSpace();
-  const root = mount(Bakers, { view: "shell.rail" }).render();
-  click(find(root, "rail-bakers"));
-  click(find(root, "rail-spaces"));
-  expect(runs()).toMatchSnapshot();
-});
-
 test("golden calls: status click", async () => {
   const root = (await shell("shell.status")).render();
   env.calls.length = 0;
@@ -205,7 +196,8 @@ test("golden calls: tickets", async () => {
 });
 
 test("golden calls: panel", async () => {
-  expect(await command("panel", panelLayout(true, "files"))).toMatchSnapshot();
+  env.shared["bakers.selected"] = "SHOP-41";
+  expect(await command("panel", detailLayout())).toMatchSnapshot();
 });
 
 test("golden calls: new", async () => {
@@ -231,12 +223,5 @@ test("golden calls: tab double-click on a ticket tab", async () => {
   const item = find(root, "tab-t5");
   item.calls["on_mouse_down:left"][1]({ click_count: 2 }, { stop_propagation() {} });
   item.calls["on_mouse_up:left"][1]({}, {});
-  expect(runs()).toMatchSnapshot();
-});
-
-test("golden calls: Ticket panel click", async () => {
-  const root = (await tabsR24()).render();
-  env.calls.length = 0;
-  click(find(root, "panel-ticket"));
   expect(runs()).toMatchSnapshot();
 });

@@ -1,316 +1,5 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
-exports[`golden: shell.rail 1`] = `
-{
-  "arg": undefined,
-  "calls": {
-    "bg": [
-      [
-        "chrome",
-      ],
-    ],
-    "border_color": [
-      [
-        "border",
-      ],
-    ],
-    "border_r": [
-      [
-        1,
-      ],
-    ],
-    "font_family": [
-      [
-        "Inter",
-      ],
-    ],
-    "gap": [
-      [
-        10,
-      ],
-    ],
-    "h_full": [
-      [],
-    ],
-    "id": [
-      [
-        "rail",
-      ],
-    ],
-    "items_center": [
-      [],
-    ],
-    "pt": [
-      [
-        12,
-      ],
-    ],
-    "w": [
-      [
-        56,
-      ],
-    ],
-  },
-  "kind": "v_flex",
-  "nodes": [
-    {
-      "arg": undefined,
-      "calls": {
-        "bg": [
-          [
-            "border",
-          ],
-        ],
-        "mb": [
-          [
-            8,
-          ],
-        ],
-        "rounded": [
-          [
-            5,
-          ],
-        ],
-        "size": [
-          [
-            20,
-          ],
-        ],
-      },
-      "kind": "div",
-      "nodes": [],
-    },
-    {
-      "arg": undefined,
-      "calls": {
-        "accessibility_label": [
-          [
-            "Spaces, sidebar shown",
-          ],
-        ],
-        "bg": [
-          [
-            "surface",
-          ],
-        ],
-        "border": [
-          [
-            1,
-          ],
-        ],
-        "border_color": [
-          [
-            "foreground",
-          ],
-        ],
-        "cursor_pointer": [
-          [],
-        ],
-        "flex": [
-          [],
-        ],
-        "id": [
-          [
-            "rail-spaces",
-          ],
-        ],
-        "items_center": [
-          [],
-        ],
-        "justify_center": [
-          [],
-        ],
-        "on_click": [
-          [
-            "[fn]",
-          ],
-        ],
-        "rounded": [
-          [
-            6,
-          ],
-        ],
-        "size": [
-          [
-            36,
-          ],
-        ],
-        "text_color": [
-          [
-            "foreground",
-          ],
-        ],
-        "text_size": [
-          [
-            9,
-          ],
-        ],
-      },
-      "kind": "div",
-      "nodes": [
-        "Spaces",
-      ],
-    },
-    {
-      "arg": undefined,
-      "calls": {
-        "accessibility_label": [
-          [
-            "bakers, My runs: 2 tickets",
-          ],
-        ],
-        "bg": [
-          [
-            "surface",
-          ],
-        ],
-        "border": [
-          [
-            1,
-          ],
-        ],
-        "border_color": [
-          [
-            "accent",
-          ],
-        ],
-        "cursor_pointer": [
-          [],
-        ],
-        "flex": [
-          [],
-        ],
-        "font_semibold": [
-          [],
-        ],
-        "id": [
-          [
-            "rail-bakers",
-          ],
-        ],
-        "items_center": [
-          [],
-        ],
-        "justify_center": [
-          [],
-        ],
-        "on_click": [
-          [
-            "[fn]",
-          ],
-        ],
-        "rounded": [
-          [
-            6,
-          ],
-        ],
-        "size": [
-          [
-            36,
-          ],
-        ],
-        "text_color": [
-          [
-            "blocked",
-          ],
-        ],
-        "text_size": [
-          [
-            10,
-          ],
-        ],
-      },
-      "kind": "div",
-      "nodes": [
-        "b 2",
-      ],
-    },
-    {
-      "arg": undefined,
-      "calls": {
-        "accessibility_label": [
-          [
-            "Projects",
-          ],
-        ],
-        "bg": [
-          [
-            "surface",
-          ],
-        ],
-        "border": [
-          [
-            1,
-          ],
-        ],
-        "border_color": [
-          [
-            "border",
-          ],
-        ],
-        "cursor_pointer": [
-          [],
-        ],
-        "flex": [
-          [],
-        ],
-        "id": [
-          [
-            "rail-projects",
-          ],
-        ],
-        "items_center": [
-          [],
-        ],
-        "justify_center": [
-          [],
-        ],
-        "on_click": [
-          [
-            "[fn]",
-          ],
-        ],
-        "rounded": [
-          [
-            6,
-          ],
-        ],
-        "size": [
-          [
-            36,
-          ],
-        ],
-        "tooltip": [
-          [
-            "Projects",
-          ],
-        ],
-      },
-      "kind": "div",
-      "nodes": [
-        {
-          "arg": "mods/bakers/ui/icons/folders.svg",
-          "calls": {
-            "size": [
-              [
-                18,
-              ],
-            ],
-            "text_color": [
-              [
-                "muted",
-              ],
-            ],
-          },
-          "kind": "svg",
-          "nodes": [],
-        },
-      ],
-    },
-  ],
-}
-`;
-
 exports[`golden: shell.status 1`] = `
 {
   "arg": undefined,
@@ -1345,82 +1034,6 @@ exports[`golden: shell.tabs R2-4 1`] = `
         "Changes",
       ],
     },
-    {
-      "arg": undefined,
-      "calls": {
-        "bg": [
-          [
-            "surface",
-          ],
-        ],
-        "border": [
-          [
-            1,
-          ],
-        ],
-        "border_color": [
-          [
-            "border",
-          ],
-        ],
-        "flex_none": [
-          [],
-        ],
-        "h": [
-          [
-            26,
-          ],
-        ],
-        "hover": [
-          [
-            "[fn]",
-          ],
-        ],
-        "id": [
-          [
-            "panel-ticket",
-          ],
-        ],
-        "items_center": [
-          [],
-        ],
-        "on_click": [
-          [
-            "[fn]",
-          ],
-        ],
-        "on_mouse_down:left": [
-          [
-            "left",
-            "[fn]",
-          ],
-        ],
-        "px": [
-          [
-            10,
-          ],
-        ],
-        "rounded": [
-          [
-            6,
-          ],
-        ],
-        "text_color": [
-          [
-            "muted",
-          ],
-        ],
-        "text_size": [
-          [
-            12,
-          ],
-        ],
-      },
-      "kind": "h_flex",
-      "nodes": [
-        "Ticket",
-      ],
-    },
   ],
 }
 `;
@@ -1489,6 +1102,104 @@ exports[`golden: shell.tabs R2-3 1`] = `
   },
   "kind": "h_flex",
   "nodes": [
+    {
+      "arg": undefined,
+      "calls": {
+        "bg": [
+          [
+            "surface",
+          ],
+        ],
+        "border": [
+          [
+            1,
+          ],
+        ],
+        "border_color": [
+          [
+            "foreground",
+          ],
+        ],
+        "flex": [
+          [],
+        ],
+        "flex_none": [
+          [],
+        ],
+        "font_semibold": [
+          [],
+        ],
+        "h": [
+          [
+            26,
+          ],
+        ],
+        "hover": [
+          [
+            "[fn]",
+          ],
+        ],
+        "id": [
+          [
+            "tab-object",
+          ],
+        ],
+        "items_center": [
+          [],
+        ],
+        "max_w": [
+          [
+            220,
+          ],
+        ],
+        "on_click": [
+          [
+            "[fn]",
+          ],
+        ],
+        "on_mouse_down:left": [
+          [
+            "left",
+            "[fn]",
+          ],
+        ],
+        "px": [
+          [
+            10,
+          ],
+        ],
+        "rounded": [
+          [
+            6,
+          ],
+        ],
+        "text_color": [
+          [
+            "foreground",
+          ],
+        ],
+        "text_size": [
+          [
+            12,
+          ],
+        ],
+      },
+      "kind": "div",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "truncate": [
+              [],
+            ],
+          },
+          "kind": "div",
+          "nodes": [
+            "SHOP-41",
+          ],
+        },
+      ],
+    },
     {
       "arg": undefined,
       "calls": {
@@ -1659,13 +1370,10 @@ exports[`golden: shell.tabs R2-3 1`] = `
             ],
             "border_color": [
               [
-                "foreground",
+                "border",
               ],
             ],
             "flex_none": [
-              [],
-            ],
-            "font_semibold": [
               [],
             ],
             "gap": [
@@ -1726,7 +1434,7 @@ exports[`golden: shell.tabs R2-3 1`] = `
             ],
             "text_color": [
               [
-                "foreground",
+                "muted",
               ],
             ],
             "text_size": [
@@ -1935,85 +1643,6 @@ exports[`golden: shell.tabs R2-3 1`] = `
       "kind": "h_flex",
       "nodes": [
         "Changes",
-      ],
-    },
-    {
-      "arg": undefined,
-      "calls": {
-        "bg": [
-          [
-            "surface",
-          ],
-        ],
-        "border": [
-          [
-            1,
-          ],
-        ],
-        "border_color": [
-          [
-            "foreground",
-          ],
-        ],
-        "flex_none": [
-          [],
-        ],
-        "font_semibold": [
-          [],
-        ],
-        "h": [
-          [
-            26,
-          ],
-        ],
-        "hover": [
-          [
-            "[fn]",
-          ],
-        ],
-        "id": [
-          [
-            "panel-ticket",
-          ],
-        ],
-        "items_center": [
-          [],
-        ],
-        "on_click": [
-          [
-            "[fn]",
-          ],
-        ],
-        "on_mouse_down:left": [
-          [
-            "left",
-            "[fn]",
-          ],
-        ],
-        "px": [
-          [
-            10,
-          ],
-        ],
-        "rounded": [
-          [
-            6,
-          ],
-        ],
-        "text_color": [
-          [
-            "foreground",
-          ],
-        ],
-        "text_size": [
-          [
-            12,
-          ],
-        ],
-      },
-      "kind": "h_flex",
-      "nodes": [
-        "Ticket",
       ],
     },
   ],
@@ -6906,23 +6535,6 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
 }
 `;
 
-exports[`golden calls: rail click 1`] = `
-[
-  [
-    "tab.select",
-    {
-      "id": "t0",
-    },
-  ],
-  [
-    "layout.toggle",
-    {
-      "id": "sidebar",
-    },
-  ],
-]
-`;
-
 exports[`golden calls: status click 1`] = `
 [
   [
@@ -6988,14 +6600,13 @@ exports[`golden calls: tickets 1`] = `
 exports[`golden calls: panel 1`] = `
 [
   [
-    "layout.select",
+    "layout.hide",
     {
-      "child": "ticket",
-      "stack": "panel-body",
+      "id": "panel",
     },
   ],
   [
-    "layout.show",
+    "layout.hide",
     {
       "id": "panel",
     },
@@ -7026,14 +6637,8 @@ exports[`golden calls: open:SHOP-41 1`] = `
   [
     "layout.select",
     {
-      "child": "ticket",
-      "stack": "panel-body",
-    },
-  ],
-  [
-    "layout.show",
-    {
-      "id": "panel",
+      "child": "detail-ticket",
+      "stack": "center",
     },
   ],
 ]
@@ -7059,27 +6664,16 @@ exports[`golden calls: tab double-click on a terminal tab 1`] = `
 exports[`golden calls: tab double-click on a ticket tab 1`] = `
 [
   [
+    "layout.select",
+    {
+      "child": "main",
+      "stack": "center",
+    },
+  ],
+  [
     "tab.select",
     {
       "id": "t5",
-    },
-  ],
-]
-`;
-
-exports[`golden calls: Ticket panel click 1`] = `
-[
-  [
-    "layout.select",
-    {
-      "child": "ticket",
-      "stack": "panel-body",
-    },
-  ],
-  [
-    "layout.show",
-    {
-      "id": "panel",
     },
   ],
 ]

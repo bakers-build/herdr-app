@@ -153,16 +153,3 @@ test("showPanel remembers the child asked for", () => {
   herdr.showPanel("changes");
   expect(herdr.lastShown().child).toBe("changes");
 });
-
-test("panelShows is false while the panel is hidden or on another child", () => {
-  reset();
-  const body = { id: "panel-body", type: "stack", active: "files", children: [] };
-  const panel: any = { id: "panel", children: [body] };
-  env.layout = { id: "root", children: [panel] };
-  expect(herdr.panelShows("files")).toBe(true);
-  expect(herdr.panelShows("changes")).toBe(false);
-  panel.hidden = true;
-  expect(herdr.panelShows("files")).toBe(false);
-  env.layout = { id: "root", children: [] };
-  expect(herdr.panelShows("files")).toBe(false);
-});

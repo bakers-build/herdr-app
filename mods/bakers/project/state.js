@@ -4,7 +4,8 @@
 // ticket/filter.js ANDs the choice with its other parts. Which one the Projects tab and the panel
 // are on: shared bakers.project (a uuid) and bakers.projectAt (when it was last opened).
 import { layout, notify, setShared, shared } from "herdr";
-import { findNode, showPanel } from "../core/herdr.js";
+import { showDetail } from "../core/front.js";
+import { findNode } from "../core/herdr.js";
 import { share } from "../core/signal.js";
 import { listProjects } from "./repository.js";
 import { asProject } from "./model.js";
@@ -166,22 +167,22 @@ export const selectedProject = () =>
 /** @param {string} uuid */
 export const selectProject = (uuid) => setShared("bakers.project", uuid);
 
-/** Whether the layout holds the panel's child "project": one installed by an older version does
- *  not. A layout Herdr has not told yet counts as holding it. */
-export function panelReady() {
+/** Whether the layout has a place for an open project: one installed by an older version does not.
+ *  A layout Herdr has not told yet counts as having it. */
+function placeReady() {
   const root = layout();
-  return !root || findNode(root, "project") !== null;
+  return !root || findNode(root, "detail-project") !== null;
 }
 
-/** Selects a project and shows it in the panel, reading it anew. @param {string} uuid */
+/** Selects a project and shows it in the middle, reading it anew. @param {string} uuid */
 export function openProject(uuid) {
   selectProject(uuid);
-  if (!panelReady()) {
+  if (!placeReady()) {
     notify({ title: "Run the bakers installer again to show projects", level: "warning" });
     return;
   }
   setShared("bakers.projectAt", Date.now());
-  showPanel("project");
+  showDetail("project");
 }
 
 /**

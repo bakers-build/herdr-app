@@ -171,10 +171,7 @@ test("the selected card has the accent outline, the selected background and its 
   expect(env.shared["bakers.selected"]).toBe("SHOP-41");
 });
 
-const PANEL_SHOW = [
-  ["layout.select", { stack: "panel-body", child: "ticket" }],
-  ["layout.show", { id: "panel" }],
-];
+const PANEL_SHOW = [["layout.select", { stack: "center", child: "detail-ticket" }]];
 
 test("Down moves the selection and the panel follows; Enter shows the ticket in the panel", async () => {
   const copy = await listOfTwo();

@@ -23,7 +23,10 @@ beforeEach(() => {
   reset();
   resetMod();
   activeSpace();
-  env.layout = { id: "root", children: [{ id: "project" }] };
+  env.layout = {
+    id: "root",
+    children: [{ id: "center", active: "main", children: [{ id: "detail-project" }] }],
+  };
 });
 afterEach(() => setSystemTime());
 
@@ -85,7 +88,7 @@ const selected = (root: any) =>
     .filter((n: any) => n.calls.selected?.[0])
     .map((n: any) => n.calls.id[0].replace("project-row-", ""));
 const shown = () =>
-  runs().filter(([c, a]: any) => c === "layout.select" && a.child === "project").length;
+  runs().filter(([c, a]: any) => c === "layout.select" && a.child === "detail-project").length;
 /** Fails or holds the requests for this entity; the others answer as before. */
 function intercept(entity: string, reply: () => Promise<any>) {
   const real = env.fetch;

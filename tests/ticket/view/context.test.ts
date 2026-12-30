@@ -2,13 +2,13 @@ import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { bakersLayout } from "../../../scripts/layout.js";
 import {
   activeSpace,
-  applies,
   backend,
   list,
   live,
   read,
   NOW,
   resetMod,
+  settled,
 } from "../../fixtures/shop";
 import {
   asCopy,
@@ -25,7 +25,6 @@ import {
   reset,
   retire,
   runs,
-  sent,
   texts,
   tools,
   walk,
@@ -35,7 +34,6 @@ const { share }: any = await import("../../../mods/bakers/core/signal.js");
 
 const actions: any = await import("../../../mods/bakers/core/actions.js");
 const store: any = await import("../../../mods/bakers/ticket/store.js");
-const terminal: any = await import("../../../mods/bakers/ticket/terminal.js");
 const { findNode }: any = await import("../../../mods/bakers/core/herdr.js");
 const main = await Bun.file(new URL("../../fixtures/herdr-main.json", import.meta.url)).json();
 
@@ -90,8 +88,7 @@ test("nothing selected says so", async () => {
 /** Herdr's layout with the panel shown on its ticket child. */
 function onTicket() {
   env.layout = bakersLayout(main);
-  findNode(env.layout, "panel").hidden = false;
-  findNode(env.layout, "panel-body").active = "ticket";
+  findNode(env.layout, "center").active = "detail-ticket";
 }
 
 test("Agent and runner: the line, three actions and the key hint", async () => {
@@ -117,41 +114,21 @@ test("Agent and runner: the line, three actions and the key hint", async () => {
   onTicket();
   env.calls.length = 0;
   click(find(s, "show-agent"));
-  expect(sent().map(([c]) => c)).toEqual(["layout.select", "layout.show", "layout.set"]);
-  await applies();
-  expect(sent()).toEqual([["pane.focus", { terminal: "t7" }]]);
+  expect(await settled()).toEqual(["t7"]);
 });
 
-test("Show agent never opens a tab; it shows the panel with the run and focuses it", async () => {
+test("Show agent never opens a tab; it shows the run beside the ticket, also a hidden one, and focuses it", async () => {
   env.shared["bakers.selected"] = "SHOP-56";
+  env.shared["bakers.sideHidden"] = true;
   env.terminals = [live("t9", "SHOP-56")];
   const copy = await panel();
-  env.layout = bakersLayout(main);
   env.calls.length = 0;
   click(find(copy.render(), "show-agent"));
   expect(runs().some(([c]) => c === "tab.new")).toBe(false);
-  const set: any = sent().find(([c]) => c === "layout.set")?.[1];
-  expect(findNode(set.layout, "panel").hidden).toBe(false);
-  expect(findNode(set.layout, "panel-body").active).toBe("ticket");
-  await applies();
-  expect(runs().filter(([c]) => c === "pane.focus")).toEqual([["pane.focus", { terminal: "t9" }]]);
-  expect(env.shared["bakers.runFocus"]).toBe(null);
-});
-
-test("Show agent after Hide shows the run again", async () => {
-  env.terminals = [live("t7")];
-  const copy = await panel();
-  onTicket();
-  terminal.syncRun();
-  await applies();
-  findNode(env.layout, "run").hidden = true;
-  env.shared["bakers.runHidden"] = true;
-  env.calls.length = 0;
-  click(find(copy.render(), "show-agent"));
-  expect(runs().slice(2)).toEqual([
-    ["layout.show", { id: "run" }],
-    ["pane.focus", { terminal: "t7" }],
-  ]);
+  expect(await settled()).toEqual(["t9"]);
+  expect(findNode(env.layout, "panel").hidden).toBe(false);
+  expect(findNode(env.layout, "panel-body").active).toBe("run");
+  expect(findNode(env.layout, "center").active).toBe("detail-ticket");
 });
 
 test("without a live run Show agent is disabled and says where the run is", async () => {
@@ -984,7 +961,7 @@ test("AC7: the ticket's project stands above its header and opens the project", 
   link.calls.on_click[0]({}, { notify() {} });
   await flush(1);
   expect(env.shared["bakers.project"]).toBe("p1");
-  expect(runs()).toContainEqual(["layout.select", { stack: "panel-body", child: "project" }]);
+  expect(runs()).toContainEqual(["layout.select", { stack: "center", child: "detail-project" }]);
 });
 
 test("a ticket whose project's name is not known still leads to its project", async () => {

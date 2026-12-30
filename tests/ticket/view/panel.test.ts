@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
-import { applies, live, read, ticketPanel, NOW, resetMod } from "../../fixtures/shop";
+import { live, read, settled, ticketPanel, NOW, resetMod } from "../../fixtures/shop";
 import { bakersLayout } from "../../../scripts/layout.js";
 import {
   click,
@@ -12,7 +12,6 @@ import {
   key,
   reset,
   runs,
-  sent,
   texts,
   tools,
   walk,
@@ -75,15 +74,11 @@ test("with several terminals the header, G and the run area show the one that wa
   const copy = await ticketPanel();
   expect(texts(find(copy.render(), "agent-line"))).toEqual(["Claude Code needs you on vps, 35m"]);
   env.layout = bakersLayout(main);
-  findNode(env.layout, "panel").hidden = false;
-  findNode(env.layout, "panel-body").active = "ticket";
+  findNode(env.layout, "center").active = "detail-ticket";
   env.calls.length = 0;
   key(copy.render(), "g");
-  await applies();
+  expect(await settled()).toEqual(["vps/t2"]);
   expect(findNode(env.layout, "run-terminal").content).toEqual({ terminal: "vps/t2" });
-  expect(runs().filter(([c]) => c === "pane.focus")).toEqual([
-    ["pane.focus", { terminal: "vps/t2" }],
-  ]);
 });
 
 test("a ticket without any run says the agent needs you while its terminal waits", async () => {
@@ -294,16 +289,13 @@ test("G shows and focuses the run", async () => {
   env.terminals = [live("t7")];
   const copy = await ticketPanel();
   env.layout = bakersLayout(main);
-  findNode(env.layout, "panel").hidden = false;
-  findNode(env.layout, "panel-body").active = "ticket";
-  env.shared["bakers.runHidden"] = true;
+  findNode(env.layout, "center").active = "detail-ticket";
+  env.shared["bakers.sideHidden"] = true;
   env.calls.length = 0;
   key(copy.render(), "g");
-  expect(sent().filter(([c]) => c === "layout.set")).toHaveLength(1);
-  await applies();
-  expect(runs().filter(([c]) => c === "pane.focus")).toEqual([["pane.focus", { terminal: "t7" }]]);
+  expect(await settled()).toEqual(["t7"]);
   expect(runs().filter(([c]) => c === "agent.focus")).toEqual([]);
-  expect(env.shared["bakers.runHidden"]).toBe(false);
+  expect(env.shared["bakers.sideHidden"]).toBe(false);
 });
 
 test("the state pill opens the state menu", async () => {

@@ -725,7 +725,7 @@ export function menuCatalog(projects) {
 /** The failure to show: the last refresh's, else the first failed ticket's, listed or selected. */
 export const loadError = () => getStore().failure();
 
-/** Reads the tickets again and shares the My runs count with every copy (rail, tab bar,
+/** Reads the tickets again and shares the My runs count with every copy (tab bar,
  *  status). It reads anew rather than wait for a load under way, which may never answer. */
 export async function refresh() {
   await getStore().refresh();

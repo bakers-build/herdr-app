@@ -6,9 +6,7 @@ const { agentLine } = await import("../../mods/bakers/ticket/presenter/field/age
 const { card, KEY_HINT } = await import("../../mods/bakers/ticket/presenter/card.js");
 const { full } = await import("../../mods/bakers/ticket/presenter/full.js");
 const { context } = await import("../../mods/bakers/ticket/presenter/context.js");
-const { railLabel, scopeLabel, statusParts } = await import(
-  "../../mods/bakers/ticket/presenter/counts.js"
-);
+const { scopeLabel, statusParts } = await import("../../mods/bakers/ticket/presenter/counts.js");
 const { search } = await import("../../mods/bakers/ticket/presenter/search.js");
 const { stateItems } = await import("../../mods/bakers/ticket/operations/state.js");
 
@@ -373,14 +371,7 @@ test("context: every link, titled by its uri when it has no title", () => {
   ]);
 });
 
-test("counts: rail and status", () => {
-  expect(railLabel(2)).toEqual({
-    text: "b 2",
-    aria: "bakers, My runs: 2 tickets",
-    tone: "blocked",
-  });
-  expect(railLabel(1).aria).toBe("bakers, My runs: 1 ticket");
-  expect(railLabel(0)).toEqual({ text: "b", aria: "bakers, My runs: 0 tickets", tone: "accent" });
+test("counts: the status", () => {
   expect(
     statusParts({ scope: "acme-shop", count: 2, updated: min(1), failure: null, now: NOW }),
   ).toEqual([

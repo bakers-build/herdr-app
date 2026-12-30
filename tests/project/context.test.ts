@@ -208,10 +208,7 @@ test("AC7: a ticket opens as from the Tickets list", async () => {
   click(find(root, "related-SHOP-1"));
   await flush(1);
   expect(env.shared["bakers.selected"]).toBe("SHOP-1");
-  expect(runs()).toEqual([
-    ["layout.select", { stack: "panel-body", child: "ticket" }],
-    ["layout.show", { id: "panel" }],
-  ]);
+  expect(runs()).toEqual([["layout.select", { stack: "center", child: "detail-ticket" }]]);
   expect(env.shared["bakers.project"]).toBe("p1"); // the project keeps its place
 });
 
@@ -353,12 +350,11 @@ test("reads only while the panel shows it", async () => {
   fireTimers(300);
   await flush();
   expect(environmentReads()).toBe(0); // hidden panel
-  findNode(env.layout, "panel").hidden = false;
-  findNode(env.layout, "panel-body").active = "ticket";
+  findNode(env.layout, "center").active = "detail-ticket";
   fireTimers(300);
   await flush();
   expect(environmentReads()).toBe(0); // on another child
-  findNode(env.layout, "panel-body").active = "project";
+  findNode(env.layout, "center").active = "detail-project";
   fireTimers(300);
   await flush();
   fireTimers(300);

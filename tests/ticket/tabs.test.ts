@@ -1,6 +1,8 @@
 import { beforeEach, expect, test } from "bun:test";
+import { resetMod } from "../fixtures/shop";
 import { env, reset, runs } from "../harness";
 
+const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
 const tabs: any = await import("../../mods/bakers/core/tabs.js");
 const ticketTabs: any = await import("../../mods/bakers/ticket/tabs.js");
 
@@ -31,7 +33,7 @@ function space(...list: any[]) {
 
 beforeEach(() => {
   reset();
-  tabs._resetForTests();
+  resetMod();
 });
 
 test("ensureTicketsTab creates the Tickets tab when missing", () => {
@@ -67,15 +69,13 @@ test("reconcile keeps the Tickets tab at index 1", () => {
   expect(runs()).toEqual([]);
 });
 
-test("selectTicket selects the ticket and shows it in the panel, never a tab", () => {
+test("selectTicket selects the ticket and shows it in the middle, never a tab", () => {
   space(tab("t0", "Tickets", 1));
   ticketTabs.selectTicket("SHOP-41");
   expect(env.shared["bakers.selected"]).toBe("SHOP-41");
   expect(ticketTabs.selectedTicket()).toBe("SHOP-41");
-  expect(runs()).toEqual([
-    ["layout.select", { stack: "panel-body", child: "ticket" }],
-    ["layout.show", { id: "panel" }],
-  ]);
+  expect(runs()).toContainEqual(["layout.select", { stack: "center", child: "detail-ticket" }]);
+  expect(runs().filter(([c]) => String(c).startsWith("tab."))).toEqual([]);
 });
 
 test("closeAll closes every leftover ticket tab but Tickets", () => {
@@ -110,33 +110,16 @@ test("closeAll keeps a ticket-named tab with a terminal and closes the bakers mo
   expect(runs()).toEqual([["tab.close", { id: "t6" }]]);
 });
 
-const panelLayout = (hidden: boolean, active: string) => ({
-  id: "root",
-  type: "row",
-  children: [
-    { id: "work-body", type: "row", children: [{ id: "main", type: "tabs" }] },
-    {
-      id: "panel",
-      type: "column",
-      hidden,
-      children: [{ id: "panel-body", type: "stack", active, children: [] }],
-    },
-  ],
-});
-
-test("frontTicket is the selected ticket on the Tickets tab or while the panel shows it", () => {
+test("frontTicket is the selected ticket while its detail is in front", () => {
   space(tab("t0", "Tickets", 1), tab("t8", "1", 2));
   env.shared["bakers.selected"] = "SHOP-41";
-  env.layout = panelLayout(true, "ticket");
   env.focused = { space: "s1", tab: "t0", pane: "p0" };
-  expect(ticketTabs.frontTicket()).toBe("SHOP-41");
-  env.focused = { space: "s1", tab: "t8", pane: "p8" };
+  expect(ticketTabs.frontTicket()).toBe(null); // Herdr's tabs are in front, whichever is active
+  const center = findNode(env.layout, "center");
+  center.active = "detail-project";
   expect(ticketTabs.frontTicket()).toBe(null);
-  env.layout = panelLayout(false, "ticket");
+  center.active = "detail-ticket";
   expect(ticketTabs.frontTicket()).toBe("SHOP-41");
-  env.layout = panelLayout(false, "files");
-  expect(ticketTabs.frontTicket()).toBe(null);
   env.shared["bakers.selected"] = null;
-  env.layout = panelLayout(false, "ticket");
   expect(ticketTabs.frontTicket()).toBe(null);
 });

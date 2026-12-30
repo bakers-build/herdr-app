@@ -1,16 +1,16 @@
-// project/view/context (route project.context, the right panel's child "project"): the open project,
+// project/view/context (route project.context, the block project-overview): the open project,
 // read only but for the lists that act. It follows the selected project (shared bakers.project) and draws, top to bottom in
 // one scroll: its name, key and workspace with Show tickets, Open on the web and what other
 // modules let one do with a project (project.action); description,
 // repository and environments, which it reads (project/detail.js); then the lists other modules add
-// to a project (manage.related of "projects"), some drawn by a view of their own. It reads only while the panel shows it: a project
+// to a project (manage.related of "projects"), some drawn by a view of their own. It reads only while it is in front: a project
 // just selected, one opened again (bakers.projectAt), and on R. Each part fails on its own.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { shared } from "herdr";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
-import { panelShows } from "../../core/herdr.js";
+import { front } from "../../core/front.js";
 import { all } from "../../core/registry.js";
 import { viewOf } from "../../core/router.js";
 import { follow } from "../../core/signal.js";
@@ -72,7 +72,7 @@ export default class ProjectPanel {
   check(cx) {
     if (this.details.expire()) cx.notify();
     const uuid = selectedProject();
-    if (!uuid || !panelShows("project")) return;
+    if (!uuid || front() !== "project") return;
     const seen = JSON.stringify([
       actionsOf(uuid),
       contributed().map((r) => {

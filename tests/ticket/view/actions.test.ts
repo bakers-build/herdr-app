@@ -133,8 +133,9 @@ test("Show agent with a live run closes the palette and shows the run", async ()
   env.calls.length = 0;
   key(copy.render(), "enter");
   expect(closed()).toEqual(["overlay-9"]);
-  const focus = env.calls.find((c) => c.fn === "setShared" && c.args[0] === "bakers.runFocus");
-  expect((focus?.args[1] as any)?.id).toBe("SHOP-41");
+  const focus = env.calls.find((c) => c.fn === "setShared" && c.args[0] === "bakers.focus");
+  expect(JSON.stringify(focus?.args[1])).toContain("t7");
+  expect(env.shared["bakers.sideTab"]).toEqual({ ticket: "run" });
 });
 
 test("a run that ends before Enter: nothing runs, and the reason shows", async () => {
@@ -358,7 +359,7 @@ test("an exact identifier comes first and Enter shows it in the panel, no tab", 
   key(root, "enter");
   expect(closed()).toEqual(["overlay-9"]);
   expect(env.shared["bakers.selected"]).toBe("SHOP-56");
-  expect(runs()).toContainEqual(["layout.show", { id: "panel" }]);
+  expect(runs()).toContainEqual(["layout.select", { stack: "center", child: "detail-ticket" }]);
   expect(runs().some(([c]: any) => c === "tab.new")).toBe(false);
 });
 

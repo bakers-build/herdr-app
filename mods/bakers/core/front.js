@@ -65,6 +65,9 @@ export function front() {
   return active.startsWith(DETAIL) ? active.slice(DETAIL.length) : TERMINALS;
 }
 
+/** Whether an open object is in front, not Herdr's tabs. */
+export const isDetail = () => front() !== TERMINALS;
+
 /** @param {Front} next @returns {boolean} false without the stack */
 function show(next) {
   if (!center()) return false;
@@ -90,6 +93,7 @@ export const keyboardAsked = () => /** @type {any} */ (shared("bakers.keyboard")
  *  @param {string} kind @param {{ keyboard?: boolean }} [opts] */
 export function showDetail(kind, { keyboard = true } = {}) {
   if (!show(kind)) return;
+  share("bakers.detail", kind);
   if (keyboard) askKeyboard();
   else share("bakers.keyboard", null);
 }

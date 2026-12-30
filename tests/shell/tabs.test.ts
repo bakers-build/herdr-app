@@ -3,6 +3,8 @@ import { click, env, find, findText, load, mount, reset, runs, texts, walk } fro
 
 const tabs: any = await import("../../mods/bakers/core/tabs.js");
 const registry: any = await import("../../mods/bakers/core/registry.js");
+const front: any = await import("../../mods/bakers/core/front.js");
+const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
 
 const tab = (id: string, name: string, index: number, extra: any = {}) => ({
   id,
@@ -24,6 +26,7 @@ function space(...list: any[]) {
 beforeEach(() => {
   reset();
   tabs._resetForTests();
+  front._resetForTests();
 });
 
 test("bakers-tabs draws Tickets with the count and the italic preview; a leftover ticket tab gets no dot", async () => {
@@ -56,49 +59,105 @@ test("bakers-tabs draws Tickets with the count and the italic preview; a leftove
   expect(root.calls.h).toEqual([40]);
 });
 
-test("bakers-tabs shows Files, Changes and Ticket; Ticket opens the ticket panel", async () => {
-  const Tabs = await load("bakers/main.js");
-  space(tab("t0", "Tickets", 1, { active: true }));
+/** The layout with this in front, the panel on Files. */
+function inFront(child: string, panelHidden = true) {
   env.layout = {
     id: "root",
     children: [
       {
+        id: "center",
+        active: child,
+        children: ["main", "detail-project", "detail-ticket"].map((id) => ({ id })),
+      },
+      {
         id: "panel",
-        hidden: true,
+        hidden: panelHidden,
         children: [{ id: "panel-body", active: "files", children: [] }],
       },
     ],
   };
-  const root = mount(Tabs, { view: "shell.tabs" }).render();
-  expect(findText(root, "Files")).toBeDefined();
-  expect(findText(root, "Changes")).toBeDefined();
+}
+
+test("the first entry is the open object: active only while it is in front, a click shows it", async () => {
+  const Tabs = await load("bakers/main.js");
+  space(tab("t1", "1", 1, { active: true }));
+  inFront("main");
+  const view = mount(Tabs, { view: "shell.tabs" });
+  expect(find(view.render(), "tab-object")).toBeUndefined(); // nothing was opened yet
+  env.shared["bakers.selected"] = "SHOP-41";
+  env.shared["bakers.detail"] = "ticket";
+  let root = view.render();
+  const ids: string[] = [];
+  walk(root, (n: any) => void ids.push(n.calls.id?.[0]));
+  expect(ids.indexOf("tab-object")).toBeLessThan(ids.indexOf("tab-t1"));
+  expect(texts(find(root, "tab-object")).join("")).toContain("SHOP-41");
+  expect(find(root, "tab-object").calls.font_semibold).toBeUndefined();
+  expect(find(root, "tab-t1").calls.font_semibold).toBeDefined();
   env.calls.length = 0;
-  click(find(root, "panel-ticket"));
-  expect(runs()).toEqual([
-    ["layout.select", { stack: "panel-body", child: "ticket" }],
-    ["layout.show", { id: "panel" }],
-  ]);
+  click(find(root, "tab-object"));
+  expect(runs()).toContainEqual(["layout.select", { stack: "center", child: "detail-ticket" }]);
+  inFront("detail-ticket");
+  root = view.render();
+  expect(find(root, "tab-object").calls.font_semibold).toBeDefined();
+  expect(find(root, "tab-t1").calls.font_semibold).toBeUndefined();
 });
 
-test("the shown panel's own button hides it, noting when, until a button shows it again", async () => {
+test("a click on a tab brings the terminals before it selects the tab", async () => {
   const Tabs = await load("bakers/main.js");
-  space(tab("t0", "Tickets", 1, { active: true }));
-  const panel = {
-    id: "panel",
-    hidden: false,
-    children: [{ id: "panel-body", active: "ticket", children: [] }],
-  };
-  env.layout = { id: "root", children: [panel] };
-  const view = mount(Tabs, { view: "shell.tabs" });
-  const root = view.render();
+  space(tab("t1", "1", 1, { active: true }));
+  env.shared["bakers.selected"] = "SHOP-41";
+  inFront("detail-ticket");
+  const root = mount(Tabs, { view: "shell.tabs" }).render();
   env.calls.length = 0;
-  const before = Date.now();
-  click(find(root, "panel-ticket"));
+  const item = find(root, "tab-t1");
+  item.calls["on_mouse_down:left"][1]({ click_count: 1 }, { stop_propagation() {} });
+  item.calls["on_mouse_up:left"][1]({}, {});
+  const names = runs().map(([c, o]: any) => (c === "layout.select" ? `${c} ${o.child}` : c));
+  expect(names).toContain("layout.select main");
+  expect(names.indexOf("layout.select main")).toBeLessThan(names.indexOf("tab.select"));
+});
+
+test("Files brings the terminals and its panel; it is not drawn as open beside a detail", async () => {
+  const Tabs = await load("bakers/main.js");
+  space(tab("t1", "1", 1, { active: true }));
+  env.shared["bakers.selected"] = "SHOP-41";
+  inFront("detail-ticket", false);
+  const root = mount(Tabs, { view: "shell.tabs" }).render();
+  expect(findText(root, "Changes")).toBeDefined();
+  expect(find(root, "panel-ticket")).toBeUndefined();
+  expect(find(root, "panel-files").calls.font_semibold).toBeUndefined();
+  env.calls.length = 0;
+  click(find(root, "panel-files"));
+  expect(runs()).toContainEqual(["layout.select", { stack: "center", child: "main" }]);
+  expect(runs()).toContainEqual(["layout.select", { stack: "panel-body", child: "files" }]);
+  expect(runs()).toContainEqual(["layout.show", { id: "panel" }]);
+});
+
+test("the shown panel's own button hides it", async () => {
+  const Tabs = await load("bakers/main.js");
+  space(tab("t1", "1", 1, { active: true }));
+  inFront("main", false);
+  const root = mount(Tabs, { view: "shell.tabs" }).render();
+  env.calls.length = 0;
+  click(find(root, "panel-files"));
   expect(runs()).toEqual([["layout.hide", { id: "panel" }]]);
-  expect(env.shared["bakers.panelHiddenAt"]).toBeGreaterThanOrEqual(before);
-  panel.hidden = true;
-  click(find(view.render(), "panel-ticket"));
-  expect(env.shared["bakers.panelHiddenAt"]).toBe(null);
+});
+
+test("a detail in front leaves the space's panel alone; the space's panel comes back after it", async () => {
+  const Tabs = await load("bakers/main.js");
+  space(tab("t1", "1", 1, { active: true }));
+  env.shared["bakers.selected"] = "SHOP-41";
+  inFront("main", false);
+  const view = mount(Tabs, { view: "shell.tabs" });
+  view.render(); // Files is open in this space
+  inFront("detail-ticket", false);
+  findNode(env.layout, "panel-body").active = "side";
+  env.calls.length = 0;
+  view.render();
+  expect(runs()).toEqual([]);
+  findNode(env.layout, "center").active = "main";
+  view.render();
+  expect(runs()).toContainEqual(["layout.select", { stack: "panel-body", child: "files" }]);
 });
 
 test("bakers-tabs selects a tab on mouse up", async () => {
@@ -188,33 +247,4 @@ test("syncPanel's enabled ids still include workspace.panels ids no panel regist
     ["layout.select", { stack: "panel-body", child: "gone" }],
     ["layout.show", { id: "panel" }],
   ]);
-});
-
-test("the Project button shows once a project is selected and the layout holds its panel", async () => {
-  const Tabs = await load("bakers/main.js");
-  space(tab("t0", "Tickets", 1, { active: true }));
-  const layoutWith = (...ids: string[]) => ({
-    id: "root",
-    children: [
-      {
-        id: "panel",
-        hidden: true,
-        children: [{ id: "panel-body", active: "files", children: ids.map((id) => ({ id })) }],
-      },
-    ],
-  });
-  env.layout = layoutWith("files", "ticket", "project");
-  const view = mount(Tabs, { view: "shell.tabs" });
-  expect(find(view.render(), "panel-project")).toBeUndefined();
-  env.shared["bakers.project"] = "p1";
-  const button = find(view.render(), "panel-project");
-  expect(texts(button)).toEqual(["Project"]);
-  env.calls.length = 0;
-  click(button);
-  expect(runs()).toEqual([
-    ["layout.select", { stack: "panel-body", child: "project" }],
-    ["layout.show", { id: "panel" }],
-  ]);
-  env.layout = layoutWith("files", "ticket"); // installed before projects had a panel
-  expect(find(view.render(), "panel-project")).toBeUndefined();
 });
