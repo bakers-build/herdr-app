@@ -489,13 +489,16 @@ offline.
   (`project/detail.js`, held by its panel), its threads (`thread/store.js`)
   and the token and the CLI's version (`core/api.js`). All are created on first use, never at module top level
   (Herdr's `AGENTS.md`).
-- **Shared between copies (`setShared`):** identifiers, counts and flags only
+- **Shared between copies (`setShared`):** identifiers, counts, times and flags, and one message
   (`bakers.projects` (the chosen projects' uuids, none = every project; Clear keeps it),
   `bakers.project` and `bakers.projectAt` (the project the Projects tab and the panel are on, and when
   it was last opened), `bakers.panelShown` (the panel's child asked for last, and when),
   `bakers.searchCleared` (when Show tickets last emptied the Tickets search),
   `bakers.projectCounts` (each project's count for the Projects popup), `bakers.filter`,
-  `bakers.selected`, `bakers.myRuns` (count and identifiers of My runs), `bakers.runHidden`, `bakers.runFocus`,
+  `bakers.selected`, `bakers.myRuns` (count and identifiers of My runs, and `updated`,
+  the time of the last full read), `bakers.fieldNote` (a saved field's outcome: ticket, field, the message
+  shown there and when), `bakers.catalog` (the workspace whose catalog landed last, and when; it redraws the copies),
+  `bakers.runHidden`, `bakers.runFocus`,
   `bakers.panelAt`, `bakers.panelHiddenAt`, `bakers.panelTicket` (the
   identifier and state of the ticket the panel shows; the E2E test reads it), `bakers.manageList` (the overlay's last
   list), `bakers.machineIds` (the `machine_id` by Herdr machine name), `bakers.waitingOffline`
@@ -504,8 +507,11 @@ offline.
 - **Per copy:** a view's own state, such as the selection, the page, a form's values and
   the open comment folds.
 - **Who loads:** module state is shared by every copy, but a copy's tasks end with it.
-  Herdr ends a closed overlay's tasks, so a load started there may never answer. Overlays
-  (the Projects popup, menus) only choose and ask; the copies that stay load (Who loads, and when).
+  Herdr ends a closed overlay's tasks, so a load started there may never answer. After a choice or a
+  change an overlay therefore asks, and a copy that stays reads (Who loads, and when). What an
+  overlay itself shows it reads itself (a picker's choices, `store.peek`). The palette and the field
+  picker also call `ready()`, which starts the first load of the tickets when no copy has begun it;
+  one stranded that way ends at the 30 s deadline.
 - **Dialogs never wait for the tickets load:** a dialog is a copy of its own, and a load it
   would share may belong to a copy that is already gone. A form takes what it needs from its
   props, the store's cache, the project list (which the list, the palette and the window task
@@ -537,22 +543,26 @@ Projects tab, `thread.refresh`).
 | Cause | Reads |
 |---|---|
 | the window starts (`ticket.refresh`, once) | the open tickets, their runs, the workspace catalogs, the signed-in user, the selected ticket |
-| Refresh, R, the "..." entry, Retry in the list | the same, the user only while unknown; Recently closed starts over |
+| Refresh, R, the "..." entry, Retry in the list; R in the Projects tab and in the project panel, Retry in the Projects tab | the same, the user only while unknown; Recently closed starts over |
 | a change made in the mod | that ticket (`requestTicket`) |
-| a ticket created in the mod | that ticket |
+| a ticket created in the mod | that ticket; everything, as a refresh does, when the answer does not name it |
 | a terminal of a ticket's run starts, ends or stops working (`ticket.watch`) | that ticket |
 | a ticket selected and not read since the last refresh; Retry in the panel | that ticket |
 
-- **The panel's activity** is read when its ticket is selected and when a read brought other
-  content than before (`store.rev`).
+- **The panel's activity** is kept per ticket with the content it was read for (`store.rev`). It is read
+  when none is known, or when a read brought other content since; a known ticket selected again shows
+  what is known. A failed activity read is tried again when the ticket is selected again.
 - **Reads that are not kept.** `store.peek(id)` reads one ticket and stores nothing: the check for a
   conflict before a field is saved, the forms that edit, and the palette for a ticket it does not
   know. So one save changes the store once, and an overlay that closes strands no read.
 - **What the developer opens or types** is read then: a picker's choices, the palette's search, the
   next page of Recently closed.
 - **A failure waits.** It shows with Retry, above the rows and in the panel when it is the shown
-  ticket's, and nothing tries again on its own. Changes made on the web or by others show after a
-  Refresh.
+  ticket's. No timer tries a failed load or Refresh again. The one exception is the read of a ticket
+  whose run started or ended: `ticket.watch` reads it again 3 s and 10 s after that event, then never.
+  A failed ticket is also read when something else asks for it, such as a change or a new event.
+- **Changes made on the web or by others** show when their ticket is read for another reason, otherwise
+  after a Refresh.
 
 **The store** (`ticket/store.js`). Every list and ticket read takes a number when it begins, and for
 each ticket the one that began last wins. A ticket has one read under way at a time: a change
@@ -563,12 +573,15 @@ refresh that answers after a newer one began is dropped.
 
 **The runs' terminals** (`ticket/watch.js`). Once a second `ticket.watch` compares `terminals()` with
 what it last saw. That is local data; a request follows only when a run's terminal started, ended or
-went from working to anything else.
+went from working to anything else. Once a minute the same tick signals, so that the ages on screen
+move; that is a redraw and sends nothing.
 - The server may open or close the run a moment later. When its answer contradicts a start (no active
   run) or an end (a run still active), or the read failed, the ticket is read again 3 s and 10 s after
   the event, then never. A stop gets the one read, and an end contradicts nothing while another
   terminal of the ticket is live.
-- The first look at a machine only remembers its terminals. While Herdr does not report a machine as
+- The first five looks at a machine that is ready for the first time only remember its terminals: then
+  Herdr calls a machine ready a moment before it lists the terminals that live there. A run that really
+  starts in those seconds is not read. While Herdr does not report a machine as
   `ready`, what was seen of it stays as it is; once it is back, only the differences count. A machine
   that drops within five looks of its terminals going counts as a disconnect: they count as live
   again.
@@ -590,6 +603,11 @@ went from working to anything else.
   running, it leaves `fn` to the status block, the copy that is always there, and wakes it with the
   command `bakers.work`. The block runs what was left (`takeWork`) on that command and also on each
   tick of its window tasks, since a hidden block gets no command.
+- **A write from an overlay** (a field picker, a dialog) goes through `finishing(cx, fn)`: the check, the
+  write and what follows it run in the status block too, so closing the overlay meanwhile leaves no old
+  value standing. The overlay still gets the outcome while it is open. In a layout without the status
+  block the overlay runs it itself. A dialog that was closed cannot show why its write was refused; a
+  picker's outcome shows at the field (`bakers.fieldNote`).
 - **Known gap.** `lasting` looks for overlays only. A tab that signals and closes at once can still
   strand the read it woke; that read ends at the 30 s deadline and shows as a failure with Retry.
 
@@ -602,8 +620,8 @@ A ticket needs you while a live terminal labelled with it reports `blocked`. her
 source; no ticket state, label or comment counts. `needsYou` (`ticket/needs.js`) reads it from
 `terminals()` when a view draws, so it comes and goes with the agent's own report, without a request.
 - The card's reason follows the report's `kind`: *Asks for permission*, *Asked a question*, *Needs you
-  to sign in*, else *Waits for you*. The panel's header says "Claude Code needs you"
-  ("The agent needs you" while the server shows no run), with the time since when Herdr knows it
+  to sign in*, else *Waits for you*. The panel's header names the run's agent: "Claude Code needs you",
+  "Codex needs you" ("The agent needs you" while the server shows no run), with the time since when Herdr knows it
   (`agents()`).
 - With several live terminals of one ticket, `runTerminal` (`ticket/terminal.js`) prefers the one
   that reports `blocked`, so the header, Show agent (G) and the run area are about the same agent.
