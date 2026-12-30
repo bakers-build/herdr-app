@@ -26,15 +26,13 @@ Take each shot with `herdr-app shot r2-4.png` and `herdr-app shot r2-3.png`.
 - Select the first row; press Enter once, so the panel shows it; hide the panel again (cmd-shift-T).
 - Open the "..." menu.
 - Press cmd-shift-O and type `deliv` (the popup is drawn open).
-- To show the toast, freeze a ticket of the project with the label Question while Herdr runs
-  (the next refresh, at most 60 s, posts "<ID> asks a question").
 
 ## R2-3: the ticket in the panel
 
 - Sidebar open (cmd-B).
-- Select a ticket that asked a question (frozen, label Question) and press Enter, so the panel
-  shows it.
-- The Needs-you card shows the question with one button, "Answer in the run".
+- Select a ticket whose run waits for you (its agent asked a question in its terminal) and press
+  Enter, so the panel shows it.
+- The header says "Claude Code needs you", and the ticket's card in the list "Asked a question".
 
 ## What to compare
 
@@ -48,7 +46,6 @@ Take each shot with `herdr-app shot r2-4.png` and `herdr-app shot r2-3.png`.
 | List cards | 8 px apart; 10/12 px padding, 6 px corners, 2 px border; identifier monospace 12 px; title 13 px semibold, at most two lines; selected card accent border on the selected color |
 | Go to ticket | 480 px wide, 120 px from the top, 10 px padding, field 32 px with a 2 px accent border |
 | Document | at most 760 px; padding 20/24 px; 16 px between blocks; title 22 px semibold |
-| Needs-you card | 1 px accent border, 8 px corners, 12/14 px padding |
 | Panel | 70 % of the work area, the list 30 % (min 280 px); header 40 px; body 12 px padding, 14 px between sections; small buttons 24 px, 11 px |
 
 The annotations in the frames (region numbers, "sidebar hidden", "italic = preview tab ...",
@@ -62,5 +59,8 @@ the reader and are not built. Colors follow the Herdr theme, not the wireframe's
 - Only the allowed states keep the "API" chip (Mine too, when the signed-in user is
   unknown). Assignee, Reviewers and Recently closed show data from JSON:API, where the frames
   draw "-" and the chip.
+- The mod draws no Needs-you card and posts no toast for a waiting run: the panel's header and the
+  list's card say it, and Herdr posts its own toast.
+- The header has a Refresh button before "...", which the frames do not have.
 - The agent line in the list names the claiming machine ("needs you, studio-mac"); in the
   ticket header and the panel the machine comes from the run's terminal when Herdr shows it.

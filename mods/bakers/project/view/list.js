@@ -28,7 +28,7 @@ import {
 /** @typedef {import("../presenter/list.js").Heading} Heading */
 
 const CHECK_MS = 300;
-/** How often an open tab lists the projects again, as often as the window reads the tickets. */
+/** How often an open tab lists the projects again. */
 const RELOAD_MS = 60000;
 
 export default class ProjectList {

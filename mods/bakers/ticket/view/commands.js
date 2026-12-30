@@ -40,7 +40,7 @@ export const panel = {
 
 export const create = { label: "New ticket", run: () => openForm("create") };
 
-/** Shows a ticket in the panel (a toast click, open:<id>). A ticket outside the list that was read
+/** Shows a ticket in the panel (open:<id>). A ticket outside the list that was read
  *  before is selected at once; the panel shows its cached detail and refreshes it. */
 export const open = {
   /** @param {string} id */

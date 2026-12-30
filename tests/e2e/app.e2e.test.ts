@@ -59,6 +59,35 @@ async function area(want: Partial<RunArea>) {
   expect(seen as any).toMatchObject(want);
 }
 
+/** Moves a ticket on the server, as someone outside the window does: with the run's signed-in CLI. */
+function transition(ticket: string, state: string) {
+  const args = ["tools", "bakers_ticket_transition", "--data", JSON.stringify({ ticket, state })];
+  const r = Bun.spawnSync(["bakers", ...args], { env, stderr: "pipe" });
+  if (r.exitCode !== 0) throw new Error(`bakers ${args.join(" ")}: ${r.stderr}`);
+}
+
+/** Waits until the panel shows the ticket, read in full, in this state. */
+const panelShows = (id: string, state: string, ms: number) =>
+  waitFor(
+    async () =>
+      Bun.deepEquals(readShared(HOME)["bakers.panelTicket"], { id, state }) ? true : null,
+    ms,
+    `bakers.panelTicket in shared.json to be ${id} in ${state}`,
+    100,
+  );
+
+/** When all tickets were last read. */
+const lastFullRead = () => (readShared(HOME)["bakers.myRuns"] as any)?.updated;
+
+/** Whether an overlay of the mod is open: herdr-app status names an overlay by its mod. */
+const overlayOpen = () => (herdr("status").json as any).overlays.includes("bakers");
+
+function xdotool(...args: (string | number)[]): string {
+  const r = Bun.spawnSync(["xdotool", ...args.map(String)], { stderr: "pipe" });
+  if (r.exitCode !== 0) throw new Error(`xdotool ${args.join(" ")}: ${r.stderr}`);
+  return r.stdout.toString().trim();
+}
+
 /** The seeded project's open tickets as the server returns them: identifier → state. */
 async function openTickets(): Promise<Map<string, string>> {
   const sep = KEY.indexOf(":");
@@ -96,6 +125,8 @@ async function openTickets(): Promise<Map<string, string>> {
 describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
   let open = new Map<string, string>();
   let selected = "";
+  /** The tickets the window has read in full so far. */
+  const read = new Set<string>();
 
   test("opens the Tickets tab in the bakers layout", async () => {
     run("tab.new", { mod: "bakers", props: { view: "ticket.list" }, name: "Tickets" });
@@ -120,6 +151,7 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
       60_000,
       `bakers.selected in shared.json to be one of ${[...open.keys()].join(", ")}`,
     );
+    read.add(selected);
     // The window task publishes it after the same load, possibly a moment later.
     await waitFor(
       async () => {
@@ -135,8 +167,9 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
     expect(selected).not.toBe("");
     // Another open ticket than the list's first row, so the panel has to follow the open.
     const id = [...open.keys()].find((k) => k !== selected) ?? selected;
+    read.add(id);
     const want = { id, state: open.get(id) };
-    // As a toast click does: the mod's own command, which selects the ticket and shows the panel.
+    // The mod's own command, which selects the ticket and shows the panel.
     run(`bakers.open:${id}`);
     await waitFor(
       async () => (readShared(HOME)["bakers.selected"] === id ? true : null),
@@ -154,6 +187,64 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
     );
     expect(statusErrors(herdr("status").json)).toEqual([]);
   });
+
+  // 65 s: longer than the minute after which the window once read every ticket again.
+  test("no interval reads the tickets; a run's start reads its one", async () => {
+    // The workflow moves plan and qualification into each other, so the ticket can be put back.
+    // The last such one: the run area's test below starts its runs on the first tickets.
+    const ticket = [...open].reverse().find(([, s]) => s === "plan" || s === "qualification");
+    if (!ticket) throw new Error(`no ticket in plan or qualification: ${[...open].join("; ")}`);
+    const [id, before] = ticket;
+    const after = before === "plan" ? "qualification" : "plan";
+    read.add(id);
+    run(`bakers.open:${id}`);
+    await panelShows(id, before, 15_000);
+    const updated = lastFullRead();
+    expect(updated).toBeNumber();
+    let terminal = "";
+    transition(id, after);
+    try {
+      await Bun.sleep(65_000);
+      expect(readShared(HOME)["bakers.panelTicket"]).toEqual({ id, state: before });
+      expect(lastFullRead()).toBe(updated);
+      terminal = start({ "bakers.ticket": id });
+      await panelShows(id, after, 10_000);
+      expect(lastFullRead()).toBe(updated);
+    } finally {
+      transition(id, before);
+      if (terminal) run("terminal.kill", { terminal });
+    }
+    // The run's end has it read again, so the window is as the later tests expect it.
+    await panelShows(id, before, 15_000);
+    expect(lastFullRead()).toBe(updated);
+    expect(statusErrors(herdr("status").json)).toEqual([]);
+  }, 120_000);
+
+  // The palette closes as it selects, and Herdr ends what its copy started: a copy that stays must
+  // make the read. A stranded one would show nothing before its 30 s deadline.
+  test.skipIf(!Bun.which("xdotool"))(
+    "a ticket chosen in the palette with the keyboard loads in the panel",
+    async () => {
+      const ticket = [...open].reverse().find(([k]) => !read.has(k));
+      if (!ticket) throw new Error("the window has read every ticket already");
+      const [id, state] = ticket;
+      read.add(id);
+      const window = xdotool("search", "--onlyvisible", "--name", ".*").split("\n").pop() ?? "";
+      xdotool("windowfocus", window);
+      expect(overlayOpen()).toBe(false);
+      run("bakers.actions");
+      await waitFor(async () => (overlayOpen() ? true : null), 10_000, "the palette", 100);
+      await Bun.sleep(1500); // it takes the keyboard on its first layout and again after 600 ms
+      xdotool("type", "--delay", 60, id.toLowerCase());
+      await Bun.sleep(900); // the rows follow the text
+      expect(readShared(HOME)["bakers.selected"]).not.toBe(id);
+      xdotool("key", "Return");
+      await panelShows(id, state, 10_000);
+      expect(readShared(HOME)["bakers.selected"]).toBe(id);
+      expect(overlayOpen()).toBe(false);
+      expect(statusErrors(herdr("status").json)).toEqual([]);
+    },
+  );
 
   // The installed layout comes from this Herdr's own main, whose tree with a run is nested deeper
   // than a mod's run("layout.set") takes.
@@ -208,12 +299,10 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
   });
 
   test("Manage bakers opens as a window", async () => {
-    // herdr-app status names an overlay by its mod
-    const overlays = () => (herdr("status").json as any).overlays as string[];
-    expect(overlays()).not.toContain("bakers");
+    expect(overlayOpen()).toBe(false);
     run("bakers.manage");
     await waitFor(
-      async () => (overlays().includes("bakers") ? true : null),
+      async () => (overlayOpen() ? true : null),
       30_000,
       "bakers among the overlays of herdr-app status",
     );
