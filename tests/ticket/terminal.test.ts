@@ -29,6 +29,17 @@ test("runTerminal finds a live run by identifier or UUID, local or remote", () =
   expect(terminal.runTerminal("SHOP-41")?.address).toBe("t7");
 });
 
+test("runTerminal prefers the live terminal that waits, else the first live one", () => {
+  const first = live("t7", "SHOP-41", { status: "working" });
+  const vps = live("vps/t2", "uuid-41", { status: "blocked" });
+  env.terminals = [first, vps];
+  expect(terminal.runTerminal("SHOP-41", "uuid-41")?.address).toBe("vps/t2");
+  env.terminals = [first, { ...vps, status: "idle" }];
+  expect(terminal.runTerminal("SHOP-41", "uuid-41")?.address).toBe("t7");
+  env.terminals = [first, { ...vps, state: "exited" }];
+  expect(terminal.runTerminal("SHOP-41", "uuid-41")?.address).toBe("t7");
+});
+
 test("runTerminal skips a finished run", () => {
   env.terminals = [live("t6", "SHOP-41", { state: "exited" }), live("t7")];
   expect(terminal.runTerminal("SHOP-41")?.address).toBe("t7");

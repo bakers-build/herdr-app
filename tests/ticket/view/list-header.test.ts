@@ -34,7 +34,7 @@ function opened(node: any): any[] {
   return env.calls.filter((c) => c.fn === "openOverlay").map((c) => c.args[0]);
 }
 
-test("row 1: / text field, ..., New ticket, in that order; no project button", async () => {
+test("row 1: / text field, Refresh, ..., New ticket, in that order; no project button", async () => {
   const root = (await list()).render();
   const header = find(root, "list-header");
   const ids: string[] = [];
@@ -43,21 +43,22 @@ test("row 1: / text field, ..., New ticket, in that order; no project button", a
     n?.nodes?.forEach(go);
   };
   go(find(header, "list-tools"));
-  expect(ids.filter((i) => ["filter", "list-menu", "new-ticket"].includes(i))).toEqual([
+  expect(ids.filter((i) => ["filter", "refresh", "list-menu", "new-ticket"].includes(i))).toEqual([
     "filter",
+    "refresh",
     "list-menu",
     "new-ticket",
   ]);
   expect(find(root, "project-button")).toBeUndefined();
 });
 
-test("in a narrow list the / field shrinks; ... and New ticket keep their size", async () => {
+test("in a narrow list the / field shrinks; the buttons keep their size", async () => {
   const root = (await list()).render();
   const field = find(root, "filter").calls;
   expect(field.w).toEqual([220]);
   expect(field.min_w).toEqual([0]);
   expect(field.flex_none).toBeUndefined();
-  for (const id of ["list-menu", "new-ticket"])
+  for (const id of ["refresh", "list-menu", "new-ticket"])
     expect(find(root, id).calls.flex_none).toBeDefined();
 });
 

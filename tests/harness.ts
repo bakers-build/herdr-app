@@ -73,6 +73,7 @@ export type Env = {
   panes: any[];
   terminals: any[];
   machines: any[];
+  agents: any[];
   focused: any;
   shared: Record<string, unknown>;
   props: any;
@@ -115,6 +116,13 @@ const retained = new Map<unknown, { owner: string; released: boolean }>();
 // mounted view to its copy, so `{ owner: view }` names that copy.
 const copyOf = new WeakMap<object, string>();
 const retired = new Set<string>();
+/** The props of each named copy; the default copy's are env.props. */
+const propsOf = new Map<string, any>();
+/** Counts the resets: a task of an earlier test is over. */
+let resets = 0;
+/** Who listens with nextCommand, and what run("bakers.<command>") sent them; flush delivers. */
+let listening: { owner: string; ok: (command: string) => void }[] = [];
+let delivered: string[] = [];
 
 /** The copy that owns a task or timer made now with these options. */
 function taskOwner(opts?: { owner?: object | null }): string {
@@ -126,6 +134,11 @@ function taskOwner(opts?: { owner?: object | null }): string {
 /** The copy that owns a text state, or undefined for anything that is not one. */
 export function ownerOf(state: unknown): string | undefined {
   return retained.get(state)?.owner;
+}
+
+/** The copy whose host call is live now. */
+export function liveCopy(): string {
+  return live;
 }
 
 /** Runs `fn` as a call of `copy`, synchronously: what it creates belongs to `copy`. */
@@ -165,6 +178,10 @@ export function reset() {
   live = DEFAULT_COPY;
   retained.clear();
   retired.clear();
+  propsOf.clear();
+  resets++;
+  listening = [];
+  delivered = [];
   Object.assign(env, {
     calls: [],
     tasks: [],
@@ -179,6 +196,7 @@ export function reset() {
     panes: [],
     terminals: [],
     machines: [],
+    agents: [],
     focused: null,
     shared: {},
     props: {},
@@ -300,7 +318,10 @@ const isLayoutSet = (cmd: unknown, args: any) =>
   /(^|\/)herdr-app$/.test(String(cmd)) && args?.[0] === "do" && args[1] === "layout.set";
 
 mock.module("herdr", () => ({
-  run: record("run"),
+  run: record("run", (name: string) => {
+    if (name.startsWith("bakers.")) delivered.push(name.slice("bakers.".length));
+    return null;
+  }),
   notify: record("notify", () => "toast-1"),
   openOverlay: record("openOverlay", () => `overlay-${++env.overlays}`),
   closeOverlay: record("closeOverlay"),
@@ -319,11 +340,13 @@ mock.module("herdr", () => ({
     return env.exec(cmd, args, opts);
   },
   shared: (k: string) => env.shared[k],
-  props: () => env.props,
+  // a host call answers for the copy whose call is running
+  props: () => propsOf.get(live) ?? env.props,
   spaces: () => env.spaces,
   panes: () => env.panes,
   terminals: () => env.terminals,
   machines: () => env.machines,
+  agents: () => env.agents,
   focused: () => env.focused,
   layout: () => env.layout,
   keys: () => env.keys,
@@ -338,7 +361,9 @@ mock.module("herdr", () => ({
     return env.writeText(path, text, expected);
   },
   nextCommand: () =>
-    env.commands.length ? Promise.resolve(env.commands.shift()) : new Promise(() => {}),
+    env.commands.length
+      ? Promise.resolve(env.commands.shift())
+      : new Promise((ok) => listening.push({ owner: live, ok })),
 }));
 
 // Herdr's fetch is a global; the stub records each request and answers from env.fetch.
@@ -396,9 +421,20 @@ export function cx(owner: string = live): any {
     },
     spawn(fn: (cx: any) => Promise<unknown>, opts?: { owner?: object | null }) {
       const o = taskOwner(opts);
-      const p = Promise.resolve().then(() => (retired.has(o) ? undefined : fn(cx(o))));
+      const p = Promise.resolve().then(() =>
+        retired.has(o) ? undefined : asCopy(o, () => fn(cx(o))),
+      );
       env.tasks.push(p);
-      return p;
+      let settled = false;
+      const over = () => {
+        settled = true;
+      };
+      p.then(over, over);
+      const born = resets;
+      // Herdr's Task: done also once its copy closed, though the promise chain itself runs on
+      return Object.assign(p, {
+        is_done: () => settled || retired.has(o) || born !== resets,
+      });
     },
     timer: {
       every(ms: number, fn: (cx: any) => void, opts?: { owner?: object | null }) {
@@ -424,15 +460,31 @@ export function cx(owner: string = live): any {
   return c;
 }
 
+/** A copy's cx whose tasks count the redraws they ask for. */
+export function counted(): { c: any; redraws: () => number } {
+  let n = 0;
+  const c = cx();
+  const spawn = c.spawn;
+  c.spawn = (fn: any, opts: any) =>
+    spawn((inner: any) => fn(Object.assign(inner, { notify: () => n++ })), opts);
+  return { c, redraws: () => n };
+}
+
 /** Lets spawned tasks run: a number of macrotask turns (a command loop never settles). A
  *  cx.timer.after(0) callback runs in the next turn, as Herdr's executor runs it; longer timers
- *  wait for fireTimers. */
+ *  wait for fireTimers. A command sent to the mod reaches its listeners, each in its own call. */
 export async function flush(turns = 40) {
   for (let i = 0; i < turns; i++) {
     await new Promise((r) => setTimeout(r, 0));
     const due = env.timers.filter((t) => !t.every && t.ms <= 0);
     if (due.length) env.timers = env.timers.filter((t) => !due.includes(t));
     for (const t of due) if (!retired.has(t.owner)) asCopy(t.owner, () => t.fn(cx(t.owner)));
+    if (delivered.length && listening.length) {
+      const command = delivered.shift() as string;
+      const all = listening.filter((l) => !retired.has(l.owner));
+      listening = [];
+      for (const l of all) await hostCall(l.owner, () => l.ok(command));
+    }
   }
   env.tasks.length = 0;
 }
@@ -453,7 +505,8 @@ export async function load(path: string): Promise<any> {
 /** Makes a view the way Herdr does: constructor, then init(props, cx), in a call of the live copy,
  *  which owns the view. */
 export function mount(View: any, props: any = env.props): any {
-  env.props = props;
+  if (live === DEFAULT_COPY) env.props = props;
+  else propsOf.set(live, props);
   const view = new View(props);
   copyOf.set(view, live);
   view.init?.(props, cx());

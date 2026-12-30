@@ -8,7 +8,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** @type {[string, string]} */
 const TICKET = ["bb_ticket", "bb_ticket"];
 const LIST_INCLUDE = ["labels", "ticket_type"];
-/** What the list rows and the store read of a ticket, a run and a plan comment. */
+/** What the list rows and the store read of a ticket and a run. */
 const LIST_FIELDS = {
   "bb_ticket--bb_ticket": [
     "identifier",
@@ -42,13 +42,13 @@ const RUN_FIELDS = {
   ],
   "bb_conductor--bb_conductor": ["owner_user_id"],
 };
-const PLAN_FIELDS = { "bb_comment--bb_comment": ["created", "ticket_id"] };
 /** The comments the panel folds: its newest of each is read with its body, older ones when opened. */
 const FOLDED = ["plan", "spec", "summary"];
 const COMMENT = "bb_comment--bb_comment";
 const COMMENT_META = ["bb_comment_type", "author_name", "created"];
 const DETAIL_INCLUDE = [
   "runs",
+  "runs.conductor_id", // whose runner each run is on, as listRuns reads it
   "labels",
   "ticket_type",
   "recipe",
@@ -120,27 +120,6 @@ export async function listRuns(tabs = []) {
     if (!ticket || !r.state || seen.has(r.id)) continue;
     seen.add(r.id);
     byTicket.set(ticket, [...(byTicket.get(ticket) ?? []), toRun(r)]);
-  }
-  return byTicket;
-}
-
-/** Which open tickets have a plan comment, and when the newest was written. */
-export async function planComments() {
-  const plans = await search("bb_comment", "bb_comment", {
-    filter: [
-      ["bb_comment_type", "=", "plan"],
-      ["ticket_id.closed", "=", false],
-    ],
-    fields: PLAN_FIELDS,
-    sort: "id",
-    limit: 50,
-    all: true,
-  });
-  /** @type {Map<string, any[]>} */
-  const byTicket = new Map();
-  for (const c of plans) {
-    const id = c.ticket_id?.id;
-    if (id) byTicket.set(id, [...(byTicket.get(id) ?? []), { type: "plan", created: c.created }]);
   }
   return byTicket;
 }

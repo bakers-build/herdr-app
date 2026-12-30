@@ -32,7 +32,6 @@ const rec = (id: string, state: string, extra: any = {}) => ({
   id,
   title: `Title ${id}`,
   state,
-  why: null,
   since: null,
   closed: false,
   labels: [],
@@ -43,7 +42,6 @@ const rec = (id: string, state: string, extra: any = {}) => ({
 });
 const records = [
   rec("SHOP-41", "working", {
-    why: "Asked a question",
     since: 300,
     labels: ["Question", "auto"],
     assignee: "pg",
@@ -51,7 +49,6 @@ const records = [
     runOwners: ["u1"],
   }),
   rec("SHOP-56", "plan", {
-    why: "Plan ready for approval",
     since: 500,
     labels: ["auto"],
     assignee: "jo",
@@ -59,7 +56,7 @@ const records = [
   }),
   rec("SHOP-57", "qualification", { type: "feature", assignee: "pg", runOwners: ["u2", "u1"] }),
   rec("SHOP-58", "working", { labels: ["ui"], type: "chore", runOwners: ["u2"] }),
-  rec("SHOP-60", "review", { why: "Ready for review", since: 100, assignee: "pg", type: "bug" }),
+  rec("SHOP-60", "review", { since: 100, assignee: "pg", type: "bug" }),
 ];
 const user = { uuid: "u1", name: "pg" };
 const ids = (rows: any[]) => rows.map((r) => r.id);

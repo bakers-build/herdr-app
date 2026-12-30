@@ -144,7 +144,7 @@ socket, it stops before writing anything.
 | Tickets tab | Up/Down select (the panel follows), Enter, cmd-Enter or a double click show the ticket in the panel, `/` filter, N new ticket, R refresh; the filter bar narrows the list: My runs, Mine, State, Label, Type, Clear. My runs lists the tickets with an active run on one of your runners |
 | Projects tab | Up/Down select (the panel follows, once it shows a project), Enter, cmd-Enter or a double click show the project in the panel, `/` search by name, key or workspace, Esc clears it, R refresh |
 | Project panel (once clicked into) | R reads the project again |
-| Ticket panel (once clicked into) | A acts on the Needs-you card, E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, G shows the agent and focuses its run, R moves the run, D shows the next document tab, T goes to the next tab (Overview, Testing, Runs); a click on the title edits title and description: cmd-Enter saves, Esc cancels. Restart runs... is in `...` and cmd-K |
+| Ticket panel (once clicked into) | E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, G shows the agent and focuses its run, R moves the run, D shows the next document tab, T goes to the next tab (Overview, Testing, Runs); a click on the title edits title and description: cmd-Enter saves, Esc cancels. Restart runs... is in `...` and cmd-K |
 
 The panel takes 70 % of the work area and the list 30 %, also while a run shows; a dragged width
 stays. Hide in the run's header leaves the run alone and gives the ticket the full
@@ -195,7 +195,6 @@ rows are read-only and say why.
 Every other difference, one line each (`tests/ticket/placement.test.ts` fails on one that is
 missing here or no longer true):
 
-- `header:needs-you` — the Needs-you card stays under the title: it is the panel's alert
 - `canvas:sub-tickets` — the mod does not read sub-tickets
 - `canvas:runs` — the runs are the Runs tab, as on the web; the Overview keeps no Runs zone
 - `canvas:summary` — on the web the summary is the header band's; the panel keeps it as a read-only zone

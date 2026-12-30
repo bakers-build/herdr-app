@@ -7,7 +7,7 @@
 import { selectTicket, selectedTicket } from "../tabs.js";
 import * as actions from "../commands.js";
 import { currentProjects } from "../filter.js";
-import { getStore, requestRefresh } from "../store.js";
+import { getStore, requestRefresh, requestTicket } from "../store.js";
 import { projectWorkflow, ticketProject } from "../repository.js";
 import { loadChoices, projectChoices } from "../../project/state.js";
 
@@ -93,9 +93,10 @@ function form(fixed, options, preferred) {
       },
     ],
     after: async (/** @type {any[]} */ results) => {
-      const created = results[0];
-      if (created?.identifier) selectTicket(created.identifier);
-      requestRefresh();
+      const id = results[0]?.identifier;
+      if (!id) return requestRefresh(); // an answer that does not name it: only the list can tell
+      requestTicket(id);
+      selectTicket(id);
     },
   };
 }

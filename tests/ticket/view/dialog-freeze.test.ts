@@ -41,7 +41,7 @@ async function open(props: any, extra: Record<string, unknown> = {}) {
 }
 
 test("Freeze: Keep is the default; Freeze writes frozen true", async () => {
-  const copy = await open({ view: "dialog", form: "freeze", ticket: "SHOP-41" });
+  let copy = await open({ view: "dialog", form: "freeze", ticket: "SHOP-41" });
   const root = copy.render();
   expect(findText(root, "Freeze SHOP-41?").calls.text_size).toEqual([15]);
   expect(
@@ -53,16 +53,20 @@ test("Freeze: Keep is the default; Freeze writes frozen true", async () => {
   expect(texts(find(root, "dialog-footer"))).toEqual(["Freeze", "Keep"]);
   expect(find(root, "secondary").calls.bg).toEqual(["solid"]);
   key(root, "enter");
+  await flush();
   expect(writes()).toEqual([]);
+  copy = await open({ view: "dialog", form: "freeze", ticket: "SHOP-41" });
   click(find(copy.render(), "primary"));
   await flush();
   expect(writes()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", frozen: true }]]);
 });
 
 test("Unfreeze writes frozen false only after its button", async () => {
-  const copy = await open({ view: "dialog", form: "unfreeze", ticket: "SHOP-41" });
+  let copy = await open({ view: "dialog", form: "unfreeze", ticket: "SHOP-41" });
   key(copy.render(), "escape");
+  await flush();
   expect(writes()).toEqual([]);
+  copy = await open({ view: "dialog", form: "unfreeze", ticket: "SHOP-41" });
   click(find(copy.render(), "primary"));
   await flush();
   expect(writes()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", frozen: false }]]);
@@ -80,6 +84,7 @@ test("a dialog without fields takes the keyboard on its first layout, and a resi
   size({ width: 460, height: 180 }, cx());
   expect(copy.inner.handle.focused).toBe(false);
   key(copy.render(), "escape");
+  await flush();
   expect(writes()).toEqual([]);
   expect(env.calls.some((c) => c.fn === "closeOverlay")).toBe(true);
 });
@@ -99,6 +104,7 @@ test("a dialog without fields takes the keyboard at its late claim; Esc closes a
   fireTimers();
   expect(copy.inner.handle.focused).toBe(true);
   key(copy.render(), "escape");
+  await flush();
   expect(writes()).toEqual([]);
   expect(env.calls.some((c) => c.fn === "closeOverlay")).toBe(true);
 });

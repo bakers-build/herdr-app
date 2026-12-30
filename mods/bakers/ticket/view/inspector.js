@@ -12,6 +12,7 @@ import { CONNECTING } from "../../machine/presenter/add.js";
 import { clearNote, fieldNote, PICKS, saveField } from "../fields.js";
 import { runnerLine } from "../presenter/runner.js";
 import { enqueue } from "../../runner/store.js";
+import { getStore, serveRequested } from "../store.js";
 import { runTerminal, showAgent } from "../terminal.js";
 import { tokens } from "../../ui/theme.js";
 import { button } from "../../ui/components/button.js";
@@ -84,7 +85,10 @@ function labels(panel, vm, p) {
                   cx.spawn(async (cx) => {
                     try {
                       await saveField(vm.id, "labels", p.base, { remove: [name] });
-                      await panel.load(vm.id);
+                      // the next removal starts from the list the read after the save brings,
+                      // whichever copy began it
+                      await serveRequested();
+                      await getStore().readsOver(vm.id);
                     } finally {
                       panel.saving.delete("labels");
                     }

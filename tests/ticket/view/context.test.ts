@@ -11,6 +11,7 @@ import {
   resetMod,
 } from "../../fixtures/shop";
 import {
+  asCopy,
   click,
   env,
   fetched,
@@ -18,15 +19,19 @@ import {
   findText,
   fireTimers,
   flush,
+  hostCall,
   load,
   mount,
   reset,
+  retire,
   runs,
   sent,
   texts,
   tools,
   walk,
 } from "../../harness";
+
+const { share }: any = await import("../../../mods/bakers/core/signal.js");
 
 const actions: any = await import("../../../mods/bakers/core/actions.js");
 const store: any = await import("../../../mods/bakers/ticket/store.js");
@@ -43,6 +48,12 @@ beforeEach(() => {
 });
 
 afterEach(() => setSystemTime());
+
+/** A full refresh, taken up by the panel. */
+async function refreshed() {
+  await store.refresh();
+  await flush();
+}
 
 /** The panel on the selected ticket, SHOP-41 unless a test selected another; none when select is false. */
 async function panel(select = true, extra: Record<string, unknown> = {}) {
@@ -84,7 +95,8 @@ function onTicket() {
 }
 
 test("Agent and runner: the line, three actions and the key hint", async () => {
-  env.terminals = [live("t7")];
+  env.terminals = [live("t7", "SHOP-41", { status: "blocked" })];
+  env.agents = [{ address: "t7", since: NOW - 35 * 60000 }];
   const root = (await panel()).render();
   const s = find(root, "agent-section");
   expect(texts(s)).toEqual([
@@ -353,13 +365,7 @@ test("Description, Acceptance criteria and Summary are canvas zones; only the de
   const ids = body.nodes.map((n: any) => n.calls.id?.[0]);
   const at = ids.indexOf("zone-description");
   expect(ids.slice(at, at + 2)).toEqual(["zone-description", "zone-acceptance-criteria"]);
-  expect(ids.slice(0, at)).toEqual([
-    "ticket-project",
-    "doc-header",
-    "title",
-    "needs-card",
-    "ticket-tabs",
-  ]);
+  expect(ids.slice(0, at)).toEqual(["ticket-project", "doc-header", "title", "ticket-tabs"]);
   expect(find(find(root, "zone-description"), "section-description")).toBeDefined();
   expect(find(find(root, "zone-acceptance-criteria"), "section-acceptance")).toBeDefined();
   expect(find(find(root, "zone-summary"), "section-summary")).toBeDefined();
@@ -412,9 +418,7 @@ test("AC4: after a refresh, the panel shows the newest acceptance", async () => 
     },
   ];
   try {
-    env.shared["bakers.myRuns"] = { count: 0, ids: [], updated: Date.now() };
-    fireTimers();
-    await flush();
+    await refreshed();
     expect(markdownOf(find(copy.render(), "section-acceptance"))).toBe("Saved.");
   } finally {
     read.u41.comments = before;
@@ -446,8 +450,8 @@ function holdDetail() {
 test("a selected ticket shows its header and title from the list row while the detail loads", async () => {
   const copy = await panel();
   const release = holdDetail();
-  env.shared["bakers.selected"] = "SHOP-56";
-  fireTimers();
+  share("bakers.selected", "SHOP-56");
+  await flush();
   const root = copy.render();
   expect(texts(find(root, "doc-header")).slice(0, 2)).toEqual(["SHOP-56", "plan"]);
   expect(find(root, "title")).toBeDefined();
@@ -461,34 +465,38 @@ test("a selected ticket shows its header and title from the list row while the d
   expect(find(copy.render(), "edit").calls.disabled).toBeUndefined();
 });
 
-test("a ticket read before shows at once and refreshes in the background", async () => {
+test("a ticket read before a refresh shows at once and is read once in the background", async () => {
   const copy = await panel();
-  env.shared["bakers.selected"] = "SHOP-56";
-  fireTimers();
+  share("bakers.selected", "SHOP-56");
   await flush();
-  env.shared["bakers.selected"] = "SHOP-41";
-  fireTimers();
+  share("bakers.selected", "SHOP-41");
   await flush();
+  await refreshed();
   const release = holdDetail();
-  env.shared["bakers.selected"] = "SHOP-56";
+  share("bakers.selected", "SHOP-56");
   env.calls.length = 0;
-  fireTimers();
+  await flush(1);
   const root = copy.render();
   expect(find(root, "section-description")).toBeDefined();
   expect(texts(root)).not.toContain("Loading...");
+  const reads = () => fetched().filter((u) => /bb_ticket\/bb_ticket\/[^/?]+(\?|$)/.test(u)).length;
   await flush(5);
-  expect(fetched().some((u) => /bb_ticket\/bb_ticket\/[^/?]+(\?|$)/.test(u))).toBe(true);
+  expect(reads()).toBe(1);
   release();
   await flush();
   expect(find(copy.render(), "section-description")).toBeDefined();
+  share("bakers.selected", "SHOP-41");
+  await flush();
+  share("bakers.selected", "SHOP-56");
+  await flush();
+  expect(reads()).toBe(1);
 });
 
 test("the activity is requested by identifier before the detail is answered", async () => {
   const copy = await panel();
   const release = holdDetail();
-  env.shared["bakers.selected"] = "SHOP-56";
+  share("bakers.selected", "SHOP-56");
   env.calls.length = 0;
-  fireTimers();
   await flush();
   expect(fetched().some((u) => u.includes("bb_activity") && u.includes("SHOP-56"))).toBe(true);
   release();
@@ -499,11 +507,9 @@ test("the activity is requested by identifier before the detail is answered", as
 test("late results of the ticket left are not drawn into the new one", async () => {
   const copy = await panel();
   const release = holdDetail();
-  env.shared["bakers.selected"] = "SHOP-56";
-  fireTimers();
+  share("bakers.selected", "SHOP-56");
   await flush();
-  env.shared["bakers.selected"] = "SHOP-41";
-  fireTimers();
+  share("bakers.selected", "SHOP-41");
   release();
   await flush();
   expect(texts(find(copy.render(), "doc-header")).slice(0, 1)).toEqual(["SHOP-41"]);
@@ -511,16 +517,14 @@ test("late results of the ticket left are not drawn into the new one", async () 
 
 test("a ticket outside the list opened before shows its cached detail at once", async () => {
   const copy = await panel();
-  env.shared["bakers.selected"] = "SHOP-49";
-  fireTimers();
+  share("bakers.selected", "SHOP-49");
   await flush();
   expect(texts(find(copy.render(), "doc-header")).slice(0, 1)).toEqual(["SHOP-49"]);
-  env.shared["bakers.selected"] = "SHOP-41";
-  fireTimers();
+  share("bakers.selected", "SHOP-41");
   await flush();
   const release = holdDetail();
-  env.shared["bakers.selected"] = "SHOP-49";
-  fireTimers();
+  share("bakers.selected", "SHOP-49");
+  await flush(1);
   const root = copy.render();
   expect(texts(root)).not.toContain("Loading SHOP-49...");
   expect(texts(find(root, "doc-header")).slice(0, 1)).toEqual(["SHOP-49"]);
@@ -534,11 +538,9 @@ test("a ticket outside the list opened before shows its cached detail at once", 
 test("opening a ticket outside the list read before selects it at once", async () => {
   const { open }: any = await import("../../../mods/bakers/ticket/view/commands.js");
   const copy = await panel();
-  env.shared["bakers.selected"] = "SHOP-49";
-  fireTimers();
+  share("bakers.selected", "SHOP-49");
   await flush();
-  env.shared["bakers.selected"] = "SHOP-41";
-  fireTimers();
+  share("bakers.selected", "SHOP-41");
   await flush();
   // Hold every ticket read, by uuid or by identifier (a search), until released.
   const serve = env.fetch;
@@ -551,7 +553,6 @@ test("opening a ticket outside the list read before selects it at once", async (
   void open.run("SHOP-49");
   await flush();
   expect(env.shared["bakers.selected"]).toBe("SHOP-49");
-  fireTimers();
   expect(texts(find(copy.render(), "doc-header")).slice(0, 1)).toEqual(["SHOP-49"]);
   release();
   await flush();
@@ -708,12 +709,10 @@ test("Documents: another ticket starts on its first present kind", async () => {
   await withDocuments(async () => {
     const copy = await panel();
     click(find(copy.render(), "doc-tab-review"));
-    env.shared["bakers.selected"] = "SHOP-56";
-    fireTimers();
+    share("bakers.selected", "SHOP-56");
     await flush();
     expect(activeTab(copy.render())).toBe("plan");
-    env.shared["bakers.selected"] = "SHOP-41";
-    fireTimers();
+    share("bakers.selected", "SHOP-41");
     await flush();
     expect(activeTab(copy.render())).toBe("spec");
   });
@@ -745,6 +744,7 @@ test("the inspector has no Reviews group; the Review tab and Reviewers stay", as
   };
   await check(false);
   await withDocuments(async () => {
+    await store.refresh(); // the ticket is known: only a refresh has it read again
     const copy = await check(true);
     click(find(copy.render(), "doc-tab-review"));
     expect(activeTab(copy.render())).toBe("review");
@@ -870,9 +870,7 @@ test("AC7: when ready-to-test goes away, the panel shows the Overview", async ()
     click(find(copy.render(), "tab-testing"));
     expect(shownTab(copy.render())).toBe("testing");
     row.labels = row.labels.filter((l: string) => l !== "ready-to-test");
-    env.shared["bakers.myRuns"] = { count: 0, ids: [], updated: Date.now() };
-    fireTimers();
-    await flush();
+    await refreshed();
     const root = copy.render();
     expect(texts(find(root, "ticket-tabs"))).toEqual(["Overview", "Runs"]);
     expect(find(root, "testing")).toBeUndefined();
@@ -885,19 +883,12 @@ test("F5: once ready-to-test went away, its return keeps the Overview until Test
   await withTesting(async () => {
     const copy = await panel();
     click(find(copy.render(), "tab-testing"));
-    // Returns nothing: a drawn element answers every call, then too, so it cannot be awaited.
-    let n = 0;
-    const refresh = async () => {
-      env.shared["bakers.myRuns"] = { count: 0, ids: [], updated: Date.now() + ++n };
-      fireTimers();
-      await flush();
-    };
     const labels = row.labels;
     row.labels = labels.filter((l: string) => l !== "ready-to-test");
-    await refresh();
+    await refreshed();
     expect(shownTab(copy.render())).toBe("overview");
     row.labels = labels;
-    await refresh();
+    await refreshed();
     const root = copy.render();
     expect(texts(find(root, "ticket-tabs"))).toEqual(["Overview", "Testing", "Runs"]);
     expect(shownTab(root)).toBe("overview");
@@ -1025,8 +1016,357 @@ test("AC7: a ticket that fails to load still leads back to its project", async (
   const copy = mount(await load("bakers/main.js"), { view: "ticket.context" });
   await flush();
   const root = copy.render();
-  expect(texts(root)).toEqual(["‹ acme-shop", "HTTP 500: bb_ticket/bb_ticket/u41"]);
+  expect(texts(root)).toEqual([
+    "‹ acme-shop",
+    "SHOP-41: HTTP 500: bb_ticket/bb_ticket/u41",
+    "Retry",
+  ]);
   click(find(root, "ticket-project"));
   await flush(1);
   expect(env.shared["bakers.project"]).toBe("p1");
+});
+
+test("a change made elsewhere in the mod shows in the panel once its ticket is read", async () => {
+  const row: any = list.find((t) => t.id === "u56");
+  env.shared["bakers.selected"] = "SHOP-56";
+  const copy = await panel();
+  row.state = "working";
+  try {
+    store.requestTicket("SHOP-56");
+    await store.serveRequested();
+    await flush();
+    expect(texts(find(copy.render(), "state-pill"))).toContain("working");
+    // it shows what was read; nothing is read again while nothing changes
+    env.calls.length = 0;
+    fireTimers();
+    await flush();
+    expect(fetched()).toEqual([]);
+  } finally {
+    row.state = "plan";
+  }
+});
+
+// --- The panel waits for a signal, it does not check on a timer ---------------------------------
+
+const signals: any = await import("../../../mods/bakers/core/signal.js");
+const tabs: any = await import("../../../mods/bakers/ticket/tabs.js");
+const ticketRequests = (id: string) =>
+  fetched().filter((u) => u.includes(`/bb_ticket/bb_ticket/${id}`)).length;
+const activityRequests = () => fetched().filter((u) => u.includes("bb_activity")).length;
+
+test("the panel registers no repeating timer", async () => {
+  await panel();
+  expect(env.timers.filter((t) => t.every)).toEqual([]);
+});
+
+test("opening the panel reads the ticket and its activity once each", async () => {
+  await panel();
+  // by its identifier: the list that has its uuid is read at the same time
+  const own = /bb_ticket\?filter\[f0\]\[condition\]\[path\]=identifier&.*\[operator\]==&/;
+  expect(fetched().filter((u) => own.test(u))).toHaveLength(1);
+  expect(ticketRequests("u41")).toBe(0);
+  expect(activityRequests()).toBe(1);
+});
+
+test("a ticket is read when it is first selected, and once more after a refresh", async () => {
+  const copy = await panel();
+  env.calls.length = 0;
+  for (const id of ["SHOP-56", "SHOP-41", "SHOP-56"]) {
+    tabs.selectTicket(id);
+    await flush();
+    expect(texts(find(copy.render(), "doc-header"))[0]).toBe(id);
+  }
+  expect(ticketRequests("u56")).toBe(1);
+  expect(ticketRequests("u41")).toBe(0);
+  expect(activityRequests()).toBe(1); // SHOP-56's, none for its read's own rise
+  tabs.selectTicket("SHOP-41");
+  await flush();
+  await store.refresh();
+  await flush();
+  env.calls.length = 0;
+  const release = holdDetail();
+  tabs.selectTicket("SHOP-56");
+  await flush();
+  expect(find(copy.render(), "section-description")).toBeDefined(); // the known data meanwhile
+  release();
+  await flush();
+  expect(ticketRequests("u56")).toBe(1);
+  expect(activityRequests()).toBe(0); // the refresh brought nothing new
+});
+
+/** The tickets whose activity was requested, in order. */
+const activityOf = () =>
+  fetched()
+    .filter((u) => u.includes("bb_activity"))
+    .map((u) => /SHOP-\d+/.exec(u)?.[0]);
+
+test("a known ticket shows its known activity; only a changed one reads it again", async () => {
+  const copy = await panel(true, moved);
+  tabs.selectTicket("SHOP-56");
+  await flush();
+  expect(activityOf()).toEqual(["SHOP-41", "SHOP-56"]);
+  env.calls.length = 0;
+  for (const [id, entry] of [
+    ["SHOP-41", "draft to working"],
+    ["SHOP-56", "draft to plan"],
+  ]) {
+    tabs.selectTicket(id);
+    await flush();
+    expect(activity(copy)).toBe(entry);
+  }
+  expect(activityOf()).toEqual([]);
+  // SHOP-41 changes while SHOP-56 shows: its activity is read once it shows again, once
+  const before = read.u41.priority;
+  read.u41.priority = 3;
+  try {
+    store.requestTicket("SHOP-41");
+    await store.serveRequested();
+    await flush();
+    expect(activityOf()).toEqual([]);
+    for (const id of ["SHOP-41", "SHOP-56", "SHOP-41"]) {
+      tabs.selectTicket(id);
+      await flush();
+    }
+    expect(activityOf()).toEqual(["SHOP-41"]);
+  } finally {
+    read.u41.priority = before;
+  }
+});
+
+test("the activity of a ticket left before its first read was over is not read twice", async () => {
+  await panel();
+  env.calls.length = 0;
+  const release = holdDetail();
+  tabs.selectTicket("SHOP-56");
+  await flush();
+  tabs.selectTicket("SHOP-41");
+  await flush();
+  release();
+  await flush();
+  tabs.selectTicket("SHOP-56");
+  await flush();
+  expect(activityOf()).toEqual(["SHOP-56"]);
+});
+
+test("an activity that could not be read is tried again on the next selection, not by signals", async () => {
+  const copy = await panel(true, moved);
+  const serve = env.fetch;
+  env.fetch = async (url: string, opts?: any) =>
+    String(url).includes("bb_activity") ? new Response("down", { status: 500 }) : serve(url, opts);
+  env.calls.length = 0;
+  tabs.selectTicket("SHOP-56");
+  await flush();
+  signals.signal();
+  await flush();
+  expect(activityOf()).toEqual(["SHOP-56"]);
+  env.fetch = serve;
+  tabs.selectTicket("SHOP-41");
+  await flush();
+  tabs.selectTicket("SHOP-56");
+  await flush();
+  expect(activityOf()).toEqual(["SHOP-56", "SHOP-56"]);
+  expect(activity(copy)).toBe("draft to plan");
+});
+
+test("a refresh reads the activity again only when the ticket changed", async () => {
+  await panel();
+  env.calls.length = 0;
+  await store.refresh();
+  await flush();
+  expect(ticketRequests("u41")).toBe(1);
+  expect(activityRequests()).toBe(0);
+  const before = read.u41.priority;
+  read.u41.priority = 3;
+  try {
+    store.requestTicket("SHOP-41");
+    await store.serveRequested();
+    await flush();
+    expect(activityRequests()).toBe(1);
+  } finally {
+    read.u41.priority = before;
+  }
+});
+
+test("a ticket that cannot be read is not read again by signals; Retry reads it", async () => {
+  const copy = await panel();
+  const serve = env.fetch;
+  env.fetch = (url: string, opts?: any) =>
+    url.includes("/bb_ticket/bb_ticket/u56")
+      ? Promise.resolve(new Response("nope", { status: 500 }))
+      : serve(url, opts);
+  env.calls.length = 0;
+  tabs.selectTicket("SHOP-56");
+  await flush();
+  expect(ticketRequests("u56")).toBe(1);
+  for (let i = 0; i < 5; i++) {
+    signals.signal();
+    await flush(3);
+  }
+  expect(ticketRequests("u56")).toBe(1);
+  const root = copy.render();
+  expect(texts(find(root, "failure"))[0]).toContain("HTTP 500");
+  env.fetch = serve;
+  click(find(root, "retry"));
+  await flush();
+  expect(ticketRequests("u56")).toBe(2);
+  expect(find(copy.render(), "failure")).toBeUndefined();
+  expect(find(copy.render(), "section-description")).toBeDefined();
+});
+
+test("a known ticket that cannot be read again keeps its data and shows why, with Retry", async () => {
+  const copy = await panel();
+  const serve = env.fetch;
+  env.fetch = (url: string, opts?: any) =>
+    url.includes("/bb_ticket/bb_ticket/u41")
+      ? Promise.resolve(new Response("nope", { status: 500 }))
+      : serve(url, opts);
+  store.requestTicket("SHOP-41");
+  await store.serveRequested();
+  await flush();
+  const root = copy.render();
+  expect(find(root, "section-description")).toBeDefined();
+  expect(texts(find(root, "failure"))[0]).toContain("HTTP 500");
+  env.fetch = serve;
+  click(find(root, "retry"));
+  await flush();
+  expect(find(copy.render(), "failure")).toBeUndefined();
+});
+
+/** Selects the ticket in an overlay's call, which closes it: the reads wait for the status block. */
+async function selectInOverlay(id: string) {
+  asCopy("overlay", () => mount(class {}, { overlay: "overlay-1" }));
+  await hostCall("overlay", () => tabs.selectTicket(id));
+  retire("overlay");
+}
+
+/** One activity entry each: SHOP-41 moved to working, SHOP-56 to plan. */
+const moved = {
+  jsonapi: {
+    activity: [
+      ["u41", "working"],
+      ["u56", "plan"],
+    ].map(([ticket, new_state]) => ({
+      id: `a-${ticket}`,
+      ticket,
+      kind: "status_changed",
+      previous_state: "draft",
+      new_state,
+      created: new Date(NOW).toISOString(),
+    })),
+  },
+};
+const header = (copy: any) => texts(find(copy.render(), "doc-header"))[0];
+const activity = (copy: any) => texts(find(copy.render(), "activity"))[1];
+
+test("reads an overlay left for a ticket left meanwhile do not touch the ticket that shows", async () => {
+  const copy = await panel(true, moved);
+  await selectInOverlay("SHOP-56");
+  expect(header(copy)).toBe("SHOP-56");
+  tabs.selectTicket("SHOP-41");
+  await flush();
+  expect(activity(copy)).toBe("draft to working");
+  env.calls.length = 0;
+  signals.takeWork(cx());
+  await flush();
+  expect(header(copy)).toBe("SHOP-41");
+  expect(activity(copy)).toBe("draft to working");
+  expect(fetched()).toEqual([]);
+});
+
+test("a change is not missed while reads for a ticket left meanwhile were waiting", async () => {
+  await panel();
+  await selectInOverlay("SHOP-56");
+  tabs.selectTicket("SHOP-41");
+  await flush();
+  const serve = env.fetch;
+  env.fetch = (url: string, opts?: any) =>
+    url.includes("/bb_ticket/bb_ticket/u56") ? new Promise(() => {}) : serve(url, opts);
+  signals.takeWork(cx());
+  await flush();
+  env.calls.length = 0;
+  const before = read.u41.priority;
+  read.u41.priority = 3;
+  try {
+    store.requestTicket("SHOP-41");
+    await store.serveRequested();
+    await flush();
+    expect(
+      fetched().filter((u) => u.includes("bb_activity") && u.includes("SHOP-41")),
+    ).toHaveLength(1);
+  } finally {
+    read.u41.priority = before;
+  }
+});
+
+test("an activity answered after another ticket was selected in an overlay is not drawn there", async () => {
+  const copy = await panel(true, moved);
+  const serve = env.fetch;
+  let release = () => {};
+  const gate = new Promise<void>((r) => (release = r));
+  env.fetch = async (url: string, opts?: any) => {
+    if (String(url).includes("bb_activity")) await gate;
+    return serve(url, opts);
+  };
+  tabs.selectTicket("SHOP-56");
+  await flush();
+  await selectInOverlay("SHOP-57"); // its own activity read still waits for the status block
+  release();
+  await flush();
+  expect(header(copy)).toBe("SHOP-57");
+  expect(activity(copy)).toBeUndefined();
+  env.calls.length = 0;
+  signals.takeWork(cx());
+  await flush();
+  expect(activityOf()).toEqual(["SHOP-57"]);
+});
+
+test("the panel rests while nothing changes", async () => {
+  await panel();
+  const v = signals.version();
+  await flush();
+  expect(signals.version()).toBe(v);
+  signals.signal();
+  await flush();
+  expect(signals.version()).toBe(v + 1);
+});
+
+test("a save in the panel reads its ticket once before the write and once after", async () => {
+  const { asCopy }: any = await import("../../harness");
+  const Bakers = await load("bakers/main.js");
+  const copy = await panel();
+  asCopy("status", () => mount(Bakers, { view: "shell.status" })); // the window reads too
+  await flush();
+  env.calls.length = 0;
+  click(find(copy.render(), "label-x-checkout"));
+  await flush();
+  expect(writes()).toHaveLength(1);
+  expect(ticketRequests("u41")).toBe(2);
+  expect(copy.inner.saving.size).toBe(0);
+  env.calls.length = 0;
+  click(find(copy.render(), "title"));
+  copy.inner.doc.editor.inputs.input("title").type("Another title");
+  key(copy.render(), "cmd-enter");
+  await flush();
+  expect(writes()).toHaveLength(1);
+  const order = env.calls.map((c) => (c.fn === "exec" ? "write" : String(c.args[0])));
+  const after = order.slice(order.lastIndexOf("write"));
+  expect(after.filter((u) => u.includes("/bb_ticket/bb_ticket/u41"))).toHaveLength(1);
+});
+
+test("a label's removal is over only once the ticket was read after it", async () => {
+  const copy = await panel();
+  let release = () => {};
+  const gate = new Promise<void>((r) => (release = r));
+  const serve = env.fetch;
+  env.fetch = async (url: string, opts?: any) => {
+    if (writes().length && url.includes("/bb_ticket/bb_ticket/u41")) await gate;
+    return serve(url, opts);
+  };
+  click(find(copy.render(), "label-x-checkout"));
+  await flush();
+  expect(writes()).toHaveLength(1);
+  expect(copy.inner.saving.has("labels")).toBe(true);
+  release();
+  await flush();
+  expect(copy.inner.saving.size).toBe(0);
 });
