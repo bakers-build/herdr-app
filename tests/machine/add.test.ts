@@ -79,6 +79,47 @@ test("not before the machines and what Herdr's machines are were read", async ()
   expect(store.offer(FW)).not.toBeNull();
 });
 
+test("not before the identities were read, nor while this computer is still loading", async () => {
+  state.setMachines({ machines: TWO, updated: 1 });
+  await store.follow();
+  expect(store.offer(FW)).toBeNull();
+  ids[""] = "key-cw-framework";
+  env.machines = [{ name: null, layout: "loading" }];
+  await state.readIdentities();
+  expect(store.offer(FW)).toBeNull();
+  expect(store.offer(VPS)).toBeNull();
+  env.machines = [READY];
+  await state.readIdentities();
+  expect(store.offer(FW)).toBeNull();
+  expect(store.offer(VPS)).not.toBeNull();
+});
+
+test("an added machine that left bakers is not taken for another of its name", async () => {
+  h.put(h.config, LINE);
+  const a = machine(FW, "vps", "ssh://cw@host-a");
+  const b = machine(VPS, "vps", "ssh://cw@host-b");
+  await loaded([b, a]);
+  env.machines = [READY, { name: "bb-vps", layout: "unavailable" }];
+  entries = [{ name: "bb-vps", target: "bb-vps" }];
+  await loaded([a]);
+  expect(store.offer(FW)).not.toBeNull();
+  await perform(["machine.add", FW]);
+  await store.serveAdds();
+  expect(changes()).toEqual([["machine", "add", "bb-vps-2", "--json"]]);
+});
+
+test("a host file that cannot be written: the click says why and adds nothing", async () => {
+  h.put(h.config, LINE);
+  env.writeText = async () => {
+    throw new Error("Permission denied");
+  };
+  await loaded();
+  await perform(["machine.add", FW]);
+  await store.serveAdds();
+  expect(changes()).toEqual([]);
+  expect(store.offer(FW)).toMatchObject({ busy: false, error: "Permission denied" });
+});
+
 test.each([
   [
     "this computer",

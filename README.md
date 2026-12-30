@@ -66,11 +66,13 @@ Both need one line at the top of your `~/.ssh/config`: `Include bakers-machines`
 such a button, or *Show bakers machines in Add a machine* in cmd-K, shows the line and asks. If your
 config is a link or cannot be written, the mod leaves it alone and you add the line yourself. The
 machines are in `~/.ssh/bakers-machines`, which the mod rewrites when bakers changes, so
-`ssh bb-<name>` works in a terminal, too.
+`ssh bb-<name>` works in a terminal, too. ssh takes the first value it finds: options of your own that
+stand above the line and outside a `Host`, such as `ForwardAgent yes`, apply to these machines, too.
 
 The machine needs herdr-core and must answer; for one in your private network this computer must have
-joined it. A machine that is gone from bakers, or renamed there, stays in Herdr under its old name, no
-longer reachable, until you remove it (`hc machine rm <name>`).
+joined it. A machine keeps its `bb-` name, also when it is renamed in bakers. One that is gone from
+bakers stays in Herdr, no longer reachable, until you remove it (`hc machine rm <name>`); its name
+stays reserved in `~/.ssh/bakers-machines`, so it never leads to another machine.
 
 ssh accepts a machine's host key on the first connection, unchecked, and keeps it in your
 `known_hosts` as `bakers-<machine uuid>`. If the key changes later, ssh refuses the machine. If you know

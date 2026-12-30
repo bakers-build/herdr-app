@@ -6,7 +6,7 @@
 // bakers machine has it, and the match is not verified. The
 // overlay and the ticket read connectionOf; nothing else decides.
 import { exec, home, machines, readTextFile, setShared, shared, window } from "herdr";
-import { sshHosts } from "./address.js";
+import { hostNames } from "./ssh.js";
 
 export { listMachines } from "./repository.js";
 
@@ -46,7 +46,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** Why Herdr could not run anything on a machine, by Herdr name. @type {Map<string, string>} */
 let failures = new Map();
-/** Whether the machines were asked for their machine_id once. */
+/** Whether this computer was asked for its machine_id once: before, it may be any of them. */
 let asked = false;
 export const identitiesAsked = () => asked;
 export function _resetForTests() {
@@ -84,13 +84,12 @@ async function readIdentity(name) {
  *  answers without one loses the remembered one; one that does not answer keeps it.
  *  @returns {Promise<boolean>} whether a machine began or ceased to answer, or this was the first read */
 export async function readIdentities() {
-  const changed = await readFrom(
-    machines()
-      .filter((m) => m.layout === "ready")
-      .map((m) => m.name),
-  );
-  const first = !asked;
-  asked = true;
+  const names = machines()
+    .filter((m) => m.layout === "ready")
+    .map((m) => m.name);
+  const changed = await readFrom(names);
+  const first = !asked && names.includes(null);
+  asked ||= first;
   return changed || first;
 }
 
@@ -127,10 +126,12 @@ async function readFrom(names) {
 /** The bakers machines a Herdr machine may be by its name. @param {string} name @param {Machine[]} all */
 function named(name, all) {
   const n = name.toLowerCase();
-  const hosts = sshHosts(all);
+  const hosts = hostNames();
   return all.filter(
     (m) =>
-      m.name.toLowerCase() === n || m.hostKey.toLowerCase() === n || hosts.get(m.uuid)?.name === n,
+      m.name.toLowerCase() === n ||
+      m.hostKey.toLowerCase() === n ||
+      hosts[m.uuid.toLowerCase()] === n,
   );
 }
 

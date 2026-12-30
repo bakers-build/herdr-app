@@ -19,25 +19,28 @@ export function parseAddress(url) {
 
 /**
  * The ssh host of each machine with a usable address, by uuid. Its name begins with bb-, so it never
- * hides a host of the user's. ssh accepts the key of a first connection and refuses a changed one,
- * kept under the machine's uuid, and forwards neither the user's ssh agent nor X11.
+ * hides a host of the user's. A machine keeps the name it has, and no other gets it: Herdr knows an
+ * added machine by that name alone. ssh accepts the key of a first connection and refuses a changed
+ * one, kept under the machine's uuid, and forwards neither the user's ssh agent nor X11.
  * @param {{ uuid: string, name: string, address?: string | null }[]} machines
+ * @param {Record<string, string>} [names] the names given so far (namesIn)
  * @returns {Map<string, { name: string, block: string }>}
  */
-export function sshHosts(machines) {
+export function sshHosts(machines, names = {}) {
   const hosts = new Map();
-  const names = new Set();
+  const taken = new Set(Object.values(names));
   for (const m of machines) {
     const at = UUID.test(m.uuid) ? parseAddress(m.address) : null;
     if (!at) continue;
-    const name = herdrName(`bb-${m.name}`, (n) => names.has(n));
-    names.add(name);
+    const uuid = m.uuid.toLowerCase();
+    const name = names[uuid] ?? herdrName(`bb-${m.name}`, (n) => taken.has(n));
+    taken.add(name);
     const lines = [
       `Host ${name}`,
       `  HostName ${at.host}`,
       `  User ${at.user}`,
       ...(at.port === null ? [] : [`  Port ${at.port}`]),
-      `  HostKeyAlias bakers-${m.uuid.toLowerCase()}`,
+      `  HostKeyAlias bakers-${uuid}`,
       "  StrictHostKeyChecking accept-new",
       "  ForwardAgent no",
       "  ForwardX11 no",
@@ -46,6 +49,23 @@ export function sshHosts(machines) {
   }
   return hosts;
 }
+
+/**
+ * What keeps the name of a machine that is gone: ssh finds no such address and says so. Without it
+ * the name could lead to another computer in the private network. A Match is no Host, so Herdr's list
+ * does not show it.
+ * @param {string} uuid @param {string} name
+ */
+export const goneHost = (uuid, name) =>
+  `Match originalhost ${name}\n  HostName ${name}.gone-from-bakers.invalid\n  HostKeyAlias bakers-${uuid}\n`;
+
+const NAMED =
+  /^(?:Host|Match originalhost) ([a-z0-9-]+)\n(?: {2}.*\n)*? {2}HostKeyAlias bakers-([0-9a-f-]{36})$/gm;
+
+/** The name of every machine in the mod's file, gone ones too, by uuid in lower case.
+ *  @param {string} text @returns {Record<string, string>} */
+export const namesIn = (text) =>
+  Object.fromEntries([...text.matchAll(NAMED)].map(([, name, uuid]) => [uuid, name]));
 
 const NAME_MAX = 32;
 /** What Herdr reads as a terminal's id: t14. */

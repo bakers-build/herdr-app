@@ -1,7 +1,7 @@
 // machine/ssh: the mod's own host file, and its one line in ~/.ssh/config, on real files.
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, readlinkSync, symlinkSync } from "node:fs";
-import { machine, FW, type SshHome, sshHome, TWO } from "../fixtures/ssh-home";
+import { FW, machine, type SshHome, sshHome, TWO, VPS } from "../fixtures/ssh-home";
 import { env, reset } from "../harness";
 
 const { addLine, hasLine, writeHosts }: any = await import("../../mods/bakers/machine/ssh.js");
@@ -31,7 +31,58 @@ test("it follows bakers: unchanged is not written, a gone machine leaves, an add
   await writeHosts([machine(FW, "cw-framework", "ssh://cw@100.64.0.9")]);
   const text = h.read(h.hosts) ?? "";
   expect(text).toContain("HostName 100.64.0.9");
-  expect(text).not.toContain("bb-vps");
+  expect(text).not.toContain("Host bb-vps");
+});
+
+const OTHER = "0b7c1f0e-3333-4222-8333-444455556666";
+/** What ssh itself makes of a host in the mod's file. */
+function resolved(host: string) {
+  const r = Bun.spawnSync(["ssh", "-F", h.hosts, "-G", host], { stdin: "ignore" });
+  const got = Object.fromEntries(
+    r.stdout
+      .toString()
+      .split("\n")
+      .map((l) => l.split(" ") as [string, string]),
+  );
+  return { address: got.hostname, key: got.hostkeyalias };
+}
+const A = machine(FW, "vps", "ssh://cw@host-a");
+const B = machine(VPS, "vps", "ssh://cw@host-b");
+const C = machine(OTHER, "vps", "ssh://cw@host-c");
+const at = (m: any, address: string) => ({ address, key: `bakers-${m.uuid}` });
+
+test("a gone machine's name leads nowhere, not to another machine of that name", async () => {
+  await writeHosts([B, A]);
+  expect(resolved("bb-vps")).toEqual(at(B, "host-b"));
+  expect(resolved("bb-vps-2")).toEqual(at(A, "host-a"));
+  await writeHosts([A]);
+  expect(resolved("bb-vps").address).toEndWith(".invalid");
+  expect(resolved("bb-vps-2")).toEqual(at(A, "host-a"));
+  // a new one does not get it either, also after more loads
+  await writeHosts([C, A]);
+  await writeHosts([C, A]);
+  expect(resolved("bb-vps").address).toEndWith(".invalid");
+  expect(resolved("bb-vps-3")).toEqual(at(C, "host-c"));
+  // back in bakers, it has its own name again
+  await writeHosts([C, B, A]);
+  expect(resolved("bb-vps")).toEqual(at(B, "host-b"));
+  expect(h.read(h.hosts)).not.toContain(".invalid");
+});
+
+test("a new machine that sorts first, or a rename, takes no name from another", async () => {
+  await writeHosts([A]);
+  await writeHosts([B, A]);
+  expect(resolved("bb-vps")).toEqual(at(A, "host-a"));
+  expect(resolved("bb-vps-2")).toEqual(at(B, "host-b"));
+  await writeHosts([B, { ...A, name: "box" }]);
+  expect(resolved("bb-vps")).toEqual(at(A, "host-a"));
+});
+
+test("a server that says no address of any machine changes nothing", async () => {
+  await writeHosts(TWO);
+  const before = h.read(h.hosts);
+  await writeHosts(TWO.map((m) => ({ ...m, address: undefined })));
+  expect(h.read(h.hosts)).toBe(before);
 });
 
 test("an empty list changes nothing, and machines without an address make no file", async () => {
@@ -110,6 +161,17 @@ test("a config that cannot be read, or changes meanwhile, is left alone", async 
   };
   expect(await hasLine()).toBe(false);
   await expect(addLine()).rejects.toThrow(`Permission denied. ${BY_HAND}`);
+});
+
+test("a config edited while the mod looks at it keeps that edit", async () => {
+  h.put(h.config, "Host a\n");
+  const exec = env.exec;
+  env.exec = (cmd, args, opts) => {
+    h.put(h.config, "Host b\n");
+    return exec(cmd, args, opts);
+  };
+  await expect(addLine()).rejects.toThrow(BY_HAND);
+  expect(h.read(h.config)).toBe("Host b\n");
 });
 
 test("on Windows there is no sh: Herdr makes the files", async () => {

@@ -1,8 +1,8 @@
 // machine/ssh: the bakers machines in the user's ssh setup, where Herdr's own "Add a machine" finds
 // them. ~/.ssh/bakers-machines is the mod's file, one host per machine. ~/.ssh/config is the user's:
 // the mod only ever puts one line on top of it, and only when asked to (addLine).
-import { exec, home, readTextFile, window, writeTextFile } from "herdr";
-import { sshHosts } from "./address.js";
+import { exec, home, readTextFile, setShared, shared, window, writeTextFile } from "herdr";
+import { goneHost, namesIn, sshHosts } from "./address.js";
 
 export const LINE = "Include bakers-machines";
 const HEADER =
@@ -25,16 +25,32 @@ async function make(path) {
   return "";
 }
 
-/** Brings the mod's file in line with the machines. No machine at all may be an odd answer: it
- *  changes nothing. @param {import("./model.js").Machine[]} machines */
+/** The name of each machine in the mod's file, by uuid in lower case; empty before it was read.
+ *  @returns {Record<string, string>} */
+export const hostNames = () =>
+  /** @type {Record<string, string>} */ (shared("bakers.sshNames") ?? {});
+
+/** Brings the mod's file in line with the machines. The file is also what remembers their names. No
+ *  machine at all may be an odd answer, and a server may not say any address: both change nothing.
+ *  @param {import("./model.js").Machine[]} machines */
 export async function writeHosts(machines) {
-  if (!machines.length) return;
-  const blocks = [...sshHosts(machines).values()].map((h) => h.block);
-  const text = [HEADER, ...blocks].join("\n");
+  if (!machines.some((m) => m.address !== undefined)) return;
   const path = hostsPath();
   const old = await readTextFile(path);
-  if (old === text || (old === null && !blocks.length)) return;
-  await writeTextFile(path, text, old ?? (await make(path)));
+  const before = namesIn(old ?? "");
+  const hosts = [...sshHosts(machines, before).values()];
+  const here = new Set(hosts.map((h) => h.name));
+  // the gone ones first: above every Host they cannot be read as part of one
+  const gone = Object.entries(before).filter(([, name]) => !here.has(name));
+  const blocks = [
+    ...gone.map(([uuid, name]) => goneHost(uuid, name)),
+    ...hosts.map((h) => h.block),
+  ];
+  const text = [HEADER, ...blocks].join("\n");
+  if (old !== text && (old !== null || blocks.length))
+    await writeTextFile(path, text, old ?? (await make(path)));
+  const names = namesIn(text);
+  if (JSON.stringify(names) !== JSON.stringify(hostNames())) setShared("bakers.sshNames", names);
 }
 
 /** Whether a config includes the mod's file for every host: below a Host or Match the line would

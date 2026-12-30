@@ -64,6 +64,7 @@ test("runReason on a connected machine, without a run or without a machine: no l
 test("runReason: a machine Herdr has under another name is connected", () => {
   const m = { uuid: "0b7c1f0e-1111-4222-8333-444455556666", hostKey: "k1", name: "studio-mac" };
   machineState.setMachines({ machines: [{ ...m, address: "ssh://cw@studio" }], updated: 1 });
+  env.shared["bakers.sshNames"] = { [m.uuid]: "bb-studio-mac" };
   env.machines = [
     { name: null, layout: "ready" },
     { name: "bb-studio-mac", layout: "ready" },

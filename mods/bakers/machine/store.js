@@ -6,7 +6,7 @@
 import { checking, hc, setShared, shared } from "herdr";
 import { perform } from "../core/actions.js";
 import { sshHosts } from "./address.js";
-import { addLine, hasLine, LINE, writeHosts } from "./ssh.js";
+import { addLine, hasLine, hostNames, LINE, writeHosts } from "./ssh.js";
 import { connectionTo, getMachines, identitiesAsked, machineOf } from "./state.js";
 
 /** @typedef {{ at: number | null, error: string | null }} Add at: when it began, null before */
@@ -35,7 +35,7 @@ export function _resetForTests() {
 const touch = () => setShared("bakers.machineAdds", ++touched);
 
 /** @param {string} uuid */
-const hostOf = (uuid) => sshHosts(getMachines().machines).get(uuid)?.name;
+const hostOf = (uuid) => sshHosts(getMachines().machines, hostNames()).get(uuid)?.name;
 
 async function readTargets() {
   const r = await hc(["machine", "ls", "--json"]);
@@ -110,10 +110,10 @@ function reasonOf(r) {
 
 /** Adds the machine. @param {string} uuid @returns {Promise<string | null>} why it failed */
 async function run(uuid) {
-  const host = hostOf(uuid);
-  if (!host) return "bakers has no usable address for it";
   try {
     await writeHosts(getMachines().machines);
+    const host = hostOf(uuid); // now: the file decides the name
+    if (!host) return "bakers has no usable address for it";
     line = await hasLine();
     if (!line) return `~/.ssh/config does not have the line ${LINE} at its top`;
     const r = await hc(["machine", "add", host, "--json"]);
