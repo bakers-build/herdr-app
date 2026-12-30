@@ -96,6 +96,21 @@ test("filter shows the tree and opens its filter", async () => {
   expect(run()).toContain("layout.show");
 });
 
+test("the filter opens where its button stands, from every copy", async () => {
+  const at = { x: 90, y: 104 };
+  expect(await command("filter", { tab: "t6" }, { "bakers.filterAt": at })).toMatchObject([
+    { kind: "popup", at },
+  ]);
+});
+
+test("my-runs switches the filter My runs on and off, leaves the others and goes to the tree", async () => {
+  await command("my-runs", { tab: "t6" }, { "bakers.filter": { state: "plan" } });
+  expect(env.shared["bakers.filter"]).toMatchObject({ myRuns: true, state: "plan" });
+  expect(env.shared["bakers.keyboard"]).toMatchObject({ by: "tree" });
+  await command("my-runs", { tab: "t6" });
+  expect(env.shared["bakers.filter"]).toMatchObject({ myRuns: false, state: "plan" });
+});
+
 test("panel brings the detail to the front, and when it is there hides and shows its side", async () => {
   await command("panel", { tab: "t6" }, { "bakers.selected": "SHOP-41" });
   expect(env.shared["bakers.front"]).toMatchObject({ front: "ticket" });

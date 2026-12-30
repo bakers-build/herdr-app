@@ -17,6 +17,7 @@ export function inlineForm(id, def, inputs) {
   const msg = message(inputs.state);
   return v_flex()
     .id(id)
+    .on_mouse_down("left", (_e, cx) => cx.stop_propagation()) // the frame around it would take the keyboard
     .w_full()
     .gap(def.gap ?? 6)
     .children(fields.map((/** @type {any} */ f) => field(f, inputs)))

@@ -47,7 +47,7 @@ const SIZE = { width: 1240, height: 900 };
  *  a copy of the mod, so each part has a key of its own. */
 const PROBE_JS = `import { setShared } from "herdr";
 export { setShared };
-export const box = (name) => (e) =>
+export const probe = (name) => (e) =>
   setShared("${PROBE}/" + name, {
     at: Math.round(e.position.x) + "/" + Math.round(e.position.y),
     x: e.position.x - e.local_position.x,
@@ -60,7 +60,7 @@ export const box = (name) => (e) =>
 type Place = Box & { y: number; height: number };
 
 /** Code that shares an element's box; `name` is a JS expression. */
-const at = (name: string) => `.on_window_mouse_move(box(${name}))`;
+const at = (name: string) => `.on_window_mouse_move(probe(${name}))`;
 
 /** What the copy's files get: [the text, which occurs once, what follows it]. */
 const PATCHES: Record<string, [string, string][]> = {
@@ -78,6 +78,7 @@ const PATCHES: Record<string, [string, string][]> = {
   "ui/components/menu.js": [[`.id(\`pick-\${it.key}\`)`, at('"pick-" + it.key')]],
   "ticket/view/document.js": [['.id("title")', at('"title"')]],
   "ui/form/inputs.js": [
+    [".id(`field-${f.name}`)", at('"field-" + f.name')],
     ["state.set(f.name, input.value());", `setShared("${PROBE}-form", input.value());`],
   ],
   "ticket/view/comments.js": [[".id(`comment-${c.key}`)", at('"comment"')]],
@@ -97,7 +98,7 @@ const PATCHES: Record<string, [string, string][]> = {
       at('"tree/menu"'),
     ],
     [".child(div().text_color(t.muted).child(String(n.myRuns)))", at('"tree/my-runs"')],
-    [".child(svg(icons.down).size(10).text_color(t.muted))", at('"tree/filter"')],
+    ["filterButtonAt(/** @type {any} */ (e.bounds));", ' probe("tree/filter")(e);'],
   ],
 };
 
@@ -116,7 +117,7 @@ function patchedTree(): string {
       code = parts.join(text + more);
     }
     const up = "../".repeat(file.split("/").length - 1);
-    writeFileSync(path, `import { box, setShared } from "${up}probe.js";\n${code}`);
+    writeFileSync(path, `import { probe, setShared } from "${up}probe.js";\n${code}`);
   }
   return tree;
 }
@@ -374,6 +375,103 @@ describe.skipIf(!ON)("the tree layout", () => {
     );
     expect(typed()).toBe(`${before}b`);
   }, 60_000);
+
+  /** Opens the edit form of the first ticket, which cannot be edited before it is read in full. */
+  async function editFirst() {
+    await openTicket(tickets[0]);
+    await until("the ticket", () => {
+      const read = readShared(win.home)["bakers.panelTicket"] as { id: string } | undefined;
+      return read?.id === tickets[0];
+    });
+    if (!(await boxes("ticket-panel"))["field-title"]) await press("title");
+    await Bun.sleep(700);
+  }
+
+  test("a press into a field of the edit form lets one type there; after Esc the tree hears the keys", async () => {
+    const typed = () => readShared(win.home)[`${PROBE}-form`] as string | undefined;
+    await editFirst();
+    await press("field-description");
+    await Bun.sleep(400);
+    type("zq");
+    await until("the letters in the description", () => Boolean(typed()?.includes("zq")));
+    await press("field-title");
+    await Bun.sleep(400);
+    type("xj");
+    await until("the letters in the title", () => Boolean(typed()?.includes("xj")));
+    expect(typed()).not.toContain("zq");
+    xdotool("key", "Escape");
+    await Bun.sleep(700);
+    xdotool("key", "Up");
+    const selected = () => readShared(win.home)["bakers.selected"];
+    await until(
+      "the row above",
+      () => activeChild(win.home, "center") === "detail-project" || selected() !== tickets[0],
+    );
+  }, 60_000);
+
+  test("without the sidebar an edit form that lost the keyboard hears nothing after an overlay", async () => {
+    const typed = () => readShared(win.home)[`${PROBE}-form`] as string | undefined;
+    await editFirst();
+    type("a");
+    await until("the letter in the title", () => Boolean(typed()));
+    run("layout.hide", { id: "sidebar" });
+    await Bun.sleep(1000);
+    await press("side/properties");
+    const side = (await boxes("side")).side;
+    click(Math.round(side.x + side.width / 2), Math.round(side.y + side.height + 300));
+    await Bun.sleep(700);
+    const before = typed();
+    await palette();
+    type("k");
+    await Bun.sleep(700);
+    expect(typed()).toBe(before);
+    run("layout.show", { id: "sidebar" });
+    await Bun.sleep(700);
+    await press("field-title");
+    await Bun.sleep(400);
+    xdotool("key", "Escape"); // leaves no form open
+    await Bun.sleep(700);
+  }, 60_000);
+
+  test("a terminal opened over the filter keeps the keyboard after Esc", async () => {
+    await openTicket(tickets[0]);
+    await Bun.sleep(700);
+    for (const name of ["over-ticket", "over-terminal"]) {
+      if (name === "over-terminal") {
+        run("bakers.tickets"); // the terminals stay in front
+        await Bun.sleep(700);
+      }
+      xdotool("key", "f");
+      await until("the dropdown", () => overlays().includes("bakers"));
+      await Bun.sleep(900);
+      const shell = recorder(name);
+      run("tab.new", { name, argv: shell.argv });
+      await inFront("main");
+      await shell.ready();
+      if (overlays().includes("bakers")) xdotool("key", "Escape");
+      await until("the dropdown to close", () => !overlays().includes("bakers"));
+      await Bun.sleep(900);
+      const had = shell.typed();
+      type("n");
+      await until("the letter in the terminal", () => shell.typed() === `${had}n`);
+      expect(overlays()).not.toContain("bakers");
+    }
+  }, 60_000);
+
+  test("the filter opened by its key stands below its button, wherever the mouse pressed last", async () => {
+    await openProject(); // a press in the tree's rows
+    const button = (await boxes("tree/filter"))["tree/filter"];
+    xdotool("key", "f");
+    await until("the dropdown", () => overlays().includes("bakers"));
+    await Bun.sleep(900);
+    const row = (await boxes("pick-state"))["pick-state"];
+    xdotool("key", "Escape");
+    await until("the dropdown to close", () => !overlays().includes("bakers"));
+    expect(row.x - button.x).toBeGreaterThanOrEqual(0);
+    expect(row.x - button.x).toBeLessThan(20);
+    expect(row.y).toBeGreaterThanOrEqual(button.y + button.height);
+    expect(row.y).toBeLessThan(button.y + button.height + 24);
+  }, 40_000);
 
   test("without the mouse: the filter opens, takes a project and is cleared, and the tree goes on", async () => {
     const project = () => (readShared(win.home)["bakers.filter"] as any)?.project ?? null;

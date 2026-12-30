@@ -136,6 +136,7 @@ export function register() {
   define("command", "new", commands.create);
   define("command", "tickets", commands.tickets);
   define("command", "filter", commands.filter);
+  define("command", "my-runs", commands.myRuns);
   define("command", "panel", commands.panel);
   define("command", "open", commands.open);
   define("command", "actions", commands.actions);

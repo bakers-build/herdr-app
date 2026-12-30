@@ -1,11 +1,13 @@
 // ticket/view/commands: the key commands the ticket module answers (keys.json:
-// bakers.goto, .tickets, .filter, .panel, .new, .open:<id>, .actions). They open overlays, the tree
+// bakers.goto, .tickets, .filter, .my-runs, .panel, .new, .open:<id>, .actions). They open overlays, the tree
 // and the ticket, so they live with the views. A command with a label is listed in the actions
 // palette.
+import { setShared, shared } from "herdr";
 import { openRoute } from "../../core/router.js";
 import { showTree, treeOverlay } from "../../core/front.js";
 import { toggleSide } from "../../core/side.js";
 import { openForm } from "../../ui/form/dialog.js";
+import { currentFilter, setFilter } from "../filter.js";
 import { getStore, ready } from "../store.js";
 import { frontTicket, openTicket } from "../tabs.js";
 
@@ -29,14 +31,38 @@ export const actions = {
   },
 };
 
-/** Opens the tree's filter, which gives the tree the keyboard back. */
-export const openFilter = () => treeOverlay(openRoute("ticket.filter"));
+/** The tree tells where its filter's button is (each block is a copy of the mod), as every pointer move
+ *  reports it. @param {{ x: number, y: number, height: number } | undefined} bounds */
+export function filterButtonAt(bounds) {
+  if (!bounds) return;
+  const at = { x: bounds.x, y: bounds.y + bounds.height + 4 };
+  const was = filterAt();
+  if (was?.x !== at.x || was?.y !== at.y) setShared("bakers.filterAt", at);
+}
+const filterAt = () =>
+  /** @type {{ x: number, y: number } | undefined} */ (shared("bakers.filterAt"));
+
+/** Opens the tree's filter below its button, also by key; it gives the tree the keyboard back. Before
+ *  the first pointer move the place is not known, and Herdr chooses it. */
+export function openFilter() {
+  const at = filterAt();
+  treeOverlay(openRoute("ticket.filter", {}, at ? { at } : {}));
+}
 
 export const filter = {
   label: "Filter projects and tickets...",
   run() {
     showTree();
     openFilter();
+  },
+};
+
+/** The tree's button My runs, which has no key. */
+export const myRuns = {
+  label: "My runs on or off",
+  run() {
+    setFilter({ myRuns: !currentFilter().myRuns });
+    showTree();
   },
 };
 

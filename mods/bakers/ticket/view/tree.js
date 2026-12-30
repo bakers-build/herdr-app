@@ -46,7 +46,7 @@ import {
   serve,
 } from "../store.js";
 import { openTicket } from "../tabs.js";
-import { openFilter } from "./commands.js";
+import { filterButtonAt, openFilter } from "./commands.js";
 
 /** @typedef {import("../presenter/tree.js").Row} Row */
 /**
@@ -384,6 +384,9 @@ export default class Tree {
       .child(div().text_color(t.muted).child(String(n.myRuns)));
     const filterButton = button("tree-filter", "Filter", openFilter, small)
       .gap(6)
+      .on_window_mouse_move((e) => {
+        filterButtonAt(/** @type {any} */ (e.bounds));
+      })
       .child(svg(icons.down).size(10).text_color(t.muted));
     const lit = (/** @type {any} */ el) => el.border_color(t.accent).bg(t.selected);
     return v_flex()

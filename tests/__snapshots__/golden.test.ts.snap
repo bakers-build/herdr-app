@@ -2468,6 +2468,11 @@ exports[`golden: ticket.tree 1`] = `
                     "[fn]",
                   ],
                 ],
+                "on_window_mouse_move": [
+                  [
+                    "[fn]",
+                  ],
+                ],
                 "px": [
                   [
                     8,

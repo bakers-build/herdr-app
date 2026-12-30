@@ -330,10 +330,11 @@ These ids are stored in layout files, so none is ever renamed.
   nothing while the user keeps it hidden. It switches the panel once per change, so Herdr's own commands
   on the panel are not fought.
 - **After an overlay** of the mod closed over an open object, Herdr gives the keyboard to nobody. So
-  `returnKeyboard` has the tree take it, or the detail when its edit form had it before the overlay
-  (`typing`). It does nothing when a terminal beside the detail has it or is to get it, or when a press outside
+  `returnKeyboard` has the tree take it (the detail while the sidebar is hidden), or the edit form when that
+  had it before the overlay (`typing`, told by `form` in the wish). It does nothing when a terminal beside the detail has it or is to get it, or when a press outside
   closed the overlay and put it somewhere itself. The tree's filter gives it to the tree whatever is in
-  front, also over Herdr's terminals (`treeOverlay`).
+  front, also over Herdr's terminals (`treeOverlay`), unless a tab or an object came to the front while it was open.
+  It opens below its button, whose place the tree shares (`bakers.filterAt`).
 - **After a start** Herdr's spaces, tabs and panes arrive one after the other. The first tab
   leaves the open object in front, unless its space was never seen before (`bakers.spaces`): then the user made
   it, and it brings the terminals.
@@ -554,7 +555,7 @@ list *Machines not in Herdr* draw it.
     and when it was last opened), `bakers.detail` (the kind shown last), `bakers.front` (what was asked for
     in the middle, and when), `bakers.panelTicket` (the identifier and state of the ticket shown; the
     E2E test reads it).
-  - The tree: `bakers.unfolded` (the unfolded projects), `bakers.filter`, `bakers.myRuns` (count and
+  - The tree: `bakers.unfolded` (the unfolded projects), `bakers.filter`, `bakers.filterAt` (where its dropdown opens), `bakers.myRuns` (count and
     identifiers of My runs, and `updated`, the time of the last full read).
   - The layout: `bakers.widths` (the panel's size by front), `bakers.sideTab` (the chosen tab by kind),
     `bakers.sideHidden`, `bakers.overviewFolded`, `bakers.panelShown` and `bakers.panelHiddenAt` (the

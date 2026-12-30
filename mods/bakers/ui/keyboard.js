@@ -10,15 +10,16 @@ import { keyboardAsked } from "../core/front.js";
 const WISH_MS = 5000;
 
 /** Takes the keyboard once each time `by` is asked to (core/front.js).
- *  @param {"tree" | "detail"} by @returns {(handle: { focus(): void }) => void} */
+ *  @param {"tree" | "detail"} by @returns {(handle: { focus(): void }, form?: { focus(): void }) => void}
+ *  form: what takes it instead when the open edit form had it */
 export function keyboardTaker(by) {
   /** @type {number | null} */
   let done = null;
-  return (handle) => {
+  return (handle, form) => {
     const asked = keyboardAsked();
     if (asked?.by !== by || asked.at === done || Date.now() - asked.at > WISH_MS) return;
     done = asked.at;
-    handle.focus();
+    (asked.form && form ? form : handle).focus();
   };
 }
 

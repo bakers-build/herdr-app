@@ -484,6 +484,28 @@ test("F opens the filter's dropdown; in the search it is a letter", async () => 
   expect(opened()).toHaveLength(1);
 });
 
+test("the filter's dropdown stands below its button, wherever the pointer is", async () => {
+  const copy = await tree();
+  const move = (y: number) =>
+    find(copy.render(), "tree-filter").calls.on_window_mouse_move[0]({
+      position: { x: 700, y: 500 },
+      bounds: { x: 90, y, width: 70, height: 24 },
+    });
+  const at = () => (env.calls.filter((c) => c.fn === "openOverlay").at(-1) as any).args[0].at;
+  move(80);
+  key(copy.render(), "f");
+  expect(at()).toEqual({ x: 90, y: 108 });
+  click(find(copy.render(), "tree-filter"));
+  expect(at()).toEqual({ x: 90, y: 108 });
+  const writes = () => env.calls.filter((c) => c.fn === "setShared").length;
+  const before = writes();
+  move(80); // a shared write redraws every copy
+  expect(writes()).toBe(before);
+  move(90);
+  key(copy.render(), "f");
+  expect(at()).toEqual({ x: 90, y: 118 });
+});
+
 test("each active filter is a chip below the head, and × removes that one only", async () => {
   env.shared["bakers.unfolded"] = ["p1"];
   const copy = await tree();

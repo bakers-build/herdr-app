@@ -265,3 +265,19 @@ test("while the projects load, or when they cannot be read, the step says so", a
     { label: expect.stringContaining("Projects could not be loaded"), disabled: true },
   ]);
 });
+
+test("Project waits for the tickets, and says when they cannot be read", async () => {
+  backend({ jsonapi: { projects: PROJECTS, tickets: TICKETS } });
+  await projects.loadChoices();
+  const copy = mount(await load("bakers/main.js"), { view: "ticket.filter", overlay: "overlay-7" });
+  pick(copy, "Project");
+  expect(store.getStore().updated).toBe(null);
+  expect(items(copy)).toMatchObject([{ label: "Loading projects", disabled: true }]);
+  env.fetch = async () => new Response("down", { status: 500 }) as any;
+  await store.refresh();
+  await flush();
+  expect(store.loadError()).not.toBe(null);
+  expect(items(copy)).toMatchObject([
+    { label: expect.stringContaining("could not be loaded"), disabled: true },
+  ]);
+});

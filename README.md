@@ -29,7 +29,7 @@ only.
 - **Search** (`/`) looks in the tickets' identifiers and titles and in the projects' names, keys and
   workspaces.
 - **My runs** leaves the tickets with an active run on one of your runners; the button carries their
-  number.
+  number. *My runs on or off* in cmd-K does the same by keyboard.
 - **Filter** (`F`, or *Filter projects and tickets...* in cmd-K) opens in two steps: State, Label, Type, Mine or Project, then its values, with a search for
   labels, types and projects. Project offers the projects with open tickets and takes one at a time; it
   narrows the tree only. Each filter that is on stands below the buttons; its `×` removes it, as does choosing its value

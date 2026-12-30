@@ -11,6 +11,7 @@ import { runReason, runTerminal } from "../terminal.js";
 import { ticketActions } from "../operations/actions.js";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
+import { askKeyboard } from "../../core/front.js";
 import { nextSideTab } from "../../core/side.js";
 import { share } from "../../core/signal.js";
 import { formKey } from "../../form/keys.js";
@@ -177,7 +178,10 @@ export class TicketDocument {
       const r = await submit(f.def, f.state);
       if (r.ok) {
         if (r.success) notify({ title: r.success, level: "success" });
-        if (f === this.editor) this.editor = null;
+        if (f === this.editor) {
+          this.editor = null;
+          if (f.inputs.focused) askKeyboard();
+        }
         requestTicket(this.id);
       }
       cx.notify();
@@ -192,8 +196,10 @@ export class TicketDocument {
     if (active) {
       const what = formKey(k, "inline");
       if (what === "submit") this.send(active, active.def.defaultVariant, cx);
-      else if (what === "cancel") this.editor = null;
-      else return false;
+      else if (what === "cancel") {
+        this.editor = null;
+        askKeyboard(); // the field that had it is gone
+      } else return false;
     } else if (k === "d") return this.nextDoc();
     else if (k === "t") nextSideTab("ticket", this.id);
     else {

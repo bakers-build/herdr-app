@@ -95,6 +95,7 @@ function show(next) {
   if (!center()) return false;
   owed = false;
   typed = false;
+  trees = null;
   share("bakers.front", { front: next, at: Date.now() });
   run("layout.select", { stack: CENTER, child: childOf(next) });
   return true;
@@ -120,9 +121,14 @@ export function showTree() {
   share("bakers.keyboard", { by: "tree", at: Date.now() });
 }
 
+/** @param {boolean} form whether its edit form had the keyboard, which then gets it */
+const askDetail = (form) => share("bakers.keyboard", { by: "detail", form, at: Date.now() });
+
 /** Has the tree, or the detail without it, take the keyboard. */
-export const askKeyboard = () =>
-  share("bakers.keyboard", { by: treeShown() ? "tree" : "detail", at: Date.now() });
+export function askKeyboard() {
+  if (treeShown()) share("bakers.keyboard", { by: "tree", at: Date.now() });
+  else askDetail(typed);
+}
 
 /** Has the tree or the detail take the keyboard a hidden terminal may still have; while an overlay
  *  of the mod is open that has it, and returnKeyboard follows. */
@@ -132,7 +138,7 @@ export function giveBackKeyboard() {
 }
 
 /** An overlay of the tree's own, such as its filter: closed by a key it gives the tree the keyboard,
- *  whatever is in front. @param {string | null} id */
+ *  whatever is in front, unless something else was brought there meanwhile. @param {string | null} id */
 export function treeOverlay(id) {
   trees = id;
 }
@@ -150,12 +156,12 @@ export function returnKeyboard() {
   if (!owed && !left && !ofTree) return;
   owed = false;
   if ((!isDetail() && !ofTree) || shared("bakers.focus")) return;
-  if ((had || typed) && !ofTree) share("bakers.keyboard", { by: "detail", at: Date.now() });
+  if ((had || typed) && !ofTree) askDetail(true);
   else askKeyboard();
 }
 
 /** Who shall take the keyboard from the hidden terminal, and since when; null when nobody.
- *  @returns {{ by: "tree" | "detail", at: number } | null} */
+ *  @returns {{ by: "tree" | "detail", form?: boolean, at: number } | null} */
 export const keyboardAsked = () => /** @type {any} */ (shared("bakers.keyboard")) ?? null;
 
 /** Shows an open object. Without `keyboard` something else takes it, such as the object's terminal.
@@ -234,14 +240,16 @@ export function followTerminals(now = Date.now()) {
   const theirs = pressed?.();
   const agent = theirs && focused()?.pane != null;
   if (theirs !== null) pressed = null;
-  if (!before || front() === TERMINALS) return;
-  if (agent) return showTerminals();
-  if (before.space === seen.space && before.tab === seen.tab) return;
-  const there = spaces().some((s) => s.tabs.some((t) => t.id === before.tab));
-  if (!before.tab || there) {
-    if (seen.tab && now - ownAt >= OWN_MS) showTerminals();
-  } else if (focused()?.pane == null) return;
-  else if (before.terminal) run("pane.focus", { terminal: before.terminal });
+  if (!before) return;
+  const moved = before.space !== next.space || before.tab !== next.tab;
+  const there = !before.tab || spaces().some((s) => s.tabs.some((t) => t.id === before.tab));
+  const chosen = moved && there && next.tab !== null && now - ownAt >= OWN_MS;
+  if (chosen) trees = null; // the keyboard is the new tab's, also when terminals were in front
+  if (front() === TERMINALS) return;
+  if (agent || chosen) return showTerminals();
+  if (!moved || there) return;
+  if (focused()?.pane == null) return;
+  if (before.terminal) run("pane.focus", { terminal: before.terminal });
   else askKeyboard();
 }
 

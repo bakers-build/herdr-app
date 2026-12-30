@@ -1184,3 +1184,51 @@ test("an edit form left for another ticket is no longer typed into", async () =>
   expect(find(copy.render(), "title")).toBeDefined(); // no form
   expect(await overlayCloses()).toBe("tree");
 });
+
+test("without the sidebar an edit form that had lost the keyboard does not get it back", async () => {
+  onTicket();
+  findNode(env.layout, "sidebar").hidden = true;
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  const title = copy.inner.doc.editor.inputs.input("title");
+  title.blur(); // a press in Properties
+  expect(await overlayCloses()).toBe("detail");
+  expect(title.focused).toBe(false);
+});
+
+test("Esc in the edit form, and a sent one, give the tree the keyboard", async () => {
+  onTicket();
+  const copy = await panel();
+  for (const keystroke of ["escape", "cmd-enter"]) {
+    click(find(copy.render(), "title"));
+    expect(copy.inner.doc.editor).not.toBe(null);
+    env.shared["bakers.keyboard"] = null;
+    key(find(copy.render(), "ticket-panel"), keystroke);
+    await flush();
+    expect(copy.inner.doc.editor).toBe(null);
+    expect(env.shared["bakers.keyboard"]).toMatchObject({ by: "tree" });
+  }
+});
+
+test("a form sent and left meanwhile takes no keyboard once it is saved", async () => {
+  onTicket();
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  const { inputs } = copy.inner.doc.editor;
+  env.shared["bakers.keyboard"] = null;
+  key(find(copy.render(), "ticket-panel"), "cmd-enter");
+  inputs.input("title").blur(); // a press in a terminal
+  await flush();
+  expect(copy.inner.doc.editor).toBe(null);
+  expect(env.shared["bakers.keyboard"]).toBe(null);
+});
+
+test("a press in the edit form does not reach the frame, which would take the keyboard", async () => {
+  onTicket();
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  let stopped = 0;
+  const press = find(copy.render(), "editor").calls["on_mouse_down:left"];
+  press?.[1]({}, { stop_propagation: () => stopped++ });
+  expect(stopped).toBe(1);
+});
