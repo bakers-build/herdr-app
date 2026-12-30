@@ -18,7 +18,7 @@ import Testing, { testable } from "./view/testing.js";
 import * as commands from "./view/commands.js";
 import { windowTask } from "./window.js";
 import { openTicket, selectedTicket } from "./tabs.js";
-import { hasRun, openRun, runArea, showAgent } from "./terminal.js";
+import { openRun, runArea, runChild, showAgent } from "./terminal.js";
 import { watchTask } from "./watch.js";
 import { openRoute } from "../core/router.js";
 import { classify, labels } from "./commands.js";
@@ -86,7 +86,7 @@ export function register() {
     order: 0,
     label: () => "Run",
     route: "ticket.runs",
-    child: (/** @type {string} */ id) => (hasRun(id) ? "run" : "side"),
+    child: runChild,
   });
   define("side.tab", "properties", {
     of: "ticket",

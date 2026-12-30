@@ -80,6 +80,18 @@ function slow() {
     await flush(2);
   };
 }
+/** Herdr refuses the tree under way when the returned function is called. */
+function slowRefusal() {
+  let no = () => {};
+  env.herdrApp = () =>
+    new Promise((r) => {
+      no = () => r({ code: 1, stdout: '{"error":"no"}', stderr: "" });
+    });
+  return async () => {
+    no();
+    await flush(2);
+  };
+}
 /** Refuses the trees `bad` finds fault with. */
 const refuse = (bad: (tree: any) => boolean) => {
   env.herdrApp = async (_c, args) =>
@@ -405,4 +417,25 @@ test("another shown terminal takes the keyboard from the one it covers, and only
   at("b-2");
   areas.syncAreas(now + 300);
   expect(focuses()).toEqual([["pane.focus", { terminal: "t2" }]]);
+});
+
+test("a refusal drops only the focus asked for its own terminals", async () => {
+  const refuseNow = slowRefusal();
+  a = want("a-term", "t7");
+  areas.focusTerminal("t7");
+  a = null;
+  env.shared["bakers.focus"] = { terminal: "t9", at: Date.now() }; // asked for meanwhile
+  await refuseNow();
+  expect(env.shared["bakers.focus"]).toMatchObject({ terminal: "t9" });
+  expect(front.keyboardAsked()).toBe(null);
+});
+
+test("a refused focus leaves the keyboard alone once the terminals are in front", async () => {
+  const refuseNow = slowRefusal();
+  a = want("a-term", "t7");
+  areas.focusTerminal("t7");
+  front.showTerminals();
+  await refuseNow();
+  expect(env.shared["bakers.focus"]).toBe(null);
+  expect(front.keyboardAsked()).toBe(null);
 });

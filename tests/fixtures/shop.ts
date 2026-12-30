@@ -455,11 +455,17 @@ export function backend(extra: Record<string, any> = {}) {
 
 const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
 
+const refusing = async () => ({ code: 1, stdout: '{"error":"no"}', stderr: "" });
+/** Herdr refuses every layout.set from now on. */
+export const refuseLayouts = () => {
+  env.herdrApp = refusing;
+};
+
 /** Plays the recorded layout commands into env.layout the way Herdr does, forgets every recorded
  *  call and lets a layout.set's answer arrive. */
 export async function applies() {
   for (const [c, a] of sent() as [string, any][]) {
-    if (c === "layout.set") env.layout = structuredClone(a.layout);
+    if (c === "layout.set" && env.herdrApp !== refusing) env.layout = structuredClone(a.layout);
     if (c === "layout.show") findNode(env.layout, a.id).hidden = false;
     if (c === "layout.hide") findNode(env.layout, a.id).hidden = true;
     if (c === "layout.select") findNode(env.layout, a.stack).active = a.child;
@@ -582,10 +588,11 @@ export function resetMod() {
 }
 
 /** Herdr takes what was sent and the window's ticks run, a few times over.
- *  @returns the terminals that got the keyboard */
-export async function settled() {
+ *  @param told gets what was notified @returns the terminals that got the keyboard */
+export async function settled(told: unknown[] = []) {
   const focused: string[] = [];
   for (let i = 0; i < 4; i++) {
+    told.push(...env.calls.filter((c) => c.fn === "notify").map((c) => c.args[0]));
     await applies();
     sideData.syncSide();
     areasData.syncAreas();

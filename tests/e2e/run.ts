@@ -31,6 +31,7 @@ if (import.meta.main) {
         BAKERS_E2E_URL: server.url,
         BAKERS_E2E_KEY: server.key,
         BAKERS_E2E_PROJECT: server.project,
+        BAKERS_E2E_TICKET: server.ticket,
       },
       cwd: ROOT,
       stdout: "inherit",

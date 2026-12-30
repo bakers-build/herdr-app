@@ -119,7 +119,8 @@ export default class Tree {
    *  projects anew with every refresh, and the first page of the closed tickets.
    *  @param {import("gpui-kit").Context} cx */
   check(cx) {
-    this.takeKeyboard(this.handle);
+    // An arrow or Enter in the search opens a row: what is typed next still goes into the field.
+    this.takeKeyboard(this.searching ? this.search : this.handle);
     if (needsLoad()) lasting(cx, () => void ready());
     serve(cx);
     const epoch = getStore().epoch();

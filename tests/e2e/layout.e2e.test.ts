@@ -30,6 +30,7 @@ import {
 } from "./herdr";
 import {
   type HerdrWindow,
+  identifierOf,
   openTickets,
   runningThreads,
   startTerminal,
@@ -45,6 +46,7 @@ const SIZE = { width: 1240, height: 900 };
 /** Shares a part's box under the pointer's place: parts of one place belong together. Each block is
  *  a copy of the mod, so each part has a key of its own. */
 const PROBE_JS = `import { setShared } from "herdr";
+export { setShared };
 export const box = (name) => (e) =>
   setShared("${PROBE}/" + name, {
     at: Math.round(e.position.x) + "/" + Math.round(e.position.y),
@@ -68,7 +70,12 @@ const PATCHES: Record<string, [string, string][]> = {
     ['.id("side-tabs")', at('"side"')],
     [`.id(\`side-tab-\${id}\`)`, at('"side/" + id')],
   ],
+  "ticket/view/comments.js": [[".id(`comment-${c.key}`)", at('"comment"')]],
   "ticket/view/tree.js": [
+    [
+      'this.search.on("change", (_e, cx) => cx.notify());',
+      `this.search.on("change", () => setShared("${PROBE}-search", this.search.value()));`,
+    ],
     ['.id("tree")', at('"tree"')],
     [".id(id)", at("id")],
     [".id(`fold-${r.uuid}`)", at("'fold-' + r.uuid")],
@@ -97,7 +104,7 @@ function patchedTree(): string {
       if (parts.length !== 2) throw new Error(`${file}: expected ${text} exactly once`);
       code = parts.join(text + more);
     }
-    writeFileSync(path, `import { box } from "../../probe.js";\n${code}`);
+    writeFileSync(path, `import { box, setShared } from "../../probe.js";\n${code}`);
   }
   return tree;
 }
@@ -294,6 +301,48 @@ describe.skipIf(!ON)("the tree layout", () => {
     await Bun.sleep(800);
     expect(shell.typed()).toBe("");
   }, 40_000);
+
+  test("an arrow key in the search opens a row and leaves the field the keyboard", async () => {
+    const shell = recorder("searching");
+    run("tab.new", { name: "searching", argv: shell.argv });
+    await shell.ready();
+    const searched = () => readShared(win.home)[`${PROBE}-search`];
+    await press("tree/search");
+    type("a");
+    await until("the search", () => searched() === "a");
+    xdotool("key", "Down");
+    await until("a row to open", () => activeChild(win.home, "center") !== "main");
+    await Bun.sleep(700);
+    type("n");
+    await until("the letter in the field", () => searched() === "an");
+    expect(overlays()).not.toContain("bakers");
+    expect(shell.typed()).toBe("");
+    xdotool("key", "Escape");
+    await boxes(...tickets.map((t) => `row-${t}`)); // the tree as before the search
+  }, 40_000);
+
+  test("a press in or beside a comment, over the agents, leaves the ticket in front", async () => {
+    const shell = recorder("beneath");
+    run("tab.new", { name: "beneath", argv: shell.argv });
+    await shell.ready();
+    await openTicket(await identifierOf(server, process.env.BAKERS_E2E_TICKET ?? ""));
+    await press("side/comments");
+    await press("comment");
+    await until("the comment", () => overlays().includes("bakers"));
+    await Bun.sleep(700);
+    click(262, 646); // the comment's left edge, 248, lies over the sidebar, 280 wide
+    await Bun.sleep(800);
+    expect(activeChild(win.home, "center")).toBe("detail-ticket");
+    expect(overlays()).toContain("bakers");
+    click(100, 646); // beside it: closes the comment
+    await until("the comment to close", () => !overlays().includes("bakers"));
+    await Bun.sleep(800);
+    expect(activeChild(win.home, "center")).toBe("detail-ticket");
+    type("12");
+    await Bun.sleep(800);
+    expect(shell.typed()).toBe("");
+    await press("side/run");
+  }, 60_000);
 
   test("a new tab with a ticket in front comes to the front with the keyboard", async () => {
     await openTicket(tickets[0]);

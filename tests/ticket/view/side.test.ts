@@ -1,7 +1,16 @@
 // The tabs beside the open ticket: Run (the live terminal, else the earlier runs), Properties,
 // Comments with the full text in an overlay, and Testing.
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
-import { live, list, NOW, read, resetMod, settled, ticketWindow } from "../../fixtures/shop";
+import {
+  live,
+  list,
+  NOW,
+  read,
+  refuseLayouts,
+  resetMod,
+  settled,
+  ticketWindow,
+} from "../../fixtures/shop";
 import {
   click,
   env,
@@ -399,4 +408,17 @@ test("D pressed in a tab turns the document in the middle", async () => {
   const before = said();
   key(side("ticket.comments"), "d");
   expect(said()).not.toBe(before);
+});
+
+test("a live run whose terminal Herdr refused to show says so above the runs", async () => {
+  const going = { id: "r9", number: 3, state: "running", started_at: at(5), closed: false };
+  env.terminals = [live("t9", "SHOP-56")];
+  refuseLayouts();
+  const w = await ticketWindow("SHOP-56", withRuns([going]));
+  showDetail("ticket");
+  await settled();
+  expect(findNode(env.layout, "panel-body").active).toBe("side");
+  expect(texts(w.side("ticket.runs"))[0]).toBe(
+    "Herdr could not show its terminal; Show agent tries again",
+  );
 });

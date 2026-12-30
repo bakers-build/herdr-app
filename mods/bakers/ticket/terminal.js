@@ -5,7 +5,7 @@
 // header above the stack "run-stack" with the run ("run-terminal") and one block per Execute shell of
 // the ticket (ticket/exec), one of them shown.
 import { terminals } from "herdr";
-import { focusTerminal } from "../core/areas.js";
+import { focusTerminal, isRefused } from "../core/areas.js";
 import { openTerminal } from "../core/router.js";
 import { showSide, sideShows } from "../core/side.js";
 import { herdrHas } from "../machine/state.js";
@@ -50,8 +50,21 @@ export function runReason(ticket, terminal) {
 
 /** @param {string} id identifier */
 const liveRun = (id) => runTerminal(id, getStore().byId(id)?.uuid);
-/** Whether the ticket has a live run terminal. @param {string} id identifier */
-export const hasRun = (id) => liveRun(id) !== undefined;
+
+const AREA = "ticket.run";
+/** The run's terminal, then the ticket's shells, oldest first. @param {string} id @param {any} live */
+const kidsOf = (id, live) => [
+  { id: TERMINAL, terminal: live.address },
+  ...shells(id).map((s) => ({ id: childId(s.address), terminal: s.address })),
+];
+/** Whether Herdr refused to show the ticket's live run, so that another ticket's may stand there.
+ *  @param {string} id identifier */
+export function runRefused(id) {
+  const live = liveRun(id);
+  return live !== undefined && isRefused(AREA, kidsOf(id, live));
+}
+/** The panel's child of the tab Run: the live terminal, else the view with the runs. @param {string} id */
+export const runChild = (id) => (liveRun(id) && !runRefused(id) ? RUN : "side");
 
 /** The run's place in the panel: the selected ticket's live run, then its shells, oldest first. A
  *  ticket without a live run leaves the area as it is; its tab then shows the earlier runs. */
@@ -78,10 +91,7 @@ export const runArea = () => ({
     if (!id || !live) return null;
     const shown = shownShell(id);
     return {
-      kids: [
-        { id: TERMINAL, terminal: live.address },
-        ...shells(id).map((s) => ({ id: childId(s.address), terminal: s.address })),
-      ],
+      kids: kidsOf(id, live),
       active: shown ? childId(shown.address) : TERMINAL,
       visible: sideShows(RUN),
     };

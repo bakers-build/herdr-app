@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { bakersLayout } from "../../scripts/layout.js";
-import { live, resetMod, settled, ticketPanel } from "../fixtures/shop";
+import { live, refuseLayouts, resetMod, settled, ticketPanel } from "../fixtures/shop";
 import { env, reset, sent } from "../harness";
 
 const terminal: any = await import("../../mods/bakers/ticket/terminal.js");
@@ -228,4 +228,57 @@ test("Show agent without a live run opens the ticket and lets it have the keyboa
   expect(sent()).toContainEqual(["layout.select", { stack: "center", child: "detail-ticket" }]);
   expect(keyboardAsked()).not.toBe(null);
   expect(env.shared["bakers.focus"] ?? null).toBe(null);
+});
+
+const inPanel = () => findNode(env.layout, "panel-body").active;
+
+test("a refused write shows the earlier runs instead of another ticket's terminal, told once", async () => {
+  select("SHOP-41");
+  env.terminals = [live("t7"), live("t9", "SHOP-56")];
+  await settled();
+  expect(inPanel()).toBe("run");
+  refuseLayouts();
+  env.focused = { pane: null, terminal: "t7" };
+  tabs.openTicket("SHOP-56");
+  env.shared["bakers.keyboard"] = null; // taken; then the old terminal was clicked
+  const told: unknown[] = [];
+  await settled(told);
+  await settled(told);
+  expect(kids()).toEqual(["t7"]);
+  expect(inPanel()).toBe("side");
+  expect(keyboardAsked()).not.toBe(null);
+  expect(told).toEqual([{ title: "Run area not updated", body: "no", level: "error" }]);
+  // the ticket whose terminal is still there shows it again
+  tabs.openTicket("SHOP-41");
+  await settled();
+  expect(inPanel()).toBe("run");
+  // and coming back tries again
+  env.herdrApp = async () => ({ code: 0, stdout: '{"ok":true}', stderr: "" });
+  tabs.openTicket("SHOP-56");
+  await settled();
+  expect(kids()).toEqual(["t9"]);
+  expect(inPanel()).toBe("run");
+});
+
+test("a refused write that only misses a shell keeps the ticket's own agent visible", async () => {
+  select("SHOP-41");
+  env.terminals = [live("t7")];
+  await settled();
+  refuseLayouts();
+  env.terminals = [live("t7"), shell("t20", "1000")];
+  const told: unknown[] = [];
+  await settled(told);
+  expect(told).toHaveLength(1);
+  expect(kids()).toEqual(["t7"]);
+  expect(inPanel()).toBe("run");
+});
+
+test("a refused Show agent has the keyboard taken from the hidden terminal", async () => {
+  refuseLayouts();
+  env.terminals = [live("t7")];
+  terminal.showAgent("SHOP-41");
+  expect(keyboardAsked()).toBe(null);
+  await settled();
+  expect(keyboardAsked()).not.toBe(null);
+  expect(inPanel()).toBe("side");
 });

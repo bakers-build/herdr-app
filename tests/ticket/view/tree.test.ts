@@ -20,7 +20,9 @@ import {
 } from "../../harness";
 
 const { findNode }: any = await import("../../../mods/bakers/core/herdr.js");
-const { showDetail, keyboardAsked }: any = await import("../../../mods/bakers/core/front.js");
+const { showDetail, showTerminals, keyboardAsked }: any = await import(
+  "../../../mods/bakers/core/front.js"
+);
 const { share }: any = await import("../../../mods/bakers/core/signal.js");
 const store: any = await import("../../../mods/bakers/ticket/store.js");
 const terminal: any = await import("../../../mods/bakers/ticket/terminal.js");
@@ -181,6 +183,29 @@ test("/ goes to the search; it unfolds what matches and counts; Esc clears it", 
   expect(rows(copy)).toEqual(["p2", "p1"]);
   expect(find(copy.render(), "tree-count")).toBeUndefined();
   expect(env.shared["bakers.unfolded"]).toBeUndefined();
+});
+
+test("Up, Down and Enter in the search open the row and leave the field the keyboard", async () => {
+  const copy = await tree();
+  copy.inner.search.handlers.focus({}, cx());
+  copy.inner.search.type("a");
+  for (const k of ["down", "enter"]) {
+    copy.inner.search.focused = false; // Herdr's hidden terminal has it
+    copy.inner.handle.focused = false;
+    setSystemTime(new Date(Date.now() + 1000));
+    showTerminals();
+    key(copy.render(), k);
+    await flush();
+    expect(copy.inner.search.focused).toBe(true);
+    expect(copy.inner.handle.focused).toBe(false);
+  }
+  expect(shown()).toContain("detail-project");
+  // a press elsewhere in the tree ends the search's hold
+  copy.inner.search.handlers.blur({}, cx());
+  setSystemTime(new Date(Date.now() + 1000));
+  showDetail("project");
+  await flush();
+  expect(copy.inner.handle.focused).toBe(true);
 });
 
 test("a project without open tickets is found by the search", async () => {
@@ -421,6 +446,13 @@ test("it takes the keyboard when a detail comes to the front, not after Show age
   await flush();
   copy.render();
   expect(copy.inner.handle.focused).toBe(false);
+});
+
+test("a wish for the keyboard from before a restart is not served", async () => {
+  env.shared["bakers.keyboard"] = { by: "tree", at: Date.now() - 6000 };
+  expect((await tree()).inner.handle.focused).toBe(false);
+  env.shared["bakers.keyboard"] = { by: "tree", at: Date.now() - 500 };
+  expect((await tree()).inner.handle.focused).toBe(true);
 });
 
 test("a press in the search field leaves it the keyboard; one elsewhere in the tree takes it", async () => {

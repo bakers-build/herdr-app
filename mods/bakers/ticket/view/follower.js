@@ -11,7 +11,7 @@ import { needsYou } from "../needs.js";
 import { context } from "../presenter/context.js";
 import { getStore, requestTicket } from "../store.js";
 import { selectedTicket } from "../tabs.js";
-import { runReason, runTerminal } from "../terminal.js";
+import { runReason, runRefused, runTerminal } from "../terminal.js";
 import { TicketDocument } from "./document.js";
 
 /** A column that keeps its height: children of a scrolling flex would shrink instead.
@@ -72,7 +72,9 @@ export class Follower {
     const activity = getStore().activity(id);
     return context(d, {
       terminal,
-      reason: runReason({ runs: d.runs, claim_machine: d.ticket.claim_machine }, terminal),
+      reason: runRefused(id)
+        ? "Herdr could not show its terminal; Show agent tries again"
+        : runReason({ runs: d.runs, claim_machine: d.ticket.claim_machine }, terminal),
       now: Date.now(),
       activity: activity?.list ?? null,
       activityServed: activity?.served ?? true,

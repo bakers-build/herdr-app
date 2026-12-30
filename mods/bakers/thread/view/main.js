@@ -11,7 +11,7 @@ import { button } from "../../ui/components/button.js";
 import { openMenu } from "../../ui/components/menu.js";
 import { failureView, loading } from "../../ui/components/state.js";
 import { tokens, UI_FONT } from "../../ui/theme.js";
-import { mainThread } from "../main.js";
+import { mainRefused, mainThread } from "../main.js";
 import {
   conversationsWait,
   isStarting,
@@ -22,6 +22,8 @@ import { startThread } from "../operations/thread.js";
 import { threadNote } from "../presenter/list.js";
 import { offeredRunners, ONLY_READS, whyNoNew, whyNotOpen } from "../rules.js";
 import { requestThreads, stateOf } from "../store.js";
+
+const REFUSED = "Herdr could not show its terminal; a click on it in Threads tries again";
 
 /** Starts one on the user's runner of the project; asks which when there are several.
  *  @param {string} project */
@@ -66,7 +68,7 @@ export default class MainThread {
     return [
       div().text_size(14).font_semibold().child(thread.title),
       muted(threadNote(thread)),
-      muted(whyNotOpen(thread) ?? "Its terminal opens…"),
+      muted(whyNotOpen(thread) ?? (mainRefused() ? REFUSED : "Its terminal opens…")),
       ...(thread.state === "new"
         ? [button("thread-main-start", "Start", () => void startThread(thread.uuid))]
         : []),

@@ -1,7 +1,7 @@
 // The project's main thread in the middle (route thread.main, the area thread.main): which thread it
 // is, what stands there without its terminal, and Start conversation.
 import { beforeEach, expect, test } from "bun:test";
-import { resetMod, settled } from "../fixtures/shop";
+import { refuseLayouts, resetMod, settled } from "../fixtures/shop";
 import { broken, CORE, intercept, opened, read, terminalOf, thread } from "../fixtures/threads";
 import { click, env, find, fireTimers, flush, load, mount, reset, texts, tools } from "../harness";
 
@@ -197,4 +197,34 @@ test("it redraws when what it says changes, and only then", async () => {
   expect(notified).toBe(1);
   expect(texts(copy.render())).toContain("Its terminal opens…");
   fireTimers(300);
+});
+
+test("when Herdr refuses the change, the view stands there, not the other project's thread", async () => {
+  env.terminals = [terminalOf("a", "t7")];
+  await read([thread("a")]);
+  await settled();
+  expect(stack().active).toBe("thread-terminal");
+  refuseLayouts();
+  env.focused = { pane: null, terminal: "t7" };
+  await perform(["project.open", "p2"]);
+  env.shared["bakers.keyboard"] = null;
+  await settled();
+  expect(inStack()).toEqual(["thread-main", "t7"]);
+  expect(stack().active).toBe("thread-main");
+  expect(env.shared["bakers.keyboard"]).not.toBe(null);
+  // the project whose thread is still there shows it again
+  await perform(["project.open", "p1"]);
+  await settled();
+  expect(stack().active).toBe("thread-terminal");
+});
+
+test("a main thread whose terminal Herdr refused says so", async () => {
+  refuseLayouts();
+  env.terminals = [terminalOf("a", "t7")];
+  await read([thread("a")]);
+  await settled();
+  const copy = await view();
+  expect(texts(copy.render())).toContain(
+    "Herdr could not show its terminal; a click on it in Threads tries again",
+  );
 });

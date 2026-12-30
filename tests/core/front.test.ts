@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { env, reset, runs } from "../harness";
+import { asCopy, env, load, mount, reset, retire, runs } from "../harness";
 
 const f: any = await import("../../mods/bakers/core/front.js");
 const { setLayout }: any = await import("../../mods/bakers/core/herdr.js");
@@ -264,6 +264,22 @@ test("the same press without a focused pane, or right of or above the tree, does
   f.pressedOutside({ position: { x: 100, y: 600 } }, NOW); // not painted yet
   f.followTerminals(NOW + 500);
   expect(runs()).toEqual([]);
+});
+
+test("a press while an overlay of the mod is open shows nothing; once it closed, one does", async () => {
+  tabs(["a"], "a");
+  env.layout = tree({ center: "detail-ticket" });
+  env.focused = { space: "s1", tab: "a", pane: "p-a" };
+  f.followTerminals(NOW);
+  const Bakers = await load("bakers/main.js");
+  asCopy("overlay", () => mount(Bakers, { view: "none", overlay: "overlay-1" }));
+  press(100, 600);
+  retire("overlay"); // the press itself may close it, before the next look
+  f.followTerminals(NOW + 250);
+  expect(selected()).toEqual([]);
+  press(100, 600);
+  f.followTerminals(NOW + 500);
+  expect(selected()).toEqual([["layout.select", { stack: "center", child: "main" }]]);
 });
 
 test("each front gets its own width back", () => {

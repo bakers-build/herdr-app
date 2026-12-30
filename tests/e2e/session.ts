@@ -262,6 +262,13 @@ export async function openTickets(server: Reach): Promise<Map<string, string>> {
   return new Map(tickets.map((d) => [d.attributes.identifier, d.attributes.state]));
 }
 
+/** The identifier of a ticket of the seeded project. */
+export async function identifierOf(server: Reach, uuid: string): Promise<string> {
+  const [ticket] = await listed(server, "bb_ticket/bb_ticket", { id: uuid });
+  if (!ticket) throw new Error(`no ticket ${uuid}`);
+  return ticket.attributes.identifier;
+}
+
 /** The seeded project's running threads, the oldest first: the first is its main thread. */
 export async function runningThreads(server: Reach): Promise<string[]> {
   const threads = await listed(server, "bb_thread/bb_thread", { state: "running" });

@@ -36,13 +36,14 @@ mods/bakers/
                                   openTerminal(route, params, terminal): a live terminal in a
                                   modal, under a bar drawn by the route
     registry.js                   the one registry: define(type, id, def), get, all (by order)
-    tabs.js                       keyed tabs of registered kinds: by name, preview and pin
+    tabs.js                       keyed tabs of registered kinds: by name, the preview
     herdr.js                      a terminal's machine, the layout tree (find, put, remove a node; write
                                   it), showing and hiding the panel
     front.js                      what is in front in the middle: an open object or Herdr's tabs; who
                                   gets the keyboard; the panel's width of each
     side.js                       the tabs beside an open object, the chosen one, hidden or not
     areas.js                      the one writer of live terminals into the layout
+    overlays.js                   whether an overlay of the mod is open
     liveness.js, fuzzy.js         whether a process is online; matching for search fields
     signal.js                     how a view learns that something it draws changed (see Who loads,
                                   and when)
@@ -306,6 +307,7 @@ These ids are stored in layout files, so none is ever renamed.
   shows a detail notes who shall take it (`bakers.keyboard`: the tree, or the detail while the
   sidebar is hidden), and that view does. The same when a terminal beside the detail gets hidden (its tab
   left, the side hidden, the run ended); between a run and its shells the keyboard goes along.
+  While the tree's search is typed into, the field takes it. A wish older than 5 s is dropped.
 - **The selection.** `bakers.selected` (a ticket) and `bakers.project` are apart. `ticket/tabs.js`
   `openTicket` and `project/state.js` `openProject` set one and show it; opening a ticket leaves the project
   alone, and the link `‹ <project>` leads back.
@@ -315,7 +317,8 @@ These ids are stored in layout files, so none is ever renamed.
 - **The panel's width** is kept for each front (`bakers.widths`), as a weight beside the middle's 2:
   Herdr changes both weights when the divider is dragged.
 - **Known gap.** Herdr reports no change for the agent whose pane had the keyboard last. A press on it is
-  known by its place below the tree; Herdr's keys that go to it are not, so they do not bring it.
+  known by its place below the tree, and not while an overlay of the mod is open, which may lie over that
+  place (an overlay of Herdr's own is not known to the mod); Herdr's keys that go to it are not, so they do not bring it.
 
 ### Live terminals
 
@@ -336,7 +339,9 @@ in `run-stack`. Nothing here starts, ends, moves or relabels a terminal.
   again after the answer (`asWanted`, `putBack`, `asShown`).
 - **A failed write** shows one toast, *Run area not updated* or *Main thread not updated*, with the reason. It
   is tried again when something else is wanted or the terminal's focus is asked for, never on a timer. A
-  refused tree with several areas is written area by area.
+  refused tree with several areas is written area by area. The place may still hold another object's
+  terminal, so the view shows instead (`isRefused`): the tab Run lists the runs, the middle tells of the
+  main thread. A terminal that was to get the keyboard leaves it to the detail.
 - **The run's header** is a tab bar: the agent's `Run <n>` first (no close), `Shell 1...` with a close
   control, the shown terminal's address and machine, Execute (only with a known folder) and Large.
   `shared("bakers.runTab")` is `{[identifier]: tab key}`, the shell's `bakers.opened` label, else its

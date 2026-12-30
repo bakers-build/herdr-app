@@ -2,7 +2,7 @@
 // user's own threads that have not ended the oldest, so when it ends the next one follows. Its
 // terminal stands in the layout's stack "thread-stack" (the area thread.main), over the view that
 // tells why there is none (view/main.js).
-import { focusTerminal } from "../core/areas.js";
+import { focusTerminal, isRefused } from "../core/areas.js";
 import { front } from "../core/front.js";
 import { selectedProject } from "../project/state.js";
 import { isMine, whyNotOpen } from "./rules.js";
@@ -14,6 +14,7 @@ import { threadTerminal } from "./terminal.js";
 // The layout ids, stored in layout files: never rename them.
 const VIEW = "thread-main";
 const TERMINAL = "thread-terminal";
+const AREA = "thread.main";
 
 /** @param {string | null} project @returns {Thread | null} */
 export function mainThread(project) {
@@ -29,6 +30,15 @@ export function mainThread(project) {
 /** Whether a thread is the main one of the open project. @param {string} uuid */
 export const isMain = (uuid) => mainThread(selectedProject())?.uuid === uuid;
 
+/** The main thread's live terminal in the stack, or nothing. */
+function kids() {
+  const thread = mainThread(selectedProject());
+  const terminal = thread && !whyNotOpen(thread) ? threadTerminal(thread.uuid) : null;
+  return terminal ? [{ id: TERMINAL, terminal: terminal.address }] : [];
+}
+/** Whether Herdr refused to show the main thread's terminal. */
+export const mainRefused = () => isRefused(AREA, kids());
+
 /** Its place in the middle; without a live terminal only the view stands there. */
 export const mainArea = () => ({
   label: "Main thread",
@@ -36,11 +46,10 @@ export const mainArea = () => ({
   parent: "detail-project",
   fixed: [VIEW],
   want: () => {
-    const thread = mainThread(selectedProject());
-    const terminal = thread && !whyNotOpen(thread) ? threadTerminal(thread.uuid) : null;
+    const live = kids();
     return {
-      kids: terminal ? [{ id: TERMINAL, terminal: terminal.address }] : [],
-      active: terminal ? TERMINAL : VIEW,
+      kids: live,
+      active: live.length ? TERMINAL : VIEW,
       visible: front() === "project",
     };
   },

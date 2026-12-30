@@ -6,6 +6,7 @@
 // it taken (keyboardAsked). Each front has a panel width of its own (syncWidth).
 import { focused, layout, panes, run, setShared, shared, spaces } from "herdr";
 import { findNode, writingTree } from "./herdr.js";
+import { overlayOpen } from "./overlays.js";
 import { get } from "./registry.js";
 import { share } from "./signal.js";
 
@@ -175,11 +176,12 @@ function agentsHeight(tree) {
 
 /**
  * A press outside the tree: below it stand Herdr's agents. Herdr tells no change for the agent whose
- * pane had the keyboard last, so its press is known only by its place.
+ * pane had the keyboard last, so its press is known only by its place. A press in or beside an overlay
+ * of the mod is none: the overlay may lie over the agents.
  * @param {{ position: { x: number, y: number }, bounds?: { x: number, y: number, width: number, height: number } }} e
  */
 export function pressedOutside({ position, bounds }) {
-  if (!bounds) return;
+  if (!bounds || overlayOpen()) return;
   const below = position.y - bounds.y - bounds.height;
   pressed =
     below > 0 && below <= agentsHeight(bounds.height) && position.x < bounds.x + bounds.width;

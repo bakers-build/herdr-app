@@ -6,12 +6,13 @@
 //   stack      the stack that holds the terminals, one of them shown
 //   parent     the node the column goes into (as its last child), or that holds the stack
 //   column()   the column around the stack, for a stack the installed layout does not have
-//   fixed      ids of the stack's own children, kept before the terminals
+//   fixed      ids of the stack's own children, kept before the terminals; the first one shows when
+//              Herdr refused the terminals (isRefused; an area without any hides itself then)
 //   want()     { kids: { id, terminal }[], active, visible }: the terminals, the shown child and
 //              whether the place is on screen; null leaves the area alone
 // Nothing here starts, ends, moves or relabels a terminal.
 import { layout, notify, run, setShared, shared } from "herdr";
-import { asWanted, focusedBlock, putBack } from "./front.js";
+import { askKeyboard, asWanted, focusedBlock, isDetail, putBack } from "./front.js";
 import {
   asShown,
   findNode,
@@ -24,6 +25,7 @@ import {
   withoutNode,
 } from "./herdr.js";
 import { all } from "./registry.js";
+import { signal } from "./signal.js";
 
 /** @typedef {{ id: string, terminal: string }} Kid */
 /** @typedef {{ kids: Kid[], active: string, visible: boolean }} Want */
@@ -51,8 +53,17 @@ export function _resetForTests() {
   single = false;
 }
 
-/** @param {Want} want */
-const keyOf = (want) => JSON.stringify(want.kids);
+/** @param {Kid[]} kids */
+const keyOf = (kids) => JSON.stringify(kids);
+
+/** Whether Herdr refused these terminals and the area does not hold the first of them: what stands
+ *  there may be another object's, so a view has to stand in its place.
+ *  @param {string} id the area's @param {Kid[]} kids */
+export function isRefused(id, kids) {
+  if (failed.get(id) !== keyOf(kids)) return false;
+  const [first] = kids;
+  return !first || findNode(layout(), first.id)?.content?.terminal !== first.terminal;
+}
 
 /** @param {string} what @param {string} key @param {number} now */
 const lagging = (what, key, now) => {
@@ -117,15 +128,22 @@ function place(root, area, want) {
   return withNode(inParent ? root : withoutNode(root, fresh.id), node, area.parent, null);
 }
 
-/** @param {Area} area @param {string} key @param {string} reason */
-function refused(area, key, reason) {
-  failed.set(area.id, key);
-  setShared("bakers.focus", null);
+/** Tells why the terminals could not be written. When one of them was to get the keyboard, the detail
+ *  takes it: a hidden terminal may still have it.
+ *  @param {Area} area @param {Kid[]} kids @param {string} reason */
+function refused(area, kids, reason) {
+  failed.set(area.id, keyOf(kids));
+  const ask = /** @type {{ terminal: string } | null} */ (shared("bakers.focus"));
+  if (ask && kids.some((k) => k.terminal === ask.terminal)) {
+    setShared("bakers.focus", null);
+    if (isDetail()) askKeyboard();
+  }
   notify({ title: `${area.label} not updated`, body: reason, level: "error" });
+  signal(); // the view in its place says so
 }
 
 /** Writes the tree, then puts back what the user changed meanwhile and looks again: a wish may have
- *  changed too. @param {any} tree @param {{ area: Area, key: string }[]} parts @param {number} now */
+ *  changed too. @param {any} tree @param {{ area: Area, kids: Kid[] }[]} parts @param {number} now */
 async function write(tree, parts, now) {
   const mine = { at: now };
   pending = mine;
@@ -133,9 +151,9 @@ async function write(tree, parts, now) {
   if (pending !== mine) return; // given up, another write took over
   pending = null;
   if (reason === null)
-    for (const { area, key } of parts) written.set(area.id, { key, at: Date.now() });
+    for (const { area, kids } of parts) written.set(area.id, { key: keyOf(kids), at: Date.now() });
   else if (parts.length > 1) single = true;
-  else refused(parts[0].area, parts[0].key, reason);
+  else refused(parts[0].area, parts[0].kids, reason);
   putBack(now);
   const asked = lastShown();
   if (Number(shared("bakers.panelHiddenAt") ?? 0) >= now) hidePanel();
@@ -154,18 +172,22 @@ function settleFocus(shown, now) {
   setShared("bakers.focus", null);
 }
 
-/** Switches the area's stack when another child is wanted; the keyboard goes along when the covered
- *  terminal had it. @param {any} root @param {Area} area
+/** Switches the area's stack when another child is wanted; when the covered terminal had the keyboard,
+ *  the next one gets it, or the detail. @param {any} root @param {Area} area
  *  @param {Want} want @param {number} now */
 function select(root, area, want, now) {
-  if (findNode(root, area.stack)?.active === want.active) return;
+  const stack = findNode(root, area.stack);
+  if (!stack || stack.active === want.active) return;
   const what = `select ${area.id}`;
   if (lagging(what, want.active, now)) return;
   written.set(what, { key: want.active, at: now });
   const typed = focusedBlock();
   const next = want.kids.find((k) => k.id === want.active);
-  if (next && next.terminal !== typed && want.kids.some((k) => k.terminal === typed))
-    setShared("bakers.focus", { terminal: next.terminal, at: now });
+  if (typed && stack.children?.some((/** @type {any} */ c) => c.content?.terminal === typed)) {
+    if (!next) askKeyboard();
+    else if (next.terminal !== typed)
+      setShared("bakers.focus", { terminal: next.terminal, at: now });
+  }
   run("layout.select", { stack: area.stack, child: want.active });
 }
 
@@ -180,27 +202,30 @@ export function syncAreas(now = Date.now()) {
   const free = pending === null || now - pending.at >= GIVE_UP;
   /** @type {Set<string>} */
   const shown = new Set();
-  /** @type {{ area: Area, key: string }[]} */
+  /** @type {{ area: Area, kids: Kid[] }[]} */
   const parts = [];
   let next = /** @type {any} */ (root);
   for (const area of /** @type {Area[]} */ (all("layout.area"))) {
     const want = area.want();
-    if (!want?.visible) continue;
-    const key = keyOf(want);
+    const key = want && keyOf(want.kids);
+    // Also while it is not shown: a refused area is hidden until something else is wanted there.
     if (failed.get(area.id) !== key) failed.delete(area.id);
+    if (!want?.visible || key === null) continue;
     if (holds(root, area, want)) {
       select(root, area, want, now);
       const kid = want.kids.find((k) => k.id === want.active);
       if (kid) shown.add(kid.terminal);
       continue;
     }
+    if (area.fixed && isRefused(area.id, want.kids))
+      select(root, area, { ...want, kids: [], active: area.fixed[0] }, now);
     if (!free || failed.has(area.id) || lagging(area.id, key, now)) continue;
     if (single && parts.length) continue;
     const tree = place(next, area, want);
     if (tree) {
       next = tree;
-      parts.push({ area, key });
-    } else refused(area, key, `the layout has no ${area.parent} for it`);
+      parts.push({ area, kids: want.kids });
+    } else refused(area, want.kids, `the layout has no ${area.parent} for it`);
   }
   settleFocus(shown, now);
   if (!parts.length) return;

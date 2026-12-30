@@ -6,6 +6,9 @@
 
 import { keyboardAsked } from "../core/front.js";
 
+/** An older wish is of no use any more: it is stored, so one from before a restart may still be there. */
+const WISH_MS = 5000;
+
 /** Takes the keyboard once each time `by` is asked to (core/front.js).
  *  @param {"tree" | "detail"} by @returns {(handle: { focus(): void }) => void} */
 export function keyboardTaker(by) {
@@ -13,7 +16,7 @@ export function keyboardTaker(by) {
   let done = null;
   return (handle) => {
     const asked = keyboardAsked();
-    if (asked?.by !== by || asked.at === done) return;
+    if (asked?.by !== by || asked.at === done || Date.now() - asked.at > WISH_MS) return;
     done = asked.at;
     handle.focus();
   };
