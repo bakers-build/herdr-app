@@ -153,8 +153,8 @@ export function xdotool(...args: (string | number)[]): string {
   return r.stdout.toString().trim();
 }
 
-/** Closes the overlays while `open` says so, with Escape: `overlay.close` leaves a window such as
- *  Manage bakers open and still reports success. The window must have the keyboard. */
+/** Closes the overlays while `open` says so, with Escape: `overlay.close` can leave a window
+ *  open and still report success. The window must have the keyboard. */
 export async function closeOverlays(open: () => boolean) {
   await waitFor(
     async () => {
