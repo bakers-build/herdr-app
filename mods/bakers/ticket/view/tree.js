@@ -1,7 +1,8 @@
 // ticket/view/tree (route ticket.tree, the block spaces in the sidebar): the readable projects with
 // their open tickets, the way into both. A click or Enter opens a row in the middle, the arrow folds;
 // Up and Down move and the middle follows. The head has the search, My runs with its number, the
-// filter menu, + and ...; a failed read stands above the rows, which stay. The state Recently closed
+// filter's dropdown (view/filter.js) with a chip per active filter below it, + and ...; a failed read
+// stands above the rows, which stay. The state Recently closed
 // lists the server's closed tickets, page by page. The tree takes the keyboard when a detail comes to
 // the front (core/front.js) and tells of presses outside it, below which stand Herdr's agents.
 import { div, svg } from "gpui-kit";
@@ -10,6 +11,7 @@ import { shared } from "herdr";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
 import { pressedOutside, treeNarrow, widenTree } from "../../core/front.js";
+import { openRoute } from "../../core/router.js";
 import { openObject } from "../../core/side.js";
 import { follow, lasting, share, signal } from "../../core/signal.js";
 import { toQuery } from "../../list/query.js";
@@ -29,17 +31,16 @@ import { mono } from "../../ui/components/text.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { keyboardTaker } from "../../ui/keyboard.js";
 import { icons, tokens, UI_FONT } from "../../ui/theme.js";
-import { choices, counts, currentFilter, isActive, listForFilter } from "../filter.js";
+import { counts, currentFilter, isActive, listForFilter } from "../filter.js";
 import { emptyText } from "../list/index.js";
 import { needsYou } from "../needs.js";
-import { filterItems, filterLabel } from "../presenter/filter.js";
+import { filterChips } from "../presenter/filter.js";
 import { OTHER, treeRows } from "../presenter/tree.js";
 import {
   loadExpired,
   getStore,
   LOAD_TIMEOUT_MS,
   loadError,
-  menuCatalog,
   needsLoad,
   ready,
   refresh,
@@ -288,16 +289,46 @@ export default class Tree {
     cx.notify();
   }
 
+  /** An active filter with the × that lets go of it.
+   *  @param {ReturnType<typeof filterChips>[number]} c */
+  chip({ kind, label, patch }) {
+    const t = tokens();
+    return h_flex()
+      .id(`chip-${kind}`)
+      .h(20)
+      .max_w_full()
+      .min_w(0)
+      .pl(8)
+      .items_center()
+      .rounded(10)
+      .border(1)
+      .border_color(t.border)
+      .bg(t.raised)
+      .text_size(11)
+      .child(div().min_w(0).truncate().child(label))
+      .child(
+        div()
+          .id(`chip-${kind}-remove`)
+          .flex_none()
+          .px(6)
+          .text_color(t.muted)
+          .cursor_pointer()
+          .hover((s) => s.text_color(t.foreground))
+          .tooltip("Remove this filter")
+          .accessibility_label(`Remove the filter ${label}`)
+          .on_click(() => void perform(["ticket.filter", patch]))
+          .child("×"),
+      );
+  }
+
   /** @param {number | null} matches */
   head(matches) {
     const t = tokens();
     const filter = currentFilter();
     const store = getStore();
-    const records = store.records();
-    const catalog = menuCatalog();
-    const n = counts(records, store.user, filter, catalog);
+    const n = counts(store.records(), store.user, filter);
     const small = { h: 24, px: 8, size: 12 };
-    const label = filterLabel(filter, store.user);
+    const chips = filterChips(filter, store.user);
     const mine = button(
       "tree-my-runs",
       "My runs",
@@ -306,15 +337,9 @@ export default class Tree {
     )
       .gap(6)
       .child(div().text_color(t.muted).child(String(n.myRuns)));
-    const filterButton = button(
-      "tree-filter",
-      label ? `Filter: ${label}` : "Filter",
-      () => openMenu(filterItems(filter, n, choices(records, catalog), catalog, store.user)),
-      small,
-    )
-      .flex_shrink(1)
-      .min_w(0)
-      .truncate();
+    const filterButton = button("tree-filter", "Filter", () => openRoute("ticket.filter"), small)
+      .gap(6)
+      .child(svg(icons.down).size(10).text_color(t.muted));
     const lit = (/** @type {any} */ el) => el.border_color(t.accent).bg(t.selected);
     return v_flex()
       .id("tree-head")
@@ -357,7 +382,7 @@ export default class Tree {
           .gap(6)
           .items_center()
           .child(filter.myRuns ? lit(mine) : mine)
-          .child(label ? lit(filterButton) : filterButton)
+          .child(chips.length ? lit(filterButton) : filterButton)
           .when(matches !== null, (el) =>
             el.child(
               div()
@@ -368,6 +393,18 @@ export default class Tree {
                 .child(matches === 1 ? "1 ticket" : `${matches} tickets`),
             ),
           ),
+      )
+      .children(
+        chips.length
+          ? [
+              h_flex()
+                .id("tree-chips")
+                .min_w(0)
+                .flex_wrap()
+                .gap(4)
+                .children(chips.map((c) => this.chip(c))),
+            ]
+          : [],
       );
   }
 

@@ -1,0 +1,187 @@
+// The tree's filter dropdown (route ticket.filter): first the kinds, then the values of one.
+import { beforeEach, expect, test } from "bun:test";
+import { activeSpace, backend, resetMod } from "../../fixtures/shop";
+import {
+  click,
+  cx,
+  env,
+  find,
+  fireTimers,
+  flush,
+  key,
+  load,
+  mount,
+  reset,
+  texts,
+} from "../../harness";
+
+const store: any = await import("../../../mods/bakers/ticket/store.js");
+const W1 = { id: "w1", name: "acme" };
+const PROJECTS = [{ id: "p1", name: "shop", key: "SHOP", workspace: W1 }];
+const TICKETS = [
+  { id: "u1", identifier: "SHOP-1", title: "A", state: "plan", project: "p1", type: "bug" },
+  { id: "u2", identifier: "SHOP-2", title: "B", state: "working", project: "p1", labels: ["ui"] },
+];
+const DEFAULT = { myRuns: false, mine: false, state: "open", label: null, type: null };
+
+beforeEach(() => {
+  reset();
+  resetMod();
+  activeSpace();
+});
+
+async function open(extra: any = {}) {
+  backend({
+    jsonapi: {
+      projects: PROJECTS,
+      tickets: TICKETS,
+      catalog: { labels: ["auto", "idea"], types: ["bug", "chore"] },
+      ...extra,
+    },
+  });
+  await store.ready(); // the tree reads what the dropdown shows
+  await flush();
+  const copy = mount(await load("bakers/main.js"), { view: "ticket.filter", overlay: "overlay-7" });
+  await flush();
+  copy.render();
+  env.calls.length = 0;
+  return copy;
+}
+const items = (copy: any) => copy.inner.items();
+const labels = (copy: any) => items(copy).map((i: any) => i.label);
+const pick = (copy: any, label: string) => {
+  const at = items(copy).find((i: any) => i.label === label);
+  click(find(copy.render(), `pick-${at.key}`));
+};
+const closed = () => env.calls.some((c) => c.fn === "closeOverlay");
+
+test("first the kinds, each with what is chosen; Clear only while one is on", async () => {
+  const copy = await open();
+  expect(labels(copy)).toEqual(["State", "Label", "Type", "Mine"]);
+  env.shared["bakers.filter"] = { ...DEFAULT, state: "plan", label: "ui" };
+  expect(items(copy).map((i: any) => [i.label, i.hint])).toEqual([
+    ["State", "Plan"],
+    ["Label", "ui"],
+    ["Type", undefined],
+    ["Mine", undefined],
+    ["Clear", undefined],
+  ]);
+  pick(copy, "Clear");
+  await flush();
+  expect(env.shared["bakers.filter"]).toEqual(DEFAULT);
+  expect(closed()).toBe(true);
+});
+
+test("a kind leads to its values with their numbers; a value is set and closes it", async () => {
+  const copy = await open();
+  pick(copy, "Type");
+  expect(closed()).toBe(false);
+  expect(items(copy).map((i: any) => [i.label, i.hint])).toEqual([
+    ["bug", "1"],
+    ["chore", "0"],
+  ]);
+  expect(texts(find(copy.render(), "filter-back"))).toContain("Type");
+  pick(copy, "bug");
+  await flush();
+  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT, type: "bug" });
+  expect(closed()).toBe(true);
+});
+
+test("State has every state and Recently closed; Mine its one value; neither has a search", async () => {
+  const copy = await open();
+  pick(copy, "State");
+  expect(labels(copy)).toEqual([
+    "Open",
+    "Qualification",
+    "Plan",
+    "Working",
+    "Review",
+    "Recently closed",
+  ]);
+  expect(items(copy)[0].current).toBe(true);
+  expect(find(copy.render(), "picker-search")).toBeUndefined();
+  click(find(copy.render(), "filter-back"));
+  expect(labels(copy)[0]).toBe("State");
+  pick(copy, "Mine");
+  expect(labels(copy)).toEqual(["Assigned to me"]);
+  expect(find(copy.render(), "picker-search")).toBeUndefined();
+  pick(copy, "Assigned to me");
+  await flush();
+  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT, mine: true });
+});
+
+test("the values of Label are searched; Enter takes the row the keys are on", async () => {
+  const copy = await open();
+  pick(copy, "Label");
+  expect(labels(copy)).toEqual(["auto", "idea", "ui"]);
+  expect(copy.inner.input.focused).toBe(true);
+  copy.inner.input.type("I");
+  expect(labels(copy)).toEqual(["idea", "ui"]);
+  key(copy.render(), "down");
+  copy.inner.input.handlers.submit({}, cx());
+  await flush();
+  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT, label: "ui" });
+  expect(closed()).toBe(true);
+});
+
+test("a search without a value says so", async () => {
+  const copy = await open();
+  pick(copy, "Label");
+  copy.inner.input.type("zzz");
+  expect(items(copy)).toMatchObject([{ label: 'No label matches "zzz"', disabled: true }]);
+});
+
+test("a chosen value chosen again is let go", async () => {
+  env.shared["bakers.filter"] = { ...DEFAULT, label: "ui" };
+  const copy = await open();
+  pick(copy, "Label");
+  expect(items(copy).find((i: any) => i.label === "ui").current).toBe(true);
+  pick(copy, "ui");
+  await flush();
+  expect(env.shared["bakers.filter"]).toEqual(DEFAULT);
+});
+
+test("the keys go in and back: Enter or Right, Left; the back row starts the kinds where they were", async () => {
+  const copy = await open();
+  key(copy.render(), "down"); // Label
+  key(copy.render(), "right");
+  expect(labels(copy)).toEqual(["auto", "idea", "ui"]);
+  copy.inner.input.type("au");
+  key(copy.render(), "left"); // the text's own key
+  expect(labels(copy)).toEqual(["auto"]);
+  copy.inner.input.type("");
+  key(copy.render(), "left");
+  expect(labels(copy)).toEqual(["State", "Label", "Type", "Mine"]);
+  key(copy.render(), "enter"); // still on Label
+  expect(labels(copy)).toEqual(["auto", "idea", "ui"]);
+  copy.inner.input.type("x");
+  key(copy.render(), "escape");
+  expect(closed()).toBe(true);
+});
+
+test("the back way empties the search and gives the list the keyboard", async () => {
+  const copy = await open();
+  pick(copy, "Label");
+  copy.inner.input.type("ui");
+  copy.inner.handle.focused = false;
+  click(find(copy.render(), "filter-back"));
+  expect(copy.inner.handle.focused).toBe(true);
+  expect(copy.inner.typing).toBe(false);
+  pick(copy, "Type");
+  expect(labels(copy)).toEqual(["bug", "chore"]);
+});
+
+test("the late keyboard claim takes the search once its values show", async () => {
+  const copy = await open();
+  key(copy.render(), "down");
+  key(copy.render(), "enter");
+  copy.inner.input.focused = false;
+  fireTimers();
+  expect(copy.inner.input.focused).toBe(true);
+});
+
+test("without any label the step says why", async () => {
+  const copy = await open({ catalog: { labels: [], types: [] }, tickets: [TICKETS[0]] });
+  pick(copy, "Label");
+  expect(items(copy)).toMatchObject([{ label: "No labels in this workspace", disabled: true }]);
+});

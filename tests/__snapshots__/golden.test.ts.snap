@@ -2117,9 +2117,9 @@ exports[`golden: ticket.tree 1`] = `
                 "flex_none": [
                   [],
                 ],
-                "flex_shrink": [
+                "gap": [
                   [
-                    1,
+                    6,
                   ],
                 ],
                 "h": [
@@ -2139,11 +2139,6 @@ exports[`golden: ticket.tree 1`] = `
                 ],
                 "items_center": [
                   [],
-                ],
-                "min_w": [
-                  [
-                    0,
-                  ],
                 ],
                 "on_click": [
                   [
@@ -2170,13 +2165,27 @@ exports[`golden: ticket.tree 1`] = `
                     12,
                   ],
                 ],
-                "truncate": [
-                  [],
-                ],
               },
               "kind": "h_flex",
               "nodes": [
                 "Filter",
+                {
+                  "arg": "mods/bakers/ui/icons/chevron-down.svg",
+                  "calls": {
+                    "size": [
+                      [
+                        10,
+                      ],
+                    ],
+                    "text_color": [
+                      [
+                        "muted",
+                      ],
+                    ],
+                  },
+                  "kind": "svg",
+                  "nodes": [],
+                },
               ],
             },
             {

@@ -1,59 +1,117 @@
-// ticket/presenter/filter: the tree's filter in words: the menu's rows (Mine, State, Label, Type and,
-// while one is on, Clear) and what the button says of the ones chosen. My runs has its own button.
+// ticket/presenter/filter: the tree's filter in words: the dropdown's kinds and their values, and the
+// chips of what is on. My runs has its own button.
 import { DEFAULT_FILTER, noValues } from "../filter.js";
 import { STATES } from "../rules.js";
 
 /** @typedef {import("../filter.js").Filter} Filter */
+/** @typedef {"state" | "label" | "type" | "mine"} Kind */
+/**
+ * @typedef {{ key: string, label: string, hint?: string, current?: boolean, disabled?: boolean,
+ *   api?: boolean, separator?: boolean, kind?: Kind, patch?: Partial<Filter> }} FilterRow
+ *   a row of ui/components/menu.js that leads to a kind's values or sets a part of the filter
+ */
 
 const cap = (/** @type {string} */ s) => s.charAt(0).toUpperCase() + s.slice(1);
-/** @param {Partial<Filter>} patch */
-const by = (patch) => ["ticket.filter", patch];
 
-/** The chosen parts, or null when none is. @param {Filter} f @param {unknown} user */
-export function filterLabel(f, user) {
-  const parts = [
-    f.mine && user ? "Mine" : null,
-    f.state === "open" ? null : f.state === "closed" ? "Recently closed" : cap(f.state),
-    f.label,
-    f.type,
-  ].filter(Boolean);
-  return parts.length ? parts.join(", ") : null;
+/** @type {{ kind: Kind, label: string, search: boolean }[]} the kinds in their order; search: its values
+ *  are many */
+const KINDS = [
+  { kind: "state", label: "State", search: false },
+  { kind: "label", label: "Label", search: true },
+  { kind: "type", label: "Type", search: true },
+  { kind: "mine", label: "Mine", search: false },
+];
+/** @param {Kind} kind */
+export const kindOf = (kind) => KINDS.find((k) => k.kind === kind) ?? KINDS[0];
+
+const stateName = (/** @type {string} */ s) => (s === "closed" ? "Recently closed" : cap(s));
+
+/** What is chosen of a kind, in words; null when it filters nothing. @param {Filter} f @param {Kind} kind
+ *  @param {unknown} user */
+function chosen(f, kind, user) {
+  if (kind === "mine") return f.mine && user ? "On" : null;
+  if (kind === "state") return f.state === DEFAULT_FILTER.state ? null : stateName(f.state);
+  return f[kind];
+}
+
+/** The active filters, each with what lets go of it alone. @param {Filter} f @param {unknown} user
+ *  @returns {{ kind: Kind, label: string, patch: Partial<Filter> }[]} */
+export const filterChips = (f, user) =>
+  KINDS.flatMap(({ kind, label }) => {
+    const value = chosen(f, kind, user);
+    if (value === null) return [];
+    return [
+      {
+        kind,
+        label: kind === "mine" ? label : `${label}: ${value}`,
+        patch: { [kind]: DEFAULT_FILTER[kind] },
+      },
+    ];
+  });
+
+/** The first step: the kinds with what is chosen and, while a filter is on, Clear.
+ *  @param {Filter} f @param {unknown} user @returns {FilterRow[]} */
+export function filterKinds(f, user) {
+  const rows = KINDS.map(({ kind, label }) => {
+    const value = chosen(f, kind, user);
+    const off = kind === "mine" && !user;
+    return {
+      key: kind,
+      kind,
+      label,
+      hint: value ?? undefined,
+      current: value !== null,
+      ...(off ? { disabled: true, api: true } : {}),
+    };
+  });
+  return rows.some((r) => r.current) || f.myRuns
+    ? [...rows, { key: "clear", label: "Clear", patch: DEFAULT_FILTER, separator: true }]
+    : rows;
 }
 
 /**
- * @param {Filter} f @param {ReturnType<typeof import("../filter.js").counts>} n
+ * The second step: a kind's values with the tickets each would leave. One chosen again is let go.
+ * @param {Kind} kind @param {Filter} f @param {ReturnType<typeof import("../filter.js").counts>} n
  * @param {{ labels: string[], types: string[] }} values
- * @param {import("../filter.js").Catalog | null} catalog @param {unknown} user
- * @returns {{ label: string, action?: any[], hint?: string, current?: boolean, disabled?: boolean,
- *   separator?: boolean, heading?: boolean, api?: boolean }[]} rows of ui/components/menu.js
+ * @param {import("../filter.js").Catalog | null} catalog @param {string} query what is typed
+ * @returns {FilterRow[]}
  */
-export function filterItems(f, n, values, catalog, user) {
-  /** @param {string} label @param {number} count @param {Partial<Filter>} patch @param {boolean} on */
-  const row = (label, count, patch, on) => ({
-    label,
-    hint: String(count),
-    action: by(patch),
-    current: on,
-  });
-  /** A value chosen again is let go. @param {"label" | "type"} field @param {string[]} options
-   *  @param {Record<string, number>} count */
-  const anyOf = (field, options, count) => [
-    { label: cap(field), heading: true, disabled: true },
-    ...(options.length ? [] : [{ label: noValues(field, catalog), disabled: true }]),
-    ...options.map((v) => row(v, count[v], { [field]: f[field] === v ? null : v }, f[field] === v)),
-  ];
-  return [
-    user
-      ? row("Mine", n.mine ?? 0, { mine: !f.mine }, f.mine)
-      : { label: "Mine", disabled: true, api: true },
-    { label: "State", heading: true, disabled: true },
-    row("Open", n.open, { state: "open" }, f.state === "open"),
-    ...STATES.map((s) => row(cap(s), n.states[s], { state: s }, f.state === s)),
-    { label: "Recently closed", action: by({ state: "closed" }), current: f.state === "closed" },
-    ...anyOf("label", values.labels, n.labels),
-    ...anyOf("type", values.types, n.types),
-    ...(filterLabel(f, user) || f.myRuns
-      ? [{ label: "Clear", action: by(DEFAULT_FILTER), separator: true }]
-      : []),
-  ];
+export function filterValues(kind, f, n, values, catalog, query) {
+  if (kind === "mine")
+    return [
+      {
+        key: "mine",
+        label: "Assigned to me",
+        hint: String(n.mine ?? 0),
+        current: f.mine,
+        patch: { mine: !f.mine },
+      },
+    ];
+  if (kind === "state")
+    return ["open", ...STATES, "closed"].map((s) => ({
+      key: s,
+      label: stateName(s),
+      hint: s === "closed" ? undefined : String(s === "open" ? n.open : n.states[s]),
+      current: f.state === s,
+      patch: { state: s },
+    }));
+  const options = values[kind === "label" ? "labels" : "types"];
+  const count = n[kind === "label" ? "labels" : "types"];
+  const q = query.trim().toLowerCase();
+  const found = options.filter((v) => v.toLowerCase().includes(q));
+  if (!found.length)
+    return [
+      {
+        key: "none",
+        label: options.length ? `No ${kind} matches "${query.trim()}"` : noValues(kind, catalog),
+        disabled: true,
+      },
+    ];
+  return found.map((v) => ({
+    key: `value-${v}`,
+    label: v,
+    hint: String(count[v]),
+    current: f[kind] === v,
+    patch: { [kind]: f[kind] === v ? null : v },
+  }));
 }

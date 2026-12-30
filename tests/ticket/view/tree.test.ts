@@ -304,29 +304,49 @@ test("My runs is a button with its number", async () => {
   expect(env.shared["bakers.filter"]).toEqual(DEFAULT);
 });
 
-test("the filter menu holds Mine, State, Label, Type and, while one is on, Clear", async () => {
-  env.shared["bakers.unfolded"] = ["p1"];
+test("Filter opens its dropdown", async () => {
   const copy = await tree();
   click(find(copy.render(), "tree-filter"));
-  const items = menu();
-  expect(items.filter((i) => i.heading).map((i) => i.label)).toEqual(["State", "Label", "Type"]);
-  expect(items.find((i) => i.label === "Mine").action).toEqual(["ticket.filter", { mine: true }]);
-  expect(items.find((i) => i.label === "Plan")).toMatchObject({
-    action: ["ticket.filter", { state: "plan" }],
-    hint: "1",
+  expect(env.calls.filter((c) => c.fn === "openOverlay").at(-1)?.args[0]).toMatchObject({
+    kind: "popup",
+    props: { view: "ticket.filter" },
   });
-  expect(items.find((i) => i.label === "Recently closed").action).toEqual([
-    "ticket.filter",
-    { state: "closed" },
-  ]);
-  expect(items.find((i) => i.label === "bug").action).toEqual(["ticket.filter", { type: "bug" }]);
-  expect(items.find((i) => i.label === "Clear")).toBeUndefined();
+});
+
+test("each active filter is a chip below the head, and × removes that one only", async () => {
+  env.shared["bakers.unfolded"] = ["p1"];
+  const copy = await tree();
+  expect(find(copy.render(), "tree-chips")).toBeUndefined();
+  const all = { myRuns: true, mine: true, state: "plan", label: "ui", type: "bug" };
+  const chips = {
+    state: ["State: Plan", { state: "open" }],
+    label: ["Label: ui", { label: null }],
+    type: ["Type: bug", { type: null }],
+    mine: ["Mine", { mine: false }],
+  } as Record<string, [string, any]>;
+  for (const [kind, [text, without]] of Object.entries(chips)) {
+    share("bakers.filter", all);
+    await flush();
+    const root = copy.render();
+    // My runs has its button
+    expect(texts(find(root, "tree-chips"))).toEqual(
+      Object.values(chips).flatMap(([label]) => [label, "×"]),
+    );
+    expect(texts(find(root, `chip-${kind}`))).toEqual([text, "×"]);
+    click(find(root, `chip-${kind}-remove`));
+    await flush();
+    expect(env.shared["bakers.filter"]).toEqual({ ...all, ...without });
+  }
   share("bakers.filter", { ...DEFAULT, type: "bug" });
   await flush();
-  expect(texts(find(copy.render(), "tree-filter"))).toEqual(["Filter: bug"]);
   expect(rows(copy)).toEqual(["p1", "SHOP-1"]);
-  click(find(copy.render(), "tree-filter"));
-  expect(menu().find((i) => i.label === "Clear").action).toEqual(["ticket.filter", DEFAULT]);
+  click(find(copy.render(), "chip-type-remove"));
+  await flush();
+  expect(rows(copy)).toEqual(["p2", "p1", "SHOP-1", "SHOP-2"]);
+  expect(find(copy.render(), "tree-chips")).toBeUndefined();
+  share("bakers.filter", { ...DEFAULT, state: "closed" });
+  await flush();
+  expect(texts(find(copy.render(), "chip-state"))).toEqual(["State: Recently closed", "×"]);
 });
 
 test("the detail stays when its ticket is filtered out; Down then starts at the first row", async () => {

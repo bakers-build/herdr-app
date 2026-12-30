@@ -2,7 +2,7 @@
 // menu, Type and Recipe). Items carry actions (core/actions.js). Up, Down, Enter and Esc
 // as in Herdr's menu mod (v0.1.15 defaults/mods/menu).
 import { div } from "gpui-kit";
-import { h_flex, Scrollbar, ScrollHandle, v_flex } from "gpui-base";
+import { h_flex, Input, Scrollbar, ScrollHandle, v_flex } from "gpui-base";
 import { closeOverlay, props } from "herdr";
 import { perform } from "../../core/actions.js";
 import { openRoute } from "../../core/router.js";
@@ -60,6 +60,22 @@ function menuRow(t, it, hot, choose) {
       el.child(div().font_weight(400).text_color(t.muted).child(it.hint)),
     );
 }
+
+/** The search field above a popup's rows. @param {import("gpui-base").InputState} input
+ *  @param {Record<string, import("gpui-kit").Color>} t */
+export const searchBox = (input, t) =>
+  div()
+    .id("picker-search")
+    .h(28)
+    .px(8)
+    .mb(4)
+    .flex()
+    .items_center()
+    .rounded(6)
+    .border(1)
+    .border_color(t.accent)
+    .bg(t.surface)
+    .child(Input.new(input).w_full());
 
 /** The rows' height before they scroll: about twelve rows. */
 const ROWS_MAX_H = 320;

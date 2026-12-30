@@ -7,6 +7,7 @@ import Comment from "./view/comment.js";
 import Comments, { commentsLabel } from "./view/comments.js";
 import Context from "./view/context.js";
 import FieldPicker from "./view/field-picker.js";
+import FilterMenu from "./view/filter.js";
 import Status from "./view/status.js";
 import Tree from "./view/tree.js";
 import RunHeader from "./view/run.js";
@@ -65,6 +66,7 @@ export function register() {
     view: FieldPicker,
     open: { kind: "popup", width: 280 },
   }); // popup, props.ticket, props.field, props.base (ticket/fields.js)
+  define("route", "ticket.filter", { view: FilterMenu, open: { kind: "popup", width: 240 } });
   define("status.item", "ticket", { order: 0, route: "ticket.status" });
   define("front.object", "ticket", {
     width: { weight: 2 }, // half beside the middle

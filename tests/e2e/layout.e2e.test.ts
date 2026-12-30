@@ -86,7 +86,7 @@ const PATCHES: Record<string, [string, string][]> = {
       at('"tree/menu"'),
     ],
     [".child(div().text_color(t.muted).child(String(n.myRuns)))", at('"tree/my-runs"')],
-    [".flex_shrink(1)", at('"tree/filter"')],
+    [".child(svg(icons.down).size(10).text_color(t.muted))", at('"tree/filter"')],
   ],
 };
 

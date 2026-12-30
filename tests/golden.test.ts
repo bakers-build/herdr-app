@@ -126,6 +126,7 @@ test("golden: shell.tabs R2-3", async () => {
 });
 
 test("golden: ticket.tree", async () => {
+  env.shared["bakers.unfolded"] = ["p1"];
   const Bakers = await load("bakers/main.js");
   activeSpace();
   backend();
