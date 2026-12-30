@@ -10,6 +10,7 @@ const {
   currentFilter,
   isActive,
   listForFilter,
+  noValues,
   setFilter,
 } = await import("../../mods/bakers/ticket/filter.js");
 const { emptyText } = await import("../../mods/bakers/ticket/list/index.js");
@@ -89,6 +90,7 @@ test("isActive tells a filter from the default; setFilter adds to it", () => {
     state: "open",
     label: null,
     type: null,
+    project: null,
   });
   expect(isActive(DEFAULT_FILTER, user)).toBe(false);
   for (const p of [
@@ -98,6 +100,7 @@ test("isActive tells a filter from the default; setFilter adds to it", () => {
     { state: "closed" },
     { label: "ui" },
     { type: "bug" },
+    { project: "p1" },
   ])
     expect(isActive({ ...DEFAULT_FILTER, ...p }, user)).toBe(true);
   setFilter({ myRuns: true });
@@ -133,6 +136,7 @@ test("counts: My runs, Mine, Open, each state, label and type", () => {
     states: { qualification: 1, plan: 1, working: 2, review: 1 },
     labels: { Question: 1, auto: 2, ui: 1 },
     types: { bug: 2, chore: 1, feature: 2 },
+    projects: {},
   };
   expect(counts(records, user)).toEqual(today);
   expect(counts(records, user, DEFAULT_FILTER)).toEqual(today);
@@ -304,4 +308,26 @@ test("choices sort without regard to case also where localeCompare ignores its o
   } finally {
     String.prototype.localeCompare = original;
   }
+});
+
+test("Project filters by the project, and counts with the other active parts", () => {
+  const recs = [
+    rec("SHOP-1", "plan", { project: "p1", type: "bug" }),
+    rec("SHOP-2", "working", { project: "p1" }),
+    rec("API-1", "plan", { project: "p2" }),
+    rec("X-1", "plan", { project: null }),
+  ];
+  const f = { ...DEFAULT_FILTER, project: "p1" };
+  expect(ids(applyFilter(recs, f, { user }))).toEqual(["SHOP-1", "SHOP-2"]);
+  expect(counts(recs, user, f).states).toMatchObject({ plan: 1, working: 1 });
+  expect(counts(recs, user, f).projects).toEqual({ p1: 2, p2: 1 });
+  expect(counts(recs, user, { ...f, type: "bug" }).projects).toEqual({ p1: 1, p2: 0 });
+});
+
+test("without projects the menu says why: loading, not read, none", () => {
+  expect(noValues("project", null)).toBe("Loading projects");
+  expect(noValues("project", { error: new Error("down") })).toBe(
+    "Projects could not be loaded: down",
+  );
+  expect(noValues("project", { error: null })).toBe("No project has open tickets");
 });

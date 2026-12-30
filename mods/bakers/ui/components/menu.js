@@ -48,7 +48,10 @@ function menuRow(t, it, hot, choose) {
       el
         .cursor_pointer()
         .hover((s) => s.bg(t.hover))
-        .on_click((_e, cx) => choose(cx)),
+        .on_click((_e, cx) => {
+          choose(cx);
+          cx.notify(); // the choice may keep the popup open and show other rows
+        }),
     )
     .child(
       h_flex()

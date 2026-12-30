@@ -65,6 +65,7 @@ export function treeRows({ projects, records, filter, query, user, unfolded }) {
   /** @type {Row | null} */
   let first = null;
   for (const { uuid, name, workspace, named } of groups) {
+    if (filter.project && uuid !== filter.project) continue; // the search may have found it by its name
     const all = by.get(uuid) ?? [];
     const hits = q ? all.filter((r) => matches(r, q)) : all;
     if (!hits.length && !named) continue;

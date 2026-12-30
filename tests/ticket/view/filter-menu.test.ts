@@ -16,13 +16,21 @@ import {
 } from "../../harness";
 
 const store: any = await import("../../../mods/bakers/ticket/store.js");
+const projects: any = await import("../../../mods/bakers/project/state.js");
 const W1 = { id: "w1", name: "acme" };
 const PROJECTS = [{ id: "p1", name: "shop", key: "SHOP", workspace: W1 }];
 const TICKETS = [
   { id: "u1", identifier: "SHOP-1", title: "A", state: "plan", project: "p1", type: "bug" },
   { id: "u2", identifier: "SHOP-2", title: "B", state: "working", project: "p1", labels: ["ui"] },
 ];
-const DEFAULT = { myRuns: false, mine: false, state: "open", label: null, type: null };
+const DEFAULT = {
+  myRuns: false,
+  mine: false,
+  state: "open",
+  label: null,
+  type: null,
+  project: null,
+};
 
 beforeEach(() => {
   reset();
@@ -40,6 +48,7 @@ async function open(extra: any = {}) {
     },
   });
   await store.ready(); // the tree reads what the dropdown shows
+  await projects.loadChoices();
   await flush();
   const copy = mount(await load("bakers/main.js"), { view: "ticket.filter", overlay: "overlay-7" });
   await flush();
@@ -57,13 +66,14 @@ const closed = () => env.calls.some((c) => c.fn === "closeOverlay");
 
 test("first the kinds, each with what is chosen; Clear only while one is on", async () => {
   const copy = await open();
-  expect(labels(copy)).toEqual(["State", "Label", "Type", "Mine"]);
+  expect(labels(copy)).toEqual(["State", "Label", "Type", "Mine", "Project"]);
   env.shared["bakers.filter"] = { ...DEFAULT, state: "plan", label: "ui" };
   expect(items(copy).map((i: any) => [i.label, i.hint])).toEqual([
     ["State", "Plan"],
     ["Label", "ui"],
     ["Type", undefined],
     ["Mine", undefined],
+    ["Project", undefined],
     ["Clear", undefined],
   ]);
   pick(copy, "Clear");
@@ -151,7 +161,7 @@ test("the keys go in and back: Enter or Right, Left; the back row starts the kin
   expect(labels(copy)).toEqual(["auto"]);
   copy.inner.input.type("");
   key(copy.render(), "left");
-  expect(labels(copy)).toEqual(["State", "Label", "Type", "Mine"]);
+  expect(labels(copy)).toEqual(["State", "Label", "Type", "Mine", "Project"]);
   key(copy.render(), "enter"); // still on Label
   expect(labels(copy)).toEqual(["auto", "idea", "ui"]);
   copy.inner.input.type("x");
@@ -184,4 +194,62 @@ test("without any label the step says why", async () => {
   const copy = await open({ catalog: { labels: [], types: [] }, tickets: [TICKETS[0]] });
   pick(copy, "Label");
   expect(items(copy)).toMatchObject([{ label: "No labels in this workspace", disabled: true }]);
+});
+
+// cw, HERDRAPP-68: the click changed the step, but nothing drew it.
+test("a click on a kind, and on a value, has the dropdown drawn anew", async () => {
+  const copy = await open();
+  let redraws = 0;
+  const c = { stop_propagation() {}, notify: () => redraws++ };
+  find(copy.render(), "pick-state").calls.on_click[0]({}, c);
+  expect(labels(copy)[0]).toBe("Open");
+  expect(redraws).toBe(1);
+});
+
+/** Two workspaces, a project in each, and one without open tickets. */
+const TWO = {
+  projects: [
+    ...PROJECTS,
+    { id: "p2", name: "Api", key: "API", workspace: { id: "w2", name: "zeta" } },
+    { id: "p3", name: "empty", key: "NIL", workspace: W1 },
+  ],
+  tickets: [
+    ...TICKETS,
+    { id: "u3", identifier: "API-1", title: "C", state: "plan", project: "p2" },
+  ],
+};
+
+test("Project lists the projects with open tickets and their number, searched; one is set", async () => {
+  const copy = await open(TWO);
+  pick(copy, "Project");
+  expect(items(copy).map((i: any) => [i.label, i.hint])).toEqual([
+    ["Api · zeta", "1"],
+    ["shop · acme", "2"],
+  ]);
+  expect(copy.inner.input.focused).toBe(true);
+  copy.inner.input.type("SHO");
+  expect(labels(copy)).toEqual(["shop · acme"]);
+  copy.inner.input.handlers.submit({}, cx());
+  await flush();
+  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT, project: "p1" });
+  expect(closed()).toBe(true);
+});
+
+test("the chosen project is named at the first step and let go when chosen again", async () => {
+  env.shared["bakers.filter"] = { ...DEFAULT, project: "p1", state: "plan" };
+  const copy = await open();
+  expect(items(copy).find((i: any) => i.label === "Project").hint).toBe("shop");
+  pick(copy, "Project");
+  expect(items(copy)).toMatchObject([{ label: "shop", hint: "1", current: true }]);
+  pick(copy, "shop");
+  await flush();
+  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT, state: "plan" });
+});
+
+test("without a project to choose the step says why", async () => {
+  const copy = await open({ tickets: [] });
+  pick(copy, "Project");
+  expect(items(copy)).toMatchObject([{ label: "No project has open tickets", disabled: true }]);
+  copy.inner.input.type("x");
+  expect(items(copy)).toMatchObject([{ label: "No project has open tickets", disabled: true }]);
 });

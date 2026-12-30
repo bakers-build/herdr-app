@@ -244,6 +244,27 @@ export const SCENES: Scene[] = [
     },
   },
   {
+    name: "tree-filter-project",
+    title: "The tree's filter at its projects, one of them on",
+    only: AFTER,
+    async show(w) {
+      const projects = async () => {
+        await openFilter(w);
+        for (const key of ["Down", "Down", "Down", "Down", "Return"]) w.key(key); // Project
+        await Bun.sleep(300);
+      };
+      await projects();
+      for (const letter of "platform") w.key(letter);
+      w.key("Return");
+      await w.wait(
+        async () => ok(Boolean((w.shared()["bakers.filter"] as any)?.project)),
+        "the project",
+      );
+      await Bun.sleep(500);
+      await projects();
+    },
+  },
+  {
     name: "tree-filtered",
     title: "The tree narrowed by a search",
     only: AFTER,

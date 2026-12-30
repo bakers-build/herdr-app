@@ -47,7 +47,14 @@ const TICKETS = [
   { id: "u2", identifier: "SHOP-2", title: "Basket", state: "working", project: "p1", runs: mine },
   { id: "u3", identifier: "API-1", title: "Rate limit", state: "review", project: "p2" },
 ];
-const DEFAULT = { myRuns: false, mine: false, state: "open", label: null, type: null };
+const DEFAULT = {
+  myRuns: false,
+  mine: false,
+  state: "open",
+  label: null,
+  type: null,
+  project: null,
+};
 
 beforeEach(() => {
   reset();
@@ -470,12 +477,20 @@ test("each active filter is a chip below the head, and × removes that one only"
   env.shared["bakers.unfolded"] = ["p1"];
   const copy = await tree();
   expect(find(copy.render(), "tree-chips")).toBeUndefined();
-  const all = { myRuns: true, mine: true, state: "plan", label: "ui", type: "bug" };
+  const all = {
+    myRuns: true,
+    mine: true,
+    state: "plan",
+    label: "ui",
+    type: "bug",
+    project: "p1",
+  };
   const chips = {
     state: ["State: Plan", { state: "open" }],
     label: ["Label: ui", { label: null }],
     type: ["Type: bug", { type: null }],
     mine: ["Mine", { mine: false }],
+    project: ["Project: shop", { project: null }],
   } as Record<string, [string, any]>;
   for (const [kind, [text, without]] of Object.entries(chips)) {
     share("bakers.filter", all);

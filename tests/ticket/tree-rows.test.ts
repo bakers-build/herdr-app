@@ -137,3 +137,14 @@ test("with more than one workspace a project names its own, and is found by it",
   expect(short({ query: "zeta", more })).toEqual(["▸ site 0"]);
   expect(short({ query: "acme" })).toEqual(["▸ Api 1"]); // one workspace: only its key says acme
 });
+
+test("the project filter leaves one project; the search finds no other by its name", () => {
+  expect(short({ filter: { project: "p1" } })).toEqual(["▸ shop 2"]);
+  expect(rows({ filter: { project: "p1" } }).matches).toBe(2);
+  expect(short({ filter: { project: "p1", label: "ui" }, unfolded: ["p1"] })).toEqual([
+    "▾ shop 1",
+    "SHOP-1",
+  ]);
+  expect(short({ filter: { project: "p1" }, query: "api" })).toEqual([]);
+  expect(short({ filter: { project: "p3" } })).toEqual([]);
+});

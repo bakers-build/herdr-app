@@ -31,7 +31,7 @@ import { mono } from "../../ui/components/text.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { keyboardTaker } from "../../ui/keyboard.js";
 import { icons, tokens, UI_FONT } from "../../ui/theme.js";
-import { counts, currentFilter, isActive, listForFilter } from "../filter.js";
+import { counts, currentFilter, isActive, listForFilter, projectNames } from "../filter.js";
 import { emptyText } from "../list/index.js";
 import { needsYou } from "../needs.js";
 import { filterChips } from "../presenter/filter.js";
@@ -367,7 +367,7 @@ export default class Tree {
     const store = getStore();
     const n = counts(store.records(), store.user, filter);
     const small = { h: 24, px: 8, size: 12 };
-    const chips = filterChips(filter, store.user);
+    const chips = filterChips(filter, store.user, projectNames(projectChoices()));
     const mine = button(
       "tree-my-runs",
       "My runs",

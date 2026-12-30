@@ -7,9 +7,18 @@ import { perform } from "../../core/actions.js";
 import { follow } from "../../core/signal.js";
 import { PopupList, searchBox } from "../../ui/components/menu.js";
 
-import { choices, counts, currentFilter } from "../filter.js";
+import { listState, projectChoices } from "../../project/state.js";
+import { choices, counts, currentFilter, projectNames } from "../filter.js";
 import { filterKinds, filterValues, kindOf } from "../presenter/filter.js";
-import { getStore, menuCatalog } from "../store.js";
+import { getStore, loadError, menuCatalog } from "../store.js";
+
+/** Whether the projects with open tickets are known: null while they or the tickets load. */
+function projectsRead() {
+  const { loaded, error } = listState();
+  if (loaded && getStore().updated !== null) return { error: null };
+  const failed = error ?? loadError();
+  return failed ? { error: failed } : null;
+}
 
 /** @typedef {import("../presenter/filter.js").Kind} Kind */
 
@@ -65,8 +74,9 @@ export default class FilterMenu extends PopupList {
   items() {
     const filter = currentFilter();
     const store = getStore();
+    const projects = projectNames(projectChoices());
     if (!this.kind)
-      return filterKinds(filter, store.user).map((r) => ({
+      return filterKinds(filter, store.user, projects).map((r) => ({
         ...r,
         choose: () => (r.kind ? this.step(r.kind) : this.set(r.patch)),
       }));
@@ -76,8 +86,8 @@ export default class FilterMenu extends PopupList {
       this.kind,
       filter,
       counts(records, store.user, filter, catalog),
-      choices(records, catalog),
-      catalog,
+      { ...choices(records, catalog), projects },
+      this.kind === "project" ? projectsRead() : catalog,
       this.input.value(),
     ).map((r) => ({ ...r, choose: () => this.set(r.patch) }));
   }
