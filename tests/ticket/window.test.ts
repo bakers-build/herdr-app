@@ -1,5 +1,5 @@
-// The ticket module's window task: leftover ticket tabs from the time tickets opened as tabs are
-// closed once per window; the Tickets tab stays.
+// The ticket module's window tasks: leftover tabs of older versions are closed, the tickets are loaded
+// and what is asked for is read.
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { activeSpace, backend, live, resetMod } from "../fixtures/shop";
 import { world } from "../fixtures/runners";
@@ -21,7 +21,6 @@ import {
 
 const { all, get } = await import("../../mods/bakers/core/registry.js");
 const { signal }: any = await import("../../mods/bakers/core/signal.js");
-const { windowTask }: any = await import("../../mods/bakers/ticket/window.js");
 
 const modPane = (tab: string) => ({
   pane: `p-${tab}`,
@@ -38,15 +37,15 @@ beforeEach(() => {
 
 afterEach(() => setSystemTime());
 
-test("the window task closes leftover ticket tabs, never the Tickets tab", async () => {
+test("a window task closes leftover ticket tabs, never the Tickets tab", async () => {
   activeSpace();
   backend();
   env.spaces[0].tabs.push(
-    { id: "t5", name: "SHOP-41 working", index: 2 },
-    { id: "t6", name: "SHOP-49 closed", index: 3 },
+    { id: "t5", name: "SHOP-41 working", index: 2, panes: 1 },
+    { id: "t6", name: "SHOP-49 closed", index: 3, panes: 1 },
   );
   env.panes = ["t5", "t6"].map(modPane);
-  await windowTask().run(cx());
+  get("window.task", "ticket.leftover")?.run(cx());
   await flush();
   const closes = () => runs().filter((r) => r[0] === "tab.close");
   expect(closes()).toEqual([
@@ -70,9 +69,47 @@ test("the sweep leaves a tab with an agent or a terminal pane, whatever its name
     { pane: "p-t7b", terminal: "t3", tab: "t7", title: "zsh" },
     modPane("t8"),
   ];
-  await windowTask().run(cx());
+  get("window.task", "ticket.leftover")?.run(cx());
   await flush();
   expect(runs().filter((r) => r[0] === "tab.close")).toEqual([["tab.close", { id: "t5" }]]);
+});
+
+// After a restart the window has no spaces yet, then spaces, then their panes.
+test("old lists' tabs are closed once the spaces and their panes are there, each once", async () => {
+  backend();
+  setSystemTime(new Date(1_000_000));
+  env.spaces = [];
+  const sweep = get("window.task", "ticket.leftover");
+  expect(sweep?.every).toBeGreaterThan(0);
+  const closes = () => runs().filter((r) => r[0] === "tab.close" || r[0] === "tab.new");
+  sweep?.run(cx());
+  const tabOf = (id: string, name: string, panes = 1) => ({ id, name, index: 1, panes });
+  env.spaces = [
+    {
+      id: "s1",
+      name: "a",
+      active: true,
+      tabs: [tabOf("t1", "Tickets"), tabOf("t2", "Projects"), tabOf("t3", "Tickets", 2)],
+    },
+    { id: "s2", name: "b", active: false, tabs: [tabOf("t4", "Tickets")] },
+  ];
+  sweep?.run(cx());
+  expect(closes()).toEqual([]);
+  env.panes = ["t1", "t2", "t3", "t4"].map(modPane); // t3's terminal is still to come
+  sweep?.run(cx());
+  sweep?.run(cx()); // spaces() may still tell them
+  expect(closes()).toEqual([
+    ["tab.close", { id: "t1" }],
+    ["tab.close", { id: "t2" }],
+    ["tab.new", { space: "s2", focus: false }],
+    ["tab.close", { id: "t4" }],
+  ]);
+  // later it looks at a space no more
+  setSystemTime(new Date(1_060_000));
+  env.spaces[0].tabs.push(tabOf("t9", "Tickets"));
+  env.panes.push(modPane("t9"));
+  sweep?.run(cx());
+  expect(closes()).toHaveLength(4);
 });
 
 test("a run terminal that starts to wait posts no toast of the mod's own", async () => {

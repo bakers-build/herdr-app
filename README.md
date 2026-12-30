@@ -30,8 +30,9 @@ only.
   workspaces.
 - **My runs** leaves the tickets with an active run on one of your runners; the button carries their
   number.
-- **Filter** opens in two steps: State, Label, Type or Mine, then its values, with a search for labels and
-  types. Each filter that is on stands below the buttons; its `×` removes it. The state *Recently
+- **Filter** opens in two steps: State, Label, Type, Mine or Project, then its values, with a search for
+  labels, types and projects. Project offers the projects with open tickets and takes one at a time; it
+  narrows the tree only. Each filter that is on stands below the buttons; its `×` removes it. The state *Recently
   closed* lists the closed tickets, read page by page.
 
 A search or a filter leaves what matches and its projects and counts the tickets found. It folds and unfolds
@@ -92,7 +93,8 @@ Summary and Activity. The rest stands in the tabs beside it, half and half:
 - **Testing**, only with the label `ready-to-test`: the testing instruction and the test links.
 
 The link `‹ <project>` above the ticket leads to its project. The sidebar's width is kept apart for tickets,
-projects and Herdr's own tabs, also over a restart. With Herdr's tabs in front it shows Files and Changes.
+projects and Herdr's own tabs, also over a restart. With Herdr's tabs in front it shows Files and Changes;
+their buttons at the right of the tab bar are there only then, as both follow the terminal's folder.
 
 ## Runners
 

@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from "bun:test";
-import { click, env, find, findText, load, mount, reset, runs, texts, walk } from "../harness";
+import { click, env, find, load, mount, reset, runs, texts, walk } from "../harness";
 
 const registry: any = await import("../../mods/bakers/core/registry.js");
 const front: any = await import("../../mods/bakers/core/front.js");
@@ -186,20 +186,27 @@ test("a click on a tab brings the terminals before it selects the tab", async ()
   expect(names.indexOf("layout.select main")).toBeLessThan(names.indexOf("tab.select"));
 });
 
-test("Files brings the terminals and its panel; it is not drawn as open beside a detail", async () => {
+test("Files and Changes show only while a space's terminals are in front", async () => {
   const Tabs = await load("bakers/main.js");
   space(tab("t1", "1", 1, { active: true }));
   env.shared["bakers.selected"] = "SHOP-41";
-  inFront("detail-ticket", false);
-  const root = mount(Tabs, { view: "shell.tabs" }).render();
-  expect(findText(root, "Changes")).toBeDefined();
-  expect(find(root, "panel-ticket")).toBeUndefined();
-  expect(find(root, "panel-files").calls.font_semibold).toBeUndefined();
+  const view = mount(Tabs, { view: "shell.tabs" });
+  const buttons = () => {
+    const root = view.render();
+    return ["panel-files", "panel-changes"].map((id) => Boolean(find(root, id)));
+  };
+  for (const detail of ["detail-ticket", "detail-project"]) {
+    inFront(detail, false);
+    expect(buttons()).toEqual([false, false]);
+  }
+  inFront("main");
+  expect(buttons()).toEqual([true, true]);
   env.calls.length = 0;
-  click(find(root, "panel-files"));
-  expect(runs()).toContainEqual(["layout.select", { stack: "center", child: "main" }]);
+  click(find(view.render(), "panel-files"));
   expect(runs()).toContainEqual(["layout.select", { stack: "panel-body", child: "files" }]);
   expect(runs()).toContainEqual(["layout.show", { id: "panel" }]);
+  env.spaces = [];
+  expect(buttons()).toEqual([false, false]);
 });
 
 test("the shown panel's own button hides it", async () => {

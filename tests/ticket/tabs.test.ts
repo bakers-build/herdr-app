@@ -64,7 +64,7 @@ test("openTicket gives the ticket a tab of the bar: lasting, or the preview", ()
   expect(ticketTabs.selectedTicket()).toBe(null);
 });
 
-test("closeAll closes every leftover ticket tab", () => {
+test("the closer closes every leftover ticket tab", () => {
   space(
     tab("t0", "Tickets", 1),
     tab("t5", "SHOP-41 working", 2),
@@ -72,15 +72,15 @@ test("closeAll closes every leftover ticket tab", () => {
     tab("t8", "1", 4),
   );
   env.panes = ["t0", "t5", "t6", "t8"].map((t) => modPane(t));
-  ticketTabs.closeAll();
+  ticketTabs.leftoverCloser()();
   expect(runs()).toEqual([
+    ["tab.close", { id: "t0" }], // the old list's own tab
     ["tab.close", { id: "t5" }],
     ["tab.close", { id: "t6" }],
-    ["tab.close", { id: "t0" }], // the old list's own tab
   ]);
 });
 
-test("closeAll keeps a ticket-named tab with a terminal and closes the bakers mod tab", () => {
+test("the closer keeps a ticket-named tab with a terminal and closes the bakers mod tab", () => {
   space(
     tab("t0", "Tickets", 1),
     tab("t5", "ABC-12 notes", 2),
@@ -93,10 +93,10 @@ test("closeAll keeps a ticket-named tab with a terminal and closes the bakers mo
     { pane: "p6", terminal: null, mod: "bakers", tab: "t6", title: "bakers" },
     { pane: "p7", terminal: null, mod: "other", tab: "t7", title: "other" },
   ];
-  ticketTabs.closeAll();
+  ticketTabs.leftoverCloser()();
   expect(runs()).toEqual([
-    ["tab.close", { id: "t6" }],
     ["tab.close", { id: "t0" }],
+    ["tab.close", { id: "t6" }],
   ]);
 });
 
@@ -114,7 +114,7 @@ test("frontTicket is the selected ticket while its detail is in front", () => {
   expect(ticketTabs.frontTicket()).toBe(null);
 });
 
-test("closeAll closes the tabs Tickets and Projects of every space, one with a terminal stays", () => {
+test("the closer closes the tabs Tickets and Projects of every space, one with a terminal stays", () => {
   env.spaces = [
     { id: "s1", name: "a", active: true, tabs: [tab("t0", "Tickets", 1), tab("t1", "1", 2)] },
     {
@@ -130,7 +130,7 @@ test("closeAll closes the tabs Tickets and Projects of every space, one with a t
     { pane: "p1", terminal: "t12", tab: "t1", title: "zsh" },
     { pane: "p4", terminal: "t13", tab: "t4", title: "zsh" },
   ];
-  ticketTabs.closeAll();
+  ticketTabs.leftoverCloser()();
   expect(runs()).toEqual([
     ["tab.close", { id: "t0" }],
     // the space would end with its last tab

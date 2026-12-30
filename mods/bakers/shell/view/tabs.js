@@ -10,7 +10,8 @@
 // - before Herdr's tabs stand those of the open projects and tickets (core/opened.js), each with a
 //   close control, the preview dashed; while one is in front no tab of Herdr's is drawn as active, the
 //   wheel changes none, and the panel is not Herdr's: syncPanel waits;
-// - the panel buttons are the `tabs.panel` contributions that are enabled, as text.
+// - the panel buttons are the `tabs.panel` contributions that are enabled, as text; they follow a
+//   terminal's folder, so they show only while a space's terminals are in front.
 // The window button icons are Herdr's own, mods/tabs/win-*.svg, shipped with every install.
 import { div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
@@ -80,12 +81,10 @@ export default class BakersTabs {
     storage.set("panels", JSON.stringify(this.panels));
   }
 
-  /** The button of a panel: with an open object in front it brings the terminals, whose folder Files
-   *  and Changes follow. @param {string | undefined} space @param {string} id @param {boolean} on */
+  /** The button of a panel. @param {string | undefined} space @param {string} id @param {boolean} on */
   togglePanel(space, id, on) {
     if (on) return hidePanel();
     if (space) this.remember(space, id);
-    if (isDetail()) showTerminals();
     showPanel(id);
   }
 
@@ -280,7 +279,7 @@ export default class BakersTabs {
     this.syncPanel(space, panel, body, [...listed, ...ids.filter((id) => !listed.includes(id))]);
     /** @param {string} id @param {string} label @param {boolean} bordered */
     const panelButton = (id, label, bordered) => {
-      const on = !detail && Boolean(panel && !panel.hidden && body?.active === id);
+      const on = Boolean(panel && !panel.hidden && body?.active === id);
       return h_flex()
         .id(`panel-${id}`)
         .h(26)
@@ -391,7 +390,11 @@ export default class BakersTabs {
             ),
           ),
       )
-      .children(panels.map((def) => panelButton(def.id, def.label, Boolean(def.bordered))))
+      .children(
+        detail || !space
+          ? []
+          : panels.map((def) => panelButton(def.id, def.label, Boolean(def.bordered))),
+      )
       .when(Boolean(w?.buttons), (el) =>
         // window() is null without a window (herdr-app check); then w?.buttons is false.
         !w

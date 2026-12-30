@@ -6,7 +6,7 @@
 // it taken (keyboardAsked). Each front has a panel width of its own (syncWidth).
 import { focused, layout, panes, run, setShared, shared, spaces } from "herdr";
 import { findNode, writingTree } from "./herdr.js";
-import { overlayOpen, pressGoesOn } from "./overlays.js";
+import { closedByKey, overlayOpen, pressGoesOn } from "./overlays.js";
 import { get } from "./registry.js";
 import { share } from "./signal.js";
 
@@ -30,6 +30,8 @@ const defaultWidth = (f) =>
 const LAG_MS = 2000;
 /** For this long another tab or space is taken for the answer to the mod's own command. */
 const OWN_MS = 1000;
+/** For this long after a start the first tab is one Herdr brought back, not a new one. */
+const START_MS = 5000;
 /** A sidebar narrower than this shows no tree (Herdr's own button makes it 44 px). */
 const NARROW = 120;
 /** The sidebar's width as installed. */
@@ -38,20 +40,26 @@ const TREE = 280;
 /** @type {{ space: string | null, tab: string | null, terminal: string | null } | null} the last look:
  *  the active tab, and the layout's terminal that had the keyboard; null before it */
 let seen = null;
+/** @type {number | null} when it first looked and there was no tab */
+let waiting = null;
 let ownAt = Number.NEGATIVE_INFINITY;
 /** @type {(() => boolean | null) | null} a press where Herdr's agents stand, and whether it was theirs;
  *  null while an overlay it closes may still be open */
 let pressed = null;
 /** Whether the keyboard goes back to the tree or the detail once no overlay is open. */
 let owed = false;
+/** Whether an open overlay showed a detail whose terminal shall get the keyboard. */
+let given = false;
 /** @type {{ front: Front, at: number, size: Size } | null} whose width the panel has, since when */
 let width = null;
 
 export function _resetForTests() {
   seen = null;
+  waiting = null;
   ownAt = Number.NEGATIVE_INFINITY;
   pressed = null;
   owed = false;
+  given = false;
   width = null;
 }
 
@@ -116,9 +124,13 @@ export function giveBackKeyboard() {
   returnKeyboard();
 }
 
-/** A tick: gives back the keyboard owed, unless something else is to get it by now. */
+/** A tick: gives back the keyboard owed, or the one an overlay had that closed, which Herdr gives nobody;
+ *  not when something else has it or is to get it by now. */
 export function returnKeyboard() {
-  if (!owed || overlayOpen()) return;
+  if (overlayOpen()) return;
+  const left = closedByKey() && !given && !focusedBlock();
+  given = false;
+  if (!owed && !left) return;
   owed = false;
   if (isDetail() && !shared("bakers.focus")) askKeyboard();
 }
@@ -132,6 +144,7 @@ export const keyboardAsked = () => /** @type {any} */ (shared("bakers.keyboard")
 export function showDetail(kind, { keyboard = true } = {}) {
   if (!show(kind)) return;
   share("bakers.detail", kind);
+  given = !keyboard && overlayOpen();
   if (keyboard) askKeyboard();
   else share("bakers.keyboard", null);
 }
@@ -175,8 +188,15 @@ export function followTerminals(now = Date.now()) {
   const next = look();
   // A window just started has no spaces yet, or one without its tab; the first tab that comes is no
   // change of the user's.
-  if (!before && !next.tab) return;
+  if (!before && !next.tab) {
+    waiting ??= now;
+    return;
+  }
   seen = next;
+  if (!before && waiting !== null && now - waiting > START_MS) {
+    if (isDetail()) showTerminals();
+    return;
+  }
   if (!before && isDetail()) giveBackKeyboard(); // Herdr gives it to the hidden terminal
   const theirs = pressed?.();
   const agent = theirs && focused()?.pane != null;

@@ -1,7 +1,5 @@
 // ticket/window: what the ticket module does once per window: load the store and keep the My runs
-// count published; after that nothing is read unless asked for. It closes the tabs left
-// from versions that had tickets and their lists as tabs.
-import { closeAll } from "./tabs.js";
+// count published; after that nothing is read unless asked for.
 import { publishMyRuns, ready } from "./store.js";
 import { loadChoices } from "../project/state.js";
 import { follow } from "../core/signal.js";
@@ -13,7 +11,6 @@ export function windowTask() {
     async run(cx) {
       // the count follows what is read later, also while the tree is not drawn
       follow(cx, publishMyRuns);
-      closeAll();
       // New ticket draws its project choice from the project list in its first frame
       loadChoices().catch(() => null);
       await ready();

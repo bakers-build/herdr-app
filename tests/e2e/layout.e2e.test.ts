@@ -72,6 +72,7 @@ const PATCHES: Record<string, [string, string][]> = {
   ],
   "shell/view/tabs.js": [
     [`.id(\`object-\${o.kind}-\${o.id}\`)`, at('"tab-" + o.id')],
+    [".id(`panel-${id}`)", at('"panel-" + id')],
     [`.id(\`object-\${o.kind}-\${o.id}-close\`)`, at('"close-" + o.id')],
   ],
   "ui/components/menu.js": [[`.id(\`pick-\${it.key}\`)`, at('"pick-" + it.key')]],
@@ -306,6 +307,48 @@ describe.skipIf(!ON)("the tree layout", () => {
     type("12");
     await Bun.sleep(800);
     expect(shell.typed()).toBe("");
+  }, 40_000);
+
+  test("the tree hears the keys after Esc closed the palette, and a run's terminal keeps its own", async () => {
+    const palette = async () => {
+      run("bakers.actions");
+      await until("the palette", () => overlays().includes("bakers"));
+      await Bun.sleep(900); // it has the keyboard
+      xdotool("key", "Escape");
+      await until("the palette to close", () => !overlays().includes("bakers"));
+      await Bun.sleep(700);
+    };
+    await openProject();
+    await Bun.sleep(700);
+    await palette();
+    xdotool("key", "Down"); // its first ticket
+    await inFront("detail-ticket");
+
+    const agent = recorder("typed-over");
+    const labels = { "bakers.ticket": tickets[0], "bakers.run": "8" };
+    const terminal = startTerminal(win, labels, agent.argv);
+    await openTicket(tickets[0]);
+    await until("the run's terminal", () => terminalsIn(win.home, "run-stack").includes(terminal));
+    await agent.ready();
+    click((await boxes("side")).side.x + 100, 600);
+    type("ab");
+    await until("the typed text", () => agent.typed() === "ab");
+    await palette();
+    type("cd");
+    await until("the text typed after it", () => agent.typed() === "abcd");
+    run("terminal.kill", { terminal });
+  }, 60_000);
+
+  test("Files and Changes are in the bar only while a space's terminals are in front", async () => {
+    const buttons = async (part: string) =>
+      Object.keys(await boxes(part)).filter((n) => n.startsWith("panel-"));
+    await openTicket(tickets[0]);
+    expect(await buttons("ticket-panel")).toEqual([]);
+    await openProject();
+    expect(await buttons("project-panel")).toEqual([]);
+    run("tab.new", { name: "files" });
+    await inFront("main");
+    expect(await buttons("panel-files")).toEqual(["panel-files", "panel-changes"]);
   }, 40_000);
 
   test("an arrow key in the search opens a row and leaves the field the keyboard", async () => {
@@ -635,6 +678,48 @@ describe.skipIf(!ON)("the tree layout", () => {
     }
     await fit();
   }, 40_000);
+
+  const spaceTabs = (): { id: string; name: string }[] =>
+    (cli("ls").json?.spaces ?? []).flatMap((s: any) => s.tabs ?? []);
+
+  test("a restart closes the tabs Tickets and Projects of older versions, not one with a terminal", async () => {
+    const shell = recorder("tickets");
+    run("tab.new", { name: "Tickets", argv: shell.argv });
+    await shell.ready();
+    run("tab.new", { mod: "bakers", props: { view: "ticket.list" }, name: "Tickets" });
+    run("tab.new", { mod: "bakers", props: { view: "project.list" }, name: "Projects" });
+    const old = () =>
+      spaceTabs()
+        .map((t) => t.name)
+        .filter((n) => n === "Tickets" || n === "Projects")
+        .sort();
+    await until("the old tabs", () => old().length === 3);
+    await Bun.sleep(1500); // this window looks for them no more
+    expect(old()).toEqual(["Projects", "Tickets", "Tickets"]);
+    await close();
+    await start();
+    await until("the old tabs to close", () => old().join() === "Tickets", 15_000);
+    await Bun.sleep(1500);
+    expect(old()).toEqual(["Tickets"]);
+    expect(statusErrors(cli("status").json)).toEqual([]);
+  }, 60_000);
+
+  test("the first space made after a start without any comes to the front", async () => {
+    await openTicket(tickets[0]);
+    for (const { id } of cli("ls").json.spaces) run("space.close", { id, confirmed: true });
+    await until("the spaces to end", () => spaceTabs().length === 0);
+    await close();
+    await start();
+    await Bun.sleep(7000); // longer than Herdr's own tabs take to come
+    expect(activeChild(win.home, "center")).toBe("detail-ticket");
+    const shell = recorder("first");
+    run("space.new", { name: "first", folder: win.home });
+    await inFront("main");
+    run("tab.new", { name: "first", argv: shell.argv });
+    await shell.ready();
+    type("mn");
+    await until("the typed text", () => shell.typed() === "mn");
+  }, 60_000);
 
   test("an update from the layout with the rail shows the tree and opens a ticket half and half; a second one changes nothing", async () => {
     const file = (...path: string[]) => join(win.home, ...path);

@@ -79,20 +79,20 @@ mods/bakers/
     store.js                      the open tickets of every readable project in memory,
                                   refresh, the read of one ticket, derived facts, the workspace
                                   catalogs
-    filter.js                     the tree's filter (My runs, Mine, State, Label, Type; shared as
+    filter.js                     the tree's filter (My runs, Mine, State, Label, Type, Project; shared as
                                   bakers.filter), applied to the records
     fields.js                     the properties edited in place: choices, one checked save
     placement.js                  where a ticket's content stands, compared with the web's page
-    tabs.js                       the selection (bakers.selected): opens a ticket in the middle; closes
-                                  the tabs older versions left
+    tabs.js                       the selection (bakers.selected): opens a ticket in the middle; the
+                                  window task that closes the tabs older versions left
     terminal.js                   a ticket's live run terminal, its area in the panel, the overlay
     exec.js                       Execute: a shell beside the run (`hc run --bg`), found again
                                   by its labels, ordered by opened
     needs.js                      whether a ticket needs you, and why: its run terminal says so
     watch.js                      the window task that has a ticket read when a terminal of its
                                   run starts, ends or stops working
-    window.js                     the window task that loads the tickets once, keeps the My runs
-                                  count and closes leftover tabs
+    window.js                     the window task that loads the tickets once and keeps the My
+                                  runs count
     presenter/                    view modes, one ticket → props: full, context, search, counts;
                                   tree (the sidebar's rows), filter (its menu and chips in words), runs (a
                                   project's), runner, field/agent-line
@@ -194,7 +194,7 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `project.action` | e.g. `space` | `{ order, label, of(uuid) → { action, reason } }`: a button in the open project's header, after Open on the web, which performs `action`; with a `reason` (else null) it is off and the reason stands below the header | `runner` |
 | `palette.rows` | e.g. `runner.start`, `machine.include`, `shell.spaces` | `{ group?, rows(query) → { key, label, reason?, action }[] }`: rows of the actions palette under `group`, else under Bakers | `runner`, `machine`, `shell` |
 | `status.item` | e.g. `ticket` | `{ order, route }` | `ticket` |
-| `window.task` | `ticket.refresh`, `ticket.requested`, `ticket.watch`, `runner.load`, `runner.requested`, `runner.jobs`, `machine.follow`, `machine.adds`, `thread.refresh`, `shell.front`, `shell.areas` | `{ every?, run(cx) }`: run when the status block starts and then every `every` ms; without `every` only once (`ticket.refresh`, `ticket.requested`) | `ticket`, `runner`, `machine`, `thread`, `shell` |
+| `window.task` | `ticket.refresh`, `ticket.leftover`, `ticket.requested`, `ticket.watch`, `runner.load`, `runner.requested`, `runner.jobs`, `machine.follow`, `machine.adds`, `thread.refresh`, `shell.front`, `shell.areas` | `{ every?, run(cx) }`: run when the status block starts and then every `every` ms; without `every` only once (`ticket.refresh`, `ticket.requested`) | `ticket`, `runner`, `machine`, `thread`, `shell` |
 | `command` | a key command's name (`goto`, `new`, `tickets`, `panel`, `open`, `actions`, `project`) | `{ label?, run(arg, ctx) }`: `arg` is the text after the name, `ctx = { width, left }` (the status bar width, the x of its left edge); a command with a `label` is listed in the actions palette, in registry order | `ticket`, `project` (`project:<uuid>`, a toast's click) |
 | `tabs.decorate` | none today | `{ decorate(tab, info) → { label?, dot? } \| null }`: `info = { kind, key, rest }` (`kind`, `key` and `rest` are null on a plain tab); `dot` is a theme token | none |
 | `tabs.panel` | panel child id (`files`, `changes`) | `{ order, label, bordered, enabled?() }`: the panel's children while Herdr's tabs are in front | `shell` |
@@ -219,8 +219,8 @@ A type is any string. The registry knows none of them. The types the mod uses:
   the key commands through `command`. One command is its own, `bakers.work`: it takes the work an
   overlay left (see Who loads, and when).
 - `shell.tabs` asks every `tabs.decorate` about every tab. The merged result takes the first
-  label and the first dot, in registry order. Before Herdr's tabs stand those of the open objects. With Herdr's tabs in front the panel buttons are the `tabs.panel` definitions that are enabled, in
-  order.
+  label and the first dot, in registry order. Before Herdr's tabs stand those of the open objects. Only while a space with Herdr's tabs is in
+  front the bar has the panel buttons: the `tabs.panel` definitions that are enabled, in order.
 
 **`register.js`.** Each module, and `ui` for its generic parts, has a `register.js` that
 exports `register()`. It defines the module's contributions, among them its routes, one per
@@ -329,6 +329,12 @@ These ids are stored in layout files, so none is ever renamed.
 - **The sidebar beside it.** `core/side.js` shows the tab chosen for the kind (`bakers.sideTab`), or
   nothing while the user keeps it hidden. It switches the panel once per change, so Herdr's own commands
   on the panel are not fought.
+- **After an overlay** of the mod closed over an open object, Herdr gives the keyboard to nobody. So
+  `returnKeyboard` has the tree or the detail take it, unless a terminal beside the detail has it, one is to
+  get it, or a press outside closed the overlay and put it somewhere itself.
+- **After a start** Herdr's spaces, tabs and panes arrive one after the other. The first tab within 5 s
+  is one Herdr brought back, and the open object stays in front; a later one is the user's and brings the terminals.
+  Tabs of older versions are looked for in each space for 10 s after it came (`ticket.leftover`).
 - **The panel's width** is kept for each front (`bakers.widths`), as a weight beside the middle's 2:
   Herdr changes both weights when the divider is dragged.
 - **Known gap.** Herdr reports no change for the agent whose pane had the keyboard last. A press on it is

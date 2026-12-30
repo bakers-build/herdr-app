@@ -273,6 +273,63 @@ test("after a start a space that comes before its tab does not bring the termina
   expect(f.keyboardAsked()).toMatchObject({ by: "tree" }); // the hidden terminal loses it
 });
 
+test("the first space made long after a start without any brings the terminals", () => {
+  env.spaces = [];
+  env.layout = tree({ center: "detail-ticket" });
+  f.followTerminals(NOW);
+  tabs(["a"], "a");
+  clock = NOW + 6000;
+  f.followTerminals(clock);
+  expect(selected()).toEqual([["layout.select", { stack: "center", child: "main" }]]);
+  expect(f.keyboardAsked()).toBe(null); // the terminal keeps it
+});
+
+/** Opens an overlay of the mod over an open ticket, with nothing owed. */
+async function covered() {
+  tabs(["a"], "a");
+  env.layout = tree({ center: "detail-ticket" });
+  const past = await openList("ticket.actions");
+  f.returnKeyboard();
+  expect(f.keyboardAsked()).toBe(null); // the overlay has it
+  return past;
+}
+
+test("an overlay that closed over a detail gives the tree the keyboard, once", async () => {
+  await covered();
+  retire("list");
+  f.returnKeyboard();
+  expect(f.keyboardAsked()).toMatchObject({ by: "tree" });
+  env.shared["bakers.keyboard"] = null;
+  f.returnKeyboard();
+  expect(f.keyboardAsked()).toBe(null);
+});
+
+test("an overlay a press outside closed leaves the keyboard where the press put it", async () => {
+  const past = await covered();
+  past();
+  retire("list");
+  f.returnKeyboard();
+  expect(f.keyboardAsked()).toBe(null);
+});
+
+test("a terminal beside the detail that has the keyboard after an overlay keeps it", async () => {
+  await covered();
+  env.focused = { space: null, tab: null, pane: null, terminal: "t-run" };
+  retire("list");
+  f.returnKeyboard();
+  expect(f.keyboardAsked()).toBe(null);
+});
+
+test("an overlay that closed over the terminals asks for nothing, also not later", async () => {
+  await covered();
+  env.layout = tree();
+  retire("list");
+  f.returnKeyboard();
+  env.layout = tree({ center: "detail-ticket" });
+  f.returnKeyboard();
+  expect(f.keyboardAsked()).toBe(null);
+});
+
 const BOUNDS = { x: 0, y: 40, width: 280, height: 500 };
 const press = (x: number, y: number) =>
   f.pressedOutside({ position: { x, y }, bounds: BOUNDS }, NOW);

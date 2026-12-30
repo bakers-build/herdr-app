@@ -18,7 +18,7 @@ import Runs from "./view/runs.js";
 import Testing, { testable } from "./view/testing.js";
 import * as commands from "./view/commands.js";
 import { windowTask } from "./window.js";
-import { openTicket, selectedTicket, selectTicket } from "./tabs.js";
+import { leftoverCloser, openTicket, selectedTicket, selectTicket } from "./tabs.js";
 import { openRun, runArea, runChild, showAgent } from "./terminal.js";
 import { watchTask } from "./watch.js";
 import { openRoute } from "../core/router.js";
@@ -44,7 +44,7 @@ import { getStore, requestRefresh, serve } from "./store.js";
 
 export function register() {
   // A ticket opens in the middle, never as a tab: the kind recognises leftover "<ID> <state>" tabs,
-  // which the window task closes; it has no route.
+  // which a window task closes; it has no route.
   define("tab", "ticket", {
     match: /^([A-Z][A-Z0-9_]*-\d+) (\S+)$/, // group 1 = key, group 2 = the name's state part
   });
@@ -118,6 +118,7 @@ export function register() {
     route: "ticket.project-runs",
   });
   define("window.task", "ticket.refresh", windowTask());
+  define("window.task", "ticket.leftover", { every: 1000, run: leftoverCloser() });
   // what is asked for (a refresh, a ticket) is read here, also while the tree is not drawn
   define("window.task", "ticket.requested", {
     run: (/** @type {import("gpui-kit").AsyncContext} */ cx) => {

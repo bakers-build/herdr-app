@@ -2,12 +2,12 @@
 // (core/opened.js) but never one of Herdr's: the selection (shared "bakers.selected") is the one source,
 // and the block detail-ticket follows it.
 // The tab kind "ticket" (ticket/register.js) only recognises leftover ticket tabs of older versions,
-// which the window task closes with their lists' tabs.
+// which a window task closes with their lists' tabs.
 import { panes, shared, spaces } from "herdr";
 import { front, ownRun, showDetail } from "../core/front.js";
 import { noteOpen } from "../core/opened.js";
 import { share } from "../core/signal.js";
-import { closeWhere } from "../core/tabs.js";
+import { parseName } from "../core/tabs.js";
 
 const KIND = "ticket";
 
@@ -32,26 +32,49 @@ export function openTicket(id, { as, ...opts } = {}) {
  *  keyboard; else null. @returns {string | null} */
 export const frontTicket = () => (front() === KIND ? selectedTicket() : null);
 
-/** Whether a tab holds only bakers mod panes: no terminal, so closing it ends no shell or run.
- *  @param {string} tabId @param {import("herdr").PaneInfo[]} all */
-function onlyModPanes(tabId, all) {
-  const mine = all.filter((p) => p.tab === tabId);
-  return mine.length > 0 && mine.every((p) => p.terminal == null && p.mod === "bakers");
+/** Whether a tab holds only bakers mod panes: no terminal, so closing it ends no shell or run. A tab
+ *  whose panes Herdr has not all told yet does not count.
+ *  @param {import("herdr").TabInfo} tab @param {import("herdr").PaneInfo[]} all */
+function onlyModPanes(tab, all) {
+  const mine = all.filter((p) => p.tab === tab.id);
+  return (
+    mine.length >= Math.max(1, tab.panes) && mine.every((p) => !p.terminal && p.mod === "bakers")
+  );
 }
 
 /** The tabs older versions kept for their lists. */
 const LISTS = ["Tickets", "Projects"];
+/** For this long after a space showed up its tabs and their panes may still arrive. */
+const ARRIVE_MS = 10_000;
 
-/** Closes what older versions left as tabs: tickets, and in every space the tabs Tickets and
- *  Projects. Only a tab whose every pane is a bakers mod pane, never one with a terminal or a run; a
- *  space that would lose its last tab, and end with it, gets a terminal tab first. */
-export function closeAll() {
-  const all = panes();
-  closeWhere(KIND, ({ tab }) => tab.status == null && onlyModPanes(tab.id, all));
-  for (const space of spaces()) {
-    const old = space.tabs.filter((t) => LISTS.includes(t.name) && onlyModPanes(t.id, all));
-    if (old.length && old.length === space.tabs.length)
-      ownRun("tab.new", { space: space.id, focus: false });
-    for (const t of old) ownRun("tab.close", { id: t.id });
-  }
+/** A window task's tick that closes what older versions left as tabs: tickets, and in every space the
+ *  tabs Tickets and Projects. A window just started has no spaces yet, so it looks at each space for a
+ *  while after that came. Only a tab whose every pane is a bakers mod pane goes, never one with a
+ *  terminal or a run; a space that would lose its last tab, and end with it, gets a terminal tab first.
+ *  @returns {() => void} */
+export function leftoverCloser() {
+  /** @type {Map<string, number>} when each space came */
+  const since = new Map();
+  /** @type {Set<string>} the tabs closed: spaces() may still tell them */
+  const gone = new Set();
+  return () => {
+    const now = Date.now();
+    const all = panes();
+    for (const space of spaces()) {
+      if (!since.has(space.id)) since.set(space.id, now);
+      if (now - Number(since.get(space.id)) > ARRIVE_MS) continue;
+      const left = space.tabs.filter((t) => !gone.has(t.id));
+      const old = left.filter(
+        (t) =>
+          (LISTS.includes(t.name) || (parseName(t.name)?.kind === KIND && t.status == null)) &&
+          onlyModPanes(t, all),
+      );
+      if (old.length && old.length === left.length)
+        ownRun("tab.new", { space: space.id, focus: false });
+      for (const t of old) {
+        gone.add(t.id);
+        ownRun("tab.close", { id: t.id });
+      }
+    }
+  };
 }
