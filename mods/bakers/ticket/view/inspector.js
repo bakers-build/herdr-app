@@ -1,5 +1,5 @@
-// ticket/view/inspector: the Ticket panel's inspector groups (view/context.js draws them beside
-// the canvas, or below it in a narrow panel, in the order of ticket/placement.js):
+// ticket/view/inspector: the groups of the tab Properties (view/properties.js draws them in the order of
+// ticket/placement.js):
 // Properties (one field per line; Type and Recipe menus, label × and +), Relations and Code
 // (collapsed, with their summary), then the panel's own
 // Links, Status (Frozen) and Agent and runner. Each group is `group-<slug>`.
@@ -23,7 +23,7 @@ import { dot } from "../../ui/components/dot.js";
 import { statusLine } from "../../ui/components/status-line.js";
 import { heading, mono } from "../../ui/components/text.js";
 
-/** @typedef {(panel: any, vm: any, page: any) => any} Renderer */
+/** @typedef {(panel: any, vm: any) => any} Renderer */
 
 /** A group of the inspector, `group-<slug>`, ruled off above. @param {string} item @param {any} content */
 const group = (item, content) =>

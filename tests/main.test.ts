@@ -24,12 +24,17 @@ test("bakers routes each placement to its view by props().view", async () => {
     "thread.list",
     "thread.main",
     "ticket.actions",
+    "ticket.comment",
+    "ticket.comments",
     "ticket.context",
     "ticket.field-picker",
     "ticket.project-runs",
+    "ticket.properties",
     "ticket.run",
     "ticket.run-bar",
+    "ticket.runs",
     "ticket.status",
+    "ticket.testing",
     "ticket.tree",
   ]);
   for (const view of names) {

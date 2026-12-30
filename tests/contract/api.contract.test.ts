@@ -230,7 +230,10 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
           uuid: r.id,
           state: r.state,
           agent: r.agent ?? r.harness ?? null,
+          number: r.drupal_internal__id,
+          step: r.state_at_start ?? null,
           started_at: r.started_at ?? null,
+          ended_at: r.closed_date ?? null,
           closed: Boolean(r.closed),
           owner: r.conductor_id?.owner_user_id?.id ?? null,
           executor: null, // the list does not read it
@@ -287,6 +290,32 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
     expect(Array.isArray(rows)).toBe(true);
     const wanted = new Set(list.slice(0, 5).map((t: any) => t.id));
     for (const r of rows) expect(wanted.has(r.ticket_id?.id)).toBe(true);
+  });
+
+  test("a ticket's runs tell their number, step and end", async () => {
+    const rows = await api.search("bb_run", "ticket", {
+      filter: [["ticket_id.project_id.id", "=", PROJECT]],
+      fields: {
+        "bb_run--ticket": ["drupal_internal__id", "state_at_start", "closed_date", "ticket_id"],
+      },
+      include: ["ticket_id"],
+      limit: 50,
+      all: true,
+    });
+    expect(rows.length).toBeGreaterThan(0);
+    // The seeded runs began in no step and have not ended: the fields are there, empty.
+    for (const r of rows) {
+      expect(Number(r.drupal_internal__id)).toBeGreaterThan(0);
+      for (const field of ["state_at_start", "closed_date"]) expect(field in r).toBe(true);
+    }
+    // the ticket's own read brings the same, as the tab Run takes it
+    const one = rows[0];
+    const { runs } = await tickets.readTicket(one.ticket_id.identifier);
+    expect(runs.find((r: any) => r.uuid === one.id)).toMatchObject({
+      number: Number(one.drupal_internal__id),
+      step: one.state_at_start,
+      ended_at: one.closed_date,
+    });
   });
 
   test("readTicket reads the comments apart and equal to include=comments", async () => {

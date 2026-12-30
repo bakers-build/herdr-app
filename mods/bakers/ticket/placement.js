@@ -1,4 +1,4 @@
-// ticket/placement: where the Ticket panel (view/context.js) puts a ticket's content, per region,
+// ticket/placement: where the open ticket (view/context.js and the tabs beside it) puts its content, per region,
 // declared once so the panel draws from it and a test compares it with the web ticket page's
 // placement (bakers.build, bb_ticket full display). placementDrift is a port of bakers-ui's
 // placementDrift; every difference is named in README.md under "## Terminal deviations".
@@ -6,11 +6,11 @@
 
 /** The panel's regions, each in screen order. properties: the fields under
  *  Properties, one per line, relations: the collapsed Relations block
- *  (view/inspector.js draws from these); below: the run
- *  under the panel; tabs: the ticket's tabs; actions: ticketActions (operations/actions.js) in its order;
+ *  (view/inspector.js draws from these); side: the tabs beside the
+ *  ticket; testing: what the tab Testing holds; actions: ticketActions (operations/actions.js) in its order;
  *  edit: the fields of the Edit... dialog (form/edit.js ticketEditForm). */
 export const PANEL_PLACEMENT = {
-  canvas: ["Description", "Acceptance criteria", "Documents", "Summary", "Comments", "Activity"],
+  canvas: ["Description", "Acceptance criteria", "Documents", "Summary", "Activity"],
   documents: ["Spec", "Plan", "Test plan", "Review"],
   inspector: ["Properties", "Relations", "Code", "Links", "Status", "Agent and runner"],
   properties: [
@@ -26,8 +26,7 @@ export const PANEL_PLACEMENT = {
   ],
   relations: ["parent_id", "blocked_by", "origin"],
   code: ["branch_name", "base_branch"],
-  below: ["Live run"],
-  tabs: ["Overview", "Testing", "Runs"],
+  side: ["Run", "Properties", "Comments", "Testing"],
   testing: ["Instruction", "Test links"],
   actions: [
     "Edit",

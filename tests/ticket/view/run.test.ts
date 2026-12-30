@@ -101,6 +101,7 @@ test("the agent's tab comes first and is active; it has no close", async () => {
     "t7",
     "this computer",
     "Execute",
+    "Large",
   ]);
   expect(find(tree, "run-tab-agent")).toBeTruthy();
   expect(find(tree, "run-close-agent")).toBeFalsy();

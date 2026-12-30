@@ -87,6 +87,14 @@ export function syncSide() {
   else hidePanel();
 }
 
+/** The next tab of an object, round and round; a hidden side shows again. @param {string} kind
+ *  @param {string} id */
+export function nextSideTab(kind, id) {
+  const tabs = sideTabs(kind, id);
+  const at = tabs.findIndex((t) => t.id === chosenTab(kind, id)?.id);
+  if (tabs.length) showSide(kind, tabs[(at + 1) % tabs.length].id);
+}
+
 /** @param {boolean} hidden */
 function setHidden(hidden) {
   share("bakers.sideHidden", hidden);

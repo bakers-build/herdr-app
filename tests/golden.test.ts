@@ -150,7 +150,7 @@ test("golden: ticket.tree", async () => {
   expect(serialise(view.render())).toMatchSnapshot();
 });
 
-test("golden: ticket.context, the whole ticket in the panel", async () => {
+test("golden: ticket.context, the ticket in the middle", async () => {
   env.terminals = [
     {
       address: "studio-mac/t7",

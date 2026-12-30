@@ -238,10 +238,9 @@ Every other difference, one line each (`tests/ticket/placement.test.ts` fails on
 missing here or no longer true):
 
 - `canvas:sub-tickets` — the mod does not read sub-tickets
-- `canvas:runs` — the runs are the Runs tab, as on the web; the Overview keeps no Runs zone
+- `canvas:runs` — the runs are in the tab Run beside the ticket
 - `canvas:summary` — on the web the summary is the header band's; the panel keeps it as a read-only zone
-- `canvas:comments` — the web has no comments zone; the panel keeps the whole thread
-- `canvas:activity` — the web shows activity in its run trail; the panel keeps its Activity list
+- `canvas:activity` — the web shows activity in its run trail; the ticket's middle keeps an Activity list
 - `inspector:reviews` — the inspector has no Reviews group: a review is read in its document tab and under Comments
 - `inspector:ticket-overview-sidebar` — the web's addon slot; the mod draws no addons
 - `inspector:billing` — the mod does not read billing
@@ -257,8 +256,14 @@ missing here or no longer true):
 - `code:environments` — the mod does not read environments
 - `code:env-vars` — the mod does not read environment variables
 - `code:deployments` — the mod does not read deployments
-- `below:live-run` — the live run shows below the panel, which the web has no place for
-- `tabs:markdown` — the panel draws Markdown itself; there is no source view
+- `side:run` — the live run's terminal, else the earlier runs: Herdr shows the terminal itself
+- `side:properties` — the web's inspector is a column beside its canvas; here it is a tab
+- `side:comments` — the web has no list of comments; the tab has the whole thread
+- `side:testing` — the web's tab Testing, beside the ticket's text instead of in its place
+- `tabs:overview` — the ticket's text always stands in the middle; no tab leads to it
+- `tabs:testing` — see `side:testing`
+- `tabs:runs` — see `side:run`
+- `tabs:markdown` — the mod draws Markdown itself; there is no source view
 - `testing:ticket-testing-sidebar` — the web's addon slot on the Testing tab; the mod draws no addons
 - `actions:addons` — the mod draws no addons
 - `actions:copy-link` — the mod does not know the ticket's web address

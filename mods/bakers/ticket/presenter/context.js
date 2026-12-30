@@ -1,9 +1,8 @@
 // ticket/presenter/context: a ticket as the right panel shows it (R2-3), in the places of the web
 // ticket page (ticket/placement.js): the canvas zones (the Markdown sections Description, the one
-// editable, and the read-only comments Acceptance criteria and Summary, the run trail, the documents, Activity) and the inspector
-// groups (Properties, Relations, Code, Links, Status, Agent and runner). The panel draws them
-// beside the document (view/document.js).
-import { age, agentName, toMs } from "../../core/format.js";
+// editable, and the read-only comments Acceptance criteria and Summary, the documents, Activity) and the inspector
+// groups (Properties, Relations, Code, Links, Status, Agent and runner), the comments and the runs, which stand in the tabs beside it.
+import { age, agentName, dateTime, duration, toMs } from "../../core/format.js";
 import { sectionText } from "../form/section.js";
 import { PANEL_PLACEMENT } from "../placement.js";
 import { activeRun, fieldEditable, fieldValue, isClosed } from "../rules.js";
@@ -92,7 +91,7 @@ function hostOf(href) {
 }
 
 /**
- * The Testing tab: offered while the ticket carries ready-to-test; the newest testing_instruction
+ * The Testing tab, there while the ticket carries ready-to-test: the newest testing_instruction
  * and the test links (report, ddev, entry), each named by its title, host or URL.
  * @param {any} detail
  */
@@ -102,7 +101,6 @@ export function testing(detail) {
     [...(detail.comments ?? [])].reverse().find((c) => c.type === "testing_instruction")?.body ??
     null;
   return {
-    available: (tk.labels ?? []).includes("ready-to-test"),
     instruction,
     empty: instruction ? null : "Nothing to test yet.",
     links: (tk.links ?? []).flatMap((/** @type {any} */ l) => {
@@ -112,6 +110,9 @@ export function testing(detail) {
     }),
   };
 }
+
+/** The label a ticket is tested with. */
+export const READY_TO_TEST = "ready-to-test";
 
 /** What happened, in words: bb_activity's kind with its states. @param {any} a */
 function activityText(a) {
@@ -140,23 +141,40 @@ export function estimateText(s) {
 }
 
 /**
- * The web's run trail: the two newest runs by start, oldest first, after "+N earlier"; all of
- * them for the expanded list. @param {any[] | undefined} runs @param {number} now
+ * Every run, the newest first: its line and what a click unfolds.
+ * @param {any[] | undefined} runs @param {number} now @param {string | null} reason why a run that
+ *   goes on has no terminal here
  */
-function runTrail(runs, now) {
+function runList(runs, now, reason) {
+  const began = (/** @type {any} */ r) => toMs(r.started_at) ?? 0;
   const all = [...(runs ?? [])]
-    .sort((a, b) => (toMs(a.started_at) ?? 0) - (toMs(b.started_at) ?? 0))
-    .map((r) => ({
-      state: r.state,
-      agent: agentName(r.agent),
-      age: age(now - (toMs(r.started_at) ?? now)),
-    }));
-  const steps = all.slice(-2);
+    .sort((a, b) => began(b) - began(a))
+    .map((r) => {
+      const [start, end] = [toMs(r.started_at), toMs(r.ended_at)];
+      /** @type {[string, string][]} */
+      const facts = [
+        ["Result", r.state ?? ""],
+        ["Agent", agentName(r.agent)],
+        ["Started", dateTime(start)],
+        ["Ended", r.closed ? dateTime(end) : "Still running"],
+        [
+          "Duration",
+          start === null ? "" : duration((r.closed ? (end ?? Number.NaN) : now) - start),
+        ],
+      ];
+      return {
+        key: r.uuid,
+        title: r.number ? `Run ${r.number}` : "Run",
+        step: r.step ?? null,
+        state: r.state,
+        age: start === null ? "" : age(now - start),
+        facts: facts.filter(([, value]) => value),
+      };
+    });
   return {
-    earlier: all.length - steps.length,
-    steps,
-    empty: all.length ? null : "No runs yet",
     all,
+    empty: all.length ? null : "No runs yet",
+    reason: activeRun(runs ?? []) ? reason : null,
   };
 }
 
@@ -321,6 +339,7 @@ export function context(detail, o) {
         age: age(o.now - (toMs(a.created) ?? o.now)),
       })),
     },
-    runs: runTrail(detail.runs, o.now),
+    comments: comments(detail, o.now),
+    runs: runList(detail.runs, o.now, o.reason),
   };
 }

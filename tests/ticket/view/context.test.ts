@@ -5,6 +5,7 @@ import {
   backend,
   list,
   live,
+  mountTicket,
   read,
   NOW,
   resetMod,
@@ -53,18 +54,13 @@ async function refreshed() {
   await flush();
 }
 
-/** The panel on the selected ticket, SHOP-41 unless a test selected another; none when select is false. */
+/** The middle and the Properties, as one tree, on the selected ticket, SHOP-41 unless a test selected another; none when select is false. */
 async function panel(select = true, extra: Record<string, unknown> = {}) {
   activeSpace();
   backend({ bakers_ticket_update: {}, bakers_ticket_classify: {}, ...extra });
   if (select) env.shared["bakers.selected"] ??= "SHOP-41";
   env.focused = { space: "s1", tab: "t0", pane: "p1" };
-  const Bakers = await load("bakers/main.js");
-  const copy = mount(Bakers, { view: "ticket.context" });
-  await flush();
-  copy.render();
-  await flush();
-  return copy;
+  return (await mountTicket()).copy();
 }
 
 test("it follows the selected ticket", async () => {
@@ -82,7 +78,7 @@ test("a leftover ticket tab in front does not move the panel off the selection",
 
 test("nothing selected says so", async () => {
   const copy = await panel(false);
-  expect(texts(copy.render())).toEqual(["No ticket selected"]);
+  expect(texts(copy.render())).toEqual(["No ticket selected", "No ticket selected"]);
 });
 
 /** Herdr's layout with the panel shown on its ticket child. */
@@ -292,39 +288,10 @@ test("Activity lists bb_activity entries, newest first, with their ages", async 
   ]);
 });
 
-test("Runs tab: every run, state, agent and age; the Overview has no Runs zone", async () => {
-  const at = (min: number) => new Date(Date.now() - min * 60000).toISOString();
-  const runs = [
-    { id: "r7", state: "done", agent: "claude", started_at: at(300), closed: true },
-    { id: "r8", state: "failed", agent: "codex", started_at: at(120), closed: true },
-    { id: "r9", state: "done", agent: "claude", started_at: at(30), closed: true },
-  ];
-  env.shared["bakers.selected"] = "SHOP-56";
-  const tickets = list.map((t) => (t.id === "u56" ? { ...t, runs } : t));
-  const copy = await panel(true, { jsonapi: { tickets } });
-  expect(find(copy.render(), "zone-runs")).toBeUndefined();
-  expect(find(copy.render(), "runs")).toBeUndefined();
-  click(find(copy.render(), "tab-runs"));
-  const root = copy.render();
-  expect(find(root, "zone-description")).toBeUndefined();
-  expect(texts(find(root, "runs"))).toEqual([
-    "done",
-    "Claude Code",
-    "5h",
-    "failed",
-    "Codex",
-    "2h",
-    "done",
-    "Claude Code",
-    "30m",
-  ]);
-});
-
-test("the panel holds the document: title, description and comments", async () => {
+test("the middle holds the document: title and description", async () => {
   const t = texts((await panel()).render());
   expect(t).toContain("Checkout fails with an empty cart");
   expect(t).toContain("DESCRIPTION");
-  expect(t.some((x) => x.startsWith("COMMENTS"))).toBe(true);
 });
 
 const markdownOf = (node: any) => {
@@ -341,7 +308,7 @@ test("Description, Acceptance criteria and Summary are canvas zones; only the de
   const ids = body.nodes.map((n: any) => n.calls.id?.[0]);
   const at = ids.indexOf("zone-description");
   expect(ids.slice(at, at + 2)).toEqual(["zone-description", "zone-acceptance-criteria"]);
-  expect(ids.slice(0, at)).toEqual(["ticket-project", "doc-header", "title", "ticket-tabs"]);
+  expect(ids.slice(0, at)).toEqual(["ticket-project", "doc-header", "title"]);
   expect(find(find(root, "zone-description"), "section-description")).toBeDefined();
   expect(find(find(root, "zone-acceptance-criteria"), "section-acceptance")).toBeDefined();
   expect(find(find(root, "zone-summary"), "section-summary")).toBeDefined();
@@ -537,8 +504,6 @@ test("opening a ticket outside the list read before selects it at once", async (
 // HERDRAPP-50: the panel places the ticket like the web ticket page (ticket/placement.js).
 const { PANEL_PLACEMENT, slug }: any = await import("../../../mods/bakers/ticket/placement.js");
 const { key, cx }: any = await import("../../harness");
-const { INSPECTOR_BESIDE_MIN }: any = await import("../../../mods/bakers/ticket/view/context.js");
-
 /** SHOP-41 with document comments: two plans (the newer wins), a spec, a review. */
 async function withDocuments<T>(fn: () => Promise<T>) {
   const before = read.u41.comments;
@@ -572,63 +537,6 @@ test("the panel draws the canvas zones, then the inspector groups, in the placem
       ...PANEL_PLACEMENT.canvas.map((i: string) => `zone-${slug(i)}`),
       ...PANEL_PLACEMENT.inspector.map((i: string) => `group-${slug(i)}`),
     ]);
-  });
-});
-
-/** The panel laid out at a width: what on_size_change reports after layout. */
-function sized(copy: any, width: number) {
-  find(copy.render(), "ticket-panel").calls.on_size_change[0]({ width, height: 800 }, cx());
-  return copy.render();
-}
-
-const columnOf = (column: any) => {
-  const ids: string[] = [];
-  walk(column, (n: any) => {
-    const id = n?.calls?.id?.[0];
-    if (/^(zone|group)-/.test(id ?? "")) ids.push(id);
-  });
-  return ids;
-};
-
-test("a wide panel draws the inspector as a column beside the canvas, each scrolling on its own", async () => {
-  await withDocuments(async () => {
-    const root = sized(await panel(), INSPECTOR_BESIDE_MIN);
-    const columns = find(root, "panel-columns");
-    expect(columns).toBeTruthy();
-    const canvas = find(columns, "canvas-scroll");
-    const inspector = find(columns, "inspector-scroll");
-    expect(columns.nodes).toEqual([canvas, inspector]);
-    // A row centres its children: only stretched do the columns take its height and scroll.
-    expect(columns.calls.items_stretch).toBeTruthy();
-    // Header, title and tabs scroll with the canvas, so a short panel still reaches them.
-    expect(find(canvas, "doc-header")).toBeTruthy();
-    expect(find(canvas, "ticket-tabs")).toBeTruthy();
-    expect(canvas.calls.overflow_y_scrollbar).toBeTruthy();
-    expect(inspector.calls.overflow_y_scrollbar).toBeTruthy();
-    expect(columnOf(canvas)).toEqual(PANEL_PLACEMENT.canvas.map((i: string) => `zone-${slug(i)}`));
-    expect(columnOf(inspector)).toEqual(
-      PANEL_PLACEMENT.inspector.map((i: string) => `group-${slug(i)}`),
-    );
-  });
-});
-
-test("a panel narrower than the threshold stacks the inspector below the canvas", async () => {
-  await withDocuments(async () => {
-    const root = sized(await panel(), INSPECTOR_BESIDE_MIN - 1);
-    expect(find(root, "panel-columns")).toBeUndefined();
-    expect(columnOf(find(root, "panel-content"))).toEqual([
-      ...PANEL_PLACEMENT.canvas.map((i: string) => `zone-${slug(i)}`),
-      ...PANEL_PLACEMENT.inspector.map((i: string) => `group-${slug(i)}`),
-    ]);
-  });
-});
-
-test("the threshold is in the script's pixels: sizes are window pixels, divided by the zoom", async () => {
-  await withDocuments(async () => {
-    env.zoom = 2;
-    const copy = await panel();
-    expect(find(sized(copy, 2 * INSPECTOR_BESIDE_MIN - 2), "panel-columns")).toBeUndefined();
-    expect(find(sized(copy, 2 * INSPECTOR_BESIDE_MIN), "panel-columns")).toBeTruthy();
   });
 });
 
@@ -694,28 +602,14 @@ test("Documents: another ticket starts on its first present kind", async () => {
   });
 });
 
-test("Runs tab: the ticket's run; none says so", async () => {
-  const copy = await panel();
-  click(find(copy.render(), "tab-runs"));
-  expect(texts(find(copy.render(), "runs"))).toEqual(["running", "Claude Code", "1h"]);
-  reset();
-  resetMod();
-  env.shared["bakers.selected"] = "SHOP-56";
-  const other = await panel();
-  click(find(other.render(), "tab-runs"));
-  expect(texts(find(other.render(), "runs"))).toEqual(["No runs yet"]);
-});
-
 test("the inspector has no Reviews group; the Review tab and Reviewers stay", async () => {
   const check = async (reviewTab: boolean) => {
     const copy = await panel();
-    for (const width of [INSPECTOR_BESIDE_MIN, INSPECTOR_BESIDE_MIN - 1]) {
-      const root = sized(copy, width);
-      expect(find(root, "group-reviews")).toBeUndefined();
-      expect(texts(root)).not.toContain("REVIEWS");
-      expect(find(root, "prop-reviewers")).toBeDefined();
-      expect(Boolean(find(root, "doc-tab-review"))).toBe(reviewTab);
-    }
+    const root = copy.render();
+    expect(find(root, "group-reviews")).toBeUndefined();
+    expect(texts(root)).not.toContain("REVIEWS");
+    expect(find(root, "prop-reviewers")).toBeDefined();
+    expect(Boolean(find(root, "doc-tab-review"))).toBe(reviewTab);
     return copy;
   };
   await check(false);
@@ -739,135 +633,6 @@ test("Code shows branch and base; every link opens; Status says Frozen", async (
       "Yes, 35m",
       "Unfreeze...",
     ]);
-  });
-});
-
-// --- the Testing tab (HERDRAPP-50 AC7) ------------------------------------------------
-
-const TEST_LINK = "https://shop-41.ddev.site/cart";
-
-/** SHOP-41 labelled ready-to-test (when ready), with a testing instruction and a ddev link. */
-async function withTesting<T>(
-  fn: () => Promise<T>,
-  o: { ready?: boolean; instruction?: boolean } = {},
-) {
-  const row: any = list.find((t: any) => t.id === "u41");
-  const before = { labels: row.labels, comments: read.u41.comments, links: read.u41.links };
-  if (o.ready !== false) row.labels = [...row.labels, "ready-to-test"];
-  if (o.instruction !== false)
-    read.u41.comments = [
-      ...before.comments,
-      {
-        id: "ti1",
-        type: "testing_instruction",
-        author: "Claude Code",
-        created: new Date(Date.now() - 60000).toISOString(),
-        body: "Open the cart and check out.",
-      },
-    ];
-  read.u41.links = [...before.links, { uri: TEST_LINK, title: "Preview" }];
-  try {
-    return await fn();
-  } finally {
-    row.labels = before.labels;
-    read.u41.comments = before.comments;
-    read.u41.links = before.links;
-  }
-}
-
-const shownTab = (root: any) =>
-  ["overview", "testing", "runs"].find((k) => find(root, `tab-${k}`)?.calls.border_b_2);
-
-test("AC7: without ready-to-test the tabs are Overview and Runs, no Testing", async () => {
-  await withTesting(
-    async () => {
-      const copy = await panel();
-      const root = copy.render();
-      expect(texts(find(root, "ticket-tabs"))).toEqual(["Overview", "Runs"]);
-      key(root, "t");
-      expect(find(copy.render(), "testing")).toBeUndefined();
-      expect(shownTab(copy.render())).toBe("runs");
-    },
-    { ready: false },
-  );
-});
-
-test("AC7: with ready-to-test the tabs Overview, Testing and Runs; Testing shows the instruction and test links", async () => {
-  await withTesting(async () => {
-    const copy = await panel();
-    let root = copy.render();
-    expect(texts(find(root, "ticket-tabs"))).toEqual(["Overview", "Testing", "Runs"]);
-    expect(shownTab(root)).toBe("overview");
-    expect(find(root, "testing")).toBeUndefined();
-    click(find(root, "tab-testing"));
-    root = copy.render();
-    expect(shownTab(root)).toBe("testing");
-    expect(find(root, "zone-description")).toBeUndefined();
-    expect(find(root, "group-properties")).toBeUndefined();
-    expect(find(root, "doc-header")).toBeDefined();
-    expect(markdownOf(find(root, "testing"))).toBe("Open the cart and check out.");
-    expect(texts(find(root, "testing-links"))).toEqual(["TEST LINKS", "Preview"]);
-    env.calls.length = 0;
-    click(find(root, "testing-link-0"));
-    expect(env.calls.find((c) => c.fn === "exec")?.args).toEqual(["open", [TEST_LINK]]);
-    click(find(copy.render(), "tab-overview"));
-    expect(shownTab(copy.render())).toBe("overview");
-    expect(writes()).toEqual([]);
-  });
-});
-
-test("AC7: T goes through the tabs: Overview, Testing, Runs and back", async () => {
-  await withTesting(async () => {
-    const copy = await panel();
-    key(copy.render(), "t");
-    expect(shownTab(copy.render())).toBe("testing");
-    key(copy.render(), "t");
-    expect(shownTab(copy.render())).toBe("runs");
-    key(copy.render(), "t");
-    expect(shownTab(copy.render())).toBe("overview");
-  });
-});
-
-test("AC7: no instruction yet says so", async () => {
-  await withTesting(
-    async () => {
-      const copy = await panel();
-      click(find(copy.render(), "tab-testing"));
-      expect(texts(find(copy.render(), "testing"))).toContain("Nothing to test yet.");
-    },
-    { instruction: false },
-  );
-});
-
-test("AC7: when ready-to-test goes away, the panel shows the Overview", async () => {
-  const row: any = list.find((t: any) => t.id === "u41");
-  await withTesting(async () => {
-    const copy = await panel();
-    click(find(copy.render(), "tab-testing"));
-    expect(shownTab(copy.render())).toBe("testing");
-    row.labels = row.labels.filter((l: string) => l !== "ready-to-test");
-    await refreshed();
-    const root = copy.render();
-    expect(texts(find(root, "ticket-tabs"))).toEqual(["Overview", "Runs"]);
-    expect(find(root, "testing")).toBeUndefined();
-    expect(find(root, "zone-description")).toBeDefined();
-  });
-});
-
-test("F5: once ready-to-test went away, its return keeps the Overview until Testing is chosen", async () => {
-  const row: any = list.find((t: any) => t.id === "u41");
-  await withTesting(async () => {
-    const copy = await panel();
-    click(find(copy.render(), "tab-testing"));
-    const labels = row.labels;
-    row.labels = labels.filter((l: string) => l !== "ready-to-test");
-    await refreshed();
-    expect(shownTab(copy.render())).toBe("overview");
-    row.labels = labels;
-    await refreshed();
-    const root = copy.render();
-    expect(texts(find(root, "ticket-tabs"))).toEqual(["Overview", "Testing", "Runs"]);
-    expect(shownTab(root)).toBe("overview");
   });
 });
 
@@ -902,21 +667,6 @@ test("F4: the document tabs are drawn in the placement's order", async () => {
       if (/^doc-tab-/.test(n?.calls?.id?.[0] ?? "")) tabs.push(texts(n).join(" "));
     });
     expect(tabs).toEqual(PANEL_PLACEMENT.documents);
-  });
-});
-
-test("F4: the ticket's tabs and the Testing tab's parts are drawn in the placement's order", async () => {
-  await withTesting(async () => {
-    const copy = await panel();
-    expect(texts(find(copy.render(), "ticket-tabs"))).toEqual(PANEL_PLACEMENT.tabs);
-    click(find(copy.render(), "tab-testing"));
-    // The instruction is a Markdown view, the links a list with its own id.
-    const drawn: string[] = [];
-    walk(find(copy.render(), "testing"), (n: any) => {
-      if (n.kind === "markdown") drawn.push("Instruction");
-      else if (n?.calls?.id?.[0] === "testing-links") drawn.push("Test links");
-    });
-    expect(drawn).toEqual(PANEL_PLACEMENT.testing);
   });
 });
 

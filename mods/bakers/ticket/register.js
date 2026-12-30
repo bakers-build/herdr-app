@@ -3,13 +3,18 @@
 import { define } from "../core/registry.js";
 import { follow } from "../core/signal.js";
 import Actions from "./view/actions.js";
+import Comment from "./view/comment.js";
+import Comments, { commentsLabel } from "./view/comments.js";
 import Context from "./view/context.js";
 import FieldPicker from "./view/field-picker.js";
 import Status from "./view/status.js";
 import Tree from "./view/tree.js";
 import RunHeader from "./view/run.js";
 import ProjectRuns, { runsLabel } from "./view/project-runs.js";
+import Properties from "./view/properties.js";
 import RunBar from "./view/run-bar.js";
+import Runs from "./view/runs.js";
+import Testing, { testable } from "./view/testing.js";
 import * as commands from "./view/commands.js";
 import { windowTask } from "./window.js";
 import { openTicket, selectedTicket } from "./tabs.js";
@@ -67,13 +72,40 @@ export function register() {
     label: (/** @type {string} */ id) => id,
   });
   define("layout.area", "ticket.run", runArea());
+  // the tabs beside the ticket; Run is the live terminal's block, else the earlier runs
+  define("route", "ticket.runs", { view: Runs });
+  define("route", "ticket.properties", { view: Properties });
+  define("route", "ticket.comments", { view: Comments });
+  define("route", "ticket.testing", { view: Testing });
+  define("route", "ticket.comment", {
+    view: Comment,
+    open: { kind: "dialog", width: 0.6, height: 0.8 },
+  }); // props.ticket, props.comment
   define("side.tab", "run", {
     of: "ticket",
     order: 0,
     label: () => "Run",
-    route: "ticket.run",
-    shown: hasRun,
-    child: () => "run",
+    route: "ticket.runs",
+    child: (/** @type {string} */ id) => (hasRun(id) ? "run" : "side"),
+  });
+  define("side.tab", "properties", {
+    of: "ticket",
+    order: 1,
+    label: () => "Properties",
+    route: "ticket.properties",
+  });
+  define("side.tab", "comments", {
+    of: "ticket",
+    order: 2,
+    label: commentsLabel,
+    route: "ticket.comments",
+  });
+  define("side.tab", "testing", {
+    of: "ticket",
+    order: 3,
+    label: () => "Testing",
+    route: "ticket.testing",
+    shown: testable,
   });
   define("side.tab", "runs", {
     of: "project",

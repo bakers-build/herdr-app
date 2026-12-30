@@ -188,29 +188,41 @@ test("context: the panel's sections", () => {
       { text: "Review requested", age: "5m" },
     ],
   });
-  expect(vm.runs).toEqual({
-    earlier: 0,
-    steps: [{ state: "running", agent: "Claude Code", age: "1h" }],
-    empty: null,
-    all: [{ state: "running", agent: "Claude Code", age: "1h" }],
-  });
+  expect(vm.runs.all.map((r: any) => [r.title, r.state, r.age])).toEqual([
+    ["Run", "running", "1h"],
+  ]);
 });
 
 const o = { terminal: null, reason: null, now: NOW, activity: null, activityServed: true };
 const run = (state: string, m: number) => ({ state, agent: "claude", started_at: min(m) / 1000 });
 
-test("context: the run trail shows +N earlier only past two runs, oldest first", () => {
-  const trail = (runs: any[]) => context({ ...detail, runs }, o).runs;
-  expect(trail([])).toEqual({ earlier: 0, steps: [], empty: "No runs yet", all: [] });
-  expect(trail([run("done", 30)]).steps.map((r: any) => r.state)).toEqual(["done"]);
-  const two = trail([run("done", 150), run("running", 30)]);
-  expect([two.earlier, two.steps.map((r: any) => r.age)]).toEqual([0, ["2h", "30m"]]);
-  // the server's order is not the trail's: the newest two by start, oldest first
-  const three = trail([run("running", 10), run("done", 300), run("failed", 120)]);
-  expect(three.earlier).toBe(1);
-  expect(three.steps.map((r: any) => r.state)).toEqual(["failed", "running"]);
-  expect(three.all.map((r: any) => r.state)).toEqual(["done", "failed", "running"]);
+test("context: the runs, the newest start first, whatever the server's order", () => {
+  const of = (runs: any[], reason: string | null = null) =>
+    context({ ...detail, runs }, { ...o, reason }).runs;
+  expect(of([])).toEqual({ all: [], empty: "No runs yet", reason: null });
+  const three = of([run("running", 10), run("done", 300), run("failed", 120)]);
+  expect(three.all.map((r: any) => r.state)).toEqual(["running", "failed", "done"]);
   expect(three.empty).toBeNull();
+  // why there is no terminal is told only of a run that goes on
+  const ended = { ...run("done", 300), closed: true };
+  expect(of([run("running", 10), ended], "It is on vps").reason).toBe("It is on vps");
+  expect(of([ended], "No live run terminal").reason).toBeNull();
+});
+
+test("context: a run's facts leave out what is not known", () => {
+  const ended = {
+    uuid: "r1",
+    state: "failed",
+    agent: "codex",
+    started_at: null,
+    ended_at: null,
+    closed: true,
+  };
+  const { all } = context({ ...detail, runs: [ended] }, o).runs;
+  expect(all[0].facts).toEqual([
+    ["Result", "failed"],
+    ["Agent", "Codex"],
+  ]);
 });
 
 test("context: documents are the present kinds in web order, the newest of each", () => {
@@ -573,7 +585,6 @@ test("testing: offered only with ready-to-test; the newest instruction and the t
     ],
   };
   expect(testing(base)).toEqual({
-    available: true,
     instruction: "Open the cart.",
     empty: null,
     links: [
@@ -587,7 +598,6 @@ test("testing: offered only with ready-to-test; the newest instruction and the t
     instruction: null,
     empty: "Nothing to test yet.",
   });
-  expect(testing({ ...base, ticket: { ...base.ticket, labels: [] } }).available).toBe(false);
 });
 
 // --- More: Description and Acceptance criteria shortened -------------------------------

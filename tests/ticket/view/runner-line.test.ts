@@ -2,8 +2,8 @@
 import { beforeEach, expect, test } from "bun:test";
 import { MACHINES, RUNNERS, world } from "../../fixtures/runners";
 import { sshHome } from "../../fixtures/ssh-home";
-import { activeSpace, resetMod } from "../../fixtures/shop";
-import { click, env, find, flush, load, mount, reset, runs, texts } from "../../harness";
+import { activeSpace, resetMod, mountTicket } from "../../fixtures/shop";
+import { click, env, find, flush, reset, runs, texts } from "../../harness";
 
 const store: any = await import("../../../mods/bakers/runner/store.js");
 const adds: any = await import("../../../mods/bakers/machine/store.js");
@@ -30,10 +30,7 @@ async function panel(ticket: any = {}, more: any[] = [], jsonapi: any = {}) {
   });
   await store.load();
   env.shared["bakers.selected"] = "SHOP-1";
-  const copy = mount(await load("bakers/main.js"), { view: "ticket.context" });
-  await flush();
-  copy.render();
-  await flush();
+  const copy = (await mountTicket()).copy();
   return { w, root: () => copy.render() };
 }
 const line = (root: any) => texts(find(root, "ticket-runner"));
@@ -136,10 +133,7 @@ test("the runners could not be read: offline, and Start is off with that reason"
   await store.load();
   env.fetch = good;
   env.shared["bakers.selected"] = "SHOP-1";
-  const copy = mount(await load("bakers/main.js"), { view: "ticket.context" });
-  await flush();
-  copy.render();
-  await flush();
+  const copy = (await mountTicket()).copy();
   const root = copy.render();
   expect(line(root)).toContain("offline");
   expect(line(root).at(-1)).toContain("network down");
@@ -162,10 +156,7 @@ async function away() {
   env.machines = [{ name: null, layout: "ready" }];
   await store.load();
   env.shared["bakers.selected"] = "SHOP-1";
-  const copy = mount(await load("bakers/main.js"), { view: "ticket.context" });
-  await flush();
-  copy.render();
-  await flush();
+  const copy = (await mountTicket()).copy();
   return () => copy.render();
 }
 

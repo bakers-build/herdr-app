@@ -254,6 +254,9 @@ function resources(
           state: r.state,
           agent: r.agent,
           started_at: r.started_at,
+          drupal_internal__id: r.number ?? null,
+          state_at_start: r.step ?? null,
+          closed_date: r.ended_at ?? null,
           closed: r.closed,
           executor: r.executor ?? null,
         },
@@ -488,7 +491,49 @@ export const live = (address: string, id = "SHOP-41", extra: any = {}) => ({
   ...extra,
 });
 
-/** A ticket tab on the given ticket, loaded. */
+/** The open ticket as the window shows it: the middle and the views of its tabs, each mounted.
+ *  `copy()` draws the middle and the Properties as one tree. */
+export async function ticketWindow(
+  id: string | null = "SHOP-41",
+  extra: Record<string, unknown> = {},
+) {
+  activeSpace();
+  backend({ bakers_ticket_update: {}, bakers_ticket_classify: {}, ...extra });
+  if (id) env.shared["bakers.selected"] = id;
+  return mountTicket();
+}
+
+/** The same without a backend of its own. */
+export async function mountTicket() {
+  const Bakers = await load("bakers/main.js");
+  const panel = mount(Bakers, { view: "ticket.context" });
+  const views: Record<string, any> = {};
+  for (const view of ["properties", "comments", "testing", "runs", "run"])
+    views[`ticket.${view}`] = mount(Bakers, { view: `ticket.${view}` });
+  await flush();
+  panel.render();
+  await flush();
+  const side = (view: string) => views[view].render();
+  const properties = views["ticket.properties"];
+  return {
+    panel,
+    properties,
+    middle: () => panel.render(),
+    side,
+    copy: () => ({
+      inner: { ...panel.inner, doc: panel.inner.doc, saving: properties.inner.saving },
+      render: () => {
+        const middle = panel.render();
+        return {
+          kind: middle.kind,
+          calls: middle.calls,
+          nodes: [...middle.nodes, properties.render()],
+        };
+      },
+    }),
+  };
+}
+
 /** The panel's ticket child on the selected ticket `id`, loaded. */
 export async function ticketPanel(id = "SHOP-41", extra: Record<string, unknown> = {}) {
   activeSpace();

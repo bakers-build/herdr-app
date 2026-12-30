@@ -1,0 +1,122 @@
+// ticket/view/follower: what the views of the open ticket share, the middle (view/context.js) and the
+// tabs beside it: they follow the selected ticket (shared bakers.selected), hold its document
+// (view/document.js) with what the store has of it, and take the ticket's keys once clicked into.
+// Only the middle has the ticket read; the tabs draw what came.
+import { v_flex } from "gpui-base";
+import { front } from "../../core/front.js";
+import { follow } from "../../core/signal.js";
+import { failureView, loading } from "../../ui/components/state.js";
+import { tokens, UI_FONT } from "../../ui/theme.js";
+import { needsYou } from "../needs.js";
+import { context } from "../presenter/context.js";
+import { getStore, requestTicket } from "../store.js";
+import { selectedTicket } from "../tabs.js";
+import { runReason, runTerminal } from "../terminal.js";
+import { TicketDocument } from "./document.js";
+
+/** A column that keeps its height: children of a scrolling flex would shrink instead.
+ *  @param {string} id @param {any[]} items */
+export const scrolled = (id, items) =>
+  v_flex()
+    .id(`${id}-scroll`)
+    .flex_1()
+    .min_h(0)
+    .overflow_y_scrollbar()
+    .p(12)
+    .child(v_flex().id(`${id}-content`).flex_none().gap(14).children(items));
+
+export class Follower {
+  /** @type {string | null} the followed ticket */
+  id = null;
+  /** @type {TicketDocument | null} the followed ticket's document */
+  doc = null;
+  /** @type {import("gpui-kit").FocusHandle} init sets it */
+  handle = /** @type {any} */ (null);
+
+  /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */
+  init(_props, cx) {
+    this.handle = cx.focus_handle();
+    follow(cx, (cx) => this.check(cx));
+    this.check(cx);
+  }
+
+  /** Takes the selected ticket and what the store has of it. @param {any} _cx
+   *  @returns {boolean} whether another one was selected */
+  check(_cx) {
+    const id = selectedTicket();
+    const other = id !== this.id;
+    if (other) {
+      this.id = id;
+      this.doc = id ? new TicketDocument(id) : null;
+    }
+    this.doc?.take();
+    return other;
+  }
+
+  /** The ticket was read in full: before that the list's row is all there is. */
+  get ready() {
+    const d = this.doc?.detail;
+    return d?.ticket?.identifier === this.id && !d.partial;
+  }
+
+  /** Whether this view's ticket is in front. */
+  get inFront() {
+    return this.id !== null && front() === "ticket";
+  }
+
+  /** The ticket as drawn: its sections, properties, runs and what else the tabs show. */
+  view() {
+    const id = /** @type {string} */ (this.id);
+    const d = /** @type {TicketDocument} */ (this.doc).detail;
+    const terminal = runTerminal(id, d.ticket.id);
+    const activity = getStore().activity(id);
+    return context(d, {
+      terminal,
+      reason: runReason({ runs: d.runs, claim_machine: d.ticket.claim_machine }, terminal),
+      now: Date.now(),
+      activity: activity?.list ?? null,
+      activityServed: activity?.served ?? true,
+      needs: needsYou(id, d.ticket.id),
+    });
+  }
+
+  /** A key pressed in the view: the ticket's keys; true when it acted.
+   *  @param {any} e @param {any} cx @returns {boolean} */
+  onKey(e, cx) {
+    return this.doc?.onKey(e, cx) ?? false;
+  }
+
+  /** The view's frame, which takes the keyboard on a press and then the ticket's keys.
+   *  @param {string} id */
+  frame(id) {
+    const t = tokens();
+    return v_flex()
+      .id(id)
+      .size_full()
+      .min_h(0)
+      .bg(t.surface)
+      .font_family(UI_FONT)
+      .text_size(12)
+      .text_color(t.foreground)
+      .track_focus(this.handle)
+      .on_mouse_down("left", () => this.handle.focus())
+      .on_key_down((e, cx) => {
+        if (!this.onKey(e, cx)) return;
+        cx.stop_propagation();
+        cx.notify();
+      });
+  }
+
+  /** A tab: `draw` once the ticket was read, before that why there is nothing.
+   *  @param {string} name @param {(vm: any) => any[]} draw */
+  tab(name, draw) {
+    const root = this.frame(`side-${name}`);
+    const id = this.id;
+    if (!id) return root.child(loading("No ticket selected"));
+    if (this.ready) return root.child(scrolled(name, draw(this.view())));
+    const failure = this.doc?.failure;
+    return root.child(
+      failure ? failureView(failure, () => requestTicket(id)) : loading("Loading..."),
+    );
+  }
+}

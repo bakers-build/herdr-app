@@ -32,11 +32,14 @@ const LIST_FIELDS = {
 const RUN_INCLUDE = ["conductor_id"];
 const RUN_FIELDS = {
   "bb_run--ticket": [
+    "drupal_internal__id",
     "state",
+    "state_at_start",
     "agent",
     "harness",
     "started_at",
     "closed",
+    "closed_date",
     "ticket_id",
     "conductor_id",
   ],
