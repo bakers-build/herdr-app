@@ -169,10 +169,50 @@ test("the active tab vanished: the detail stays and asks for the keyboard again"
   f.followTerminals(NOW);
   env.calls.length = 0;
   tabs(["a"], "a");
+  env.focused = { pane: "p-a", terminal: "t-a" }; // Herdr gave it to the next tab's shell
   clock = NOW + 300;
   f.followTerminals(clock);
   expect(runs()).toEqual([]);
   expect(f.keyboardAsked()).toEqual({ by: "tree", at: NOW + 300 });
+});
+
+test("the active tab vanished while a terminal beside the detail is typed into: it keeps the keyboard", () => {
+  tabs(["a", "b", "c"], "c");
+  f.showDetail("ticket");
+  env.focused = { pane: null, terminal: "t9" };
+  f.followTerminals(NOW);
+  const asked = f.keyboardAsked();
+  env.calls.length = 0;
+  tabs(["a", "b"], "b");
+  clock = NOW + 300;
+  f.followTerminals(clock);
+  expect(runs()).toEqual([]);
+  tabs(["a"], "a");
+  env.focused = { pane: "p-a", terminal: "t-a" }; // Herdr took it away: back to where it was
+  f.followTerminals(NOW + 550);
+  expect(runs()).toEqual([["pane.focus", { terminal: "t9" }]]);
+  expect(f.keyboardAsked()).toEqual(asked);
+});
+
+test("a press below the agents, on the sidebar's foot, brings nothing", () => {
+  tabs(["a"], "a");
+  env.layout = tree({
+    center: "detail-ticket",
+    sidebar: {
+      children: [
+        { id: "spaces", size: { weight: 2 } },
+        { id: "agents", size: { weight: 1 } },
+      ],
+    },
+  });
+  f.followTerminals(NOW);
+  env.focused = { space: "s1", tab: "a", pane: "p-a" };
+  press(100, 800); // the tree ends at 540, the agents at 790
+  f.followTerminals(NOW + 250);
+  expect(runs()).toEqual([]);
+  press(100, 780);
+  f.followTerminals(NOW + 500);
+  expect(selected()).toEqual([["layout.select", { stack: "center", child: "main" }]]);
 });
 
 test("a change of the mod's own tab or space command does not count, for 1 s", () => {

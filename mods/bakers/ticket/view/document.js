@@ -6,12 +6,13 @@
 // edit form while it is open (other keys too). It never takes the focus on its own.
 import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { notify } from "herdr";
+import { notify, shared } from "herdr";
 import { runReason, runTerminal } from "../terminal.js";
 import { ticketActions } from "../operations/actions.js";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
 import { nextSideTab } from "../../core/side.js";
+import { share } from "../../core/signal.js";
 import { formKey } from "../../form/keys.js";
 import { FormState } from "../../form/state.js";
 import { submit } from "../../form/submit.js";
@@ -50,8 +51,6 @@ export class TicketDocument {
   bodyFailure = null;
   /** @type {Inline | null} the open edit form */
   editor = null;
-  /** @type {string | null} the document tab chosen (a comment type); null: the first present */
-  docKind = null;
   /** @type {Set<string>} the long sections shown whole (More) */
   sectionsOpen = new Set();
   /** @type {Set<string>} the inspector's collapsed groups shown open (relations, code) */
@@ -109,6 +108,20 @@ export class TicketDocument {
     return DOCUMENT_KINDS.map(([type]) => type).filter((type) => present.has(type));
   }
 
+  /** The document tab chosen for this ticket (a comment type), shared: D works in every view of the
+   *  ticket, the middle draws it. @returns {string | null} */
+  get docKind() {
+    const at = /** @type {{ ticket: string, kind: string } | undefined} */ (
+      shared("bakers.docTab")
+    );
+    return at?.ticket === this.id ? at.kind : null;
+  }
+
+  /** @param {string} kind */
+  chooseDoc(kind) {
+    share("bakers.docTab", { ticket: this.id, kind });
+  }
+
   /** The active document tab: the chosen kind while present, else the first present. @param {{ type: string }[]} [docs] */
   docTab(docs) {
     const kinds = docs ? docs.map((d) => d.type) : this.docKinds();
@@ -120,7 +133,7 @@ export class TicketDocument {
     const kinds = this.docKinds();
     if (!kinds.length) return false;
     const at = kinds.indexOf(/** @type {string} */ (this.docTab()));
-    this.docKind = kinds[(at + 1) % kinds.length];
+    this.chooseDoc(kinds[(at + 1) % kinds.length]);
     return true;
   }
 

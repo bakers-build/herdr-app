@@ -362,3 +362,47 @@ test("a tree copied while layout() lags holds the front, the panel's child and i
   areas.syncAreas();
   expect(findNode(sets()[1], "panel").hidden).toBe(true);
 });
+
+test("another shown terminal takes the keyboard from the one it covers, and only from it", () => {
+  a = { kids: [], active: "a-fixed", visible: false };
+  b = {
+    kids: [
+      { id: "b-1", terminal: "t1" },
+      { id: "b-2", terminal: "t2" },
+    ],
+    active: "b-2",
+    visible: true,
+  };
+  const at = (active: string) => {
+    env.layout = layoutTree();
+    findNode(env.layout, "panel-body").children.push({
+      id: "b-col",
+      type: "column",
+      children: [
+        {
+          id: "b-stack",
+          type: "stack",
+          active,
+          children: [
+            { id: "b-1", type: "block", content: { terminal: "t1" } },
+            { id: "b-2", type: "block", content: { terminal: "t2" } },
+          ],
+        },
+      ],
+    });
+  };
+  at("b-1");
+  env.focused = { pane: null, terminal: "t5" };
+  const now = Date.now();
+  areas.syncAreas(now);
+  at("b-2");
+  areas.syncAreas(now + 100);
+  expect(focuses()).toEqual([]);
+  areas._resetForTests();
+  at("b-1");
+  env.focused = { pane: null, terminal: "t1" };
+  areas.syncAreas(now + 200);
+  at("b-2");
+  areas.syncAreas(now + 300);
+  expect(focuses()).toEqual([["pane.focus", { terminal: "t2" }]]);
+});

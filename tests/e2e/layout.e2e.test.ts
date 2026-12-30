@@ -278,6 +278,23 @@ describe.skipIf(!ON)("the tree layout", () => {
     run("layout.show", { id: "sidebar" });
   }, 60_000);
 
+  test("after an overlay closed over a ticket nothing reaches the hidden shell", async () => {
+    const shell = recorder("behind");
+    run("tab.new", { name: "behind", argv: shell.argv });
+    await shell.ready();
+    await openTicket(tickets[0]);
+    await Bun.sleep(700);
+    run("bakers.actions");
+    await until("the palette", () => overlays().includes("bakers"));
+    await Bun.sleep(900); // it has the keyboard
+    xdotool("key", "Escape");
+    await until("the palette to close", () => !overlays().includes("bakers"));
+    await Bun.sleep(500);
+    type("12");
+    await Bun.sleep(800);
+    expect(shell.typed()).toBe("");
+  }, 40_000);
+
   test("a new tab with a ticket in front comes to the front with the keyboard", async () => {
     await openTicket(tickets[0]);
     const shell = recorder("new-tab");
@@ -372,6 +389,28 @@ describe.skipIf(!ON)("the tree layout", () => {
     click(side.x + 100, 600);
     type("ij");
     await until("the text typed in the tab", () => agent.typed() === "ij");
+
+    // Another tab, or the side hidden, covers the terminal: the keyboard leaves it.
+    await press("side/properties");
+    await until("the properties", () => activeChild(win.home, "panel-body") === "side");
+    await Bun.sleep(700);
+    type("12");
+    await Bun.sleep(800);
+    expect(agent.typed()).toBe("ij");
+    await press("side/run");
+    await until("the run again", () => activeChild(win.home, "panel-body") === "run");
+    await Bun.sleep(700);
+    click(side.x + 100, 600);
+    await Bun.sleep(300);
+    run("bakers.panel");
+    await until("the side to hide", () => isHidden(win.home, "panel"));
+    await Bun.sleep(700);
+    type("34");
+    await Bun.sleep(800);
+    expect(agent.typed()).toBe("ij");
+    run("bakers.panel");
+    await until("the side to show", () => !isHidden(win.home, "panel"));
+    await Bun.sleep(700);
 
     click(right - 34, 92); // Large, at the right of the run's header
     await until("the overlay", () => overlays().includes("layout"));

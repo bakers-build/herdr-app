@@ -11,7 +11,7 @@
 //              whether the place is on screen; null leaves the area alone
 // Nothing here starts, ends, moves or relabels a terminal.
 import { layout, notify, run, setShared, shared } from "herdr";
-import { asWanted, putBack } from "./front.js";
+import { asWanted, focusedBlock, putBack } from "./front.js";
 import {
   asShown,
   findNode,
@@ -154,13 +154,18 @@ function settleFocus(shown, now) {
   setShared("bakers.focus", null);
 }
 
-/** Switches the area's stack when another child is wanted. @param {any} root @param {Area} area
+/** Switches the area's stack when another child is wanted; the keyboard goes along when the covered
+ *  terminal had it. @param {any} root @param {Area} area
  *  @param {Want} want @param {number} now */
 function select(root, area, want, now) {
   if (findNode(root, area.stack)?.active === want.active) return;
   const what = `select ${area.id}`;
   if (lagging(what, want.active, now)) return;
   written.set(what, { key: want.active, at: now });
+  const typed = focusedBlock();
+  const next = want.kids.find((k) => k.id === want.active);
+  if (next && next.terminal !== typed && want.kids.some((k) => k.terminal === typed))
+    setShared("bakers.focus", { terminal: next.terminal, at: now });
   run("layout.select", { stack: area.stack, child: want.active });
 }
 

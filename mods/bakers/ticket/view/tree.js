@@ -142,13 +142,14 @@ export default class Tree {
     });
   }
 
-  /** Reads closed tickets up to a page when the filter lists them; a refresh starts over.
+  /** Reads closed tickets up to a page when the filter lists them; a refresh starts over, and what
+   *  was read stays until the first new page is there.
    *  @param {import("gpui-kit").Context} cx @param {number} page */
   checkPages(cx, page) {
     const { def } = listForFilter(currentFilter());
     if (!def.load) return;
     const key = `${getStore().epoch()}`;
-    if (this.pages.key !== key) this.pages = noPages(key);
+    if (this.pages.key !== key) this.pages = { ...noPages(key), rows: this.pages.rows };
     const at = this.pages;
     if (at.page >= page || at.asked || at.failure) return;
     const asked = {};
@@ -164,7 +165,11 @@ export default class Tree {
       const rows = (await def.load(toQuery(def, {}, next))).map((/** @type {any} */ t) =>
         getStore().row(t),
       );
-      land({ rows: [...at.rows, ...rows], more: rows.length === def.pager.limit, page: next });
+      land({
+        rows: next ? [...at.rows, ...rows] : rows,
+        more: rows.length === def.pager.limit,
+        page: next,
+      });
     };
     lasting(cx, (cx) => {
       cx.timer.after(LOAD_TIMEOUT_MS, () => land({ failure: classify(offline("tickets")) }));
@@ -183,7 +188,9 @@ export default class Tree {
       (closed && this.pages.failure) || classify(loadError()) || classify(projects.error);
     // Before the projects are known every ticket would stand under Other.
     const loading =
-      !failure && (!projects.loaded || (closed ? this.pages.page < 0 : store.updated === null));
+      !failure &&
+      (!projects.loaded ||
+        (closed ? this.pages.page < 0 && !this.pages.rows.length : store.updated === null));
     const { rows, matches } = loading
       ? { rows: [], matches: null }
       : treeRows({
@@ -226,13 +233,23 @@ export default class Tree {
   /** Right unfolds a project; Left folds it, and goes from a ticket to its project.
    *  @param {boolean} on */
   fold(on) {
-    const { rows, matches } = this.result();
+    const { rows } = this.result();
     const r = rows[this.at(rows)];
     if (!r) return;
     if (r.kind === "ticket") {
       const its = rows.find((p) => p.kind === "project" && p.uuid === r.project);
       if (!on && its) this.open(its);
-    } else if (matches === null) setUnfolded(r.uuid, on);
+    } else if (!r.fixed) setUnfolded(r.uuid, on);
+  }
+
+  /** What Enter opens: the row the keys are on; in a search that found no such row itself the first
+   *  one it did. @returns {Row | undefined} */
+  entered() {
+    const { rows } = this.result();
+    const at = rows[this.at(rows)];
+    if (!this.search.value()) return at ?? rows[0];
+    const found = (/** @type {Row} */ r) => r.kind === "ticket" || r.named;
+    return at && found(at) ? at : (rows.find(found) ?? rows[0]);
   }
 
   /** Reads tickets and projects again, or the closed page that failed. Nothing while a refresh is
@@ -248,8 +265,7 @@ export default class Tree {
     const k = e.keystroke;
     if (k === "down" || k === "up") this.move(k === "down" ? 1 : -1);
     else if (k === "enter" || k === "cmd-enter") {
-      const { rows } = this.result();
-      const r = rows[Math.max(0, this.at(rows))];
+      const r = this.entered();
       if (r) this.open(r);
     } else if (k === "escape" && (this.searching || this.search.value())) {
       this.search.set_value("");
@@ -371,8 +387,8 @@ export default class Tree {
       });
   }
 
-  /** @param {import("../presenter/tree.js").ProjectRow} r @param {boolean} fixed a filter folds */
-  project(r, fixed) {
+  /** @param {import("../presenter/tree.js").ProjectRow} r */
+  project(r) {
     const t = tokens();
     const muted = (/** @type {string} */ text) => div().text_color(t.muted).child(text);
     return this.line(r, `project-${r.uuid}`)
@@ -388,7 +404,7 @@ export default class Tree {
           .justify_center()
           .on_click((_e, cx) => {
             cx.stop_propagation(); // the row's click opens the project
-            if (!fixed) setUnfolded(r.uuid, !r.unfolded);
+            if (!r.fixed) setUnfolded(r.uuid, !r.unfolded);
             cx.notify();
           })
           .child(
@@ -494,11 +510,7 @@ export default class Tree {
           .py(4)
           .overflow_y_scrollbar()
           .track_scroll(this.scroll)
-          .children(
-            rows.map((r) =>
-              r.kind === "project" ? this.project(r, matches !== null) : this.ticket(r),
-            ),
-          )
+          .children(rows.map((r) => (r.kind === "project" ? this.project(r) : this.ticket(r))))
           .children(
             more
               ? [

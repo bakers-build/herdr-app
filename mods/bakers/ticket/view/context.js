@@ -9,7 +9,7 @@ import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { setShared } from "herdr";
 import { perform } from "../../core/actions.js";
-import { lasting } from "../../core/signal.js";
+import { lasting, share } from "../../core/signal.js";
 import { projectOf } from "../../project/state.js";
 import { failureView, loading } from "../../ui/components/state.js";
 import { keyboardTaker } from "../../ui/keyboard.js";
@@ -60,6 +60,7 @@ export default class Panel extends Follower {
   check(cx) {
     serve(cx); // what a save here or an overlay asked for, also without a list or a status block
     const selected = super.check(cx);
+    if (selected) share("bakers.docTab", null); // another ticket starts on its first document
     if (this.inFront) this.takeKeyboard(this.handle);
     if (selected) this.asked = null;
     const id = this.id;

@@ -105,7 +105,7 @@ function documents(panel, vm) {
               )
               .when(d.type !== active, (el) => el.text_color(t.muted))
               .on_click((_e, cx) => {
-                doc.docKind = d.type;
+                doc.chooseDoc(d.type);
                 cx.notify();
               })
               .child(d.label),

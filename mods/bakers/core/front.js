@@ -34,7 +34,8 @@ const NARROW = 120;
 /** The sidebar's width as installed. */
 const TREE = 280;
 
-/** @type {{ space: string | null, tab: string | null } | null} the last look; null before it */
+/** @type {{ space: string | null, tab: string | null, terminal: string | null } | null} the last look:
+ *  the active tab, and the layout's terminal that had the keyboard; null before it */
 let seen = null;
 let ownAt = Number.NEGATIVE_INFINITY;
 let pressed = false;
@@ -97,7 +98,8 @@ export function showTree() {
   share("bakers.keyboard", { by: "tree", at: Date.now() });
 }
 
-const askKeyboard = () =>
+/** Has the tree, or the detail without it, take the keyboard. */
+export const askKeyboard = () =>
   share("bakers.keyboard", { by: treeShown() ? "tree" : "detail", at: Date.now() });
 
 /** Who shall take the keyboard from the hidden terminal, and since when; null when nobody.
@@ -123,10 +125,17 @@ export function showTerminals() {
   if (pane) run("pane.focus", { pane: pane.pane });
 }
 
-/** The active space and its active tab. */
+/** The terminal block of the layout, not a pane of a tab, that has the keyboard. */
+export function focusedBlock() {
+  const f = focused();
+  return f && f.pane == null ? (f.terminal ?? null) : null;
+}
+
+/** The active space, its active tab and the layout's terminal with the keyboard. */
 function look() {
   const space = spaces().find((s) => s.active);
-  return { space: space?.id ?? null, tab: space?.tabs.find((t) => t.active)?.id ?? null };
+  const tab = space?.tabs.find((t) => t.active)?.id ?? null;
+  return { space: space?.id ?? null, tab, terminal: focusedBlock() };
 }
 
 /** Runs a `tab.*` or `space.*` command of the mod's own that shall not bring the terminals.
@@ -137,7 +146,8 @@ export function ownRun(name, args) {
 }
 
 /** A tick: another tab or space, or a press on an agent, brings the terminals to the front. A tab
- *  that is only gone (its program exited) does not; Herdr then gave the keyboard to another one.
+ *  that is only gone (its program exited) does not; when Herdr then gave the keyboard to another one,
+ *  it goes back to the terminal beside the detail that had it, else to the tree or the detail.
  *  @param {number} [now] */
 export function followTerminals(now = Date.now()) {
   const before = seen;
@@ -148,8 +158,19 @@ export function followTerminals(now = Date.now()) {
   if (agent) return showTerminals();
   if ((before.space === seen.space && before.tab === seen.tab) || now - ownAt < OWN_MS) return;
   const there = spaces().some((s) => s.tabs.some((t) => t.id === before.tab));
-  if (before.tab && !there) askKeyboard();
-  else if (seen.tab) showTerminals();
+  if (!before.tab || there) {
+    if (seen.tab) showTerminals();
+  } else if (focused()?.pane == null) return;
+  else if (before.terminal) run("pane.focus", { terminal: before.terminal });
+  else askKeyboard();
+}
+
+/** How high Herdr's agents stand below the tree, by the weights of both: the sidebar's foot is not
+ *  theirs. @param {number} tree the tree's height */
+function agentsHeight(tree) {
+  const weight = (/** @type {string} */ id) => findNode(layout(), id)?.size?.weight;
+  const [spaces, agents] = [weight("spaces"), weight("agents")];
+  return spaces && agents ? (tree * agents) / spaces : Number.POSITIVE_INFINITY;
 }
 
 /**
@@ -159,7 +180,9 @@ export function followTerminals(now = Date.now()) {
  */
 export function pressedOutside({ position, bounds }) {
   if (!bounds) return;
-  pressed = position.y > bounds.y + bounds.height && position.x < bounds.x + bounds.width;
+  const below = position.y - bounds.y - bounds.height;
+  pressed =
+    below > 0 && below <= agentsHeight(bounds.height) && position.x < bounds.x + bounds.width;
 }
 
 /** The middle's weight as installed: a kept weight is the panel's beside it. */

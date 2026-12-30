@@ -7,7 +7,7 @@
 // A kind registers as "front.object": { id() the open one or null, label(id), width }. With Herdr's
 // tabs in front the panel is Herdr's again (Files, Changes).
 import { layout, shared } from "herdr";
-import { front, isDetail, showDetail } from "./front.js";
+import { askKeyboard, focusedBlock, front, isDetail, showDetail } from "./front.js";
 import { findNode, hidePanel, showPanel } from "./herdr.js";
 import { all, get } from "./registry.js";
 import { share } from "./signal.js";
@@ -73,6 +73,21 @@ function wanted() {
  *  @param {string} child */
 export const sideShows = (child) => wanted() === child;
 
+/** Whether a terminal block stands below a node. @param {any} node @param {string} terminal
+ *  @returns {boolean} */
+const holds = (node, terminal) =>
+  node?.content?.terminal === terminal ||
+  (node?.children ?? []).some((/** @type {any} */ c) => holds(c, terminal));
+
+/** Has the keyboard taken from a terminal of the panel that its next child hides: Herdr would leave it
+ *  there. @param {string | null} child */
+function leaveTerminal(child) {
+  const terminal = focusedBlock();
+  const body = findNode(layout(), "panel-body");
+  if (!terminal || !holds(body, terminal)) return;
+  if (!child || !holds(findNode(body, child), terminal)) askKeyboard();
+}
+
 /** A tick: the panel follows the detail in front, its chosen tab and whether the side is hidden. */
 export function syncSide() {
   if (!isDetail()) {
@@ -83,6 +98,7 @@ export function syncSide() {
   const key = child ? `${front()}|${child}` : "hidden";
   if (applied === key) return;
   applied = key;
+  leaveTerminal(child);
   if (child) showPanel(child);
   else hidePanel();
 }

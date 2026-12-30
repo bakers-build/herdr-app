@@ -57,6 +57,8 @@ test("projects by name, with the number of open tickets; done and cancelled do n
     workspace: null,
     open: 2,
     unfolded: false,
+    fixed: false,
+    named: false,
   });
 });
 

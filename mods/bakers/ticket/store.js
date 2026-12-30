@@ -1,16 +1,14 @@
 // ticket/store: the open tickets of every readable project, in memory, shared by every copy of
-// the mod (created on first use, never at module top level, AGENTS.md). The project choice
-// (ticket/filter.js) filters them on the client. A refresh reads the open tickets with the
+// the mod (created on first use, never at module top level, AGENTS.md). A refresh reads the open tickets with the
 // selected one (also when closed), and their runs, and derives from them since when each runs and
 // whose runners the active runs are on. Beside them it reads the catalogs
-// (labels and ticket types) of every readable workspace, for the menus (narrowed to the chosen
-// projects) and the label picker, in the background: the tickets never wait for them, a failed read is kept as its error, and onCatalog tells when
+// (labels and ticket types) of every readable workspace, for the menus and the label picker, in the background: the tickets never wait for them, a failed read is kept as its error, and onCatalog tells when
 // one lands. After a change one ticket is read on its own (ticket), into the list and the details.
 // Every list and ticket read takes a number when it begins; for each ticket the one that began
 // last wins, whatever order they answer in. A ticket has one read under way at a time.
-// A ticket's activity is kept with the content (rev) it was read for; the panel, which alone shows
+// A ticket's activity is kept with the content (rev) it was read for; the middle, which alone shows
 // it, asks for it (readActivity).
-// Loads run in the long-lived copies (the list, the panel, the window task): Herdr ends a closed
+// Loads run in the long-lived copies (the tree, the open ticket, the window task): Herdr ends a closed
 // overlay's tasks, so a load started there may never answer; an overlay asks (requestRefresh,
 // requestTicket), and reads what it shows itself apart from the store (peek).
 import { setShared } from "herdr";

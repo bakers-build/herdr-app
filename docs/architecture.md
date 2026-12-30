@@ -182,7 +182,7 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `list` | list id (`my-runs`, `open`, `closed`) | the list definition | `ticket` |
 | `form` | form kind (`create`, `state`, `thread-create`, `machine-include`, …) | `{ build(props) }` | `ticket`, `thread`, `machine` |
 | `action` | action name (`ticket.refresh`, `form.open`, …) | `{ run(...args) }` | `ticket`, `project`, `runner`, `thread`, `machine`, `ui` |
-| `tab` | kind (`ticket`) | `{ route?, props?(key), match?, home? }`: a keyed tab of the kind; `match` reads the key (group 1) and the rest of the name (group 2), must accept `<key> <word>` (the key alone is tried as `<key> x`), and the kinds must not overlap. Today it only finds the tabs older versions left | `ticket` |
+| `tab` | kind (`ticket`) | `{ route?, props?(key), match? }`: a keyed tab of the kind; `match` reads the key (group 1) and the rest of the name (group 2), must accept `<key> <word>` (the key alone is tried as `<key> x`), and the kinds must not overlap. Today it only finds the tabs older versions left | `ticket` |
 | `front.object` | kind (`project`, `ticket`) | `{ id(), label(id), width }`: a kind of object that opens in the middle, in the layout's child `detail-<kind>` of the stack `center`; `id()` is the open one or null, `width` the panel's size beside it until the user drags it | `project`, `ticket` |
 | `side.tab` | e.g. `threads`, `runs`, `run`, `properties` | `{ of, order, label(id), route, shown?(id), child?(id) }`: a tab beside an open object of the kind `of`; `route` is drawn below the tabs, unless `child(id)` names another child of the panel's stack (`run`: the live terminal) | `thread`, `ticket` |
 | `layout.area` | `ticket.run`, `thread.main` | `{ label, stack, parent, column?(), fixed?, want() }`: a place in the layout for live terminals (`core/areas.js`) | `ticket`, `thread` |
@@ -190,9 +190,9 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `project.action` | e.g. `space` | `{ order, label, of(uuid) → { action, reason } }`: a button in the open project's header, after Open on the web, which performs `action`; with a `reason` (else null) it is off and the reason stands below the header | `runner` |
 | `palette.rows` | e.g. `runner.start`, `machine.include`, `shell.spaces` | `{ group?, rows(query) → { key, label, reason?, action }[] }`: rows of the actions palette under `group`, else under Bakers | `runner`, `machine`, `shell` |
 | `status.item` | e.g. `ticket` | `{ order, route }` | `ticket` |
-| `window.task` | `ticket.refresh`, `ticket.requested`, `ticket.run`, `ticket.watch`, `runner.load`, `runner.requested`, `runner.jobs`, `machine.follow`, `machine.adds`, `thread.refresh`, `shell.front`, `shell.areas` | `{ every?, run(cx) }`: run when the status block starts and then every `every` ms; without `every` only once (`ticket.refresh`, `ticket.requested`) | `ticket`, `runner`, `machine`, `thread`, `shell` |
+| `window.task` | `ticket.refresh`, `ticket.requested`, `ticket.watch`, `runner.load`, `runner.requested`, `runner.jobs`, `machine.follow`, `machine.adds`, `thread.refresh`, `shell.front`, `shell.areas` | `{ every?, run(cx) }`: run when the status block starts and then every `every` ms; without `every` only once (`ticket.refresh`, `ticket.requested`) | `ticket`, `runner`, `machine`, `thread`, `shell` |
 | `command` | a key command's name (`goto`, `new`, `tickets`, `panel`, `open`, `actions`, `project`) | `{ label?, run(arg, ctx) }`: `arg` is the text after the name, `ctx = { width, left }` (the status bar width, the x of its left edge); a command with a `label` is listed in the actions palette, in registry order | `ticket`, `project` (`project:<uuid>`, a toast's click) |
-| `tabs.decorate` | none today | `{ decorate(tab, info) → { label?, dot? } \| null }`: `info = { kind, key, rest, home }` (`kind`, `key` and `rest` are null on a plain tab); `dot` is a theme token | none |
+| `tabs.decorate` | none today | `{ decorate(tab, info) → { label?, dot? } \| null }`: `info = { kind, key, rest }` (`kind`, `key` and `rest` are null on a plain tab); `dot` is a theme token | none |
 | `tabs.panel` | panel child id (`files`, `changes`) | `{ order, label, bordered, enabled?() }`: the panel's children while Herdr's tabs are in front | `shell` |
 
 **Who reads what.**
@@ -304,7 +304,8 @@ These ids are stored in layout files, so none is ever renamed.
   space by itself, or an agent was pressed; the mod's own tab commands go through `ownRun`, which does not.
 - **The keyboard.** A hidden terminal keeps Herdr's keyboard, so what is typed would reach it. Whoever
   shows a detail notes who shall take it (`bakers.keyboard`: the tree, or the detail while the
-  sidebar is hidden), and that view does.
+  sidebar is hidden), and that view does. The same when a terminal beside the detail gets hidden (its tab
+  left, the side hidden, the run ended); between a run and its shells the keyboard goes along.
 - **The selection.** `bakers.selected` (a ticket) and `bakers.project` are apart. `ticket/tabs.js`
   `openTicket` and `project/state.js` `openProject` set one and show it; opening a ticket leaves the project
   alone, and the link `‹ <project>` leads back.
@@ -525,7 +526,8 @@ list *Machines not in Herdr* draw it.
   - The layout: `bakers.widths` (the panel's size by front), `bakers.sideTab` (the chosen tab by kind),
     `bakers.sideHidden`, `bakers.overviewFolded`, `bakers.panelShown` and `bakers.panelHiddenAt` (the
     panel's child asked for last, and when it was hidden), `bakers.keyboard` (who shall take the keyboard),
-    `bakers.focus` (the terminal that shall get it), `bakers.runTab` (the shown shell by ticket).
+    `bakers.focus` (the terminal that shall get it), `bakers.runTab` (the shown shell by ticket), `bakers.docTab` (the document chosen
+    in the open ticket).
   - What happened: `bakers.fieldNote` (a saved field's outcome: ticket, field, the message shown there and
     when), `bakers.catalog` (the workspace whose catalog landed last, and when; it redraws the copies),
     `bakers.machineIds` (the `machine_id` by Herdr machine name), `bakers.sshNames` (the `bb-` name by

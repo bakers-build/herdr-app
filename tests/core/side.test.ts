@@ -152,3 +152,39 @@ test("showSide shows a tab, also when the side was hidden", () => {
   expect(side.chosenTab("a", "A-1").id).toBe("two");
   expect(side.sideShows("side")).toBe(true);
 });
+
+/** The panel on the live run, whose terminal or shell has the keyboard. */
+function typing(terminal: string) {
+  live = true;
+  env.layout = tree("detail-a", "run");
+  env.layout.children[1].children[0].children = [
+    { id: "side" },
+    { id: "run", children: [{ id: "x", content: { terminal: "t7" } }] },
+  ];
+  side.syncSide();
+  env.focused = { pane: null, terminal };
+}
+
+test("a terminal that gets hidden beside the detail gives its keyboard away", () => {
+  for (const hide of [
+    () => side.chooseTab("a", "two"),
+    () => side.toggleSide(),
+    () => {
+      live = false; // the run ended, its shell goes on
+    },
+  ]) {
+    front._resetForTests();
+    side._resetForTests();
+    env.shared = {};
+    typing("t7");
+    hide();
+    side.syncSide();
+    expect(front.keyboardAsked()?.by).toBe("detail");
+  }
+});
+
+test("a terminal elsewhere keeps its keyboard when the side changes", () => {
+  typing("t1"); // the one in the middle
+  side.toggleSide();
+  expect(front.keyboardAsked()).toBe(null);
+});

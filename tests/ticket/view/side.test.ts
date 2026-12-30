@@ -389,3 +389,14 @@ test("a ticket the server gives no state shows so in the middle", async () => {
     row("SHOP-41").state = inRow;
   }
 });
+
+test("D pressed in a tab turns the document in the middle", async () => {
+  const plan = { ...read.u41.comments[0], id: "plan1", type: "plan", body: "The plan" };
+  const spec = { ...plan, id: "spec1", type: "spec", body: "The spec" };
+  read.u41 = { ...read.u41, comments: [spec, plan] };
+  const { middle, side } = await ticketWindow("SHOP-41");
+  const said = () => JSON.stringify(texts(find(middle(), "zone-documents")));
+  const before = said();
+  key(side("ticket.comments"), "d");
+  expect(said()).not.toBe(before);
+});

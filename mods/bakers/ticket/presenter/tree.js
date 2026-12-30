@@ -6,7 +6,8 @@ import { ALL_STATES } from "../rules.js";
 
 /**
  * @typedef {{ kind: "project", uuid: string, name: string, workspace: string | null, open: number,
- *   unfolded: boolean }} ProjectRow open: how many tickets it lists; workspace: only with several
+ *   unfolded: boolean, fixed: boolean, named: boolean }} ProjectRow open: how many tickets it lists;
+ *   workspace: only with several; fixed: a filter or search unfolds it; named: the search found it itself
  * @typedef {{ kind: "ticket", id: string, uuid: string, project: string, state: string,
  *   title: string }} TicketRow
  * @typedef {ProjectRow | TicketRow} Row
@@ -66,8 +67,18 @@ export function treeRows({ projects, records, filter, query, user, unfolded }) {
     if (!hits.length && !named) continue;
     count += hits.length;
     const shown = hits.length ? hits : all;
-    const open = (on && hits.length > 0) || unfolded.includes(uuid);
-    rows.push({ kind: "project", uuid, name, workspace, open: shown.length, unfolded: open });
+    const fixed = on && hits.length > 0;
+    const open = fixed || unfolded.includes(uuid);
+    rows.push({
+      kind: "project",
+      uuid,
+      name,
+      workspace,
+      open: shown.length,
+      unfolded: open,
+      fixed,
+      named,
+    });
     if (!open) continue;
     for (const r of closed ? shown : inOrder(shown))
       rows.push({

@@ -191,6 +191,27 @@ test("a project without open tickets is found by the search", async () => {
   expect(findText(copy.render(), 'Nothing else matches "zzz".')).toBeDefined();
 });
 
+test("a project found by its name is unfolded by hand during the search", async () => {
+  const copy = await tree();
+  copy.inner.search.type("acmeapi"); // the project's key, in none of its tickets
+  expect(rows(copy)).toEqual(["p2"]);
+  click(find(copy.render(), "fold-p2"));
+  expect(rows(copy)).toEqual(["p2", "API-1"]);
+  click(find(copy.render(), "fold-p2"));
+  expect(rows(copy)).toEqual(["p2"]);
+});
+
+test("Enter in the search opens the ticket found, or the project found by its name", async () => {
+  const copy = await tree();
+  copy.inner.search.handlers.focus({}, cx());
+  copy.inner.search.type("card");
+  key(copy.render(), "enter");
+  expect(env.shared["bakers.selected"]).toBe("SHOP-1");
+  copy.inner.search.type("nil");
+  key(copy.render(), "enter");
+  expect(env.shared["bakers.project"]).toBe("p3");
+});
+
 test("N and + open New ticket; R and ... Refresh read again", async () => {
   const copy = await tree();
   key(copy.render(), "n");
@@ -361,6 +382,7 @@ test("a closed page that fails, or hangs for 30 s, offers Retry", async () => {
     fireTimers(30_000);
     await flush();
     expect(find(copy.render(), "retry")).toBeDefined();
+    expect(rows(copy)).toEqual(["p1", "SHOP-900"]); // what was read stays
     env.fetch = good;
     click(find(copy.render(), "retry"));
     await flush();
