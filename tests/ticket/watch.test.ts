@@ -21,8 +21,17 @@ const vps = (layout: string) => [
   { name: "vps", layout },
 ];
 
-/** The events of each look, one after the other. */
+/** The events of each look, one after the other; the first is taken 5 times, until a machine's
+ *  terminals are no longer only remembered. */
 function looks(...list: { terminals: any[]; machines?: any[] }[]) {
+  const first = Array(4).fill(list[0]);
+  const events = freshLooks(...first, ...list);
+  expect(events.slice(0, 4).flat()).toEqual([]);
+  return events.slice(4);
+}
+
+/** The events of each look from the window's very first on. */
+function freshLooks(...list: { terminals: any[]; machines?: any[] }[]) {
   let seen: any = null;
   return list.map(({ terminals, machines = [] }) => {
     const looked = observe(seen, terminals, machines);
@@ -65,6 +74,35 @@ test("any other change of the status is no event", () => {
   const at = (status: string | null) => ({ terminals: [live("t1", "SHOP-1", { status })] });
   expect(looks(at("blocked"), at("working"))).toEqual([[], []]);
   expect(looks(at("done"), at("idle"))).toEqual([[], []]);
+});
+
+test("runs listed a moment after their machine became ready are only remembered", () => {
+  const none = { terminals: [], machines: vps("ready") };
+  const two = [working("t1"), working("vps/t2", "SHOP-2")];
+  const all = { terminals: two, machines: vps("ready") };
+  for (const late of [1, 4])
+    expect(freshLooks(...Array(late).fill(none), all, all).flat()).toEqual([]);
+  // from the sixth look on a run that appears started
+  expect(freshLooks(...Array(5).fill(none), all).flat()).toEqual([
+    "SHOP-1 started",
+    "SHOP-2 started",
+  ]);
+});
+
+test("each machine has its own first looks, counted only while it is ready", () => {
+  const away = { terminals: [working("t1")], machines: vps("loading") };
+  const none = { terminals: [working("t1")], machines: vps("ready") };
+  const all = { terminals: [working("t1"), working("vps/t2", "SHOP-2")], machines: vps("ready") };
+  expect(freshLooks(...Array(9).fill(away), none, all).flat()).toEqual([]);
+  // back after a disconnect it is compared at once
+  const back = freshLooks(...Array(5).fill(none), away, away, all);
+  expect(back.flat()).toEqual(["SHOP-2 started"]);
+});
+
+test("a remembered run that ends or stops in the first looks is still told", () => {
+  const run = { terminals: [working("t1"), working("t2", "SHOP-2")] };
+  const waits = { terminals: [live("t1", "SHOP-1", { status: "blocked" })] };
+  expect(freshLooks(run, waits)).toEqual([[], ["SHOP-1 stopped", "SHOP-2 ended"]]);
 });
 
 test("a machine that is ready for the first time only has its runs remembered", () => {
@@ -172,9 +210,13 @@ async function served(runs: any[]) {
   await flush();
   env.calls.length = 0;
   const task = watchTask();
-  /** One tick at T0 + ms; the reads of the ticket it caused. */
+  let first = true;
+  /** One tick at T0 + ms; the reads of the ticket it caused. The first stands for the window's
+   *  first five, in which terminals are only remembered. */
   const tick = async (ms: number) => {
     env.calls.length = 0;
+    if (first) for (let i = 0; i < 4; i++) await task.run(T0 + ms);
+    first = false;
     await task.run(T0 + ms);
     await flush();
     return reads();

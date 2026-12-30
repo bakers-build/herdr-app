@@ -1,7 +1,8 @@
 // ticket/watch: a ticket is read when a terminal of its run starts, ends or stops working. Once a
 // second the window compares Herdr's terminals with those it last saw: local data, no request.
 // While Herdr does not report a machine as ready, what was seen of it stays as it is; what the
-// first look at a machine finds is only remembered. Its terminals may go a moment before it turns:
+// first looks at a machine find is only remembered: Herdr (0.1.21) calls a machine ready some 20 to
+// 40 ms before it lists the terminals that live there. Its terminals may go a moment before it turns:
 // a run that went is remembered a few looks longer, and counts as live again if the machine turns.
 // The server may close or open the run a moment after the terminal: when its answer contradicts
 // the terminal, the ticket is read again 3 s and 10 s after the event, then never.
@@ -16,17 +17,22 @@ import { getStore, loadExpired, readPending, requestTicket } from "./store.js";
 const AGAIN = [3000, 10_000];
 /** How many more looks, one per second, a run whose terminal went is remembered. */
 const GONE_LOOKS = 5;
+/** In how many looks at a machine that is ready for the first time its terminals are only
+ *  remembered; a run that really starts in these seconds is not read. */
+const FIRST_LOOKS = 5;
 /** How often the views redraw while nothing changes, in ms: no age shown is in finer steps. */
 const AGES_MS = 60_000;
 
 /** @typedef {{ ticket: string, status: string | null, gone: number }} Run a run terminal: its label,
  *  its status, for how many looks it has been gone (0: live) */
-/** @typedef {Map<string | null, Map<string, Run>>} Seen machine (null: this computer) -> address -> run */
+/** @typedef {Map<string, Run>} Runs address -> run */
+/** @typedef {Map<string | null, { looks: number, runs: Runs }>} Seen machine (null: this computer) ->
+ *  how often it was looked at while ready, and its runs */
 /** @typedef {{ ticket: string, kind: "started" | "ended" | "stopped" }} Event */
 
-/** The live run terminals by machine. @param {any[]} list @returns {Seen} */
+/** The live run terminals by machine. @param {any[]} list @returns {Map<string | null, Runs>} */
 function runsOf(list) {
-  /** @type {Seen} */
+  /** @type {Map<string | null, Runs>} */
   const found = new Map();
   for (const t of list) {
     const ticket = t?.labels?.["bakers.ticket"];
@@ -58,18 +64,20 @@ export function observe(seen, terminals, machines) {
   const add = (/** @type {Event["kind"]} */ kind, /** @type {Run} */ run) =>
     events[kind].push({ ticket: run.ticket, kind });
   // Runs that went just before their machine turned went with it: they count as live again.
-  for (const [machine, runs] of next)
-    if (!ready.includes(machine))
-      next.set(machine, new Map([...runs].map(([address, run]) => [address, { ...run, gone: 0 }])));
+  for (const [machine, { looks, runs }] of next)
+    if (!ready.includes(machine)) {
+      const live = new Map([...runs].map(([address, run]) => [address, { ...run, gone: 0 }]));
+      next.set(machine, { looks, runs: live });
+    }
   for (const machine of ready) {
-    const before = seen?.get(machine);
+    const { looks, runs: before } = seen?.get(machine) ?? { looks: 0, runs: new Map() };
     const now = found.get(machine) ?? new Map();
-    next.set(machine, now);
-    if (!before) continue;
+    next.set(machine, { looks: looks + 1, runs: now });
     for (const [address, run] of now) {
       const was = before.get(address);
-      if (!was || was.gone || was.ticket !== run.ticket) add("started", run);
-      else if (was.status === "working" && run.status !== "working") add("stopped", run);
+      if (!was || was.gone || was.ticket !== run.ticket) {
+        if (looks >= FIRST_LOOKS) add("started", run);
+      } else if (was.status === "working" && run.status !== "working") add("stopped", run);
     }
     for (const [address, run] of before) {
       if (!run.gone && now.get(address)?.ticket !== run.ticket) add("ended", run);
@@ -98,7 +106,7 @@ export function _resetForTests() {
 function expects({ ticket, kind }) {
   if (kind !== "ended") return kind === "started";
   const { keyOf } = getStore();
-  const runs = [...(seen?.values() ?? [])].flatMap((byAddress) => [...byAddress.values()]);
+  const runs = [...(seen?.values() ?? [])].flatMap((machine) => [...machine.runs.values()]);
   return !runs.some((r) => !r.gone && keyOf(r.ticket) === keyOf(ticket));
 }
 
