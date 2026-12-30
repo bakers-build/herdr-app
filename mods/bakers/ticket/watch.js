@@ -5,8 +5,10 @@
 // a run that went is remembered a few looks longer, and counts as live again if the machine turns.
 // The server may close or open the run a moment after the terminal: when its answer contradicts
 // the terminal, the ticket is read again 3 s and 10 s after the event, then never.
+// The same tick has every view redraw once a minute: the ages on screen come from the clock.
 import { machines, terminals } from "herdr";
 import { machineIn } from "../core/herdr.js";
+import { signal } from "../core/signal.js";
 import { activeRun } from "./rules.js";
 import { getStore, loadExpired, readPending, requestTicket } from "./store.js";
 
@@ -14,6 +16,8 @@ import { getStore, loadExpired, readPending, requestTicket } from "./store.js";
 const AGAIN = [3000, 10_000];
 /** How many more looks, one per second, a run whose terminal went is remembered. */
 const GONE_LOOKS = 5;
+/** How often the views redraw while nothing changes, in ms: no age shown is in finer steps. */
+const AGES_MS = 60_000;
 
 /** @typedef {{ ticket: string, status: string | null, gone: number }} Run a run terminal: its label,
  *  its status, for how many looks it has been gone (0: live) */
@@ -80,10 +84,13 @@ export function observe(seen, terminals, machines) {
 let seen = null;
 /** @type {(Event & { due: number[] })[]} the starts and ends whose tickets may be read again, one per ticket */
 let checks = [];
+/** @type {number | null} when the views were last told that time went by */
+let aged = null;
 
 export function _resetForTests() {
   seen = null;
   checks = [];
+  aged = null;
 }
 
 /** Whether the event tells what to expect of the server: not a stop, nor an end while a terminal of
@@ -120,12 +127,22 @@ function readAgain(now) {
   });
 }
 
-/** The window task: ends what outlived its deadline, then looks at the runs' terminals. */
+/** Has the views redraw their ages once a minute; nothing is read. @param {number} now */
+function age(now) {
+  aged ??= now;
+  if (now - aged < AGES_MS) return;
+  aged = now;
+  signal();
+}
+
+/** The window task: ends what outlived its deadline, moves the ages, then looks at the runs'
+ *  terminals. */
 export function watchTask() {
   return {
     every: 1000,
     async run(now = Date.now()) {
       loadExpired();
+      age(now);
       const look = observe(seen, terminals(), machines());
       seen = look.seen;
       const { keyOf } = getStore();

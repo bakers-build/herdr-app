@@ -5,6 +5,7 @@ import { activeSpace, backend, live, resetMod } from "../fixtures/shop";
 import { world } from "../fixtures/runners";
 import {
   click,
+  counted,
   cx,
   env,
   fetched,
@@ -15,6 +16,7 @@ import {
   mount,
   reset,
   runs,
+  texts,
 } from "../harness";
 
 const { all, get } = await import("../../mods/bakers/core/registry.js");
@@ -181,8 +183,9 @@ test("a full read and a request for the selected ticket read it once", async () 
   expect(fetched().filter((u) => u.includes("/bb_ticket/bb_ticket/u41")).length).toBe(1);
 });
 
-/** The requests that read tickets, their runs or their comments. */
-const ticketReads = () => fetched().filter((u) => /bb_ticket|bb_run\/ticket|bb_comment/.test(u));
+/** The requests that read tickets, their runs, their comments or their activity. */
+const ticketReads = () =>
+  fetched().filter((u) => /bb_ticket|bb_run\/ticket|bb_comment|bb_activity/.test(u));
 /** One per full read. */
 const fullReads = () => fetched().filter((u) => u.includes("/bb_run/ticket")).length;
 
@@ -210,6 +213,40 @@ test("after the first load nothing is read while nothing happens", async () => {
   expect(ticketReads().length).toBeGreaterThan(0);
   env.calls.length = 0;
   await idle();
+  expect(ticketReads()).toEqual([]);
+});
+
+test("the ages on screen move while nothing else happens", async () => {
+  activeSpace();
+  backend();
+  const start = Date.now();
+  setSystemTime(new Date(start));
+  env.shared["bakers.selected"] = "SHOP-41";
+  env.terminals = [live("t7", "SHOP-41", { status: "blocked" })];
+  env.agents = [{ address: "t7", since: start - 2 * 60_000 }];
+  await startWindow(["shell.status"]);
+  const Bakers = await load("bakers/main.js");
+  const views = ["ticket.list", "ticket.context"].map((view) => {
+    const { c, redraws } = counted();
+    env.props = { view };
+    const copy = new Bakers({ view });
+    copy.init({ view }, c);
+    return { copy, redraws };
+  });
+  await flush();
+  const [list, panel] = views;
+  const age = () => texts(find(panel.copy.render(), "doc-header")).join(" ");
+  expect(age()).toContain("2m");
+  const before = views.map((v) => v.redraws());
+  env.calls.length = 0;
+  for (let s = 1; s <= 61; s++) {
+    setSystemTime(new Date(start + s * 1000));
+    fireTimers(1000);
+    await flush(2);
+  }
+  expect(list.redraws()).toBe(before[0] + 1);
+  expect(panel.redraws()).toBe(before[1] + 1);
+  expect(age()).toContain("3m");
   expect(ticketReads()).toEqual([]);
 });
 
