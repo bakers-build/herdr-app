@@ -75,7 +75,7 @@ export function register() {
     label: (/** @type {string} */ id) => id,
     open: openTicket,
     select: selectTicket,
-    typing: () => typing(selectedTicket()),
+    typing,
   });
   define("layout.area", "ticket.run", runArea());
   // the tabs beside the ticket; Run is the live terminal's block, else the earlier runs
