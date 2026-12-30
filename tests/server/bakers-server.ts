@@ -1,7 +1,7 @@
 // The self-hosted bakers server for the contract and E2E runs: starts the release image, installs
 // it on SQLite, seeds the server's own e2e test world (scripts/e2e/seed-test-world.sh), creates an
-// API key for the seeded user fixture-agent, two plan comments on the fixture ticket and a running
-// thread in its project. Needs
+// API key for the seeded user fixture-agent, two plan comments on the fixture ticket, a running
+// thread in its project and a runner in a project without threads. Needs
 // Docker; the image is public. It is always the newest dev image, so a change of the server that
 // breaks the mod shows here first; BAKERS_SERVER_IMAGE picks another, e.g. to compare versions. The contract and E2E runs and the shots
 // of a UI change use different container names and ports, so all can run at once.

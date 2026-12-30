@@ -5,39 +5,82 @@ ticket's state next to the agent terminals, so a developer does not switch to th
 
 ## Status
 
-The layout with the Tickets list (frame R2-4) and the right panel as the selected ticket's work
-area are built as one mod, `bakers`. The panel shows the whole ticket (header, state,
-description, comments, agent, properties, activity) and, below it, the live run of
-that ticket with its terminal, 50/50 and resizable. A ticket never opens as a tab. Herdr places
-the mod in several blocks, tabs and overlays; each copy gets a route (`ticket.list`,
-`ticket.context`, `ticket.run`, `ticket.actions`,
-`project.list`, `project.context`, `project.filter`, ...), and the router runs that route's view. The code is split into a
-small framework (logic: `core`, `form`, `list`; drawing: `ui`) and modules (`ticket`, `runner`,
-`machine`, `project`, `thread`, `shell`), each with its model, repository, commands, store, lists, view modes, forms,
-operations, views and routes. See [docs/architecture.md](docs/architecture.md).
+One mod, `bakers`, gives Herdr a layout for tickets. The sidebar shows a **tree of your projects and
+their open tickets** in place of Herdr's Spaces; Herdr's Agents stay below it. A click opens a project or
+a ticket in the **middle**, and the **sidebar on the right** shows, tab by tab, what belongs to it.
+Herdr's own tabs and terminals are still there behind it and go on running; a new tab, another space or
+a press on an agent brings them to the front again. A ticket never opens as a tab.
+
+Herdr places the mod in several blocks and overlays; each copy gets a route (`ticket.tree`,
+`ticket.context`, `project.context`, `thread.main`, `shell.side`, ...), and the router runs that
+route's view. The code is split into a small framework (logic: `core`, `form`, `list`; drawing: `ui`)
+and modules (`ticket`, `runner`, `machine`, `project`, `thread`, `shell`), each with its model,
+repository, commands, store, lists, view modes, forms, operations, views and routes. See
+[docs/architecture.md](docs/architecture.md).
+
+## The tree
+
+Each project shows the number of its open tickets. The arrow unfolds it, and it stays unfolded over a
+restart; a click on the name opens the project. A ticket's row has its identifier, its state and its
+title, and a line of its own when its agent needs you. A project without open tickets is found by the search
+only.
+
+- **Search** (`/`) looks in the tickets' identifiers and titles and in the projects' names, keys and
+  workspaces.
+- **My runs** leaves the tickets with an active run on one of your runners; the button carries their
+  number.
+- **Filter** has Mine, State, Label and Type, and Clear while one is on. The state *Recently closed*
+  lists the closed tickets, read page by page.
+
+A search or a filter leaves what matches and its projects, unfolds them and counts the tickets found. What is
+open in the middle stays, and afterwards the tree is folded as before. `+` makes a new ticket; `...` has
+Refresh.
 
 ## Projects
 
-The rail's button Projects opens a tab beside Tickets with every project you can read, under its
-workspace, with its key, its open tickets and its active runs. The selected project shows in the
-right panel, beside the list: description, repository, environments, runners, threads and open tickets. A
-ticket opens in the panel, and the link above it (`‹ <project>`) leads back; its runners are
-started, stopped and set up right there. Show tickets shows the project's tickets in the Tickets tab, Open on the web its page
-in bakers. The projects themselves are only read here, and the names and values of their variables are never
-shown. After an update from a version without this panel, run the installer again.
+An open project shows its overview in the middle and, below it, its **main thread**.
+
+- **Overview:** description, repository, environments and runners; the runners are started, stopped and
+  set up right there. The arrow folds it to one line, so the thread gets the height. *Open on the web*
+  leads to the project's page in bakers. The project itself is only read here, and the names and values of
+  its variables are never shown.
+- **Main thread:** the live terminal of an agent conversation without a ticket, ready to type into. It is
+  the oldest of your own threads in the project that has not ended; when it ends, the next one takes its
+  place. Without one, *Start conversation* makes it and asks for a runner only when you have several. When
+  the terminal cannot be shown here, the middle says why.
+- **Tab Threads:** every thread of the project, with *New thread*. The main one is marked, and a press on
+  it goes to the middle. A press on another of your running threads opens its terminal in a large overlay:
+  there Esc goes to the agent, and Close leaves the thread running. End asks first and is final: an ended
+  thread cannot start again. A new thread needs a runner of your own in that project whose executor is
+  `herdr-core`; without one the button is off and says why.
+- **Tab Runs:** the project's tickets with an active run. A press opens the run's terminal in the overlay,
+  *Ticket* leads to its ticket.
 
 **Open as space** in the open project shows the Herdr space of its checkout, whatever that space is
-called, or makes one with the project's name. A checkout is the folder of one of your own runners in
+called, or makes one with the project's name, and brings it to the front. The first tab in the tab bar
+carries the project's or ticket's name and leads back. A checkout is the folder of one of your own runners in
 the project, online or not, on a machine Herdr is connected to. The only one on this computer is
 taken, else the only one there is; otherwise a menu asks, this computer first. Without a checkout the
 button is off and the reason stands below it. Symlinks, and `~` on other machines, are not resolved:
 for such a folder Herdr may make a second space or refuse it.
 
-**Threads** in the open project are agent conversations without a ticket. New thread needs a runner
-of your own in that project whose executor is `herdr-core`; without one the button is off and says
-why. A press on your running thread opens its terminal in a modal, once Herdr is connected to its
-machine. There Esc goes to the agent, and Close leaves the thread running. End asks first and is
-final: an ended thread cannot start again.
+## Tickets
+
+An open ticket shows its text in the middle: header, title, Description, Acceptance criteria, Documents,
+Summary and Activity. The rest stands in the tabs beside it, half and half:
+
+- **Run:** the live run's terminal, ready to type into. *Large* opens it in an overlay over the whole
+  window; Close there leaves the run alone. *Execute* (with a known folder) starts the machine's own shell in
+  the run's folder, here or on the run's machine, as a tab `Shell 1`, `Shell 2`, ... with a close control.
+  Shells belong to their ticket and come back with it. When the run ends they keep running unseen and return
+  with the next run; Close or their own exit ends them. Without a live run the tab lists the earlier runs; a
+  click on one shows its result, agent, start, end and duration.
+- **Properties:** every field, relation, link and the agent and runner, edited in place.
+- **Comments:** all of them, by their first line; a click opens the whole text.
+- **Testing**, only with the label `ready-to-test`: the testing instruction and the test links.
+
+The link `‹ <project>` above the ticket leads to its project. The sidebar's width is kept apart for tickets,
+projects and Herdr's own tabs, also over a restart. With Herdr's tabs in front it shows Files and Changes.
 
 ## Runners
 
@@ -49,7 +92,7 @@ This works for your own runners; start and stop also need Herdr to be connected 
 machine. Otherwise the button is off and says why, and another person's settings are text. A runner
 whose project you cannot open is managed on the web or with the `bakers` CLI.
 
-A ticket shows its runner under *Agent and runner*: a click on the name opens the runner's project.
+A ticket shows its runner under *Agent and runner* in the tab Properties: a click on the name opens the runner's project.
 While the runner is offline, *Start runner* stands there, and the ticket says when it waits for it.
 cmd-K offers *Start runner* for your offline runners once you type.
 
@@ -96,7 +139,7 @@ PATH.
 <https://github.com/bakers-build/herdr-app/releases/latest>. Pre-releases
 (`<version>-next.<n>`) are built from `next` and are marked as such.
 
-The mod also calls the `herdr-app` command to show a run in the ticket panel: it must be on the
+The mod also calls the `herdr-app` command to put a terminal beside a ticket or a project: it must be on the
 PATH or in `~/.local/bin`, where Herdr's installers put it.
 
 **Install.** Unpack it and run the installer; it needs no `bun install`:
@@ -113,7 +156,8 @@ The first line it prints is `installing bakers <version>`.
 mod files, removes the ones a newer release dropped and rewrites `layouts/bakers.json`; your keys
 are kept. If Herdr is open, the installer quits it first and starts it again at the end, and says
 so; your terminals keep running. An open window would otherwise write its old layout back and lose
-the project while the mod reloads.
+the project while the mod reloads. The first update from a version with the tabs Tickets and Projects needs
+nothing else: it puts the tree in their place and closes them.
 
 **Check the version.** The installed version is the `version` in
 `~/.config/herdr-app/mods/bakers/mod.json` (`$HERDR_APP_HOME/mods/bakers/mod.json`). A copy
@@ -177,44 +221,33 @@ Good to know:
 
 | Key | What it does |
 |---|---|
-| cmd-B | Herdr's sidebar (Spaces and Agents; the mod adds no box to it) |
-| cmd-shift-T | Ticket panel: the selected ticket and its live run, placed like the web ticket page (see *Terminal deviations*); its tabs Overview, Testing (with the label `ready-to-test`: the testing instruction and test links) and Runs (every run); Edit... on Description opens a popup: cmd-Enter saves, Esc cancels; a long Description or Acceptance criteria shows its start and More (Less folds it again). Comments (acceptance, summary, documents, the testing instruction) are read-only |
+| cmd-B | Herdr's sidebar with the tree and the agents |
+| cmd-shift-B | The tree: shows the sidebar and gives the tree the keyboard |
+| cmd-shift-T | Shows the open ticket or project; when it is in front, hides or shows its sidebar |
 | cmd-shift-O | Go to ticket |
-| cmd-shift-B | Tickets tab |
 | cmd-shift-N | New ticket |
-| cmd-K | Actions of the selected ticket (on the Tickets tab or while the panel shows it) and the bakers commands |
-| Tickets tab | Up/Down select (the panel follows), Enter, cmd-Enter or a double click show the ticket in the panel, `/` filter, N new ticket, R refresh; the filter bar narrows the list: My runs, Mine, State, Label, Type, Clear. My runs lists the tickets with an active run on one of your runners |
-| Projects tab | Up/Down select (the panel follows, once it shows a project), Enter, cmd-Enter or a double click show the project in the panel, `/` search by name, key or workspace, Esc clears it, R refresh |
-| Project panel (once clicked into) | R reads the project again |
-| Ticket panel (once clicked into) | E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, G shows the agent and focuses its run, R moves the run, D shows the next document tab, T goes to the next tab (Overview, Testing, Runs); a click on the title edits title and description: cmd-Enter saves, Esc cancels. Restart runs... is in `...` and cmd-K |
+| cmd-K | Actions of the ticket in front, the bakers commands, and Herdr's spaces and their tabs |
+| Tree | Up/Down open the row above or below in the middle, Right unfolds and Left folds a project (from a ticket, Left goes to its project), Enter opens, `/` search, Esc clears it, N new ticket, R refresh |
+| Project (once clicked into) | R reads the project again |
+| Ticket (once clicked into) | T next tab (Run, Properties, Comments, Testing), D next document, G shows the agent and focuses its run, E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, R moves the run. A click on the title edits title and description, *Edit...* on Description opens a popup: cmd-Enter saves, Esc cancels. Restart runs... is in `...` and cmd-K |
 
-The panel takes 70 % of the work area and the list 30 %, also while a run shows; a dragged width
-stays. Hide in the run's header leaves the run alone and gives the ticket the full
-height until Show agent (G).
+A long Description or Acceptance criteria shows its start and More; Less folds it again. Every change of
+state, freeze, move, cancel, restart or edit asks first; Esc writes nothing.
 
-The run's header is a tab bar: the agent's tab `Run <n>` first, then `Shell 1`, `Shell 2`, ...
-each with a close control, then Execute and Hide. Execute (only for a live run with a known
-folder) starts the machine's own shell in the run's folder, local or on the run's machine, as a
-new tab; focus stays where it is, and a failure shows a toast. The header shows the shown
-terminal's address and machine. Shells belong to their ticket, stay when you select another
-ticket and come back, and leave when they exit. When the run ends they keep running unseen and
-return with the next run; Close or their own exit ends them.
-
-Every change of state, freeze, move, cancel, restart or edit asks first; Esc writes nothing.
+**Known limit.** Herdr's keys that go to an agent bring its terminal to the front, except for the agent whose
+terminal had the keyboard last: Herdr reports no change then. A click on that agent, cmd-K or Open as space
+shows it.
 
 ## Terminal deviations
 
-The Ticket panel places a ticket's content where the web ticket page does: the canvas zones
-(Description, Acceptance criteria, Documents with one tab per document), then the
+The ticket places its content where the web ticket page does: the canvas zones
+(Description, Acceptance criteria, Documents with one tab per document) in the middle, the
 inspector (Properties with one field per line, Relations and Code, both collapsed under
-a rule with their summary), each in the web's order. The web's placement is a copy of
+a rule with their summary) in the tab Properties, each in the web's order. The web's placement is a copy of
 bakers-build `next` 5b8874c1 (`tests/fixtures/web-placement.ts`): herdr-app cannot read
-bakers-build in CI, so a later web redesign passes here until that copy is refreshed. From 760
-pixels wide on, the inspector is a 320-pixel column beside the canvas and each scrolls on its own;
-a narrower panel stacks the inspector below the canvas in one scroll. Herdr has no
-hover and works by keyboard: D moves to the next document tab, as a click on it does. The
-tabs Overview, Testing (only while the ticket carries `ready-to-test`) and Runs switch with T,
-since Tab moves Herdr's focus. The ticket's actions follow the web's order and keys (E, X, F, Y),
+bakers-build in CI, so a later web redesign passes here until that copy is refreshed. Herdr has no
+hover and works by keyboard: D moves to the next document tab, as a click on it does, and T to the
+next tab beside the ticket, since Tab moves Herdr's focus. The ticket's actions follow the web's order and keys (E, X, F, Y),
 except Restart runs..., which has no key because R stays Move to...; the panel's own actions
 come after the web's. No comment is edited anywhere: acceptance, summary, documents and the
 testing instruction are read-only; only the description, a field of the ticket, is edited. The
@@ -225,8 +258,8 @@ field then says Saved, or the server's reason. Runner, Type and Recipe have no c
 bakers tools cannot empty them. The Labels picker offers the workspace's labels and makes no new
 one. Estimate and Origin are edited in place: a click turns the value into a field, Enter or
 leaving it saves, Esc cancels; the estimate reads 4 (hours), 4:30 or 8h 30m, the origin a full
-http or https URL, and an empty one clears it. Rows are not reached by keyboard: Herdr's panel
-has no focus per row, so a click opens them. Origin opens with Open beside its value; Spent is
+http or https URL, and an empty one clears it. Rows are not reached by keyboard: Herdr's
+panel has no focus per row, so a click opens them. Origin opens with Open beside its value; Spent is
 read-only. Before a save the ticket is read again: when the field changed
 meanwhile, nothing is written and the field says so, showing the new value. This is a read,
 then a write, not one atomic step: a change landing between the two is still overwritten. The
@@ -285,7 +318,7 @@ after a 401. With an older CLI it reads through `bakers dropsh` instead. Writes 
 edit, state, freeze, move, cancel, classify, labels, autostart) go through `bakers tools`. Starting
 and stopping a runner runs `bakers runner start` or `stop` in its folder, on its machine.
 The mod puts no ticket content into Herdr's shared state; an inspector save shares its outcome
-(identifier, field, "Saved" or the server's reason) so the panel shows it at the field.
+(identifier, field, "Saved" or the server's reason) so the tab Properties shows it at the field.
 
 Mine is the tickets assigned to you: the mod reads the signed-in user from the API. Only when
 that fails is Mine disabled and shown with the "API" chip. Still shown with the chip: the

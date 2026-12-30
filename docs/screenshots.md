@@ -58,8 +58,11 @@ A scene is an entry of `tests/shots/scenes.ts`; it stays there for later tickets
   window has 2 s to read its data, and is shot until two pictures in a row are equal, at most 15 s.
 - Wait for a signal of the view itself (`w.status()`, `w.shared()`, `w.tabs()`), then open the picture:
   only it shows that the scene reached the view.
-- Scenes use commands and keys (`w.key("Down")`, by the X name), no clicks. An overlay takes keys; a
-  list does only after a click, so use a command there. Missing data goes into the seed (`tests/contract/*.php`).
+- Scenes use commands and keys (`w.key("Down")`, by the X name), no clicks. An overlay takes keys, and so
+  does the tree once a project or ticket opened or after `bakers.tickets`. Missing data goes into the
+  seed (`tests/contract/*.php`).
+- A live run or thread is a terminal with the runner's labels: `w.terminal({ "bakers.ticket": id }, text)`
+  or `{ "bakers.thread": w.threads[0] }`. It stays for the later scenes, so shoot the state without it first.
 - A state no scene can reach (a hover, a server error): shoot the view it belongs to and name the missing
   state in the handoff.
 - `only` counts for the ticket it names, so it can stay: for every other ticket the new view is shot on both
@@ -103,21 +106,19 @@ Shots that cannot be taken or shared are a problem with a reason in the handoff,
 
 The first version was built after the frames R2-4 (the Tickets tab, with the "..." menu, the "Go to ticket"
 popup and a toast drawn open) and R2-3 (a ticket with a question in the panel) of the canvas "bakers in
-Herdr - Ticketbearbeitung (Wireframes)".
+Herdr - Ticketbearbeitung (Wireframes)". The tree layout (HERDRAPP-68) replaced their rail, lists and
+panel; what still follows them is below.
 
 ### What to compare
 
 | Item | Frame value |
 |---|---|
-| Rail | 56 px wide; bakers button 36 x 36, 10 px semibold |
-| Sidebar | 220 px; Herdr's Spaces and Agents only, no bakers box |
+| Sidebar | 280 px (220 in the frame); the tree twice as high as Herdr's Agents |
 | Tab bar | 40 px; tabs 26 px high, 10 px padding, 12 px text, 6 px apart |
 | Status bar | 28 px; 11 px text; "My runs 2" semibold in the blocked color |
-| List header | 10/12 px padding; buttons 28 px; filter 220 px, narrower when the list is |
-| List cards | 8 px apart; 10/12 px padding, 6 px corners, 2 px border; identifier monospace 12 px; title 13 px semibold, at most two lines; selected card accent border on the selected color |
 | Go to ticket | 480 px wide, 120 px from the top, 10 px padding, field 32 px with a 2 px accent border |
 | Document | at most 760 px; padding 20/24 px; 16 px between blocks; title 22 px semibold |
-| Panel | 70 % of the work area, the list 30 % (min 280 px); header 40 px; body 12 px padding, 14 px between sections; small buttons 24 px, 11 px |
+| Sidebar beside a ticket or project | half beside a ticket, a third beside a project (min 280 px); tabs 36 px; body 12 px padding, 14 px between sections; small buttons 24 px, 11 px |
 
 The annotations in the frames (region numbers, "sidebar hidden", "italic = preview tab ...",
 "popup, drawn open", "toast, Herdr", "follows the focused tab" and the like) are notes for
@@ -125,13 +126,9 @@ the reader and are not built. Colors follow the Herdr theme, not the wireframe's
 
 ### Known differences
 
-- Herdr draws a pane header on every pane of the main area, so the Tickets tab has one too
-  (R2-4 draws the list without it).
 - Only the allowed states keep the "API" chip (Mine too, when the signed-in user is
   unknown). Assignee, Reviewers and Recently closed show data from JSON:API, where the frames
   draw "-" and the chip.
-- The mod draws no Needs-you card and posts no toast for a waiting run: the panel's header and the
-  list's card say it, and Herdr posts its own toast.
-- The header has a Refresh button before "...", which the frames do not have.
-- The agent line in the list names the claiming machine ("needs you, studio-mac"); in the
-  ticket header and the panel the machine comes from the run's terminal when Herdr shows it.
+- The mod draws no Needs-you card and posts no toast for a waiting run: the ticket's header and its
+  row in the tree say it, and Herdr posts its own toast.
+- In the ticket's header the machine comes from the run's terminal when Herdr shows it.
