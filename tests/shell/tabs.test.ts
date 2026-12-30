@@ -100,6 +100,8 @@ test("each opened object has a tab before Herdr's; only the one in front is acti
   const drawn = (id: string, how: string) => Boolean(find(root, id).calls[how]);
   expect(drawn("object-ticket-SHOP-56", "font_semibold")).toBe(true);
   expect(drawn("object-ticket-SHOP-56", "italic")).toBe(true);
+  expect(drawn("object-ticket-SHOP-56", "border_dashed")).toBe(true); // Linux has no italic font
+  expect(drawn("object-ticket-SHOP-41", "border_dashed")).toBe(false);
   expect(drawn("object-ticket-SHOP-41", "font_semibold")).toBe(false);
   expect(drawn("object-ticket-SHOP-41", "italic")).toBe(false);
   expect(drawn("tab-t1", "font_semibold")).toBe(false);

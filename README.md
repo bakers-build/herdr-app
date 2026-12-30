@@ -43,7 +43,7 @@ Refresh.
 
 A click or Enter in the tree opens a project or a ticket in a tab of its own, before Herdr's tabs. It stays
 until its `×`, also over a restart; opening the object again goes to its tab. Moving through the tree with the
-arrow keys uses one tab for all, in italics: the next row replaces it, and Enter or a click keeps it.
+arrow keys uses one tab for all, with a dashed border: the next row replaces it, and Enter or a click keeps it.
 
 Closing the tab in front shows its neighbour, and after the last one Herdr's terminals. It ends
 nothing: runs, threads and terminals go on.
@@ -238,7 +238,7 @@ Good to know:
 | cmd-shift-O | Go to ticket |
 | cmd-shift-N | New ticket |
 | cmd-K | Actions of the ticket in front, the bakers commands, and Herdr's spaces and their tabs |
-| Tree | Up/Down open the row above or below in the italic tab, Right unfolds and Left folds a project (from a ticket, Left goes to its project), Enter keeps the tab, `/` search, Esc clears it, N new ticket, R refresh |
+| Tree | Up/Down open the row above or below in the dashed tab, Right unfolds and Left folds a project (from a ticket, Left goes to its project), Enter keeps the tab, `/` search, Esc clears it, N new ticket, R refresh |
 | Project (once clicked into) | R reads the project again |
 | Ticket (once clicked into) | T next tab (Run, Properties, Comments, Testing), D next document, G shows the agent and focuses its run, E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, R moves the run. A click on the title edits title and description, *Edit...* on Description opens a popup: cmd-Enter saves, Esc cancels. Restart runs... is in `...` and cmd-K |
 

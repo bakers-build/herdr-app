@@ -8,7 +8,7 @@
 //   null): a label and a 6 px dot in a theme color, drawn here; keyed tabs show no program icon
 //   and do not rename on double-click;
 // - before Herdr's tabs stand those of the open projects and tickets (core/opened.js), each with a
-//   close control, the preview italic; while one is in front no tab of Herdr's is drawn as active, the
+//   close control, the preview dashed; while one is in front no tab of Herdr's is drawn as active, the
 //   wheel changes none, and the panel is not Herdr's: syncPanel waits;
 // - the panel buttons are the `tabs.panel` contributions that are enabled, as text.
 // The window button icons are Herdr's own, mods/tabs/win-*.svg, shipped with every install.
@@ -322,7 +322,7 @@ export default class BakersTabs {
         .bg(t.surface)
         .text_color(o.front ? t.foreground : t.muted)
         .when(o.front, (el) => el.font_semibold())
-        .when(o.preview, (el) => el.italic())
+        .when(o.preview, (el) => el.italic().border_dashed()) // not every font has an italic
         .hover((s) => s.bg(t.hover))
         .on_mouse_down("left", stop)
         .on_click(() => showObject(o.kind, o.id))

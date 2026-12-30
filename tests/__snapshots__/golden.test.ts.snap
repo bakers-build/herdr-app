@@ -502,6 +502,9 @@ exports[`golden: shell.tabs R2-4 1`] = `
                 "border",
               ],
             ],
+            "border_dashed": [
+              [],
+            ],
             "flex_none": [
               [],
             ],
