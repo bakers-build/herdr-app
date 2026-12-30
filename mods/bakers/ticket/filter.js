@@ -36,6 +36,15 @@ export const clearFilter = () => share("bakers.filter", { ...DEFAULT_FILTER });
 
 export { currentProjects, setProjects, toggleProject };
 
+/** Whether the search finds a record by its identifier or title.
+ *  @param {any} r @param {string} query trimmed, lower case */
+export const matches = (r, query) =>
+  [r.id, r.title].some((v) =>
+    String(v ?? "")
+      .toLowerCase()
+      .includes(query),
+  );
+
 /** Whether a record belongs to the chosen projects. @param {any} r @param {string[]} projects */
 const inProjects = (r, projects) => !projects.length || projects.includes(r.project);
 
