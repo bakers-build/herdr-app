@@ -263,6 +263,49 @@ test("after an arrow in the search Right and Left fold; while typing they move t
   expect(rows(copy)).toEqual(["p2", "p1", "SHOP-1", "SHOP-2"]);
 });
 
+test("Enter in the search leaves Left and Right to the field", async () => {
+  env.shared["bakers.unfolded"] = ["p1"];
+  const copy = await tree();
+  copy.inner.search.handlers.focus({}, cx());
+  copy.inner.search.type("card");
+  key(copy.render(), "down");
+  key(copy.render(), "enter");
+  expect(env.shared["bakers.project"]).toBe("p1");
+  expect(fieldKey(copy, "left")).toBe(false);
+});
+
+test("Enter keeps the open ticket also with a blank search, and with the keys on a hidden Other", async () => {
+  const front = () => openTabs().find((o: any) => o.front);
+  served({
+    tickets: [
+      ...TICKETS,
+      { id: "u9", identifier: "GONE-1", title: "Lost", state: "plan", project: "p9" },
+    ],
+  });
+  env.shared["bakers.unfolded"] = ["p1"];
+  const copy = await mountTree();
+  const order = rows(copy);
+  const press = (k: string, n = 1) => {
+    for (let i = 0; i < n; i++) key(copy.render(), k);
+  };
+  press("down", order.indexOf("SHOP-2") + 1);
+  click(find(copy.render(), "fold-p1"));
+  copy.inner.search.type(" ");
+  press("enter");
+  expect(front()).toMatchObject({ id: "SHOP-2", preview: false });
+  copy.inner.search.type("");
+  click(find(copy.render(), "fold-p1"));
+  press("up"); // SHOP-1, the preview
+  press("down", rows(copy).length); // to the last row, Other, which opens nothing
+  const was = front();
+  expect(rows(copy).at(-1)).not.toBe(was.id);
+  share("bakers.filter", { ...DEFAULT, type: "bug" });
+  await flush();
+  press("enter");
+  expect(front()).toMatchObject({ id: was.id, preview: false });
+  expect(openTabs()).toHaveLength(2);
+});
+
 test("a press in the search field, or /, gives it Left and Right back", async () => {
   const copy = await tree();
   copy.inner.search.type("card");

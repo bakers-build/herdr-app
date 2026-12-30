@@ -37,8 +37,8 @@ only.
 A search or a filter leaves what matches and its projects and counts the tickets found. It folds and unfolds
 nothing: a folded project shows how many of its tickets match, and what you fold meanwhile stays so. What is
 open in the middle stays. Enter in the search opens the first match. Up and Down go to a row while the field
-keeps the keyboard; from then on Left and Right fold, and once you type again they move the caret. `+` makes a new ticket; `...` has
-Refresh.
+keeps the keyboard; then Left and Right fold, until you type again or press Enter. `+` makes a new ticket;
+`...` has Refresh.
 
 ## The tabs
 
@@ -239,7 +239,7 @@ Good to know:
 | cmd-shift-O | Go to ticket |
 | cmd-shift-N | New ticket |
 | cmd-K | Actions of the ticket in front, the bakers commands, and Herdr's spaces and their tabs |
-| Tree | Up/Down open the row above or below in the dashed tab, Right unfolds and Left folds a project (from a ticket, Left goes to its project), Enter keeps the tab, `/` search (there Left and Right fold after Up or Down), Esc clears it, N new ticket, R refresh |
+| Tree | Up/Down open the row above or below in the dashed tab, Right unfolds and Left folds a project (from a ticket, Left goes to its project), Enter keeps the tab, `/` search (there Left and Right fold once Up or Down went to a row), Esc clears it, N new ticket, R refresh |
 | Project (once clicked into) | R reads the project again |
 | Ticket (once clicked into) | T next tab (Run, Properties, Comments, Testing), D next document, G shows the agent and focuses its run, E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, R moves the run. A click on the title edits title and description, *Edit...* on Description opens a popup: cmd-Enter saves, Esc cancels. Restart runs... is in `...` and cmd-K |
 

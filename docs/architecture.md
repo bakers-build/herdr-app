@@ -314,7 +314,8 @@ These ids are stored in layout files, so none is ever renamed.
   left, the side hidden, the run ended); between a run and its shells the keyboard goes along.
   While the tree's search is typed into, the field takes it. A wish older than 5 s is dropped.
   The field takes Left and Right for its caret before any `on_key_down` hears them. So `ticket/view/tree.js`
-  binds both in a key context around the field, which stands only after the arrows went to a row.
+  binds both in a key context around the field, which stands from an arrow to a row until
+  the next typing or Enter.
 - **The tabs of the open objects** are the list `bakers.openTabs` in `core/opened.js`, kinds and ids only; no
   Herdr tab is made for them, and Herdr keeps the list over a restart. An object is opened `lasting` (a click,
   Enter, cmd-K, a link), as the `preview` (the arrow keys) or by its own tab (`same`), and `noteOpen` puts

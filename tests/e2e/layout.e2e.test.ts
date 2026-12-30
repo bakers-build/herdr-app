@@ -78,7 +78,7 @@ const PATCHES: Record<string, [string, string][]> = {
   "ticket/view/comments.js": [[".id(`comment-${c.key}`)", at('"comment"')]],
   "ticket/view/tree.js": [
     [
-      "this.picked = false;\n      cx.notify();",
+      "this.folding = false;\n      cx.notify();",
       `setShared("${PROBE}-search", this.search.value());`,
     ],
     ['.id("tree")', at('"tree"')],
@@ -331,20 +331,27 @@ describe.skipIf(!ON)("the tree layout", () => {
     const searched = () => readShared(win.home)[`${PROBE}-search`];
     const ours = () =>
       ((readShared(win.home)["bakers.unfolded"] ?? []) as string[]).includes(server.project);
+    await openProject();
     if (ours()) await press(`fold-${server.project}`);
     await until("the project to fold", () => !ours());
     await press("tree/search");
     const word = tickets[0].split("-")[0].toLowerCase(); // in every ticket's identifier
     type(word);
     await until("the search", () => searched() === word);
-    xdotool("key", "Down");
-    await until("the project to open", () => activeChild(win.home, "center") === "detail-project");
+    xdotool("key", "Down"); // the only row, the project
     xdotool("key", "Right");
     await until("the project to unfold", ours);
     xdotool("key", "Left");
     await until("the project to fold again", () => !ours());
     xdotool("key", "Right");
     await until("the project to unfold again", ours);
+    // one press is one step: from a ticket to its project, which stays unfolded
+    xdotool("key", "Down");
+    await inFront("detail-ticket");
+    xdotool("key", "Left");
+    await inFront("detail-project");
+    await Bun.sleep(500);
+    expect(ours()).toBe(true);
     // a letter still goes into the field; then Left moves the caret there, and folds nothing
     type("x");
     await until("the letter in the field", () => searched() === `${word}x`);
