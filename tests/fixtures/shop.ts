@@ -515,6 +515,7 @@ const sideData: any = await import("../../mods/bakers/core/side.js");
 const herdrMain = await Bun.file(new URL("./herdr-main.json", import.meta.url)).json();
 const watchData: any = await import("../../mods/bakers/ticket/watch.js");
 const threadData: any = await import("../../mods/bakers/thread/store.js");
+const conversationData: any = await import("../../mods/bakers/thread/operations/conversation.js");
 const signalData: any = await import("../../mods/bakers/core/signal.js");
 
 /** Forgets the window's project, store, pending tabs and API session between tests; the layout is the
@@ -533,6 +534,7 @@ export function resetMod() {
   env.layout = bakersLayout(herdrMain);
   watchData._resetForTests();
   threadData._resetForTests();
+  conversationData._resetForTests();
   signalData._resetForTests();
 }
 

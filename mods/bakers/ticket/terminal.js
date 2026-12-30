@@ -6,6 +6,7 @@
 // the ticket (ticket/exec), one of them shown.
 import { terminals } from "herdr";
 import { focusTerminal } from "../core/areas.js";
+import { openTerminal } from "../core/router.js";
 import { showSide, sideShows } from "../core/side.js";
 import { herdrHas } from "../machine/state.js";
 import { childId, selectTab, shells, shownShell } from "./exec.js";
@@ -95,4 +96,16 @@ export function showAgent(id) {
   selectTab(id, null);
   showSide("ticket", "run");
   if (live) focusTerminal(live.address);
+}
+
+/** Shows the ticket's live run terminal in the overlay, or another one of the ticket's (a shell).
+ *  @param {string} id @param {string} [address] */
+export function openRun(id, address) {
+  const terminal = address ?? liveRun(id)?.address;
+  if (!terminal) return;
+  openTerminal(
+    "ticket.run-bar",
+    { ticket: id, ...(address ? { terminal: address } : {}) },
+    terminal,
+  );
 }

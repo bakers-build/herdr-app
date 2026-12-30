@@ -11,6 +11,8 @@ import { threadTerminal } from "./terminal.js";
 /** @typedef {import("../runner/model.js").Runner} Runner */
 
 const EXECUTOR = "herdr-core";
+/** What a thread that shares the runner's checkout may do. */
+export const ONLY_READS = "Without its own worktree a thread on the host only reads.";
 
 /** The user's own runners of a project. @param {string} project @returns {Runner[]} */
 function mine(project) {

@@ -35,7 +35,7 @@ async function asksForRead() {
 }
 
 async function pressed(id: string) {
-  const panel = mount(await load("bakers/main.js"), { view: "project.context" });
+  const panel = mount(await load("bakers/main.js"), { view: "thread.list" });
   await flush();
   env.calls.length = 0;
   click(find(panel.render(), `related-${id}`));
@@ -46,7 +46,8 @@ test.each(["t7", "worker/t7"])(
   "a press on a running row shows its terminal %s",
   async (address) => {
     env.terminals = [terminalOf("other", "t1"), terminalOf("a", address)];
-    await read([thread("a")]);
+    // an older one of mine is the main thread
+    await read([thread("a"), thread("main", "new", { created: "2026-07-01T10:00:00+00:00" })]);
     await pressed("a");
     expect(opened()).toHaveLength(1);
     const { kind, modal, layout } = opened()[0];

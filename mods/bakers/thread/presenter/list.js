@@ -6,8 +6,12 @@ import { isMine, whyNotOpen } from "../rules.js";
 export const runnerName = (t) =>
   t.runner === null ? "runner deleted" : (t.runnerLabel ?? "a runner you cannot see");
 
-/** @param {import("../model.js").Thread} t */
-export function threadRow(t) {
+/** Its runner, state and where the agent works. @param {import("../model.js").Thread} t */
+export const threadNote = (t) =>
+  [runnerName(t), t.state, t.run?.runtime].filter(Boolean).join(" · ");
+
+/** @param {import("../model.js").Thread} t @param {boolean} [main] whether it stands in the middle */
+export function threadRow(t, main = false) {
   const tools = [];
   if (isMine(t)) {
     if (t.state === "new")
@@ -18,7 +22,7 @@ export function threadRow(t) {
   return {
     id: t.uuid,
     label: t.title,
-    note: [runnerName(t), t.state, t.run?.runtime].filter(Boolean).join(" · "),
+    note: main ? `Main thread · ${threadNote(t)}` : threadNote(t),
     reason: whyNotOpen(t),
     tools,
   };

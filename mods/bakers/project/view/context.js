@@ -17,7 +17,7 @@ import { all } from "../../core/registry.js";
 import { viewOf } from "../../core/router.js";
 import { follow, share } from "../../core/signal.js";
 import { button } from "../../ui/components/button.js";
-import { related } from "../../ui/components/related.js";
+import { related, relatedSeen } from "../../ui/components/related.js";
 import { failureView, loading } from "../../ui/components/state.js";
 import { heading, mono } from "../../ui/components/text.js";
 import { keyboardTaker } from "../../ui/keyboard.js";
@@ -89,13 +89,7 @@ export default class ProjectPanel {
     if (!uuid || front() !== "project") return;
     this.takeKeyboard(this.handle);
     this.followSize(cx);
-    const seen = JSON.stringify([
-      actionsOf(uuid),
-      contributed().map((r) => {
-        const state = r.state?.(uuid);
-        return [r.rows(uuid), r.tool?.(uuid), state?.loaded, classify(state?.error)?.message];
-      }),
-    ]);
+    const seen = JSON.stringify([actionsOf(uuid), contributed().map((r) => relatedSeen(r, uuid))]);
     if (seen !== this.seen) {
       this.seen = seen;
       cx.notify();

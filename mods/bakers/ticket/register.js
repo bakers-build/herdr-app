@@ -8,10 +8,12 @@ import FieldPicker from "./view/field-picker.js";
 import Status from "./view/status.js";
 import Tree from "./view/tree.js";
 import RunHeader from "./view/run.js";
+import ProjectRuns, { runsLabel } from "./view/project-runs.js";
+import RunBar from "./view/run-bar.js";
 import * as commands from "./view/commands.js";
 import { windowTask } from "./window.js";
 import { openTicket, selectedTicket } from "./tabs.js";
-import { hasRun, runArea, showAgent } from "./terminal.js";
+import { hasRun, openRun, runArea, showAgent } from "./terminal.js";
 import { watchTask } from "./watch.js";
 import { openRoute } from "../core/router.js";
 import { classify, labels } from "./commands.js";
@@ -43,6 +45,8 @@ export function register() {
   define("route", "ticket.tree", { view: Tree }); // the block spaces in the sidebar
   define("route", "ticket.context", { view: Context }); // the block detail-ticket
   define("route", "ticket.run", { view: RunHeader }); // the run header block "run-header" in the panel
+  define("route", "ticket.run-bar", { view: RunBar }); // drawn in the modal, props.ticket
+  define("route", "ticket.project-runs", { view: ProjectRuns });
   define("route", "ticket.status", { view: Status }); // the status block's item
   // window, cmd-K: centred by Herdr (mods get no window size). A window does not take the
   // keyboard, so Esc reaches the palette only once its field has it: on the first layout, after
@@ -70,6 +74,12 @@ export function register() {
     route: "ticket.run",
     shown: hasRun,
     child: () => "run",
+  });
+  define("side.tab", "runs", {
+    of: "project",
+    order: 1,
+    label: runsLabel,
+    route: "ticket.project-runs",
   });
   define("window.task", "ticket.refresh", windowTask());
   // what is asked for (a refresh, a ticket) is read here, also while the tree is not drawn
@@ -109,6 +119,7 @@ export function register() {
     },
   });
   define("action", "ticket.showAgent", { run: (/** @type {string} */ id) => showAgent(id) });
+  define("action", "ticket.openRun", { run: (/** @type {string} */ id) => openRun(id) });
   define("action", "ticket.move", {
     run: (/** @type {string} */ id) => openRoute("ticket.actions", { ticket: id, page: "move" }),
   });

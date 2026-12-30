@@ -79,6 +79,20 @@ export function follow(cx, fn = () => {}) {
   });
 }
 
+const POLL_MS = 300;
+
+/** Redraws the copy when what `look` returns has changed: for what Herdr tells no change of, such as
+ *  its terminals. @param {import("gpui-kit").AsyncContext} cx @param {() => unknown} look */
+export function poll(cx, look) {
+  let seen = JSON.stringify(look());
+  cx.timer.every(POLL_MS, (cx) => {
+    const now = JSON.stringify(look());
+    if (now === seen) return;
+    seen = now;
+    cx.notify();
+  });
+}
+
 /** @typedef {(cx: import("gpui-kit").Context) => void} Work */
 
 /** The command that has the status block take the work left. */

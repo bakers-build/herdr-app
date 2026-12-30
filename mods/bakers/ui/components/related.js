@@ -13,7 +13,7 @@ import { h_flex, v_flex } from "gpui-base";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
 import { all } from "../../core/registry.js";
-import { tokens } from "../theme.js";
+import { tokens, UI_FONT } from "../theme.js";
 import { button } from "./button.js";
 import { failureView } from "./state.js";
 
@@ -92,26 +92,51 @@ function line(r, row) {
     );
 }
 
+/** What a list shows now, to compare: a view that draws it redraws when this changes.
+ *  @param {any} r a list @param {string} id */
+export function relatedSeen(r, id) {
+  const state = r.state?.(id);
+  return [r.rows(id), r.tool?.(id), state?.loaded, classify(state?.error)?.message];
+}
+
+/** One list of an object. @param {any} r @param {string} id
+ *  @param {{ render(cx?: any): any }} [view] draws the rows in their place */
+export function relatedList(r, id, view) {
+  const muted = (/** @type {string} */ text) => div().text_color(tokens().muted).child(text);
+  const { loaded, error } = r.state?.(id) ?? { loaded: true, error: null };
+  const failure = classify(error);
+  const rows = r.rows(id);
+  const el = v_flex().id(`related-${r.id}`).gap(2).child(head(r, id));
+  if (failure) el.child(failureView(failure, r.retry ? () => void perform(r.retry) : null));
+  else if (!loaded) el.child(muted("Loading…"));
+  else if (!rows.length) el.child(muted("None"));
+  if (view && rows.length) return el.child(view.render());
+  return el.children(rows.map((/** @type {Row} */ row) => line(r, row)));
+}
+
+/** A list that is a tab of its own. @param {any} list */
+export function relatedPage(list) {
+  const t = tokens();
+  return v_flex()
+    .id("related-page")
+    .size_full()
+    .min_h(0)
+    .p(12)
+    .overflow_y_scrollbar()
+    .font_family(UI_FONT)
+    .text_size(12)
+    .text_color(t.foreground)
+    .bg(t.surface)
+    .when(Boolean(list), (el) => el.child(list.flex_none()));
+}
+
 /** The related lists of an object. @param {string} of the object's list @param {string} id
  *  @param {Record<string, { show(id: string): void, render(cx?: any): any }>} [views] by list
  *  @returns {any[]} */
 export function related(of, id, views = {}) {
-  const t = tokens();
-  const muted = (/** @type {string} */ text) => div().text_color(t.muted).child(text);
   const its = all("manage.related").filter((r) => r.of === of);
   for (const r of its) views[r.id]?.show(id);
   return its
     .filter((r) => !(r.optional && !r.rows(id).length))
-    .map((r) => {
-      const { loaded, error } = r.state?.(id) ?? { loaded: true, error: null };
-      const failure = classify(error);
-      const rows = r.rows(id);
-      const el = v_flex().id(`related-${r.id}`).gap(2).child(head(r, id));
-      if (failure) el.child(failureView(failure, r.retry ? () => void perform(r.retry) : null));
-      else if (!loaded) el.child(muted("Loading…"));
-      else if (!rows.length) el.child(muted("None"));
-      const view = views[r.id];
-      if (view && rows.length) return el.child(view.render());
-      return el.children(rows.map((/** @type {Row} */ row) => line(r, row)));
-    });
+    .map((r) => relatedList(r, id, views[r.id]));
 }
