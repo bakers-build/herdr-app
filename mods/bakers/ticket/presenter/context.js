@@ -1,7 +1,7 @@
 // ticket/presenter/context: a ticket as the right panel shows it (R2-3), in the places of the web
 // ticket page (ticket/placement.js): the canvas zones (the Markdown sections Description, the one
 // editable, and the read-only comments Acceptance criteria and Summary, the run trail, the documents, Activity) and the inspector
-// groups (Reviews, Properties, Relations, Code, Links, Status, Agent and runner). The panel draws them
+// groups (Properties, Relations, Code, Links, Status, Agent and runner). The panel draws them
 // beside the document (view/document.js).
 import { age, agentName, toMs } from "../../core/format.js";
 import { sectionText } from "../form/section.js";
@@ -114,7 +114,7 @@ export function testing(detail) {
 }
 
 /** What happened, in words: bb_activity's kind with its states. @param {any} a */
-export function activityText(a) {
+function activityText(a) {
   if (a.kind === "created") return a.actor ? `Created by ${a.actor}` : "Created";
   if (a.kind === "status_changed") return `${a.previous ?? "new"} to ${a.next ?? "?"}`;
   if (a.kind === "claimed") return a.step ? `Run started, ${a.step}` : "Run started";
@@ -126,7 +126,7 @@ export function activityText(a) {
 }
 
 /** bb_ticket priority: 1 High, 2 Medium, 3 Low; another number as itself. @param {unknown} p */
-export function priorityText(p) {
+function priorityText(p) {
   if (p == null) return "-";
   return { 1: "High", 2: "Medium", 3: "Low" }[/** @type {1|2|3} */ (p)] ?? String(p);
 }
@@ -143,7 +143,7 @@ export function estimateText(s) {
  * The web's run trail: the two newest runs by start, oldest first, after "+N earlier"; all of
  * them for the expanded list. @param {any[] | undefined} runs @param {number} now
  */
-export function runTrail(runs, now) {
+function runTrail(runs, now) {
   const all = [...(runs ?? [])]
     .sort((a, b) => (toMs(a.started_at) ?? 0) - (toMs(b.started_at) ?? 0))
     .map((r) => ({
@@ -164,7 +164,7 @@ export function runTrail(runs, now) {
  * The document tabs: per present kind, in the web's order, its newest comment.
  * @param {any} detail @param {number} now
  */
-export function documents(detail, now) {
+function documents(detail, now) {
   const entries = comments({ comments: detail.comments }, now);
   const list = detail.comments ?? [];
   // comments come oldest first: the last of a kind is its newest
@@ -179,10 +179,10 @@ export function documents(detail, now) {
 }
 
 /** What an empty field shows, muted. */
-export const NONE = "None";
+const NONE = "None";
 
 /** The row label of each inspector field, as the web names it. */
-export const FIELD_LABELS = {
+const FIELD_LABELS = {
   assignee_user_id: "Assignee",
   reviewers: "Reviewers",
   ticket_type: "Type",
@@ -246,7 +246,7 @@ function editable(tk, field) {
 }
 
 /**
- * The inspector's fields: the property rows and Relations in the placement's order, Code with
+ * The inspector's fields: Properties and Relations in the placement's order, Code with
  * its summary (only the parts present) and its present rows.
  * @param {any} tk the ticket
  */
@@ -269,16 +269,13 @@ function inspector(tk) {
 
 /**
  * @param {any} detail
- * @param {{ terminal: any, reason: string | null, now: number, activity: any[] | null, activityServed: boolean }} o
+ * @param {{ terminal: any, reason: string | null, now: number, activity: any[] | null, activityServed: boolean,
+ *   needs?: { text: string, since: number | null } | null }} o
  */
 export function context(detail, o) {
   const tk = detail.ticket;
   const run = activeRun(detail.runs);
-  const agent = agentLine(
-    { run, why: detail.why, since: detail.since, runner: tk.runner },
-    o.terminal,
-    o.now,
-  );
+  const agent = agentLine({ run, runner: tk.runner }, o.terminal, o.now, o.needs);
   const frozenSince = toMs(tk.frozen_at);
   return {
     id: tk.identifier,
@@ -304,11 +301,6 @@ export function context(detail, o) {
       : { text: "No", form: "freeze", label: "Freeze..." },
     documents: documents(detail, o.now),
     testing: testing(detail),
-    // folded to their first line, as the web lists them
-    reviews: comments(
-      { comments: (detail.comments ?? []).filter((/** @type {any} */ c) => c.type === "review") },
-      o.now,
-    ).map((/** @type {any} */ c) => ({ ...c, foldable: true })),
     sections: SECTIONS.map(([key, title]) => {
       const body = sectionText(tk, detail.comments, key).text;
       return {

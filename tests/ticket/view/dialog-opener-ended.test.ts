@@ -195,7 +195,7 @@ test("AC4 Esc closes a dialog the palette opened, once the palette retired", asy
   world();
   const p = await palette({ ticket: "SHOP-56" });
   const { dialog } = await open("palette", () => click(find(p.render(), "action-freeze")));
-  key(dialog.render(), "escape");
+  asCopy("dialog", () => key(dialog.render(), "escape"));
   expect(env.calls.some((c) => c.fn === "closeOverlay" && c.args[0] === "overlay-d")).toBe(true);
 });
 

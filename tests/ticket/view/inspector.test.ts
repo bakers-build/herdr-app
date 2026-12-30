@@ -1,5 +1,5 @@
-// The Ticket panel's inspector as the web draws it (spec d6e75db0, web bakers-build next
-// 5b8874c1): property rows from PANEL_PLACEMENT, Relations and Code collapsed with a summary.
+// The Ticket panel's inspector (spec d6e75db0, web bakers-build next 5b8874c1): Properties from
+// PANEL_PLACEMENT, one per line, Relations and Code collapsed with a summary.
 import { beforeEach, expect, test } from "bun:test";
 import { activeSpace, backend, read, resetMod } from "../../fixtures/shop";
 import {
@@ -20,6 +20,9 @@ import {
 } from "../../harness";
 
 const { PANEL_PLACEMENT }: any = await import("../../../mods/bakers/ticket/placement.js");
+const { publishNote }: any = await import("../../../mods/bakers/ticket/fields.js");
+const { share, version }: any = await import("../../../mods/bakers/core/signal.js");
+const { INSPECTOR_BESIDE_MIN }: any = await import("../../../mods/bakers/ticket/view/context.js");
 
 beforeEach(() => {
   reset();
@@ -56,35 +59,30 @@ const USERS = [
   { id: "usr-pat", display_name: "Pat Ray" },
 ];
 
-test("the property rows are drawn from the placement's rows, without headings between them", async () => {
+test("every property takes a line of its own, full width, in the placement's order, at every panel width", async () => {
   const copy = await panel();
-  const root = copy.render();
-  const rows = PANEL_PLACEMENT["property-rows"].map((r: string) => r.split(" "));
-  rows.forEach((fields: string[], i: number) => {
-    const row = find(root, `prop-row-${i}`);
-    expect(row).toBeDefined();
-    const cells = row.nodes.flatMap((line: any) => line.nodes.map((n: any) => n.calls.id?.[0]));
-    expect(cells).toEqual(fields.map((f) => `prop-${f}`));
-  });
-  expect(texts(find(root, "properties"))[0]).toBe("PROPERTIES");
-  expect(texts(find(root, "properties")).filter((t) => /^[A-Z ]+$/.test(t))).toEqual([
-    "PROPERTIES",
-  ]);
-});
-
-test("a multi-value property takes a line of its own, full width; single ones share theirs", async () => {
-  const root = (await panel()).render();
-  const lines = (i: number) =>
-    find(root, `prop-row-${i}`).nodes.map((line: any) =>
-      line.nodes.map((n: any) => n.calls.id?.[0]),
-    );
-  expect(lines(0)).toEqual([["prop-assignee_user_id"], ["prop-reviewers"]]);
-  expect(lines(1)).toEqual([["prop-ticket_type", "prop-priority"], ["prop-labels"]]);
-  expect(lines(2)).toEqual([["prop-conductor_id", "prop-recipe"]]);
-  expect(lines(3)).toEqual([["prop-time_estimate", "prop-time_logged"]]);
-  for (const f of ["reviewers", "labels"])
-    expect(find(root, `prop-${f}`).calls.w_full).toBeTruthy();
-  expect(find(root, "prop-ticket_type").calls.w_full).toBeUndefined();
+  for (const width of [INSPECTOR_BESIDE_MIN, INSPECTOR_BESIDE_MIN - 1]) {
+    find(copy.render(), "ticket-panel").calls.on_size_change[0]({ width, height: 800 }, cx());
+    const root = copy.render();
+    expect(Boolean(find(root, "panel-columns"))).toBe(width === INSPECTOR_BESIDE_MIN);
+    const [heading, ...rows] = find(root, "properties").nodes;
+    expect(texts(heading)).toEqual(["PROPERTIES"]);
+    expect(rows.map((n: any) => n.calls.id?.[0])).toEqual([
+      "prop-assignee_user_id",
+      "prop-reviewers",
+      "prop-ticket_type",
+      "prop-priority",
+      "prop-labels",
+      "prop-conductor_id",
+      "prop-recipe",
+      "prop-time_estimate",
+      "prop-time_logged",
+    ]);
+    for (const row of rows) {
+      expect(row.calls.w_full).toBeTruthy();
+      expect(row.calls.flex_1).toBeUndefined();
+    }
+  }
 });
 
 test("each property shows its label and value; empty ones a muted None", async () => {
@@ -459,37 +457,34 @@ test("a picker keeps Up, Down, Enter and Esc: Enter in the search picks the hot 
 
 test("after a save the field says Saved; a refused save shows the server's words there", async () => {
   const copy = await panel();
-  env.shared["bakers.fieldNote"] = {
+  share("bakers.fieldNote", {
     ticket: "SHOP-41",
     field: "priority",
     text: "Saved",
     error: false,
     at: Date.now(),
-  };
-  fireTimers();
+  });
   await flush();
   const note = find(copy.render(), "note-priority");
   expect(texts(note)).toEqual(["Saved"]);
   expect(note.calls.text_color).toEqual(["muted"]);
-  env.shared["bakers.fieldNote"] = {
+  share("bakers.fieldNote", {
     ticket: "SHOP-41",
     field: "priority",
     text: "No.",
     error: true,
     at: Date.now() + 1,
-  };
-  fireTimers();
+  });
   await flush();
   expect(find(copy.render(), "note-priority").calls.text_color).toEqual(["blocked"]);
   // another ticket's note is not drawn here
-  env.shared["bakers.fieldNote"] = {
+  share("bakers.fieldNote", {
     ticket: "SHOP-56",
     field: "priority",
     text: "Saved",
     error: false,
     at: Date.now() + 2,
-  };
-  fireTimers();
+  });
   await flush();
   expect(find(copy.render(), "note-priority")).toBeUndefined();
 });
@@ -510,14 +505,13 @@ test("a refused write puts the server's message at the field", async () => {
 test("a save of a Relations field opens Relations", async () => {
   const copy = await panel();
   expect(find(copy.render(), "prop-parent_id")).toBeUndefined();
-  env.shared["bakers.fieldNote"] = {
+  share("bakers.fieldNote", {
     ticket: "SHOP-41",
     field: "parent_id",
     text: "Saved",
     error: false,
     at: Date.now(),
-  };
-  fireTimers();
+  });
   await flush();
   expect(texts(find(copy.render(), "note-parent_id"))).toEqual(["Saved"]);
 });
@@ -559,8 +553,6 @@ test("Estimate: a click turns it into an input; Enter saves 4 as four hours and 
   input.submit();
   await flush();
   expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", time_estimate: 14400 }]]);
-  fireTimers();
-  await flush();
   const root = copy.render();
   expect(find(root, "inline-time_estimate")).toBeUndefined();
   expect(texts(find(root, "note-time_estimate"))).toEqual(["Saved"]);
@@ -656,7 +648,7 @@ test("a pick on a value changed meanwhile writes nothing, says so at the field a
     });
     expect(closed()).toBe(true);
     await (await import("../../../mods/bakers/ticket/store.js")).serveRequested(); // as the window task does
-    expect(fetched().some((u) => u.includes("/bb_ticket/bb_ticket?"))).toBe(true);
+    expect(fetched().some((u) => u.includes("/bb_ticket/bb_ticket/u41?"))).toBe(true);
   });
 });
 
@@ -681,8 +673,6 @@ test("an estimate changed meanwhile is not overwritten; the panel shows why and 
     copy.inner.inline.input.submit();
     await flush();
     expect(sent()).toEqual([]);
-    fireTimers();
-    await flush();
     const root = copy.render();
     expect(texts(find(root, "note-time_estimate"))).toEqual([CONFLICT_TEXT]);
     expect(texts(find(root, "value-time_estimate"))).toEqual(["1h"]);
@@ -763,22 +753,21 @@ const noteNow = (field: string, text = "Saved", error = false, ticket = "SHOP-41
   at: Date.now(),
 });
 
-/** The tickets read again: the shared refresh time moves, the panel's check runs. */
-async function refreshed(updated: number) {
-  env.shared["bakers.myRuns"] = { ...(env.shared["bakers.myRuns"] as object), updated };
-  fireTimers();
+/** The tickets read again, taken up by the panel. */
+async function refreshed() {
+  const { refresh }: any = await import("../../../mods/bakers/ticket/store.js");
+  await refresh();
   await flush();
 }
 
 test("Relations closed after a save's note opened it stays closed on the next refresh", async () => {
   const copy = await panel();
-  env.shared["bakers.fieldNote"] = noteNow("parent_id");
-  fireTimers();
+  share("bakers.fieldNote", noteNow("parent_id"));
   await flush();
   expect(find(copy.render(), "prop-parent_id")).toBeDefined();
   click(find(copy.render(), "relations-toggle"));
   expect(find(copy.render(), "prop-parent_id")).toBeUndefined();
-  await refreshed(Date.now() + 1000);
+  await refreshed();
   expect(find(copy.render(), "prop-parent_id")).toBeUndefined();
 });
 
@@ -808,32 +797,39 @@ test("an unreadable estimate keeps its input and its error when Origin is clicke
 });
 
 test("a save's note shows for 10 seconds, then goes away", async () => {
-  const realNow = Date.now;
   const copy = await panel();
-  env.shared["bakers.fieldNote"] = noteNow("priority");
-  fireTimers();
+  publishNote("SHOP-41", "priority", "Saved", false);
   await flush();
   expect(texts(find(copy.render(), "note-priority"))).toEqual(["Saved"]);
-  const later = realNow() + 10_001;
-  Date.now = () => later;
-  try {
-    fireTimers();
-    await flush();
-    expect(find(copy.render(), "note-priority")).toBeUndefined();
-  } finally {
-    Date.now = realNow;
-  }
+  fireTimers(9_000);
+  await flush();
+  expect(find(copy.render(), "note-priority")).toBeDefined();
+  const seen = version();
+  fireTimers(10_000);
+  await flush();
+  expect(version()).toBeGreaterThan(seen); // it redraws
+  expect(find(copy.render(), "note-priority")).toBeUndefined();
   // an old note left in shared state is never drawn
-  env.shared["bakers.fieldNote"] = { ...noteNow("ticket_type"), at: Date.now() - 11_000 };
-  fireTimers();
+  share("bakers.fieldNote", { ...noteNow("ticket_type"), at: Date.now() - 10_000 });
   await flush();
   expect(find(copy.render(), "note-ticket_type")).toBeUndefined();
 });
 
+test("the end of a note's time leaves a newer note alone", async () => {
+  const copy = await panel();
+  share("bakers.fieldNote", { ...noteNow("priority"), at: Date.now() - 1 });
+  await flush();
+  const [first] = env.timers.filter((t) => !t.every && t.ms <= 10_000);
+  publishNote("SHOP-41", "ticket_type", "Saved", false);
+  await flush();
+  first.fn(cx());
+  await flush();
+  expect(texts(find(copy.render(), "note-ticket_type"))).toEqual(["Saved"]);
+});
+
 test("opening a field's picker takes that field's note away; another field's note stays", async () => {
   const copy = await panel();
-  env.shared["bakers.fieldNote"] = noteNow("priority", "No.", true);
-  fireTimers();
+  share("bakers.fieldNote", noteNow("priority", "No.", true));
   await flush();
   click(find(copy.render(), "value-ticket_type"));
   expect(texts(find(copy.render(), "note-priority"))).toEqual(["No."]);
@@ -938,8 +934,8 @@ test("while the panel draws from the list's row, no property can be picked or ed
     if (/\/bb_ticket\/bb_ticket\/[^/?]+(\?|$)/.test(String(url))) await gate;
     return serve(url, opts);
   };
-  env.shared["bakers.selected"] = "SHOP-56";
-  fireTimers();
+  share("bakers.selected", "SHOP-56");
+  await flush();
   const root = copy.render();
   expect(copy.inner.doc.partial).toBe(true);
   const clickable: string[] = [];

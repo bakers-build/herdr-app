@@ -5,7 +5,8 @@
 // in a dialog, unless the definition sets keys: "inline" (an editor in a popup), where
 // cmd-Enter sends like the primary button, Esc closes and Enter types a newline. Sending
 // follows form/submit (steps, partial failures, conflict).
-// On success: close, a toast with the definition's text, then its after().
+// On success: close, a toast with the definition's text, then its after(). All of it runs to its end
+// also when the dialog is closed meanwhile (core/signal.js finishing).
 // The opener (the cmd-K palette, a menu) closes itself and opens the dialog in one call. Live, the
 // one frame Herdr surely draws for such a dialog is its first, after init; a redraw asked for later
 // from a task or timer did not reach it, so a form that came that way stayed on "..." (HERDRAPP-32).
@@ -18,6 +19,7 @@ import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, notify, props } from "herdr";
 import { get } from "../../core/registry.js";
 import { openRoute } from "../../core/router.js";
+import { finishing } from "../../core/signal.js";
 import { claimLater } from "../keyboard.js";
 import { icons, tokens, UI_FONT } from "../theme.js";
 import { formKey } from "../../form/keys.js";
@@ -55,10 +57,14 @@ export default class Dialog {
     this.frame = null;
     /** True once the dialog closed; the late claim then takes nothing. */
     this.closed = false;
+    /** True from a click or key that sends until that send is over. */
+    this.sending = false;
     /** True after a press inside: the person placed the keyboard, and the late claim leaves it. */
     this.pressed = false;
     claimLater(cx, () => this.takeKeyboard());
     const p = props();
+    /** Its own id: what closes it after a write may run in another copy's call. */
+    this.overlay = p?.overlay;
     const entry = get("form", p?.form);
     if (!entry?.build) {
       this.error = `bakers: no form "${p?.form}"`;
@@ -160,7 +166,7 @@ export default class Dialog {
 
   close() {
     this.closed = true;
-    closeOverlay(props().overlay);
+    closeOverlay(this.overlay);
   }
 
   /** The first text field, or the dialog itself when it has none. Esc reaches the dialog only on
@@ -181,17 +187,26 @@ export default class Dialog {
     this.takeKeyboard();
   }
 
-  /** @param {any} cx */
+  /** Sends the form, one send at a time and none once closed. The guard is here, not only in
+   *  submit(): the status block may take a second send after the first one ended.
+   *  @param {any} cx */
   send(cx) {
     const state = this.state;
-    if (!state) return;
-    cx.spawn(async (/** @type {any} */ cx) => {
-      const r = await submit(this.def, state);
-      if (r.ok) {
+    if (!state || this.closed || this.sending) return;
+    this.sending = true;
+    const sent = finishing(cx, async () => {
+      try {
+        const r = await submit(this.def, state);
+        if (!r.ok) return;
         this.close();
         if (r.success) notify({ title: r.success, level: "success" });
         await this.def.after?.(r.results ?? []);
+      } finally {
+        this.sending = false;
       }
+    });
+    cx.spawn(async (/** @type {any} */ cx) => {
+      await sent;
       cx.notify();
     });
   }

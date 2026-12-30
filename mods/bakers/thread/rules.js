@@ -10,7 +10,7 @@ import { threadTerminal } from "./terminal.js";
 /** @typedef {import("./model.js").Thread} Thread */
 /** @typedef {import("../runner/model.js").Runner} Runner */
 
-export const EXECUTOR = "herdr-core";
+const EXECUTOR = "herdr-core";
 
 /** The user's own runners of a project. @param {string} project @returns {Runner[]} */
 function mine(project) {

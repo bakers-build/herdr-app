@@ -35,15 +35,6 @@ test("listOpen adds the tickets of open tabs, closed or not, by identifier", asy
   expect(fetched().some((u) => u.includes(inTabs))).toBe(true);
 });
 
-test("planComments reads the plans of open tickets only", async () => {
-  await repository.planComments();
-  const urls = fetched().filter((u) => u.includes("/bb_comment/bb_comment?"));
-  expect(urls.length).toBe(1);
-  expect(urls[0]).toContain(
-    "[condition][path]=ticket_id.closed&filter[f1][condition][operator]==&filter[f1][condition][value]=0",
-  );
-});
-
 test("the store's refresh also reads the selected ticket, a closed one included", async () => {
   env.shared["bakers.selected"] = "SHOP-49";
   await ready();
@@ -144,6 +135,11 @@ test("listRuns gives each run the owner of its own conductor, not of the ticket'
   expect((await repository.listRuns()).get("a1")?.[0].owner).toBe("u-pg");
 });
 
+test("readTicket gives each run the owner of its own conductor too", async () => {
+  backend({ jsonapi: oneRun("c1", [MINE, THEIRS]) });
+  expect((await repository.readTicket("SHOP-1")).runs[0].owner).toBe("u-me");
+});
+
 test("a run whose conductor or owner cannot be read has no owner and still lists", async () => {
   const owner = async (jsonapi: any) => {
     backend({ jsonapi });
@@ -155,13 +151,9 @@ test("a run whose conductor or owner cannot be read has no owner and still lists
   expect(await owner(oneRun("c1", [{ id: "c1", label: "nobody's" }]))).toBeNull();
 });
 
-test("plan comments and the closed list ask for sparse fields too", async () => {
-  await repository.planComments();
+test("the closed list asks for sparse fields too", async () => {
   await repository.query({ filter: [["closed", "=", true]] });
   const urls = fetched().map((u) => decodeURIComponent(u));
-  expect(urls.find((u) => u.includes("/bb_comment/bb_comment?"))).toContain(
-    "fields[bb_comment--bb_comment]=created,ticket_id",
-  );
   const closed = urls.filter((u) => u.includes("/bb_ticket/bb_ticket?")).pop();
   expect(closed).toContain(TICKET_FIELDS);
   expect(closed).toContain("include=labels,ticket_type");
@@ -354,15 +346,14 @@ test("commentBody reads one comment's body and nothing else", async () => {
 
 test("the searches that page through everything sort by a unique key", async () => {
   await repository.listRuns(["SHOP-49"]);
-  await repository.planComments();
   await withFoldedComments(() => repository.readTicket("SHOP-56"));
   const paged = fetched()
     .map((u) => decodeURIComponent(u))
     .filter(
       (u) => /\/bb_(run\/ticket|comment\/bb_comment)\?/.test(u) && u.includes("page[limit]=50"),
     );
-  // two run searches, the plan comments, the three comment searches of the detail
-  expect(paged.length).toBe(6);
+  // two run searches, the three comment searches of the detail
+  expect(paged.length).toBe(5);
   for (const u of paged) expect(u).toMatch(/[?&]sort=id(&|$)/);
 });
 
@@ -464,13 +455,12 @@ test("listOpen reads the open tickets of every readable project, each with its p
     expect(decodeURIComponent(u)).not.toContain("[condition][path]=project_id.id");
 });
 
-test("listRuns and planComments carry no project condition", async () => {
+test("listRuns carries no project condition", async () => {
   await repository.listRuns(["SHOP-49"]);
-  await repository.planComments();
   const urls = fetched()
     .map((u) => decodeURIComponent(u))
     .filter((u) => /\/bb_(run\/ticket|comment\/bb_comment)\?/.test(u));
-  expect(urls.length).toBe(3);
+  expect(urls.length).toBe(2);
   for (const u of urls) expect(u).not.toContain("project_id");
 });
 

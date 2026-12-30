@@ -2,7 +2,7 @@
 // Each snippet is linted as a real file in a throwaway git repo that carries a copy of
 // biome.json, so no fixture ever lands in mods/.
 import { afterAll, expect, test } from "bun:test";
-import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { makeRepo } from "./git-fixture";
 
@@ -46,4 +46,40 @@ test("console is allowed in scripts/ and tests/", () => {
     expect(r.out).not.toContain("noConsole");
     expect(r.code).toBe(0);
   }
+});
+
+const ifs = (n: number) =>
+  `export function f(/** @type {number} */ a) {\n${"  if (a) a++;\n".repeat(n)}  return a;\n}\n`;
+const lines = (n: number) =>
+  `export function f() {\n  let a = 0;\n${"  a++;\n".repeat(n)}  return a;\n}\n`;
+const params = (n: number) =>
+  `export function f(${Array.from({ length: n }, (_, i) => `p${i}`)}) {\n  return [${Array.from({ length: n }, (_, i) => `p${i}`)}];\n}\n`;
+
+const limits: [string, string, string][] = [
+  ["noExcessiveCognitiveComplexity", ifs(20), ifs(21)],
+  ["noExcessiveLinesPerFunction", lines(50), lines(70)],
+  ["useMaxParams", params(4), params(5)],
+];
+for (const [rule, within, over] of limits) {
+  test(`${rule} warns over its limit and never fails the lint`, () => {
+    expect(lint("mods/bakers/lint-fixture.js", within).out).not.toContain(rule);
+    const r = lint("mods/bakers/lint-fixture.js", over);
+    expect(r.out).toContain(rule);
+    expect(r.code).toBe(0);
+  });
+}
+
+test("tests may be long, but not complex", () => {
+  expect(lint("tests/lint-fixture.ts", lines(70)).out).not.toContain("noExcessiveLinesPerFunction");
+  expect(lint("tests/lint-fixture.ts", ifs(21)).out).toContain("noExcessiveCognitiveComplexity");
+});
+
+test("biome.json sets the limits and the lint script prints every finding", () => {
+  const read = (p: string) => JSON.parse(readFileSync(join(root, p), "utf8"));
+  expect(read("biome.json").linter.rules.complexity).toEqual({
+    noExcessiveCognitiveComplexity: { level: "warn", options: { maxAllowedComplexity: 20 } },
+    noExcessiveLinesPerFunction: { level: "warn", options: { maxLines: 60 } },
+    useMaxParams: { level: "warn", options: { max: 4 } },
+  });
+  expect(read("package.json").scripts.lint).toBe("biome lint --max-diagnostics=none .");
 });

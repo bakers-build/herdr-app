@@ -7,7 +7,7 @@ import * as actions from "../commands.js";
 import { estimateText } from "../presenter/context.js";
 import { readTicket } from "../repository.js";
 import { CLOSED_REASON, isClosed, RECIPES, stamp, TYPES } from "../rules.js";
-import { getStore, requestRefresh } from "../store.js";
+import { getStore, requestTicket } from "../store.js";
 
 /** @param {any} ticket */
 export function editForm(ticket) {
@@ -70,7 +70,7 @@ const choices = (list, v) => (!v || list.includes(v) ? list : [...list, v]);
 
 /** The Edit... dialog; a closed ticket refuses it, as its action says. @param {{ ticket: string }} p */
 export const ticketEditForm = async (p) => {
-  const tk = (await getStore().ticket(p.ticket)).ticket;
+  const tk = (await getStore().peek(p.ticket)).ticket;
   if (isClosed(tk)) throw new Error(CLOSED_REASON);
   return ticketEditDef(p, tk);
 };
@@ -153,7 +153,10 @@ export function ticketEditDef(p, tk) {
     steps: [
       {
         when: (/** @type {any} */ v) => Object.keys(changes(v).fields).length > 0,
-        run: (/** @type {any} */ v) => actions.setFields(id, changes(v).fields),
+        run: async (/** @type {any} */ v) => {
+          await actions.setFields(id, changes(v).fields);
+          requestTicket(id); // it stands although the next step fails
+        },
         failed: "Not saved",
       },
       {
@@ -163,6 +166,6 @@ export function ticketEditDef(p, tk) {
       },
     ],
     success: `${id} saved`,
-    after: requestRefresh,
+    after: () => requestTicket(id),
   };
 }

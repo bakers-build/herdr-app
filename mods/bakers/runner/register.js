@@ -1,7 +1,9 @@
 // runner/register: what the runner module contributes to the registry: the window tasks that load
 // the runners and machines and run the starts and stops, its list and detail in the overlay, the
-// runners of a machine and of a project, the palette's Start runner rows, and Open as space.
+// runners of a machine and of a project, the machines of a project's runners that Herdr does not
+// have, the palette's Start runner rows, and Open as space.
 import { define } from "../core/registry.js";
+import { addRow } from "../machine/presenter/add.js";
 import { whyNoCheckout } from "./checkout.js";
 import { openSpace, showSpace } from "./operations/space.js";
 import { runnerRow } from "./presenter/detail.js";
@@ -48,6 +50,17 @@ export function register() {
         .map(runnerRow),
     state,
     retry: ["manage.refresh"],
+  });
+  define("manage.related", "project-machines", {
+    of: "projects",
+    label: "Machines not in Herdr",
+    order: 0,
+    list: "machines",
+    optional: true,
+    rows: (/** @type {string} */ uuid) => {
+      const its = getRunners().runners.filter((r) => r.project?.uuid === uuid);
+      return [...new Set(its.map((r) => r.machine))].map(addRow).filter((row) => row !== null);
+    },
   });
   define("project.action", "space", {
     order: 0,

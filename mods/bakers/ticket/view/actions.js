@@ -160,19 +160,22 @@ export default class Actions {
     return this.stack[this.stack.length - 1];
   }
 
-  /** Loads a ticket's detail once. @param {string} id @param {any} cx */
+  /** Takes what is known of a ticket, else reads it, once. @param {string} id @param {any} cx */
   load(id, cx) {
     if (this.details.has(id)) return;
     const cached = getStore().cached(id);
-    if (cached) this.details.set(id, cached);
+    if (cached) {
+      this.details.set(id, cached);
+      return;
+    }
     cx.spawn(async (/** @type {any} */ cx) => {
       try {
         await ready();
-        const d = await getStore().ticket(id);
+        const d = await getStore().peek(id);
         if (!d?.ticket) throw new Error(`${id} was not found`);
         this.details.set(id, d);
       } catch (/** @type {any} */ e) {
-        if (!this.details.has(id)) this.failures.set(id, classify(e)?.message ?? String(e));
+        this.failures.set(id, classify(e)?.message ?? String(e));
       }
       cx.notify();
     });

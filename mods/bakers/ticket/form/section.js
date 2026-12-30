@@ -7,7 +7,7 @@ import { utf8Bytes } from "../../core/format.js";
 import * as actions from "../commands.js";
 import { readTicket } from "../repository.js";
 import { CLOSED_REASON, isClosed, newest, SECTION_LIMITS } from "../rules.js";
-import { getStore, requestRefresh } from "../store.js";
+import { getStore, requestTicket } from "../store.js";
 
 /** @typedef {"description" | "acceptance" | "summary"} Section */
 
@@ -30,7 +30,7 @@ const NOT_EDITED = "Comments are not edited.";
 /** @param {{ ticket: string, section: Section }} p */
 export const sectionForm = async (p) => {
   if (p.section !== "description") throw new Error(NOT_EDITED);
-  return sectionDef(p, await getStore().ticket(p.ticket));
+  return sectionDef(p, await getStore().peek(p.ticket));
 };
 
 /** The section form from the detail this copy already read (the panel's), for a dialog that draws
@@ -86,6 +86,6 @@ function sectionDef(p, detail) {
       },
     ],
     success: `${capital(section)} of ${id} saved`,
-    after: requestRefresh,
+    after: () => requestTicket(p.ticket),
   };
 }

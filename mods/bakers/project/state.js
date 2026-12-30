@@ -5,6 +5,7 @@
 // are on: shared bakers.project (a uuid) and bakers.projectAt (when it was last opened).
 import { layout, notify, setShared, shared } from "herdr";
 import { findNode, showPanel } from "../core/herdr.js";
+import { share } from "../core/signal.js";
 import { listProjects } from "./repository.js";
 import { asProject } from "./model.js";
 
@@ -12,7 +13,7 @@ import { asProject } from "./model.js";
 /** @typedef {import("./model.js").Workspace} Workspace */
 
 /** The workspace of projects whose workspace is unknown. */
-export const OTHER = { uuid: "none", name: "Other", slug: null };
+const OTHER = { uuid: "none", name: "Other", slug: null };
 
 /** The CLI's own timeout (core/cli.js): a read still open after it has failed. */
 export const LOAD_TIMEOUT_MS = 30000;
@@ -205,7 +206,7 @@ export function currentProjects() {
 }
 
 /** @param {string[]} uuids the projects to choose; none chooses every project */
-export const setProjects = (uuids) => setShared("bakers.projects", [...new Set(uuids)]);
+export const setProjects = (uuids) => share("bakers.projects", [...new Set(uuids)]);
 
 /** Chooses a project, or unchooses it when chosen. @param {string} uuid */
 export function toggleProject(uuid) {
@@ -215,7 +216,7 @@ export function toggleProject(uuid) {
 
 /** Drops chosen projects that are no longer readable, once the readable ones are known.
  *  @param {string[]} known the readable projects' uuids */
-export function pruneProjects(known) {
+function pruneProjects(known) {
   const chosen = currentProjects();
   const kept = chosen.filter((p) => known.includes(p));
   if (kept.length !== chosen.length) setProjects(kept);

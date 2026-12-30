@@ -2,19 +2,9 @@
 // every readable project under its workspace, any number chosen, none = every project.
 import { beforeEach, expect, test } from "bun:test";
 import { activeSpace, backend, list as tickets, resetMod } from "../fixtures/shop";
-import {
-  click,
-  cx,
-  env,
-  find,
-  fireTimers,
-  flush,
-  key,
-  load,
-  mount,
-  reset,
-  texts,
-} from "../harness";
+import { click, cx, env, find, flush, key, load, mount, reset, texts } from "../harness";
+
+const { share }: any = await import("../../mods/bakers/core/signal.js");
 
 beforeEach(() => {
   reset();
@@ -41,7 +31,7 @@ async function copyOf(view: string, jsonapi: any = { projects: PROJECTS, tickets
   activeSpace();
   backend({ jsonapi });
   const Bakers = await load("bakers/main.js");
-  const copy = mount(Bakers, { view, overlay: "overlay-7" });
+  const copy = mount(Bakers, view === "ticket.list" ? { view } : { view, overlay: "overlay-7" });
   await flush();
   return copy;
 }
@@ -62,8 +52,7 @@ test("AC2: chosen projects show only their tickets; the label names them", async
   let root = copy.render();
   expect(rows(root)).toEqual(["API-1"]);
   expect(texts(find(root, "filter-projects"))[0]).toBe("Projects: acme-api");
-  env.shared["bakers.projects"] = ["p2", "p3"];
-  fireTimers(300);
+  share("bakers.projects", ["p2", "p3"]);
   await flush();
   root = copy.render();
   expect(rows(root)).toEqual(["API-1", "OPS-1"]);
@@ -148,8 +137,6 @@ test("the list shares each project's count with the other filters active", async
     type: null,
   };
   await copyOf("ticket.list");
-  fireTimers(300);
-  await flush();
   expect(env.shared["bakers.projectCounts"]).toMatchObject({ p1: 1, p2: 1, p3: 0 });
 });
 

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { activeSpace, backend, resetMod } from "../fixtures/shop";
 import {
   click,
+  counted,
   env,
   find,
   fireTimers,
@@ -356,6 +357,27 @@ test("AC11: counts not read yet, failed, and failed after a good read", async ()
   await store.refresh();
   expect(counts()).toEqual(["2 open", "2 runs"]);
   expect(texts(copy.render())).toContain("HTTP 500: bb_ticket/bb_ticket");
+});
+
+test("the counts are drawn anew as soon as a ticket was read, without the poll", async () => {
+  const tickets = TICKETS.map((t) => ({ ...t }));
+  backend({ jsonapi: { projects: PROJECTS, tickets } });
+  await store.ready();
+  const { default: Tab }: any = await import("../../mods/bakers/project/view/list.js");
+  const { c, redraws } = counted();
+  const copy = new Tab();
+  copy.init({}, c);
+  await flush();
+  copy.render(c);
+  await flush();
+  const before = redraws();
+  tickets[1].closed = true;
+  tickets[1].state = "done";
+  store.requestTicket("SHOP-2");
+  await store.serveRequested();
+  await flush();
+  expect(redraws()).toBeGreaterThan(before);
+  expect(texts(row(copy.render(c), "p1")).slice(3)).toEqual(["1 open", "2 runs"]);
 });
 
 test("the poll redraws only when what is drawn changed", async () => {

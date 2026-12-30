@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
-import { activeSpace, backend, list as shop, NOW, resetMod } from "../../fixtures/shop";
+import { activeSpace, backend, list as shop, live, NOW, resetMod } from "../../fixtures/shop";
 import {
   asCopy,
   click,
@@ -10,7 +10,9 @@ import {
   findText,
   flush,
   hostCall,
+  counted,
   key,
+  liveCopy,
   load,
   mount,
   reset,
@@ -21,6 +23,8 @@ import {
   fireTimers,
   walk,
 } from "../../harness";
+
+const { share }: any = await import("../../../mods/bakers/core/signal.js");
 
 const actions: any = await import("../../../mods/bakers/core/actions.js");
 
@@ -66,7 +70,7 @@ const listOfTwo = () =>
     ),
   });
 
-test("header: filter, ... and New ticket as drawn; the filter bar below", async () => {
+test("header: filter, Refresh, ... and New ticket as drawn; the filter bar below", async () => {
   const root = (await list()).render();
   expect(find(root, "view-menu")).toBeUndefined();
   const filter = find(root, "filter");
@@ -74,6 +78,7 @@ test("header: filter, ... and New ticket as drawn; the filter bar below", async 
   expect(filter.calls.h).toEqual([28]);
   const input = filter.nodes.find((n: any) => n.kind === "Input");
   expect(input.arg.placeholder).toBe("Filter, / focuses");
+  expect(texts(find(root, "refresh"))).toEqual(["Refresh"]);
   expect(texts(find(root, "list-menu"))).toEqual(["..."]);
   const create = find(root, "new-ticket");
   expect(texts(create)).toEqual(["New ticket"]);
@@ -98,7 +103,10 @@ test("My runs lists only the ticket with a run on my runner, not a plan to appro
   expect(find(root, "row-SHOP-56")).toBeUndefined();
 });
 
+const waits = () => live("t7", "SHOP-41", { status: "blocked", report: { kind: "question" } });
+
 test("cards as drawn, 8 px apart, no table columns", async () => {
+  env.terminals = [waits()];
   const root = (await list({})).render();
   expect(find(root, "columns")).toBeUndefined();
   expect(find(root, "rows").calls.gap).toEqual([8]);
@@ -107,7 +115,7 @@ test("cards as drawn, 8 px apart, no table columns", async () => {
     "SHOP-41",
     "working",
     "bug",
-    "35m",
+    "1h",
     "Checkout fails with an empty cart",
     "Asked a question",
     "Question",
@@ -123,14 +131,24 @@ test("cards as drawn, 8 px apart, no table columns", async () => {
     "SHOP-56",
     "plan",
     "",
-    "12m",
+    "",
     "Show delivery date on the product page",
-    "Plan ready for approval",
     "No active run, no runner",
   ]);
 });
 
+test("a card's reason line follows the run terminal without a request", async () => {
+  const copy = await list({});
+  expect(texts(find(copy.render(), "row-SHOP-41"))).not.toContain("Waits for you");
+  const before = fetched().length;
+  env.terminals = [live("t7", "SHOP-41", { status: "blocked" })];
+  expect(texts(find(copy.render(), "row-SHOP-41"))).toContain("Waits for you");
+  await flush();
+  expect(fetched().length).toBe(before);
+});
+
 test("in every view a card shows its why only while the ticket needs you", async () => {
+  env.terminals = [waits()];
   const root = (await list({})).render();
   expect(texts(find(root, "row-SHOP-41"))).toContain("Asked a question");
   expect(texts(find(root, "row-SHOP-57"))).toEqual([
@@ -250,7 +268,6 @@ test("the ... menu lists Refresh alone and it acts", async () => {
   env.calls.length = 0;
   const [refresh] = spec.props.items;
   await actions.perform(refresh.action);
-  fireTimers(300); // the list's poll reads
   await flush();
   expect(fetched().some((u) => u.includes("/jsonapi/bb_ticket/bb_ticket?"))).toBe(true);
 });
@@ -273,8 +290,7 @@ test("a closed selected ticket is not in the Open list and shows once when close
   const { getStore } = await import("../../../mods/bakers/ticket/store.js");
   expect(getStore().byId("SHOP-49")?.closed).toBe(true); // the store holds the selected ticket
   expect(find(copy.render(), "row-SHOP-49")).toBeUndefined();
-  env.shared["bakers.filter"] = { ...DEFAULT, state: "closed" };
-  fireTimers();
+  share("bakers.filter", { ...DEFAULT, state: "closed" });
   await flush();
   let rows = 0;
   walk(copy.render(), (n: any) => {
@@ -311,8 +327,7 @@ test("the closed list follows the project choice: every project, then the chosen
   let root = copy.render();
   expect(find(root, "row-SHOP-49")).toBeDefined();
   expect(find(root, "row-OTHER-1")).toBeDefined();
-  env.shared["bakers.projects"] = ["p2"]; // the Projects popup, another copy, chose
-  fireTimers(300);
+  share("bakers.projects", ["p2"]); // the Projects popup, another copy, chose
   await flush();
   root = copy.render();
   expect(find(root, "row-SHOP-49")).toBeUndefined();
@@ -379,6 +394,13 @@ function hang() {
   env.fetch = () => new Promise(() => {});
 }
 
+/** One tick of the window, which ends a load past its deadline. */
+async function tick() {
+  const { get }: any = await import("../../../mods/bakers/core/registry.js");
+  get("window.task", "ticket.watch").run();
+  await flush();
+}
+
 const offline = (root: any) => texts(root).some((t) => t.startsWith("bakers offline"));
 
 test("closed list: a failure shows the message with Retry", async () => {
@@ -389,8 +411,6 @@ test("closed list: a failure shows the message with Retry", async () => {
   expect(findText(root, "Nothing matches these filters.")).toBeUndefined();
   backend();
   click(find(root, "retry"));
-  await flush();
-  fireTimers();
   await flush();
   expect(find(copy.render(), "row-SHOP-49")).toBeDefined();
 });
@@ -410,8 +430,7 @@ test("AC8 local list: a load that never answers fails after 30 s with Retry", as
   const copy = await mountWith({});
   expect(offline(copy.render())).toBe(false);
   setSystemTime(new Date(Date.now() + 31_000));
-  fireTimers();
-  await flush();
+  await tick();
   const root = copy.render();
   expect(offline(root)).toBe(true);
   expect(find(root, "retry")).toBeDefined();
@@ -419,20 +438,15 @@ test("AC8 local list: a load that never answers fails after 30 s with Retry", as
   expect(findText(root, "Nothing matches these filters.")).toBeUndefined();
 });
 
-test("the list's poll redraws when the deadline ends the load", async () => {
-  activeSpace();
-  hang();
-  await mountWith({ myRuns: true });
-  const poll = env.timers.find((t: any) => t.every);
-  if (!poll) throw new Error("the list registers no poll");
-  poll.fn(cx()); // the first poll takes up the filter
-  const before = cx();
-  poll.fn(before);
-  expect(before.notified).toBe(0); // still loading: nothing to redraw
+test("the list redraws when the deadline ends the load, not before", async () => {
+  await load("bakers/main.js");
+  const { redraws } = await watched("ticket.list", hang);
+  const before = redraws();
+  await tick();
+  expect(redraws()).toBe(before); // still loading: nothing to redraw
   setSystemTime(new Date(Date.now() + 31_000));
-  const after = cx();
-  poll.fn(after);
-  expect(after.notified).toBe(1);
+  await tick();
+  expect(redraws()).toBeGreaterThan(before);
 });
 
 test("AC8 a hung closed list: loading, then failure at 30 s, then Retry loads the rows", async () => {
@@ -440,15 +454,12 @@ test("AC8 a hung closed list: loading, then failure at 30 s, then Retry loads th
   hang();
   const copy = await mountWith({ state: "closed" });
   expect(findText(copy.render(), "Loading tickets…")).toBeDefined();
-  setSystemTime(new Date(Date.now() + 31_000));
-  fireTimers(); // the list's poll ends the load
+  fireTimers(30_000);
   await flush();
   const root = copy.render();
   expect(texts(root).some((t) => /did not load within 30 s/.test(t))).toBe(true);
   backend();
   click(find(root, "retry"));
-  await flush();
-  fireTimers();
   await flush();
   expect(find(copy.render(), "row-SHOP-49")).toBeDefined();
 });
@@ -502,8 +513,7 @@ test("AC8 a refresh that hangs after a good load fails after 30 s, never Nothing
   await flush();
   env.shared["bakers.projects"] = ["p-without-open-tickets"];
   setSystemTime(new Date(Date.now() + 40_000));
-  fireTimers();
-  await flush();
+  await tick();
   const root = copy.render();
   expect(offline(root)).toBe(true);
   expect(find(root, "retry")).toBeDefined();
@@ -516,12 +526,11 @@ test("AC8 a refresh answering while the first load hangs leaves no offline error
   hang();
   const copy = await mountWith({});
   backend();
-  copy.inner.refresh(cx());
+  void store.getStore().refresh(); // as a change does: the button is off while the first load is open
   await flush();
   expect(find(copy.render(), "row-SHOP-41")).toBeDefined();
   setSystemTime(new Date(Date.now() + 31_000));
-  fireTimers();
-  await flush();
+  await tick();
   const { loadError } = await import("../../../mods/bakers/ticket/store.js");
   expect(loadError()).toBeNull();
 });
@@ -534,8 +543,7 @@ test("AC8 a user read that hangs is no ticket failure: the rows stay, no offline
     url.includes("/user/user") ? new Promise(() => {}) : (serve?.(url, o) as any);
   const copy = await mountWith({});
   setSystemTime(new Date(Date.now() + 31_000));
-  fireTimers();
-  await flush();
+  await tick();
   expect(find(copy.render(), "row-SHOP-41")).toBeDefined();
   const { loadError } = await import("../../../mods/bakers/ticket/store.js");
   expect(loadError()).toBeNull();
@@ -552,18 +560,15 @@ test("a user read that answers late: the shared My runs count follows without an
       : (serve?.(url, o) as any);
   const copy = await mountWith({ myRuns: true });
   const count = () => (env.shared["bakers.myRuns"] as any)?.count;
-  fireTimers(300);
   expect(count()).toBe(0); // the tickets are there, the user is not
   expect(find(copy.render(), "row-SHOP-41")).toBeUndefined();
   setSystemTime(new Date(Date.now() + 31_000));
-  fireTimers(300); // the deadline releases who waits for the user
-  await flush();
+  await tick(); // the deadline releases who waits for the user
   expect(count()).toBe(0);
   const reads = () => fetched().filter((u) => u.includes("/bb_ticket/bb_ticket?")).length;
   const before = reads();
   answer();
   await flush();
-  fireTimers(300);
   expect(count()).toBe(1);
   expect(find(copy.render(), "row-SHOP-41")).toBeDefined();
   expect(reads()).toBe(before);
@@ -650,30 +655,37 @@ async function clickAndClose(props: any, id: string) {
   restore();
 }
 
-const ticketReads = () =>
-  fetched().filter((u) => /\/bb_ticket\/bb_ticket\?.*closed/.test(u)).length;
-
-// HERDRAPP-51 review N1: an overlay's refresh must not depend on the overlay's own copy.
-for (const [name, props, id] of [
+// HERDRAPP-51 review N1: what an overlay asks for must not depend on the overlay's own copy.
+for (const [name, props, id, url] of [
   [
     "the ... Refresh",
     { view: "menu", items: [{ label: "Refresh", action: ["ticket.refresh"] }] },
     "pick-0",
+    /\/bb_ticket\/bb_ticket\?.*closed/,
   ],
-  ["a Freeze submit", { view: "dialog", form: "freeze", ticket: "SHOP-41" }, "primary"],
-] as [string, any, string][])
-  test(`${name} reads the tickets in the list's copy and is never offline 31 s later`, async () => {
+  [
+    "a Freeze submit",
+    { view: "dialog", form: "freeze", ticket: "SHOP-41" },
+    "primary",
+    /\/bb_ticket\/bb_ticket\/u41\?/,
+  ],
+] as [string, any, string, RegExp][])
+  test(`${name} is read in the window's copy and is never offline 31 s later`, async () => {
     activeSpace();
     backend({ bakers_ticket_update: {} });
+    const Bakers = await load("bakers/main.js");
+    asCopy("status", () => mount(Bakers, { view: "shell.status" }));
     await mountWith({});
+    const readBy: string[] = [];
+    const serve = env.fetch;
+    env.fetch = (u: string, opts?: any) => {
+      if (url.test(decodeURIComponent(u))) readBy.push(liveCopy());
+      return serve(u, opts);
+    };
     await clickAndClose(props, id);
-    const before = ticketReads();
-    fireTimers(300); // the list's poll
-    await flush();
-    expect(ticketReads()).toBeGreaterThan(before);
+    expect(readBy.at(-1)).toBe("status");
     setSystemTime(new Date(Date.now() + 31_000));
-    fireTimers(300);
-    await flush();
+    await tick();
     const { loadError } = await import("../../../mods/bakers/ticket/store.js");
     expect(loadError()).toBeNull();
   });
@@ -721,7 +733,7 @@ test("a refresh after a hanging user read expired reads the user again", async (
     url.includes("/user/user") ? new Promise(() => {}) : serve(url, o);
   const copy = await mountWith({});
   setSystemTime(new Date(Date.now() + 31_000));
-  fireTimers(300);
+  await tick();
   env.fetch = serve;
   copy.inner.refresh(cx());
   await flush();
@@ -748,4 +760,277 @@ test("a refresh that brings a ticket of a new project reads the project and its 
   expect(projectChoices().map((p: any) => p.uuid)).toContain("p2");
   expect(menuCatalog(["p2"])?.labels).toContain("fresh");
   expect(getStore().catalogOfTicket("NEW-1")?.labels).toContain("fresh");
+});
+
+// --- The list waits for a signal, it does not check on a timer ----------------------------------
+
+const signals: any = await import("../../../mods/bakers/core/signal.js");
+const store: any = await import("../../../mods/bakers/ticket/store.js");
+const tabs: any = await import("../../../mods/bakers/ticket/tabs.js");
+const filter: any = await import("../../../mods/bakers/ticket/filter.js");
+const { showTicketsOf }: any = await import("../../../mods/bakers/ticket/operations/project.js");
+
+/** Mounts a route and counts how often it asks to be redrawn. */
+async function watched(route: string, world: () => void = backend) {
+  activeSpace();
+  world();
+  env.shared["bakers.selected"] = "SHOP-41";
+  const View = (await import("../../../mods/bakers/core/router.js")).viewOf(route) as any;
+  const { c, redraws } = counted();
+  const view = new View({});
+  view.init({}, c);
+  await flush();
+  view.render(c);
+  await flush();
+  return { view, redraws };
+}
+
+for (const route of ["ticket.list", "ticket.context"])
+  test(`${route} redraws on every change, without a repeating timer`, async () => {
+    const { redraws } = await watched(route);
+    expect(env.timers.filter((t) => t.every)).toEqual([]);
+    for (const change of [
+      () => store.requestTicket("SHOP-41"),
+      () => tabs.selectTicket("SHOP-56"),
+      () => filter.setFilter({ state: "plan" }),
+      () => filter.setProjects(["p1"]),
+      () => showTicketsOf("p1"),
+      () => void store.refresh(),
+    ]) {
+      const before = redraws();
+      change();
+      await store.serveRequested();
+      await flush();
+      expect(redraws()).toBeGreaterThan(before);
+    }
+    const rest = [redraws(), signals.version()];
+    await flush();
+    expect([redraws(), signals.version()]).toEqual(rest);
+  });
+
+test("a server list's page left open ends as a failure after 30 s", async () => {
+  activeSpace();
+  hang();
+  const copy = await mountWith({ state: "closed" });
+  fireTimers(29_999);
+  expect(findText(copy.render(), "Loading tickets…")).toBeDefined();
+  fireTimers(30_000);
+  await flush();
+  const root = copy.render();
+  expect(texts(root)).toContain("bakers offline: the tickets did not load within 30 s");
+  expect(find(root, "retry")).toBeDefined();
+});
+
+test("the deadline of a page that answered does not end the next one", async () => {
+  const many = Array.from({ length: 60 }, (_, i) => ({
+    ...shop[0],
+    id: `c${i}`,
+    identifier: `OLD-${i}`,
+    state: "done",
+    closed: true,
+  }));
+  activeSpace();
+  backend({ jsonapi: { tickets: many } });
+  const copy = await mountWith({ state: "closed" });
+  const [first] = env.timers;
+  env.fetch = () => new Promise(() => {});
+  click(findText(copy.render(), "Show 50 more") ?? find(copy.render(), "pager"));
+  first.fn(cx());
+  await flush();
+  expect(copy.inner.server.failure ?? null).toBeNull();
+  expect(copy.inner.server.asked).toBeTruthy();
+});
+
+test("a list chosen in a menu loads although the menu closes at once", async () => {
+  activeSpace();
+  backend();
+  const Bakers = await load("bakers/main.js");
+  asCopy("status", () => mount(Bakers, { view: "shell.status" }));
+  const copy = await mountWith({});
+  const menu = asCopy("menu", () =>
+    mount(Bakers, {
+      view: "menu",
+      overlay: "overlay-m",
+      items: [{ label: "Recently closed", action: ["ticket.filter", { state: "closed" }] }],
+    }),
+  );
+  // what the menu's call starts ends with the menu
+  const serve = env.fetch;
+  env.fetch = (url: string, opts?: any) =>
+    liveCopy() === "menu" ? new Promise(() => {}) : serve(url, opts);
+  await hostCall("menu", () => {
+    click(find(menu.render(), "pick-0"));
+  });
+  expect(env.timers.filter((t) => t.owner === "menu" && t.ms === 30_000)).toEqual([]);
+  retire("menu");
+  await flush();
+  expect(find(copy.render(), "row-SHOP-49")).toBeDefined();
+});
+
+// --- Refresh ------------------------------------------------------------------------------------
+
+/** The requests that read tickets or their runs, in a fixed order. */
+const ticketReads = () =>
+  fetched()
+    .filter((u) => /\/bb_ticket\/bb_ticket|bb_run\/ticket|bb_comment/.test(u))
+    .sort();
+
+/** Holds every request from now on; returns what lets them through. */
+function held() {
+  const serve = env.fetch;
+  let open = () => {};
+  const gate = new Promise<void>((ok) => (open = ok));
+  env.fetch = async (url: string, o?: any) => {
+    await gate;
+    return serve(url, o);
+  };
+  return () => {
+    env.fetch = serve;
+    open();
+  };
+}
+
+/** Picks the "..." menu's Refresh, as the menu does. */
+async function fromMenu(copy: any) {
+  env.calls.length = 0;
+  click(find(copy.render(), "list-menu"));
+  const spec: any = env.calls.find((c) => c.fn === "openOverlay")?.args[0];
+  env.calls.length = 0;
+  await actions.perform(spec.props.items[0].action);
+}
+
+test("Refresh reads the open tickets and the shown ticket once each; R and ... do the same", async () => {
+  activeSpace();
+  env.shared["bakers.selected"] = "SHOP-41";
+  backend();
+  const copy = await mountWith({});
+  const entries: [string, () => unknown][] = [
+    ["button", () => click(find(copy.render(), "refresh"))],
+    ["r", () => key(copy.render(), "r")],
+    ["menu", () => fromMenu(copy)],
+  ];
+  let first: string[] = [];
+  for (const [name, start] of entries) {
+    const release = held();
+    env.calls.length = 0;
+    await start();
+    await flush();
+    const sent = ticketReads();
+    first = first.length ? first : sent;
+    expect([name, sent]).toEqual([name, first]);
+    const open = find(copy.render(), "refresh");
+    expect(texts(open)).toEqual(["Refreshing…"]);
+    expect(open.calls.on_click).toBeUndefined();
+    env.calls.length = 0;
+    key(copy.render(), "r");
+    await fromMenu(copy);
+    await flush();
+    expect([name, ticketReads()]).toEqual([name, []]);
+    release();
+    await flush();
+    expect(texts(find(copy.render(), "refresh"))).toEqual(["Refresh"]);
+  }
+  expect(first.filter((u) => u.includes("/bb_ticket/bb_ticket/u41?")).length).toBe(1);
+  expect(new Set(first).size).toBe(first.length);
+});
+
+test("a failed refresh keeps the rows and shows why above them, with Retry", async () => {
+  activeSpace();
+  backend();
+  const copy = await mountWith({});
+  expect(find(copy.render(), "list-failure")).toBeUndefined();
+  const serve = env.fetch;
+  env.fetch = async () => new Response("down", { status: 500 }) as any;
+  click(find(copy.render(), "refresh"));
+  await flush();
+  const root = copy.render();
+  expect(find(root, "row-SHOP-41")).toBeDefined();
+  expect(texts(find(root, "list-failure"))).toContain("HTTP 500: bb_ticket/bb_ticket");
+  expect(texts(find(root, "refresh"))).toEqual(["Refresh"]);
+  expect(find(root, "refresh").calls.on_click).toBeDefined();
+  env.fetch = serve;
+  click(find(find(root, "list-failure"), "retry"));
+  await flush();
+  expect(find(copy.render(), "list-failure")).toBeUndefined();
+});
+
+test("no Retry is offered while a refresh is open, as it would do nothing", async () => {
+  activeSpace();
+  backend();
+  const copy = await mountWith({});
+  store.getStore().fail("SHOP-56", new Error("no access"));
+  await flush();
+  const strip = () => find(copy.render(), "list-failure");
+  expect(find(strip(), "retry")).toBeDefined();
+  const release = held();
+  click(find(copy.render(), "refresh"));
+  await flush();
+  expect(texts(strip())).toEqual(["SHOP-56: no access"]);
+  release();
+  await flush();
+  expect(strip()).toBeUndefined();
+});
+
+test("a ticket that could not be read is named above the rows", async () => {
+  activeSpace();
+  backend();
+  const copy = await mountWith({});
+  store.getStore().fail("SHOP-56", new Error("no access"));
+  await flush();
+  expect(texts(find(copy.render(), "list-failure"))).toContain("SHOP-56: no access");
+});
+
+test("a refresh that hangs ends after 30 s and the button is on again", async () => {
+  activeSpace();
+  backend();
+  const copy = await mountWith({});
+  const serve = env.fetch;
+  env.fetch = () => new Promise(() => {});
+  click(find(copy.render(), "refresh"));
+  await flush();
+  expect(find(copy.render(), "refresh").calls.on_click).toBeUndefined();
+  setSystemTime(new Date(Date.now() + 30_000));
+  await tick();
+  const root = copy.render();
+  expect(texts(find(root, "refresh"))).toEqual(["Refresh"]);
+  expect(offline(find(root, "list-failure"))).toBe(true);
+  env.fetch = serve;
+  click(find(root, "refresh"));
+  await flush();
+  expect(find(copy.render(), "list-failure")).toBeUndefined();
+});
+
+const closedRead = () =>
+  fetched().some((u) => /bb_ticket\/bb_ticket\?.*closed/.test(decodeURIComponent(u)));
+
+for (const [name, start] of [
+  ["the button", (copy: any) => click(find(copy.render(), "refresh"))],
+  ["the ... entry", fromMenu],
+] as const)
+  test(`Refresh with ${name} starts Recently closed over`, async () => {
+    activeSpace();
+    backend();
+    const copy = await mountWith({ state: "closed" });
+    const before = copy.inner.server;
+    env.calls.length = 0;
+    await start(copy);
+    await flush();
+    expect(copy.inner.server).not.toBe(before);
+    expect(closedRead()).toBe(true);
+    expect(find(copy.render(), "row-SHOP-49")).toBeDefined();
+  });
+
+test("a failed closed page is asked for again while a refresh is open", async () => {
+  activeSpace();
+  backend();
+  const serve = env.fetch;
+  env.fetch = () => new Promise(() => {});
+  const copy = await mountWith({ state: "closed" });
+  fireTimers(30_000);
+  await flush();
+  expect(store.getStore().loading).toBe(true); // the clock has not moved: the refresh stays open
+  env.fetch = serve;
+  click(find(copy.render(), "retry"));
+  await flush();
+  expect(find(copy.render(), "row-SHOP-49")).toBeDefined();
 });
