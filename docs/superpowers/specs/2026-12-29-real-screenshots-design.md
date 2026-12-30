@@ -29,7 +29,7 @@ Read in this repository at `3eb6bf2` and in the installed bakers CLI 0.36.0; onl
 
 | Question of the ticket | Answer |
 |---|---|
-| 1. `herdr-app shot` under `xvfb` | **Open.** Task 1 of the plan tries it before anything is built on it |
+| 1. `herdr-app shot` under `xvfb` | **Yes**, tried on 2026-12-30 in the image of `tests/shots/Dockerfile`: 1440 x 900, readable, the same picture as `import -window root` of the X screen. The shots use `herdr-app shot`, as it needs no X tool and names Herdr's own window |
 | 2. Can the website be shared? | Yes, tried. `@bakers-build/addon-ports` claims the listening process whose command line contains `scripts/shots/serve.js` and whose folder is in the worktree; `hooks.links.shots` gives the ticket the permanent address `<ticket url>/link/shots` |
 | 3. Does the runner's machine have what is needed? | Docker and Node: yes. Bun, `xvfb`, Herdr, a Vulkan driver: no. A VM may reach the hosts Herdr's checks need since `e61f4fc`; a VM started before that does not, and gets them only when it is replaced |
 | What keeps the website running? | A ticket has one microVM, which stays up after a run ("so its links stay up while the ticket holds its place"), is stopped by a freeze and removed when the ticket closes. `assets-ai/` survives the next run: its checkout cleans with `git clean -ffdq`, which keeps ignored files |
