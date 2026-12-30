@@ -8,6 +8,8 @@
 // one lands. After a change one ticket is read on its own (ticket), into the list and the details.
 // Every list and ticket read takes a number when it begins; for each ticket the one that began
 // last wins, whatever order they answer in. A ticket has one read under way at a time.
+// A ticket's activity is kept with the content (rev) it was read for; the panel, which alone shows
+// it, asks for it (readActivity).
 // Loads run in the long-lived copies (the list, the panel, the window task): Herdr ends a closed
 // overlay's tasks, so a load started there may never answer; an overlay asks (requestRefresh,
 // requestTicket), and reads what it shows itself apart from the store (peek).
@@ -23,6 +25,7 @@ import {
 import { currentProjects } from "./filter.js";
 import * as repository from "./repository.js";
 import { named } from "./model.js";
+import { classify } from "../core/errors.js";
 import { toMs } from "../core/format.js";
 import { lasting, share, signal } from "../core/signal.js";
 import { activeRun, isClosed, onMyRunner, runOwners, since, waitsForRunner } from "./rules.js";
@@ -58,6 +61,14 @@ const byChanged = (tickets) =>
  * follow it when it was asked for again meanwhile.
  * @typedef {{ id: string, seq: number, started: number, promise: Promise<any>,
  *   ok: (detail: any) => void, no: (error: unknown) => void, next: Read | null }} Read
+ */
+
+/**
+ * A ticket's activity: the entries (null when never read), whether the server serves them, the
+ * ticket's rev they belong to and whether the last read failed. beside: it is read beside the
+ * ticket's own first read, whose rev it then takes.
+ * @typedef {{ list: any[] | null, served: boolean, rev: number, failed: boolean, beside: boolean,
+ *   seq: number }} Activity
  */
 
 /** A refresh reads older plans, specs and summaries without their body; one the user opened keeps it. @param {any} fresh @param {any} before */
@@ -136,6 +147,8 @@ export function createStore(api, options = {}) {
   const detailAt = new Map();
   /** @type {Map<string, number>} uuid -> how often a read brought a different detail */
   const revs = new Map();
+  /** @type {Map<string, Activity>} identifier -> its activity as last answered */
+  const activities = new Map();
   /** @type {Set<Read>} the ticket reads under way */
   const reading = new Set();
   /** @type {Map<string, { at: number, error: any }>} uuid (or identifier while unknown) -> why its last read failed */
@@ -514,6 +527,37 @@ export function createStore(api, options = {}) {
      *  @param {string} idOrUuid */
     rev(idOrUuid) {
       return revs.get(keyOf(idOrUuid)) ?? 0;
+    },
+
+    /** The ticket's activity as last read, or null. @param {string} id identifier
+     *  @returns {Activity | null} */
+    activity: (id) => activities.get(id) ?? null,
+
+    /** An activity to read for the ticket as it is now (readActivity). @param {string} id
+     *  @param {boolean} beside @returns {Activity} */
+    newActivity: (id, beside) => ({
+      list: null,
+      served: true,
+      rev: store.rev(id),
+      failed: false,
+      beside,
+      seq: 0,
+    }),
+
+    /** Reads the activity and keeps it, unless a later read has answered; a failed read keeps the
+     *  entries known. @param {string} id identifier @param {Activity} own */
+    async readActivity(id, own) {
+      own.seq = ++begun;
+      try {
+        own.list = await api.listActivity(id);
+      } catch (e) {
+        own.failed = true;
+        own.list = activities.get(id)?.list ?? null;
+        own.served = own.list !== null || classify(e)?.kind !== "api";
+      }
+      if ((activities.get(id)?.seq ?? 0) > own.seq) return;
+      activities.set(id, own);
+      signal();
     },
 
     /** The last detail read, by uuid or identifier; a ticket outside the list is found too.

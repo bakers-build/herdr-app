@@ -1078,7 +1078,7 @@ test("a ticket is read when it is first selected, and once more after a refresh"
   }
   expect(ticketRequests("u56")).toBe(1);
   expect(ticketRequests("u41")).toBe(0);
-  expect(activityRequests()).toBe(3); // one for each selection, none for the read's own rise
+  expect(activityRequests()).toBe(1); // SHOP-56's, none for its read's own rise
   tabs.selectTicket("SHOP-41");
   await flush();
   await store.refresh();
@@ -1091,7 +1091,81 @@ test("a ticket is read when it is first selected, and once more after a refresh"
   release();
   await flush();
   expect(ticketRequests("u56")).toBe(1);
-  expect(activityRequests()).toBe(1);
+  expect(activityRequests()).toBe(0); // the refresh brought nothing new
+});
+
+/** The tickets whose activity was requested, in order. */
+const activityOf = () =>
+  fetched()
+    .filter((u) => u.includes("bb_activity"))
+    .map((u) => /SHOP-\d+/.exec(u)?.[0]);
+
+test("a known ticket shows its known activity; only a changed one reads it again", async () => {
+  const copy = await panel(true, moved);
+  tabs.selectTicket("SHOP-56");
+  await flush();
+  expect(activityOf()).toEqual(["SHOP-41", "SHOP-56"]);
+  env.calls.length = 0;
+  for (const [id, entry] of [
+    ["SHOP-41", "draft to working"],
+    ["SHOP-56", "draft to plan"],
+  ]) {
+    tabs.selectTicket(id);
+    await flush();
+    expect(activity(copy)).toBe(entry);
+  }
+  expect(activityOf()).toEqual([]);
+  // SHOP-41 changes while SHOP-56 shows: its activity is read once it shows again, once
+  const before = read.u41.priority;
+  read.u41.priority = 3;
+  try {
+    store.requestTicket("SHOP-41");
+    await store.serveRequested();
+    await flush();
+    expect(activityOf()).toEqual([]);
+    for (const id of ["SHOP-41", "SHOP-56", "SHOP-41"]) {
+      tabs.selectTicket(id);
+      await flush();
+    }
+    expect(activityOf()).toEqual(["SHOP-41"]);
+  } finally {
+    read.u41.priority = before;
+  }
+});
+
+test("the activity of a ticket left before its first read was over is not read twice", async () => {
+  await panel();
+  env.calls.length = 0;
+  const release = holdDetail();
+  tabs.selectTicket("SHOP-56");
+  await flush();
+  tabs.selectTicket("SHOP-41");
+  await flush();
+  release();
+  await flush();
+  tabs.selectTicket("SHOP-56");
+  await flush();
+  expect(activityOf()).toEqual(["SHOP-56"]);
+});
+
+test("an activity that could not be read is tried again on the next selection, not by signals", async () => {
+  const copy = await panel(true, moved);
+  const serve = env.fetch;
+  env.fetch = async (url: string, opts?: any) =>
+    String(url).includes("bb_activity") ? new Response("down", { status: 500 }) : serve(url, opts);
+  env.calls.length = 0;
+  tabs.selectTicket("SHOP-56");
+  await flush();
+  signals.signal();
+  await flush();
+  expect(activityOf()).toEqual(["SHOP-56"]);
+  env.fetch = serve;
+  tabs.selectTicket("SHOP-41");
+  await flush();
+  tabs.selectTicket("SHOP-56");
+  await flush();
+  expect(activityOf()).toEqual(["SHOP-56", "SHOP-56"]);
+  expect(activity(copy)).toBe("draft to plan");
 });
 
 test("a refresh reads the activity again only when the ticket changed", async () => {
@@ -1224,7 +1298,7 @@ test("a change is not missed while reads for a ticket left meanwhile were waitin
   }
 });
 
-test("an activity answered after another ticket was selected in an overlay is dropped", async () => {
+test("an activity answered after another ticket was selected in an overlay is not drawn there", async () => {
   const copy = await panel(true, moved);
   const serve = env.fetch;
   let release = () => {};
@@ -1235,14 +1309,15 @@ test("an activity answered after another ticket was selected in an overlay is dr
   };
   tabs.selectTicket("SHOP-56");
   await flush();
-  await selectInOverlay("SHOP-41"); // its own activity read still waits for the status block
+  await selectInOverlay("SHOP-57"); // its own activity read still waits for the status block
   release();
   await flush();
-  expect(header(copy)).toBe("SHOP-41");
+  expect(header(copy)).toBe("SHOP-57");
   expect(activity(copy)).toBeUndefined();
+  env.calls.length = 0;
   signals.takeWork(cx());
   await flush();
-  expect(activity(copy)).toBe("draft to working");
+  expect(activityOf()).toEqual(["SHOP-57"]);
 });
 
 test("the panel rests while nothing changes", async () => {

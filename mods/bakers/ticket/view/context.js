@@ -13,8 +13,7 @@ import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { setShared, settings } from "herdr";
 import { perform } from "../../core/actions.js";
-import { classify } from "../../core/errors.js";
-import { follow, lasting, signal } from "../../core/signal.js";
+import { follow, lasting } from "../../core/signal.js";
 import { projectOf } from "../../project/state.js";
 import { runReason, runTerminal } from "../terminal.js";
 import { selectedTicket } from "../tabs.js";
@@ -29,7 +28,6 @@ import { PANEL_PLACEMENT } from "../placement.js";
 import { full } from "../presenter/full.js";
 import { tokens, UI_FONT } from "../../ui/theme.js";
 import { failureView, loading } from "../../ui/components/state.js";
-import { listActivity } from "../repository.js";
 import { endNote, fieldNote, NOTE_MS } from "../fields.js";
 import { InlineField } from "./inline-field.js";
 import { context } from "../presenter/context.js";
@@ -88,19 +86,12 @@ function projectLink(ticket) {
 export default class Panel {
   /** @type {string | null} what the last read was for: ticket and refresh (the store's epoch) */
   key = null;
-  /** The content of the ticket that shows (the store's rev). */
-  rev = 0;
-  /** @type {object | null} the first read of a ticket just selected: the activity is read beside it */
-  opening = null;
+  /** @type {import("../store.js").Activity | null} the activity asked for since the ticket was selected */
+  asked = null;
   /** @type {string | null} the followed ticket */
   id = null;
   /** @type {TicketDocument | null} the followed ticket's document */
   doc = null;
-  /** @type {any[] | null} */
-  activity = null;
-  activityServed = true;
-  /** Counts the activity reads; an older one landing later is dropped. */
-  activityReads = 0;
   /** @type {string | null} the ticket and state last published as bakers.panelTicket */
   shown = null;
   /** @type {number | null} the panel's laid-out width; null before the first layout */
@@ -130,7 +121,8 @@ export default class Panel {
 
   /** Takes what the store has of the followed ticket. Asks for the ticket when it was selected or
    *  the tickets were refreshed and it was not read since: a failure is not read again until then.
-   *  Asks for its activity when it was selected or a read brought new content.
+   *  Asks for its activity when none is known for the content it now has; one that could not be read
+   *  is asked for again when the ticket is selected again.
    *  @param {import("gpui-kit").Context} cx */
   check(cx) {
     serve(cx); // what a save here or an overlay asked for, also without a list or a status block
@@ -139,9 +131,7 @@ export default class Panel {
     if (selected) {
       this.id = id;
       this.inline?.cancel();
-      this.activity = null;
-      this.activityServed = true;
-      this.opening = null;
+      this.asked = null;
       this.doc = id ? new TicketDocument(id) : null;
     }
     if (!id) return;
@@ -151,33 +141,32 @@ export default class Panel {
     const key = `${id}|${store.epoch()}`;
     const stale = key !== this.key && !store.isFresh(id);
     this.key = key;
-    const rev = store.rev(id);
-    const changed = rev !== this.rev && !this.opening;
-    this.rev = rev;
+    const has = this.asked ?? store.activity(id);
+    const wanted = !has || (selected && has.failed) || (!has.beside && has.rev !== store.rev(id));
+    const asked = wanted ? store.newActivity(id, selected && stale) : null;
+    if (asked) this.asked = asked;
     // Either may run later, when another ticket shows: then it is not this panel's any more.
     if (stale)
       lasting(cx, () => {
-        if (this.id === id) this.read(id, selected);
+        if (this.id === id) this.read(id, asked);
       });
-    if (selected || changed)
+    if (asked)
       lasting(cx, () => {
-        if (this.id === id) void this.loadActivity(id);
+        if (this.asked === asked) void store.readActivity(id, asked);
       });
   }
 
   /** Has the ticket read, unless that is under way. @param {string} id
-   *  @param {boolean} [first] it was just selected */
-  read(id, first = false) {
-    const own = first ? {} : null;
-    if (own) this.opening = own;
+   *  @param {import("../store.js").Activity | null} [activity] what is read beside it */
+  read(id, activity = null) {
     if (needsLoad()) {
       void ready();
       this.key = `${id}|${getStore().epoch()}`; // that load reads the selected ticket too
     }
     const over = () => {
-      if (!own || this.opening !== own) return;
-      this.opening = null;
-      this.rev = getStore().rev(id); // the rise of this read asks for no second activity
+      if (!activity?.beside) return;
+      activity.beside = false;
+      activity.rev = getStore().rev(id); // the rise of this read asks for no second activity
     };
     getStore().ensure(id).then(over, over); // the failure is the store's to tell (failureOf)
   }
@@ -192,23 +181,6 @@ export default class Panel {
     if (PANEL_PLACEMENT.relations.includes(note.field)) this.doc?.disclosed.add("relations");
     const rest = Math.max(0, note.at + NOTE_MS - Date.now());
     lasting(cx, (cx) => void cx.timer.after(rest, () => endNote(note)));
-  }
-
-  /** @param {string} id */
-  async loadActivity(id) {
-    const read = ++this.activityReads;
-    let activity = null;
-    let served = true;
-    try {
-      activity = await listActivity(id);
-    } catch (e) {
-      served = classify(e)?.kind !== "api";
-    }
-    // Read again meanwhile, or another ticket selected whose own read may still wait.
-    if (read !== this.activityReads || this.id !== id) return;
-    this.activity = activity;
-    this.activityServed = served;
-    signal();
   }
 
   /** Publishes the ticket the panel shows, read in full, as shared bakers.panelTicket ({ id, state }):
@@ -275,12 +247,13 @@ export default class Panel {
     const terminal = runTerminal(this.id, d.ticket.id);
     const now = Date.now();
     const needs = needsYou(this.id, d.ticket.id);
+    const activity = getStore().activity(id);
     const vm = context(d, {
       terminal,
       reason: runReason({ runs: d.runs, claim_machine: d.ticket.claim_machine }, terminal),
       now,
-      activity: this.activity,
-      activityServed: this.activityServed,
+      activity: activity?.list ?? null,
+      activityServed: activity?.served ?? true,
       needs,
     });
     const page = full(d, { terminal, now, needs });
