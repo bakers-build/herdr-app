@@ -3,18 +3,21 @@ import { beforeEach, expect, test } from "bun:test";
 import { MACHINES, RUNNERS, world } from "../../fixtures/runners";
 import { sshHome } from "../../fixtures/ssh-home";
 import { activeSpace, resetMod } from "../../fixtures/shop";
-import { click, env, find, flush, load, mount, reset, texts } from "../../harness";
+import { click, env, find, flush, load, mount, reset, runs, texts } from "../../harness";
 
 const store: any = await import("../../../mods/bakers/runner/store.js");
 const adds: any = await import("../../../mods/bakers/machine/store.js");
 const machines: any = await import("../../../mods/bakers/machine/state.js");
+const projects: any = await import("../../../mods/bakers/project/state.js");
+const { bakersLayout }: any = await import("../../../scripts/layout.js");
+const herdrMain = await Bun.file(new URL("../../fixtures/herdr-main.json", import.meta.url)).json();
 
 beforeEach(() => {
   reset();
   resetMod();
 });
 
-async function panel(ticket: any = {}, more: any[] = []) {
+async function panel(ticket: any = {}, more: any[] = [], jsonapi: any = {}) {
   activeSpace();
   const w = world({
     jsonapi: {
@@ -22,6 +25,7 @@ async function panel(ticket: any = {}, more: any[] = []) {
         { id: "t1", identifier: "SHOP-1", title: "x", state: "working", runner: "c1", ...ticket },
         ...more,
       ],
+      ...jsonapi,
     },
   });
   await store.load();
@@ -80,17 +84,37 @@ test("off with the reason, the same machine text as in the overlay", async () =>
   expect(find(p.root(), "ticket-runner-start").calls.on_click).toBeUndefined();
 });
 
-test("its name and Open beside Runner open it in the overlay; the value opens the picker", async () => {
-  const p = await panel();
+const SHOP = [{ id: "p1", name: "acme-shop", key: "ACMESHOP", workspace: null }];
+
+test("its name and Open beside Runner open its project; the value opens the picker", async () => {
+  const p = await panel({}, [], { projects: SHOP });
+  await projects.loadChoices();
+  env.layout = bakersLayout(structuredClone(herdrMain));
   const opened = () =>
     env.calls.filter((c) => c.fn === "openOverlay").map((c) => (c.args[0] as any).props);
-  const manage = { view: "shell.manage", list: "runners", id: "c1" };
-  click(find(p.root(), "ticket-runner-name"));
-  click(find(p.root(), "runner-open"));
-  await flush();
-  expect(opened()).toEqual([manage, manage]);
+  for (const id of ["ticket-runner-name", "runner-open"]) {
+    env.shared["bakers.project"] = null;
+    env.calls.length = 0;
+    click(find(p.root(), id));
+    await flush();
+    expect(env.shared["bakers.project"]).toBe("p1");
+    expect(runs()).toContainEqual(["layout.select", { stack: "panel-body", child: "project" }]);
+    expect(opened()).toEqual([]);
+  }
   click(find(p.root(), "value-conductor_id"));
   expect(opened().at(-1)).toMatchObject({ view: "ticket.field-picker", field: "conductor_id" });
+});
+
+test("a runner whose project is not among the readable ones is plain text, without Open", async () => {
+  const away = { projects: SHOP, runners: [{ ...RUNNERS[0], project: "p9" }] };
+  const p = await panel({}, [], away);
+  await projects.loadChoices();
+  const name = find(p.root(), "ticket-runner-name");
+  expect(texts(name)).toEqual(["cw-framework · acme-shop"]);
+  expect(name.calls.on_click).toBeUndefined();
+  expect(name.calls.cursor_pointer).toBeUndefined();
+  expect(find(p.root(), "runner-open")).toBeUndefined();
+  expect(find(p.root(), "value-conductor_id").calls.on_click).toBeDefined();
 });
 
 test("a runner nobody can read is not called offline", async () => {

@@ -5762,73 +5762,23 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
                         {
                           "arg": undefined,
                           "calls": {
-                            "gap": [
+                            "cursor_pointer": [
+                              [],
+                            ],
+                            "id": [
                               [
-                                6,
+                                "value-conductor_id",
                               ],
                             ],
-                            "min_w": [
+                            "on_click": [
                               [
-                                0,
+                                "[fn]",
                               ],
                             ],
                           },
-                          "kind": "h_flex",
+                          "kind": "div",
                           "nodes": [
-                            {
-                              "arg": undefined,
-                              "calls": {
-                                "cursor_pointer": [
-                                  [],
-                                ],
-                                "id": [
-                                  [
-                                    "value-conductor_id",
-                                  ],
-                                ],
-                                "on_click": [
-                                  [
-                                    "[fn]",
-                                  ],
-                                ],
-                              },
-                              "kind": "div",
-                              "nodes": [
-                                "studio-mac runner",
-                              ],
-                            },
-                            {
-                              "arg": undefined,
-                              "calls": {
-                                "cursor_pointer": [
-                                  [],
-                                ],
-                                "id": [
-                                  [
-                                    "runner-open",
-                                  ],
-                                ],
-                                "on_click": [
-                                  [
-                                    "[fn]",
-                                  ],
-                                ],
-                                "text_color": [
-                                  [
-                                    "accent",
-                                  ],
-                                ],
-                                "text_size": [
-                                  [
-                                    11,
-                                  ],
-                                ],
-                              },
-                              "kind": "div",
-                              "nodes": [
-                                "Open",
-                              ],
-                            },
+                            "studio-mac runner",
                           ],
                         },
                       ],
@@ -6770,22 +6720,9 @@ exports[`golden: ticket.context, the whole ticket in the panel 1`] = `
                             {
                               "arg": undefined,
                               "calls": {
-                                "cursor_pointer": [
-                                  [],
-                                ],
                                 "id": [
                                   [
                                     "ticket-runner-name",
-                                  ],
-                                ],
-                                "on_click": [
-                                  [
-                                    "[fn]",
-                                  ],
-                                ],
-                                "text_color": [
-                                  [
-                                    "accent",
                                   ],
                                 ],
                               },

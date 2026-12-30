@@ -11,7 +11,8 @@ import { PANEL_PLACEMENT, slug } from "../placement.js";
 import { CONNECTING } from "../../machine/presenter/add.js";
 import { clearNote, fieldNote, PICKS, saveField } from "../fields.js";
 import { runnerLine } from "../presenter/runner.js";
-import { enqueue } from "../../runner/store.js";
+import { openableProject } from "../../runner/presenter/project.js";
+import { enqueue, getRunners } from "../../runner/store.js";
 import { getStore, serveRequested } from "../store.js";
 import { runTerminal, showAgent } from "../terminal.js";
 import { tokens } from "../../ui/theme.js";
@@ -173,21 +174,23 @@ function drawField(panel, vm, p) {
     const picked = value(p)
       .cursor_pointer()
       .on_click(() => openPicker(vm, p));
-    if (p.field !== "conductor_id" || !p.base) return field(vm, p, picked);
+    const project =
+      p.field === "conductor_id" ? openableProject(getRunners().runner(p.base)) : null;
+    if (!project) return field(vm, p, picked);
     const open = div()
       .id("runner-open")
       .text_size(11)
       .text_color(tokens().accent)
       .cursor_pointer()
-      .on_click(() => openRunner(p.base))
+      .on_click(() => openProject(project))
       .child("Open");
     return field(vm, p, h_flex().gap(6).min_w(0).child(picked).child(open));
   }
   return field(vm, p, value(p));
 }
 
-/** Shows a runner in the overlay Manage bakers. @param {string} uuid */
-const openRunner = (uuid) => void perform(["manage.open", "runners", uuid]);
+/** Shows a runner's project in the panel, where the runner is operated. @param {string} uuid */
+const openProject = (uuid) => void perform(["project.open", uuid]);
 
 /** The fields edited in place. */
 const INLINE = ["time_estimate", "origin"];
@@ -355,12 +358,12 @@ function status(vm) {
     );
 }
 
-/** The ticket's runner: its name (opens it), online or offline, and while offline whether the
+/** The ticket's runner: its name (opens its project), online or offline, and while offline whether the
  *  ticket waits for it and Start runner; a button when Herdr does not have its machine. @param {NonNullable<ReturnType<typeof runnerLine>>} r */
 function runner(r) {
   const t = tokens();
   const s = r.status;
-  const add = r.add;
+  const { add, project } = r;
   const small = (/** @type {string} */ text, color = t.muted) =>
     div().text_size(11).text_color(color).child(text);
   return v_flex()
@@ -374,10 +377,13 @@ function runner(r) {
         .child(
           div()
             .id("ticket-runner-name")
-            .cursor_pointer()
-            .text_color(t.accent)
-            .on_click(() => openRunner(r.uuid))
-            .child(r.name),
+            .child(r.name)
+            .when(project !== null, (el) =>
+              el
+                .cursor_pointer()
+                .text_color(t.accent)
+                .on_click(() => openProject(project ?? "")),
+            ),
         )
         .child(small(r.text)),
     )

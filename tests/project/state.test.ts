@@ -238,3 +238,19 @@ test("a layout without the child: openProject says to run the installer again", 
   ctx.openProject("p1");
   expect(runs()).toContainEqual(["layout.select", { stack: "panel-body", child: "project" }]);
 });
+
+test("the command project opens the project a toast names; it is not in cmd-K", async () => {
+  const { get }: any = await import("../../mods/bakers/core/registry.js");
+  const command = get("command", "project");
+  env.layout = panelWith("ticket", "project");
+  command.run("");
+  expect(env.shared["bakers.project"]).toBeUndefined();
+  expect(runs()).toEqual([]);
+  command.run("p1");
+  expect(env.shared["bakers.project"]).toBe("p1");
+  expect(runs()).toEqual([
+    ["layout.select", { stack: "panel-body", child: "project" }],
+    ["layout.show", { id: "panel" }],
+  ]);
+  expect(command.label).toBeUndefined();
+});
