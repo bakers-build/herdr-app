@@ -7,6 +7,7 @@ const terminal: any = await import("../../mods/bakers/ticket/terminal.js");
 const { findNode, hidePanel, showPanel, withoutNode }: any = await import(
   "../../mods/bakers/core/herdr.js"
 );
+const machineState: any = await import("../../mods/bakers/machine/state.js");
 const commands: any = await import("../../mods/bakers/ticket/view/commands.js");
 const tabs: any = await import("../../mods/bakers/ticket/tabs.js");
 const registry: any = await import("../../mods/bakers/core/registry.js");
@@ -58,6 +59,21 @@ test("runReason on a connected machine, without a run or without a machine: no l
     "No live run terminal",
   );
   expect(terminal.runReason(active, live("t7"))).toBe(null);
+});
+
+test("runReason: a machine Herdr has under another name is connected", () => {
+  const m = { uuid: "0b7c1f0e-1111-4222-8333-444455556666", hostKey: "k1", name: "studio-mac" };
+  machineState.setMachines({ machines: [{ ...m, address: "ssh://cw@studio" }], updated: 1 });
+  env.shared["bakers.sshNames"] = { [m.uuid]: "bb-studio-mac" };
+  env.machines = [
+    { name: null, layout: "ready" },
+    { name: "bb-studio-mac", layout: "ready" },
+  ];
+  expect(terminal.runReason(active, undefined)).toBe("No live run terminal");
+  env.machines = [{ name: "worker", layout: "ready" }];
+  expect(terminal.runReason(active, undefined)).toContain("not connected to");
+  env.shared["bakers.machineIds"] = { worker: "k1" };
+  expect(terminal.runReason(active, undefined)).toBe("No live run terminal");
 });
 
 const foreign = (executor: string | null, closed = false) => ({

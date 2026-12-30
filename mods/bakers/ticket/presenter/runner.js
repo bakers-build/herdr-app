@@ -1,6 +1,7 @@
 // ticket/presenter/runner: the ticket's runner as the panel says it: online or offline, whether
-// the ticket waits for it, and the start (runner/presenter/detail.js, as the overlay says it).
+// the ticket waits for it, the button that adds its machine to Herdr, and the start (runner/presenter/detail.js, as the overlay says it).
 import { runnerStatus } from "../../runner/presenter/detail.js";
+import { offer } from "../../machine/store.js";
 import { getRunners } from "../../runner/store.js";
 import { getStore } from "../store.js";
 
@@ -22,5 +23,7 @@ export function runnerLine(tk) {
     text: online === null ? "state not known" : online ? "online" : "offline",
     waits: online === false && Boolean(row) && store.waitsForRunner(row),
     status,
+    /** null when Herdr has its machine or cannot reach it */
+    add: offer(known?.machine),
   };
 }

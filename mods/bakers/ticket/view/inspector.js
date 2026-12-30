@@ -8,6 +8,7 @@ import { h_flex, Input, v_flex } from "gpui-base";
 import { perform } from "../../core/actions.js";
 import { openRoute } from "../../core/router.js";
 import { PANEL_PLACEMENT, slug } from "../placement.js";
+import { CONNECTING } from "../../machine/presenter/add.js";
 import { clearNote, fieldNote, PICKS, saveField } from "../fields.js";
 import { runnerLine } from "../presenter/runner.js";
 import { enqueue } from "../../runner/store.js";
@@ -351,10 +352,11 @@ function status(vm) {
 }
 
 /** The ticket's runner: its name (opens it), online or offline, and while offline whether the
- *  ticket waits for it and Start runner. @param {NonNullable<ReturnType<typeof runnerLine>>} r */
+ *  ticket waits for it and Start runner; a button when Herdr does not have its machine. @param {NonNullable<ReturnType<typeof runnerLine>>} r */
 function runner(r) {
   const t = tokens();
   const s = r.status;
+  const add = r.add;
   const small = (/** @type {string} */ text, color = t.muted) =>
     div().text_size(11).text_color(color).child(text);
   return v_flex()
@@ -394,6 +396,23 @@ function runner(r) {
             )
             .children(s.reason ? [small(s.reason)] : [])
             .children(s.error ? [small(s.error, t.blocked)] : [])
+        : el,
+    )
+    .when(Boolean(add), (el) =>
+      add
+        ? el
+            .child(
+              h_flex().child(
+                button(
+                  "ticket-machine-add",
+                  add.label,
+                  () => void perform(["machine.add", add.uuid]),
+                  { h: 24, size: 11, disabled: add.busy },
+                ),
+              ),
+            )
+            .children(add.busy ? [small(CONNECTING)] : [])
+            .children(add.error ? [small(add.error, t.blocked)] : [])
         : el,
     );
 }
