@@ -169,7 +169,7 @@ export default class TicketList {
     if (needsLoad()) lasting(cx, () => void ready());
     serve(cx);
     // The rail counts My runs among the chosen projects.
-    if (getStore().updated !== null) publishMyRuns();
+    publishMyRuns();
     this.shareCounts();
     // The server list's rows belong to a project choice and to the last refresh: a new one of
     // either starts over.
@@ -274,10 +274,10 @@ export default class TicketList {
     openMenu([{ label: "Refresh", action: ["ticket.refresh"] }]);
   }
 
-  /** What Refresh, R and Retry do; nothing is read while a refresh is open.
+  /** What Refresh, R and Retry do; nothing is read while a refresh is open, except a failed page of
+   *  a server list, which is asked for again.
    *  @param {import("gpui-kit").Context} cx */
   refresh(cx) {
-    // a failed page is asked for again, also while a refresh is open
     if (this.server.failure) this.server.key = null;
     if (!getStore().loading) lasting(cx, () => void refresh());
     this.check(cx);
@@ -491,6 +491,11 @@ export default class TicketList {
         : records.length
           ? null
           : classify(loadError() ?? unknownProject(currentProjects()));
+    // While a refresh is open only a failed page can be asked for again (refresh).
+    const again = !store.loading || Boolean(list.def.load && this.server.failure);
+    const retry = again
+      ? (/** @type {any} */ _e, /** @type {import("gpui-kit").Context} */ cx) => this.refresh(cx)
+      : null;
     // Rows that stay after a failed read do not tell of it: the failure stands above them.
     const stale = records.length ? classify(loadError()) : null;
     return v_flex()
@@ -508,7 +513,7 @@ export default class TicketList {
         el.child(
           div()
             .id("list-failure")
-            .child(failureView(stale ?? NO_FAILURE, (_e, cx) => this.refresh(cx))),
+            .child(failureView(stale ?? NO_FAILURE, retry)),
         ),
       )
       .child(
@@ -541,9 +546,7 @@ export default class TicketList {
               }),
             ),
           )
-          .when(Boolean(failure), (el) =>
-            el.child(failureView(failure ?? NO_FAILURE, (_e, cx) => this.refresh(cx))),
-          )
+          .when(Boolean(failure), (el) => el.child(failureView(failure ?? NO_FAILURE, retry)))
           .child(
             v_flex()
               .py(4)

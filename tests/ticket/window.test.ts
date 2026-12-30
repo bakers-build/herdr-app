@@ -292,6 +292,27 @@ test("My runs follows the store without a list, and an unchanged count signals n
   expect(version()).toBe(rest + 1);
 });
 
+test("the count known from before stays until the first load has answered", async () => {
+  activeSpace();
+  backend();
+  const known = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: 1 };
+  env.shared["bakers.myRuns"] = known;
+  const serve = env.fetch;
+  let open = () => {};
+  const gate = new Promise<void>((ok) => (open = ok));
+  env.fetch = async (url: string, o?: any) => {
+    await gate;
+    return serve(url, o);
+  };
+  await startWindow(["shell.status"]);
+  signal();
+  await flush();
+  expect(env.shared["bakers.myRuns"]).toEqual(known);
+  open();
+  await flush();
+  expect(env.shared["bakers.myRuns"]).toMatchObject({ count: 1, ids: ["SHOP-41"] });
+});
+
 const mine = { uuid: "u-me" };
 const offline = { uuid: "c1", label: "box · shop", online: false, owner: { uuid: "u-me" } };
 const row = (id: string, extra: any = {}) => ({

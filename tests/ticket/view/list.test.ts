@@ -954,6 +954,23 @@ test("a failed refresh keeps the rows and shows why above them, with Retry", asy
   expect(find(copy.render(), "list-failure")).toBeUndefined();
 });
 
+test("no Retry is offered while a refresh is open, as it would do nothing", async () => {
+  activeSpace();
+  backend();
+  const copy = await mountWith({});
+  store.getStore().fail("SHOP-56", new Error("no access"));
+  await flush();
+  const strip = () => find(copy.render(), "list-failure");
+  expect(find(strip(), "retry")).toBeDefined();
+  const release = held();
+  click(find(copy.render(), "refresh"));
+  await flush();
+  expect(texts(strip())).toEqual(["SHOP-56: no access"]);
+  release();
+  await flush();
+  expect(strip()).toBeUndefined();
+});
+
 test("a ticket that could not be read is named above the rows", async () => {
   activeSpace();
   backend();

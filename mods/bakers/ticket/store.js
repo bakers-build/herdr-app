@@ -781,9 +781,11 @@ export async function serveRequested() {
   await Promise.all(reads);
 }
 
-/** Shares My runs among the chosen projects' tickets; the views are told only of a difference. */
+/** Shares My runs among the chosen projects' tickets; the views are told only of a difference.
+ *  Before the first answer nothing is known: what was shared last stays. */
 export function publishMyRuns() {
   const s = getStore();
+  if (s.updated === null) return;
   const { count, ids } = s.myRuns(currentProjects());
   share("bakers.myRuns", { count, ids, updated: s.updated });
 }
