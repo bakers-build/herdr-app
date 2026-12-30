@@ -122,7 +122,7 @@ test("requested tickets are read by the window's own task, one that hangs holdin
   const { getStore, loadError, ready, requestRefresh, requestTicket } = tickets;
   await ready();
   const updated = getStore().updated;
-  const tick = () => get("window.task", "ticket.run")?.run(); // ends what hangs
+  const tick = () => get("window.task", "ticket.watch")?.run(); // ends what hangs
   get("window.task", "ticket.requested")?.run(cx());
   const serve = env.fetch;
   env.fetch = (url: string, opts?: any) =>
@@ -225,7 +225,7 @@ for (const [name, broken] of [
     env.fetch = broken as any;
     const [, list] = await startWindow();
     setSystemTime(new Date(Date.now() + 30_000));
-    get("window.task", "ticket.run")?.run(); // ends what hangs
+    get("window.task", "ticket.watch")?.run(); // ends what hangs
     await flush();
     env.fetch = serve;
     env.calls.length = 0;

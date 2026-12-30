@@ -15,6 +15,7 @@ import { projectCounts, ticketRows } from "./presenter/project.js";
 import { publishWaiting, windowTask } from "./window.js";
 import { selectTicket } from "./tabs.js";
 import { showAgent, syncRun } from "./terminal.js";
+import { watchTask } from "./watch.js";
 import { openRoute } from "../core/router.js";
 import { classify, labels } from "./commands.js";
 import {
@@ -93,14 +94,11 @@ export function register() {
       serve(cx);
     },
   });
-  // the run follows the selected ticket; a load past its deadline ends
-  define("window.task", "ticket.run", {
-    every: 1000,
-    run: () => {
-      loadExpired();
-      syncRun();
-    },
-  });
+  // the run follows the selected ticket
+  define("window.task", "ticket.run", { every: 1000, run: () => syncRun() });
+  // a run that starts, ends or stops has its ticket read; a load past its deadline ends
+  const watch = watchTask();
+  define("window.task", "ticket.watch", { every: watch.every, run: () => watch.run() });
   define("window.task", "ticket.waiting", { every: 2000, run: async () => publishWaiting() });
   // In this order in the actions palette.
   define("command", "goto", commands.goto);

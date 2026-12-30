@@ -419,9 +419,12 @@ export function createStore(api, options = {}) {
       signal();
     },
 
-    /** The failure to show: the refresh's, else the first failed ticket's, which names it. */
+    /** The failure to show: the refresh's, else that of the first failed ticket in the list or
+     *  selected, which names it. */
     failure() {
-      return store.error ?? [...failures.values()][0]?.error ?? null;
+      const shown = (/** @type {string} */ key) =>
+        store.byId(key) || tabs().some((id) => id === key || keyOf(id) === key);
+      return store.error ?? [...failures].find(([key]) => shown(key))?.[1].error ?? null;
     },
 
     /** Why the ticket's last read failed; null once it was read or refreshed.
@@ -467,6 +470,12 @@ export function createStore(api, options = {}) {
       begin(read);
       return read.promise;
     },
+
+    /** The key a ticket is held under, the same for its identifier and its uuid once known. */
+    keyOf,
+
+    /** Whether a read of the ticket is under way. @param {string} id */
+    isReading: (id) => underWay(id) !== null,
 
     /** Resolves once no read of the ticket is under way, however they ended. @param {string} id */
     async readsOver(id) {
@@ -669,7 +678,7 @@ export function menuCatalog(projects) {
   return none ? NO_CATALOG() : (s.catalogFor(list) ?? unlisted());
 }
 
-/** The failure to show: the last refresh's, else the first failed ticket's. */
+/** The failure to show: the last refresh's, else the first failed ticket's, listed or selected. */
 export const loadError = () => getStore().failure();
 
 /** Reads the tickets again and shares the My runs count with every copy (rail, tab bar,
@@ -696,6 +705,12 @@ export function requestTicket(id) {
 
 /** Whether a refresh or a ticket was asked for and nobody has begun to read it. */
 export const refreshRequested = () => requested || asked.size > 0;
+
+/** Whether a read of the ticket was asked for and has not answered yet. @param {string} id */
+export function readPending(id) {
+  const s = getStore();
+  return s.isReading(id) || [...asked].some((other) => s.keyOf(other) === s.keyOf(id));
+}
 
 /** Has what was asked for read, if anything was. @param {import("gpui-kit").Context} cx */
 export function serve(cx) {

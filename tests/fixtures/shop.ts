@@ -508,6 +508,7 @@ const api: any = await import("../../mods/bakers/core/api.js");
 const runnerData: any = await import("../../mods/bakers/runner/store.js");
 const machineData: any = await import("../../mods/bakers/machine/state.js");
 const runColumn: any = await import("../../mods/bakers/ticket/terminal.js");
+const watchData: any = await import("../../mods/bakers/ticket/watch.js");
 const threadData: any = await import("../../mods/bakers/thread/store.js");
 const signalData: any = await import("../../mods/bakers/core/signal.js");
 
@@ -520,6 +521,7 @@ export function resetMod() {
   machineData._resetForTests();
   tabsModel._resetForTests();
   runColumn._resetForTests();
+  watchData._resetForTests();
   threadData._resetForTests();
   signalData._resetForTests();
 }

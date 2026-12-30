@@ -397,7 +397,7 @@ function hang() {
 /** One tick of the window, which ends a load past its deadline. */
 async function tick() {
   const { get }: any = await import("../../../mods/bakers/core/registry.js");
-  get("window.task", "ticket.run").run();
+  get("window.task", "ticket.watch").run();
   await flush();
 }
 
