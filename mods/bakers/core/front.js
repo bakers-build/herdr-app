@@ -30,8 +30,6 @@ const defaultWidth = (f) =>
 const LAG_MS = 2000;
 /** For this long another tab or space is taken for the answer to the mod's own command. */
 const OWN_MS = 1000;
-/** For this long after a start the first tab is one Herdr brought back, not a new one. */
-const START_MS = 5000;
 /** A sidebar narrower than this shows no tree (Herdr's own button makes it 44 px). */
 const NARROW = 120;
 /** The sidebar's width as installed. */
@@ -40,8 +38,8 @@ const TREE = 280;
 /** @type {{ space: string | null, tab: string | null, terminal: string | null } | null} the last look:
  *  the active tab, and the layout's terminal that had the keyboard; null before it */
 let seen = null;
-/** @type {number | null} when it first looked and there was no tab */
-let waiting = null;
+/** Whether a look found no tab yet: the window has just started. */
+let waiting = false;
 let ownAt = Number.NEGATIVE_INFINITY;
 /** @type {(() => boolean | null) | null} a press where Herdr's agents stand, and whether it was theirs;
  *  null while an overlay it closes may still be open */
@@ -55,7 +53,7 @@ let width = null;
 
 export function _resetForTests() {
   seen = null;
-  waiting = null;
+  waiting = false;
   ownAt = Number.NEGATIVE_INFINITY;
   pressed = null;
   owed = false;
@@ -132,7 +130,10 @@ export function returnKeyboard() {
   given = false;
   if (!owed && !left) return;
   owed = false;
-  if (isDetail() && !shared("bakers.focus")) askKeyboard();
+  if (!isDetail() || shared("bakers.focus")) return;
+  if (get("front.object", front())?.typing?.())
+    share("bakers.keyboard", { by: "detail", at: Date.now() });
+  else askKeyboard();
 }
 
 /** Who shall take the keyboard from the hidden terminal, and since when; null when nobody.
@@ -179,6 +180,19 @@ export function ownRun(name, args) {
   run(name, args);
 }
 
+/** How many spaces are remembered, the newest. */
+const SPACES = 500;
+
+/** Remembers Herdr's spaces over a restart, also those not there now, and tells whether this
+ *  one was made since: not when none was ever remembered. @param {string | null} id */
+function noteSpaces(id) {
+  const known = /** @type {string[] | undefined} */ (shared("bakers.spaces"));
+  const now = spaces().map((s) => s.id);
+  const more = now.filter((s) => !known?.includes(s));
+  if (more.length) setShared("bakers.spaces", [...(known ?? []), ...more].slice(-SPACES));
+  return known !== undefined && id !== null && !known.includes(id);
+}
+
 /** A tick: another tab or space, or a press on an agent, brings the terminals to the front. A tab
  *  that is only gone (its program exited) does not; when Herdr then gave the keyboard to another one,
  *  it goes back to the terminal beside the detail that had it, else to the tree or the detail.
@@ -187,13 +201,14 @@ export function followTerminals(now = Date.now()) {
   const before = seen;
   const next = look();
   // A window just started has no spaces yet, or one without its tab; the first tab that comes is no
-  // change of the user's.
+  // change of the user's, unless its space is new.
   if (!before && !next.tab) {
-    waiting ??= now;
+    waiting = true;
     return;
   }
   seen = next;
-  if (!before && waiting !== null && now - waiting > START_MS) {
+  const made = noteSpaces(next.space);
+  if (!before && waiting && made) {
     if (isDetail()) showTerminals();
     return;
   }
@@ -203,10 +218,10 @@ export function followTerminals(now = Date.now()) {
   if (theirs !== null) pressed = null;
   if (!before || front() === TERMINALS) return;
   if (agent) return showTerminals();
-  if ((before.space === seen.space && before.tab === seen.tab) || now - ownAt < OWN_MS) return;
+  if (before.space === seen.space && before.tab === seen.tab) return;
   const there = spaces().some((s) => s.tabs.some((t) => t.id === before.tab));
   if (!before.tab || there) {
-    if (seen.tab) showTerminals();
+    if (seen.tab && now - ownAt >= OWN_MS) showTerminals();
   } else if (focused()?.pane == null) return;
   else if (before.terminal) run("pane.focus", { terminal: before.terminal });
   else askKeyboard();

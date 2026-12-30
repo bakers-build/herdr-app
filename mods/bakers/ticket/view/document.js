@@ -40,6 +40,11 @@ class Inline {
   }
 }
 
+/** @type {TicketDocument | null} whose edit form was opened last */
+let edited = null;
+/** Whether the edit form of a ticket stands in the middle. @param {string | null} id */
+export const editing = (id) => Boolean(edited?.editor) && edited?.id === id;
+
 /** One ticket's document: its detail, the open edit form and the keys. The panel
  *  (view/context.js) makes one per followed ticket and draws its parts. */
 export class TicketDocument {
@@ -156,6 +161,7 @@ export class TicketDocument {
     if (this.detail && !this.partial && !this.editor) {
       this.editor = new Inline(editForm(this.detail.ticket));
       this.editor.inputs.focus("title");
+      edited = this;
     }
   }
 

@@ -1096,3 +1096,19 @@ test("a label's removal is over only once the ticket was read after it", async (
   await flush();
   expect(copy.inner.saving.size).toBe(0);
 });
+
+test("after an overlay closed over the edit form the form has the keyboard again", async () => {
+  const front: any = await import("../../../mods/bakers/core/front.js");
+  onTicket();
+  const Bakers = await load("bakers/main.js");
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  const title = copy.inner.doc.editor.inputs.input("title");
+  title.focused = false;
+  asCopy("over", () => mount(Bakers, { view: "none", overlay: "over-1" }));
+  retire("over");
+  front.returnKeyboard();
+  await flush();
+  expect(front.keyboardAsked()).toMatchObject({ by: "detail" });
+  expect(title.focused).toBe(true);
+});

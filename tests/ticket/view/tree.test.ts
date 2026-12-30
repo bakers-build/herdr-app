@@ -575,6 +575,18 @@ test("Recently closed lists the server's closed tickets under their projects, 50
   expect(find(copy.render(), "show-more")).toBeUndefined();
 });
 
+test("Recently closed of one project is asked of the server, and anew for another", async () => {
+  env.shared["bakers.unfolded"] = ["p1", "p2"];
+  env.shared["bakers.filter"] = { ...DEFAULT, state: "closed", project: "p2" };
+  const old = { ...closedOf(61)[60], id: "y1", identifier: "API-9", project: "p2" };
+  const copy = await tree({ tickets: [...TICKETS, ...closedOf(60), old] });
+  expect(rows(copy)).toEqual(["p2", "API-9"]);
+  expect(find(copy.render(), "show-more")).toBeUndefined();
+  share("bakers.filter", { ...DEFAULT, state: "closed", project: "p1" });
+  await flush();
+  expect(rows(copy)).toHaveLength(51);
+});
+
 const down = async () => new Response("down", { status: 500 }) as any;
 
 test("a failed refresh keeps rows and folds and stands above them with Retry", async () => {

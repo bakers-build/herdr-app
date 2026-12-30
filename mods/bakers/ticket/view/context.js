@@ -61,7 +61,7 @@ export default class Panel extends Follower {
     serve(cx); // what a save here or an overlay asked for, also without a list or a status block
     const selected = super.check(cx);
     if (selected) share("bakers.docTab", null); // another ticket starts on its first document
-    if (this.inFront) this.takeKeyboard(this.handle);
+    if (this.inFront) this.takeKeyboard(this.doc?.editor?.inputs ?? this.handle);
     if (selected) this.asked = null;
     const id = this.id;
     if (!id) return selected;

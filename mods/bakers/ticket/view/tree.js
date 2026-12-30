@@ -165,13 +165,15 @@ export default class Tree {
     });
   }
 
-  /** Reads closed tickets up to a page when the filter lists them; a refresh starts over, and what
+  /** Reads closed tickets up to a page when the filter lists them; a refresh or another project starts over, and what
    *  was read stays until the first new page is there.
    *  @param {import("gpui-kit").Context} cx @param {number} page */
   checkPages(cx, page) {
-    const { def } = listForFilter(currentFilter());
+    const filter = currentFilter();
+    const { def } = listForFilter(filter);
     if (!def.load) return;
-    const key = `${getStore().epoch()}`;
+    const project = filter.project ?? undefined;
+    const key = `${getStore().epoch()}|${project ?? ""}`;
     if (this.pages.key !== key) this.pages = { ...noPages(key), rows: this.pages.rows };
     const at = this.pages;
     if (at.page >= page || at.asked || at.failure) return;
@@ -185,7 +187,7 @@ export default class Tree {
     };
     const load = async () => {
       const next = at.page + 1;
-      const rows = (await def.load(toQuery(def, {}, next))).map((/** @type {any} */ t) =>
+      const rows = (await def.load(toQuery(def, { project }, next))).map((/** @type {any} */ t) =>
         getStore().row(t),
       );
       land({

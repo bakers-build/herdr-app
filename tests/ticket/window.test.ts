@@ -37,7 +37,7 @@ beforeEach(() => {
 
 afterEach(() => setSystemTime());
 
-test("a window task closes leftover ticket tabs, never the Tickets tab", async () => {
+test("a window task closes leftover ticket tabs, and leaves a tab whose panes are not told", async () => {
   activeSpace();
   backend();
   env.spaces[0].tabs.push(

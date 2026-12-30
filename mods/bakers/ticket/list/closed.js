@@ -7,7 +7,11 @@ export default {
   label: "Recently closed",
   dim: true,
   query: {
-    filters: [{ field: "closed", op: "=", value: true }],
+    filters: [
+      { field: "closed", op: "=", value: true },
+      // one project's: among all, its tickets could stand many pages down
+      { field: "project_id.id", op: "=", value: (/** @type {any} */ c) => c.project },
+    ],
     sort: "-closed_date",
   },
   load: query,

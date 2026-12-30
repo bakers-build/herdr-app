@@ -273,15 +273,39 @@ test("after a start a space that comes before its tab does not bring the termina
   expect(f.keyboardAsked()).toMatchObject({ by: "tree" }); // the hidden terminal loses it
 });
 
-test("the first space made long after a start without any brings the terminals", () => {
-  env.spaces = [];
+test("after a start a space the mod never saw brings the terminals, a known one never does", () => {
+  const start = (space: string, ms: number) => {
+    f._resetForTests();
+    env.calls.length = 0;
+    env.spaces = [];
+    env.layout = tree({ center: "detail-ticket" });
+    env.shared["bakers.front"] = null;
+    clock = NOW;
+    f.followTerminals(clock);
+    tabs(["a"], "a", space);
+    clock = NOW + ms;
+    f.followTerminals(clock);
+    return selected().length;
+  };
+  expect(start("s1", 250)).toBe(0); // an older version noted none: Herdr's own
+  expect(start("s1", 60_000)).toBe(0); // a slow machine's
+  expect(start("s2", 250)).toBe(1); // made since
+  expect(start("s2", 250)).toBe(0); // known by now
+  expect(start("s1", 250)).toBe(0); // also while it was away
+});
+
+test("a tab the mod closed itself leaves no keyboard with the hidden one beside it", () => {
   env.layout = tree({ center: "detail-ticket" });
+  tabs(["a", "b"], "b");
   f.followTerminals(NOW);
+  env.shared["bakers.keyboard"] = null;
+  f.ownRun("tab.close", { id: "b" });
   tabs(["a"], "a");
-  clock = NOW + 6000;
+  env.focused = { space: "s1", tab: "a", pane: "p-a" };
+  clock = NOW + 250;
   f.followTerminals(clock);
-  expect(selected()).toEqual([["layout.select", { stack: "center", child: "main" }]]);
-  expect(f.keyboardAsked()).toBe(null); // the terminal keeps it
+  expect(selected()).toEqual([]);
+  expect(f.keyboardAsked()).toEqual({ by: "tree", at: clock });
 });
 
 /** Opens an overlay of the mod over an open ticket, with nothing owed. */
@@ -302,6 +326,14 @@ test("an overlay that closed over a detail gives the tree the keyboard, once", a
   env.shared["bakers.keyboard"] = null;
   f.returnKeyboard();
   expect(f.keyboardAsked()).toBe(null);
+});
+
+test("an overlay over a detail that is typed into gives the keyboard back there", async () => {
+  define("front.object", "ticket", { width: { weight: 2 }, typing: () => true });
+  await covered();
+  retire("list");
+  f.returnKeyboard();
+  expect(f.keyboardAsked()).toMatchObject({ by: "detail" });
 });
 
 test("an overlay a press outside closed leaves the keyboard where the press put it", async () => {

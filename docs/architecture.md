@@ -187,7 +187,7 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `form` | form kind (`create`, `state`, `thread-create`, `machine-include`, …) | `{ build(props) }` | `ticket`, `thread`, `machine` |
 | `action` | action name (`ticket.refresh`, `form.open`, …) | `{ run(...args) }` | `ticket`, `project`, `runner`, `thread`, `machine`, `ui` |
 | `tab` | kind (`ticket`) | `{ route?, props?(key), match? }`: a keyed tab of the kind; `match` reads the key (group 1) and the rest of the name (group 2), must accept `<key> <word>` (the key alone is tried as `<key> x`), and the kinds must not overlap. Today it only finds the tabs older versions left | `ticket` |
-| `front.object` | kind (`project`, `ticket`) | `{ id(), label(id), width, open(id, { as }), select(id) }`: a kind of object that opens in the middle, in the layout's child `detail-<kind>` of the stack `center`; `id()` is the selected one or null, `width` the panel's size beside it until the user drags it; `open` shows one, `select` (null: none) only changes `id()` (`core/opened.js`) | `project`, `ticket` |
+| `front.object` | kind (`project`, `ticket`) | `{ id(), label(id), width, open(id, { as }), select(id), typing?() }`: a kind of object that opens in the middle, in the layout's child `detail-<kind>` of the stack `center`; `id()` is the selected one or null, `width` the panel's size beside it until the user drags it; `open` shows one, `select` (null: none) only changes `id()` (`core/opened.js`) | `project`, `ticket` |
 | `side.tab` | e.g. `threads`, `runs`, `run`, `properties` | `{ of, order, label(id), route, shown?(id), child?(id) }`: a tab beside an open object of the kind `of`; `route` is drawn below the tabs, unless `child(id)` names another child of the panel's stack (`run`: the live terminal) | `thread`, `ticket`, `project` (`project-properties`) |
 | `layout.area` | `ticket.run`, `thread.main` | `{ label, stack, parent, column?(), fixed?, want() }`: a place in the layout for live terminals (`core/areas.js`) | `ticket`, `thread` |
 | `manage.related` | `project-runners`, `project-machines` | `{ of, label, rows(id), route?, order?, optional?, state?(id) → { loaded, error }, open?(id), retry?, tool?(id) → { label, action, reason } }`: a list another module adds to the details of `of` (`projects`: the open project); an `optional` one is not drawn without rows; a row opens with the action `open(id)` and is no link without it; with a `route` the tab Properties makes that view once and draws it in place of the rows: it has `show(id)`, called before every drawing also while there are no rows, and `render()`; with `state` it says Loading…, None or the failure, whose Retry performs the action `retry`; `tool` is the button in the section's head, and a row may carry `tools` (buttons) and a `reason`; a button with a `reason` is off and says it | `runner` |
@@ -330,10 +330,11 @@ These ids are stored in layout files, so none is ever renamed.
   nothing while the user keeps it hidden. It switches the panel once per change, so Herdr's own commands
   on the panel are not fought.
 - **After an overlay** of the mod closed over an open object, Herdr gives the keyboard to nobody. So
-  `returnKeyboard` has the tree or the detail take it, unless a terminal beside the detail has it, one is to
+  `returnKeyboard` has the tree or the detail take it (the detail when its edit form is open: `typing`), unless a terminal beside the detail has it, one is to
   get it, or a press outside closed the overlay and put it somewhere itself.
-- **After a start** Herdr's spaces, tabs and panes arrive one after the other. The first tab within 5 s
-  is one Herdr brought back, and the open object stays in front; a later one is the user's and brings the terminals.
+- **After a start** Herdr's spaces, tabs and panes arrive one after the other. The first tab
+  leaves the open object in front, unless its space was never seen before (`bakers.spaces`): then the user made
+  it, and it brings the terminals.
   Tabs of older versions are looked for in each space for 10 s after it came (`ticket.leftover`).
 - **The panel's width** is kept for each front (`bakers.widths`), as a weight beside the middle's 2:
   Herdr changes both weights when the divider is dragged.
@@ -558,6 +559,7 @@ list *Machines not in Herdr* draw it.
     panel's child asked for last, and when it was hidden), `bakers.keyboard` (who shall take the keyboard),
     `bakers.focus` (the terminal that shall get it), `bakers.runTab` (the shown shell by ticket), `bakers.docTab` (the document chosen
     in the open ticket).
+  - `bakers.spaces` (the ids of the spaces seen so far).
   - What happened: `bakers.fieldNote` (a saved field's outcome: ticket, field, the message shown there and
     when), `bakers.catalog` (the workspace whose catalog landed last, and when; it redraws the copies),
     `bakers.machineIds` (the `machine_id` by Herdr machine name), `bakers.sshNames` (the `bb-` name by
