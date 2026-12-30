@@ -44,8 +44,6 @@ with a reason, and writes the reason in muted text below the buttons. `project/`
 The panel's 300 ms check includes these answers, so a change redraws it (AC8).
 
 **Where the logic lives.** In `runner/`, which owns the folder and reads the runners. **Call:** no new module.
-HERDRAPP-64 has to keep `runner/checkout.js`, `runner/operations/space.js` and the runner read; `runner/checkout.js`
-says so in its head comment.
 
 - `runner/checkout.js`: which checkouts a project has here, which one is used, and why there is none.
 - `runner/operations/space.js`: opening one: find the space, else make it; or ask.
