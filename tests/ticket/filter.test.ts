@@ -6,7 +6,6 @@ const {
   DEFAULT_FILTER,
   applyFilter,
   choices,
-  clearFilter,
   counts,
   currentFilter,
   isActive,
@@ -82,7 +81,7 @@ test("filters AND each other and the / text", () => {
   expect(ids(runList(l.def, rows, { args: l.args, exposed: "shop-60" }).rows)).toEqual(["SHOP-60"]);
 });
 
-test("isActive and clearFilter", () => {
+test("isActive tells a filter from the default; setFilter adds to it", () => {
   expect(currentFilter()).toEqual(DEFAULT_FILTER);
   expect(DEFAULT_FILTER).toEqual({
     myRuns: false,
@@ -105,8 +104,6 @@ test("isActive and clearFilter", () => {
   setFilter({ label: "ui" });
   expect(currentFilter()).toEqual({ ...DEFAULT_FILTER, myRuns: true, label: "ui" });
   expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT_FILTER, myRuns: true, label: "ui" });
-  clearFilter();
-  expect(currentFilter()).toEqual(DEFAULT_FILTER);
 });
 
 test("My runs matches nothing without the signed-in user, unlike Mine", () => {

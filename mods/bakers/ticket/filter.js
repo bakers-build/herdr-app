@@ -29,8 +29,6 @@ export const currentFilter = () => ({
 /** @param {Partial<Filter>} patch */
 export const setFilter = (patch) => share("bakers.filter", { ...currentFilter(), ...patch });
 
-export const clearFilter = () => share("bakers.filter", { ...DEFAULT_FILTER });
-
 /** Whether the search finds a record by its identifier or title.
  *  @param {any} r @param {string} query trimmed, lower case */
 export const matches = (r, query) =>

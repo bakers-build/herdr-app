@@ -1,7 +1,6 @@
 import { beforeEach, expect, test } from "bun:test";
 import { click, env, find, findText, load, mount, reset, runs, texts, walk } from "../harness";
 
-const tabs: any = await import("../../mods/bakers/core/tabs.js");
 const registry: any = await import("../../mods/bakers/core/registry.js");
 const front: any = await import("../../mods/bakers/core/front.js");
 const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
@@ -25,7 +24,6 @@ function space(...list: any[]) {
 
 beforeEach(() => {
   reset();
-  tabs._resetForTests();
   front._resetForTests();
 });
 

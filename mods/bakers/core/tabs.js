@@ -2,19 +2,10 @@
 // and run() returns no tab id (herdr.d.ts v0.1.15), so a keyed tab is recognised by its name: the
 // kind's `match` pattern (group 1 = key, group 2 = the rest of the name). A kind is registered as
 // get("tab", kind) = { route?, props?(key), match? }.
-// The preview tab is the key in shared("bakers.preview") = { id, index }; index is where the
-// replaced preview stood, applied by reconcile() once the new tab shows up.
-import { focused, panes, run, setShared, shared, spaces } from "herdr";
-import { all, get } from "./registry.js";
-
-const PENDING_MS = 3000;
-
-/** Keyed tabs asked for whose tab has not shown up yet: "kind:key" -> time. */
-let pending = new Map();
-
-export function _resetForTests() {
-  pending = new Map();
-}
+// The preview tab is the key in shared("bakers.preview") = { id, index }, which an older version of the
+// mod may have left; index is where the replaced preview stood, applied by reconcile().
+import { panes, run, setShared, shared, spaces } from "herdr";
+import { all } from "./registry.js";
 
 /** @param {string} name @returns {{ kind: string, key: string, rest: string } | null} */
 export function parseName(name) {
@@ -86,77 +77,10 @@ export function reconcile() {
       setShared("bakers.preview", { id: p.key, index: null });
     }
   }
-  for (const def of all("tab"))
-    for (const o of keyedTabs(def.id)) pending.delete(`${def.id}:${o.key}`);
-}
-
-/**
- * Opens a keyed tab as the preview tab, or pinned; an open key is only selected.
- * @param {string} kind
- * @param {string} key
- * @param {string} name
- * @param {{ pin?: boolean }} [opts]
- */
-export function open(kind, key, name, opts = {}) {
-  const def = get("tab", kind);
-  if (!def) return;
-  const slot = `${kind}:${key}`;
-  const p = preview();
-  const mine = p?.kind === kind && p.key === key;
-  const found = keyedTabs(kind).find((o) => o.key === key);
-  if (found) {
-    run("tab.select", { id: found.tab.id });
-    if (opts.pin && mine) setShared("bakers.preview", null);
-    return;
-  }
-  const since = pending.get(slot);
-  if (since && Date.now() - since < PENDING_MS) {
-    if (opts.pin && mine) setShared("bakers.preview", null);
-    return;
-  }
-  let index = null;
-  if (!opts.pin && p) {
-    const old = keyedTabs(p.kind).find((o) => o.key === p.key);
-    if (old) {
-      index = old.tab.index;
-      run("tab.close", { id: old.tab.id });
-    }
-  }
-  pending.set(slot, Date.now());
-  run("tab.new", { mod: "bakers", props: { view: def.route, ...def.props(key) }, name });
-  if (!opts.pin) setShared("bakers.preview", { id: key, index });
-}
-
-/** Pins the preview tab when it shows this key. @param {string} kind @param {string} key */
-export function pin(kind, key) {
-  const p = preview();
-  if (p?.kind === kind && p.key === key) setShared("bakers.preview", null);
-}
-
-/**
- * Renames keyed tabs of a kind whose name changed.
- * @param {string} kind
- * @param {(key: string) => string | null | undefined} nameOf the wanted name, falsy when unknown
- */
-export function syncNames(kind, nameOf) {
-  for (const o of keyedTabs(kind)) {
-    const want = nameOf(o.key);
-    if (!want) continue;
-    if (want !== o.tab.name) run("tab.rename", { id: o.tab.id, name: want });
-  }
 }
 
 /** Closes the keyed tabs of a kind that match.
  * @param {string} kind @param {(t: { tab: any, key: string, rest: string }) => boolean} pred */
 export function closeWhere(kind, pred) {
   for (const o of keyedTabs(kind)) if (pred(o)) run("tab.close", { id: o.tab.id });
-}
-
-/** The key of the focused keyed tab of a kind, or null. @param {string} kind */
-export function focusedKey(kind) {
-  const f = focused();
-  if (!f) return null;
-  const tab = (space()?.tabs ?? []).find((t) => t.id === f.tab);
-  const p = tab ? parseName(tab.name) : null;
-  return p && p.kind === kind ? p.key : null;
 }
