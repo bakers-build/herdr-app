@@ -57,6 +57,8 @@ export default class Dialog {
     this.frame = null;
     /** True once the dialog closed; the late claim then takes nothing. */
     this.closed = false;
+    /** True from a click or key that sends until that send is over. */
+    this.sending = false;
     /** True after a press inside: the person placed the keyboard, and the late claim leaves it. */
     this.pressed = false;
     claimLater(cx, () => this.takeKeyboard());
@@ -185,16 +187,23 @@ export default class Dialog {
     this.takeKeyboard();
   }
 
-  /** @param {any} cx */
+  /** Sends the form, one send at a time and none once closed. The guard is here, not only in
+   *  submit(): the status block may take a second send after the first one ended.
+   *  @param {any} cx */
   send(cx) {
     const state = this.state;
-    if (!state) return;
+    if (!state || this.closed || this.sending) return;
+    this.sending = true;
     const sent = finishing(cx, async () => {
-      const r = await submit(this.def, state);
-      if (!r.ok) return;
-      this.close();
-      if (r.success) notify({ title: r.success, level: "success" });
-      await this.def.after?.(r.results ?? []);
+      try {
+        const r = await submit(this.def, state);
+        if (!r.ok) return;
+        this.close();
+        if (r.success) notify({ title: r.success, level: "success" });
+        await this.def.after?.(r.results ?? []);
+      } finally {
+        this.sending = false;
+      }
     });
     cx.spawn(async (/** @type {any} */ cx) => {
       await sent;

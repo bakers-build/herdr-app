@@ -41,7 +41,7 @@ async function open(props: any, extra: Record<string, unknown> = {}) {
 }
 
 test("Freeze: Keep is the default; Freeze writes frozen true", async () => {
-  const copy = await open({ view: "dialog", form: "freeze", ticket: "SHOP-41" });
+  let copy = await open({ view: "dialog", form: "freeze", ticket: "SHOP-41" });
   const root = copy.render();
   expect(findText(root, "Freeze SHOP-41?").calls.text_size).toEqual([15]);
   expect(
@@ -54,15 +54,17 @@ test("Freeze: Keep is the default; Freeze writes frozen true", async () => {
   expect(find(root, "secondary").calls.bg).toEqual(["solid"]);
   key(root, "enter");
   expect(writes()).toEqual([]);
+  copy = await open({ view: "dialog", form: "freeze", ticket: "SHOP-41" });
   click(find(copy.render(), "primary"));
   await flush();
   expect(writes()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", frozen: true }]]);
 });
 
 test("Unfreeze writes frozen false only after its button", async () => {
-  const copy = await open({ view: "dialog", form: "unfreeze", ticket: "SHOP-41" });
+  let copy = await open({ view: "dialog", form: "unfreeze", ticket: "SHOP-41" });
   key(copy.render(), "escape");
   expect(writes()).toEqual([]);
+  copy = await open({ view: "dialog", form: "unfreeze", ticket: "SHOP-41" });
   click(find(copy.render(), "primary"));
   await flush();
   expect(writes()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", frozen: false }]]);
