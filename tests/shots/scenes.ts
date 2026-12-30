@@ -89,7 +89,7 @@ const openTicket = (w: SceneWindow, id: string) =>
 
 /** Opens the dropdown of the tree's filter, which then has the keyboard. */
 async function openFilter(w: SceneWindow) {
-  w.click(150, 118); // the button Filter
+  w.click(125, 98); // the button Filter
   await w.wait(async () => ok((w.status()?.overlays ?? []).includes("bakers")), "the dropdown");
   await Bun.sleep(900);
 }
