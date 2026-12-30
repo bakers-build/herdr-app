@@ -9,7 +9,8 @@ One mod, `bakers`, gives Herdr a layout for tickets. The sidebar shows a **tree 
 their open tickets** in place of Herdr's Spaces; Herdr's Agents stay below it. A click opens a project or
 a ticket in the **middle**, and the **sidebar on the right** shows, tab by tab, what belongs to it.
 Herdr's own tabs and terminals are still there behind it and go on running; a new tab, another space or
-a press on an agent brings them to the front again. A ticket never opens as a tab.
+a press on an agent brings them to the front again. Each project and ticket you open has a **tab** in the
+tab bar.
 
 Herdr places the mod in several blocks and overlays; each copy gets a route (`ticket.tree`,
 `ticket.context`, `project.context`, `thread.main`, `shell.side`, ...), and the router runs that
@@ -29,21 +30,29 @@ only.
   workspaces.
 - **My runs** leaves the tickets with an active run on one of your runners; the button carries their
   number.
-- **Filter** has Mine, State, Label and Type, and Clear while one is on. The state *Recently closed*
-  lists the closed tickets, read page by page.
+- **Filter** opens in two steps: State, Label, Type or Mine, then its values, with a search for labels and
+  types. Each filter that is on stands below the buttons; its `×` removes it. The state *Recently
+  closed* lists the closed tickets, read page by page.
 
-A search or a filter leaves what matches and its projects, unfolds them and counts the tickets found. What is
-open in the middle stays, and afterwards the tree is folded as before. `+` makes a new ticket; `...` has
+A search or a filter leaves what matches and its projects and counts the tickets found. It folds and unfolds
+nothing: a folded project shows how many of its tickets match, and what you fold meanwhile stays so. What is
+open in the middle stays. Enter in the search opens the first match. `+` makes a new ticket; `...` has
 Refresh.
+
+## The tabs
+
+A click or Enter in the tree opens a project or a ticket in a tab of its own, before Herdr's tabs. It stays
+until its `×`, also over a restart; opening the object again goes to its tab. Moving through the tree with the
+arrow keys uses one tab for all, in italics: the next row replaces it, and Enter or a click keeps it.
+
+Closing the tab in front shows its neighbour, and after the last one Herdr's terminals. It ends
+nothing: runs, threads and terminals go on.
 
 ## Projects
 
-An open project shows its overview in the middle and, below it, its **main thread**.
+An open project shows its header and description in the middle and, below them, its **main thread**. The arrow
+folds the description, so the thread gets the height. *Open on the web* leads to the project's page in bakers.
 
-- **Overview:** description, repository, environments and runners; the runners are started, stopped and
-  set up right there. The arrow folds it to one line, so the thread gets the height. *Open on the web*
-  leads to the project's page in bakers. The project itself is only read here, and the names and values of
-  its variables are never shown.
 - **Main thread:** the live terminal of an agent conversation without a ticket, ready to type into. It is
   the oldest of your own threads in the project that has not ended; when it ends, the next one takes its
   place. Without one, *Start conversation* makes it and asks for a runner only when you have several. When
@@ -55,13 +64,15 @@ An open project shows its overview in the middle and, below it, its **main threa
   `herdr-core`; without one the button is off and says why.
 - **Tab Runs:** the project's tickets with an active run. A press opens the run's terminal in the overlay,
   *Ticket* leads to its ticket.
+- **Tab Properties:** repository, environments, runners and the machines Herdr does not have; the runners are
+  started, stopped and set up right there. The project itself is only read here, and the names and values of
+  its variables are never shown.
 
 **Open as space** in the open project shows the Herdr space of its checkout, whatever that space is
-called, or makes one with the project's name, and brings it to the front. The first tab in the tab bar
-carries the project's or ticket's name and leads back. A checkout is the folder of one of your own runners in
-the project, online or not, on a machine Herdr is connected to. The only one on this computer is
-taken, else the only one there is; otherwise a menu asks, this computer first. Without a checkout the
-button is off and the reason stands below it. Symlinks, and `~` on other machines, are not resolved:
+called, or makes one with the project's name, and brings it to the front. The project's tab leads back. A
+checkout is the folder of one of your own runners in the project, online or not, on a machine Herdr is
+connected to. The only one on this computer is taken, else the only one there is; otherwise a menu asks,
+this computer first. Without a checkout the button is off and the reason stands below it. Symlinks, and `~` on other machines, are not resolved:
 for such a folder Herdr may make a second space or refuse it.
 
 ## Tickets
@@ -84,7 +95,7 @@ projects and Herdr's own tabs, also over a restart. With Herdr's tabs in front i
 
 ## Runners
 
-A runner is operated in its project. The open project lists its runners, each online or offline, with
+A runner is operated in its project. The project's tab Properties lists its runners, each online or offline, with
 *Start runner* or *Stop runner*. Stop names the tickets with an active run and asks in place first. A
 click on a runner's name unfolds *Autostart* and *Assignment*, which save on the click.
 
@@ -227,7 +238,7 @@ Good to know:
 | cmd-shift-O | Go to ticket |
 | cmd-shift-N | New ticket |
 | cmd-K | Actions of the ticket in front, the bakers commands, and Herdr's spaces and their tabs |
-| Tree | Up/Down open the row above or below in the middle, Right unfolds and Left folds a project (from a ticket, Left goes to its project), Enter opens, `/` search, Esc clears it, N new ticket, R refresh |
+| Tree | Up/Down open the row above or below in the italic tab, Right unfolds and Left folds a project (from a ticket, Left goes to its project), Enter keeps the tab, `/` search, Esc clears it, N new ticket, R refresh |
 | Project (once clicked into) | R reads the project again |
 | Ticket (once clicked into) | T next tab (Run, Properties, Comments, Testing), D next document, G shows the agent and focuses its run, E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, R moves the run. A click on the title edits title and description, *Edit...* on Description opens a popup: cmd-Enter saves, Esc cancels. Restart runs... is in `...` and cmd-K |
 

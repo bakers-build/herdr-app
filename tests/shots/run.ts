@@ -69,6 +69,10 @@ function sceneWindow(window: HerdrWindow, seed: Seed): SceneWindow {
     status: () => cli("status").json,
     tabs: () => tabNames(cli("ls").json),
     key: (name) => void xdotool("key", name),
+    click(x, y) {
+      xdotool("mousemove", x, y, "click", 1);
+      xdotool("mousemove", SIZE.width - 1, SIZE.height - 1); // so nothing is drawn as hovered
+    },
     wait: (probe, what) => waitFor(probe, 60_000, what, 100),
     terminal(labels, text) {
       const key = JSON.stringify(labels);

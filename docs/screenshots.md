@@ -58,7 +58,8 @@ A scene is an entry of `tests/shots/scenes.ts`; it stays there for later tickets
   window has 2 s to read its data, and is shot until two pictures in a row are equal, at most 15 s.
 - Wait for a signal of the view itself (`w.status()`, `w.shared()`, `w.tabs()`), then open the picture:
   only it shows that the scene reached the view.
-- Scenes use commands and keys (`w.key("Down")`, by the X name), no clicks. An overlay takes keys, and so
+- Scenes use commands and keys (`w.key("Down")`, by the X name), and `w.click(x, y)` only for what neither
+  reaches: it presses a place, which moves with the layout, so wait for what the press does. An overlay takes keys, and so
   does the tree once a project or ticket opened or after `bakers.tickets`. Missing data goes into the
   seed (`tests/contract/*.php`).
 - A live run or thread is a terminal with the runner's labels: `w.terminal({ "bakers.ticket": id }, text)`
@@ -114,15 +115,14 @@ panel; what still follows them is below.
 | Item | Frame value |
 |---|---|
 | Sidebar | 280 px (220 in the frame); the tree twice as high as Herdr's Agents |
-| Tab bar | 40 px; tabs 26 px high, 10 px padding, 12 px text, 6 px apart |
+| Tab bar | 40 px; the open projects' and tickets' tabs first, then Herdr's; tabs 26 px high, 10 px padding, 12 px text, 6 px apart |
 | Status bar | 28 px; 11 px text; "My runs 2" semibold in the blocked color |
 | Go to ticket | 480 px wide, 120 px from the top, 10 px padding, field 32 px with a 2 px accent border |
 | Document | at most 760 px; padding 20/24 px; 16 px between blocks; title 22 px semibold |
 | Sidebar beside a ticket or project | half beside a ticket, a third beside a project (min 280 px); tabs 36 px; body 12 px padding, 14 px between sections; small buttons 24 px, 11 px |
 
-The annotations in the frames (region numbers, "sidebar hidden", "italic = preview tab ...",
-"popup, drawn open", "toast, Herdr", "follows the focused tab" and the like) are notes for
-the reader and are not built. Colors follow the Herdr theme, not the wireframe's grays.
+The annotations in the frames (region numbers, "sidebar hidden", "popup, drawn open", "toast, Herdr",
+"follows the focused tab" and the like) are notes for the reader and are not built. Colors follow the Herdr theme, not the wireframe's grays.
 
 ### Known differences
 

@@ -13,6 +13,8 @@ export type SceneWindow = {
   tabs(): string[];
   /** Presses a key by its X name, e.g. "Return". An overlay takes keys; a list only after a click. */
   key(name: string): void;
+  /** Presses this place of the window, 1440 x 900, for what no command or key opens. */
+  click(x: number, y: number): void;
   /** Polls until `probe` gives a value; fails the scene with `what` after a while. */
   wait<T>(probe: () => Promise<T | null>, what: string): Promise<T>;
   /** Starts a live terminal with these labels, as the runner does for a run or a thread, that prints
@@ -84,6 +86,13 @@ const openTicket = (w: SceneWindow, id: string) =>
     () => (w.shared()["bakers.panelTicket"] as any)?.id === id,
     `bakers.panelTicket to be ${id}`,
   );
+
+/** Opens the dropdown of the tree's filter, which then has the keyboard. */
+async function openFilter(w: SceneWindow) {
+  w.click(150, 118); // the button Filter
+  await w.wait(async () => ok((w.status()?.overlays ?? []).includes("bakers")), "the dropdown");
+  await Bun.sleep(900);
+}
 
 export const SCENES: Scene[] = [
   {
@@ -166,6 +175,20 @@ export const SCENES: Scene[] = [
     show: (w) => openProject(w, EMPTY),
   },
   {
+    name: "project-properties",
+    title: "A project's Properties",
+    only: AFTER,
+    async show(w) {
+      await openProject(w, EMPTY);
+      await Bun.sleep(1500); // the panel has its width
+      w.click(1200, 62); // the sidebar's tab Properties
+      await w.wait(
+        async () => ok((w.shared()["bakers.sideTab"] as any)?.project === "project-properties"),
+        "the tab Properties",
+      );
+    },
+  },
+  {
     name: "ticket-idle",
     title: "A ticket without a live run",
     only: AFTER,
@@ -181,6 +204,43 @@ export const SCENES: Scene[] = [
         "> Working on BB-142\n\n  Read the ticket and its spec.\n  Writing the first test.\n\n> ",
       );
       await openTicket(w, FULL);
+    },
+  },
+  {
+    name: "open-tabs",
+    title: "Several open tabs and the preview",
+    only: AFTER,
+    async show(w) {
+      for (const id of [...w.tickets.keys()].sort().slice(0, 3)) await openTicket(w, id);
+      await openProject(w, w.project);
+      w.do("bakers.tickets"); // the keyboard to the tree
+      await Bun.sleep(700);
+      w.key("Down");
+      await w.wait(
+        async () => ok((w.shared()["bakers.openTabs"] as any[])?.some((o) => o.preview)),
+        "the preview",
+      );
+    },
+  },
+  {
+    name: "tree-filter",
+    title: "The tree's filter, open, with what is on",
+    only: AFTER,
+    async show(w) {
+      const chosen = (part: string) =>
+        w.wait(
+          async () => ok((w.shared()["bakers.filter"] as any)?.[part] === "feature"),
+          `the ${part}`,
+        );
+      await openFilter(w);
+      for (const key of ["Down", "Down", "Return"]) w.key(key); // Type
+      await Bun.sleep(300);
+      for (const letter of "feat") w.key(letter);
+      w.key("Return");
+      await chosen("type");
+      await Bun.sleep(500);
+      await openFilter(w);
+      w.key("Return"); // State and its values
     },
   },
   {

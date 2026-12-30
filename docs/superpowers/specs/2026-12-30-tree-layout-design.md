@@ -172,3 +172,18 @@ a tab is the last of its space, a terminal tab is opened there first. The shared
 - `closed_date` and `number` of a run are known from the bakers tool, not yet read through JSON:API: a contract test comes first.
 - macOS was not tried here; cw does so with `bun run try` before the merge.
 - A Herdr layout switched to another one has no `center`: `front()` then says `terminals` and nothing is written.
+
+## Amendment after the first review
+
+cw changed AC4, AC5, AC7 and AC10 and added AC23. Where the sections above say something else, this counts:
+
+- **Folds.** A search or a filter folds and unfolds nothing. A folded project shows its number of matches; arrows work
+  and are remembered.
+- **Filter.** A dropdown in two steps, State, Label, Type and Mine, then the values. What is on stands below as chips,
+  each with its `×`. *My runs* is a button of its own.
+- **Project.** The middle has the header, the description and the main thread. Repository, environments, runners and
+  machines are the side tab Properties.
+- **Tabs.** Each open project and ticket has a tab of the bar until it is closed; the arrow keys in the tree use one
+  preview tab. **Call**: a click or Enter opens a lasting tab; closing the front one shows its right neighbour, else
+  its left, else the terminals; closing ends nothing; the list survives a restart.
+- **A press past a menu or the palette** on an agent brings the terminals; a dialog still keeps it.

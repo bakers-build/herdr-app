@@ -70,6 +70,11 @@ const PATCHES: Record<string, [string, string][]> = {
     ['.id("side-tabs")', at('"side"')],
     [`.id(\`side-tab-\${id}\`)`, at('"side/" + id')],
   ],
+  "shell/view/tabs.js": [
+    [`.id(\`object-\${o.kind}-\${o.id}\`)`, at('"tab-" + o.id')],
+    [`.id(\`object-\${o.kind}-\${o.id}-close\`)`, at('"close-" + o.id')],
+  ],
+  "ui/components/menu.js": [[`.id(\`pick-\${it.key}\`)`, at('"pick-" + it.key')]],
   "ticket/view/comments.js": [[".id(`comment-${c.key}`)", at('"comment"')]],
   "ticket/view/tree.js": [
     [
@@ -78,6 +83,7 @@ const PATCHES: Record<string, [string, string][]> = {
     ],
     ['.id("tree")', at('"tree"')],
     [".id(id)", at("id")],
+    [`.id(\`chip-\${kind}-remove\`)`, at('"chip-" + kind')],
     [".id(`fold-${r.uuid}`)", at("'fold-' + r.uuid")],
     ['.id("tree-search")', at('"tree/search"')],
     ['button("tree-new", "+", () => openForm("create"), small)', at('"tree/new"')],
@@ -354,6 +360,85 @@ describe.skipIf(!ON)("the tree layout", () => {
     await until("the typed text", () => shell.typed() === "cd");
   }, 40_000);
 
+  test("a filter set in the dropdown shows as a chip, and its × brings the other tickets back", async () => {
+    const states = await openTickets(server);
+    const state = states.get(tickets[0]) ?? "";
+    const rows = (b: Record<string, Place>) =>
+      Object.keys(b)
+        .filter((r) => r.startsWith("row-"))
+        .map((r) => r.slice(4))
+        .sort();
+    const all = rows(await boxes(`row-${tickets[0]}`));
+    const left = all.filter((t) => states.get(t) === state);
+    expect(left.length).toBeLessThan(all.length);
+    await press("tree/filter");
+    await until("the dropdown", () => overlays().includes("bakers"));
+    await press("pick-state");
+    await press(`pick-${state}`);
+    await until("the dropdown to close", () => !overlays().includes("bakers"));
+    expect(rows(await boxes("chip-state"))).toEqual(left);
+    await press("chip-state");
+    const after = await boxes(...all.map((t) => `row-${t}`));
+    expect(rows(after)).toEqual(all);
+    expect(Object.keys(after)).not.toContain("chip-state");
+  }, 60_000);
+
+  test("each opened ticket has a tab with its own run's terminal; closing it ends no run", async () => {
+    const shell = recorder("under");
+    run("tab.new", { name: "under", argv: shell.argv });
+    await shell.ready();
+    const runs = [0, 1].map((i) => {
+      const agent = recorder(`run-${i}`);
+      const labels = { "bakers.ticket": tickets[i], "bakers.run": String(20 + i) };
+      return { agent, terminal: startTerminal(win, labels, agent.argv) };
+    });
+    const showsRun = (i: number) =>
+      until(
+        `run ${i}'s terminal`,
+        () =>
+          activeChild(win.home, "center") === "detail-ticket" &&
+          activeChild(win.home, "panel-body") === "run" &&
+          terminalsIn(win.home, "run-stack").join() === runs[i].terminal,
+      );
+    const tabs = async () =>
+      Object.keys(await boxes("tree"))
+        .filter((n) => n.startsWith("tab-"))
+        .map((n) => n.slice(4));
+    const [one, two] = tickets;
+    await openTicket(one);
+    await showsRun(0);
+    await openTicket(two);
+    await showsRun(1);
+    await press(`tab-${one}`);
+    await showsRun(0);
+    await press(`tab-${two}`);
+    await showsRun(1);
+    expect(await tabs()).toEqual(expect.arrayContaining([one, two]));
+
+    await close();
+    await start(); // the tabs are there again
+    expect(await tabs()).toEqual(expect.arrayContaining([one, two]));
+    await press(`tab-${one}`);
+    await showsRun(0);
+
+    // Every tab but those two goes, then these; the terminals come, and nothing got a key.
+    for (const id of await tabs()) if (id !== one && id !== two) await press(`close-${id}`);
+    await press(`close-${one}`);
+    await showsRun(1);
+    type("12");
+    await Bun.sleep(800);
+    await press(`close-${two}`);
+    await inFront("main");
+    expect(await tabs()).toEqual([]);
+    const live = JSON.stringify(herdrCli(win.core, win.env, "ls", "--json").json ?? "");
+    for (const r of runs) {
+      expect(live).toContain(`"${r.terminal}"`);
+      expect(r.agent.typed()).toBe("");
+    }
+    expect(shell.typed()).toBe("");
+    for (const r of runs) run("terminal.kill", { terminal: r.terminal });
+  }, 120_000);
+
   // Herdr reports no change for the agent whose pane had the keyboard last.
   test("a press on the agent that had the keyboard last brings the terminals", async () => {
     const agent = recorder("agent", "\\033]7501;state=idle:app=claude\\007");
@@ -366,7 +451,17 @@ describe.skipIf(!ON)("the tree layout", () => {
     await inFront("main");
     type("ef");
     await until("the typed text", () => agent.typed() === "ef");
-  }, 40_000);
+
+    // past the palette, which closes on the press
+    await openTicket(tickets[0]);
+    await Bun.sleep(1500);
+    run("bakers.actions");
+    await until("the palette", () => overlays().includes("bakers"));
+    await Bun.sleep(900);
+    click(100, 646);
+    await inFront("main");
+    expect(overlays()).not.toContain("bakers");
+  }, 60_000);
 
   test("a ticket opens half and half, a project with a narrower panel; dragged widths stay", async () => {
     await openTicket(tickets[0]);
