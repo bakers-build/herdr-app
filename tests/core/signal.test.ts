@@ -1,5 +1,16 @@
 import { beforeEach, expect, test } from "bun:test";
-import { asCopy, cx, env, flush, hostCall, liveCopy, reset, retire, runs } from "../harness";
+import {
+  asCopy,
+  counted,
+  cx,
+  env,
+  flush,
+  hostCall,
+  liveCopy,
+  reset,
+  retire,
+  runs,
+} from "../harness";
 
 const { _resetForTests, changed, follow, lasting, share, signal, takeWork, version }: any =
   await import("../../mods/bakers/core/signal.js");
@@ -127,4 +138,35 @@ test("work an overlay left is taken once, also without the command", async () =>
   takeWork(cx());
   takeWork(cx());
   expect(n).toBe(2);
+});
+
+const told = () => env.calls.filter((c) => c.fn === "notify").map((c) => c.args[0]);
+
+test("a follower that throws says so once, redraws and goes on following", async () => {
+  const { c, redraws } = counted();
+  let n = 0;
+  follow(c, () => {
+    n++;
+    if (n < 3) throw new Error("broken view");
+  });
+  for (let i = 0; i < 3; i++) {
+    signal();
+    await flush();
+  }
+  expect([n, redraws()]).toEqual([3, 3]);
+  expect(told()).toEqual([{ title: "bakers: update failed", body: "broken view", level: "error" }]);
+});
+
+test("work that throws is told and does not stop the work after it", async () => {
+  let n = 0;
+  await hostCall("overlay", () => {
+    mount(class {}, { overlay: "overlay-1" });
+    lasting(cx(), () => {
+      throw new Error("broken work");
+    });
+    lasting(cx(), () => n++);
+  });
+  takeWork(cx());
+  expect(n).toBe(1);
+  expect(told()).toEqual([{ title: "bakers: update failed", body: "broken work", level: "error" }]);
 });

@@ -5,7 +5,9 @@
 // A copy wakes inside the call of the copy that signalled, and what is started there (a request, a
 // timer) ends with that copy: for an overlay, a moment later. So a loop starts nothing itself but
 // through lasting(), which leaves it to the window's status block when an overlay woke it.
-import { props, run, setShared, shared } from "herdr";
+// `{ owner: null }` would not do: a closing copy cancels every task started in its scope, whoever
+// owns it.
+import { notify, props, run, setShared, shared } from "herdr";
 
 let count = 0;
 /** @type {Promise<number> | null} what everyone waiting for the next change shares */
@@ -41,6 +43,21 @@ export function share(key, value) {
   signal();
 }
 
+/** @type {Set<string>} the failures told: one that comes back with every change is told once */
+const told = new Set();
+
+/** Runs `fn`; what it throws is told and ends nothing else. @param {() => void} fn */
+function guarded(fn) {
+  try {
+    fn();
+  } catch (/** @type {any} */ e) {
+    const body = String(e?.message ?? e);
+    if (told.has(body)) return;
+    told.add(body);
+    notify({ title: "bakers: update failed", body, level: "error" });
+  }
+}
+
 /**
  * Redraws the copy after every change, for as long as it is open; `fn` first does what the change
  * asks of it. `fn` signals only when something differs, else the loop never rests, and starts
@@ -56,7 +73,7 @@ export function follow(cx, fn = () => {}) {
       // Herdr cannot stop a promise chain: a closed copy's loop ends itself.
       if (task.is_done()) return;
       seen = version();
-      fn(cx);
+      guarded(() => fn(cx));
       cx.notify();
     }
   });
@@ -81,9 +98,10 @@ export function lasting(cx, fn) {
 export function takeWork(cx) {
   const all = left;
   left = [];
-  for (const fn of all) fn(cx);
+  for (const fn of all) guarded(() => fn(cx));
 }
 
 export function _resetForTests() {
   left = [];
+  told.clear();
 }

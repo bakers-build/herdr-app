@@ -11,6 +11,7 @@ import {
   resetMod,
 } from "../../fixtures/shop";
 import {
+  asCopy,
   click,
   env,
   fetched,
@@ -18,9 +19,11 @@ import {
   findText,
   fireTimers,
   flush,
+  hostCall,
   load,
   mount,
   reset,
+  retire,
   runs,
   sent,
   texts,
@@ -1132,6 +1135,93 @@ test("a known ticket that cannot be read again keeps its data and shows why, wit
   click(find(root, "retry"));
   await flush();
   expect(find(copy.render(), "failure")).toBeUndefined();
+});
+
+/** Selects the ticket in an overlay's call, which closes it: the reads wait for the status block. */
+async function selectInOverlay(id: string) {
+  asCopy("overlay", () => mount(class {}, { overlay: "overlay-1" }));
+  await hostCall("overlay", () => tabs.selectTicket(id));
+  retire("overlay");
+}
+
+/** One activity entry each: SHOP-41 moved to working, SHOP-56 to plan. */
+const moved = {
+  jsonapi: {
+    activity: [
+      ["u41", "working"],
+      ["u56", "plan"],
+    ].map(([ticket, new_state]) => ({
+      id: `a-${ticket}`,
+      ticket,
+      kind: "status_changed",
+      previous_state: "draft",
+      new_state,
+      created: new Date(NOW).toISOString(),
+    })),
+  },
+};
+const header = (copy: any) => texts(find(copy.render(), "doc-header"))[0];
+const activity = (copy: any) => texts(find(copy.render(), "activity"))[1];
+
+test("reads an overlay left for a ticket left meanwhile do not touch the ticket that shows", async () => {
+  const copy = await panel(true, moved);
+  await selectInOverlay("SHOP-56");
+  expect(header(copy)).toBe("SHOP-56");
+  tabs.selectTicket("SHOP-41");
+  await flush();
+  expect(activity(copy)).toBe("draft to working");
+  env.calls.length = 0;
+  signals.takeWork(cx());
+  await flush();
+  expect(header(copy)).toBe("SHOP-41");
+  expect(activity(copy)).toBe("draft to working");
+  expect(fetched()).toEqual([]);
+});
+
+test("a change is not missed while reads for a ticket left meanwhile were waiting", async () => {
+  await panel();
+  await selectInOverlay("SHOP-56");
+  tabs.selectTicket("SHOP-41");
+  await flush();
+  const serve = env.fetch;
+  env.fetch = (url: string, opts?: any) =>
+    url.includes("/bb_ticket/bb_ticket/u56") ? new Promise(() => {}) : serve(url, opts);
+  signals.takeWork(cx());
+  await flush();
+  env.calls.length = 0;
+  const before = read.u41.priority;
+  read.u41.priority = 3;
+  try {
+    store.requestTicket("SHOP-41");
+    await store.serveRequested();
+    await flush();
+    expect(
+      fetched().filter((u) => u.includes("bb_activity") && u.includes("SHOP-41")),
+    ).toHaveLength(1);
+  } finally {
+    read.u41.priority = before;
+  }
+});
+
+test("an activity answered after another ticket was selected in an overlay is dropped", async () => {
+  const copy = await panel(true, moved);
+  const serve = env.fetch;
+  let release = () => {};
+  const gate = new Promise<void>((r) => (release = r));
+  env.fetch = async (url: string, opts?: any) => {
+    if (String(url).includes("bb_activity")) await gate;
+    return serve(url, opts);
+  };
+  tabs.selectTicket("SHOP-56");
+  await flush();
+  await selectInOverlay("SHOP-41"); // its own activity read still waits for the status block
+  release();
+  await flush();
+  expect(header(copy)).toBe("SHOP-41");
+  expect(activity(copy)).toBeUndefined();
+  signals.takeWork(cx());
+  await flush();
+  expect(activity(copy)).toBe("draft to working");
 });
 
 test("the panel rests while nothing changes", async () => {

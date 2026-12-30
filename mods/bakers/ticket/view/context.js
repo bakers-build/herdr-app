@@ -154,8 +154,15 @@ export default class Panel {
     const rev = store.rev(id);
     const changed = rev !== this.rev && !this.opening;
     this.rev = rev;
-    if (stale) lasting(cx, () => this.read(id, selected));
-    if (selected || changed) lasting(cx, () => void this.loadActivity(id));
+    // Either may run later, when another ticket shows: then it is not this panel's any more.
+    if (stale)
+      lasting(cx, () => {
+        if (this.id === id) this.read(id, selected);
+      });
+    if (selected || changed)
+      lasting(cx, () => {
+        if (this.id === id) void this.loadActivity(id);
+      });
   }
 
   /** Has the ticket read, unless that is under way. @param {string} id
@@ -197,8 +204,8 @@ export default class Panel {
     } catch (e) {
       served = classify(e)?.kind !== "api";
     }
-    // Read again meanwhile, perhaps for another ticket: this one is out of date.
-    if (read !== this.activityReads) return;
+    // Read again meanwhile, or another ticket selected whose own read may still wait.
+    if (read !== this.activityReads || this.id !== id) return;
     this.activity = activity;
     this.activityServed = served;
     signal();
