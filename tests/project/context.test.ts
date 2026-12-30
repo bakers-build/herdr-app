@@ -151,8 +151,10 @@ test("AC6: description, repository, environments, runners with state, open ticke
     "Runners",
     "cw-framework · acme-shop",
     "offline",
+    "Start runner",
     "cw-macbook · acme-shop",
     "online",
+    "Stop runner",
   ]);
   expect(section(root, "related-project-tickets")).toEqual([
     "Open tickets",
@@ -212,13 +214,42 @@ test("AC7: a ticket opens as from the Tickets list", async () => {
   expect(env.shared["bakers.project"]).toBe("p1"); // the project keeps its place
 });
 
-test("AC8: a runner opens in the overlay on that runner", async () => {
-  const root = (await opened()).render();
+test("AC8: a click on a runner's name opens no overlay and unfolds its settings", async () => {
+  const copy = await opened();
   env.calls.length = 0;
-  click(find(root, "related-c2"));
+  click(find(copy.render(), "runner-c2-name"));
   await flush(1);
-  const spec = env.calls.find((c) => c.fn === "openOverlay")?.args[0] as any;
-  expect(spec.props).toEqual({ view: "shell.manage", list: "runners", id: "c2" });
+  expect(env.calls.some((c) => c.fn === "openOverlay")).toBe(false);
+  expect(find(copy.render(), "field-c2-autostart")).toBeDefined();
+  expect(find(copy.render(), "field-c1-autostart")).toBeUndefined();
+});
+
+test("a failed refresh stands above the runners and keeps an unfolded one usable", async () => {
+  const copy = await opened();
+  click(find(copy.render(), "runner-c1-name"));
+  intercept("/bb_conductor/", broken);
+  await runners.load();
+  const root = copy.render();
+  expect(section(root, "related-project-runners").slice(0, 3)).toEqual([
+    "Runners",
+    "HTTP 500: bb_conductor/bb_conductor",
+    "Retry",
+  ]);
+  expect(find(root, "field-c1-autostart-on").calls.on_click).toBeDefined();
+  expect(find(root, "runner-c1-start").calls.on_click).toBeDefined();
+});
+
+test("a stop question ends when another project is selected, also one without runners", async () => {
+  const copy = await opened({ runners: [RUNNERS[0], RUNNERS[1]] });
+  click(find(copy.render(), "runner-c2-stop"));
+  await flush();
+  expect(find(copy.render(), "runner-c2-ask")).toBeDefined();
+  await show("p2");
+  expect(section(copy.render(), "related-project-runners")).toEqual(["Runners", "None"]);
+  await show("p1");
+  expect(find(copy.render(), "runner-c2")).toBeDefined();
+  expect(find(copy.render(), "runner-c2-ask")).toBeUndefined();
+  expect(runners.getRunners().job("c2")).toBeNull();
 });
 
 test("AC9: Show tickets leaves the My runs filter and the other projects", async () => {

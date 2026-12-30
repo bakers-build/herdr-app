@@ -146,3 +146,34 @@ test("an optional list without rows is not drawn; with rows it is", () => {
   expect(gadgets({ optional: true, rows: () => [] })).toBeUndefined();
   expect(texts(gadgets({ optional: true }))).toEqual(["Gadgets", "Gadget one", "on"]);
 });
+
+/** A view as a contribution's route names it, with what it was asked. */
+function drawing() {
+  const asked: string[] = [];
+  const view = {
+    show: (id: string) => void asked.push(`show ${id}`),
+    render: () => {
+      asked.push("render");
+      return "drawn by its view";
+    },
+  };
+  return { asked, views: { gadgets: view } };
+}
+
+test("a contribution's view draws in place of its rows, told the object first", () => {
+  gadgets({ state: () => broken });
+  const { asked, views } = drawing();
+  const [el] = related("boxes", "b1", views);
+  expect(texts(el)).toEqual(["Gadgets", "HTTP 500", "drawn by its view"]);
+  expect(asked).toEqual(["show b1", "render"]);
+});
+
+test("without rows a view is told the object but does not draw", () => {
+  gadgets({ rows: () => [] });
+  const { asked, views } = drawing();
+  expect(texts(related("boxes", "b2", views)[0])).toEqual(["Gadgets", "None"]);
+  expect(asked).toEqual(["show b2"]);
+  gadgets({ rows: () => [], optional: true });
+  expect(related("boxes", "b3", views)).toEqual([]);
+  expect(asked).toEqual(["show b2", "show b3"]);
+});

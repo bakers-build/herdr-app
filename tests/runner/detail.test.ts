@@ -192,39 +192,3 @@ test("autostart the server does not tell is not shown as Off", async () => {
   await store.load();
   expect(field(d.root(), "autostart")[1]).toBe("Not reported by bakers");
 });
-
-test("the runners of a project: only its own, with their state; a click opens the overlay", async () => {
-  const { RUNNERS } = await import("../fixtures/runners");
-  const registry: any = await import("../../mods/bakers/core/registry.js");
-  const { related }: any = await import("../../mods/bakers/ui/components/related.js");
-  const def = registry.get("manage.related", "project-runners");
-  expect([def.of, def.order, def.retry]).toEqual(["projects", 0, ["manage.refresh"]]);
-  expect(def.state()).toEqual({ loaded: false, error: null });
-  world({
-    jsonapi: {
-      projects: [
-        { id: "p1", name: "acme-shop", key: "ACMESHOP", workspace: { id: "w1", name: "acme" } },
-        { id: "p2", name: "acme-api", key: "ACMEAPI", workspace: { id: "w1", name: "acme" } },
-      ],
-      runners: [RUNNERS[0], { ...RUNNERS[1], project: "p2" }, RUNNERS[2]],
-    },
-  });
-  await store.load();
-  expect(def.state()).toEqual({ loaded: true, error: null });
-  const list = () =>
-    related("projects", "p2").find((el: any) => el.calls.id[0] === "related-project-runners");
-  expect(texts(list())).toEqual(["Runners", "cw-macbook · acme-shop", "online"]);
-  click(find(list(), "related-c2"));
-  await flush();
-  const spec = env.calls.find((c) => c.fn === "openOverlay")?.args[0] as any;
-  expect(spec.props).toEqual({ view: "shell.manage", list: "runners", id: "c2" });
-  env.fetch = async () => new Response("nope", { status: 500 });
-  await store.load();
-  expect(texts(list())).toEqual([
-    "Runners",
-    "HTTP 500: bb_conductor/bb_conductor",
-    "Retry",
-    "cw-macbook · acme-shop",
-    "online",
-  ]);
-});

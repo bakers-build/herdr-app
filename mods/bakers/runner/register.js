@@ -7,6 +7,7 @@ import { runnerRow } from "./presenter/detail.js";
 import { startRows } from "./presenter/palette.js";
 import { enqueue, getRunners, load, requestLoad, serveJobs, serveRequested } from "./store.js";
 import RunnerDetail from "./view/detail.js";
+import ProjectRunners from "./view/project.js";
 
 /** Whether the runners were read, and why the last read failed. */
 const state = () => {
@@ -19,6 +20,7 @@ export function register() {
   define("window.task", "runner.requested", { every: 1000, run: serveRequested });
   define("window.task", "runner.jobs", { every: 1000, run: serveJobs });
   define("route", "runner.detail", { view: RunnerDetail }); // drawn by shell.manage
+  define("route", "runner.project", { view: ProjectRunners }); // drawn by project.context
   define("manage.section", "runners", {
     order: 0,
     label: "Runners",
@@ -40,7 +42,7 @@ export function register() {
     of: "projects",
     label: "Runners",
     order: 0,
-    list: "runners",
+    route: "runner.project",
     rows: (/** @type {string} */ uuid) =>
       getRunners()
         .runners.filter((r) => r.project?.uuid === uuid)
