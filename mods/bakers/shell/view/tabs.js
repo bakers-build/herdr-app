@@ -326,6 +326,7 @@ export default class BakersTabs {
         .hover((s) => s.bg(t.hover))
         .on_mouse_down("left", stop)
         .on_click(() => showObject(o.kind, o.id))
+        .tooltip(o.label) // a long one is cut
         .child(div().max_w(200).truncate().child(o.label))
         .child(
           div()

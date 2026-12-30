@@ -65,7 +65,9 @@ const noPages = (/** @type {string | null} */ key = null) => ({
   failure: null,
 });
 
-/** A row's name among the rows: the object it opens. @param {Row} r */
+/** @typedef {{ kind: "project", uuid: string } | { kind: "ticket", id: string }} Target what a row opens */
+
+/** A row's name among the rows: the object it opens. @param {Target} r */
 const keyOf = (r) => (r.kind === "project" ? `project|${r.uuid}` : `ticket|${r.id}`);
 const openKey = () => {
   const o = openObject();
@@ -80,12 +82,19 @@ const unfolded = () => {
 const setUnfolded = (project, on) =>
   share("bakers.unfolded", [...unfolded().filter((p) => p !== project), ...(on ? [project] : [])]);
 
+/** The search field takes Left and Right for its caret before any listener hears them. In this key
+ *  context around it they fold instead: the field's own is "Input", and the later binding wins. */
+const PICKED = "BakersTreePicked";
+const FOLD = "bakers.tree.fold";
+const UNFOLD = "bakers.tree.unfold";
+
 export default class Tree {
   /** @type {import("gpui-kit").FocusHandle} init sets it before the first render */
   handle = /** @type {any} */ (null);
   search = InputState.new({ placeholder: "Search" });
   searching = false;
-  /** Whether a row was opened since the search last changed: Enter then stays on it. */
+  /** Whether a row was opened since the search was last typed in or gone to: Enter then stays on it,
+   *  and Left and Right fold. */
   picked = false;
   /** @type {import("gpui-base").ScrollHandle} */
   scroll = /** @type {any} */ (null);
@@ -104,6 +113,11 @@ export default class Tree {
   init(_props, cx) {
     this.handle = cx.focus_handle();
     this.scroll = ScrollHandle.new();
+    const context = `${PICKED} > Input`;
+    cx.bind_keys([
+      { keystroke: "left", action: FOLD, context },
+      { keystroke: "right", action: UNFOLD, context },
+    ]);
     this.search.on("change", (_e, cx) => {
       this.picked = false;
       cx.notify();
@@ -216,7 +230,7 @@ export default class Tree {
     return { rows, matches, first, failure, empty, more: closed && !loading && this.pages.more };
   }
 
-  /** Opens what a row stands for. @param {Row} r @param {import("../../core/opened.js").As} [as] */
+  /** Opens what a row stands for. @param {Target} r @param {import("../../core/opened.js").As} [as] */
   open(r, as) {
     this.cursor = keyOf(r);
     this.picked = true;
@@ -245,6 +259,7 @@ export default class Tree {
     const at = this.from(rows);
     const next = at < 0 ? 0 : Math.min(rows.length - 1, Math.max(0, at + delta));
     if (rows[next] && next !== at) this.open(rows[next], "preview");
+    else if (rows[next]) this.picked = true; // already there, as at the only match
   }
 
   /** Right unfolds a project; Left folds it, and goes from a ticket to its project.
@@ -259,14 +274,16 @@ export default class Tree {
     } else setUnfolded(r.uuid, on);
   }
 
-  /** What Enter opens: the row the keys are on; in a search the first one it found, also in a folded
-   *  project, unless the keys are on another found one or went to a row since.
-   *  @returns {Row | undefined} */
+  /** What Enter opens: the row the keys are on, also while a fold or a filter hides it; in a search the
+   *  first one it found, also in a folded project, unless the keys are on another found one or went to
+   *  a row since. @returns {Target | undefined} */
   entered() {
     const { rows, first } = this.result();
     const at = rows[this.at(rows)];
     if (at && (!first || this.picked || at.kind === "ticket" || at.named)) return at;
-    return first ?? rows[0];
+    if (first || !this.cursor || this.search.value()) return first ?? rows[0];
+    const [kind, id] = this.cursor.split("|");
+    return kind === "project" ? { kind, uuid: id } : { kind: "ticket", id };
   }
 
   /** Reads tickets and projects again, or the closed page that failed. Nothing while a refresh is
@@ -290,8 +307,10 @@ export default class Tree {
       this.handle.focus();
     } else if (this.searching) return;
     else if (k === "right" || k === "left") this.fold(k === "right");
-    else if (k === "/") this.search.focus();
-    else if (k === "n") openForm("create");
+    else if (k === "/") {
+      this.picked = false;
+      this.search.focus();
+    } else if (k === "n") openForm("create");
     else if (k === "r") this.refresh(cx);
     else return;
     cx.stop_propagation();
@@ -333,6 +352,12 @@ export default class Tree {
   /** @param {number | null} matches */
   head(matches) {
     const t = tokens();
+    const fold = (/** @type {boolean} */ on) => {
+      return (/** @type {unknown} */ _e, /** @type {import("gpui-kit").Context} */ cx) => {
+        this.fold(on);
+        cx.notify();
+      };
+    };
     const filter = currentFilter();
     const store = getStore();
     const n = counts(store.records(), store.user, filter);
@@ -373,7 +398,14 @@ export default class Tree {
               .border(1)
               .border_color(this.searching ? t.accent : t.border)
               .bg(t.surface)
-              .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+              .when(this.picked, (el) => el.key_context(PICKED))
+              .on_action(FOLD, fold(false))
+              .on_action(UNFOLD, fold(true))
+              .on_mouse_down("left", (_e, cx) => {
+                cx.stop_propagation();
+                this.picked = false;
+                cx.notify();
+              })
               .child(Input.new(this.search).w_full()),
           )
           .child(button("tree-new", "+", () => openForm("create"), small).tooltip("New ticket"))

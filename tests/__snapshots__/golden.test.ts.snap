@@ -395,6 +395,11 @@ exports[`golden: shell.tabs R2-4 1`] = `
                 12,
               ],
             ],
+            "tooltip": [
+              [
+                "SHOP-41",
+              ],
+            ],
           },
           "kind": "h_flex",
           "nodes": [
@@ -573,6 +578,11 @@ exports[`golden: shell.tabs R2-4 1`] = `
             "text_size": [
               [
                 12,
+              ],
+            ],
+            "tooltip": [
+              [
+                "SHOP-56",
               ],
             ],
           },
@@ -1575,6 +1585,11 @@ exports[`golden: shell.tabs R2-3 1`] = `
                 12,
               ],
             ],
+            "tooltip": [
+              [
+                "SHOP-41",
+              ],
+            ],
           },
           "kind": "h_flex",
           "nodes": [
@@ -2206,6 +2221,16 @@ exports[`golden: ticket.tree 1`] = `
                 "min_w": [
                   [
                     0,
+                  ],
+                ],
+                "on_action": [
+                  [
+                    "bakers.tree.fold",
+                    "[fn]",
+                  ],
+                  [
+                    "bakers.tree.unfold",
+                    "[fn]",
                   ],
                 ],
                 "on_mouse_down:left": [

@@ -327,6 +327,36 @@ describe.skipIf(!ON)("the tree layout", () => {
     await boxes(...tickets.map((t) => `row-${t}`)); // the tree as before the search
   }, 40_000);
 
+  test("Right and Left fold the project an arrow reached in the search, and that stays after Esc", async () => {
+    const searched = () => readShared(win.home)[`${PROBE}-search`];
+    const ours = () =>
+      ((readShared(win.home)["bakers.unfolded"] ?? []) as string[]).includes(server.project);
+    if (ours()) await press(`fold-${server.project}`);
+    await until("the project to fold", () => !ours());
+    await press("tree/search");
+    const word = tickets[0].split("-")[0].toLowerCase(); // in every ticket's identifier
+    type(word);
+    await until("the search", () => searched() === word);
+    xdotool("key", "Down");
+    await until("the project to open", () => activeChild(win.home, "center") === "detail-project");
+    xdotool("key", "Right");
+    await until("the project to unfold", ours);
+    xdotool("key", "Left");
+    await until("the project to fold again", () => !ours());
+    xdotool("key", "Right");
+    await until("the project to unfold again", ours);
+    // a letter still goes into the field; then Left moves the caret there, and folds nothing
+    type("x");
+    await until("the letter in the field", () => searched() === `${word}x`);
+    xdotool("key", "Left");
+    type("y");
+    await until("the letter before the other", () => searched() === `${word}yx`);
+    expect(ours()).toBe(true);
+    xdotool("key", "Escape");
+    await boxes(...tickets.map((t) => `row-${t}`));
+    expect(ours()).toBe(true);
+  }, 40_000);
+
   test("a press in or beside a comment, over the agents, leaves the ticket in front", async () => {
     const shell = recorder("beneath");
     run("tab.new", { name: "beneath", argv: shell.argv });

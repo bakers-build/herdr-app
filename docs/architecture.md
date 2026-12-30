@@ -313,6 +313,8 @@ These ids are stored in layout files, so none is ever renamed.
   sidebar is hidden), and that view does. The same when a terminal beside the detail gets hidden (its tab
   left, the side hidden, the run ended); between a run and its shells the keyboard goes along.
   While the tree's search is typed into, the field takes it. A wish older than 5 s is dropped.
+  The field takes Left and Right for its caret before any `on_key_down` hears them. So `ticket/view/tree.js`
+  binds both in a key context around the field, which stands only after the arrows went to a row.
 - **The tabs of the open objects** are the list `bakers.openTabs` in `core/opened.js`, kinds and ids only; no
   Herdr tab is made for them, and Herdr keeps the list over a restart. An object is opened `lasting` (a click,
   Enter, cmd-K, a link), as the `preview` (the arrow keys) or by its own tab (`same`), and `noteOpen` puts
@@ -330,8 +332,8 @@ These ids are stored in layout files, so none is ever renamed.
   Herdr changes both weights when the divider is dragged.
 - **Known gap.** Herdr reports no change for the agent whose pane had the keyboard last. A press on it is
   known by its place below the tree. An overlay of the mod may lie over that place: so a press counts only
-  when no dialog is open and each open menu, or the palette, closed on it because it lay outside
-  (`core/overlays.js`). An overlay of Herdr's own is not known to the mod. Herdr's keys that go to the agent
+  when no dialog is open and each open menu, or the palette, closed on it within 500 ms because it lay
+  outside (`core/overlays.js`). An overlay of Herdr's own is not known to the mod. Herdr's keys that go to the agent
   are not known either, so they do not bring it.
 
 ### Live terminals

@@ -457,6 +457,10 @@ export function cx(owner: string = live): any {
     write_to_clipboard(text: string) {
       env.calls.push({ fn: "clipboard", args: [text] });
     },
+    bind_keys(bindings: unknown[]) {
+      env.calls.push({ fn: "bind_keys", args: [bindings] });
+      return bindings.length;
+    },
   };
   return c;
 }

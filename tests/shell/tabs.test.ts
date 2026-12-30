@@ -97,6 +97,8 @@ test("each opened object has a tab before Herdr's; only the one in front is acti
   let root = view.render();
   expect(bar(root)).toEqual(["ticket-SHOP-41", "ticket-SHOP-56", "t1"]);
   expect(texts(find(root, "object-ticket-SHOP-41"))).toEqual(["SHOP-41", "×"]);
+  // a long name is cut in the bar
+  expect(find(root, "object-ticket-SHOP-41").calls.tooltip).toEqual(["SHOP-41"]);
   const drawn = (id: string, how: string) => Boolean(find(root, id).calls[how]);
   expect(drawn("object-ticket-SHOP-56", "font_semibold")).toBe(true);
   expect(drawn("object-ticket-SHOP-56", "italic")).toBe(true);

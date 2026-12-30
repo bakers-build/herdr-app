@@ -20,7 +20,7 @@ import {
 } from "../../harness";
 
 const { findNode }: any = await import("../../../mods/bakers/core/herdr.js");
-const { openTabs }: any = await import("../../../mods/bakers/core/opened.js");
+const { closeObject, openTabs }: any = await import("../../../mods/bakers/core/opened.js");
 const { showDetail, showTerminals, keyboardAsked }: any = await import(
   "../../../mods/bakers/core/front.js"
 );
@@ -232,6 +232,53 @@ test("Up, Down and Enter in the search open the row and leave the field the keyb
   expect(copy.inner.handle.focused).toBe(true);
 });
 
+/** Left or Right with the keyboard in the search: Herdr's field takes both for its caret, unless a
+ *  binding of the mod holds around it. Returns whether one did. */
+function fieldKey(copy: any, k: string): boolean {
+  const box = find(copy.render(), "tree-search");
+  const around = box.calls.key_context?.[0];
+  const bound = env.calls
+    .filter((c) => c.fn === "bind_keys")
+    .flatMap((c) => c.args[0] as any[])
+    .find((b) => b.keystroke === k && around && b.context === `${around} > Input`);
+  if (!bound) return false;
+  box.all.on_action.find(([name]: any) => name === bound.action)[1]({ action: bound.action }, cx());
+  return true;
+}
+
+test("after an arrow in the search Right and Left fold; while typing they move the caret", async () => {
+  const copy = await tree();
+  copy.inner.search.handlers.focus({}, cx());
+  copy.inner.search.type("card");
+  expect(fieldKey(copy, "right")).toBe(false);
+  key(copy.render(), "down");
+  expect(fieldKey(copy, "right")).toBe(true);
+  expect(rows(copy)).toEqual(["p1", "SHOP-1"]);
+  expect(fieldKey(copy, "left")).toBe(true);
+  expect(rows(copy)).toEqual(["p1"]);
+  fieldKey(copy, "right");
+  copy.inner.search.type("car");
+  expect(fieldKey(copy, "left")).toBe(false);
+  key(copy.render(), "escape");
+  expect(rows(copy)).toEqual(["p2", "p1", "SHOP-1", "SHOP-2"]);
+});
+
+test("a press in the search field, or /, gives it Left and Right back", async () => {
+  const copy = await tree();
+  copy.inner.search.type("card");
+  const search = () => {
+    key(copy.render(), "/");
+    copy.inner.search.handlers.focus({}, cx());
+  };
+  key(copy.render(), "down"); // with the keyboard on the rows
+  search();
+  expect(fieldKey(copy, "left")).toBe(false);
+  key(copy.render(), "down");
+  expect(fieldKey(copy, "left")).toBe(true);
+  find(copy.render(), "tree-search").calls["on_mouse_down:left"][1]({}, cx());
+  expect(fieldKey(copy, "left")).toBe(false);
+});
+
 test("a project without open tickets is found by the search", async () => {
   const copy = await tree();
   copy.inner.search.type("nil");
@@ -296,6 +343,30 @@ test("with the open ticket's project folded the keys go on from the project", as
   expect(env.shared["bakers.project"]).toBe(order[order.indexOf("p1") - 1]);
   await at("right");
   expect(env.shared["bakers.unfolded"]).toEqual(["p1"]);
+});
+
+test("Enter keeps the open ticket's tab while a fold or a filter hides its row", async () => {
+  env.shared["bakers.unfolded"] = ["p1"];
+  const copy = await tree();
+  const hide = {
+    fold: () => click(find(copy.render(), "fold-p1")),
+    filter: () => share("bakers.filter", { ...DEFAULT, type: "bug" }),
+  };
+  for (const [how, go] of Object.entries(hide)) {
+    env.shared["bakers.unfolded"] = ["p1"];
+    click(find(copy.render(), "project-p1"));
+    key(copy.render(), "down");
+    key(copy.render(), "down");
+    expect(openTabs().find((o: any) => o.front)).toMatchObject({ id: "SHOP-2", preview: true });
+    go();
+    await flush();
+    expect(rows(copy)).not.toContain("SHOP-2");
+    key(copy.render(), "enter");
+    expect(openTabs().find((o: any) => o.front)).toMatchObject({ id: "SHOP-2", preview: false });
+    expect([how, openTabs().length]).toEqual([how, 2]);
+    click(find(copy.render(), "project-p1"));
+    closeObject("ticket", "SHOP-2");
+  }
 });
 
 test("Enter in the search stays on the folded project the arrows went to", async () => {
@@ -560,7 +631,7 @@ test("a press in the search field leaves it the keyboard; one elsewhere in the t
   const stopped = { n: 0 };
   find(copy.render(), "tree-search").calls["on_mouse_down:left"][1](
     {},
-    { stop_propagation: () => stopped.n++ },
+    { stop_propagation: () => stopped.n++, notify() {} },
   );
   expect(stopped.n).toBe(1);
   copy.render().calls["on_mouse_down:left"][1]({}, cx());
