@@ -1,40 +1,111 @@
-# Screenshots next to the frames (AC8)
+# Screenshots of a UI change
 
-The pixel comparison needs Herdr Desktop, so a person takes both screenshots at review and
-attaches them to the ticket next to frames R2-4 and R2-3 of the canvas "bakers in Herdr -
-Ticketbearbeitung (Wireframes)".
+Every ticket that changes what the app shows hands over real screenshots of the running Herdr, before
+and after the change, behind one link: `<ticket url>/link/shots`. When a run has to take them, and
+what it writes into its handoff, is in [WORKFLOW.md](../WORKFLOW.md) (`bb-phase-validate`,
+`bb-phase-outtake`, `bb-phase-transition`).
 
-## Setup
+## Taking them
 
-1. Sign the bakers CLI in (`bakers tools bakers_ticket_list --data '{"project":"<uuid>"}'`
-   answers) and start Herdr Desktop once, so `~/.config/herdr-app/layouts/main.json` exists.
-2. In this repository: `bun install`, then `bun run install:herdr`. It prints any key it kept
-   because you already use it (`kept your key: ...`). Check `herdr-app status` for errors.
-3. Run `herdr-app check ~/.config/herdr-app/mods/bakers`; it must pass.
-4. Switch layouts: `herdr-app do layout.switch --name bakers` (or cmd-shift-L).
-5. Size the window to 1440 x 900 logical pixels at zoom 1 (`app.zoom_reset`).
-6. The list shows every readable project's tickets. To narrow it to the project of the
-   frames, choose it in the Projects control at the start of the filter bar.
+```sh
+npm run shots          # takes them, about 2 minutes
+npm run shots:serve    # serves them on 127.0.0.1:18090; -- --stop ends it
+```
 
-Take each shot with `herdr-app shot r2-4.png` and `herdr-app shot r2-3.png`.
+`npm run shots` needs Docker, Node, Git and tar, no screen and no person; Bun and Herdr are in the
+image it builds (`tests/shots/Dockerfile`). In a container it starts one seeded bakers server
+(`tests/server/bakers-server.ts`), then for each side a real Herdr window (`tests/e2e/session.ts`, as
+the E2E run does), 1440 x 900, with that side's mod, installer and pinned Herdr:
 
-## R2-4: Tickets tab
+- **before** is the merge base with `origin/next`, so other tickets' changes do not show;
+- **after** is `HEAD`. Uncommitted changes of the UI or of `tests/shots` are refused: the shots belong to a
+  commit.
 
-- Sidebar closed (cmd-B), Ticket panel closed.
-- Click the bakers button in the rail: it opens the Tickets tab with the filter My runs
-  (cmd-shift-B opens the tab with the filter as it was, by default Open).
-- Select the first row; press Enter once, so the panel shows it; hide the panel again (cmd-shift-T).
-- Open the "..." menu.
-- Press cmd-shift-O and type `deliv` (the popup is drawn open).
+The UI is `mods/`, `scripts/install.ts`, `scripts/layout.js` and `types/herdr-version.json`.
 
-## R2-3: the ticket in the panel
+Every scene is taken each time, also those the ticket does not mean to touch, so an unwanted change shows
+too. The page puts the views that **look different** first, marked *Changed*, *New* or *Removed*; the others
+are folded below them. The command names the changed ones as well.
 
-- Sidebar open (cmd-B).
-- Select a ticket whose run waits for you (its agent asked a question in its terminal) and press
-  Enter, so the panel shows it.
-- The header says "Claude Code needs you", and the ticket's card in the list "Asked a question".
+Open **every** picture before you hand them over. A view you changed that is not marked, or a marked one you
+did not touch, needs a look. The data is the server's test world, the same on both sides; only an age
+("1m", "2m") may differ and mark a view. A blinking text cursor does not.
 
-## What to compare
+## The files
+
+`assets-ai/<TICKET>/shots/site/`, which Git ignores: `index.html`, `<scene>-before.png`,
+`<scene>-after.png` and `shots.json` (ticket, both commits, time, scenes and whether each changed). New shots replace the old ones
+only when all of them are taken.
+
+## Adding a view or a state
+
+A scene is an entry of `tests/shots/scenes.ts`; it stays there for later tickets.
+
+```ts
+{
+  name: "goto",                // the file name
+  title: "Go to ticket",
+  only: { ticket: "HERDRAPP-7", side: "after" }, // your ticket's new view; "before" for a removed one
+  async show(w) {
+    w.do("bakers.goto");       // a command of Herdr or the mod, as `herdr-app do`
+    // A signal that this view is there; no other overlay is open when a scene starts.
+    await w.wait(async () => (w.status()?.overlays ?? []).includes("bakers") || null, "the popup");
+  },
+}
+```
+
+- Scenes run in order in one window; before each, Escape closes the open overlays. After `show` the
+  window has 2 s to read its data, and is shot until two pictures in a row are equal, at most 15 s.
+- Wait for a signal of the view itself (`w.status()`, `w.shared()`, `w.tabs()`), then open the picture:
+  only it shows that the scene reached the view.
+- Scenes use commands and keys (`w.key("Down")`, by the X name), no clicks. An overlay takes keys; a
+  list does only after a click, so use a command there. Missing data goes into the seed (`tests/contract/*.php`).
+- A state no scene can reach (a hover, a server error): shoot the view it belongs to and name the missing
+  state in the handoff.
+- `only` counts for the ticket it names, so it can stay: for every other ticket the new view is shot on both
+  sides and the removed one on neither. Without it, a scene that fails on either side fails the command.
+
+## The link
+
+`scripts/shots/serve.js` runs in the ticket's VM and answers only the page and its pictures. The run
+shares it with the tool `ports_up` (`shots`), and `<ticket url>/link/shots` leads there; service and link
+are configured in `.bakers/project.config.js`. The page outlives the run that started it, but
+ends with its VM: when a run is cancelled, the ticket is frozen or the runner's machine restarts. So a
+review run starts and shares it again before it looks, and once more before its handoff.
+
+When it is down, one command on the runner's machine brings it back under the same link; the handoff holds
+it with the values filled in:
+
+```sh
+msb exec --no-stdin -u node -w <worktree> <vm> -- node scripts/shots/serve.js && (cd <worktree> && bakers ports up shots)
+```
+
+Once the UI changed after the shots, the page answers with that reason instead of old pictures (410).
+
+## When it fails
+
+The last line names the reason, for a scene as `shots: <side>/<scene>: <reason>`; above it is what the window
+showed. The old shots stay as they were.
+
+| Reason | What to do |
+|---|---|
+| `commit the UI first: …` | commit, then again |
+| `docker build failed` | Docker does not run, or a host is not reachable: `archive.ubuntu.com`, `security.ubuntu.com`, the npm registry |
+| `<side>: https://releases.herdr.dev/…` | that host is not reachable |
+| `…: waited 60000 ms for …` | the view did not open or load: see what the window showed |
+| `port 18090 is taken by …` | another process holds the port of the page: end it |
+
+A bakers CLI too old for the newest server: `docker build --no-cache -t herdr-shots tests/shots`.
+
+Shots that cannot be taken or shared are a problem with a reason in the handoff, never "nothing to show".
+
+## Comparing with the wireframes
+
+The first version was built after the frames R2-4 (the Tickets tab, with the "..." menu, the "Go to ticket"
+popup and a toast drawn open) and R2-3 (a ticket with a question in the panel) of the canvas "bakers in
+Herdr - Ticketbearbeitung (Wireframes)".
+
+### What to compare
 
 | Item | Frame value |
 |---|---|
@@ -52,7 +123,7 @@ The annotations in the frames (region numbers, "sidebar hidden", "italic = previ
 "popup, drawn open", "toast, Herdr", "follows the focused tab" and the like) are notes for
 the reader and are not built. Colors follow the Herdr theme, not the wireframe's grays.
 
-## Known differences
+### Known differences
 
 - Herdr draws a pane header on every pane of the main area, so the Tickets tab has one too
   (R2-4 draws the list without it).

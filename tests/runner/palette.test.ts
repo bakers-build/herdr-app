@@ -1,4 +1,4 @@
-// cmd-K: Manage bakers, and "Start runner <project> · <machine>" for your own offline runners.
+// cmd-K: "Start runner <project> · <machine>" for your own offline runners.
 import { beforeEach, expect, test } from "bun:test";
 import { RUNNERS, world } from "../fixtures/runners";
 import { activeSpace, resetMod } from "../fixtures/shop";
@@ -32,9 +32,10 @@ const starts = (root: any) => {
   return out;
 };
 
-test("Manage bakers is always listed; Start runner only with text, and only yours that are offline", async () => {
+test("Start runner only with text, and only yours that are offline", async () => {
   const { copy } = await palette();
-  expect(texts(find(copy.render(), "cmd-manage"))).toContain("Manage bakers");
+  expect(find(copy.render(), "cmd-panel")).toBeDefined();
+  expect(find(copy.render(), "cmd-manage")).toBeUndefined();
   expect(starts(copy.render())).toEqual([]);
   copy.inner.input.type("start runner");
   expect(starts(copy.render())).toEqual(["Start runner acme-shop · cw-framework"]);

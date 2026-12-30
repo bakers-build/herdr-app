@@ -3,8 +3,8 @@
 // API key for the seeded user fixture-agent, two plan comments on the fixture ticket and a running
 // thread in its project. Needs
 // Docker; the image is public. It is always the newest dev image, so a change of the server that
-// breaks the mod shows here first; BAKERS_SERVER_IMAGE picks another, e.g. to compare versions. The contract and E2E runs use different container names and ports,
-// so both can run at once.
+// breaks the mod shows here first; BAKERS_SERVER_IMAGE picks another, e.g. to compare versions. The contract and E2E runs and the shots
+// of a UI change use different container names and ports, so all can run at once.
 
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
@@ -14,6 +14,7 @@ export const IMAGE =
   process.env.BAKERS_SERVER_IMAGE || "ghcr.io/bakers-build/bakers-build/php:next";
 export const CONTRACT_SERVER = { name: "herdr-contract", port: 18080 };
 export const E2E_SERVER = { name: "herdr-e2e", port: 18081 };
+export const SHOTS_SERVER = { name: "herdr-shots", port: 18082 };
 
 /** settings.sqlite.php, key.php, comments.php and threads.php live beside the contract test. */
 const FILES = join(import.meta.dir, "..", "contract");

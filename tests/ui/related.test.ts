@@ -10,7 +10,7 @@ beforeEach(() => {
   reset();
   registry._resetForTests();
   performed.length = 0;
-  for (const name of ["manage.open", "gadget.open", "gadget.refresh"])
+  for (const name of ["gadget.open", "gadget.refresh"])
     registry.define("action", name, { run: (...args: any[]) => performed.push([name, ...args]) });
 });
 
@@ -19,7 +19,7 @@ function gadgets(def: any) {
   registry.define("manage.related", "gadgets", {
     of: "boxes",
     label: "Gadgets",
-    list: "gadgets",
+    open: (id: string) => ["gadget.open", id],
     rows: () => [row],
     ...def,
   });
@@ -28,12 +28,12 @@ function gadgets(def: any) {
 }
 const broken = { loaded: true, error: new Error("HTTP 500") };
 
-test("without state it draws its rows, or None; a click opens the row in its list", async () => {
+test("without state it draws its rows, or None; a click performs its open", async () => {
   const el = gadgets({});
   expect(texts(el)).toEqual(["Gadgets", "Gadget one", "on"]);
   click(find(el, "related-g1"));
   await flush(1);
-  expect(performed).toEqual([["manage.open", "gadgets", "g1"]]);
+  expect(performed).toEqual([["gadget.open", "g1"]]);
   expect(texts(gadgets({ rows: () => [] }))).toEqual(["Gadgets", "None"]);
 });
 
@@ -60,11 +60,12 @@ test("an error shows with Retry, never as None, and keeps the rows read before",
   expect(performed).toEqual([["gadget.refresh"]]);
 });
 
-test("open wins over list", async () => {
-  const el = gadgets({ open: (id: string) => ["gadget.open", id] });
-  click(find(el, "related-g1"));
-  await flush(1);
-  expect(performed).toEqual([["gadget.open", "g1"]]);
+test("a row of a list without open is no link", () => {
+  const el = gadgets({ open: undefined });
+  expect(texts(el)).toEqual(["Gadgets", "Gadget one", "on"]);
+  const drawn = find(el, "related-g1");
+  expect(drawn.calls.on_click).toBeUndefined();
+  expect(drawn.calls.cursor_pointer).toBeUndefined();
 });
 
 test("lists stand in their order, a long label is cut", () => {
@@ -78,6 +79,7 @@ test("lists stand in their order, a long label is cut", () => {
     of: "boxes",
     label: "First",
     order: 1,
+    open: (id: string) => ["gadget.open", id],
     rows: () => [row],
   });
   registry.define("manage.related", "other", { of: "bags", label: "Other", rows: () => [] });
@@ -145,4 +147,35 @@ test("state gets the object's id", () => {
 test("an optional list without rows is not drawn; with rows it is", () => {
   expect(gadgets({ optional: true, rows: () => [] })).toBeUndefined();
   expect(texts(gadgets({ optional: true }))).toEqual(["Gadgets", "Gadget one", "on"]);
+});
+
+/** A view as a contribution's route names it, with what it was asked. */
+function drawing() {
+  const asked: string[] = [];
+  const view = {
+    show: (id: string) => void asked.push(`show ${id}`),
+    render: () => {
+      asked.push("render");
+      return "drawn by its view";
+    },
+  };
+  return { asked, views: { gadgets: view } };
+}
+
+test("a contribution's view draws in place of its rows, told the object first", () => {
+  gadgets({ state: () => broken });
+  const { asked, views } = drawing();
+  const [el] = related("boxes", "b1", views);
+  expect(texts(el)).toEqual(["Gadgets", "HTTP 500", "drawn by its view"]);
+  expect(asked).toEqual(["show b1", "render"]);
+});
+
+test("without rows a view is told the object but does not draw", () => {
+  gadgets({ rows: () => [] });
+  const { asked, views } = drawing();
+  expect(texts(related("boxes", "b2", views)[0])).toEqual(["Gadgets", "None"]);
+  expect(asked).toEqual(["show b2"]);
+  gadgets({ rows: () => [], optional: true });
+  expect(related("boxes", "b3", views)).toEqual([]);
+  expect(asked).toEqual(["show b2", "show b3"]);
 });

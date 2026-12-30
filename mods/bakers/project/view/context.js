@@ -1,9 +1,9 @@
 // project/view/context (route project.context, the right panel's child "project"): the open project,
-// read only. It follows the selected project (shared bakers.project) and draws, top to bottom in
+// read only but for the lists that act. It follows the selected project (shared bakers.project) and draws, top to bottom in
 // one scroll: its name, key and workspace with Show tickets, Open on the web and what other
 // modules let one do with a project (project.action); description,
 // repository and environments, which it reads (project/detail.js); then the lists other modules add
-// to a project (manage.related of "projects"). It reads only while the panel shows it: a project
+// to a project (manage.related of "projects"), some drawn by a view of their own. It reads only while the panel shows it: a project
 // just selected, one opened again (bakers.projectAt), and on R. Each part fails on its own.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
@@ -12,6 +12,7 @@ import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
 import { panelShows } from "../../core/herdr.js";
 import { all } from "../../core/registry.js";
+import { viewOf } from "../../core/router.js";
 import { follow } from "../../core/signal.js";
 import { button } from "../../ui/components/button.js";
 import { related } from "../../ui/components/related.js";
@@ -47,10 +48,16 @@ export default class ProjectPanel {
   key = null;
   /** @type {string | null} what the other modules' parts last held, to redraw only on a change */
   seen = null;
+  /** @type {Record<string, any>} the views of the contributions that draw themselves, by list */
+  views = {};
 
   /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
     this.handle = cx.focus_handle();
+    for (const r of contributed()) {
+      const View = r.route ? viewOf(r.route) : null;
+      if (View) this.views[r.id] = new View({ view: r.route });
+    }
     // The list names the project until its own read lands.
     cx.spawn(async (cx) => {
       await loadChoices().catch(() => null);
@@ -291,7 +298,7 @@ export default class ProjectPanel {
             .child(this.header(project.data ?? projectOf(uuid), uuid))
             .children(this.facts(project, retry))
             .child(this.environments(environments, retry))
-            .children(related("projects", uuid)),
+            .children(related("projects", uuid, this.views)),
         ),
     );
   }

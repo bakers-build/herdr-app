@@ -96,7 +96,7 @@ test("each property shows its label and value; empty ones a muted None", async (
       expect(cell("ticket_type")).toEqual(["Type", "bug"]);
       expect(cell("priority")).toEqual(["Priority", "Medium"]);
       expect(cell("labels")).toEqual(["Labels", "Question", "×", "checkout", "×", "+"]);
-      expect(cell("conductor_id")).toEqual(["Runner", "studio-mac runner", "Open"]);
+      expect(cell("conductor_id")).toEqual(["Runner", "studio-mac runner"]);
       expect(cell("recipe")).toEqual(["Recipe", "matt"]);
       expect(cell("time_estimate")).toEqual(["Estimate", "8h"]);
       expect(cell("time_logged")).toEqual(["Spent", "1h 30m"]);

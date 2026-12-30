@@ -1,6 +1,5 @@
 // runner/checkout: the checkouts of a project that Herdr reaches, which are the folders of your own
-// runners there, online or not, and why there is none. Open as space (operations/space.js) needs
-// this file and the runners' read (store.js) even in a mod that manages no runners (HERDRAPP-64).
+// runners there, online or not, and why there is none. For Open as space (operations/space.js).
 import { home } from "herdr";
 import { classify } from "../core/errors.js";
 import { UNKNOWN_USER } from "../machine/model.js";

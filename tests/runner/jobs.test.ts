@@ -5,6 +5,7 @@ import { ok, type World, world } from "../fixtures/runners";
 import { env, flush, reset } from "../harness";
 
 const store: any = await import("../../mods/bakers/runner/store.js");
+const projects: any = await import("../../mods/bakers/project/state.js");
 const { runnerCall }: any = await import("../../mods/bakers/runner/commands.js");
 
 let w: World;
@@ -14,7 +15,7 @@ beforeEach(async () => {
   resetMod();
   now = Date.now();
   setSystemTime(new Date(now));
-  w = world();
+  w = world({ jsonapi: { projects: [{ id: "p1", name: "acme-shop", workspace: null }] } });
   await store.load();
 });
 afterEach(() => setSystemTime());
@@ -147,7 +148,8 @@ test("stop: accepted stays running past 30 s until the server says offline; a la
   expect(store.getRunners().runner("c2").online).toBe(false);
 });
 
-test("toast: one toast with the result, a click opens the runner; none without it", async () => {
+test("toast: one toast with the result, a click opens the runner's project; none without it", async () => {
+  await projects.loadChoices();
   store.enqueue("start", "c1", { toast: true });
   runner("c1").status = "online";
   await run(4);
@@ -155,7 +157,7 @@ test("toast: one toast with the result, a click opens the runner; none without i
     {
       title: "cw-framework · acme-shop is online",
       level: "success",
-      action: { name: "bakers.manage:c1" },
+      action: { name: "bakers.project:p1" },
     },
   ]);
   env.calls.length = 0;
@@ -169,13 +171,20 @@ test("toast: one toast with the result, a click opens the runner; none without i
       title: "cw-framework · acme-shop did not start",
       body: "no checkout here",
       level: "error",
-      action: { name: "bakers.manage:c1" },
+      action: { name: "bakers.project:p1" },
     },
   ]);
   env.calls.length = 0;
   store.enqueue("start", "c1");
   await run(3);
   expect(toasts()).toEqual([]);
+});
+
+test("toast: a runner whose project the user cannot open leads nowhere", async () => {
+  store.enqueue("start", "c1", { toast: true });
+  runner("c1").status = "online";
+  await run(4);
+  expect(toasts()).toEqual([{ title: "cw-framework · acme-shop is online", level: "success" }]);
 });
 
 test("a second enqueue while one runs does nothing; a failed one can be tried again", async () => {

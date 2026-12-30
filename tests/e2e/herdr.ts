@@ -146,6 +146,28 @@ export function herdrCli(
   return { code: r.exitCode ?? 1, json, text };
 }
 
+/** Real input for the window (X11). */
+export function xdotool(...args: (string | number)[]): string {
+  const r = Bun.spawnSync(["xdotool", ...args.map(String)], { stderr: "pipe" });
+  if (r.exitCode !== 0) throw new Error(`xdotool ${args.join(" ")}: ${r.stderr}`);
+  return r.stdout.toString().trim();
+}
+
+/** Closes the overlays while `open` says so, with Escape: `overlay.close` leaves a window such as
+ *  Manage bakers open and still reports success. The window must have the keyboard. */
+export async function closeOverlays(open: () => boolean) {
+  await waitFor(
+    async () => {
+      if (!open()) return true;
+      xdotool("key", "Escape");
+      return null;
+    },
+    10_000,
+    "the overlays to close",
+    200,
+  );
+}
+
 export type Box = { x: number; width: number };
 
 /**

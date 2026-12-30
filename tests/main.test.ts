@@ -1,6 +1,7 @@
 // The bakers mod's entry point evaluated as Herdr would: real source, stubbed globals.
 import { beforeEach, expect, test } from "bun:test";
 import { load, mount, reset, texts } from "./harness";
+import { readdirSync, readFileSync } from "node:fs";
 
 const { all, get, _resetForTests } = await import("../mods/bakers/core/registry.js");
 const { registerAll } = await import("../mods/bakers/main.js");
@@ -12,15 +13,12 @@ test("bakers routes each placement to its view by props().view", async () => {
   const names = all("route").map((d: any) => d.id);
   expect([...names].sort()).toEqual([
     "dialog",
-    "machine.detail",
     "menu",
     "project.context",
     "project.filter",
     "project.list",
     "project.rail",
-    "runner.detail",
-    "shell.gear",
-    "shell.manage",
+    "runner.project",
     "shell.rail",
     "shell.status",
     "shell.tabs",
@@ -75,4 +73,14 @@ test("no header.tool remains (the project button became the Projects filter); th
   expect(get("route", "project.button")).toBeNull();
   expect(all("sidebar.section")).toEqual([]);
   expect(all("sidebar.tool")).toEqual([]);
+});
+
+test("nothing leads to the overlay: no source file names it", () => {
+  const root = new URL("../mods/bakers/", import.meta.url).pathname;
+  const files = readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) =>
+    f.endsWith(".js"),
+  );
+  expect(files).toContain("main.js");
+  const gone = /manage bakers|manage\.open|shell\.manage|bakers\.manage/i;
+  expect(files.filter((f) => gone.test(readFileSync(root + f, "utf8")))).toEqual([]);
 });

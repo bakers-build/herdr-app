@@ -4,7 +4,7 @@
 // bakers.machineIds), so a machine keeps its identity while it is offline. Without one, the name
 // decides (the bakers one, or the ssh host the mod gives the machine), but only when exactly one
 // bakers machine has it, and the match is not verified. The
-// overlay and the ticket read connectionOf; nothing else decides.
+// project and the ticket read connectionOf; nothing else decides.
 import { exec, home, machines, readTextFile, setShared, shared, window } from "herdr";
 import { hostNames } from "./ssh.js";
 
