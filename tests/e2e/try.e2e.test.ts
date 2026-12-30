@@ -99,8 +99,8 @@ function hash() {
 function everydayUntouched() {
   expect(() => process.kill(PID, 0)).not.toThrow();
   expect(herdrCli(BIN, env, "status").code).toBe(0);
-  expect(hash()).toBe(everyday);
   expect(herdrCli(HC, env, "get", shell, "--json").json?.state).toBe("live");
+  expect(hash()).toBe(everyday);
 }
 
 /** The window shows the bakers layout without an error, under the title the label sets. */
@@ -178,12 +178,12 @@ describe.skipIf(!EVERYDAY)("bun run try beside the everyday Herdr", () => {
 
   test("close removes one test window; the other and the everyday one live", async () => {
     const p = place(FIRST);
-    expect(existsSync(p.coreState)).toBe(true);
+    const ownCore = existsSync(p.coreState);
     expect(tryIt("--close", "HERDRAPP-900")).toMatchObject({ code: 0, err: "" });
+    everydayUntouched();
+    expect(status(place(SECOND)).code).toBe(0);
     expect(status(p).code).not.toBe(0);
     expect(existsSync(p.dir)).toBe(false);
-    expect(existsSync(p.coreState)).toBe(false);
-    expect(status(place(SECOND)).code).toBe(0);
-    everydayUntouched();
+    expect([ownCore, existsSync(p.coreState)]).toEqual([true, false]);
   });
 });
