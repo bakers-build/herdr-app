@@ -94,3 +94,20 @@ test("the bar names branch and commit, and the window's title is set once", asyn
   const titles = env.calls.filter((c) => c.fn === "setWindowTitle").map((c) => c.args);
   expect(titles).toEqual([["Herdr try: feat/x @ a1b2c3d"]]);
 });
+
+test("Herdr also starts a mod outside a layout, without props: no error and no title", async () => {
+  const View = await load("../scripts/try/label/main.js");
+  env.props = undefined;
+  const view = new View();
+  view.init(undefined);
+  expect(texts(view.render())).toContain("TEST WINDOW");
+  expect(env.calls).toEqual([]);
+});
+
+test("the props come from Herdr's props(), not from init", async () => {
+  const View = await load("../scripts/try/label/main.js");
+  env.props = label;
+  const view = new View();
+  view.init(undefined);
+  expect(texts(view.render())).toContain("feat/x");
+});

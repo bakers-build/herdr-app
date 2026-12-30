@@ -17,6 +17,8 @@ export type HerdrWindow = {
   home: string;
   /** herdr-core's binary. */
   core: string;
+  /** The window's process. */
+  pid: number;
   /** Ends the window and its own herdr-core and removes the temp directory. */
   stop(): Promise<void>;
   /** Writes to stderr what the window showed and why it may not have. */
@@ -205,7 +207,15 @@ export async function startWindow(o: {
       if (r.code !== 0) throw new Error(`herdr-app ${args.join(" ")}: ${r.text}`);
     }
     o.log("mod installed, bakers layout shown");
-    return { bin, env, home, core, stop, dump: () => dump(bin, env, tmp, started) };
+    return {
+      bin,
+      env,
+      home,
+      core,
+      pid: started.pid,
+      stop,
+      dump: () => dump(bin, env, tmp, started),
+    };
   } catch (e) {
     if (app) dump(bin, env, tmp, app);
     if (process.env.KEEP) o.log(`kept: ${tmp}`);
