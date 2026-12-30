@@ -416,7 +416,11 @@ describe.skipIf(!ON)("the tree layout", () => {
     expect(await tabs()).toEqual(expect.arrayContaining([one, two]));
 
     await close();
-    await start(); // the tabs are there again, and the ticket in front
+    await start(); // the tabs are there again, and the ticket in front, not a shell with the keyboard
+    await Bun.sleep(1500);
+    type("34");
+    await Bun.sleep(800);
+    expect(shell.typed() + runs.map((r) => r.agent.typed()).join("")).toBe("");
     expect(await tabs()).toEqual(expect.arrayContaining([one, two]));
     await Bun.sleep(1000);
     await showsRun(1);

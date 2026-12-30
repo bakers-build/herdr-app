@@ -175,6 +175,7 @@ export function followTerminals(now = Date.now()) {
   // A window just started has no spaces yet; the first that come are no change of the user's.
   if (!before && !next.space) return;
   seen = next;
+  if (!before && isDetail()) giveBackKeyboard(); // Herdr gives it to the hidden terminal
   const agent = pressed?.() && focused()?.pane != null;
   pressed = null;
   if (!before || front() === TERMINALS) return;

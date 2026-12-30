@@ -282,6 +282,22 @@ test("Enter in the search opens the ticket found, or the project found by its na
   expect(env.shared["bakers.project"]).toBe("p3");
 });
 
+test("with the open ticket's project folded the keys go on from the project", async () => {
+  const at = async (k: string) => {
+    env.shared["bakers.unfolded"] = [];
+    env.shared["bakers.selected"] = "SHOP-1";
+    showDetail("ticket");
+    const copy = await tree();
+    key(copy.render(), k);
+    return copy;
+  };
+  const order = rows(await tree());
+  await at("up");
+  expect(env.shared["bakers.project"]).toBe(order[order.indexOf("p1") - 1]);
+  await at("right");
+  expect(env.shared["bakers.unfolded"]).toEqual(["p1"]);
+});
+
 test("Enter in the search stays on the folded project the arrows went to", async () => {
   const copy = await tree();
   copy.inner.search.handlers.focus({}, cx());

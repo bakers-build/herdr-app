@@ -230,10 +230,19 @@ export default class Tree {
     return rows.findIndex((r) => keyOf(r) === this.cursor);
   }
 
+  /** Where the arrows go on from: the cursor's row, or its project's while that hides it.
+   *  @param {Row[]} rows */
+  from(rows) {
+    const at = this.at(rows);
+    if (at >= 0 || !this.cursor?.startsWith("ticket|")) return at;
+    const project = getStore().byId(this.cursor.slice("ticket|".length))?.project;
+    return rows.findIndex((r) => r.kind === "project" && r.uuid === project);
+  }
+
   /** @param {number} delta */
   move(delta) {
     const { rows } = this.result();
-    const at = this.at(rows);
+    const at = this.from(rows);
     const next = at < 0 ? 0 : Math.min(rows.length - 1, Math.max(0, at + delta));
     if (rows[next] && next !== at) this.open(rows[next], "preview");
   }
@@ -242,7 +251,7 @@ export default class Tree {
    *  @param {boolean} on */
   fold(on) {
     const { rows } = this.result();
-    const r = rows[this.at(rows)];
+    const r = rows[this.from(rows)];
     if (!r) return;
     if (r.kind === "ticket") {
       const its = rows.find((p) => p.kind === "project" && p.uuid === r.project);

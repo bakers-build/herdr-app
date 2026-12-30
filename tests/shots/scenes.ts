@@ -215,7 +215,7 @@ export const SCENES: Scene[] = [
       await openProject(w, w.project);
       w.do("bakers.tickets"); // the keyboard to the tree
       await Bun.sleep(700);
-      w.key("Down");
+      w.key("Up"); // the project above, which has no tab
       await w.wait(
         async () => ok((w.shared()["bakers.openTabs"] as any[])?.some((o) => o.preview)),
         "the preview",

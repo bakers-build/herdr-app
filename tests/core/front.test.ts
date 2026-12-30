@@ -231,6 +231,22 @@ test("a change of the mod's own tab or space command does not count, for 1 s", (
   expect(selected().length).toBe(1);
 });
 
+test("after a start with an open object in front the hidden terminal loses the keyboard", () => {
+  env.spaces = [];
+  env.layout = tree({ center: "detail-ticket" });
+  env.shared["bakers.keyboard"] = { by: "tree", at: NOW - 60_000 }; // from before
+  f.followTerminals(NOW);
+  tabs(["a"], "a");
+  clock = NOW + 250;
+  f.followTerminals(clock);
+  expect(f.keyboardAsked()).toEqual({ by: "tree", at: NOW + 250 });
+  f._resetForTests();
+  env.shared["bakers.keyboard"] = null;
+  env.layout = tree();
+  f.followTerminals(clock);
+  expect(f.keyboardAsked()).toBe(null); // the terminals in front keep it
+});
+
 test("after a start the open object stays in front while Herdr's spaces arrive", () => {
   env.spaces = [];
   env.layout = tree({ center: "detail-ticket" });
