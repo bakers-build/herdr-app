@@ -1,73 +1,79 @@
-# Open as space: which checkout, and a ticket's worktree (HERDRAPP-69)
+# Spaces: one modal per project and ticket (HERDRAPP-69)
 
-Status: proposal. One point is open for cw, see *Open: runs in a VM*. **Call** marks a choice of the run.
+Status: revised after cw's change of 2026-12-31, waits for cw's approval. It replaces the version of `06c797b`
+(a menu at the project, a button in the ticket's tab Run). **Call** marks a choice of the run, not of cw.
 
-## Intent
+## What cw asked for
 
-*Open as space* leads to the right folder on the right machine: it asks when a project has several checkouts, and it
-opens an open ticket's worktree too. AC1 to AC13 of qualification `3105252e-de88-42d9-ac51-94d00159b9fc` decide.
+- The runners leave the Properties.
+- The `...` at the top gets an action *Spaces*. It opens a modal in which a space is opened and closed per runner.
+- The modal lists the runners whose machine one has access to.
 
-Not wanted: a space made without a click or closed by the app; a guessed folder; old files shown as a ticket's work.
+**Call:** *access* means that Herdr is connected to the runner's machine (`connectionTo(...).state === "connected"`).
+Whose runner it is does not matter, so another person's is listed too, with its owner's name.
 
-## Part 1: the project (AC1 to AC5)
+**Call:** *Properties* are the project's, where the list of runners stands. A ticket's Properties keep the field Runner
+and the block *Agent and runner*: they say and change where the ticket runs.
 
-`chosen` in `runner/checkout.js` goes. `openSpace` opens the only reachable checkout and asks with the existing menu
-when there are more. Order, headings, reasons and `showSpace` stay.
+## The modal
 
-## Part 2: the ticket (AC6 to AC12)
+A dialog `Spaces: <project name or ticket identifier>`, one row per runner. This computer comes first, then by
+machine, then by folder, as `checkoutsOf` sorts today.
 
-**Folder, machine and runtime** come from the ticket's newest run (highest number) that has a `worktree_path`.
-bakers writes that field when a run starts to work and keeps it after the end. The read of one ticket takes its runs
-without a field list, so it brings `worktree_path`, `runtime` and the runner's machine already; the lists stay as they
-are. Not used: a terminal's `cwd` (only while a run is live) and the branch name (a guess).
-
-**Button** *Open as space*. **Call:** in the tab Run, as the ticket's author proposed:
-
-- with a live run: in the header, between Execute and Large; when off, the reason is its tooltip, as at Edit...;
-- without one: above the list of runs; when off, the reason stands beside it.
-
-It needs the ticket read in full; before that the header has no button. A closed ticket has none.
-
-**Reasons**, the first that applies:
-
-| Condition | Text |
+| Part of a row | Content |
 |---|---|
-| no run has a folder | `The folder of this ticket is not known: no run has worked yet` |
-| the run was in a VM | `Run <n> worked in a VM: its files are not on the machine` (open, see below) |
-| the run's machine cannot be read | `The machine of run <n> is not known` |
-| Herdr does not reach it | `<machine>: <connection text>`, as for a project |
+| name | the runner's label, online or offline, the owner when it is not you |
+| place | `This computer` or the machine's name, and the folder |
+| no space of this folder | *Open* |
+| a space of this folder | *Show* and *Close* |
 
-**Click.** All of it is worked out again from the ticket in memory, as for a project; with a reason now, a warning toast
-`No space opened` says it. Then the folder is checked (below). Then the existing action `space.show` gets folder,
-machine and the identifier as name: it finds the space of that folder, whatever its name, or makes one. `showSpace` is
-to normalize the folder it is given; today only `checkoutsOf` does. **Call:** no read at the click. Until a new run's
-`worktree_path` is read, the run before it counts.
+- A space belongs to a row by machine and normalized folder, whatever its name; of several the active one, else the first.
+- *Open* and *Show* first ask `test -d <folder>` on that machine. Gone: no space, and a toast `No space opened` with
+  `The folder is gone: <folder>`. Any other failure: `The folder could not be checked: <error>`. On a Windows
+  computer, which has no `test`, a local folder is left to Herdr.
+- *Close* runs `space.close` for that space, without `confirmed`, so that Herdr asks if it wants to. It is offered also
+  when the folder is gone.
+- **Call:** each of the three closes the modal, so it never lies over the space or over a question of Herdr's.
+- A runner without a known folder keeps its row; *Open* is off: `The folder of this runner is not known`.
+- No row at all: the modal says why, with the texts of today's `whyNoCheckout`, reworded for any runner.
+- The app opens and closes only on a click, and never removes a folder.
 
-**Folder gone (AC12).** The app asks `test -d` on the run's machine before anything moves, so the ticket stays in front.
-Herdr's own refusal is not enough: it comes only for a new space, not for one left over from a removed worktree. Toast
-`No space opened`: `The folder is gone: <folder>` (exit 1), else `The folder could not be checked: <error>`. On a Windows
-computer, which has no `test`, a local folder is left to Herdr.
+## At the project
 
-**The way back (AC10)** exists: the ticket stays a tab of the tab bar while the terminals are in front.
+- The header gets a `...` with *Spaces...*. The button *Open as space* and its menu go. It always opens the modal, also
+  with one runner: closing needs it.
+- The list *Runners* leaves the tab Properties. **Call:** Start, Stop with its question, Autostart and Assignment move
+  into the modal's rows, since the app has Stop, Autostart and Assignment nowhere else. Their rules stay: only your own.
+- *Machines not in Herdr* stays in Properties: it is the way to get access. A runner on such a machine is not in the
+  modal, so its Autostart and Assignment are changed on the web until the machine is added.
 
-## Open: runs in a VM
+## At the ticket
 
-Read in bakers 0.36.0, and seen in this run's own VM, whose worktree is no mount of the host's:
+- The existing `...` gets *Spaces...*; a closed ticket does not have it.
+- One row per runner that worked on the ticket: its newest run with a `worktree_path` gives the folder. bakers keeps
+  that field after the run ended, so the row is there in review and between runs. A new space is named after the ticket.
+- Rows here have no Start, Stop or settings.
+- **VM.** A run with `runtime` `microsandbox` or `sbx` works on the VM's own disk; the host's folder is filled at its
+  start and then stale, its `.git` a stub. *Open* is off: `Run <n> worked in a VM: its files are not on the machine`.
+  A space that exists can still be shown and closed.
+- No run has a folder: `The folder of this ticket is not known: no run has worked yet`.
 
-- A VM run (`runtime` `microsandbox` or `sbx`) works on the VM's own disk. The path is the same on the host.
-- The host's folder is filled when a run starts and not again: it lacks everything that run does. bakers itself calls
-  these files stale. Its `.git` is a stub, which explains the "no commits yet" in the ticket.
-- `docker` and `bwrap` runs do work in the host's folder, but with the same stub: Files is right, Changes may not be.
+## Acceptance criteria that change
 
-**Proposal:** for a VM run the button is off with the reason above. It then serves runs outside a VM only, and works by
-itself for the next such run. This narrows AC6, so cw decides. The alternatives:
+| AC | Now |
+|---|---|
+| 1, 2, 4 | *Spaces...* always opens the modal; it names machine and folder, this computer first |
+| 3 | *Open* makes the space, *Show* leads to the existing one |
+| 5, 8 | the reason stands in the modal, not at a button |
+| 6 | through `...`, *Spaces...*; not for a run in a VM |
+| 7, 9, 10, 12, 13 | stay |
+| 11 | a space is closed by a click on *Close* only; a worktree is never removed |
+| 14, new | the project's Properties list no runners; Start, Stop, Autostart and Assignment work in the modal |
 
-- open the host's folder all the same: old files, no usable Changes;
-- leave part 2 out until bakers keeps the host's folder current; part 1 ships alone.
+## Not tried yet
 
-A terminal inside the VM is no option here: `space.new` takes a folder and a machine, no VM.
-
-## Risks
-
-- A run without `runtime` (older ones) counts as outside a VM.
-- Not tried: a remote machine; whether every run has `worktree_path`. Without it the reason shows.
+- What Herdr does on `space.close` without `confirmed` (the window tests pass `confirmed: true`). If it closes without
+  a word, the row asks first, as Stop does. Working checks this first.
+- Whether an open dialog redraws when a runner starts or stops: `ui/form/dialog.js` tells of redraws that never came.
+- Another person's folder may not be readable for your ssh user: then the text of the check says so.
+- A remote machine; whether every run has `worktree_path`.
