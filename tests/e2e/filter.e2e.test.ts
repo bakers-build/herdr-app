@@ -18,12 +18,12 @@ const filter = () => (readShared(HOME)["bakers.filter"] ?? {}) as Record<string,
 const until = (what: string, ok: () => boolean) =>
   waitFor(async () => (ok() ? true : null), 5000, what, 100);
 
-/** The middle of a row of the dropdown, 31 px high. It opens below the button Filter, at the place the
- *  tree told; a row's middle is 19 px below its edge. */
+/** The middle of a row of the dropdown, 26 px high. It opens below the button Filter, at the place the
+ *  tree told; a row's middle is 17 px below its edge. */
 const row = (i: number) => {
   const at = readShared(HOME)["bakers.filterAt"] as { y: number } | undefined;
   if (!at) throw new Error("the tree told no place for its filter");
-  return at.y + 19 + 31 * i;
+  return at.y + 17 + 26 * i;
 };
 const KINDS = ["state", "label", "type", "mine", "project"];
 

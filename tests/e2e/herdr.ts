@@ -1,7 +1,7 @@
 // Driving the real Herdr window in the E2E run: the isolated environment, polling, and reading
 // `herdr-app ls` / `status` and the window's shared.json (shapes: tests/fixtures/herdr-*.json).
 
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -94,6 +94,13 @@ function readJson(path: string): any {
   } catch {
     return null;
   }
+}
+
+/** Shows the window in this mode whatever the system's is; Herdr reads the file anew. */
+export function setAppearance(home: string, mode: "light" | "dark") {
+  const path = join(home, "settings.json");
+  const settings = readJson(path) ?? {};
+  writeFileSync(path, `${JSON.stringify({ ...settings, appearance: mode }, null, 2)}\n`);
 }
 
 function findNode(node: any, id: string): any {

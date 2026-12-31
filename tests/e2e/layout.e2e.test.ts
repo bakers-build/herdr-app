@@ -436,7 +436,8 @@ describe.skipIf(!ON)("the tree layout", () => {
     await Bun.sleep(1000);
     await press("side/properties");
     const side = (await boxes("side")).side;
-    click(Math.round(side.x + side.width / 2), Math.round(side.y + side.height + 300));
+    // the padding beside the properties: a row would open its picker
+    click(Math.round(side.x + 5), Math.round(side.y + side.height + 300));
     await Bun.sleep(700);
     const before = typed();
     await palette();

@@ -195,6 +195,15 @@ export const SCENES: Scene[] = [
     show: (w) => openTicket(w, FULL),
   },
   {
+    name: "ticket-review",
+    title: "A ticket in review",
+    async show(w) {
+      const id = [...w.tickets].find(([, state]) => state === "review")?.[0];
+      if (!id) throw new Error("the seed has no ticket in review");
+      await openTicket(w, id);
+    },
+  },
+  {
     name: "ticket-run",
     title: "A ticket with a live run",
     only: AFTER,
