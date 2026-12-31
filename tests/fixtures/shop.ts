@@ -572,6 +572,7 @@ const herdrMain = await Bun.file(new URL("./herdr-main.json", import.meta.url)).
 const watchData: any = await import("../../mods/bakers/ticket/watch.js");
 const threadData: any = await import("../../mods/bakers/thread/store.js");
 const threadWatchData: any = await import("../../mods/bakers/thread/watch.js");
+const runnerSignal: any = await import("../../mods/bakers/runner/signal.js");
 const conversationData: any = await import("../../mods/bakers/thread/operations/conversation.js");
 const signalData: any = await import("../../mods/bakers/core/signal.js");
 const staleData: any = await import("../../mods/bakers/core/stale.js");
@@ -593,6 +594,7 @@ export function resetMod() {
   env.layout = bakersLayout(herdrMain);
   watchData._resetForTests();
   threadData._resetForTests();
+  runnerSignal.forgetWatches();
   threadWatchData._resetForTests();
   conversationData._resetForTests();
   signalData._resetForTests();

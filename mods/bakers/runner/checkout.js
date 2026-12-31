@@ -55,6 +55,19 @@ export function checkoutsOf(project) {
   );
 }
 
+/** The folders of your own runners on this computer, of every project, each once. @returns {string[]} */
+export function localFolders() {
+  const { runners, me } = getRunners();
+  /** @type {Set<string>} */
+  const found = new Set();
+  for (const r of me ? runners : []) {
+    if (!r.folder || r.owner?.uuid !== me?.uuid) continue;
+    const c = connectionTo(r.machine);
+    if (c?.state === "connected" && c.herdr === null) found.add(normalized(r.folder, null));
+  }
+  return [...found].sort(compare);
+}
+
 /** The one to use without asking: the only one on this computer, else the only one. Null when
  *  there is none or the person has to choose. @param {Checkout[]} checkouts @returns {Checkout | null} */
 export function chosen(checkouts) {

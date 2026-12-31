@@ -1,5 +1,5 @@
 // runner/register: what the runner module contributes to the registry: the window tasks that load
-// the runners and machines and run the starts and stops, the runners of a
+// the runners and machines, run the starts and stops and follow the runners' signal, the runners of a
 // project with their view, the machines of a project's runners that Herdr does not have, the
 // palette's Start runner rows, and Open as space.
 import { define } from "../core/registry.js";
@@ -8,6 +8,7 @@ import { whyNoCheckout } from "./checkout.js";
 import { openSpace, showSpace } from "./operations/space.js";
 import { runnerRow } from "./presenter/detail.js";
 import { startRows } from "./presenter/palette.js";
+import { forgetWatches, signalTask } from "./signal.js";
 import { enqueue, getRunners, load, requestLoad, serveJobs, serveRequested } from "./store.js";
 import ProjectRunners from "./view/project.js";
 
@@ -21,6 +22,10 @@ export function register() {
   define("window.task", "runner.load", { every: 60000, run: load });
   define("window.task", "runner.requested", { every: 1000, run: serveRequested });
   define("window.task", "runner.jobs", { every: 1000, run: serveJobs });
+  // once per status block, before the first look
+  define("window.task", "runner.signal.start", { run: forgetWatches });
+  const { every, run } = signalTask();
+  define("window.task", "runner.signal", { every, run: () => run() });
   define("route", "runner.project", { view: ProjectRunners }); // drawn by project.context
   define("manage.related", "project-runners", {
     of: "projects",
