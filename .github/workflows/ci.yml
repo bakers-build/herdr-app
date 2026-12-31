@@ -62,6 +62,9 @@ jobs:
       # The vendored Herdr types match types/herdr-version.json.
       - name: Herdr types
         run: bun run herdr-types
+      # The themes and ui/tokens.js are what design/ gives (scripts/tokens/generate.ts).
+      - name: Design tokens
+        run: bun run tokens:check
       # Unused exports, files and packages (Knip, knip.jsonc).
       - name: Dead code
         run: bun run dead-code

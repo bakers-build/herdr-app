@@ -19,6 +19,7 @@
     "scripts/release/version.ts",
     "scripts/shots/serve.js",
     "scripts/shots/take.js",
+    "scripts/tokens/generate.ts",
     "scripts/try.ts",
     // scripts/try/label.ts copies it into a test window's Herdr home, which loads it.
     "scripts/try/label/main.js",
