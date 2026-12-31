@@ -624,6 +624,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     type(word);
     await until("the search", () => searched() === word);
     xdotool("key", "Down"); // the only row, the project
+    await Bun.sleep(300); // until the tree is drawn anew, Right is still the field's own
     xdotool("key", "Right");
     await until("the project to unfold", ours);
     xdotool("key", "Left");
@@ -855,6 +856,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     );
     await openTicket(tickets[0]);
     await until("the run's terminal", () => terminalsIn(win.home, "run-stack").includes(terminal));
+    await until("the run in front", () => activeChild(win.home, "panel-body") === "run"); // a tick later
     expect(activeChild(win.home, "panel-body")).toBe("run");
     await agent.ready();
     const side = (await boxes("side")).side;
