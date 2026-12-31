@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { asCopy, env, flush, load, mount, reset, retire, runs, walk } from "../harness";
+import { inFront } from "../fixtures/front";
 
-const f: any = await import("../../mods/bakers/core/front.js");
-const { setLayout }: any = await import("../../mods/bakers/core/herdr.js");
+const { setLayout, treeNarrow }: any = await import("../../mods/bakers/core/herdr.js");
+const f: any = { ...inFront, treeNarrow };
 
 const { define }: any = await import("../../mods/bakers/core/registry.js");
 

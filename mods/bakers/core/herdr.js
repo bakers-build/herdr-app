@@ -1,6 +1,6 @@
 // core/herdr: reading Herdr's live data: where a terminal runs, the layout tree (find, put and
 // remove a node) and writing it.
-import { exec, home, run, setShared, shared } from "herdr";
+import { exec, home, layout, run, setShared, shared } from "herdr";
 
 /** Where an address is: the name before the slash, null for this computer.
  *  @param {any} address */
@@ -23,6 +23,18 @@ export function findNode(node, id) {
     if (found) return found;
   }
   return null;
+}
+
+/** A sidebar narrower than this shows no tree (Herdr's own button makes it 44 px). */
+const NARROW = 120;
+
+/** Whether the sidebar is too narrow for the tree. */
+export const treeNarrow = () => (findNode(layout(), "sidebar")?.size?.px ?? NARROW) < NARROW;
+
+/** Whether the sidebar shows the tree. */
+export function treeShown() {
+  const s = findNode(layout(), "sidebar");
+  return Boolean(s && !s.hidden && !treeNarrow());
 }
 
 /** @param {any} node @param {string} id @returns {any} the node whose child has the id */

@@ -6,7 +6,7 @@ import { env, reset, sent } from "../harness";
 const terminal: any = await import("../../mods/bakers/ticket/terminal.js");
 const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
 const { syncAreas }: any = await import("../../mods/bakers/core/areas.js");
-const { keyboardAsked }: any = await import("../../mods/bakers/core/front.js");
+const { keyboardAsked }: any = await import("../../mods/bakers/core/keyboard.js");
 const machineState: any = await import("../../mods/bakers/machine/state.js");
 const tabs: any = await import("../../mods/bakers/ticket/tabs.js");
 const registry: any = await import("../../mods/bakers/core/registry.js");

@@ -2,11 +2,19 @@
 // registers as "front.object") or Herdr's own tabs with the user's terminals. All are children of
 // the layout's stack "center", so what is hidden goes on running. showDetail() and showTerminals()
 // are the only ways to change it; followTerminals() brings the terminals when Herdr showed another
-// tab or space by itself. A hidden terminal keeps Herdr's keyboard, so whoever shows a detail has
-// it taken (keyboardAsked). Each front has a panel width of its own (syncWidth).
+// tab or space by itself. Who gets the keyboard then core/keyboard.js decides. Each front has a panel width of its own (syncWidth).
 import { focused, layout, panes, run, setShared, shared, spaces } from "herdr";
-import { findNode, writingTree } from "./herdr.js";
-import { closedByKey, overlayOpen, pressGoesOn } from "./overlays.js";
+import { findNode, treeNarrow, writingTree } from "./herdr.js";
+import {
+  focusedBlock,
+  focusPane,
+  giveBack,
+  giveObject,
+  giveTree,
+  objectShown,
+  terminalsShown,
+} from "./keyboard.js";
+import { pressGoesOn } from "./overlays.js";
 import { get } from "./registry.js";
 import { share } from "./signal.js";
 
@@ -30,8 +38,6 @@ const defaultWidth = (f) =>
 const LAG_MS = 2000;
 /** For this long another tab or space is taken for the answer to the mod's own command. */
 const OWN_MS = 1000;
-/** A sidebar narrower than this shows no tree (Herdr's own button makes it 44 px). */
-const NARROW = 120;
 /** The sidebar's width as installed. */
 const TREE = 280;
 
@@ -44,16 +50,6 @@ let ownAt = Number.NEGATIVE_INFINITY;
 /** @type {(() => boolean | null) | null} a press where Herdr's agents stand, and whether it was theirs;
  *  null while an overlay it closes may still be open */
 let pressed = null;
-/** Whether the keyboard goes back to the tree or the detail once no overlay is open. */
-let owed = false;
-/** Whether an open overlay showed a detail whose terminal shall get the keyboard. */
-let given = false;
-/** Whether the detail was typed into at the last look without an overlay, which takes its keyboard; not
- *  once something else was shown. */
-let typed = false;
-/** @type {{ id: string | null, tab: string | null, panes: string[] } | null} the overlay that belongs to the
- *  tree, and Herdr's active tab and its panes when it opened */
-let trees = null;
 /** @type {{ front: Front, at: number, size: Size } | null} whose width the panel has, since when */
 let width = null;
 
@@ -62,10 +58,6 @@ export function _resetForTests() {
   waiting = false;
   ownAt = Number.NEGATIVE_INFINITY;
   pressed = null;
-  owed = false;
-  given = false;
-  typed = false;
-  trees = null;
   width = null;
 }
 
@@ -91,122 +83,43 @@ export function front() {
 /** Whether an open object is in front, not Herdr's tabs. */
 export const isDetail = () => front() !== TERMINALS;
 
+/** The kind of the open object in front, null with Herdr's tabs there. */
+export const objectInFront = () => (isDetail() ? front() : null);
+
 /** @param {Front} next @returns {boolean} false without the stack */
 function show(next) {
   if (!center()) return false;
-  owed = false;
-  typed = false;
-  trees = null;
   share("bakers.front", { front: next, at: Date.now() });
   run("layout.select", { stack: CENTER, child: childOf(next) });
   return true;
 }
 
 const sidebar = () => findNode(layout(), "sidebar");
-/** Whether the sidebar is too narrow for the tree. */
-export const treeNarrow = () => (sidebar()?.size?.px ?? NARROW) < NARROW;
 /** Gives the sidebar the tree's own width. */
 export const widenTree = () => run("layout.resize", { id: "sidebar", px: TREE });
 
-/** Whether the sidebar shows the tree, which then takes the keyboard. */
-function treeShown() {
-  const s = sidebar();
-  return Boolean(s && !s.hidden && !treeNarrow());
-}
-
 /** Shows the tree and gives it the keyboard. */
 export function showTree() {
-  typed = false;
   if (sidebar()?.hidden) run("layout.show", { id: "sidebar" });
   if (treeNarrow()) widenTree();
-  share("bakers.keyboard", { by: "tree", at: Date.now() });
+  giveTree();
 }
-
-/** @param {boolean} form whether its edit form had the keyboard, which then gets it */
-const askDetail = (form) => share("bakers.keyboard", { by: "detail", form, at: Date.now() });
-
-/** Has the tree, or the detail without it, take the keyboard. */
-export function askKeyboard() {
-  if (treeShown()) share("bakers.keyboard", { by: "tree", at: Date.now() });
-  else askDetail(typed);
-}
-
-/** Has the tree or the detail take the keyboard a hidden terminal may still have; while an overlay
- *  of the mod is open that has it, and returnKeyboard follows. */
-export function giveBackKeyboard() {
-  owed = true;
-  returnKeyboard();
-}
-
-/** An overlay of the tree's own, such as its filter: closed by a key it gives the tree the keyboard,
- *  whatever is in front, unless something else was brought there meanwhile. @param {string | null} id */
-export function treeOverlay(id) {
-  const { tab } = look();
-  trees = { id, tab, panes: panesOf(tab) };
-}
-
-/** @param {string | null} tab */
-const panesOf = (tab) =>
-  panes()
-    .filter((p) => p.tab === tab)
-    .map((p) => p.pane);
-
-/** Whether a tab or a pane was opened or chosen since the tree's overlay opened, which then has the
- *  keyboard; not when the tab of then is only gone. */
-function leftTree() {
-  if (!trees) return false;
-  const { tab, panes: before } = trees;
-  const now = look().tab;
-  if (now !== tab) return spaces().some((s) => s.tabs.some((t) => t.id === tab));
-  return panesOf(now).some((p) => !before.includes(p));
-}
-
-/** A tick: gives back the keyboard owed, or the one an overlay had that closed, which Herdr gives nobody;
- *  not when something else has it or is to get it by now. */
-export function returnKeyboard() {
-  if (overlayOpen()) return;
-  const now = get("front.object", front())?.typing?.() ?? null;
-  const had = typed && now !== null; // a form saved meanwhile is gone
-  typed = Boolean(now);
-  const closed = closedByKey();
-  const ofTree = closed !== null && closed === trees?.id && !leftTree();
-  const left = closed !== null && !given && !focusedBlock();
-  given = false;
-  if (!owed && !left && !ofTree) return;
-  owed = false;
-  if ((!isDetail() && !ofTree) || shared("bakers.focus")) return;
-  if ((had || typed) && !ofTree) askDetail(true);
-  else askKeyboard();
-}
-
-/** Who shall take the keyboard from the hidden terminal, and since when; null when nobody.
- *  @returns {{ by: "tree" | "detail", form?: boolean, at: number } | null} */
-export const keyboardAsked = () => /** @type {any} */ (shared("bakers.keyboard")) ?? null;
 
 /** Shows an open object. Without `keyboard` something else takes it, such as the object's terminal.
  *  @param {string} kind @param {{ keyboard?: boolean }} [opts] */
 export function showDetail(kind, { keyboard = true } = {}) {
   if (!show(kind)) return;
   share("bakers.detail", kind);
-  given = !keyboard && overlayOpen();
-  if (keyboard) askKeyboard();
-  else share("bakers.keyboard", null);
+  objectShown({ keyboard });
 }
 
 /** Shows Herdr's tabs and gives the active one the keyboard. */
 export function showTerminals() {
   if (!show(TERMINALS)) return;
-  share("bakers.keyboard", null);
   const { tab } = look();
   const mine = panes().filter((p) => p.tab === tab);
   const pane = mine.find((p) => p.focused) ?? mine[0];
-  if (pane) run("pane.focus", { pane: pane.pane });
-}
-
-/** The terminal block of the layout, not a pane of a tab, that has the keyboard. */
-export function focusedBlock() {
-  const f = focused();
-  return f && f.pane == null ? (f.terminal ?? null) : null;
+  terminalsShown(pane?.pane ?? null);
 }
 
 /** The active space, its active tab and the layout's terminal with the keyboard. */
@@ -255,7 +168,7 @@ export function followTerminals(now = Date.now()) {
     if (isDetail()) showTerminals();
     return;
   }
-  if (!before && isDetail()) giveBackKeyboard(); // Herdr gives it to the hidden terminal
+  if (!before && isDetail()) giveBack(objectInFront()); // Herdr gives it to the hidden terminal
   const theirs = pressed?.();
   const agent = theirs && focused()?.pane != null;
   if (theirs !== null) pressed = null;
@@ -266,8 +179,8 @@ export function followTerminals(now = Date.now()) {
   if (!before.tab || there) {
     if (seen.tab && now - ownAt >= OWN_MS) showTerminals();
   } else if (focused()?.pane == null) return;
-  else if (before.terminal) run("pane.focus", { terminal: before.terminal });
-  else askKeyboard();
+  else if (before.terminal) focusPane({ terminal: before.terminal });
+  else giveObject();
 }
 
 /** How high Herdr's agents stand below the tree, by the weights of both: the sidebar's foot is not

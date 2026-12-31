@@ -21,9 +21,8 @@ import {
 
 const { findNode }: any = await import("../../../mods/bakers/core/herdr.js");
 const { closeObject, openTabs }: any = await import("../../../mods/bakers/core/opened.js");
-const { showDetail, showTerminals, keyboardAsked }: any = await import(
-  "../../../mods/bakers/core/front.js"
-);
+const { inFront } = await import("../../fixtures/front");
+const { showDetail, showTerminals, keyboardAsked } = inFront;
 const { share }: any = await import("../../../mods/bakers/core/signal.js");
 const store: any = await import("../../../mods/bakers/ticket/store.js");
 const terminal: any = await import("../../../mods/bakers/ticket/terminal.js");

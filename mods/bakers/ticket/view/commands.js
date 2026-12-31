@@ -4,7 +4,8 @@
 // palette.
 import { setShared, settings, shared } from "herdr";
 import { openRoute } from "../../core/router.js";
-import { showTree, treeOverlay } from "../../core/front.js";
+import { showTree } from "../../core/front.js";
+import { treeOverlay } from "../../core/keyboard.js";
 import { toggleSide } from "../../core/side.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { currentFilter, setFilter } from "../filter.js";

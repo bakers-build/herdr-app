@@ -128,6 +128,8 @@ describe.skipIf(!ON)("the tree layout", () => {
   let id = "";
   let tickets: string[] = [];
   let moves = 0;
+  /** When this window, and with it its spaces, came. */
+  let since = 0;
   const server = {
     url: process.env.BAKERS_E2E_URL ?? "",
     key: process.env.BAKERS_E2E_KEY ?? "",
@@ -178,6 +180,7 @@ describe.skipIf(!ON)("the tree layout", () => {
   async function start() {
     Bun.spawn([win.bin], { env: win.env, stdio: ["ignore", "ignore", "ignore"] });
     await until("the window to answer", answers, 30_000);
+    since = Date.now();
     await fit();
   }
 
@@ -240,12 +243,25 @@ describe.skipIf(!ON)("the tree layout", () => {
     const b = (await boxes(name))[name];
     click(Math.round(b.x + b.width / 2), Math.round(b.y + b.height / 2));
   }
+  // Each test brings the window to where it begins, so that it also passes when it runs alone.
+  /** The project's tickets are in the tree; nothing is pressed when they are. */
+  const unfolded = async () => {
+    const ours = () =>
+      ((readShared(win.home)["bakers.unfolded"] ?? []) as string[]).includes(server.project);
+    if (ours()) return;
+    await press(`fold-${server.project}`);
+    await until("the project to unfold", ours);
+  };
+  /** The window looks for tabs of older versions no more: it does so for 10 s in each space. */
+  const lookedForOldTabs = () => Bun.sleep(Math.max(0, since + 12_000 - Date.now()));
   // Rows of the tree, not key commands: Herdr at times hands a mod none after a restart.
   const openTicket = async (ticket: string) => {
+    await unfolded();
     await press(`row-${ticket}`);
     await inFront("detail-ticket");
   };
   const openProject = async () => {
+    await unfolded();
     await press(`project-${server.project}`);
     await inFront("detail-project");
   };
@@ -254,6 +270,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     tree = patchedTree();
     tickets = [...(await openTickets(server)).keys()];
     win = await startWindow({ server, tree, log: () => {} });
+    since = Date.now();
     await fit();
     await until("the tickets", () => Boolean(readShared(win.home)["bakers.myRuns"]), 60_000);
   }, 120_000);
@@ -459,6 +476,28 @@ describe.skipIf(!ON)("the tree layout", () => {
     }
   }, 60_000);
 
+  // The dropdown takes the keyboard once more 600 ms after it opened. Herdr leaves it there while it is
+  // open, whenever the tab came; closed by Esc it leaves it to the tab.
+  test("a tab opened right after the filter keeps the keyboard", async () => {
+    await openTicket(tickets[0]);
+    await Bun.sleep(700);
+    const shell = recorder("right-after");
+    xdotool("key", "f");
+    await Bun.sleep(150);
+    run("tab.new", { name: "right-after", argv: shell.argv });
+    await until("the dropdown", () => overlays().includes("bakers"));
+    await inFront("main");
+    await shell.ready();
+    await Bun.sleep(1000); // past the late claim
+    if (overlays().includes("bakers")) xdotool("key", "Escape");
+    await until("the dropdown to close", () => !overlays().includes("bakers"));
+    await Bun.sleep(900);
+    const had = shell.typed();
+    type("n");
+    await until("the letter in the terminal", () => shell.typed() === `${had}n`);
+    expect(activeChild(win.home, "center")).toBe("main");
+  }, 40_000);
+
   test("the filter opened by its key stands below its button, wherever the mouse pressed last", async () => {
     for (const zoom of ["app.zoom_reset", "app.zoom_in"]) {
       run(zoom);
@@ -554,6 +593,7 @@ describe.skipIf(!ON)("the tree layout", () => {
   }, 40_000);
 
   test("an arrow key in the search opens a row and leaves the field the keyboard", async () => {
+    await unfolded();
     const shell = recorder("searching");
     run("tab.new", { name: "searching", argv: shell.argv });
     await shell.ready();
@@ -584,6 +624,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     type(word);
     await until("the search", () => searched() === word);
     xdotool("key", "Down"); // the only row, the project
+    await Bun.sleep(300); // until the tree is drawn anew, Right is still the field's own
     xdotool("key", "Right");
     await until("the project to unfold", ours);
     xdotool("key", "Left");
@@ -643,6 +684,7 @@ describe.skipIf(!ON)("the tree layout", () => {
   }, 40_000);
 
   test("a filter set in the dropdown shows as a chip, and its × brings the other tickets back", async () => {
+    await unfolded();
     const states = await openTickets(server);
     const state = states.get(tickets[0]) ?? "";
     const rows = (b: Record<string, Place>) =>
@@ -814,6 +856,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     );
     await openTicket(tickets[0]);
     await until("the run's terminal", () => terminalsIn(win.home, "run-stack").includes(terminal));
+    await until("the run in front", () => activeChild(win.home, "panel-body") === "run"); // a tick later
     expect(activeChild(win.home, "panel-body")).toBe("run");
     await agent.ready();
     const side = (await boxes("side")).side;
@@ -885,6 +928,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     (cli("ls").json?.spaces ?? []).flatMap((s: any) => s.tabs ?? []);
 
   test("a restart closes the tabs Tickets and Projects of older versions, not one with a terminal", async () => {
+    await lookedForOldTabs();
     const shell = recorder("tickets");
     run("tab.new", { name: "Tickets", argv: shell.argv });
     await shell.ready();

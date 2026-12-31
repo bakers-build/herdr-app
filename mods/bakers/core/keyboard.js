@@ -1,0 +1,202 @@
+// core/keyboard: the one place that decides who gets the keyboard. The rules are K1 to K17 in
+// docs/architecture.md, "The keyboard"; each has a test named after it. A hidden terminal keeps Herdr's
+// keyboard, and after an overlay Herdr gives it to nobody, so it has to be given. The others only report
+// what happened: core/front.js what is shown, core/areas.js which terminals are on screen,
+// core/overlays.js which overlay closed and how. Some of it gives the keyboard at once (K7 to K17), the
+// rest is decided by decide() on a tick (K1 to K6).
+//
+// The tree and the detail take it themselves (ui/keyboard.js), as `bakers.keyboard` tells them.
+import { focused, panes, run, setShared, shared, spaces } from "herdr";
+import { treeShown } from "./herdr.js";
+import { closedByKey, overlayOpen } from "./overlays.js";
+import { get } from "./registry.js";
+import { share } from "./signal.js";
+
+/** Herdr's active tab and its panes. @typedef {{ tab: string | null, panes: string[] }} Standing */
+/**
+ * next: who had the keyboard, or is to have it, under an overlay: "form" the open edit form, "object"
+ * the tree or the detail, "nobody" when something else is to have it, such as the object's terminal.
+ * due: it must be given, also without an overlay having closed. over: the overlay that belongs to the
+ * tree, and what stood when it opened.
+ * @typedef {{ next: "object" | "form" | "nobody", due: boolean, over: (Standing & { id: string | null }) | null }} Keyboard
+ */
+/**
+ * One reading of Herdr. open: an overlay of the mod is open; closed: the one a key closed since the
+ * last look; detail: an object is in front; typing: whether its edit form has the keyboard, null
+ * without one; block: the terminal beside it that has it; awaited: a terminal is to get it; tabs: those
+ * of every space.
+ * @typedef {Standing & { open: boolean, closed: string | null, detail: boolean, typing: boolean | null, block: string | null, awaited: boolean, tabs: string[] }} Look
+ */
+
+/** @returns {Keyboard} */
+const nothing = () => ({ next: "object", due: false, over: null });
+let state = nothing();
+
+/** A terminal not shown within this time does not get the keyboard any more. */
+const WAIT_MS = 5000;
+
+export function _resetForTests() {
+  state = nothing();
+}
+
+/** Whether a tab or a pane was opened or chosen since; not when the tab of then is only gone, or Herdr
+ *  tells its panes only now, after a start.
+ *  @param {Standing} then @param {Standing & { tabs: string[] }} now */
+export function openedSince(then, now) {
+  if (now.tab !== then.tab) return then.tab !== null && now.tabs.includes(then.tab);
+  return then.panes.length > 0 && now.panes.some((p) => !then.panes.includes(p));
+}
+
+/** @param {Keyboard} state @param {Look} look @returns {"tree" | "object" | "form" | null} */
+function giveTo({ next, due, over }, look) {
+  const ofTree = look.closed !== null && look.closed === over?.id && !openedSince(over, look);
+  if (ofTree && !look.awaited) return "tree"; // K2
+  if (look.awaited || !look.detail) return null; // K3
+  const left = look.closed !== null && next !== "nobody" && !look.block;
+  if (!due && !left) return null; // K6
+  const form = look.typing || (next === "form" && look.typing !== null); // a form saved meanwhile is gone
+  return form ? "form" : "object"; // K4, K5
+}
+
+/** What a tick does: the first of the rules K1 to K6 that fits.
+ *  @param {Keyboard} state @param {Look} look
+ *  @returns {{ state: Keyboard, give: "tree" | "object" | "form" | null }} */
+export function decide(state, look) {
+  if (look.open) return { state, give: null }; // K1
+  const over = look.closed !== null && look.closed === state.over?.id ? null : state.over;
+  return {
+    state: { next: look.typing ? "form" : "object", due: false, over },
+    give: giveTo(state, look),
+  };
+}
+
+/** What stands in Herdr's terminals now. */
+export function standing() {
+  const all = spaces();
+  const tab = all.find((s) => s.active)?.tabs.find((t) => t.active)?.id ?? null;
+  const mine = panes().filter((p) => p.tab === tab);
+  return {
+    tab,
+    tabs: all.flatMap((s) => s.tabs.map((t) => t.id)),
+    panes: mine.map((p) => p.pane),
+  };
+}
+
+/** The terminal block of the layout, not a pane of a tab, that has the keyboard. */
+export function focusedBlock() {
+  const f = focused();
+  return f && f.pane == null ? (f.terminal ?? null) : null;
+}
+
+/** Who shall take the keyboard from the hidden terminal, and since when; null when nobody.
+ *  @returns {{ by: "tree" | "detail", form?: boolean, at: number } | null} */
+export const keyboardAsked = () => /** @type {any} */ (shared("bakers.keyboard")) ?? null;
+
+/** @param {{ by: "tree" } | { by: "detail", form: boolean }} who */
+const ask = (who) => share("bakers.keyboard", { ...who, at: Date.now() });
+
+/** The object gets the keyboard: the tree, or the detail without it (K7, K14, K15). */
+export function giveObject() {
+  if (treeShown()) ask({ by: "tree" });
+  else ask({ by: "detail", form: state.next === "form" });
+}
+
+/** The tree was asked for and is shown (K10). */
+export function giveTree() {
+  if (state.next === "form") state = { ...state, next: "object" };
+  ask({ by: "tree" });
+}
+
+/** Has a pane or a terminal of the layout that is on screen take the keyboard (K9, K15, K17).
+ *  @param {{ pane: string } | { terminal: string }} target */
+export const focusPane = (target) => run("pane.focus", target);
+
+/** What an overlay that closed by now left, or was due, gives way to a terminal, also when that shows
+ *  before the next tick: Herdr may tell its focus only later. */
+function giveWay() {
+  if (overlayOpen()) return;
+  closedByKey();
+  state = { ...state, next: state.next === "nobody" ? "object" : state.next, due: false };
+}
+
+/** A terminal beside the detail shall have the keyboard as soon as it is on screen (K11, K12).
+ *  @param {string} terminal @param {number} now */
+export function awaitTerminal(terminal, now) {
+  setShared("bakers.focus", { terminal, at: now });
+  giveWay();
+}
+
+/** Which terminals are on screen: Herdr focuses only a visible one, so the awaited one gets the keyboard
+ *  now, or not any more once it took too long (K11). @param {Set<string>} shown @param {number} now */
+export function terminalsOnScreen(shown, now) {
+  const wish = /** @type {{ terminal: string, at: number } | null} */ (shared("bakers.focus"));
+  if (!wish) return;
+  giveWay();
+  const late = now - wish.at > WAIT_MS;
+  if (!late && !shown.has(wish.terminal)) return;
+  if (!late) focusPane({ terminal: wish.terminal });
+  setShared("bakers.focus", null);
+}
+
+/** Herdr refused these terminals (K13). @param {string[]} terminals
+ *  @returns {boolean} whether the awaited one was among them, which then is not awaited any more */
+export function dropAwaited(terminals) {
+  const wish = /** @type {{ terminal: string } | null} */ (shared("bakers.focus"));
+  if (!wish || !terminals.includes(wish.terminal)) return false;
+  setShared("bakers.focus", null);
+  return true;
+}
+
+/** A hidden terminal may still have the keyboard: it is due (K12, K13), now or once no overlay is open.
+ *  @param {string | null} kind the object in front, null for Herdr's terminals */
+export function giveBack(kind) {
+  state = { ...state, due: true };
+  tick(kind);
+}
+
+/** Something else came to the front: what was due before is not any more. */
+function forget() {
+  state = { next: state.next === "nobody" ? "nobody" : "object", due: false, over: null };
+}
+
+/** An object came to the front (K7); without `keyboard` something else takes it, such as its terminal
+ *  (K8). @param {{ keyboard: boolean }} o */
+export function objectShown({ keyboard }) {
+  forget();
+  state.next = !keyboard && overlayOpen() ? "nobody" : "object";
+  if (keyboard) giveObject();
+  else share("bakers.keyboard", null);
+}
+
+/** Herdr's terminals came to the front; `pane` is the active tab's (K9). @param {string | null} pane */
+export function terminalsShown(pane) {
+  forget();
+  share("bakers.keyboard", null);
+  if (pane) focusPane({ pane });
+}
+
+/** An overlay of the tree's own, such as its filter: closed by a key it gives the tree the keyboard,
+ *  whatever is in front, unless something else was brought there meanwhile (K2).
+ *  @param {string | null} id */
+export function treeOverlay(id) {
+  const { tab, panes } = standing();
+  state = { ...state, over: { id, tab, panes } };
+}
+
+/** A tick: what the rules K1 to K6 say.
+ *  @param {string | null} kind the object in front, null for Herdr's terminals */
+export function tick(kind) {
+  const open = overlayOpen();
+  const r = decide(state, {
+    ...standing(),
+    open,
+    closed: open ? null : closedByKey(),
+    detail: kind !== null,
+    typing: kind === null ? null : (get("front.object", kind)?.typing?.() ?? null),
+    block: focusedBlock(),
+    awaited: Boolean(shared("bakers.focus")),
+  });
+  state = r.state;
+  if (r.give === "form") ask({ by: "detail", form: true });
+  else if (r.give) giveObject();
+}

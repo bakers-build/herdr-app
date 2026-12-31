@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "bun:test";
 import { env, reset, runs } from "../harness";
+import { inFront as front } from "../fixtures/front";
 
-const front: any = await import("../../mods/bakers/core/front.js");
 const side: any = await import("../../mods/bakers/core/side.js");
 const { define, _resetForTests: emptyRegistry }: any = await import(
   "../../mods/bakers/core/registry.js"

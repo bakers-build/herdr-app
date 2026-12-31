@@ -36,8 +36,15 @@ minutes and share one server and one screen, so they cannot run side by side.
 - **The full suite** runs in the CI job `e2e` on every push. Do not repeat it locally on the same commit.
 - **Before the ticket goes to `review`**, the job `e2e` is green on the commit handed over. A red, missing or skipped job
   is no pass.
-- `bun run test:e2e` takes no selection. To select, copy `tests/e2e/run.ts` into the ignored `assets-ai/<TICKET>/`, make its
-  imports and `ROOT` absolute, and give its `bun test` the test file and `-t "<name>"`.
+- To select: `bun run test:e2e <file> -t "<name>"`, for example `bun run test:e2e layout -t "the arrow unfolds"`. The file and a
+  part of the test's name also work alone. Every test passes when selected alone, but those of `try`: they are one
+  sequence, so that file runs as a whole.
+- On a machine without a screen or Bun, run it in the container of the shots:
+  `docker build -t herdr-shots tests/shots`, then `docker run --rm --init --network host -u "$(id -u):$(id -g)" --group-add "$(stat -c %g /var/run/docker.sock)" -e HOME=/tmp -v /var/run/docker.sock:/var/run/docker.sock -v "$HOME/.cache/herdr-bakers:/builds" -e HERDR_BUILDS=/builds -v "$PWD:$PWD" -w "$PWD" herdr-shots xvfb-run -a bun run test:e2e <file> -t "<name>"`.
+  Without `--init` `xvfb-run` hangs. Create `~/.cache/herdr-bakers` first, or Docker makes it as root. In an agent's VM both
+  commands also need its certificate authority, as `authority()` in `scripts/shots/take.js` adds it.
+- The first run on a machine installs and seeds the server, about a minute; the next ones reuse it (`docs/conventions.md`, *Contract
+  test*).
 - `bun run check` always runs in full.
 
 **Screenshots, for every ticket type.** Compare the branch with its merge base with `origin/next` in `mods/`,

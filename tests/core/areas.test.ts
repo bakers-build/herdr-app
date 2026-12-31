@@ -1,9 +1,9 @@
 import { beforeEach, expect, test } from "bun:test";
 import { asCopy, counted, env, flush, load, mount, reset, retire, sent } from "../harness";
+import { inFront as front } from "../fixtures/front";
 
 const { follow }: any = await import("../../mods/bakers/core/signal.js");
 const areas: any = await import("../../mods/bakers/core/areas.js");
-const front: any = await import("../../mods/bakers/core/front.js");
 const { findNode, hidePanel, showPanel }: any = await import("../../mods/bakers/core/herdr.js");
 const { define, _resetForTests: emptyRegistry }: any = await import(
   "../../mods/bakers/core/registry.js"
@@ -442,10 +442,10 @@ test("a refusal while an overlay of the mod is open asks for the keyboard once i
   expect(env.shared["bakers.focus"]).toBe(null);
   expect(front.keyboardAsked()).toBe(null); // the form has it
   retire("form");
-  areas.syncAreas();
+  front.returnKeyboard();
   expect(front.keyboardAsked()).not.toBe(null);
   env.shared["bakers.keyboard"] = null;
-  areas.syncAreas();
+  front.returnKeyboard();
   expect(front.keyboardAsked()).toBe(null); // asked for once
 });
 
@@ -458,7 +458,7 @@ test("what shows meanwhile keeps the keyboard when the overlay closes", async ()
   await refuseNow();
   front.showDetail("a", { keyboard: false }); // its terminal shall get it
   retire("form");
-  areas.syncAreas();
+  front.returnKeyboard();
   expect(front.keyboardAsked()).toBe(null);
 });
 

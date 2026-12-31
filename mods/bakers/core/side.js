@@ -8,8 +8,9 @@
 // select(id) } (the last two: core/opened.js). With Herdr's tabs in front the panel is Herdr's again
 // (Files, Changes).
 import { layout, shared } from "herdr";
-import { askKeyboard, focusedBlock, front, isDetail, showDetail } from "./front.js";
+import { front, isDetail, showDetail } from "./front.js";
 import { findNode, hidePanel, showPanel } from "./herdr.js";
+import { focusedBlock, giveObject } from "./keyboard.js";
 import { all, get } from "./registry.js";
 import { share } from "./signal.js";
 
@@ -86,7 +87,7 @@ function leaveTerminal(child) {
   const terminal = focusedBlock();
   const body = findNode(layout(), "panel-body");
   if (!terminal || !holds(body, terminal)) return;
-  if (!child || !holds(findNode(body, child), terminal)) askKeyboard();
+  if (!child || !holds(findNode(body, child), terminal)) giveObject();
 }
 
 /** A tick: the panel follows the detail in front, its chosen tab and whether the side is hidden. */
