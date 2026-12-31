@@ -1,5 +1,5 @@
-// thread/register: what the thread module contributes to the registry: the window task that reads
-// the open project's threads, the main thread in the middle, the tab Threads with its forms, and the
+// thread/register: what the thread module contributes to the registry: how the
+// open project's threads are read, the main thread in the middle, the tab Threads with its forms, and the
 // bar of the modal that shows a thread's terminal.
 import { perform } from "../core/actions.js";
 import { define } from "../core/registry.js";
@@ -8,7 +8,8 @@ import { endForm } from "./form/end.js";
 import { openThread, startThread } from "./operations/thread.js";
 import { focusMain, mainArea } from "./main.js";
 import { startConversation } from "./operations/conversation.js";
-import { requestThreads, serve } from "./store.js";
+import { reads } from "./reads.js";
+import { openStale, requestThreads } from "./store.js";
 import ThreadBar from "./view/bar.js";
 import MainThread from "./view/main.js";
 import Threads from "./view/threads.js";
@@ -16,7 +17,9 @@ import { watchTask } from "./watch.js";
 
 export function register() {
   define("route", "thread.bar", { view: ThreadBar }); // drawn in the modal, props.thread
-  define("window.task", "thread.refresh", { every: 1000, run: () => serve() });
+  define("reads", "thread", reads);
+  // looks once a second whether the project in front is to be read; without a reason nothing is sent
+  define("window.task", "thread.opened", { every: 1000, run: openStale });
   const watch = watchTask();
   define("window.task", "thread.watch", { every: watch.every, run: () => watch.run() });
   define("route", "thread.main", { view: MainThread }); // the block thread-main in the middle

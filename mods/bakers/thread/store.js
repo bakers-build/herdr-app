@@ -1,10 +1,12 @@
-// thread/store: the open project's threads in memory, shared by every copy of the mod. The window
-// task (serve) reads them while the project is in front: at once when it was just selected,
-// opened again or asked for (requestThreads), else every few seconds while a thread waits or runs
-// and more rarely otherwise. A failed read keeps the rows. With them come the labels a new thread
-// may carry and, once each, why a thread failed.
+// thread/store: the open project's threads in memory, shared by every copy of the mod. They are read when
+// something is stale (core/stale.js, reads.js), never by the clock: after a signal what changed since the
+// server's newest known change, the first time and on Refresh all of them. A project not in front is
+// marked stale and read when it is opened (openStale). A failed read keeps the rows. With the threads
+// come the labels a new one may carry and, once each, why a thread failed.
 import { shared } from "herdr";
 import { front } from "../core/front.js";
+import { signal } from "../core/signal.js";
+import { invalidate } from "../core/stale.js";
 import {
   LOAD_TIMEOUT_MS,
   offline,
@@ -13,20 +15,22 @@ import {
   workspaceOf,
 } from "../project/state.js";
 import { reasonOf } from "./commands.js";
-import { listLabels, listThreads } from "./repository.js";
+import { inOrder } from "./model.js";
+import { changedThreads, listLabels, listThreads, newestChange } from "./repository.js";
 
 /** @typedef {import("./model.js").Thread} Thread */
 /**
- * @typedef {{ threads: Thread[], loaded: boolean, error: any, seq: number, last: number | null,
- *   started: number | null }} Entry
- *   seq: its newest read, an older answer is dropped; last: when that began; started: the same
- *   while it is open
+ * @typedef {{ threads: Thread[], loaded: boolean, error: any, seq: number, started: number | null,
+ *   since: import("./repository.js").Since | null, stale: boolean, opened: unknown }} Entry
+ *   seq: its newest read, an older answer is dropped; started: when that began, while it is open;
+ *   since: the newest changes known, null: the next read is a full one; stale: to be read once it is in
+ *   front; opened: which opening of the project it was read for
  * @typedef {{ labels: string[], error: any, loaded: boolean, seq: number, due: boolean }} Labels
  * @typedef {{ state: "asking" | "read" | "failed", text: string | null, at: number }} Reason
  */
 
-const LIVE_MS = 5000;
-const IDLE_MS = 30_000;
+/** A write can become visible after a later one: changes are asked for from this much earlier, in s. */
+const OVERLAP_S = 60;
 /** How many reasons are asked for at once: each is a process. */
 const REASONS = 3;
 /** Longer than the command's own timeout: the copy that asked is gone and never answers. */
@@ -38,16 +42,11 @@ let entries = new Map();
 let labels = new Map();
 /** @type {Map<string, Reason>} by thread */
 let reasons = new Map();
-let requested = false;
-/** @type {string | null} the project last served and when it was opened */
-let current = null;
 
 export function _resetForTests() {
   entries = new Map();
   labels = new Map();
   reasons = new Map();
-  requested = false;
-  current = null;
 }
 
 /** @param {string} project @returns {Thread[]} */
@@ -81,10 +80,15 @@ export function labelsOf(project) {
   return { labels: l.labels, error: l.error, loaded: l.loaded };
 }
 
-/** Asks for a read of the open project's threads and labels, and again for the reasons that could
- *  not be read; the window task does it. */
+/** Asks for a read of the open project's threads, and again for the labels and the reasons that could not
+ *  be read; the window's tasks do it. */
 export function requestThreads() {
-  requested = true;
+  const project = selectedProject();
+  if (!project) return;
+  const l = labels.get(project);
+  if (l?.error) l.due = true;
+  for (const [uuid, r] of reasons) if (r.state === "failed") reasons.delete(uuid);
+  invalidate("threads", project);
 }
 
 /** Asks why the project's failed threads failed, a few at a time. @param {string} project
@@ -112,7 +116,7 @@ async function askReasons(project) {
   );
 }
 
-/** Reads the labels unless they were read. @param {string} project */
+/** Reads the labels unless they were read; a failure is labelsOf's to tell. @param {string} project */
 async function readLabels(project) {
   const workspace = workspaceOf(project);
   if (!workspace) return;
@@ -129,54 +133,99 @@ async function readLabels(project) {
   }
 }
 
-/** @param {string} project @param {Entry} entry @param {number} now */
-async function readThreads(project, entry, now) {
-  const seq = ++entry.seq;
-  entry.last = now;
-  entry.started = now;
-  try {
-    const threads = await listThreads(project);
-    if (seq !== entry.seq) return;
-    Object.assign(entry, { threads, loaded: true, error: null });
-  } catch (e) {
-    if (seq !== entry.seq) return;
-    entry.error = e;
-  }
-  entry.started = null;
-  await askReasons(project);
-}
-
-/** The window task: reads what is due for the project in front, one read of its threads at
- *  a time; a read open for LOAD_TIMEOUT_MS has failed (a late answer still counts).
- *  @param {number} [now] */
-export async function serve(now = Date.now()) {
-  const project = selectedProject();
-  if (!project || front() !== "project") return;
+/** @param {string} project @returns {Entry} */
+function entryOf(project) {
   const entry = entries.get(project) ?? {
     threads: [],
     loaded: false,
     error: null,
     seq: 0,
-    last: null,
     started: null,
+    since: null,
+    stale: false,
+    opened: null,
   };
   entries.set(project, entry);
-  if (entry.started !== null && now - entry.started >= LOAD_TIMEOUT_MS) {
-    entry.started = null;
-    entry.last = now;
-    entry.error = offline("threads");
+  return entry;
+}
+
+/** The threads held with those that changed; one that did not stays the same object, and so does the
+ *  list without a difference. @param {Thread[]} held @param {Thread[]} changed */
+function merged(held, changed) {
+  const byId = new Map(held.map((t) => [t.uuid, t]));
+  const news = changed.filter((t) => JSON.stringify(byId.get(t.uuid)) !== JSON.stringify(t));
+  if (!news.length) return held;
+  for (const t of news) byId.set(t.uuid, t);
+  return inOrder([...byId.values()]);
+}
+
+/** All threads of the project, or those that changed. @param {string} project @param {Entry} entry */
+async function ask(project, { threads: held, since }) {
+  if (!since) {
+    // Without the point to ask from, the next read is a full one again.
+    const point = newestChange(project).catch(() => null);
+    const [threads, newest] = await Promise.all([listThreads(project), point]);
+    return { threads, newest };
   }
-  const key = `${project}|${shared("bakers.projectAt") ?? ""}`;
-  const asked = requested || key !== current;
-  const busy = entry.threads.some((t) => t.state === "waiting" || t.state === "running");
-  const due = entry.last === null || now - entry.last >= (busy ? LIVE_MS : IDLE_MS);
-  if (entry.started !== null || !(asked || due)) return void (await readLabels(project));
-  current = key;
-  if (requested) {
-    requested = false;
-    const l = labels.get(project);
-    if (l) l.due = true;
-    for (const [uuid, r] of reasons) if (r.state === "failed") reasons.delete(uuid);
+  const ago = (/** @type {number} */ s) => Math.max(0, s - OVERLAP_S);
+  const { threads, newest } = await changedThreads(project, {
+    threads: ago(since.threads),
+    runs: ago(since.runs),
+  });
+  return {
+    threads: merged(held, threads),
+    newest: {
+      threads: Math.max(since.threads, newest.threads),
+      runs: Math.max(since.runs, newest.runs),
+    },
+  };
+}
+
+/** Reads the project's threads, beside a read under way: the older answer is dropped, the newer read
+ *  asked from the same time. @param {string} project @returns {Promise<void>} rejects when it fails */
+export async function readThreads(project) {
+  const entry = entryOf(project);
+  const seq = ++entry.seq;
+  // The mark goes now, not with the answer: a failure starts no loop.
+  Object.assign(entry, { stale: false, started: Date.now(), opened: shared("bakers.projectAt") });
+  void readLabels(project);
+  try {
+    const { threads, newest } = await ask(project, entry);
+    if (seq !== entry.seq) return;
+    Object.assign(entry, { threads, since: newest, loaded: true, error: null, started: null });
+  } catch (e) {
+    if (seq !== entry.seq) return; // the newer read tells
+    Object.assign(entry, { error: e, started: null });
+    signal();
+    throw e;
   }
-  await Promise.all([readThreads(project, entry, now), readLabels(project)]);
+  signal();
+  void askReasons(project);
+}
+
+/** Marks the threads held as stale. @param {{ full: boolean, but?: string | null }} o full: their next
+ *  read is a full one, with the labels; but: the project that is read now */
+export function markStale({ full, but = null }) {
+  for (const [project, entry] of entries) {
+    entry.stale = project !== but;
+    if (full) entry.since = null;
+  }
+  if (full) for (const l of labels.values()) l.due = true;
+}
+
+/** The window's look at the project in front, however it came there: one unread or stale is asked for,
+ *  and one that failed once it is opened again. A read open for LOAD_TIMEOUT_MS has failed; a late
+ *  answer still counts. Local, but for the labels not read yet. */
+export function openStale() {
+  const project = selectedProject();
+  if (!project || front() !== "project") return;
+  const entry = entryOf(project);
+  if (entry.started !== null) {
+    if (Date.now() - entry.started < LOAD_TIMEOUT_MS) return;
+    Object.assign(entry, { started: null, error: offline("threads") });
+    return signal();
+  }
+  const again = entry.error && entry.opened !== shared("bakers.projectAt");
+  if (entry.stale || again || !(entry.loaded || entry.error)) invalidate("threads", project);
+  else void readLabels(project); // its workspace may be known only now
 }

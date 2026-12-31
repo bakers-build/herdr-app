@@ -1,10 +1,9 @@
 // Ending a thread: asked first, never sent before the primary button.
 import { beforeEach, expect, test } from "bun:test";
 import { resetMod } from "../fixtures/shop";
-import { read, terminalOf, thread } from "../fixtures/threads";
+import { read, terminalOf, thread, reread } from "../fixtures/threads";
 import { click, env, fetched, find, flush, load, mount, reset, texts, tools } from "../harness";
 
-const store: any = await import("../../mods/bakers/thread/store.js");
 const { get }: any = await import("../../mods/bakers/core/registry.js");
 
 beforeEach(() => {
@@ -47,7 +46,7 @@ test("End thread ends it and asks for a read", async () => {
   expect(sent()).toEqual([["bakers_thread_end", { thread: "a" }]]);
   expect(closed()).toBe(true);
   const before = fetched().length;
-  await store.serve();
+  await reread();
   expect(fetched().length).toBeGreaterThan(before);
 });
 

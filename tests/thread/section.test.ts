@@ -1,10 +1,18 @@
 // The tab Threads beside the open project (route thread.list).
 import { beforeEach, expect, test } from "bun:test";
 import { resetMod, settled } from "../fixtures/shop";
-import { broken, CORE, intercept, opened, read, terminalOf, thread } from "../fixtures/threads";
+import {
+  broken,
+  CORE,
+  intercept,
+  opened,
+  read,
+  terminalOf,
+  thread,
+  reread,
+} from "../fixtures/threads";
 import { click, env, find, fireTimers, flush, load, mount, reset, runs, texts } from "../harness";
 
-const store: any = await import("../../mods/bakers/thread/store.js");
 const { sideTabs }: any = await import("../../mods/bakers/core/side.js");
 
 beforeEach(() => {
@@ -75,14 +83,14 @@ test("no threads reads None only once they were read", async () => {
   await opened([]);
   const copy = await panel();
   expect(texts(section(copy))).toEqual(["Threads", "New thread", "Loading…"]);
-  await store.serve();
+  await reread();
   expect(texts(section(copy))).toEqual(["Threads", "New thread", "None"]);
 });
 
 test("a failed read shows Retry, never None, and keeps the rows", async () => {
   await opened([]);
   const heal = intercept("/bb_thread/", broken);
-  await store.serve();
+  await reread();
   const copy = await panel();
   expect(texts(section(copy))).toEqual([
     "Threads",
@@ -93,7 +101,7 @@ test("a failed read shows Retry, never None, and keeps the rows", async () => {
   heal();
   find(section(copy), "retry").calls.on_click[0]({}, { notify() {} });
   await flush(2);
-  await store.serve();
+  await reread();
   expect(texts(section(copy))).toEqual(["Threads", "New thread", "None"]);
 });
 
@@ -104,7 +112,7 @@ test("a thread's new state shows without opening the project again", async () =>
   expect(row(copy, "t1")).toContain("Waiting for its runner");
   threads[0] = thread("t1", "running");
   env.terminals = [terminalOf("t1")];
-  await store.serve(Date.now() + 5000);
+  await reread();
   expect(row(copy, "t1")).toEqual([
     "Title t1",
     "Main thread · cw-macbook · acme-shop · running · host",

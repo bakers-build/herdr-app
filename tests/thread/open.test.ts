@@ -2,7 +2,7 @@
 // and Start.
 import { beforeEach, expect, test } from "bun:test";
 import { resetMod } from "../fixtures/shop";
-import { read, terminalOf, thread } from "../fixtures/threads";
+import { read, terminalOf, thread, reread } from "../fixtures/threads";
 import {
   click,
   env,
@@ -17,7 +17,6 @@ import {
   tools,
 } from "../harness";
 
-const store: any = await import("../../mods/bakers/thread/store.js");
 const { get }: any = await import("../../mods/bakers/core/registry.js");
 
 beforeEach(() => {
@@ -30,7 +29,7 @@ const opened = () => env.calls.filter((c) => c.fn === "openOverlay").map((c) => 
 /** Whether a read is due that nobody but a request asked for. */
 async function asksForRead() {
   const before = fetched().length;
-  await store.serve();
+  await reread();
   return fetched().length > before;
 }
 

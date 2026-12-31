@@ -1,25 +1,59 @@
 // thread/store: when the open project's threads are read, and what stays when a read fails.
-import { beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { resetMod } from "../fixtures/shop";
 import { broken, intercept, opened, read, thread } from "../fixtures/threads";
 import { env, fetched, flush, reset, tools } from "../harness";
 
 const store: any = await import("../../mods/bakers/thread/store.js");
 const project: any = await import("../../mods/bakers/project/state.js");
+const stale: any = await import("../../mods/bakers/core/stale.js");
+const { all }: any = await import("../../mods/bakers/core/registry.js");
 const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
 
+const START = Date.now();
 beforeEach(() => {
   reset();
   resetMod();
+  setSystemTime(new Date(START));
 });
+afterEach(() => setSystemTime());
 
-const reads = () => fetched().filter((u) => u.includes("/bb_thread/bb_thread?")).length;
+/** Every thread of a project, in full. */
+const lists = () =>
+  fetched().filter(
+    (u) =>
+      u.includes("/bb_thread/bb_thread?") &&
+      u.includes("[path]=project_id.id") &&
+      !u.includes("[path]=changed") &&
+      !u.includes("page[limit]=1&"),
+  ).length;
+/** The questions what changed. */
+const rounds = () =>
+  fetched().filter((u) => u.includes("/bb_thread/bb_thread?") && u.includes("[path]=changed"))
+    .length;
+const reads = () => lists() + rounds();
 const uuids = (p: string) => store.threadsOf(p).map((t: any) => t.uuid);
-const START = Date.now();
-/** The window task's tick `s` seconds after the start. */
+const iso = (s: number) => new Date(START + s * 1000).toISOString();
+/** The window's tasks `s` seconds after the start. */
 const tick = async (s: number) => {
-  await store.serve(START + s * 1000);
+  setSystemTime(new Date(START + s * 1000));
+  store.openStale();
+  void stale.serve();
   await flush(4);
+};
+/** Something wrote; the window's look at `s` seconds. */
+const signalled = async (s: number) => {
+  stale.written();
+  await tick(s);
+};
+const show = (kind: string | null) => {
+  env.shared["bakers.front"] = null;
+  findNode(env.layout, "center").active = kind ? `detail-${kind}` : "main";
+};
+/** Opens a project as the tree does, `at` seconds after the start. */
+const open = (uuid: string, at: number) => {
+  project.selectProject(uuid);
+  env.shared["bakers.projectAt"] = START + at * 1000;
 };
 
 test("reads only while the project is in front", async () => {
@@ -39,38 +73,156 @@ test("reads only while the project is in front", async () => {
   expect(store.stateOf("p1")).toEqual({ loaded: true, error: null });
 });
 
-test("every 5 s while a thread waits or runs", async () => {
-  await opened([thread("t1", "waiting"), thread("t2", "ended")]);
-  for (const s of [0, 1, 4]) await tick(s);
-  expect(reads()).toBe(1);
-  await tick(5);
-  expect(reads()).toBe(2);
+test("an open project sends nothing for ten minutes while a thread runs", async () => {
+  await opened([thread("t1", "waiting"), thread("t2")]);
+  await tick(0);
+  expect(lists()).toBe(1);
+  env.calls.length = 0;
+  for (let s = 1; s <= 600; s += 3) await tick(s);
+  expect(fetched()).toEqual([]);
 });
 
-test("every 30 s while none does", async () => {
-  await opened([thread("t1", "new"), thread("t2", "ended")]);
-  for (const s of [0, 5, 29]) await tick(s);
-  expect(reads()).toBe(1);
-  await tick(30);
-  expect(reads()).toBe(2);
+test("a signal asks only for what changed; the others stay the same objects", async () => {
+  const threads = [thread("t1"), thread("t2"), thread("t3", "ended")].map((t) => ({
+    ...t,
+    changed: iso(0),
+    runs: t.runs.map((r: any) => ({ ...r, changed: iso(0) })),
+  }));
+  await opened(threads);
+  await tick(0);
+  const [t1] = store.threadsOf("p1").filter((t: any) => t.uuid === "t1");
+  env.calls.length = 0;
+  Object.assign(threads[1], { state: "ended", changed: iso(100) });
+  threads.push({ ...thread("t4", "new"), changed: iso(100) });
+  await signalled(1);
+  expect([lists(), rounds()]).toEqual([0, 1]);
+  expect(store.threadOf("t2").state).toBe("ended");
+  expect(uuids("p1").slice(0, 2).sort()).toEqual(["t1", "t4"]); // the ended ones stand last
+  expect(store.threadOf("t1")).toBe(t1);
 });
 
-test("at once for a project just selected or opened again, and when asked", async () => {
+test("at once for a project just selected; opened again without a change it is not read", async () => {
   await opened([thread("t1", "ended"), thread("t2", "ended", { project: "p2" })]);
   await tick(0);
-  project.selectProject("p2");
+  open("p2", 1);
   await tick(1);
   expect(uuids("p2")).toEqual(["t2"]);
-  project.selectProject("p1");
+  expect(lists()).toBe(2);
+  open("p1", 2);
   await tick(2);
-  expect(reads()).toBe(3);
-  env.shared["bakers.projectAt"] = 1; // opened again
+  open("p1", 3);
   await tick(3);
-  expect(reads()).toBe(4);
+  expect(reads()).toBe(2);
   store.requestThreads();
   await tick(4);
   await tick(5);
-  expect(reads()).toBe(5);
+  expect([lists(), rounds()]).toEqual([2, 1]);
+});
+
+test("a project not in front is stale and read when opened, also when another was in front", async () => {
+  const threads = [thread("t1"), thread("t2", "running", { project: "p2" })];
+  await opened(threads);
+  await tick(0);
+  open("p2", 1);
+  await tick(1);
+  env.calls.length = 0;
+  threads.push(thread("t3", "new"));
+  await signalled(2);
+  expect(rounds()).toBe(1); // p2's
+  expect(uuids("p1")).toEqual(["t1"]);
+  open("p1", 3);
+  await tick(3);
+  expect([lists(), rounds()]).toEqual([0, 2]);
+  expect(uuids("p1").sort()).toEqual(["t1", "t3"]);
+  await tick(4);
+  expect(rounds()).toBe(2);
+});
+
+test("one that comes back from Herdr's terminals is read when stale", async () => {
+  await read([thread("t1")]);
+  show(null);
+  env.calls.length = 0;
+  await signalled(1);
+  expect(reads()).toBe(0);
+  show("project"); // Herdr showed it, nobody opened it
+  await tick(2);
+  expect(rounds()).toBe(1);
+  await tick(3);
+  expect(rounds()).toBe(1);
+});
+
+test("a full read drops a thread gone from the server; a signal does not", async () => {
+  const threads = [thread("t1"), thread("t2")];
+  await read(threads);
+  threads.pop();
+  await signalled(1);
+  expect(uuids("p1").sort()).toEqual(["t1", "t2"]);
+  stale.invalidate();
+  await tick(2);
+  expect(uuids("p1")).toEqual(["t1"]);
+});
+
+test("after Refresh a project opened later loses its deleted threads", async () => {
+  const threads = [thread("t1"), thread("t2"), thread("t9", "running", { project: "p2" })];
+  await read(threads);
+  open("p2", 1);
+  await tick(1);
+  threads.splice(1, 1);
+  stale.invalidate();
+  await tick(2);
+  open("p1", 3);
+  await tick(3);
+  expect(uuids("p1")).toEqual(["t1"]);
+  // likewise when no project was in front
+  show(null);
+  threads.shift();
+  stale.invalidate();
+  await tick(4);
+  show("project");
+  await tick(5);
+  expect(uuids("p1")).toEqual([]);
+});
+
+test("a thread ended here is read at once, beside a hanging round", async () => {
+  const threads = [thread("t1")];
+  await read(threads);
+  const heal = intercept("/bb_thread/", () => new Promise(() => {}));
+  await signalled(1);
+  heal();
+  threads[0] = thread("t1", "ended");
+  store.requestThreads();
+  void stale.serveAsked();
+  await flush(4);
+  expect(store.threadOf("t1").state).toBe("ended");
+});
+
+test("a failed read keeps the rows and waits for Retry or for being opened again", async () => {
+  await read([thread("t1")]);
+  const heal = intercept("/bb_thread/", broken);
+  await signalled(1);
+  expect(uuids("p1")).toEqual(["t1"]);
+  expect(store.stateOf("p1").error.message).toBe("HTTP 500: bb_thread/bb_thread");
+  env.calls.length = 0;
+  for (let s = 2; s <= 12; s++) await tick(s);
+  expect(fetched()).toEqual([]);
+  heal();
+  open("p1", 13);
+  await tick(13);
+  expect(store.stateOf("p1")).toEqual({ loaded: true, error: null });
+  expect(rounds()).toBe(1);
+});
+
+test("a first read that fails is not repeated until the project is opened again", async () => {
+  await opened([thread("t1")]);
+  const heal = intercept("/bb_thread/", broken);
+  await tick(0);
+  env.calls.length = 0;
+  for (let s = 1; s <= 5; s++) await tick(s);
+  expect(fetched()).toEqual([]);
+  heal();
+  open("p1", 6);
+  await tick(6);
+  expect(uuids("p1")).toEqual(["t1"]);
 });
 
 test("a late answer of another project never shows under the open one", async () => {
@@ -85,8 +237,7 @@ test("a late answer of another project never shows under the open one", async ()
       });
     return answer;
   };
-  void store.serve(START);
-  await flush(4);
+  await tick(0);
   project.selectProject("p2");
   await tick(1);
   expect(uuids("p2")).toEqual(["t2"]);
@@ -95,28 +246,67 @@ test("a late answer of another project never shows under the open one", async ()
   expect(uuids("p2")).toEqual(["t2"]);
 });
 
-test("a request during a read is answered by a read of its own, never two at once", async () => {
+test("a request during a read has one of its own, and the older answer is dropped", async () => {
   const threads = [thread("t1")];
   await opened(threads);
   let release = () => {};
-  const stop = intercept(
-    "/bb_thread/bb_thread",
-    () =>
-      new Promise((_ok, no) => {
-        release = () => no(new Error("gone"));
-      }),
-  );
-  void store.serve(START);
-  await flush(4);
+  const real = env.fetch;
+  env.fetch = async (url: string, o?: any) => {
+    const answer = await real(url, o);
+    await new Promise<void>((ok) => {
+      const before = release;
+      release = () => {
+        before();
+        ok();
+      };
+    });
+    return answer;
+  };
+  await tick(0);
+  env.fetch = real;
+  threads[0] = thread("t1", "ended");
   store.requestThreads();
   await tick(1);
-  expect(reads()).toBe(1);
+  expect(store.threadOf("t1").state).toBe("ended");
   release();
-  await flush(4);
-  stop();
+  await flush(10);
+  expect(store.threadOf("t1").state).toBe("ended");
+});
+
+test("an overtaken round that fails leaves the newer read alone", async () => {
+  const threads = [thread("t1")];
+  await read(threads);
+  let fail = () => {};
+  const heal = intercept(
+    "/bb_thread/",
+    () =>
+      new Promise((_ok, no) => {
+        fail = () => no(new Error("gone"));
+      }),
+  );
+  await signalled(1);
+  heal();
+  let answer = () => {};
+  const real = env.fetch;
+  env.fetch = async (url: string, o?: any) => {
+    await new Promise<void>((ok) => {
+      const before = answer;
+      answer = () => {
+        before();
+        ok();
+      };
+    });
+    return real(url, o);
+  };
+  store.requestThreads();
   await tick(2);
-  expect(reads()).toBe(2);
-  expect(uuids("p1")).toEqual(["t1"]);
+  fail();
+  await flush(4);
+  expect(store.stateOf("p1").error).toBeNull();
+  env.fetch = real;
+  answer();
+  await flush(10);
+  expect(store.stateOf("p1")).toEqual({ loaded: true, error: null });
 });
 
 test("a failed read keeps the rows and sets the error; the next good one clears it", async () => {
@@ -143,8 +333,7 @@ test("a first read that failed is not loaded: nobody takes it for an empty list"
 test("a read open for 30 s fails as offline, and the next one is due", async () => {
   await opened([thread("t1")]);
   const heal = intercept("/bb_thread/", () => new Promise(() => {}));
-  void store.serve(START);
-  await flush(4);
+  await tick(0);
   await tick(29);
   expect(store.stateOf("p1").error).toBeNull();
   heal();
@@ -210,12 +399,27 @@ test("labels: read once per project, again when asked; a failure is told", async
   const before = labelReads();
   expect(store.labelsOf("p1")).toEqual({ labels: [], error: null, loaded: false });
   await tick(0);
-  await tick(30);
+  await signalled(30);
   expect(labelReads() - before).toBe(1);
   expect(store.labelsOf("p1")).toEqual({ labels: ["agent:claude"], error: null, loaded: true });
-  intercept("/bb_term/", broken);
-  store.requestThreads();
+  const heal = intercept("/bb_term/", broken);
+  stale.invalidate();
   await tick(31);
   expect(store.labelsOf("p1")).toMatchObject({ labels: ["agent:claude"], loaded: true });
   expect(store.labelsOf("p1").error.message).toBe("HTTP 500: bb_term/label");
+  heal();
+  store.requestThreads();
+  await tick(32);
+  expect(store.labelsOf("p1")).toMatchObject({ labels: ["agent:claude"], error: null });
+});
+
+test("the threads are read by the window's own tasks", async () => {
+  await opened([thread("t1")]);
+  const task = all("window.task").find((t: any) => t.id === "thread.opened");
+  expect(task.every).toBe(1000);
+  task.run();
+  await stale.serveAsked();
+  await flush(4);
+  expect(uuids("p1")).toEqual(["t1"]);
+  expect(all("window.task").some((t: any) => t.id === "thread.refresh")).toBe(false);
 });
