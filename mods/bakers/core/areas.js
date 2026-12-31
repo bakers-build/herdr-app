@@ -11,8 +11,8 @@
 //   want()     { kids: { id, terminal }[], active, visible }: the terminals, the shown child and
 //              whether the place is on screen; null leaves the area alone
 // Nothing here starts, ends, moves or relabels a terminal.
-import { layout, notify, run, setShared, shared } from "herdr";
-import { asWanted, focusedBlock, giveBackKeyboard, putBack, returnKeyboard } from "./front.js";
+import { layout, notify, run, shared } from "herdr";
+import { asWanted, objectInFront, putBack } from "./front.js";
 import {
   asShown,
   findNode,
@@ -24,6 +24,13 @@ import {
   withNode,
   withoutNode,
 } from "./herdr.js";
+import {
+  awaitTerminal,
+  dropAwaited,
+  focusedBlock,
+  giveBack,
+  terminalsOnScreen,
+} from "./keyboard.js";
 import { all } from "./registry.js";
 import { signal } from "./signal.js";
 
@@ -33,8 +40,6 @@ import { signal } from "./signal.js";
 
 /** layout() may tell the state before a command for this long. */
 const LAG_MS = 2000;
-/** A terminal not shown within this time does not get the keyboard any more. */
-const FOCUS_MS = 5000;
 
 /** @type {Map<string, { key: string, at: number }>} what was written last, by area and by select */
 const written = new Map();
@@ -133,11 +138,7 @@ function place(root, area, want) {
  *  @param {Area} area @param {Kid[]} kids @param {string} reason */
 function refused(area, kids, reason) {
   failed.set(area.id, keyOf(kids));
-  const ask = /** @type {{ terminal: string } | null} */ (shared("bakers.focus"));
-  if (ask && kids.some((k) => k.terminal === ask.terminal)) {
-    setShared("bakers.focus", null);
-    giveBackKeyboard();
-  }
+  if (dropAwaited(kids.map((k) => k.terminal))) giveBack(objectInFront());
   notify({ title: `${area.label} not updated`, body: reason, level: "error" });
   signal(); // the view in its place says so
 }
@@ -161,17 +162,6 @@ async function write(tree, parts, now) {
   syncAreas();
 }
 
-/** Gives the asked terminal the keyboard once its block shows: Herdr finds only a visible one.
- *  @param {Set<string>} shown the terminals on screen @param {number} now */
-function settleFocus(shown, now) {
-  const ask = /** @type {{ terminal: string, at: number } | null} */ (shared("bakers.focus"));
-  if (!ask) return;
-  const late = now - ask.at > FOCUS_MS;
-  if (!late && !shown.has(ask.terminal)) return;
-  if (!late) run("pane.focus", { terminal: ask.terminal });
-  setShared("bakers.focus", null);
-}
-
 /** Switches the area's stack when another child is wanted; when the covered terminal had the keyboard,
  *  the next one gets it, or the detail. @param {any} root @param {Area} area
  *  @param {Want} want @param {number} now */
@@ -184,9 +174,8 @@ function select(root, area, want, now) {
   const typed = focusedBlock();
   const next = want.kids.find((k) => k.id === want.active);
   if (typed && stack.children?.some((/** @type {any} */ c) => c.content?.terminal === typed)) {
-    if (!next) giveBackKeyboard();
-    else if (next.terminal !== typed)
-      setShared("bakers.focus", { terminal: next.terminal, at: now });
+    if (!next) giveBack(objectInFront());
+    else if (next.terminal !== typed) awaitTerminal(next.terminal, now);
   }
   run("layout.select", { stack: area.stack, child: want.active });
 }
@@ -198,7 +187,6 @@ function select(root, area, want, now) {
  * @param {number} [now]
  */
 export function syncAreas(now = Date.now()) {
-  returnKeyboard();
   const root = layout();
   const free = pending === null || now - pending.at >= GIVE_UP;
   /** @type {Set<string>} */
@@ -228,7 +216,7 @@ export function syncAreas(now = Date.now()) {
       parts.push({ area, kids: want.kids });
     } else refused(area, want.kids, `the layout has no ${area.parent} for it`);
   }
-  settleFocus(shown, now);
+  terminalsOnScreen(shown, now);
   if (!parts.length) return;
   asWanted(next);
   asShown(next);
@@ -237,7 +225,7 @@ export function syncAreas(now = Date.now()) {
 
 /** Gives a terminal of an area the keyboard as soon as it shows. @param {string} terminal */
 export function focusTerminal(terminal) {
-  setShared("bakers.focus", { terminal, at: Date.now() });
+  awaitTerminal(terminal, Date.now());
   failed.clear();
   syncAreas();
 }

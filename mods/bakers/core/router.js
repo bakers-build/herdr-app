@@ -1,7 +1,8 @@
 // core/router: finds the view a route names and opens a route as an overlay. Each module's
 // register.js registers its routes as { view, open? }; `open` holds the route's fixed
 // openOverlay fields (kind, width, height, modal, frame, key, keep).
-import { openOverlay, run } from "herdr";
+import { openOverlay } from "herdr";
+import { focusPane } from "./keyboard.js";
 import { get } from "./registry.js";
 
 /**
@@ -59,6 +60,6 @@ export function openTerminal(route, params, terminal) {
       ],
     },
   });
-  run("pane.focus", { terminal });
+  focusPane({ terminal });
   return id;
 }

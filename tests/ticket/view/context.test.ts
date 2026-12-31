@@ -1099,7 +1099,7 @@ test("a label's removal is over only once the ticket was read after it", async (
 
 /** An overlay over the open ticket that a key closes, between two ticks; who gets the keyboard. */
 async function overlayCloses(whileOpen = () => {}) {
-  const front: any = await import("../../../mods/bakers/core/front.js");
+  const { inFront: front } = await import("../../fixtures/front");
   const Bakers = await load("bakers/main.js");
   front.returnKeyboard();
   env.shared["bakers.keyboard"] = null;
@@ -1232,7 +1232,7 @@ test("a form saved under an overlay leaves the keyboard to the tree", async () =
     key(find(copy.render(), "ticket-panel"), "cmd-enter");
     inputs.input("title").blur(); // the overlay has the keyboard
   };
-  const front: any = await import("../../../mods/bakers/core/front.js");
+  const { inFront: front } = await import("../../fixtures/front");
   front.returnKeyboard();
   env.shared["bakers.keyboard"] = null;
   const Bakers = await load("bakers/main.js");

@@ -102,6 +102,19 @@ test("a module uses another module only through its public parts, never its view
   expect(show(bad)).toEqual([]);
 });
 
+test("only core/keyboard.js gives the keyboard, from one state", async () => {
+  const GIVES = ['"pane.focus"', 'setShared("bakers.focus"', 'share("bakers.keyboard"'];
+  const bad: string[] = [];
+  for (const f of await files(ROOT)) {
+    if (rel(f) === "core/keyboard.js") continue;
+    const src = await readFile(f, "utf8");
+    for (const way of GIVES) if (src.includes(way)) bad.push(`${rel(f)}: ${way}`);
+    if (parts(f)[0] === "core" && /\blet (owed|given|typed|trees)\b/.test(src))
+      bad.push(`${rel(f)}: a flag of its own`);
+  }
+  expect(bad).toEqual([]);
+});
+
 test("reads only in repository.js (JSON:API), writes only in commands.js (bakers tools)", async () => {
   const bad: string[] = [];
   for (const f of await files(ROOT)) {

@@ -11,7 +11,7 @@ import { runReason, runTerminal } from "../terminal.js";
 import { ticketActions } from "../operations/actions.js";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
-import { askKeyboard } from "../../core/front.js";
+import { giveObject } from "../../core/keyboard.js";
 import { nextSideTab } from "../../core/side.js";
 import { share } from "../../core/signal.js";
 import { formKey } from "../../form/keys.js";
@@ -180,7 +180,7 @@ export class TicketDocument {
         if (r.success) notify({ title: r.success, level: "success" });
         if (f === this.editor) {
           this.editor = null;
-          if (f.inputs.focused) askKeyboard();
+          if (f.inputs.focused) giveObject();
         }
         requestTicket(this.id);
       }
@@ -198,7 +198,7 @@ export class TicketDocument {
       if (what === "submit") this.send(active, active.def.defaultVariant, cx);
       else if (what === "cancel") {
         this.editor = null;
-        askKeyboard(); // the field that had it is gone
+        giveObject(); // the field that had it is gone
       } else return false;
     } else if (k === "d") return this.nextDoc();
     else if (k === "t") nextSideTab("ticket", this.id);

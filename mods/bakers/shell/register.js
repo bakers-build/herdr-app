@@ -2,7 +2,8 @@
 // panel buttons, Herdr's spaces and terminals in cmd-K, and the window tasks that keep the layout to what is in front.
 import { shared } from "herdr";
 import { syncAreas } from "../core/areas.js";
-import { followTerminals, returnKeyboard, syncWidth } from "../core/front.js";
+import { followTerminals, objectInFront, syncWidth } from "../core/front.js";
+import { tick } from "../core/keyboard.js";
 import { define } from "../core/registry.js";
 import { syncSide } from "../core/side.js";
 import { showSpaceTab, spaceRows } from "./palette.js";
@@ -27,7 +28,7 @@ export function register() {
     every: 250,
     run: () => {
       followTerminals();
-      returnKeyboard();
+      tick(objectInFront());
       syncWidth();
       syncSide();
     },
