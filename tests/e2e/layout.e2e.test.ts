@@ -65,7 +65,17 @@ const at = (name: string) => `.on_window_mouse_move(probe(${name}))`;
 /** What the copy's files get: [the text, which occurs once, what follows it]. */
 const PATCHES: Record<string, [string, string][]> = {
   "ticket/view/follower.js": [[".id(id)", at("id")]],
-  "project/view/context.js": [['.id("project-panel")', at('"project-panel"')]],
+  "project/view/context.js": [
+    ['.id("project-panel")', at('"project-panel"')],
+    [
+      'button("project-more", "...", () => openMenu(moreItems(uuid)), { h: 24, px: 0 })',
+      at('"project-more"'),
+    ],
+  ],
+  // the row says in its name which button it has
+  "runner/view/spaces.js": [
+    [".id(`space-${r.runner}`)", at('"space-" + r.label + (there ? "-show" : "-open")')],
+  ],
   "shell/view/side.js": [
     ['.id("side-tabs")', at('"side"')],
     [`.id(\`side-tab-\${id}\`)`, at('"side/" + id')],
@@ -948,6 +958,45 @@ describe.skipIf(!ON)("the tree layout", () => {
     await Bun.sleep(1500);
     expect(old()).toEqual(["Tickets"]);
     expect(statusErrors(cli("status").json)).toEqual([]);
+  }, 60_000);
+
+  test("Spaces... of a project makes the space of a runner's folder, shows it the next time and follows its end", async () => {
+    const row = "space-claim-capacity-online"; // its folder is /tmp (tests/contract/threads.php)
+    const spaces = () => cli("ls").json.spaces.filter((s: any) => s.folder === "/tmp");
+    const modal = async (button: string) => {
+      await openProject();
+      await Bun.sleep(700); // the panel takes its width, and the header with it
+      await press("project-more");
+      await press("pick-0");
+      return (await boxes(`${row}-${button}`))[`${row}-${button}`];
+    };
+    /** The row's button: at its right end, in its last line. */
+    const pressLast = (b: Place) =>
+      click(Math.round(b.x + b.width - 20), Math.round(b.y + b.height - 22));
+
+    // this computer is known by its machine_id, which the window reads after its start
+    pressLast(await modal("open"));
+    await inFront("main");
+    await until("the space", () => spaces().length === 1);
+    expect(overlays()).not.toContain("bakers");
+
+    pressLast(await modal("show"));
+    await inFront("main");
+    expect(spaces()).toHaveLength(1);
+    expect(overlays()).not.toContain("bakers");
+
+    const closes = () => until("the modal to close", () => !overlays().includes("bakers"));
+    await modal("show");
+    xdotool("key", "Escape");
+    await closes();
+
+    // no press, no key: the open modal draws itself anew
+    await modal("show");
+    run("space.close", { id: spaces()[0].id, confirmed: true });
+    const { x, y } = (await boxes(`${row}-open`))[`${row}-open`];
+    click(Math.round(x + 60), Math.round(y - 30)); // the next space's terminal took the keyboard
+    xdotool("key", "Escape");
+    await closes();
   }, 60_000);
 
   test("the first space made after a start without any comes to the front", async () => {

@@ -154,6 +154,12 @@ export async function startWindow(o: {
     signIn(env, tmp, o.server);
     o.log("bakers CLI signed in (client credentials, connection e2e)");
 
+    // This computer is the machine whose runners the seed gives a folder (tests/contract/threads.php).
+    writeFileSync(
+      join(env.BAKERS_HOME, "machine.config.js"),
+      'export default { machine_id: "claim-capacity-host" };\n',
+    );
+
     // As for a person who knows Herdr: no welcome over the window, which no command closes, and no word
     // of an update.
     writeFileSync(
