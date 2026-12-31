@@ -13,12 +13,12 @@ import {
   drushScript,
   execIn,
   FIXTURES,
-  PREPARED,
   prepare,
   preparedStamp,
   runIdle,
   seedHash,
   sh,
+  startFrom,
   whyPrepare,
 } from "./prepare";
 
@@ -52,8 +52,9 @@ async function healthy(url: string, ms: number) {
   throw new Error(`the server at ${url} did not answer within ${ms} ms`);
 }
 
-/** Pulls the server image and sees to it that the prepared server is made from it and today's seed. */
-function ensurePrepared(name: string, log: (line: string) => void) {
+/** Pulls the server image and sees to it that the prepared server is made from it and today's seed;
+ *  returns the prepared image's ID. */
+function ensurePrepared(name: string, log: (line: string) => void): string {
   log(`pulling ${IMAGE}`);
   sh(["docker", "pull", "-q", "--platform", "linux/amd64", IMAGE], "docker pull");
   // the tag moves: the log keeps which build this run saw
@@ -61,10 +62,14 @@ function ensurePrepared(name: string, log: (line: string) => void) {
     sh(["docker", "image", "inspect", "-f", format, IMAGE], "docker image inspect").trim();
   log(inspect('{{join .RepoDigests " "}} created {{.Created}}'));
   const stamp = { image: inspect("{{.Id}}"), seed: seedHash() };
-  const why = whyPrepare(preparedStamp(), stamp);
-  if (!why) return log("reusing the prepared server");
+  const have = preparedStamp();
+  const why = whyPrepare(have, stamp);
+  if (have && !why) {
+    log("reusing the prepared server");
+    return have.id;
+  }
   log(`preparing the server: ${why}`);
-  prepare({ name, image: IMAGE, stamp, log });
+  return prepare({ name, image: IMAGE, stamp, log });
 }
 
 /** Renews what ages in a prepared server; returns a new API key. */
@@ -93,8 +98,10 @@ export async function startServer(o: {
     Bun.spawnSync(["docker", "rm", "-f", name, `${name}-prepare`]);
   };
   stop();
-  ensurePrepared(name, step);
-  runIdle(name, PREPARED, ["-p", `127.0.0.1:${o.port}:8080`]);
+  startFrom(
+    () => ensurePrepared(name, step),
+    (id) => runIdle(name, id, ["-p", `127.0.0.1:${o.port}:8080`]),
+  );
   const key = renew(name, step);
   const fixtures = JSON.parse(execIn(name, `cat ${FIXTURES}`, "fixtures"));
   sh(

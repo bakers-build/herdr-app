@@ -6,7 +6,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-export const PREPARED = "herdr-bakers-server:prepared";
+const PREPARED = "herdr-bakers-server:prepared";
 /** Where the prepared server keeps the seed's own report. */
 export const FIXTURES = "/tmp/e2e/fixtures.json";
 
@@ -68,24 +68,40 @@ export function whyPrepare(have: Stamp | null, want: Stamp): string | null {
   return null;
 }
 
-/** What the prepared server there was made from; null without one. */
-export function preparedStamp(): Stamp | null {
-  const format = `{{index .Config.Labels "${LABELS.image}"}} {{index .Config.Labels "${LABELS.seed}"}}`;
+/** The prepared server there is, and what it was made from; null without one. */
+export function preparedStamp(): (Stamp & { id: string }) | null {
+  const format = `{{.Id}} {{index .Config.Labels "${LABELS.image}"}} {{index .Config.Labels "${LABELS.seed}"}}`;
   const r = Bun.spawnSync(["docker", "image", "inspect", "-f", format, PREPARED], {
     stderr: "ignore",
   });
   if (r.exitCode !== 0) return null;
-  const [image = "", seed = ""] = r.stdout.toString().trim().split(" ");
-  return { image, seed };
+  const [id = "", image = "", seed = ""] = r.stdout.toString().trim().split(" ");
+  return { id, image, seed };
 }
 
-/** Installs the server image on SQLite, seeds it and keeps the result as PREPARED. */
+const there = (id: string) =>
+  Bun.spawnSync(["docker", "image", "inspect", id], { stdout: "ignore", stderr: "ignore" })
+    .exitCode === 0;
+
+/** Starts a run from the image that `find` checked, by its ID: another branch's run may give the name
+ *  to its own at any time. When it removed that image meanwhile, `find` is asked once more. */
+export function startFrom(find: () => string, run: (id: string) => void, exists = there): void {
+  const id = find();
+  try {
+    run(id);
+  } catch (e) {
+    if (exists(id)) throw e;
+    run(find());
+  }
+}
+
+/** Installs the server image on SQLite, seeds it and keeps the result as PREPARED; returns its ID. */
 export function prepare(o: {
   name: string;
   image: string;
   stamp: Stamp;
   log(line: string): void;
-}): void {
+}): string {
   const name = `${o.name}-prepare`;
   const remove = () => Bun.spawnSync(["docker", "rm", "-f", name]);
   const exec = (script: string, what: string, user?: string) => execIn(name, script, what, user);
@@ -125,9 +141,10 @@ export function prepare(o: {
     const old = Bun.spawnSync(id, { stderr: "ignore" }).stdout.toString().trim();
     const labels = [`${LABELS.image}=${o.stamp.image}`, `${LABELS.seed}=${o.stamp.seed}`];
     const changes = labels.flatMap((l) => ["--change", `LABEL ${l}`]);
-    sh(["docker", "commit", ...changes, name, PREPARED], "docker commit");
+    const made = sh(["docker", "commit", ...changes, name, PREPARED], "docker commit").trim();
     // Another run may still use it: then it stays, without a name.
     if (old) Bun.spawnSync(["docker", "image", "rm", old], { stderr: "ignore" });
+    return made;
   } finally {
     remove();
   }

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CONTRACT_SERVER, E2E_SERVER, IMAGE } from "./server/bakers-server";
-import { seedHash, whyPrepare } from "./server/prepare";
+import { seedHash, startFrom, whyPrepare } from "./server/prepare";
 
 test("contract and e2e servers can run side by side", () => {
   expect(E2E_SERVER.name).not.toBe(CONTRACT_SERVER.name);
@@ -24,6 +24,30 @@ test("a prepared server is reused only for the same image and seed", () => {
   expect(whyPrepare(null, want)).toBe("none yet");
   expect(whyPrepare({ ...want, image: "sha256:b" }, want)).toBe("the server image changed");
   expect(whyPrepare({ ...want, seed: "2" }, want)).toBe("the seed changed");
+});
+
+test("a run starts from the very image it checked, and checks again once when that is gone", () => {
+  const start = (found: string[], gone: string[]) => {
+    const ran: string[] = [];
+    const left = [...found];
+    const run = (id: string) => {
+      ran.push(id);
+      if (gone.includes(id)) throw new Error(`no ${id}`);
+    };
+    const there = (id: string) => id !== "removed";
+    let error = "";
+    try {
+      startFrom(() => left.shift() ?? "none", run, there);
+    } catch (e) {
+      error = String(e);
+    }
+    return { ran, error };
+  };
+  expect(start(["one"], [])).toEqual({ ran: ["one"], error: "" });
+  // another run replaced it in between
+  expect(start(["removed", "two"], ["removed"])).toEqual({ ran: ["removed", "two"], error: "" });
+  // any other reason, such as a port in use, is told at once
+  expect(start(["one", "two"], ["one"])).toEqual({ ran: ["one"], error: "Error: no one" });
 });
 
 test("the seed's hash follows the content of every file that seeds", () => {
