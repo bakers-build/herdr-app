@@ -434,3 +434,78 @@ test("100 ticks with nothing noted send no request", async () => {
   }
   expect(fetched()).toEqual([]);
 });
+
+test("an older read of the open ticket that answers last keeps the newer comments", async () => {
+  bodies.w1 = { comments: [comment("c1", 0)] };
+  await start([ticket(1)], "SHOP-1");
+  await tick();
+  const real = env.fetch;
+  const held: (() => void)[] = [];
+  // the server answers with what it knew when it was asked
+  env.fetch = async (url: string, o?: any) => {
+    const answer = await real(url, o);
+    await new Promise<void>((ok) => held.push(ok));
+    return answer;
+  };
+  stale.invalidate("tickets", "SHOP-1");
+  await tick(0);
+  env.fetch = real;
+  bodies.w1 = { comments: [comment("c1", 0), comment("c2", 200)] };
+  await signalled();
+  const ids = () =>
+    tickets
+      .getStore()
+      .cached("SHOP-1")
+      .comments.map((c: any) => c.id);
+  expect(ids()).toEqual(["c1", "c2"]);
+  while (held.length) {
+    for (const ok of held.splice(0)) ok();
+    await flush();
+  }
+  expect(ids()).toEqual(["c1", "c2"]);
+});
+
+test("the selected ticket closed and opened again is no closed one any more", async () => {
+  await start([ticket(1), ticket(2)], "SHOP-2");
+  put(2, { state: "done", closed: true, changed: iso(100) });
+  await signalled();
+  expect(tickets.getStore().closedChanges().rows).toMatchObject([{ uuid: "w2", closed: true }]);
+  put(2, { state: "working", closed: false, changed: iso(200) });
+  await signalled();
+  expect(tickets.getStore().closedChanges().rows).toMatchObject([{ uuid: "w2", closed: false }]);
+});
+
+test("failed comments are over with their ticket's own read: the tickets read beside them did not fail", async () => {
+  bodies.w1 = { comments: [comment("c1", 0)] };
+  await start([ticket(1)], "SHOP-1");
+  await tick();
+  const real = env.fetch;
+  let fail = () => {};
+  env.fetch = async (url: string, o?: any) => {
+    if (!url.includes("/bb_comment/")) return real(url, o);
+    await new Promise<void>((ok) => {
+      fail = ok;
+    });
+    return new Response("down", { status: 500 }) as any;
+  };
+  await signalled();
+  fail(); // after the tickets have answered
+  await flush();
+  expect(tickets.getStore().failureOf("SHOP-1")).not.toBeNull();
+  env.fetch = real;
+  stale.invalidate("tickets", "SHOP-1"); // Retry in the ticket
+  await tick();
+  expect(tickets.getStore().failure()).toBeNull();
+});
+
+test("a ticket read on its own keeps its place among those that changed at the same time", async () => {
+  await start([ticket(1), ticket(2), ticket(3)]);
+  const order = () =>
+    tickets
+      .getStore()
+      .records()
+      .map((r: any) => r.id);
+  const before = order();
+  await tickets.getStore().ticket(before[0]);
+  expect(order()).toEqual(before);
+});

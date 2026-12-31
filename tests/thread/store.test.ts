@@ -7,6 +7,7 @@ import { env, fetched, flush, reset, tools } from "../harness";
 const store: any = await import("../../mods/bakers/thread/store.js");
 const project: any = await import("../../mods/bakers/project/state.js");
 const stale: any = await import("../../mods/bakers/core/stale.js");
+const { version }: any = await import("../../mods/bakers/core/signal.js");
 const { all }: any = await import("../../mods/bakers/core/registry.js");
 const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
 
@@ -181,6 +182,40 @@ test("after Refresh a project opened later loses its deleted threads", async () 
   show("project");
   await tick(5);
   expect(uuids("p1")).toEqual([]);
+});
+
+test("a read under way when Refresh comes does not keep a deleted thread", async () => {
+  const threads = [thread("t1"), thread("t2")];
+  await read(threads);
+  let release = () => {};
+  const gate = new Promise<void>((ok) => {
+    release = ok;
+  });
+  const real = env.fetch;
+  env.fetch = async (url: string, o?: any) => {
+    const answer = await real(url, o);
+    await gate;
+    return answer;
+  };
+  await signalled(1);
+  env.fetch = real;
+  show(null);
+  threads.pop();
+  stale.invalidate();
+  await tick(2);
+  release();
+  await flush(6);
+  show("project");
+  await tick(3);
+  expect(uuids("p1")).toEqual(["t1"]);
+});
+
+test("a round that changes no thread redraws nothing", async () => {
+  await read([thread("t1")]);
+  await signalled(1);
+  const before = version();
+  await signalled(2);
+  expect(version()).toBe(before);
 });
 
 test("a thread ended here is read at once, beside a hanging round", async () => {

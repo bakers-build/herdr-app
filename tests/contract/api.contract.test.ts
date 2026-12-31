@@ -16,6 +16,7 @@ const tickets: any = await import("../../mods/bakers/ticket/repository.js");
 const projects: any = await import("../../mods/bakers/project/repository.js");
 const runners: any = await import("../../mods/bakers/runner/repository.js");
 const machines: any = await import("../../mods/bakers/machine/repository.js");
+const { sameRow }: any = await import("../../mods/bakers/ticket/changes.js");
 const threads: any = await import("../../mods/bakers/thread/repository.js");
 const { asDetail, asProject }: any = await import("../../mods/bakers/project/model.js");
 
@@ -542,6 +543,17 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
     expect(all.newest).toEqual(await tickets.newestChange());
     const none = { tickets: NEVER, runs: NEVER };
     expect(await tickets.changedTickets(none)).toEqual({ tickets: [], newest: none });
+  });
+
+  test("a ticket read on its own draws the row a round draws", async () => {
+    const { tickets: rows } = await tickets.changedTickets({ tickets: 0, runs: 0 });
+    const some = rows.filter((t: any) => t.runs.length).slice(0, 5);
+    expect(some.length).toBeGreaterThan(0);
+    for (const row of [...some, rows.find((t: any) => t.id === TICKET)])
+      expect([row.identifier, sameRow(await tickets.readTicket(row.id), row)]).toEqual([
+        row.identifier,
+        true,
+      ]);
   });
 
   test("changedThreads since 0 gives what listThreads gives, changedComments the ticket's", async () => {

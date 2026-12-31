@@ -25,7 +25,8 @@ export const reads = {
     const open = selectedTicket();
     if (types.includes("comments") && open) {
       store.markStale();
-      work.push(store.readComments(open));
+      // its failure is kept with the ticket (failureOf): the tickets read beside it did not fail
+      work.push(store.readComments(open).catch(() => undefined));
     }
     if (types.includes("tickets") || types.includes("runs"))
       work.push(store.readChanges().then(publishMyRuns));

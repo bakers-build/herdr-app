@@ -677,7 +677,7 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
 | 3 s and 10 s after a start or an end that the server does not confirm yet | `invalidate("tickets", id)`, `invalidate("threads", project)` | that ticket; the project's threads |
 | a change made in the mod | the same | that ticket; the project's threads |
 | a ticket created in the mod | the same; `invalidate("tickets")` when the answer does not name it | that ticket; what changed |
-| a ticket selected and not read since the last refresh; Retry in the ticket | `invalidate("tickets", id)` | that ticket |
+| a ticket selected and not read since the last refresh, or marked; Retry in the ticket | `store.ensure(id)`; Retry: `invalidate("tickets", id)` | that ticket |
 | a project in front whose threads are unread, stale, or failed before it was opened again (`thread.opened`) | `invalidate("threads", project)` | its threads |
 
 - **A round** (`written()`, or a type without an id) begins 250 ms after the first cause, so that several become one.

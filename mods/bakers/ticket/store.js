@@ -289,13 +289,19 @@ export function createStore(api, options = {}) {
    *  refresh holds it. @param {any} ticket */
   const leaves = (ticket) => isClosed(ticket) && !tabs().includes(ticket.identifier);
 
-  /** Puts tickets read into the list; the others stay the same objects. @param {any[]} tickets */
+  /** Puts tickets read into the list, each in its place, so that no row moves under the mouse; the
+   *  others stay the same objects. @param {any[]} tickets */
   const place = (tickets) => {
     const rows = new Map(
       tickets.map(({ comments: _comments, description: _description, ...row }) => [row.id, row]),
     );
-    const kept = store.tickets.filter((/** @type {any} */ t) => !rows.has(t.id));
-    list([...kept, ...[...rows.values()].filter((row) => !leaves(row))]);
+    const read = new Set(rows.keys());
+    const held = store.tickets.map((/** @type {any} */ t) => {
+      const row = rows.get(t.id);
+      rows.delete(t.id);
+      return row ?? t;
+    });
+    list([...held, ...rows.values()].filter((t) => !read.has(t.id) || !leaves(t)));
   };
 
   /** What of a held detail is stale until it is opened. @param {string} uuid
@@ -310,8 +316,8 @@ export function createStore(api, options = {}) {
    *  @param {any} ticket @param {boolean} listed whether the list held it
    *  @returns {boolean} whether that is news */
   const turn = (ticket, listed) => {
-    if (!isClosed(ticket) && listed) return false;
     const before = turned.tickets.get(ticket.id);
+    if (!isClosed(ticket) && listed && !before) return false;
     if (before && sameRow(before, ticket)) return false;
     turned.tickets.set(ticket.id, ticket);
     return true;
@@ -379,6 +385,11 @@ export function createStore(api, options = {}) {
     const before = details.get(uuid);
     if (seq < (detailAt.get(uuid) ?? 0)) return before;
     keepBodies(ticket, before);
+    // Comments read after this read began know more than its answer.
+    if (before && seq < (commentsAt.get(uuid) ?? 0)) {
+      const read = before.comments.filter((/** @type {any} */ c) => c.loaded !== false);
+      ticket.comments = mergeComments(ticket.comments ?? [], read);
+    }
     const detail = detailOf(ticket);
     details.set(uuid, detail);
     detailAt.set(uuid, seq);

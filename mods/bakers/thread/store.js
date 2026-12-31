@@ -192,14 +192,15 @@ export async function readThreads(project) {
   try {
     const { threads, newest } = await ask(project, entry);
     if (seq !== entry.seq) return;
+    const news = threads !== entry.threads || !entry.loaded || entry.error !== null;
     Object.assign(entry, { threads, since: newest, loaded: true, error: null, started: null });
+    if (news) signal();
   } catch (e) {
     if (seq !== entry.seq) return; // the newer read tells
     Object.assign(entry, { error: e, started: null });
     signal();
     throw e;
   }
-  signal();
   void askReasons(project);
 }
 
@@ -208,7 +209,10 @@ export async function readThreads(project) {
 export function markStale({ full, but = null }) {
   for (const [project, entry] of entries) {
     entry.stale = project !== but;
-    if (full) entry.since = null;
+    if (!full) continue;
+    entry.since = null;
+    // A read under way may only know what changed: its answer is dropped.
+    if (project !== but) Object.assign(entry, { seq: entry.seq + 1, started: null });
   }
   if (full) for (const l of labels.values()) l.due = true;
 }
