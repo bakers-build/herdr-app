@@ -199,7 +199,7 @@ export const SCENES: Scene[] = [
     async show(w) {
       await openProject(w, w.project);
       await Bun.sleep(1500); // the panel has its width
-      w.click(1047, 62); // the header's "..."
+      w.click(1022, 63); // the header's "..."
       await overlayOpen(w);
       await Bun.sleep(900);
       w.key("Return"); // Spaces...
