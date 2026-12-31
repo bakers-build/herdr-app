@@ -288,3 +288,19 @@ test("a setting is written to its end, also when the modal is closed right after
   await flush();
   expect(tools()).toEqual([["bakers_conductor_update", { conductor: "c1", autostart: true }]]);
 });
+
+test("a start or stop that fails after the modal closed is told in a toast", async () => {
+  const { w, root } = await list({ jsonapi: { tickets: [] } });
+  w.runner = async () => ({ code: 1, stdout: "", stderr: "port in use" });
+  click(find(root(), "runner-c1-start"));
+  click(find(root(), "runner-c2-stop"));
+  await flush();
+  click(find(root(), "runner-c2-ask-yes"));
+  click(find(root(), "spaces-close"));
+  await store.serveJobs();
+  const told = env.calls.filter((c) => c.fn === "notify").map((c: any) => c.args[0]);
+  expect(told).toMatchObject([
+    { title: "cw-framework · acme-shop did not start", body: "port in use", level: "error" },
+    { title: "cw-macbook · acme-shop did not stop", body: "port in use", level: "error" },
+  ]);
+});

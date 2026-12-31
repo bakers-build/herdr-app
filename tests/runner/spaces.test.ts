@@ -2,7 +2,7 @@
 import { beforeEach, expect, test } from "bun:test";
 import { RUNNERS, type World, world } from "../fixtures/runners";
 import { resetMod } from "../fixtures/shop";
-import { click, env, find, fireTimers, flush, mount, reset, runs, texts } from "../harness";
+import { click, env, find, fireTimers, flush, key, mount, reset, runs, texts } from "../harness";
 
 const store: any = await import("../../mods/bakers/runner/store.js");
 const projects: any = await import("../../mods/bakers/project/state.js");
@@ -162,11 +162,31 @@ test("it redraws when a space, a machine or a runner changes, and only then", as
   expect(changed()).toBe(1);
 });
 
+test("without a row it redraws when the reason changes", async () => {
+  await opened({ runners: [RUNNERS[0]] });
+  const worker = (layout: string) => {
+    env.machines = [{ name: "worker", layout }];
+  };
+  let notified = 0;
+  const poll = () => {
+    for (const t of env.timers.filter((x) => x.every))
+      t.fn({ notify: () => notified++, spawn() {} });
+  };
+  worker("loading");
+  poll();
+  notified = 0;
+  worker("unavailable");
+  poll();
+  expect(notified).toBe(1);
+});
+
 test("Close and Esc close it", async () => {
   const view = await opened();
   click(find(view.render(), "spaces-close"));
   expect(closed()).toEqual([["o1"]]);
-  expect(view.handle.focused).toBe(true);
+  expect(view.handle.focused).toBe(true); // Esc reaches it
+  key(view.render(), "escape");
+  expect(closed()).toHaveLength(2);
 });
 
 test("AC14: with controls a row starts and stops its runner; without, it only says its state", async () => {

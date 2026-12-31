@@ -50,9 +50,11 @@ export default class Spaces {
     });
     follow(cx);
     // Herdr tells no change of its spaces and machines, nor of a runner's start or stop to a dialog.
-    poll(cx, () =>
-      this.rows().map((r) => [r, spaceOf(r)?.id, this.def.controls && runnerStatus(r.runner)]),
-    );
+    poll(cx, () => {
+      const rows = this.rows();
+      if (!rows.length) return this.def?.empty(this.id);
+      return rows.map((r) => [r, spaceOf(r)?.id, this.def.controls && runnerStatus(r.runner)]);
+    });
   }
 
   /** @returns {SpaceRow[]} */

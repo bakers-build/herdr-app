@@ -169,6 +169,16 @@ test("AC12: a folder that is gone: a message, no space, also with a space left o
   expect(await refused()).toBe("The folder is gone: /work/acme-shop");
 });
 
+test("AC12: a folder one may not read is not called gone", async () => {
+  await served([{ ...RUNNERS[0], folder: "/home/pg/shop" }]);
+  w.folder = async () => ({ code: 1, stdout: "", stderr: "" }); // test says nothing more
+  const denied = "ls: cannot access '/home/pg/shop': Permission denied";
+  w.ls = async () => ({ code: 2, stdout: "", stderr: `${denied}\n` });
+  expect(await refused()).toBe(`The folder could not be checked: ${denied}`);
+  w.ls = async () => ({ code: 0, stdout: "/home/pg/shop\n", stderr: "" }); // a file by now
+  expect(await refused()).toBe("The folder is gone: /home/pg/shop");
+});
+
 test("AC12: a folder that cannot be checked: a message with the error, no space", async () => {
   await served();
   w.folder = async () => ({ code: 255, stdout: "", stderr: "connection closed\n" });

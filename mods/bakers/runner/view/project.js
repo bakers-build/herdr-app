@@ -66,7 +66,7 @@ export default class ProjectRunners {
   confirm(ask, cx) {
     if (ask.at === null || Date.now() - ask.at > ANSWER_MS) return this.askStop(ask.uuid, cx);
     this.ask = null;
-    enqueue("stop", ask.uuid);
+    enqueue("stop", ask.uuid, { toast: true }); // the modal may be closed by then
   }
 
   /** @param {Runner} r @returns {import("../../ui/form/field.js").Field[]} */
@@ -133,7 +133,7 @@ export default class ProjectRunners {
           `runner-${r.uuid}-${s.kind}`,
           s.label,
           (_e, cx) => {
-            if (s.kind === "start") enqueue("start", r.uuid);
+            if (s.kind === "start") enqueue("start", r.uuid, { toast: true });
             else this.askStop(r.uuid, cx);
             cx.notify();
           },

@@ -19,21 +19,32 @@ export function spaceOf({ herdr, folder }) {
   return found.find((s) => s.active) ?? found[0] ?? null;
 }
 
+/** Runs a command on the folder, on its machine; only a shell there knows what ~ is.
+ *  @param {string[]} words @param {string} folder @param {string | null} herdr */
+const ask = ([cmd, ...args], folder, herdr) =>
+  /^~(\/|$)/.test(folder)
+    ? exec("sh", ["-c", `${[cmd, ...args].join(" ")} "$HOME$1"`, "sh", folder.slice(1)], {
+        on: herdr,
+        timeout: CHECK_MS,
+      })
+    : exec(cmd, [...args, folder], { on: herdr, timeout: CHECK_MS });
+
 /** Why the folder cannot be opened, asked on its machine; null when it is there.
  *  @param {string} folder @param {string | null} herdr @returns {Promise<string | null>} */
 async function whyNoFolder(folder, herdr) {
   if (herdr === null && window()?.platform === "windows") return null; // no `test`: Herdr says it
-  const options = { on: herdr, timeout: CHECK_MS };
+  const unknown = (/** @type {string} */ why) => `The folder could not be checked: ${why}`;
   try {
-    // only a shell there knows what ~ is
-    const r = /^~(\/|$)/.test(folder)
-      ? await exec("sh", ["-c", 'test -d "$HOME$1"', "sh", folder.slice(1)], options)
-      : await exec("test", ["-d", folder], options);
+    const r = await ask(["test", "-d"], folder, herdr);
     if (r.code === 0) return null;
-    if (r.code === 1) return `The folder is gone: ${folder}`;
-    return `The folder could not be checked: ${r.stderr.trim() || `test ended with ${r.code}`}`;
+    if (r.code !== 1) return unknown(r.stderr.trim() || `test ended with ${r.code}`);
+    // `test` says the same of a folder one may not see: another person's, for one
+    const ls = await ask(["env", "LC_ALL=C", "ls", "-d"], folder, herdr);
+    if (ls.code === 0 || /No such file|Not a directory/i.test(ls.stderr))
+      return `The folder is gone: ${folder}`;
+    return unknown(ls.stderr.trim() || `ls ended with ${ls.code}`);
   } catch (/** @type {any} */ e) {
-    return `The folder could not be checked: ${e?.message ?? e}`;
+    return unknown(e?.message ?? String(e));
   }
 }
 

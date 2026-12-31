@@ -55,6 +55,8 @@ export type World = {
   runner: (verb: "start" | "stop", cmd: string, args: string[], opts: any) => Promise<Result>;
   /** Answers the check whether a space's folder is there. */
   folder: (path: string, on: string | null) => Promise<Result>;
+  /** Answers why it is not: `ls -d` there. */
+  ls: (path: string) => Promise<Result>;
   /** Every runner call as [cmd, args, options]. */
   started: [string, string[], any][];
 };
@@ -68,6 +70,11 @@ export function world(extra: Record<string, any> = {}): World {
     ids: { "": "cw-macbook", worker: "cw-framework" },
     runner: async () => ok(),
     folder: async () => ok(),
+    ls: async (path) => ({
+      code: 2,
+      stdout: "",
+      stderr: `ls: cannot access '${path}': No such file or directory\n`,
+    }),
     started: [],
   };
   backend({
@@ -91,6 +98,7 @@ export function world(extra: Record<string, any> = {}): World {
     const line = [cmd, ...args].join(" ");
     if (line.includes("machine.config.js")) return ok(`${w.ids[opts?.on ?? ""] ?? ""}\n`);
     if (line.includes("test -d")) return w.folder(args.at(-1) ?? "", opts?.on ?? null);
+    if (line.includes("ls -d")) return w.ls(args.at(-1) ?? "");
     const verb = /runner (start|stop)/.exec(line)?.[1] as "start" | "stop" | undefined;
     if (!verb) return cli(cmd, args, opts);
     w.started.push([cmd, args, opts]);

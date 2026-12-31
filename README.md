@@ -115,7 +115,8 @@ Symlinks, and `~` on other machines, are not resolved: such a folder may get a s
 
 A runner is operated in its project: *Spaces...* in the project's `...` lists its runners, each online or offline, with
 *Start runner* or *Stop runner*. Stop names the tickets with an active run and asks in place first. A
-click on a runner's name unfolds *Autostart* and *Assignment*, which save on the click.
+click on a runner's name unfolds *Autostart* and *Assignment*, which save on the click. A message tells how a
+start or stop ended, also when the dialog is closed by then.
 
 This works for your own runners; start and stop also need Herdr to be connected to the runner's
 machine. Otherwise the button is off and says why, and another person's settings are text. A runner
