@@ -1,18 +1,18 @@
 // project/view/context (route project.context, the block project-overview): the open project (shared
-// bakers.project) above its main thread. A header with its name, key and workspace, Open on the web and
-// what other modules let one do with a project (project.action), and the control that folds the rest
+// bakers.project) above its main thread. A header with its name, key and workspace, Open on the web, a
+// "..." menu of what other modules let one do with a project (project.action), and the control that folds the rest
 // away (bakers.overviewFolded); below it the description. The rest of the project stands in the tab
 // Properties (view/properties.js). This view has the project read (project/detail.js), only while it is
 // in front: a project just selected, one opened again (bakers.projectAt), and on R.
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { layout, run, shared } from "herdr";
-import { perform } from "../../core/actions.js";
 import { front } from "../../core/front.js";
 import { findNode } from "../../core/herdr.js";
 import { all } from "../../core/registry.js";
 import { follow, share, signal } from "../../core/signal.js";
 import { button } from "../../ui/components/button.js";
+import { openMenu } from "../../ui/components/menu.js";
 import { loading } from "../../ui/components/state.js";
 import { mono } from "../../ui/components/text.js";
 import { keyboardTaker } from "../../ui/keyboard.js";
@@ -34,10 +34,13 @@ const LAG_MS = 2000;
 
 const folded = () => shared("bakers.overviewFolded") === true;
 
-/** What other modules let one do with it now: a button each, off with a reason.
- *  @param {string} uuid @returns {{ id: string, label: string, action: any[], reason: string | null }[]} */
-const actionsOf = (uuid) =>
-  all("project.action").map(({ id, label, of }) => ({ id, label, ...of(uuid) }));
+/** The "..." menu: what other modules let one do with it now, off where there is a reason.
+ *  @param {string} uuid @returns {import("../../ui/components/menu.js").MenuItem[]} */
+const moreItems = (uuid) =>
+  all("project.action").map(({ label, of }) => {
+    const { action, reason } = of(uuid);
+    return { label, action, disabled: reason !== null || undefined };
+  });
 
 export default class ProjectPanel {
   /** @type {import("gpui-kit").FocusHandle} init sets it */
@@ -47,8 +50,6 @@ export default class ProjectPanel {
   foldedAt = Number.NEGATIVE_INFINITY;
   /** @type {string | null} what the last read was for: project and when it was opened */
   key = null;
-  /** @type {string | null} what the other modules' buttons last said, to redraw only on a change */
-  seen = null;
 
   /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
@@ -70,11 +71,6 @@ export default class ProjectPanel {
     if (!uuid || front() !== "project") return;
     this.takeKeyboard(this.handle);
     this.followSize(cx);
-    const seen = JSON.stringify(actionsOf(uuid));
-    if (seen !== this.seen) {
-      this.seen = seen;
-      cx.notify();
-    }
     const key = `${uuid}|${shared("bakers.projectAt") ?? ""}`;
     if (key === this.key) return;
     this.key = key;
@@ -168,28 +164,10 @@ export default class ProjectPanel {
           reason: NO_ADDRESS,
         }),
       )
-      .children(
-        actionsOf(uuid).map((a) =>
-          button(`project-action-${a.id}`, a.label, () => void perform(a.action), {
-            ...small,
-            disabled: a.reason !== null,
-            reason: a.reason ?? "",
-          }),
-        ),
-      );
-  }
-
-  /** Why a button of the header is off. @param {string} uuid */
-  reasons(uuid) {
-    const t = tokens();
-    return actionsOf(uuid)
-      .filter((a) => a.reason !== null)
-      .map((a) =>
-        div()
-          .id(`project-action-reason-${a.id}`)
-          .text_size(11)
-          .text_color(t.muted)
-          .child(a.reason ?? ""),
+      .child(
+        button("project-more", "...", () => openMenu(moreItems(uuid)), { h: 24, px: 0 })
+          .w(24)
+          .justify_center(),
       );
   }
 
@@ -232,7 +210,6 @@ export default class ProjectPanel {
             .id("project-content")
             .flex_none()
             .gap(14)
-            .children(this.reasons(uuid))
             .children(failure ? [failure] : [])
             .children(
               failure && !project.data

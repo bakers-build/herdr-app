@@ -53,6 +53,8 @@ export type World = {
   ids: Record<string, string>;
   /** Answers `runner start` and `runner stop`. */
   runner: (verb: "start" | "stop", cmd: string, args: string[], opts: any) => Promise<Result>;
+  /** Answers the check whether a space's folder is there. */
+  folder: (path: string, on: string | null) => Promise<Result>;
   /** Every runner call as [cmd, args, options]. */
   started: [string, string[], any][];
 };
@@ -65,6 +67,7 @@ export function world(extra: Record<string, any> = {}): World {
     machines: structuredClone(jsonapi?.machines ?? MACHINES),
     ids: { "": "cw-macbook", worker: "cw-framework" },
     runner: async () => ok(),
+    folder: async () => ok(),
     started: [],
   };
   backend({
@@ -87,6 +90,7 @@ export function world(extra: Record<string, any> = {}): World {
   env.exec = async (cmd, args, opts: any) => {
     const line = [cmd, ...args].join(" ");
     if (line.includes("machine.config.js")) return ok(`${w.ids[opts?.on ?? ""] ?? ""}\n`);
+    if (line.includes("test -d")) return w.folder(args.at(-1) ?? "", opts?.on ?? null);
     const verb = /runner (start|stop)/.exec(line)?.[1] as "start" | "stop" | undefined;
     if (!verb) return cli(cmd, args, opts);
     w.started.push([cmd, args, opts]);

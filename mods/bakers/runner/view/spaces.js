@@ -1,0 +1,183 @@
+// runner/view/spaces (route runner.spaces, a dialog; props.of, props.id): the runners of a project or
+// of a ticket, each with its machine and folder and the Herdr space there: Open makes one, Show leads
+// to it. Who has rows contributes them as spaces.of, by kind: { title(id), rows(id), empty(id),
+// controls }; with `controls` a row also starts, stops and sets up its runner (view/project.js).
+// Nothing here closes a space.
+import { div } from "gpui-kit";
+import { h_flex, v_flex } from "gpui-base";
+import { closeOverlay, props } from "herdr";
+import { perform } from "../../core/actions.js";
+import { get } from "../../core/registry.js";
+import { finishing, follow, poll } from "../../core/signal.js";
+import { button } from "../../ui/components/button.js";
+import { dot } from "../../ui/components/dot.js";
+import { mono } from "../../ui/components/text.js";
+import { claimLater } from "../../ui/keyboard.js";
+import { tokens, UI_FONT } from "../../ui/theme.js";
+import { spaceOf } from "../operations/space.js";
+import { runnerStatus } from "../presenter/detail.js";
+import { getRunners } from "../store.js";
+import ProjectRunners from "./project.js";
+
+/** @typedef {import("../presenter/spaces.js").SpaceRow} SpaceRow */
+
+/** Higher than this the rows scroll. */
+const ROWS_MAX_H = 520;
+
+export default class Spaces {
+  /** @type {import("gpui-kit").FocusHandle} init sets it */
+  handle = /** @type {any} */ (null);
+  /** @type {any} what spaces.of has of this kind */
+  def = null;
+  of = "";
+  id = "";
+  /** Its own id. @type {string | undefined} */
+  overlay = undefined;
+  closed = false;
+  runners = new ProjectRunners();
+
+  /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */
+  init(_props, cx) {
+    const p = props();
+    this.of = p?.of;
+    this.id = p?.id;
+    this.overlay = p?.overlay;
+    this.def = get("spaces.of", this.of);
+    this.handle = cx.focus_handle();
+    this.handle.focus();
+    claimLater(cx, () => {
+      if (!this.closed) this.handle.focus();
+    });
+    follow(cx);
+    // Herdr tells no change of its spaces and machines, nor of a runner's start or stop to a dialog.
+    poll(cx, () =>
+      this.rows().map((r) => [r, spaceOf(r)?.id, this.def.controls && runnerStatus(r.runner)]),
+    );
+  }
+
+  /** @returns {SpaceRow[]} */
+  rows() {
+    return this.def?.rows(this.id) ?? [];
+  }
+
+  close() {
+    this.closed = true;
+    closeOverlay(/** @type {string} */ (this.overlay));
+  }
+
+  /** Opens or shows the row's space; the modal must not lie over it. Its folder is asked for first,
+   *  which outlives the modal. @param {SpaceRow} row @param {any} cx */
+  show(row, cx) {
+    void finishing(cx, () => perform(["space.show", row]));
+    this.close();
+  }
+
+  /** The runner's name and state, without its controls. @param {SpaceRow} r */
+  name(r) {
+    return h_flex()
+      .min_w(0)
+      .gap(6)
+      .items_center()
+      .child(dot(r.online ? "done" : "muted", !r.online))
+      .child(div().min_w(0).truncate().child(r.label))
+      .child(
+        div()
+          .flex_none()
+          .text_size(11)
+          .text_color(tokens().muted)
+          .child(r.online ? "online" : "offline"),
+      );
+  }
+
+  /** @param {SpaceRow} r */
+  row(r) {
+    const t = tokens();
+    const small = (/** @type {string} */ text) =>
+      div().text_size(11).text_color(t.muted).child(text);
+    const runner = this.def.controls ? getRunners().runner(r.runner) : null;
+    const there = spaceOf(r) !== null;
+    const off = !there && r.reason !== null;
+    return v_flex()
+      .id(`space-${r.runner}`)
+      .gap(6)
+      .py(10)
+      .border_t(1)
+      .border_color(t.border)
+      .child(runner ? this.runners.runner(runner) : this.name(r))
+      .children(r.owner ? [small(`of ${r.owner}`)] : [])
+      .child(
+        h_flex()
+          .min_w(0)
+          .gap(8)
+          .items_center()
+          .child(
+            v_flex()
+              .flex_1()
+              .min_w(0)
+              .child(div().child(r.machine))
+              .children(
+                r.folder ? [mono(r.folder, 11).min_w(0).truncate().text_color(t.muted)] : [],
+              ),
+          )
+          .child(
+            button(
+              `space-${r.runner}-${there ? "show" : "open"}`,
+              there ? "Show" : "Open",
+              (_e, cx) => this.show(r, cx),
+              { h: 24, size: 12, ...(off ? { disabled: true, reason: r.reason ?? "" } : {}) },
+            ),
+          ),
+      )
+      .children(off ? [small(r.reason ?? "")] : []);
+  }
+
+  /** @param {SpaceRow[]} rows */
+  body(rows) {
+    if (rows.length)
+      return v_flex()
+        .id("spaces-rows")
+        .max_h(ROWS_MAX_H)
+        .overflow_y_scroll()
+        .children(rows.map((r) => this.row(r)));
+    return div()
+      .text_color(tokens().muted)
+      .child(this.def ? this.def.empty(this.id) : `bakers: no spaces of ${this.of}`);
+  }
+
+  render() {
+    const t = tokens();
+    this.runners.settle();
+    return v_flex()
+      .id("spaces")
+      .w_full()
+      .p(20)
+      .gap(12)
+      .bg(t.popover)
+      .font_family(UI_FONT)
+      .text_size(12)
+      .text_color(t.foreground)
+      .track_focus(this.handle)
+      .on_mouse_down("left", () => this.handle.focus())
+      .on_key_down((e, cx) => {
+        if (e.keystroke !== "escape") return;
+        this.close();
+        cx.stop_propagation();
+      })
+      .child(
+        h_flex()
+          .gap(8)
+          .items_center()
+          .child(
+            div()
+              .flex_1()
+              .min_w(0)
+              .truncate()
+              .text_size(16)
+              .font_semibold()
+              .child(`Spaces: ${this.def?.title(this.id) ?? this.of}`),
+          )
+          .child(button("spaces-close", "Close", () => this.close(), { h: 24, size: 12 })),
+      )
+      .child(this.body(this.rows()));
+  }
+}

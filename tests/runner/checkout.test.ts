@@ -1,4 +1,4 @@
-// Which checkouts of a project Herdr reaches: the folders of your own runners.
+// The rows of a project in the modal Spaces: every runner on a machine Herdr is connected to.
 import { beforeEach, expect, test } from "bun:test";
 import { RUNNERS, world } from "../fixtures/runners";
 import { resetMod } from "../fixtures/shop";
@@ -6,7 +6,7 @@ import { env, reset } from "../harness";
 
 const store: any = await import("../../mods/bakers/runner/store.js");
 const machines: any = await import("../../mods/bakers/machine/state.js");
-const { UNKNOWN_USER }: any = await import("../../mods/bakers/machine/model.js");
+const { normalized }: any = await import("../../mods/bakers/runner/presenter/spaces.js");
 const checkout: any = await import("../../mods/bakers/runner/checkout.js");
 
 beforeEach(() => {
@@ -26,84 +26,101 @@ const mine = (id: string, folder: string | null, machineId = "m2") => ({
   machineId,
 });
 const nothing = (why: string) => {
-  expect(checkout.whyNoCheckout("p1")).toBe(why);
-  expect(checkout.checkoutsOf("p1")).toEqual([]);
+  expect(checkout.whyNoRows("p1")).toBe(why);
+  expect(checkout.spaceRows("p1")).toEqual([]);
 };
 const broken = async () => new Response("nope", { status: 500 });
 
-test("AC4: a folder without trailing slashes, ~ on this computer as home", () => {
-  expect(checkout.normalized("/work/shop//", null)).toBe("/work/shop");
-  expect(checkout.normalized("/", null)).toBe("/");
-  expect(checkout.normalized("//", null)).toBe("/");
-  expect(checkout.normalized("~", null)).toBe("/home/dev");
-  expect(checkout.normalized("~/", null)).toBe("/home/dev");
-  expect(checkout.normalized("~/shop/", null)).toBe("/home/dev/shop");
-  expect(checkout.normalized("~x/shop", null)).toBe("~x/shop");
-  expect(checkout.normalized("~/shop/", "worker")).toBe("~/shop");
+test("a folder without trailing slashes, ~ on this computer as home", () => {
+  expect(normalized("/work/shop//", null)).toBe("/work/shop");
+  expect(normalized("/", null)).toBe("/");
+  expect(normalized("//", null)).toBe("/");
+  expect(normalized("~", null)).toBe("/home/dev");
+  expect(normalized("~/", null)).toBe("/home/dev");
+  expect(normalized("~/shop/", null)).toBe("/home/dev/shop");
+  expect(normalized("~x/shop", null)).toBe("~x/shop");
+  expect(normalized("~/shop/", "worker")).toBe("~/shop");
 });
 
-test("AC6: own runners only, offline ones too, this computer first", async () => {
+test("AC1, AC2: a row per runner with machine and folder, offline too, this computer first", async () => {
   await served(RUNNERS);
-  expect(checkout.checkoutsOf("p1")).toEqual([
-    { folder: "/work/acme-shop", herdr: null, machine: "This computer", name: "acme-shop" },
-    { folder: "/projects/acme-shop", herdr: "worker", machine: "cw-framework", name: "acme-shop" },
+  expect(checkout.spaceRows("p1")).toEqual([
+    {
+      runner: "c2",
+      label: "cw-macbook · acme-shop",
+      online: true,
+      owner: null,
+      at: "m2",
+      herdr: null,
+      machine: "This computer",
+      folder: "/work/acme-shop",
+      name: "acme-shop",
+      reason: null,
+    },
+    {
+      runner: "c1",
+      label: "cw-framework · acme-shop",
+      online: false,
+      owner: null,
+      at: "m1",
+      herdr: "worker",
+      machine: "cw-framework",
+      folder: "/projects/acme-shop",
+      name: "acme-shop",
+      reason: null,
+    },
   ]);
-  expect(checkout.whyNoCheckout("p1")).toBeNull();
+  expect(checkout.whyNoRows("p1")).toBeNull();
 });
 
-test("AC6: another project's runner does not count", async () => {
+test("another person's runner is listed with its owner, once Herdr has the machine", async () => {
+  await served([RUNNERS[2]]);
+  nothing("vps: Not set up in Herdr");
+  env.machines = [...env.machines, { name: "vps", layout: "ready" }];
+  expect(checkout.spaceRows("p1")).toMatchObject([{ runner: "c3", owner: "pg", herdr: "vps" }]);
+});
+
+test("another project's runner does not count", async () => {
   await served([{ ...RUNNERS[1], project: "p2" }]);
-  nothing("You have no runner in this project");
+  nothing("This project has no runner");
 });
 
-test("one folder counts once, folders come in order", async () => {
+test("two runners of one folder are two rows; folders come in order", async () => {
   await served([mine("a", "/work/shop"), mine("b", "/work/shop/"), mine("c", "/work/a")]);
-  expect(checkout.checkoutsOf("p1").map((c: any) => c.folder)).toEqual(["/work/a", "/work/shop"]);
+  expect(checkout.spaceRows("p1").map((r: any) => [r.runner, r.folder])).toEqual([
+    ["c", "/work/a"],
+    ["a", "/work/shop"],
+    ["b", "/work/shop"],
+  ]);
 });
 
-test("AC5: the only one here, else the only one, else none is chosen", () => {
-  const here = (folder: string) => ({ folder, herdr: null, machine: "This computer", name: "s" });
-  const there = (folder: string) => ({
-    folder,
-    herdr: "worker",
-    machine: "cw-framework",
-    name: "s",
-  });
-  expect(checkout.chosen([])).toBeNull();
-  expect(checkout.chosen([here("/a"), there("/b")])).toEqual(here("/a"));
-  expect(checkout.chosen([there("/b")])).toEqual(there("/b"));
-  expect(checkout.chosen([here("/a"), here("/b")])).toBeNull();
-  expect(checkout.chosen([here("/a"), here("/b"), there("/c")])).toBeNull();
-  expect(checkout.chosen([there("/a"), there("/b")])).toBeNull();
+test("AC5: a runner without a folder keeps its row and says why it cannot open", async () => {
+  await served([mine("a", null)]);
+  expect(checkout.spaceRows("p1")).toMatchObject([
+    { runner: "a", folder: null, reason: "The folder of this runner is not known" },
+  ]);
 });
 
-test("AC7: before any read", () => nothing("Loading the runners…"));
+test("AC5: before any read", () => nothing("Loading the runners…"));
 
-test("AC7: the first read fails", async () => {
+test("AC5: the first read fails", async () => {
   world();
   env.fetch = broken;
   await store.load();
-  expect(checkout.whyNoCheckout("p1")).toStartWith("The runners could not be read: ");
-  expect(checkout.checkoutsOf("p1")).toEqual([]);
+  expect(checkout.whyNoRows("p1")).toStartWith("The runners could not be read: ");
+  expect(checkout.spaceRows("p1")).toEqual([]);
 });
 
-test("AC7: the user is not known", async () => {
+test("while it is not known who you are every runner has its owner's name", async () => {
   await served(RUNNERS);
   machines.setMachines({ me: null });
-  nothing(UNKNOWN_USER);
+  expect(checkout.spaceRows("p1").map((r: any) => r.owner)).toEqual([
+    "Pascal Glass",
+    "Pascal Glass",
+  ]);
 });
 
-test("AC7: only another person's runner", async () => {
-  await served([RUNNERS[2]]);
-  nothing("You have no runner in this project");
-});
-
-test("AC7: no folder", async () => {
-  await served([mine("a", null)]);
-  nothing("The folder of your runner in this project is not known");
-});
-
-test("AC7: a machine that is not reachable is said once", async () => {
+test("AC5: a machine that is not reachable is said once", async () => {
   await served([RUNNERS[0], { ...RUNNERS[0], id: "c9", folder: "/projects/second" }]);
   env.machines = [
     { name: null, layout: "ready" },
@@ -112,21 +129,23 @@ test("AC7: a machine that is not reachable is said once", async () => {
   nothing("cw-framework: Connecting");
 });
 
-test("AC7: several machines that are not reachable", async () => {
+test("AC5: several machines that are not reachable", async () => {
   await served(RUNNERS);
   env.machines = [];
-  nothing("cw-framework: Not set up in Herdr; cw-macbook: Not set up in Herdr");
+  nothing(
+    "cw-framework: Not set up in Herdr; cw-macbook: Not set up in Herdr; vps: Not set up in Herdr",
+  );
 });
 
-test("AC7: a machine the server does not list", async () => {
+test("AC5: a machine the server does not list", async () => {
   await served([mine("a", "/work/shop", "gone")]);
-  nothing("The machine of your runner in this project is not known");
+  nothing("The machine of a runner in this project is not known");
 });
 
-test("a later read that fails keeps the checkouts", async () => {
+test("a later read that fails keeps the rows", async () => {
   await served(RUNNERS);
   env.fetch = broken;
   await store.load();
-  expect(checkout.whyNoCheckout("p1")).toBeNull();
-  expect(checkout.checkoutsOf("p1")).toHaveLength(2);
+  expect(checkout.whyNoRows("p1")).toBeNull();
+  expect(checkout.spaceRows("p1")).toHaveLength(2);
 });

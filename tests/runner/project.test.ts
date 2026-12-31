@@ -1,12 +1,12 @@
-// The runners of the open project: start, stop with a question in place, autostart and assignment.
+// The runners in the modal Spaces of a project: start, stop with a question in place, autostart and assignment.
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { RUNNERS, type World, world } from "../fixtures/runners";
 import { resetMod } from "../fixtures/shop";
-import { click, env, find, flush, reset, texts, tools } from "../harness";
+import { click, env, find, flush, mount, reset, texts, tools } from "../harness";
 
 const store: any = await import("../../mods/bakers/runner/store.js");
 const { get }: any = await import("../../mods/bakers/core/registry.js");
-const { related }: any = await import("../../mods/bakers/ui/components/related.js");
+const signals: any = await import("../../mods/bakers/core/signal.js");
 
 beforeEach(() => {
   reset();
@@ -14,18 +14,14 @@ beforeEach(() => {
 });
 afterEach(() => setSystemTime());
 
-/** The view as the project panel holds it: told the project before each draw. */
+/** The modal Spaces of the project, with Herdr also on the machine of another person's runner. */
 async function list(extra: any = {}) {
   const w: World = world(extra);
+  env.machines = [...env.machines, { name: "vps", layout: "ready" }];
   await store.load();
-  const View = get("route", "runner.project").view;
-  const view = new View({ view: "runner.project" });
-  const shown = { project: "p1" };
-  const root = () => {
-    view.show(shown.project);
-    return view.render();
-  };
-  return { w, view, root, shown };
+  const props = { view: "runner.spaces", of: "project", id: "p1", overlay: "o1" };
+  const view = mount(get("route", "runner.spaces").view, props);
+  return { w, view, root: () => view.render() };
 }
 async function unfolded(id: string, extra: any = {}) {
   const l = await list(extra);
@@ -52,16 +48,6 @@ test("each runner shows its name, state and the one button that applies", async 
   expect(find(root, "runner-c2-start")).toBeUndefined();
 });
 
-test("only the project's runners are listed; without a project nothing is", async () => {
-  const l = await list({ jsonapi: { runners: [RUNNERS[0], { ...RUNNERS[1], project: "p2" }] } });
-  expect(find(l.root(), "runner-c2")).toBeUndefined();
-  l.shown.project = "p2";
-  expect(find(l.root(), "runner-c1")).toBeUndefined();
-  expect(find(l.root(), "runner-c2")).toBeDefined();
-  const View = get("route", "runner.project").view;
-  expect(texts(new View({}).render())).toEqual([]);
-});
-
 test("settings are folded until the name is clicked", async () => {
   const { root } = await list();
   expect(find(root(), "field-c1-autostart")).toBeUndefined();
@@ -85,14 +71,6 @@ test("settings are folded until the name is clicked", async () => {
   expect(find(root(), "field-c2-autostart")).toBeDefined();
   click(find(root(), "runner-c1-name"));
   expect(find(root(), "field-c1-autostart")).toBeUndefined();
-});
-
-test("another project folds the settings", async () => {
-  const l = await unfolded("c1");
-  l.shown.project = "p2";
-  l.root();
-  l.shown.project = "p1";
-  expect(find(l.root(), "field-c1-autostart")).toBeUndefined();
 });
 
 test("another's runner: button off with the reason, fields as text", async () => {
@@ -181,17 +159,6 @@ test("one question at a time", async () => {
   await flush();
   expect(find(root(), "runner-c1-ask")).toBeDefined();
   expect(find(root(), "runner-c2-ask")).toBeUndefined();
-});
-
-test("another project ends the question", async () => {
-  const l = await list({ jsonapi: { tickets: [] } });
-  click(find(l.root(), "runner-c2-stop"));
-  await flush();
-  l.shown.project = "p2";
-  l.root();
-  l.shown.project = "p1";
-  expect(find(l.root(), "runner-c2-ask")).toBeUndefined();
-  expect(store.getRunners().job("c2")).toBeNull();
 });
 
 test("a runner that went offline is not asked about, nor when it is back", async () => {
@@ -310,29 +277,14 @@ test("while it is not known who you are, a field says that, not another owner", 
   expect(whyLocked("autostart", { owner: null }, null)).toBe(text);
 });
 
-test("the project's list draws the runners through this view, under its own state and Retry", async () => {
-  const def = get("manage.related", "project-runners");
-  expect([def.of, def.order, def.route, def.retry]).toEqual([
-    "projects",
-    0,
-    "runner.project",
-    ["runner.refresh"],
-  ]);
-  expect(get("action", "runner.refresh").run).toBe(store.requestLoad);
-  expect(def.state()).toEqual({ loaded: false, error: null });
-  const { view } = await list();
-  const drawn = () =>
-    related("projects", "p1", { "project-runners": view }).find(
-      (el: any) => el.calls.id[0] === "related-project-runners",
-    );
-  expect(def.state()).toEqual({ loaded: true, error: null });
-  expect(texts(drawn()).slice(0, 3)).toEqual(["Runners", "cw-framework · acme-shop", "offline"]);
-  env.fetch = async () => new Response("nope", { status: 500 });
-  await store.load();
-  expect(texts(drawn()).slice(0, 4)).toEqual([
-    "Runners",
-    "HTTP 500: bb_conductor/bb_conductor",
-    "Retry",
-    "cw-framework · acme-shop",
-  ]);
+test("a setting is written to its end, also when the modal is closed right after the click", async () => {
+  const { root } = await unfolded("c1", { bakers_conductor_update: {} });
+  signals.takeWork({ spawn() {} }); // a status block is there
+  click(find(root(), "field-c1-autostart-on"));
+  await flush();
+  expect(tools()).toEqual([]); // not in the modal's own copy, which may close
+  const { cx } = await import("../harness");
+  signals.takeWork(cx());
+  await flush();
+  expect(tools()).toEqual([["bakers_conductor_update", { conductor: "c1", autostart: true }]]);
 });

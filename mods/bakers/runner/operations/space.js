@@ -1,47 +1,59 @@
-// runner/operations/space: opening a project as a Herdr space: the space of its checkout is shown,
-// or made when there is none. Several checkouts are asked about in a menu.
-import { notify, run, spaces } from "herdr";
+// runner/operations/space: opening a row of the modal Spaces as a Herdr space: the space of its
+// folder is shown, or made when there is none. The app never closes a space: bakers does.
+import { exec, notify, run, spaces, window } from "herdr";
 import { isDetail, showTerminals } from "../../core/front.js";
-import { openRoute } from "../../core/router.js";
-import { checkoutsOf, chosen, normalized, whyNoCheckout } from "../checkout.js";
+import { connectionTo } from "../../machine/state.js";
+import { connectionTexts, normalized } from "../presenter/spaces.js";
 
-/** @typedef {import("../checkout.js").Checkout} Checkout */
+/** @typedef {import("../presenter/spaces.js").SpaceRow} SpaceRow */
 
-/** Wide enough for a path. */
-const MENU_W = 420;
+const CHECK_MS = 15_000;
 
-/** Opens the project's checkout. Worked out again here: since the button was drawn its machine may
- *  have gone. @param {string} project */
-export function openSpace(project) {
-  const checkouts = checkoutsOf(project);
-  if (!checkouts.length)
-    return void notify({
-      title: "No space opened",
-      body: whyNoCheckout(project) ?? "",
-      level: "warning",
-    });
-  const one = chosen(checkouts);
-  if (one) return showSpace(one);
-  const items = checkouts.flatMap((c, i) => [
-    ...(i > 0 && checkouts[i - 1].herdr === c.herdr
-      ? []
-      : [{ label: c.machine, heading: true, disabled: true }]),
-    { label: c.folder, sub: true, action: ["space.show", c] },
-  ]);
-  openRoute("menu", { width: MENU_W, items }, { width: MENU_W });
-}
-
-/** Shows the checkout's space: the one with its machine and folder, whatever its name; the active
- *  one of several. Without one it is made. @param {Checkout} checkout */
-export function showSpace({ folder, herdr, name }) {
+/** The Herdr space of the row: the one with its machine and folder, whatever its name; the active
+ *  one of several. @param {SpaceRow} row */
+export function spaceOf({ herdr, folder }) {
   // a space without a folder starts in its machine's home
   const found = spaces().filter(
     (s) => s.machine === herdr && normalized(s.folder || "~", s.machine) === folder,
   );
-  const space = found.find((s) => s.active) ?? found[0];
+  return found.find((s) => s.active) ?? found[0] ?? null;
+}
+
+/** Why the folder cannot be opened, asked on its machine; null when it is there.
+ *  @param {string} folder @param {string | null} herdr @returns {Promise<string | null>} */
+async function whyNoFolder(folder, herdr) {
+  if (herdr === null && window()?.platform === "windows") return null; // no `test`: Herdr says it
+  const options = { on: herdr, timeout: CHECK_MS };
+  try {
+    // only a shell there knows what ~ is
+    const r = /^~(\/|$)/.test(folder)
+      ? await exec("sh", ["-c", 'test -d "$HOME$1"', "sh", folder.slice(1)], options)
+      : await exec("test", ["-d", folder], options);
+    if (r.code === 0) return null;
+    if (r.code === 1) return `The folder is gone: ${folder}`;
+    return `The folder could not be checked: ${r.stderr.trim() || `test ended with ${r.code}`}`;
+  } catch (/** @type {any} */ e) {
+    return `The folder could not be checked: ${e?.message ?? e}`;
+  }
+}
+
+/** Shows the row's space, or makes it. Its machine and folder are looked at again: since the row was
+ *  drawn either may have gone. @param {SpaceRow} row */
+export async function showSpace(row) {
+  const { at, herdr, machine, folder, name } = row;
+  const refuse = (/** @type {string} */ body) =>
+    void notify({ title: "No space opened", body, level: "warning" });
+  if (folder === null) return refuse(row.reason ?? "");
+  const why =
+    connectionTo(at)?.state === "connected"
+      ? await whyNoFolder(folder, herdr)
+      : connectionTexts([at]) || `${machine}: its connection is not known`;
+  if (why) return refuse(why);
+  const space = spaceOf(row);
+  if (!space && row.reason) return refuse(row.reason);
   // Herdr tells no change when the space is the active one already.
   if (isDetail()) showTerminals();
-  // run() answers nothing: a refusal (a deleted folder) is shown by Herdr itself, as a toast.
+  // run() answers nothing: what Herdr refuses it shows itself, as a toast.
   if (space) run("space.select", { id: space.id });
   // Always with the machine, "" for this computer: without it Herdr takes the active space's.
   else run("space.new", { name, folder, machine: herdr ?? "" });

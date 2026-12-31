@@ -1,9 +1,10 @@
 // ui/form/field: the fields of one object, changed in place and saved one at a time. A choice saves
 // on the click. A field that cannot be changed shows its value and why. "Saved", or why not, shows
-// at the field until the next change.
+// at the field until the next change. A write runs to its end also when its overlay is closed meanwhile.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { classify } from "../../core/errors.js";
+import { finishing } from "../../core/signal.js";
 import { tokens } from "../theme.js";
 
 /** What a field shows when the server does not tell its value. */
@@ -39,7 +40,7 @@ export class Fields {
     this.saving = true;
     const note = { name: field.name, text: "Saving…", error: false };
     this.note = note;
-    cx.spawn(async (/** @type {any} */ cx) => {
+    const written = finishing(cx, async () => {
       try {
         await field.save(value);
         note.text = "Saved";
@@ -49,6 +50,9 @@ export class Fields {
       }
       this.saving = false;
       this.o.after?.();
+    });
+    cx.spawn(async (/** @type {any} */ cx) => {
+      await written;
       cx.notify();
     });
   }
