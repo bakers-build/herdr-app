@@ -63,8 +63,12 @@ mods/bakers/
     register.js                   the routes menu and dialog, the action form.open
     keyboard.js                   how the tree and the detail take the keyboard given to them; the late
                                   claim of popups, dialogs and the palette
-    theme.js                      the wireframe's grays mapped onto Herdr's theme tokens, fonts
+    theme.js                      what the views draw with: the shown theme's colors, our own ones,
+                                  text styles, spacing, radii and heights by name
+    tokens.js                     generated from design/ (docs/design-tokens.md); only theme.js reads it
     icons/                        the mod's SVGs
+  fonts/     no code            the web's fonts with their licenses; Herdr loads them from here
+  themes/    no code            Herdr's two themes, generated; the installer copies them
 
   ticket/    module
     register.js                   what the module puts in the registry (see below)
@@ -750,15 +754,19 @@ The tests mirror the structure:
 | `tests/core/` | the CLI call, the JSON:API transport (token, 401, dropsh fallback), the normalizer against a real `bb_ticket` read, error kinds, the registry, the tab model |
 | `tests/form/` | the form handling |
 | `tests/list/` | the list engine: filters, derived filters, exposed filter, sort, group, pager, server query |
-| `tests/ui/` | generic drawing |
+| `tests/ui/` | generic drawing; that no view writes a color, size or gap by hand (`fixed-values.test.ts`) |
+| `tests/tokens/` | the generator, that its output is current and the copy unchanged, 4.5:1 for every text |
 | `tests/ticket/` | store, presenters (pure), list definitions, form definitions; `view/` drives each route over stubbed Herdr and a JSON:API test server (`tests/fixtures/jsonapi-server.ts`), pins the frames' copy and px, and ties clicks and keys to Herdr commands and bakers calls |
 | `tests/runner/`, `tests/machine/`, `tests/project/`, `tests/thread/`, `tests/shell/` | the same for those modules |
 | `tests/architecture.test.ts`, `main.test.ts`, `install.test.ts` | the rules, the router, the layout transform and installer |
 
 ## Outside the mod
 
+`design/` holds the unchanged copy of the Designbook's tokens and our mapping; `scripts/tokens/` makes the
+themes and `ui/tokens.js` from them. How to change a value: [design-tokens.md](design-tokens.md).
+
 `scripts/install.ts` syncs the mod into the Herdr home (it removes files the repo dropped and keeps
 Herdr's generated `gpui-kit.d.ts` and `jsconfig.json`), writes `layouts/bakers.json` with
 the pure transform `scripts/layout.js` (the blocks carry the shell routes), and merges the
-keys. If `herdr-app status` answers, it quits Herdr first and starts it again last: a running
+keys. It copies the two themes to `themes/` and names them in `settings.json` when no theme is named there. If `herdr-app status` answers, it quits Herdr first and starts it again last: a running
 window saves its in-memory layout over the file, and every copied file would hot-reload the mod.

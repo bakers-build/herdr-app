@@ -8,7 +8,7 @@ what it writes into its handoff, is in [WORKFLOW.md](../WORKFLOW.md) (`bb-phase-
 ## Taking them
 
 ```sh
-npm run shots          # takes them, about 2 minutes
+npm run shots          # takes them, about 5 minutes
 npm run shots:serve    # serves them on 127.0.0.1:18090; -- --stop ends it
 ```
 
@@ -20,6 +20,9 @@ the E2E run does), 1440 x 900, with that side's mod, installer and pinned Herdr:
 - **before** is the merge base with `origin/next`, so other tickets' changes do not show;
 - **after** is `HEAD`. Uncommitted changes of the UI or of `tests/shots` are refused: the shots belong to a
   commit.
+
+Every scene is shot twice: in light mode, then as it stands in dark mode (`<scene>-dark`), which the window
+switches to without opening the view again.
 
 The UI is `mods/`, `scripts/install.ts`, `scripts/layout.js` and `types/herdr-version.json`.
 
@@ -115,14 +118,15 @@ panel; what still follows them is below.
 | Item | Frame value |
 |---|---|
 | Sidebar | 280 px (220 in the frame); the tree twice as high as Herdr's Agents |
-| Tab bar | 40 px; the open projects' and tickets' tabs first, then Herdr's; tabs 26 px high, 10 px padding, 12 px text, 6 px apart |
-| Status bar | 28 px; 11 px text; "My runs 2" semibold in the blocked color |
-| Go to ticket | 480 px wide, 120 px from the top, 10 px padding, field 32 px with a 2 px accent border |
-| Document | at most 760 px; padding 20/24 px; 16 px between blocks; title 22 px semibold |
-| Sidebar beside a ticket or project | half beside a ticket, a third beside a project (min 280 px); tabs 36 px; body 12 px padding, 14 px between sections; small buttons 24 px, 11 px |
+| Tab bar | the open projects' and tickets' tabs first, then Herdr's |
+| Status bar | "My runs 2" semibold in the blocked color |
+| Go to ticket | 480 px wide, 120 px from the top, field with a 2 px accent border |
+| Document | at most 760 px |
+| Sidebar beside a ticket or project | half beside a ticket, a third beside a project (min 280 px) |
 
 The annotations in the frames (region numbers, "sidebar hidden", "popup, drawn open", "toast, Herdr",
-"follows the focused tab" and the like) are notes for the reader and are not built. Colors follow the Herdr theme, not the wireframe's grays.
+"follows the focused tab" and the like) are notes for the reader and are not built. Colors, text, spacing
+and heights are the [design tokens](design-tokens.md), not the wireframe's.
 
 ### Known differences
 
