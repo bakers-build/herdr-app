@@ -242,6 +242,7 @@ function resources(
           bb_comment_type: c.type,
           body: { value: c.body, format: "bb_rich" },
           created: c.created,
+          changed: c.changed ?? c.created,
           author_name: c.author,
         },
         relationships: { ticket_id: { data: ref("bb_ticket--bb_ticket", t.id) } },
@@ -259,6 +260,7 @@ function resources(
           closed_date: r.ended_at ?? null,
           closed: r.closed,
           executor: r.executor ?? null,
+          changed: r.changed ?? iso(NOW - 60000),
         },
         relationships: {
           ticket_id: { data: ref("bb_ticket--bb_ticket", t.id) },
@@ -277,7 +279,7 @@ function resources(
         frozen_at: t.frozen_at ?? null,
         closed: Boolean(t.closed),
         closed_date: t.closed ? iso(NOW - 2 * 86400000) : null,
-        changed: iso(NOW - 60000),
+        changed: t.changed ?? iso(NOW - 60000),
         description: { value: extra.description ?? "", format: "bb_rich" },
         branch_name: extra.branch_name ?? null,
         base_branch: extra.base_branch ?? null,
@@ -389,6 +391,7 @@ function resources(
         title: t.title ?? t.id,
         state: t.state,
         created: t.created ?? iso(NOW - 60000),
+        changed: t.changed ?? iso(NOW - 60000),
       },
       relationships: {
         project_id: { data: ref("bb_project--bb_project", t.project ?? "p1") },
@@ -404,6 +407,7 @@ function resources(
           state: r.state,
           executor: r.executor ?? null,
           runtime: r.runtime ?? null,
+          changed: r.changed ?? iso(NOW - 60000),
         },
         relationships: { thread_id: { data: ref("bb_thread--bb_thread", t.id) } },
       });

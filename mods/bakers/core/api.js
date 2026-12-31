@@ -6,6 +6,7 @@
 // Each request names the CLI whose token it uses (X-Bakers-Client: bakers/<version>); without a
 // readable version it goes out without that header.
 import { BakersError, run, version } from "./cli.js";
+import { seconds } from "./format.js";
 import { normalize } from "./jsonapi.js";
 
 /** @typedef {[string, string, (string | number | boolean | string[])?]} Condition [path, operator, value; IN and NOT IN take a list] */
@@ -210,6 +211,45 @@ export async function search(type, bundle, q = {}) {
     offset += q.limit;
   }
   return out;
+}
+
+/**
+ * What changed of a type since a time: the entities, with only these fields, and the newest change
+ * found, else the time given. The time is the server's, in Unix seconds: an ISO date is answered
+ * with no rows and no error.
+ * @param {string} type @param {string} bundle @param {number} since
+ * @param {{ filter?: Condition[], fields?: string[] }} [q]
+ * @returns {Promise<{ rows: any[], newest: number }>}
+ */
+export async function changedSince(type, bundle, since, { filter = [], fields = [] } = {}) {
+  const rows = await search(type, bundle, {
+    filter: [...filter, ["changed", ">=", since]],
+    fields: { [`${type}--${bundle}`]: ["changed", ...fields] },
+    sort: "id",
+    limit: 50,
+    all: true,
+  });
+  return { rows, newest: Math.max(since, ...rows.map((r) => seconds(r.changed) ?? 0)) };
+}
+
+/** When an entity of a type last changed, in Unix seconds; 0 without one.
+ *  @param {string} type @param {string} bundle @param {Condition[]} [filter] */
+export async function lastChange(type, bundle, filter = []) {
+  const [newest] = await search(type, bundle, {
+    filter,
+    fields: { [`${type}--${bundle}`]: ["changed"] },
+    sort: "-changed",
+    limit: 1,
+  });
+  return seconds(newest?.changed) ?? 0;
+}
+
+/** Entities by UUID, asked for 50 at a time. @template T @param {string[]} ids
+ *  @param {(ids: string[]) => Promise<T[]>} read @returns {Promise<T[]>} */
+export async function inParts(ids, read) {
+  const parts = [];
+  for (let i = 0; i < ids.length; i += 50) parts.push(ids.slice(i, i + 50));
+  return (await Promise.all(parts.map(read))).flat();
 }
 
 /** The signed-in user's UUID, from the JSON:API index; null through dropsh, without one, or on any failure. */

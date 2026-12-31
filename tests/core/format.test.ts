@@ -22,6 +22,12 @@ test("duration: hours and minutes; nothing for an unknown or negative one", () =
   expect([null, Number.NaN, -min].map(format.duration)).toEqual(["", "", ""]);
 });
 
+test("seconds: whole Unix seconds of what the server tells; null when absent", () => {
+  expect(format.seconds("2026-12-31T10:00:00.900+00:00")).toBe(1798711200);
+  expect(format.seconds(1798711200)).toBe(1798711200);
+  expect(format.seconds(null)).toBeNull();
+});
+
 test("dateTime: the local date and time; nothing when unknown", () => {
   expect(format.dateTime(new Date(2026, 6, 1, 9, 5).getTime())).toBe("2026-07-01 09:05");
   expect(format.dateTime(null)).toBe("");

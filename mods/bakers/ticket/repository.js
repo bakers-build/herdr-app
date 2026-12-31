@@ -1,6 +1,6 @@
 // ticket/repository: reading tickets and what belongs to them through JSON:API
 // (core/api.js), the only place in the module that reads. Returns model objects.
-import { me, read, search } from "../core/api.js";
+import { changedSince, inParts, lastChange, me, read, search } from "../core/api.js";
 import { isOnline } from "../core/liveness.js";
 import { nameOf, toComment, toDetail, toRun, toTicket } from "./model.js";
 
@@ -94,6 +94,31 @@ export async function listOpen(tabs = []) {
   return [...open, ...tabbed].filter((t) => !seen.has(t.id) && seen.add(t.id)).map(toTicket);
 }
 
+/** Every run of the tickets a condition names. @param {import("../core/api.js").Condition} its */
+const findRuns = (its) =>
+  search("bb_run", "ticket", {
+    filter: [its],
+    include: RUN_INCLUDE,
+    fields: RUN_FIELDS,
+    sort: "id",
+    limit: 50,
+    all: true,
+  });
+
+/** Runs by the uuid of their ticket, each once. @param {any[]} runs */
+function byTicket(runs) {
+  /** @type {Map<string, any[]>} */
+  const found = new Map();
+  const seen = new Set();
+  for (const r of runs) {
+    const ticket = r.ticket_id?.id;
+    if (!ticket || !r.state || seen.has(r.id)) continue;
+    seen.add(r.id);
+    found.set(ticket, [...(found.get(ticket) ?? []), toRun(r)]);
+  }
+  return found;
+}
+
 /**
  * The runs of the open tickets and of the tickets of open tabs, all of them (the newest start
  * counts), by ticket uuid, each with the owner of its runner. A search of their own: reading
@@ -102,29 +127,60 @@ export async function listOpen(tabs = []) {
  * @returns {Promise<Map<string, any[]>>}
  */
 export async function listRuns(tabs = []) {
-  const find = (/** @type {import("../core/api.js").Query["filter"]} */ filter) =>
-    search("bb_run", "ticket", {
-      filter,
-      include: RUN_INCLUDE,
-      fields: RUN_FIELDS,
-      sort: "id",
-      limit: 50,
-      all: true,
-    });
   const [open, tabbed] = await Promise.all([
-    find([["ticket_id.closed", "=", false]]),
-    tabs.length ? find([["ticket_id.identifier", "IN", tabs]]) : [],
+    findRuns(["ticket_id.closed", "=", false]),
+    tabs.length ? findRuns(["ticket_id.identifier", "IN", tabs]) : [],
   ]);
-  /** @type {Map<string, any[]>} */
-  const byTicket = new Map();
-  const seen = new Set();
-  for (const r of [...open, ...tabbed]) {
-    const ticket = r.ticket_id?.id;
-    if (!ticket || !r.state || seen.has(r.id)) continue;
-    seen.add(r.id);
-    byTicket.set(ticket, [...(byTicket.get(ticket) ?? []), toRun(r)]);
-  }
-  return byTicket;
+  return byTicket([...open, ...tabbed]);
+}
+
+/** When a ticket and when a run last changed, in any state: the point to ask from.
+ *  @typedef {{ tickets: number, runs: number }} Since Unix seconds, the server's */
+/** @returns {Promise<Since>} */
+export async function newestChange() {
+  const [tickets, runs] = await Promise.all([
+    lastChange(...TICKET),
+    lastChange("bb_run", "ticket"),
+  ]);
+  return { tickets, runs };
+}
+
+/**
+ * The tickets that changed since then, closed ones too, and those with a changed run (a run does not
+ * move its ticket's time), as listOpen gives them, with all their runs.
+ * @param {Since} since @returns {Promise<{ tickets: import("./model.js").Ticket[], newest: Since }>}
+ */
+export async function changedTickets(since) {
+  const [tickets, runs] = await Promise.all([
+    changedSince(...TICKET, since.tickets),
+    changedSince("bb_run", "ticket", since.runs, { fields: ["ticket_id"] }),
+  ]);
+  const newest = { tickets: tickets.newest, runs: runs.newest };
+  const ids = new Set([...tickets.rows.map((t) => t.id), ...runs.rows.map((r) => r.ticket_id?.id)]);
+  ids.delete(undefined);
+  const [rows, its] = await Promise.all([
+    inParts([...ids], (part) =>
+      search(...TICKET, {
+        filter: [["id", "IN", part]],
+        include: LIST_INCLUDE,
+        fields: LIST_FIELDS,
+        limit: 50,
+      }),
+    ),
+    inParts([...ids], (part) => findRuns(["ticket_id.id", "IN", part])),
+  ]);
+  const runsOf = byTicket(its);
+  return { tickets: rows.map((t) => ({ ...toTicket(t), runs: runsOf.get(t.id) ?? [] })), newest };
+}
+
+/** The comments of a ticket written or edited since then, every one with its body.
+ *  @param {string} ticket its uuid @param {number} since Unix seconds */
+export async function changedComments(ticket, since) {
+  const { rows } = await changedSince("bb_comment", "bb_comment", since, {
+    filter: [["ticket_id.id", "=", ticket]],
+    fields: [...COMMENT_META, "body"],
+  });
+  return rows.map(toComment);
 }
 
 /**

@@ -491,6 +491,71 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
     for (const l of labels) expect(l).toMatch(/^(agent|runtime):/);
   });
 
+  // HERDRAPP-71: what a round of changes asks. Far in the future nothing changed yet.
+  const NEVER = 4_000_000_000;
+
+  test("every type is filtered by its change time", async () => {
+    const types: [string, string][] = [
+      ["bb_ticket", "bb_ticket"],
+      ["bb_run", "ticket"],
+      ["bb_run", "thread"],
+      ["bb_thread", "bb_thread"],
+      ["bb_comment", "bb_comment"],
+    ];
+    const count = async ([type, bundle]: [string, string], since: number | string) =>
+      (await api.search(type, bundle, { filter: [["changed", ">=", since]], limit: 5 })).length;
+    for (const type of types) {
+      expect([type, (await count(type, 0)) > 0]).toEqual([type, true]);
+      expect([type, await count(type, NEVER)]).toEqual([type, 0]);
+    }
+  });
+
+  test("an ISO time finds nothing, which is why seconds are sent", async () => {
+    const filter = [["changed", ">=", "2000-01-01T00:00:00+00:00"]];
+    expect(await api.search("bb_ticket", "bb_ticket", { filter, limit: 5 })).toEqual([]);
+  });
+
+  test("newestChange is the newest row's time", async () => {
+    const newest = await tickets.newestChange();
+    const rows = await api.search("bb_ticket", "bb_ticket", { limit: 50, all: true });
+    const seconds = rows.map((t: any) => Math.floor(Date.parse(t.changed) / 1000));
+    expect(newest.tickets).toBe(Math.max(...seconds));
+    expect(newest.runs).toBeGreaterThan(0);
+    const its = await threads.newestChange(PROJECT);
+    expect(its.threads).toBeGreaterThan(0);
+    expect(its.runs).toBeGreaterThan(0);
+  });
+
+  test("changedTickets since 0 gives the rows and runs a full read gives", async () => {
+    const [open, runs] = await Promise.all([tickets.listOpen(), tickets.listRuns()]);
+    const all = await tickets.changedTickets({ tickets: 0, runs: 0 });
+    const byId = new Map(all.tickets.map((t: any) => [t.id, t]));
+    expect(open.length).toBeGreaterThan(0);
+    const order = (t: any) => ({
+      ...t,
+      labels: [...t.labels].sort(),
+      blockers: [...t.blockers].sort(),
+      runs: [...t.runs].sort((a: any, b: any) => (a.uuid < b.uuid ? -1 : 1)),
+    });
+    for (const t of open)
+      expect(order(byId.get(t.id))).toEqual(order({ ...t, runs: runs.get(t.id) ?? [] }));
+    expect(all.newest).toEqual(await tickets.newestChange());
+    const none = { tickets: NEVER, runs: NEVER };
+    expect(await tickets.changedTickets(none)).toEqual({ tickets: [], newest: none });
+  });
+
+  test("changedThreads since 0 gives what listThreads gives, changedComments the ticket's", async () => {
+    const all = await threads.changedThreads(PROJECT, { threads: 0, runs: 0 });
+    const by = (a: any, b: any) => (a.uuid < b.uuid ? -1 : 1);
+    expect(all.threads.sort(by)).toEqual((await threads.listThreads(PROJECT)).sort(by));
+    const comments = await tickets.changedComments(TICKET, 0);
+    const held = (await tickets.readTicket(TICKET)).comments;
+    expect(comments.length).toBeGreaterThan(0);
+    expect(comments.map((c: any) => c.id).sort()).toEqual(held.map((c: any) => c.id).sort());
+    expect(comments.every((c: any) => c.loaded)).toBe(true);
+    expect(await tickets.changedComments(TICKET, NEVER)).toEqual([]);
+  });
+
   test("listRunners and listMachines: the server takes both reads, includes and filters", async () => {
     const found = await runners.listRunners();
     for (const r of found) {
