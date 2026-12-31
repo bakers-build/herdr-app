@@ -259,6 +259,8 @@ function resources(
           closed_date: r.ended_at ?? null,
           closed: r.closed,
           executor: r.executor ?? null,
+          worktree_path: r.folder ?? null,
+          runtime: r.runtime ?? null,
         },
         relationships: {
           ticket_id: { data: ref("bb_ticket--bb_ticket", t.id) },

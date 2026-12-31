@@ -1,12 +1,12 @@
 // ticket/operations/actions: a ticket's actions, the one list the "..." menu, the ticket view's
 // keys and the actions palette read: the web ticket page's actions in its order (Edit, Cancel
 // ticket, Freeze, Restart runs, Copy), then the panel's own (Show agent, Change state, Move to,
-// Cancel run); ticket/placement.js names the order. A reason says why an action cannot run now.
+// Cancel run, and Spaces, which a closed ticket does not have); ticket/placement.js names the order. A reason says why an action cannot run now.
 import { activeRun, CLOSED_REASON, isClosed } from "../rules.js";
 
 /**
  * @typedef {{ key: "edit" | "cancelTicket" | "freeze" | "restart" | "copy" | "agent" | "state"
- *   | "move" | "cancel", label: string, keys?: string, reason?: string | null, step?: "state",
+ *   | "move" | "cancel" | "spaces", label: string, keys?: string, reason?: string | null, step?: "state",
  *   action?: any[] }} TicketAction
  */
 
@@ -62,5 +62,14 @@ export function ticketActions(detail, showReason) {
       reason: activeRun(detail.runs) ? null : "No active run",
       action: ["form.open", "cancel", { ticket: id }],
     },
+    ...(closed
+      ? []
+      : [
+          {
+            key: /** @type {const} */ ("spaces"),
+            label: "Spaces...",
+            action: ["spaces.open", "ticket", id],
+          },
+        ]),
   ];
 }

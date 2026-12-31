@@ -319,6 +319,7 @@ missing here or no longer true):
 - `actions:change-state` — the panel's own: the web changes state from its state pill
 - `actions:move-to` — the panel's own: another runner runs the ticket
 - `actions:cancel-run` — the panel's own: cancels the active run only
+- `actions:spaces` — the panel's own: opens the worktrees of the ticket's runs as Herdr spaces
 - `edit:assignee` — the inspector's Assignee row sets it; the Edit... dialog has no user picker
 - `edit:reviewers` — the inspector's Reviewers row sets them; the Edit... dialog has no user picker
 - `edit:runner` — Move to... sets the runner

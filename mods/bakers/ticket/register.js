@@ -40,6 +40,7 @@ import { sectionForm, sectionNow } from "./form/section.js";
 import closed from "./list/closed.js";
 import myRuns from "./list/my-runs.js";
 import open from "./list/open.js";
+import { ticketSpaces, whyNoTicketSpace } from "./presenter/spaces.js";
 import { setFilter } from "./filter.js";
 import { getStore, requestRefresh, serve } from "./store.js";
 
@@ -68,6 +69,13 @@ export function register() {
     open: { kind: "popup", width: 280 },
   }); // popup, props.ticket, props.field, props.base (ticket/fields.js)
   define("route", "ticket.filter", { view: FilterMenu, open: { kind: "popup", width: 240 } });
+  // the rows of the modal Spaces, which the runner module draws
+  define("spaces.of", "ticket", {
+    title: (/** @type {string} */ id) => id,
+    rows: ticketSpaces,
+    empty: whyNoTicketSpace,
+    controls: false,
+  });
   define("status.item", "ticket", { order: 0, route: "ticket.status" });
   define("front.object", "ticket", {
     width: { weight: 2 }, // half beside the middle

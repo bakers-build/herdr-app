@@ -174,6 +174,11 @@ test("the store sees the runs of each ticket as the include gave them", async ()
       closed: false,
       owner: "u-me",
       executor: null,
+      // the lists read neither a folder nor a machine
+      folder: null,
+      runtime: null,
+      runner: "c1",
+      machine: null,
     },
   ]);
   expect(getStore().byId("SHOP-41")?.run?.uuid).toBe("r1");

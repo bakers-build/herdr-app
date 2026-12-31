@@ -2,7 +2,9 @@
 // folder a space opens there. Who has such rows builds them here: the project's runners (checkout.js)
 // and the runners that worked on a ticket (ticket/presenter/spaces.js).
 import { home } from "herdr";
+import { classify } from "../../core/errors.js";
 import { connectionTo, machineOf } from "../../machine/state.js";
+import { getRunners } from "../store.js";
 
 /**
  * @typedef {{ runner: string, label: string, online: boolean, owner: string | null, at: string,
@@ -62,4 +64,18 @@ export function connectionTexts(machines) {
     return m && c ? [`${m.name}: ${c.text}`] : [];
   });
   return [...new Set(texts)].sort((a, b) => compare(a.toLowerCase(), b.toLowerCase())).join("; ");
+}
+
+/** The owner's name of a runner; null when it is yours or nobody's name is known.
+ *  @param {import("../model.js").Runner | null} runner */
+export function ownerName(runner) {
+  const { me } = getRunners();
+  return me && runner?.owner?.uuid === me.uuid ? null : (runner?.owner?.name ?? null);
+}
+
+/** Why nothing can be said of the runners yet; null once they were read. */
+export function whyUnread() {
+  const { updated, error } = getRunners();
+  if (error) return `The runners could not be read: ${classify(error)?.message}`;
+  return updated === null ? "Loading the runners…" : null;
 }
