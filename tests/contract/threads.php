@@ -3,7 +3,8 @@
 /**
  * @file
  * Contract and E2E tests only: `drush php:script threads.php -- <project uuid> <user>` gives the
- * user's runner of the project the executor herdr-core, creates the label agent:contract in the
+ * user's runner of the project the executor herdr-core, one on the user's own machine a checkout on
+ * the computer of the test's window (tests/e2e/session.ts), creates the label agent:contract in the
  * project's workspace, and a running thread "Contract thread" on that runner with a run that tells
  * its executor and runtime. The user also gets such a runner in the seed's project "bakers.build
  * Platform", which has tickets and no thread. Prints the ids.
@@ -37,6 +38,13 @@ $user = $one('user', ['name' => $name]);
 
 $runner = $one('bb_conductor', ['project_id' => $project->id(), 'owner_user_id' => $user->id()]);
 $runner->set('executor', 'herdr-core')->save();
+
+// The machine the window says to be: session.ts writes this host_key into its machine.config.js. The
+// machine of the runner above belongs to another user, who alone sees it.
+$here = $one('bb_machine', ['host_key' => 'claim-capacity-host', 'owner_user_id' => $user->id()]);
+$one('bb_conductor', ['machine' => $here->id(), 'label' => 'claim-capacity-online'])
+  ->set('workspace_root', '/tmp/herdr-checkout')
+  ->save();
 
 $other = $one('bb_project', ['uuid' => 'dbf00000-0000-4000-8000-000000000001']);
 $create('bb_conductor', NULL, [

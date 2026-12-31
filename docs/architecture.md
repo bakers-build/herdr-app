@@ -49,6 +49,9 @@ mods/bakers/
     liveness.js, fuzzy.js         whether a process is online; matching for search fields
     signal.js                     how a view learns that something it draws changed (see Who loads,
                                   and when)
+    stale.js                      what is stale and has to be read: invalidate, the rounds of
+                                  reads, the full read and its time
+    watch.js                      which labelled terminals started, ended or stopped working
     actions.js, format.js
   form/      framework logic    form handling, once for every form: state, submit (validate,
                                   conflict warning, steps with partial failures), keys
@@ -78,8 +81,10 @@ mods/bakers/
     commands.js                   writes (bakers tools): comment, edit, transition,
                                   freeze, cancel run, runner, create, classify, labels
     store.js                      the open tickets of every readable project in memory,
-                                  refresh, the read of one ticket, derived facts, the workspace
-                                  catalogs
+                                  refresh, what changed since, the read of one ticket, derived
+                                  facts, the workspace catalogs
+    reads.js                      what is read of the types tickets, runs and comments
+    changes.js                    whether a row differs; closed tickets and comments that changed
     filter.js                     the tree's filter (My runs, Mine, State, Label, Type, Project; shared as
                                   bakers.filter), applied to the records
     fields.js                     the properties edited in place: choices, one checked save
@@ -95,7 +100,7 @@ mods/bakers/
     window.js                     the window task that loads the tickets once and keeps the My
                                   runs count
     presenter/                    view modes, one ticket → props: full, context, search, counts;
-                                  tree (the sidebar's rows), filter (its menu and chips in words), runs (a
+                                  tree (the sidebar's rows), fresh (the row below them), filter (its menu and chips in words), runs (a
                                   project's), runner, field/agent-line
     list/                         list definitions: my-runs, open, closed;
                                   index (lookup, empty text)
@@ -120,7 +125,9 @@ mods/bakers/
     store.js                      runners in memory; the queue of starts and stops, run by the
                                   window task and confirmed by the state read back
     checkout.js                   a project's checkouts Herdr reaches (the folders of your own
-                                  runners), the one to use, and why there is none
+                                  runners), the one to use, and why there is none; those on this
+                                  computer
+    signal.js                     follows the file a runner touches there after a write
     operations/space              Open as space: shows the checkout's Herdr space or makes it
     presenter/                    its status, stop text, cmd-K rows; project (the project it leads to)
     view/project                  the runners of the open project: start, stop, settings
@@ -147,12 +154,16 @@ mods/bakers/
                                   section and a line of both)
   thread/    module             a thread: an agent conversation in a project, without a ticket
     register.js                   the main thread in the middle, the tab Threads, the modal's bar, the
-                                  two forms, the actions, the window task thread.refresh
+                                  two forms, the actions, how the threads are read, the window
+                                  tasks thread.opened and thread.watch
     main.js                       which thread is a project's main one, and its area in the middle
     model.js, repository.js       its shape, its newest run; a project's threads and the labels a
                                   new one may carry
     commands.js                   create, start, end (bakers tools); why a thread failed
-    store.js                      the open project's threads, read while it is in front
+    store.js                      the open project's threads, read when stale and in front
+    reads.js                      what is read of the type threads
+    watch.js                      the window task that asks for what changed when a thread's
+                                  terminal starts, ends or stops working
     rules.js                      the runners one may start a thread on, why one cannot be opened
     terminal.js                   its live terminal, found by the label bakers.thread
     presenter/list                a row: runner, state, buttons, reasons
@@ -162,7 +173,7 @@ mods/bakers/
     view/                         main (why there is no terminal, Start conversation), threads (the
                                   tab), bar (above the terminal in the modal)
   shell/     module             the bakers part of Herdr's frame: register.js (its routes and the
-                                  window tasks shell.front and shell.areas), palette.js (Herdr's
+                                  window tasks shell.front, shell.reads, shell.asked and shell.areas), palette.js (Herdr's
                                   spaces and tabs in cmd-K), view/ (tab bar, status, the sidebar's
                                   tabs, contributions.js, which draws what modules contribute);
                                   knows no other module
@@ -195,7 +206,8 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `project.action` | e.g. `space` | `{ order, label, of(uuid) → { action, reason } }`: a button in the open project's header, after Open on the web, which performs `action`; with a `reason` (else null) it is off and the reason stands below the header | `runner` |
 | `palette.rows` | e.g. `runner.start`, `machine.include`, `shell.spaces` | `{ group?, rows(query) → { key, label, reason?, action }[] }`: rows of the actions palette under `group`, else under Bakers | `runner`, `machine`, `shell` |
 | `status.item` | e.g. `ticket` | `{ order, route }` | `ticket` |
-| `window.task` | `ticket.refresh`, `ticket.leftover`, `ticket.requested`, `ticket.watch`, `runner.load`, `runner.requested`, `runner.jobs`, `machine.follow`, `machine.adds`, `thread.refresh`, `shell.front`, `shell.areas` | `{ every?, run(cx) }`: run when the status block starts and then every `every` ms; without `every` only once (`ticket.refresh`, `ticket.requested`) | `ticket`, `runner`, `machine`, `thread`, `shell` |
+| `reads` | `ticket`, `thread` | `{ types, onScreen(type), stale(type, full), read({ full, types }), one(type, id, { full }), failed(e) }`: what a module reads of its types when something is stale; `onScreen`: whether a view shows them, else `stale` only marks them; `read`: what changed, or everything when `full`; `one`: a single entry; `failed`: a read that did not succeed in time or was refused (see Who loads, and when) | `ticket`, `thread` |
+| `window.task` | `ticket.refresh`, `ticket.leftover`, `ticket.watch`, `runner.load`, `runner.requested`, `runner.jobs`, `runner.signal.start`, `runner.signal`, `machine.follow`, `machine.adds`, `thread.opened`, `thread.watch`, `shell.front`, `shell.reads`, `shell.asked`, `shell.areas` | `{ every?, run(cx) }`: run when the status block starts and then every `every` ms; without `every` only once (`ticket.refresh`, `runner.signal.start`, `shell.asked`) | `ticket`, `runner`, `machine`, `thread`, `shell` |
 | `command` | a key command's name (`goto`, `new`, `tickets`, `panel`, `open`, `actions`, `project`) | `{ label?, run(arg, ctx) }`: `arg` is the text after the name, `ctx = { width, left }` (the status bar width, the x of its left edge); a command with a `label` is listed in the actions palette, in registry order | `ticket`, `project` (`project:<uuid>`, a toast's click) |
 | `tabs.decorate` | none today | `{ decorate(tab, info) → { label?, dot? } \| null }`: `info = { kind, key, rest }` (`kind`, `key` and `rest` are null on a plain tab); `dot` is a theme token | none |
 | `tabs.panel` | panel child id (`files`, `changes`) | `{ order, label, bordered, enabled?() }`: the panel's children while Herdr's tabs are in front | `shell` |
@@ -650,19 +662,35 @@ list *Machines not in Herdr* draw it.
 
 ## Who loads, and when
 
-The tickets are read because something changed or because the developer pressed Refresh, never on
-an interval. The runners, the projects and the threads keep timers of their own (`runner.load`,
-`thread.refresh`).
+Tickets, runs, comments and threads are read because something changed, because they are opened or because
+the developer pressed Refresh, never on an interval. Everything goes through `core/stale.js`:
+`invalidate(type, id?)` notes what is stale, and the window tasks `shell.reads` (every 250 ms, local) and
+`shell.asked` have it read. Only the runners, the machines and the project's own data keep reads of their own
+(`runner.load`, every minute).
 
-| Cause | Reads |
-|---|---|
-| the window starts (`ticket.refresh`, once) | the open tickets, their runs, the workspace catalogs, the signed-in user, the selected ticket |
-| Refresh, R, the "..." entry, Retry in the tree; the project alone on R in it | the same, the user only while unknown; Recently closed starts over |
-| a change made in the mod | that ticket (`requestTicket`) |
-| a ticket created in the mod | that ticket; everything, as a refresh does, when the answer does not name it |
-| a terminal of a ticket's run starts, ends or stops working (`ticket.watch`) | that ticket |
-| a ticket selected and not read since the last refresh; Retry in the ticket | that ticket |
+| Cause | Call | Reads |
+|---|---|---|
+| the window starts (`ticket.refresh`, once) | none | the open tickets, their runs, the workspace catalogs, the signed-in user, the selected ticket |
+| Refresh in the row below the tree, R, the "..." entry, Retry in the tree | `invalidate()` | the same, the user only while unknown; the threads in front; Recently closed starts over |
+| a runner touches `.bakers/ui-refresh` in a checkout on this computer (`runner.signal`) | `written()` | what changed |
+| a run's or a thread's terminal starts, ends or stops working, on any connected machine (`ticket.watch`, `thread.watch`) | `written()`; for a run also its ticket | what changed; that ticket |
+| 3 s and 10 s after a start or an end that the server does not confirm yet | `invalidate("tickets", id)`, `invalidate("threads", project)` | that ticket; the project's threads |
+| a change made in the mod | the same | that ticket; the project's threads |
+| a ticket created in the mod | the same; `invalidate("tickets")` when the answer does not name it | that ticket; what changed |
+| a ticket selected and not read since the last refresh; Retry in the ticket | `invalidate("tickets", id)` | that ticket |
+| a project in front whose threads are unread, stale, or failed before it was opened again (`thread.opened`) | `invalidate("threads", project)` | its threads |
 
+- **A round** (`written()`, or a type without an id) begins 250 ms after the first cause, so that several become one.
+  One round is open at a time; what is noted meanwhile makes the next. A read that does not answer ends as a failure
+  after 30 s. A single entry and a full read do not wait for a round.
+- **Only what is on screen is read:** the open tickets and their runs always, comments with a ticket in front, threads
+  with a project in front. The rest is marked and read when it is opened.
+- **What changed** is asked for as `changed >= <Unix seconds>`, 60 s before the newest time the server told, since a
+  write can become visible after a later one. The app's own clock is never used. What comes twice changes nothing: rows
+  are compared, and only one that differs is replaced and redrawn; the others stay the same objects.
+- **What is gone** (deleted, or no longer readable) is not told by such a question. It leaves with a full read.
+- **The row below the tree** shows the time of the last full read in which everything answered (`fullAt`). A round does
+  not change it.
 - **The ticket's activity** is kept per ticket with the content it was read for (`store.rev`). It is read
   when none is known, or when a read brought other content since; a known ticket selected again shows
   what is known. A failed activity read is tried again when the ticket is selected again.
@@ -671,12 +699,16 @@ an interval. The runners, the projects and the threads keep timers of their own 
   know. So one save changes the store once, and an overlay that closes strands no read.
 - **What the developer opens or types** is read then: a picker's choices, the palette's search, the
   next page of Recently closed.
-- **A failure waits.** It shows with Retry, above the rows and in the middle when it is the shown
-  ticket's. No timer tries a failed load or Refresh again. The one exception is the read of a ticket
-  whose run started or ended: `ticket.watch` reads it again 3 s and 10 s after that event, then never.
-  A failed ticket is also read when something else asks for it, such as a change or a new event.
-- **Changes made on the web or by others** show when their ticket is read for another reason, otherwise
-  after a Refresh.
+- **A failure waits.** The old data stays, and it shows with Retry: above the rows, in the middle when it is
+  the shown ticket's, in the list of threads. No timer tries a failed read again. The one exception is the read after a
+  start or an end: 3 s and 10 s after that event, then never. A failed entry is also read when something else asks for
+  it, such as a change or a new event.
+- **Changes made on the web or by others** show with the next signal, whatever caused it, otherwise after a
+  Refresh.
+- **The runners' signal** (`runner/signal.js`). Every 5 s, locally, the checkouts of your runners on this computer
+  are compared with the folders `.bakers` that are watched. A folder that can not be watched is tried again after
+  30 s and tells nothing. Herdr ends the watches of a copy that closed, so a new status block starts them anew
+  (`runner.signal.start`). A connected machine's folders are out of reach: there the terminals tell.
 
 **The store** (`ticket/store.js`). Every list and ticket read takes a number when it begins, and for
 each ticket the one that began last wins. A ticket has one read under way at a time: a change
@@ -685,9 +717,9 @@ ends as an offline failure (`loadExpired`, a clock check on the tick of `ticket.
 releases who waits for it; its late answer still counts for a ticket no later read has answered. A
 refresh that answers after a newer one began is dropped.
 
-**The runs' terminals** (`ticket/watch.js`). Once a second `ticket.watch` compares `terminals()` with
-what it last saw. That is local data; a request follows only when a run's terminal started, ended or
-went from working to anything else. Once a minute the same tick signals, so that the ages on screen
+**The terminals** (`core/watch.js`). Once a second `ticket.watch` and `thread.watch` compare `terminals()` with
+what they last saw. That is local data; a request follows only when a terminal with their label started,
+ended or went from working to anything else. Once a minute `ticket.watch` signals, so that the ages on screen
 move; that is a redraw and sends nothing.
 - The server may open or close the run a moment later. When its answer contradicts a start (no active
   run) or an end (a run still active), or the read failed, the ticket is read again 3 s and 10 s after
@@ -709,8 +741,9 @@ move; that is a redraw and sends nothing.
 - `follow(cx, fn)` is a copy's loop: after each change it runs `fn`, which does what the change asks of
   this copy, and redraws. The tree, the middle, the tabs beside it and the status block follow. What
   `fn` throws is told once in a toast and does not end the loop.
-- **Asking.** `requestRefresh()` and `requestTicket(id)` only note the wish and signal. The window task
-  `ticket.requested`, the tree or the open ticket, whichever wakes first, has it read (`serve`).
+- **Asking.** `invalidate()` and `invalidate(type, id)` only note the wish and signal. The window task
+  `shell.asked`, the tree or the open ticket, whichever wakes first, has it read (`serveIn`). A type alone does not
+  signal: nothing on screen has changed yet, and `shell.reads` finds it.
 - **What an overlay's signal wakes.** A copy wakes inside the call of the copy that signalled, and
   Herdr ends a request or timer started there with that copy; for an overlay that is a moment later.
   So a follower starts requests and timers through `lasting(cx, fn)`. When an overlay's call is

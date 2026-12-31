@@ -495,6 +495,16 @@ export default class Tree {
       .border_t(1)
       .border_color(t.border)
       .child(
+        div()
+          .id("tree-updated")
+          .flex_1()
+          .min_w(0)
+          .truncate()
+          .text_size(11)
+          .text_color(t.muted)
+          .children(age === null ? [] : [age]),
+      )
+      .child(
         button(
           "tree-refresh",
           label,
@@ -504,19 +514,6 @@ export default class Tree {
           },
           { h: 24, px: 8, size: 12, disabled },
         ),
-      )
-      .children(
-        age === null
-          ? []
-          : [
-              div()
-                .id("tree-updated")
-                .min_w(0)
-                .truncate()
-                .text_size(11)
-                .text_color(t.muted)
-                .child(age),
-            ],
       );
   }
 

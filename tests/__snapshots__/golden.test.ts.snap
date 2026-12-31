@@ -2991,6 +2991,39 @@ exports[`golden: ticket.tree 1`] = `
         {
           "arg": undefined,
           "calls": {
+            "flex_1": [
+              [],
+            ],
+            "id": [
+              [
+                "tree-updated",
+              ],
+            ],
+            "min_w": [
+              [
+                0,
+              ],
+            ],
+            "text_color": [
+              [
+                "muted",
+              ],
+            ],
+            "text_size": [
+              [
+                11,
+              ],
+            ],
+            "truncate": [
+              [],
+            ],
+          },
+          "kind": "div",
+          "nodes": [],
+        },
+        {
+          "arg": undefined,
+          "calls": {
             "bg": [
               [
                 "surface",

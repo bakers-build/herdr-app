@@ -731,7 +731,7 @@ test("the row below stands outside the scrolling rows, without an age before a f
   const root = copy.render();
   expect(find(find(root, "tree-rows"), "tree-foot")).toBeUndefined();
   stale.fullDone(NOW - 5 * 60_000);
-  expect(foot(copy)).toEqual(["Refresh", "updated 5m ago"]);
+  expect(foot(copy)).toEqual(["updated 5m ago", "Refresh"]);
   expect(texts(find(copy.render(), "tree-updated"))).toEqual(["updated 5m ago"]);
 });
 
@@ -751,7 +751,7 @@ test("a click asks for one full read, a second one while it is open for none", a
   const button = find(copy.render(), "tree-refresh");
   click(button);
   await flush();
-  expect(foot(copy)).toEqual(["Refreshing…", "updated 5m ago"]);
+  expect(foot(copy)).toEqual(["updated 5m ago", "Refreshing…"]);
   expect(find(copy.render(), "tree-refresh").calls.disabled).toEqual([true]);
   click(button);
   key(copy.render(), "r");
@@ -759,7 +759,7 @@ test("a click asks for one full read, a second one while it is open for none", a
   expect(fullReads()).toBe(1);
   release();
   await flush(20);
-  expect(foot(copy)).toEqual(["Refresh", "updated 1m ago"]);
+  expect(foot(copy)).toEqual(["updated 1m ago", "Refresh"]);
   expect(fullReads()).toBe(1);
 });
 
@@ -769,7 +769,7 @@ test("a refresh that fails keeps the age and offers the button again", async () 
   env.fetch = async () => new Response("down", { status: 500 }) as any;
   click(find(copy.render(), "tree-refresh"));
   await flush(20);
-  expect(foot(copy)).toEqual(["Refresh", "updated 5m ago"]);
+  expect(foot(copy)).toEqual(["updated 5m ago", "Refresh"]);
   expect(find(copy.render(), "retry")).toBeDefined();
 });
 
@@ -781,7 +781,7 @@ test("a round after a signal leaves the age and the button", async () => {
   stale.written();
   void stale.serve(Date.now() + 1000);
   await flush();
-  expect(foot(copy)).toEqual(["Refresh", "updated 5m ago"]);
+  expect(foot(copy)).toEqual(["updated 5m ago", "Refresh"]);
   env.fetch = serve;
 });
 

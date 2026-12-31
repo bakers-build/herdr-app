@@ -287,4 +287,13 @@ export const SCENES: Scene[] = [
       );
     },
   },
+  // The last one: the sidebar stays narrow.
+  {
+    name: "tree-narrow",
+    title: "The narrow tree: one button, no row below",
+    async show(w) {
+      w.do("layout.resize", { id: "sidebar", px: 44 });
+      await Bun.sleep(700);
+    },
+  },
 ];
