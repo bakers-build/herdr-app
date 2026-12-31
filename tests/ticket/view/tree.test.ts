@@ -25,6 +25,7 @@ const { inFront } = await import("../../fixtures/front");
 const { showDetail, showTerminals, keyboardAsked } = inFront;
 const { share }: any = await import("../../../mods/bakers/core/signal.js");
 const store: any = await import("../../../mods/bakers/ticket/store.js");
+const stale: any = await import("../../../mods/bakers/core/stale.js");
 const terminal: any = await import("../../../mods/bakers/ticket/terminal.js");
 
 const W1 = { id: "w1", name: "acme" };
@@ -712,9 +713,76 @@ test("narrower than 120 px it is one button that widens the sidebar", async () =
   const root = copy.render();
   expect(rows(copy)).toEqual([]);
   expect(find(root, "tree-search")).toBeUndefined();
+  expect(find(root, "tree-foot")).toBeUndefined();
   env.calls.length = 0;
   click(find(root, "tree-widen"));
   expect(runs()).toEqual([["layout.resize", { id: "sidebar", px: 280 }]]);
+});
+
+/** The row below the tree. */
+const foot = (copy: any) => texts(find(copy.render(), "tree-foot"));
+/** The full reads: the list without a time to start from. */
+const fullReads = () =>
+  fetched().filter((u) => u.includes("/bb_run/ticket") && !u.includes("page[limit]=1&")).length;
+
+test("the row below stands outside the scrolling rows, without an age before a full read", async () => {
+  const copy = await tree();
+  expect(foot(copy)).toEqual(["Refresh"]);
+  const root = copy.render();
+  expect(find(find(root, "tree-rows"), "tree-foot")).toBeUndefined();
+  stale.fullDone(NOW - 5 * 60_000);
+  expect(foot(copy)).toEqual(["Refresh", "updated 5m ago"]);
+  expect(texts(find(copy.render(), "tree-updated"))).toEqual(["updated 5m ago"]);
+});
+
+test("a click asks for one full read, a second one while it is open for none", async () => {
+  const copy = await tree();
+  stale.fullDone(NOW - 5 * 60_000);
+  env.calls.length = 0;
+  const serve = env.fetch;
+  let release = () => {};
+  const gate = new Promise<void>((ok) => {
+    release = ok;
+  });
+  env.fetch = async (url: string, o?: any) => {
+    await gate;
+    return serve(url, o);
+  };
+  const button = find(copy.render(), "tree-refresh");
+  click(button);
+  await flush();
+  expect(foot(copy)).toEqual(["Refreshing…", "updated 5m ago"]);
+  expect(find(copy.render(), "tree-refresh").calls.disabled).toEqual([true]);
+  click(button);
+  key(copy.render(), "r");
+  await flush();
+  expect(fullReads()).toBe(1);
+  release();
+  await flush(20);
+  expect(foot(copy)).toEqual(["Refresh", "updated 1m ago"]);
+  expect(fullReads()).toBe(1);
+});
+
+test("a refresh that fails keeps the age and offers the button again", async () => {
+  const copy = await tree();
+  stale.fullDone(NOW - 5 * 60_000);
+  env.fetch = async () => new Response("down", { status: 500 }) as any;
+  click(find(copy.render(), "tree-refresh"));
+  await flush(20);
+  expect(foot(copy)).toEqual(["Refresh", "updated 5m ago"]);
+  expect(find(copy.render(), "retry")).toBeDefined();
+});
+
+test("a round after a signal leaves the age and the button", async () => {
+  const copy = await tree();
+  stale.fullDone(NOW - 5 * 60_000);
+  const serve = env.fetch;
+  env.fetch = () => new Promise(() => {});
+  stale.written();
+  void stale.serve(Date.now() + 1000);
+  await flush();
+  expect(foot(copy)).toEqual(["Refresh", "updated 5m ago"]);
+  env.fetch = serve;
 });
 
 test("it takes the keyboard when a detail comes to the front, not after Show agent", async () => {

@@ -2951,6 +2951,118 @@ exports[`golden: ticket.tree 1`] = `
         },
       ],
     },
+    {
+      "arg": undefined,
+      "calls": {
+        "border_color": [
+          [
+            "border",
+          ],
+        ],
+        "border_t": [
+          [
+            1,
+          ],
+        ],
+        "flex_none": [
+          [],
+        ],
+        "gap": [
+          [
+            8,
+          ],
+        ],
+        "id": [
+          [
+            "tree-foot",
+          ],
+        ],
+        "items_center": [
+          [],
+        ],
+        "p": [
+          [
+            8,
+          ],
+        ],
+      },
+      "kind": "h_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "bg": [
+              [
+                "surface",
+              ],
+            ],
+            "border": [
+              [
+                1,
+              ],
+            ],
+            "border_color": [
+              [
+                "border",
+              ],
+            ],
+            "cursor_pointer": [
+              [],
+            ],
+            "flex_none": [
+              [],
+            ],
+            "h": [
+              [
+                24,
+              ],
+            ],
+            "hover": [
+              [
+                "[fn]",
+              ],
+            ],
+            "id": [
+              [
+                "tree-refresh",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                8,
+              ],
+            ],
+            "rounded": [
+              [
+                6,
+              ],
+            ],
+            "text_color": [
+              [
+                "foreground",
+              ],
+            ],
+            "text_size": [
+              [
+                12,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            "Refresh",
+          ],
+        },
+      ],
+    },
   ],
 }
 `;
