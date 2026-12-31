@@ -1013,7 +1013,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     await Bun.sleep(900); // it has the keyboard
     type(ticket);
     await Bun.sleep(1000);
-    xdotool("key", "Tab");
+    xdotool("key", "Right");
     await Bun.sleep(1500); // the palette reads it for itself
     type("spaces");
     await Bun.sleep(400);
