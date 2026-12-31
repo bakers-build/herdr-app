@@ -107,7 +107,8 @@ and other people's, online or not, this computer first. Each row names the machi
   one, also in review and between two runs. The space is named after the ticket. A run in a VM
   (`microsandbox`, `sbx`) worked on the VM's own disk, so *Open* is off and says so.
 
-The folder is checked first; until that is done its *Open* is off and says so. When the folder is gone or
+A ticket not read since the last Refresh is read again as the dialog opens; until that is done *Open* is off. The
+folder is checked first; until that is done and the new space is there its *Open* is off and says so. When the folder is gone or
 cannot be checked, a message says so and no space is made. Without any row the
 dialog says why. The app never closes a space and never removes a folder: bakers does that with the worktree.
 Symlinks, and `~` on other machines, are not resolved: such a folder may get a second space.

@@ -33,10 +33,15 @@ function placed(id) {
   return [...newest.values()];
 }
 
+/** Whether the ticket is being read because what is known of it is older than the last Refresh: a
+ *  run may have come since, in another folder. @param {string} id */
+const isOutdated = (id) => !getStore().isFresh(id) && readPending(id);
+
 /** @param {string} id the ticket's identifier
  *  @returns {import("../../runner/presenter/spaces.js").SpaceRow[]} */
-export const ticketSpaces = (id) =>
-  inOrder(
+export function ticketSpaces(id) {
+  const again = isOutdated(id) ? "The ticket is being read again…" : null;
+  return inOrder(
     placed(id).map((r) => {
       const runner = getRunners().runner(r.runner);
       return rowAt(r.machine, {
@@ -48,23 +53,31 @@ export const ticketSpaces = (id) =>
         name: id,
         reason: VMS.includes(r.runtime ?? "")
           ? `Run ${r.number ?? "?"} worked in a VM: its files are not on the machine`
-          : null,
+          : again,
       });
     }),
   );
-
-/** Has a ticket read that nothing has read yet: the palette opens the modal for any ticket and keeps
- *  what it read to itself. @param {string} id */
-export function readTicketSpaces(id) {
-  if (!getStore().cached(id)) requestTicket(id);
 }
+
+/** Has a ticket read that was not since the last Refresh: that brings no folders, and the palette
+ *  opens the modal for any ticket and keeps what it read to itself. A failed read is tried again only
+ *  when the modal opens. @param {string} id @param {boolean} first the modal opens */
+export function readTicketSpaces(id, first) {
+  const s = getStore();
+  if (s.isFresh(id) || readPending(id)) return;
+  if (first || !s.failureOf(id)) requestTicket(id);
+}
+
+/** Why the ticket's last read failed; null while it is read again. @param {string} id
+ *  @returns {string | null} */
+export const whyTicketUnread = (id) =>
+  readPending(id) ? null : (classify(getStore().failureOf(id))?.message ?? null);
 
 /** Why the ticket has no row. @param {string} id @returns {string} */
 export function whyNoTicketSpace(id) {
-  if (!getStore().cached(id)) {
-    const failure = readPending(id) ? null : classify(getStore().failureOf(id));
-    return failure?.message ?? `Loading ${id}…`;
-  }
+  const failure = whyTicketUnread(id);
+  if (failure) return failure;
+  if (!getStore().cached(id) || isOutdated(id)) return `Loading ${id}…`;
   const runs = placed(id);
   if (!runs.length) return "The folder of this ticket is not known: no run has worked yet";
   return (

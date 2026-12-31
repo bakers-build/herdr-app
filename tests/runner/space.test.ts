@@ -48,13 +48,14 @@ async function refused(r = row()) {
 }
 
 test("AC3: without a space one is made here, also while a space elsewhere is active", async () => {
-  await served();
-  await open();
-  expect(runs()).toEqual(made("/work/acme-shop"));
-  env.calls.length = 0;
-  env.spaces = [space("s1", "/srv", "worker", true)];
-  await open();
-  expect(runs()).toEqual(made("/work/acme-shop"));
+  for (const spaces of [[], [space("s1", "/srv", "worker", true)]]) {
+    reset();
+    resetMod();
+    await served();
+    env.spaces = spaces;
+    await open();
+    expect(runs()).toEqual(made("/work/acme-shop"));
+  }
 });
 
 test("AC3: a row of another machine makes the space there", async () => {

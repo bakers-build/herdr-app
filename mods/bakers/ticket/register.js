@@ -41,7 +41,12 @@ import { sectionForm, sectionNow } from "./form/section.js";
 import closed from "./list/closed.js";
 import myRuns from "./list/my-runs.js";
 import open from "./list/open.js";
-import { readTicketSpaces, ticketSpaces, whyNoTicketSpace } from "./presenter/spaces.js";
+import {
+  readTicketSpaces,
+  ticketSpaces,
+  whyNoTicketSpace,
+  whyTicketUnread,
+} from "./presenter/spaces.js";
 import { setFilter } from "./filter.js";
 import { getStore, requestRefresh, serve } from "./store.js";
 
@@ -76,6 +81,7 @@ export function register() {
     rows: ticketSpaces,
     empty: whyNoTicketSpace,
     read: readTicketSpaces,
+    failed: whyTicketUnread,
     // the tab that leads back; one that is there stays what it is
     opening: (/** @type {string} */ id) => noteOpen("ticket", id, "same"),
     controls: false,

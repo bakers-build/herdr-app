@@ -46,10 +46,11 @@ async function served(
     closed: false,
     runs: its,
   };
-  world({ jsonapi: { tickets: [ticket], ...jsonapi } });
+  const w = world({ jsonapi: { tickets: [ticket], ...jsonapi } });
   await ready();
   if (runnersToo) await runners.load();
   if (read) await getStore().ensure(ID);
+  return w;
 }
 const nothing = (why: string) => {
   expect(ticketSpaces(ID)).toEqual([]);
@@ -242,4 +243,79 @@ test("AC10: Open gives a ticket without a tab one, which leads back, behind the 
   await flush();
   expect(env.shared["bakers.openTabs"]).toEqual([{ kind: "ticket", id: ID }]);
   expect(runs().map(([c]: any) => c)).toEqual(["space.new"]);
+});
+
+/** The ticket is read with `its`, then a run comes that nothing tells the app of, and a Refresh reads
+ *  only the list: no folder is in it. */
+async function outdated(its: any[], next: any) {
+  await served(its);
+  its.push(next);
+  await getStore().refresh();
+}
+
+test("AC6: after a Refresh, a ticket read before its first run gets its row", async () => {
+  await outdated([], run(1, "c2"));
+  const view = await fromPalette();
+  expect(texts(view.render())).toContain("Loading SHOP-7…");
+  await serveRequested();
+  expect(ticketSpaces(ID)).toMatchObject([{ folder: "/work/tree-1", reason: null }]);
+  expect(find(view.render(), "space-c2-open")?.calls.on_click).toBeDefined();
+});
+
+test("AC6: after a Refresh, a ticket read at an older run opens the newest run's folder", async () => {
+  await outdated([run(1, "c2")], run(2, "c2"));
+  const view = await fromPalette();
+  // the older folder must not open while the newer one is on its way
+  const row = find(view.render(), "space-c2");
+  expect(find(row, "space-c2-open").calls.on_click).toBeUndefined();
+  expect(texts(row)).toContain("The ticket is being read again…");
+  await serveRequested();
+  click(find(view.render(), "space-c2-open"));
+  await flush();
+  expect(runs().filter(([c]: any) => c === "space.new")).toEqual([
+    ["space.new", { name: ID, folder: "/work/tree-2", machine: "" }],
+  ]);
+});
+
+test("AC6: when that read fails the older rows open again, under the reason", async () => {
+  await outdated([run(1, "c2")], run(2, "c2"));
+  const view = modal();
+  env.fetch = async () => {
+    throw new Error("network down");
+  };
+  await serveRequested();
+  const said = texts(view.render());
+  const at = said.findIndex((x) => x.includes("network down"));
+  expect(at).toBeGreaterThan(0);
+  expect(at).toBeLessThan(said.indexOf("This computer"));
+  expect(find(view.render(), "space-c2-open").calls.on_click).toBeDefined();
+});
+
+test("AC8: a Refresh after the failed read has the open modal read the ticket again", async () => {
+  await served([run(1, "c2")], { read: false });
+  const view = modal();
+  const real = env.fetch;
+  env.fetch = async () => {
+    throw new Error("network down");
+  };
+  await serveRequested();
+  await flush();
+  expect(texts(view.render()).join()).toContain("network down");
+  await serveRequested(); // the failure waits: nothing asks again by itself
+  expect(texts(view.render()).join()).toContain("network down");
+  env.fetch = real;
+  await getStore().refresh();
+  await flush();
+  await serveRequested();
+  expect(find(view.render(), "space-c2-open")).toBeDefined();
+});
+
+test("AC10, AC12: a refused Open gives the ticket no tab", async () => {
+  const w = await served([run(1, "c2")]);
+  env.shared["bakers.openTabs"] = [];
+  w.folder = async () => ({ code: 1, stdout: "", stderr: "" });
+  click(find(modal().render(), "space-c2-open"));
+  await flush();
+  expect(env.calls.some((c) => c.fn === "notify")).toBe(true);
+  expect(env.shared["bakers.openTabs"]).toEqual([]);
 });

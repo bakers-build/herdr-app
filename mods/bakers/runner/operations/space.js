@@ -8,14 +8,25 @@ import { connectionTexts, normalized } from "../presenter/spaces.js";
 /** @typedef {import("../presenter/spaces.js").SpaceRow} SpaceRow */
 
 const CHECK_MS = 15_000;
-/** The rows whose folder is being checked, and since when. @type {Map<string, number>} */
-const checks = new Map();
+/** The rows being opened: since when, and whether Herdr was already told to make the space.
+ *  @type {Map<string, { since: number, making: boolean }>} */
+const pending = new Map();
 /** @param {SpaceRow} row */
 const keyOf = ({ at, folder }) => `${at}|${folder}`;
 
-/** Whether the row's folder is being checked: a second space would come of a second click. A check
- *  asks twice at most; one older than that ended with its copy. @param {SpaceRow} row */
-export const isChecking = (row) => Date.now() - (checks.get(keyOf(row)) ?? 0) < 2 * CHECK_MS;
+/** Why the row cannot be opened again just now, null when it can: a second space would come of a
+ *  second click, also between the command and the moment Herdr lists the space. A check asks twice at
+ *  most; one older than that ended with its copy, and a space that is not there by then was refused.
+ *  @param {SpaceRow} row @returns {string | null} */
+export function whyBusy(row) {
+  const key = keyOf(row);
+  const p = pending.get(key);
+  if (p && (Date.now() - p.since >= 2 * CHECK_MS || (p.making && spaceOf(row))))
+    pending.delete(key);
+  const now = pending.get(key);
+  if (!now) return null;
+  return now.making ? "The space is being made…" : "The folder is being checked…";
+}
 
 /** The Herdr space of the row: the one with its machine and folder, whatever its name; the active
  *  one of several. @param {SpaceRow} row */
@@ -57,20 +68,24 @@ async function whyNoFolder(folder, herdr) {
 }
 
 /** Shows the row's space, or makes it. Its machine and folder are looked at again: since the row was
- *  drawn either may have gone. Nothing while that is under way already. @param {SpaceRow} row */
-export async function showSpace(row) {
-  if (isChecking(row)) return;
-  const began = Date.now();
-  checks.set(keyOf(row), began);
+ *  drawn either may have gone. Nothing while that is under way already.
+ *  @param {SpaceRow} row @param {() => void} [opening] called before a space is shown or made, not
+ *  when it is refused */
+export async function showSpace(row, opening) {
+  if (whyBusy(row)) return;
+  const key = keyOf(row);
+  const own = { since: Date.now(), making: false };
+  pending.set(key, own);
   try {
-    await openSpace(row);
+    if (await openSpace(row, opening)) Object.assign(own, { since: Date.now(), making: true });
   } finally {
-    if (checks.get(keyOf(row)) === began) checks.delete(keyOf(row));
+    if (!own.making && pending.get(key) === own) pending.delete(key);
   }
 }
 
-/** @param {SpaceRow} row */
-async function openSpace(row) {
+/** @param {SpaceRow} row @param {() => void} [opening]
+ *  @returns {Promise<boolean | void>} whether Herdr was told to make a space */
+async function openSpace(row, opening) {
   const { at, herdr, machine, folder, name } = row;
   const refuse = (/** @type {string} */ body) =>
     void notify({ title: "No space opened", body, level: "warning" });
@@ -82,12 +97,14 @@ async function openSpace(row) {
   if (why) return refuse(why);
   const space = spaceOf(row);
   if (!space && row.reason) return refuse(row.reason);
+  opening?.();
   // Herdr tells no change when the space is the active one already.
   if (isDetail()) showTerminals();
   // run() answers nothing: what Herdr refuses it shows itself, as a toast.
   if (space) run("space.select", { id: space.id });
   // Always with the machine, "" for this computer: without it Herdr takes the active space's.
   else run("space.new", { name, folder, machine: herdr ?? "" });
+  return !space;
 }
 
-export const _resetForTests = () => checks.clear();
+export const _resetForTests = () => pending.clear();

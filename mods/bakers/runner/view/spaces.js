@@ -1,8 +1,10 @@
 // runner/view/spaces (route runner.spaces, a dialog; props.of, props.id): the runners of a project or
 // of a ticket, each with its machine and folder and the Herdr space there: Open makes one, Show leads
 // to it. Who has rows contributes them as spaces.of, by kind: { title(id), rows(id), empty(id),
-// controls, read?(id), opening?(id) }; with `controls` a row also starts, stops and sets up its runner
-// (view/project.js); read has the object read when the modal opens, opening comes before a space.
+// controls, read?(id, first), failed?(id), opening?(id) }; with `controls` a row also starts, stops and
+// sets up its runner (view/project.js); read has the object read when what is known of it is old: when
+// the modal opens (first), then after every change; failed says why it could not be; opening comes
+// before a space is shown or made.
 // Nothing here closes a space.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
@@ -15,7 +17,7 @@ import { dot } from "../../ui/components/dot.js";
 import { mono } from "../../ui/components/text.js";
 import { claimLater } from "../../ui/keyboard.js";
 import { tokens, UI_FONT } from "../../ui/theme.js";
-import { isChecking, spaceOf } from "../operations/space.js";
+import { spaceOf, whyBusy } from "../operations/space.js";
 import { runnerStatus } from "../presenter/detail.js";
 import { whyUnread } from "../presenter/spaces.js";
 import { getRunners } from "../store.js";
@@ -50,8 +52,9 @@ export default class Spaces {
     claimLater(cx, () => {
       if (!this.closed) this.handle.focus();
     });
-    follow(cx);
-    this.def?.read?.(this.id);
+    this.def?.read?.(this.id, true);
+    // a Refresh makes what was read old
+    follow(cx, () => this.def?.read?.(this.id, false));
     // Herdr tells no change of its spaces and machines, nor of a runner's start or stop to a dialog.
     poll(cx, () => {
       const rows = this.rows();
@@ -61,7 +64,7 @@ export default class Spaces {
         ...rows.map((r) => [
           r,
           spaceOf(r)?.id,
-          isChecking(r),
+          whyBusy(r),
           this.def.controls && runnerStatus(r.runner),
         ]),
       ];
@@ -81,8 +84,8 @@ export default class Spaces {
   /** Opens or shows the row's space; the modal must not lie over it. Its folder is asked for first,
    *  which outlives the modal. @param {SpaceRow} row @param {any} cx */
   show(row, cx) {
-    this.def.opening?.(this.id);
-    void finishing(cx, () => perform(["space.show", row]));
+    const { def, id } = this;
+    void finishing(cx, () => perform(["space.show", row, () => def.opening?.(id)]));
     this.close();
   }
 
@@ -110,7 +113,7 @@ export default class Spaces {
       div().text_size(11).text_color(t.muted).child(text);
     const runner = this.def.controls ? getRunners().runner(r.runner) : null;
     const there = spaceOf(r) !== null;
-    const reason = r.reason ?? (isChecking(r) ? "The folder is being checked…" : null);
+    const reason = r.reason ?? whyBusy(r);
     const off = !there && reason !== null;
     return v_flex()
       .id(`space-${r.runner}`)
@@ -149,10 +152,14 @@ export default class Spaces {
   /** @param {SpaceRow[]} rows */
   body(rows) {
     if (rows.length) {
-      const failed = getRunners().error ? whyUnread() : null;
+      const failed = [getRunners().error ? whyUnread() : null, this.def.failed?.(this.id)];
       return v_flex()
         .gap(8)
-        .children(failed ? [div().text_size(11).text_color(tokens().blocked).child(failed)] : [])
+        .children(
+          failed
+            .filter(Boolean)
+            .map((why) => div().text_size(11).text_color(tokens().blocked).child(why)),
+        )
         .child(
           v_flex()
             .id("spaces-rows")

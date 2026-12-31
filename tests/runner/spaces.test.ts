@@ -261,7 +261,6 @@ test("while a folder is being checked a second Open makes no second space, and t
   release();
   await flush();
   expect(spaceCalls()).toHaveLength(1);
-  expect(find(again.render(), "space-c1-open").calls.on_click).toBeDefined();
 });
 
 test("a check that failed, or that its copy never ended, leaves Open free again", async () => {
@@ -295,4 +294,57 @@ test("a later read of the runners that fails stands above the rows it left", asy
   env.fetch = real;
   await store.load();
   expect(texts(view.render()).join()).not.toContain("could not be read");
+});
+
+test("until Herdr lists the space just made, a second Open makes no second one", async () => {
+  const view = await opened();
+  const open = find(view.render(), "space-c1-open");
+  click(open);
+  await flush();
+  const again = modal();
+  expect(texts(find(again.render(), "space-c1"))).toContain("The space is being made…");
+  click(open);
+  await flush();
+  expect(spaceCalls()).toHaveLength(1);
+  env.spaces = [{ ...SPACE, id: "s7", folder: "/projects/acme-shop", machine: "worker" }];
+  expect(find(again.render(), "space-c1-show").calls.on_click).toBeDefined();
+  env.spaces = []; // closed again: it may be made anew
+  expect(find(again.render(), "space-c1-open").calls.on_click).toBeDefined();
+});
+
+test("a space that never comes leaves Open free after a while", async () => {
+  const view = await opened();
+  click(find(view.render(), "space-c1-open"));
+  await flush();
+  setSystemTime(Date.now() + 31_000);
+  expect(find(view.render(), "space-c1-open").calls.on_click).toBeDefined();
+});
+
+test("it redraws when a check begins or ends, and when the runners cannot be read", async () => {
+  const view = await opened();
+  /** Whether the look every 300 ms has the modal drawn anew. */
+  const redrawn = () => {
+    let notified = 0;
+    for (const t of env.timers.filter((x) => x.every))
+      t.fn({ notify: () => notified++, spawn() {} });
+    return notified > 0;
+  };
+  redrawn();
+  let release = () => {};
+  w.folder = () =>
+    new Promise((ok) => {
+      release = () => ok({ code: 255, stdout: "", stderr: "closed" });
+    });
+  click(find(view.render(), "space-c1-open"));
+  await flush();
+  expect(redrawn()).toBe(true);
+  expect(redrawn()).toBe(false);
+  release();
+  await flush();
+  expect(redrawn()).toBe(true);
+  env.fetch = async () => {
+    throw new Error("network down");
+  };
+  await store.load();
+  expect(redrawn()).toBe(true);
 });
