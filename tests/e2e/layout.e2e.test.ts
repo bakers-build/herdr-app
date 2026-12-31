@@ -128,6 +128,8 @@ describe.skipIf(!ON)("the tree layout", () => {
   let id = "";
   let tickets: string[] = [];
   let moves = 0;
+  /** When this window, and with it its spaces, came. */
+  let since = 0;
   const server = {
     url: process.env.BAKERS_E2E_URL ?? "",
     key: process.env.BAKERS_E2E_KEY ?? "",
@@ -178,6 +180,7 @@ describe.skipIf(!ON)("the tree layout", () => {
   async function start() {
     Bun.spawn([win.bin], { env: win.env, stdio: ["ignore", "ignore", "ignore"] });
     await until("the window to answer", answers, 30_000);
+    since = Date.now();
     await fit();
   }
 
@@ -240,12 +243,25 @@ describe.skipIf(!ON)("the tree layout", () => {
     const b = (await boxes(name))[name];
     click(Math.round(b.x + b.width / 2), Math.round(b.y + b.height / 2));
   }
+  // Each test brings the window to where it begins, so that it also passes when it runs alone.
+  /** The project's tickets are in the tree; nothing is pressed when they are. */
+  const unfolded = async () => {
+    const ours = () =>
+      ((readShared(win.home)["bakers.unfolded"] ?? []) as string[]).includes(server.project);
+    if (ours()) return;
+    await press(`fold-${server.project}`);
+    await until("the project to unfold", ours);
+  };
+  /** The window looks for tabs of older versions no more: it does so for 10 s in each space. */
+  const lookedForOldTabs = () => Bun.sleep(Math.max(0, since + 12_000 - Date.now()));
   // Rows of the tree, not key commands: Herdr at times hands a mod none after a restart.
   const openTicket = async (ticket: string) => {
+    await unfolded();
     await press(`row-${ticket}`);
     await inFront("detail-ticket");
   };
   const openProject = async () => {
+    await unfolded();
     await press(`project-${server.project}`);
     await inFront("detail-project");
   };
@@ -254,6 +270,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     tree = patchedTree();
     tickets = [...(await openTickets(server)).keys()];
     win = await startWindow({ server, tree, log: () => {} });
+    since = Date.now();
     await fit();
     await until("the tickets", () => Boolean(readShared(win.home)["bakers.myRuns"]), 60_000);
   }, 120_000);
@@ -554,6 +571,7 @@ describe.skipIf(!ON)("the tree layout", () => {
   }, 40_000);
 
   test("an arrow key in the search opens a row and leaves the field the keyboard", async () => {
+    await unfolded();
     const shell = recorder("searching");
     run("tab.new", { name: "searching", argv: shell.argv });
     await shell.ready();
@@ -643,6 +661,7 @@ describe.skipIf(!ON)("the tree layout", () => {
   }, 40_000);
 
   test("a filter set in the dropdown shows as a chip, and its × brings the other tickets back", async () => {
+    await unfolded();
     const states = await openTickets(server);
     const state = states.get(tickets[0]) ?? "";
     const rows = (b: Record<string, Place>) =>
@@ -885,6 +904,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     (cli("ls").json?.spaces ?? []).flatMap((s: any) => s.tabs ?? []);
 
   test("a restart closes the tabs Tickets and Projects of older versions, not one with a terminal", async () => {
+    await lookedForOldTabs();
     const shell = recorder("tickets");
     run("tab.new", { name: "Tickets", argv: shell.argv });
     await shell.ready();

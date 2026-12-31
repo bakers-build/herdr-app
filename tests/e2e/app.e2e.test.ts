@@ -94,15 +94,20 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
   /** The tickets the window has read in full so far. */
   const read = new Set<string>();
 
-  test("the bakers layout reads the tickets for its tree", async () => {
-    open = await openTickets({ url: URL, key: KEY, project: PROJECT });
-    expect(open.size).toBeGreaterThan(0);
+  /** The window has read the tickets, and `open` holds them: where each test begins, also alone. */
+  async function loaded() {
+    if (open.size === 0) open = await openTickets({ url: URL, key: KEY, project: PROJECT });
     // The window task publishes it after the tree's load, possibly a moment later.
     await waitFor(
       async () => (typeof lastFullRead() === "number" ? true : null),
       70_000,
       "bakers.myRuns.updated in shared.json",
     );
+  }
+
+  test("the bakers layout reads the tickets for its tree", async () => {
+    await loaded();
+    expect(open.size).toBeGreaterThan(0);
     const status = herdr("status").json;
     expect(layoutName(status)).toBe("bakers");
     expect(statusErrors(status)).toEqual([]);
@@ -111,6 +116,7 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
   });
 
   test("opens a ticket in the middle with its server state", async () => {
+    await loaded();
     const [id] = [...open.keys()];
     read.add(id);
     const want = { id, state: open.get(id) };
@@ -136,6 +142,7 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
 
   // 65 s: longer than the minute after which the window once read every ticket again.
   test("no interval reads the tickets; a run's start and its end each read its one", async () => {
+    await loaded();
     // The workflow moves plan and qualification into each other, so the ticket can be put back.
     // The last such one: the run area's test below starts its runs on the first tickets.
     const ticket = [...open].reverse().find(([, s]) => s === "plan" || s === "qualification");
@@ -183,6 +190,15 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
   test.skipIf(!Bun.which("xdotool"))(
     "a ticket chosen in the palette with the keyboard loads in the middle",
     async () => {
+      await loaded();
+      // A ticket was opened before. The first one after a start, when it is chosen here, can stay on
+      // "Loading...": a fault of the mod seen in HERDRAPP-73, which this test does not cover.
+      if (read.size === 0) {
+        const [[first, was]] = [...open];
+        read.add(first);
+        run(`bakers.open:${first}`);
+        await panelShows(first, was, 60_000);
+      }
       const ticket = [...open].reverse().find(([k]) => !read.has(k));
       if (!ticket) throw new Error("the window has read every ticket already");
       const [id, state] = ticket;
@@ -212,6 +228,7 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
   // The installed layout comes from this Herdr's own main, whose tree with a run is nested deeper
   // than a mod's run("layout.set") takes.
   test("the run area follows the selected ticket's run and its shell", async () => {
+    await loaded();
     const [one, two, none] = [...open.keys()];
     expect(none).toBeDefined();
     const select = async (id: string) => {
@@ -244,6 +261,7 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
   });
 
   test("a runner's toast link opens its project in the middle", async () => {
+    await loaded();
     run(`bakers.project:${PROJECT}`);
     await waitFor(
       async () => (activeChild(HOME, "center") === "detail-project" ? true : null),
@@ -257,6 +275,7 @@ describe.skipIf(!HOME)("the bakers mod in the real Herdr window", () => {
 
   // The shots end a scene's window this way before the next scene.
   test.skipIf(!Bun.which("xdotool"))("an overlay closes the way the shots close it", async () => {
+    await loaded();
     const window = xdotool("search", "--onlyvisible", "--name", ".*").split("\n").pop() ?? "";
     xdotool("windowfocus", window);
     run("bakers.goto");
