@@ -476,6 +476,28 @@ describe.skipIf(!ON)("the tree layout", () => {
     }
   }, 60_000);
 
+  // The dropdown takes the keyboard once more 600 ms after it opened. Herdr leaves it there while it is
+  // open, whenever the tab came; closed by Esc it leaves it to the tab.
+  test("a tab opened right after the filter keeps the keyboard", async () => {
+    await openTicket(tickets[0]);
+    await Bun.sleep(700);
+    const shell = recorder("right-after");
+    xdotool("key", "f");
+    await Bun.sleep(150);
+    run("tab.new", { name: "right-after", argv: shell.argv });
+    await until("the dropdown", () => overlays().includes("bakers"));
+    await inFront("main");
+    await shell.ready();
+    await Bun.sleep(1000); // past the late claim
+    if (overlays().includes("bakers")) xdotool("key", "Escape");
+    await until("the dropdown to close", () => !overlays().includes("bakers"));
+    await Bun.sleep(900);
+    const had = shell.typed();
+    type("n");
+    await until("the letter in the terminal", () => shell.typed() === `${had}n`);
+    expect(activeChild(win.home, "center")).toBe("main");
+  }, 40_000);
+
   test("the filter opened by its key stands below its button, wherever the mouse pressed last", async () => {
     for (const zoom of ["app.zoom_reset", "app.zoom_in"]) {
       run(zoom);
