@@ -6,7 +6,7 @@ import { closeOverlay, props } from "herdr";
 import { button } from "../../ui/components/button.js";
 import { markdown } from "../../ui/components/markdown.js";
 import { failureView, loading } from "../../ui/components/state.js";
-import { tokens, UI_FONT } from "../../ui/theme.js";
+import { row, space, tokens, type } from "../../ui/theme.js";
 import { comments } from "../presenter/full.js";
 import { byline } from "./comments.js";
 import { TicketDocument } from "./document.js";
@@ -48,22 +48,25 @@ export default class Comment {
       .size_full()
       .min_h(0)
       .bg(t.surface)
-      .font_family(UI_FONT)
-      .text_size(12)
+      .map(type.body)
       .text_color(t.foreground)
       .child(
         h_flex()
           .id("comment-head")
           .flex_none()
-          .h(40)
-          .px(12)
-          .gap(10)
+          .h(row.bar)
+          .px(space.stack)
+          .gap(space.inline)
           .items_center()
           .border_b(1)
           .border_color(t.border)
           .child(byline(c?.meta ?? ["Comment"]))
           .child(div().flex_1())
-          .child(button("comment-close", "Close", () => closeOverlay(props().overlay), { h: 24 })),
+          .child(
+            button("comment-close", "Close", () => closeOverlay(props().overlay), {
+              h: row.control_sm,
+            }),
+          ),
       )
       .child(c ? this.body(c) : loading("This comment is not there any more."));
   }

@@ -8,7 +8,7 @@ import { layout, nextCommand } from "herdr";
 import { findNode } from "../../core/herdr.js";
 import { all, get } from "../../core/registry.js";
 import { follow, takeWork, WORK } from "../../core/signal.js";
-import { tokens, UI_FONT } from "../../ui/theme.js";
+import { space, tokens, type } from "../../ui/theme.js";
 import { draw, launch, settle, stop } from "./contributions.js";
 
 export default class Status {
@@ -60,12 +60,11 @@ export default class Status {
     return h_flex()
       .id("bakers-status")
       .size_full()
-      .px(12)
-      .gap(10)
+      .px(space.stack)
+      .gap(space.inline)
       .items_center()
       .justify_end()
-      .font_family(UI_FONT)
-      .text_size(11)
+      .map(type.meta)
       .text_color(t.muted)
       .bg(t.chrome)
       .border_t(1)

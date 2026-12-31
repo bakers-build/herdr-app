@@ -17,7 +17,7 @@ import { loading } from "../../ui/components/state.js";
 import { mono } from "../../ui/components/text.js";
 import { keyboardTaker } from "../../ui/keyboard.js";
 import { openUrl } from "../../ui/open-url.js";
-import { icons, tokens, UI_FONT } from "../../ui/theme.js";
+import { icons, radius, row, space, tokens, type } from "../../ui/theme.js";
 import { getDetails, loadProject, refreshProject } from "../detail.js";
 import { missing, NO_ADDRESS } from "../presenter/detail.js";
 import { webUrl } from "../repository.js";
@@ -28,7 +28,7 @@ const CHECK_MS = 300;
 /** The layout block of this view: never rename it. */
 const BLOCK = "project-overview";
 /** The header's height, all that is left of a folded overview. */
-const HEADER = 48;
+const HEADER = row.header;
 /** For this long after folding layout() may still tell the size before it. */
 const LAG_MS = 2000;
 
@@ -104,14 +104,14 @@ export default class ProjectPanel {
     const t = tokens();
     const url = p ? webUrl(p) : null;
     const isFolded = folded();
-    const small = { h: 24, size: 12 };
+    const small = { h: row.control_sm };
     return h_flex()
       .id("project-header")
       .flex_none()
       .h(HEADER)
       .min_w(0)
-      .px(12)
-      .gap(8)
+      .px(space.stack)
+      .gap(space.inline)
       .items_center()
       .child(
         div()
@@ -121,7 +121,7 @@ export default class ProjectPanel {
           .flex()
           .items_center()
           .justify_center()
-          .rounded(6)
+          .rounded(radius.sm)
           .cursor_pointer()
           .hover((s) => s.bg(t.hover))
           .tooltip(isFolded ? "Show the description" : "Fold the description")
@@ -140,13 +140,12 @@ export default class ProjectPanel {
         div()
           .min_w(0)
           .truncate()
-          .text_size(18)
-          .font_semibold()
+          .map(type.page_title)
           .child(p?.name ?? "Project"),
       )
       .when(Boolean(p?.key), (el) =>
         el.child(
-          mono(p?.key ?? "", 12)
+          mono(p?.key ?? "")
             .flex_none()
             .text_color(t.muted),
         ),
@@ -187,7 +186,7 @@ export default class ProjectPanel {
       .map((a) =>
         div()
           .id(`project-action-reason-${a.id}`)
-          .text_size(11)
+          .map(type.meta)
           .text_color(t.muted)
           .child(a.reason ?? ""),
       );
@@ -203,8 +202,7 @@ export default class ProjectPanel {
       .bg(t.surface)
       .border_b(1) // the main thread's terminal below draws none
       .border_color(t.border)
-      .font_family(UI_FONT)
-      .text_size(12)
+      .map(type.body)
       .text_color(t.foreground)
       .track_focus(this.handle)
       .on_mouse_down("left", () => this.handle.focus())
@@ -224,14 +222,14 @@ export default class ProjectPanel {
         .flex_1()
         .min_h(0)
         .overflow_y_scrollbar()
-        .px(12)
-        .pb(12)
+        .px(space.stack)
+        .pb(space.stack)
         // One column of its own height: children of the scrolling flex would shrink instead.
         .child(
           v_flex()
             .id("project-content")
             .flex_none()
-            .gap(14)
+            .gap(space.stack)
             .children(this.reasons(uuid))
             .children(failure ? [failure] : [])
             .children(

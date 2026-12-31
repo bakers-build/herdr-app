@@ -33,7 +33,7 @@ test("End asks first; Keep it running is the default and sends nothing", async (
     "End thread",
     "Keep it running",
   ]);
-  expect(find(d.render(), "secondary").calls.font_semibold).toBeDefined(); // the solid one
+  expect(find(d.render(), "secondary").calls.font_weight).toEqual([600]); // the solid one
   click(find(d.render(), "secondary"));
   await flush();
   expect(closed()).toBe(true);

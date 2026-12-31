@@ -12,7 +12,7 @@ import { related, relatedSeen } from "../../ui/components/related.js";
 import { failureView, loading } from "../../ui/components/state.js";
 import { mono } from "../../ui/components/text.js";
 import { canOpen, openUrl } from "../../ui/open-url.js";
-import { tokens, UI_FONT } from "../../ui/theme.js";
+import { space, tokens, type } from "../../ui/theme.js";
 import { contributed, getDetails, refreshProject } from "../detail.js";
 import { environmentFacts, LOADING, missing, NO_ENVIRONMENT } from "../presenter/detail.js";
 import { selectedProject } from "../state.js";
@@ -27,15 +27,15 @@ function environment(e) {
   return h_flex()
     .id(`environment-${e.uuid}`)
     .min_w(0)
-    .gap(8)
+    .gap(space.inline)
     .flex_wrap()
     .child(
       div()
         .text_color(link ? t.accent : t.foreground)
         .child(e.name),
     )
-    .children(environmentFacts(e).map((v) => div().text_size(11).text_color(t.muted).child(v)))
-    .when(Boolean(url), (el) => el.child(mono(url ?? "", 11).text_color(t.muted)))
+    .children(environmentFacts(e).map((v) => div().map(type.meta).text_color(t.muted).child(v)))
+    .when(Boolean(url), (el) => el.child(mono(url ?? "").text_color(t.muted)))
     .when(link, (el) =>
       el
         .cursor_pointer()
@@ -89,8 +89,7 @@ export default class ProjectProperties {
       .size_full()
       .min_h(0)
       .bg(t.surface)
-      .font_family(UI_FONT)
-      .text_size(12)
+      .map(type.body)
       .text_color(t.foreground)
       .track_focus(this.handle)
       .on_mouse_down("left", () => this.handle.focus())
@@ -109,13 +108,13 @@ export default class ProjectProperties {
         .flex_1()
         .min_h(0)
         .overflow_y_scrollbar()
-        .p(12)
+        .p(space.stack)
         // One column of its own height: children of the scrolling flex would shrink instead.
         .child(
           v_flex()
             .id("project-properties-content")
             .flex_none()
-            .gap(14)
+            .gap(space.stack)
             .children(failure ? [failure] : [])
             .children(
               failure && !project.data

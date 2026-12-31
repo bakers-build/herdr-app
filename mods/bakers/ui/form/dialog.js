@@ -21,7 +21,7 @@ import { get } from "../../core/registry.js";
 import { openRoute } from "../../core/router.js";
 import { finishing } from "../../core/signal.js";
 import { claimLater } from "../keyboard.js";
-import { icons, tokens, UI_FONT } from "../theme.js";
+import { icons, space, tokens, type } from "../theme.js";
 import { formKey } from "../../form/keys.js";
 import { FormState } from "../../form/state.js";
 import { submit } from "../../form/submit.js";
@@ -217,8 +217,7 @@ export default class Dialog {
       .id("confirm")
       .w_full()
       .bg(t.popover)
-      .font_family(UI_FONT)
-      .text_size(13)
+      .map(type.body)
       .text_color(t.foreground)
       // Propagates, so a field or button under the press still gets it.
       .on_mouse_down("left", () => {
@@ -229,7 +228,7 @@ export default class Dialog {
     if (!this.def || !this.state || !this.inputs || !handle)
       // Loading or failed: Esc still closes, so a failed form never traps the user.
       return root
-        .p(20)
+        .p(space.block)
         .when(Boolean(handle), (el) => el.track_focus(/** @type {any} */ (handle)))
         .on_size_change(() => this.laidOut("loading"))
         .on_key_down((e, cx) => {
@@ -258,8 +257,8 @@ export default class Dialog {
     const msg = message(this.state);
     const inputs = this.inputs;
     return root
-      .p(d.size === 15 ? 16 : 20)
-      .gap(12)
+      .p(space.block)
+      .gap(space.stack)
       .track_focus(handle)
       .on_size_change(() => this.laidOut("ready"))
       .on_key_down((e, cx) => {
@@ -269,38 +268,30 @@ export default class Dialog {
         else return;
         cx.stop_propagation();
       })
-      .child(
-        div()
-          .text_size(d.size ?? 16)
-          .font_semibold()
-          .child(d.title),
-      )
+      .child(div().map(type.section_title).child(d.title))
       .when(Boolean(d.pills), (el) =>
         el.child(
           h_flex()
             .id("pills")
-            .gap(8)
+            .gap(space.inline)
             .items_center()
-            .text_size(12)
-            .child(pill(d.pills[0], { px: 10 }))
+            .child(pill(d.pills[0]))
             .child(svg(icons.arrow).size(16))
-            .child(pill(d.pills[1], { px: 10, strong: true })),
+            .child(pill(d.pills[1], { strong: true })),
         ),
       )
-      .when(Boolean(d.text), (el) =>
-        el.child(div().text_size(12).text_color(t.muted).child(d.text)),
-      )
+      .when(Boolean(d.text), (el) => el.child(div().text_color(t.muted).child(d.text)))
       .children((d.fields ?? []).map((/** @type {any} */ f) => field(f, inputs)))
       .when(Boolean(msg), (el) => el.child(msg ?? ""))
       .child(
         h_flex()
           .id("dialog-footer")
-          .gap(8)
-          .pt(4)
+          .gap(space.inline)
+          .pt(space.inline_xs)
           .items_center()
           .justify_end()
           .when(Boolean(d.hint), (el) =>
-            el.child(div().flex_1().text_size(11).text_color(t.muted).child(d.hint)),
+            el.child(div().flex_1().map(type.meta).text_color(t.muted).child(d.hint)),
           )
           .children(d.submitFirst ? [act, keep] : [keep, act]),
       );

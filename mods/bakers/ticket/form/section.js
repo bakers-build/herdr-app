@@ -53,7 +53,7 @@ function sectionDef(p, detail) {
     keys: "inline",
     title: `Edit ${section} of ${id}`,
     text: "Saving replaces the description.",
-    fields: [{ name: "body", type: "textarea", rows: 16, size: 12, value: opened.text }],
+    fields: [{ name: "body", type: "textarea", rows: 16, value: opened.text }],
     hint: "cmd-Enter saves, Esc cancels",
     keep: "Cancel",
     submit: "Save",

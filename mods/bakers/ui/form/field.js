@@ -4,7 +4,7 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { classify } from "../../core/errors.js";
-import { tokens } from "../theme.js";
+import { radius, row, space, tokens, type } from "../theme.js";
 
 /** What a field shows when the server does not tell its value. */
 const UNKNOWN = "Not reported by bakers";
@@ -63,13 +63,13 @@ export class Fields {
     if (this.saving && !f.locked && !note) under.push("Another change is being saved…");
     return v_flex()
       .id(`field-${f.name}`)
-      .gap(2)
-      .child(div().text_size(11).text_color(t.muted).child(f.label))
+      .gap(space.hair)
+      .child(div().map(type.label).text_color(t.muted).child(f.label))
       .child(f.locked ? this.value(f) : this.choice(f))
       .children(
         under.filter(Boolean).map((line) =>
           div()
-            .text_size(11)
+            .map(type.meta)
             .text_color(t.muted)
             .child(line ?? ""),
         ),
@@ -77,7 +77,7 @@ export class Fields {
       .when(Boolean(note), (el) =>
         el.child(
           div()
-            .text_size(11)
+            .map(type.meta)
             .text_color(note?.error ? t.blocked : t.muted)
             .child(note?.text ?? ""),
         ),
@@ -98,20 +98,21 @@ export class Fields {
   choice(f) {
     const t = tokens();
     return h_flex()
-      .gap(6)
+      .gap(space.inline)
       .children(
         f.options.map((o) => {
           const on = o.value === f.value;
           return h_flex()
             .id(`field-${f.name}-${o.key}`)
-            .h(24)
-            .px(10)
+            .h(row.control_sm)
+            .px(space.inline)
             .items_center()
-            .rounded(6)
+            .rounded(radius.sm)
             .border(1)
             .border_color(on ? t.accent : t.border)
             .bg(on ? t.selected : t.surface)
             .selected(on)
+            .map(type.label)
             .when(this.saving, (el) => el.disabled(true).opacity(0.5))
             .when(!this.saving, (el) =>
               el.cursor_pointer().on_click((_e, cx) => {

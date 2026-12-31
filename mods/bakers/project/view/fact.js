@@ -5,12 +5,12 @@ import { v_flex } from "gpui-base";
 import { classify } from "../../core/errors.js";
 import { failureView } from "../../ui/components/state.js";
 import { heading } from "../../ui/components/text.js";
-import { tokens } from "../../ui/theme.js";
+import { space, tokens } from "../../ui/theme.js";
 import { loadProject } from "../detail.js";
 
 /** @param {string} id @param {string} title @param {any[]} children */
 export const section = (id, title, children) =>
-  v_flex().id(`project-${id}`).gap(4).child(heading(title)).children(children);
+  v_flex().id(`project-${id}`).gap(space.inline_xs).child(heading(title)).children(children);
 
 /** A part that says in words when it holds nothing. @param {string} id @param {string} title
  *  @param {string | null} none @param {() => any[]} children */

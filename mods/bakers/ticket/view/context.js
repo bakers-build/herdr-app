@@ -13,7 +13,7 @@ import { lasting, share } from "../../core/signal.js";
 import { projectOf } from "../../project/state.js";
 import { failureView, loading } from "../../ui/components/state.js";
 import { keyboardTaker } from "../../ui/keyboard.js";
-import { tokens } from "../../ui/theme.js";
+import { space, tokens } from "../../ui/theme.js";
 import { needsYou } from "../needs.js";
 import { PANEL_PLACEMENT } from "../placement.js";
 import { full } from "../presenter/full.js";
@@ -123,7 +123,9 @@ export default class Panel extends Follower {
       // The list's row may name the project although the ticket's own read failed.
       const back = known ? projectLink(d.ticket) : [];
       return root
-        .children(back.map((link) => h_flex().flex_none().px(12).pt(12).child(link)))
+        .children(
+          back.map((link) => h_flex().flex_none().px(space.stack).pt(space.stack).child(link)),
+        )
         .child(failureView(doc.failure, retry));
     }
     const page = full(d, {

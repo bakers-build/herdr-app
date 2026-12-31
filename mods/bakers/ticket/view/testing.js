@@ -7,7 +7,7 @@ import { v_flex } from "gpui-base";
 import { markdown } from "../../ui/components/markdown.js";
 import { heading } from "../../ui/components/text.js";
 import { openUrl } from "../../ui/open-url.js";
-import { tokens } from "../../ui/theme.js";
+import { space, tokens } from "../../ui/theme.js";
 import { READY_TO_TEST } from "../presenter/context.js";
 import { getStore } from "../store.js";
 import { Follower } from "./follower.js";
@@ -32,7 +32,7 @@ export default class Testing extends Follower {
         ? [
             v_flex()
               .id("testing-links")
-              .gap(4)
+              .gap(space.inline_xs)
               .child(heading("Test links"))
               .children(
                 s.links.map((/** @type {any} */ l, /** @type {number} */ i) =>

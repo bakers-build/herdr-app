@@ -10,7 +10,7 @@ import { selectedProject } from "../../project/state.js";
 import { button } from "../../ui/components/button.js";
 import { openMenu } from "../../ui/components/menu.js";
 import { failureView, loading } from "../../ui/components/state.js";
-import { tokens, UI_FONT } from "../../ui/theme.js";
+import { space, tokens, type } from "../../ui/theme.js";
 import { mainRefused, mainThread } from "../main.js";
 import {
   conversationsWait,
@@ -66,7 +66,7 @@ export default class MainThread {
     const t = tokens();
     const muted = (/** @type {string} */ text) => div().text_color(t.muted).child(text);
     return [
-      div().text_size(14).font_semibold().child(thread.title),
+      div().map(type.item_title).child(thread.title),
       muted(threadNote(thread)),
       muted(whyNotOpen(thread) ?? (mainRefused() ? REFUSED : "Its terminal opens…")),
       ...(thread.state === "new"
@@ -92,7 +92,7 @@ export default class MainThread {
         { primary: true, disabled: busy || reason !== null, reason: reason ?? "" },
       ),
       div()
-        .text_size(11)
+        .map(type.meta)
         .text_color(t.muted)
         .child(reason ?? ONLY_READS),
     ];
@@ -105,13 +105,12 @@ export default class MainThread {
     return v_flex()
       .id("thread-main")
       .size_full()
-      .p(12)
-      .gap(8)
+      .p(space.stack)
+      .gap(space.inline)
       .items_center()
       .justify_center()
       .bg(t.surface)
-      .font_family(UI_FONT)
-      .text_size(12)
+      .map(type.body)
       .text_color(t.foreground)
       .children(thread ? this.thread(thread) : project ? this.none(project) : []);
   }

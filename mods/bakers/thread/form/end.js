@@ -6,7 +6,6 @@ import { requestThreads, threadOf } from "../store.js";
 export const endForm = ({ thread }) => ({
   kind: "dialog",
   title: `End "${threadOf(thread)?.title ?? "this thread"}"?`,
-  size: 15,
   text: "Its runner closes the terminal. An ended thread cannot start again.",
   fields: [],
   keep: "Keep it running",

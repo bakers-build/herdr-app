@@ -26,7 +26,7 @@ import { openForm } from "../../ui/form/dialog.js";
 import { claimLater } from "../../ui/keyboard.js";
 import { pill } from "../../ui/components/pill.js";
 import { mono } from "../../ui/components/text.js";
-import { tokens, UI_FONT } from "../../ui/theme.js";
+import { radius, row, space, tokens, type } from "../../ui/theme.js";
 
 const DEBOUNCE_MS = 200;
 const MAX_TICKETS = 8;
@@ -439,16 +439,16 @@ export default class Actions {
     const { page, id } = this.top();
     const bar = h_flex()
       .id("actions-target")
-      .gap(8)
+      .gap(space.inline)
       .items_center()
-      .text_size(11)
+      .map(type.meta)
       .text_color(t.muted);
     const back =
       this.stack.length > 1 ? (/** @type {any} */ el) => el.child(div().child("‹")) : null;
     if (page === "state" || page === "move")
       return bar
         .when(Boolean(back), back ?? ((el) => el))
-        .child(mono(id ?? "", 11))
+        .child(mono(id ?? ""))
         .child(div().text_color(t.foreground).child(`› ${TITLES[page]}`));
     if (page === "tickets")
       return bar
@@ -458,7 +458,7 @@ export default class Actions {
     const tk = this.details.get(id)?.ticket ?? getStore().byId(id);
     return bar
       .when(Boolean(back), back ?? ((el) => el))
-      .child(mono(id, 11))
+      .child(mono(id))
       .child(
         div()
           .flex_1()
@@ -467,7 +467,7 @@ export default class Actions {
           .text_color(t.foreground)
           .child(tk?.title ?? ""),
       )
-      .child(pill(tk?.state ?? "", { size: 11 }));
+      .child(pill(tk?.state ?? "", { tone: tk?.state }));
   }
 
   /** What Enter, Tab and Esc do now. @param {Row | undefined} hot */
@@ -487,10 +487,10 @@ export default class Actions {
     const tk = r.ticket;
     const el = h_flex()
       .id(r.key)
-      .gap(8)
-      .px(8)
-      .py(6)
-      .rounded(4)
+      .gap(space.inline)
+      .px(space.inline)
+      .py(space.inline_xs)
+      .rounded(radius.xs)
       .items_center()
       .when(r.key === this.hot, (el) => el.bg(t.selected))
       .when(!ok, (el) => el.text_color(t.muted))
@@ -506,11 +506,11 @@ export default class Actions {
       );
     if (tk)
       return el
-        .child(mono(tk.id, 11))
+        .child(mono(tk.id))
         .child(div().flex_1().min_w(0).truncate().child(tk.title))
         .child(
           div()
-            .text_size(11)
+            .map(type.meta)
             .text_color(t.muted)
             .child(tk.state ?? ""),
         );
@@ -521,18 +521,18 @@ export default class Actions {
           .flex_1()
           .min_w(0)
           .truncate()
-          .text_size(11)
+          .map(type.meta)
           .when(Boolean(r.reason), (el) => el.child(r.reason ?? "")),
       )
       .when(Boolean(r.note), (el) =>
         el.child(
           div()
-            .text_size(11)
+            .map(type.meta)
             .child(r.note ?? ""),
         ),
       )
       .when(Boolean(r.current), (el) => el.child(div().child("current")))
-      .when(Boolean(r.keys), (el) => el.child(mono(r.keys ?? "", 11)));
+      .when(Boolean(r.keys), (el) => el.child(mono(r.keys ?? "")));
   }
 
   render() {
@@ -546,10 +546,10 @@ export default class Actions {
         .id("actions")
         .w(480)
         .h_full()
-        .p(10)
-        .gap(6)
+        .p(space.inline)
+        .gap(space.inline_xs)
         .bg(t.popover)
-        .font_family(UI_FONT)
+        .map(type.body)
         .track_focus(this.handle)
         .on_size_change(() => {
           if (this.mounted) return;
@@ -591,14 +591,13 @@ export default class Actions {
         .child(
           h_flex()
             .id("actions-field")
-            .h(32)
-            .px(8)
+            .h(row.bar_sm)
+            .px(space.inline)
             .items_center()
-            .rounded(6)
+            .rounded(radius.sm)
             .border(2)
             .border_color(t.accent)
             .bg(t.surface)
-            .text_size(14)
             .text_color(t.foreground)
             .child(Input.new(this.input).w_full()),
         )
@@ -608,7 +607,6 @@ export default class Actions {
             .flex_1()
             .min_h(0)
             .overflow_y_scrollbar()
-            .text_size(12)
             .text_color(t.foreground)
             .children(
               sections.flatMap((s) => [
@@ -616,9 +614,9 @@ export default class Actions {
                   ? [
                       div()
                         .id(`actions-section-${s.title}`)
-                        .px(8)
-                        .pt(6)
-                        .text_size(10)
+                        .px(space.inline)
+                        .pt(space.inline_xs)
+                        .map(type.meta)
                         .text_color(t.muted)
                         .child(s.title),
                     ]
@@ -628,9 +626,9 @@ export default class Actions {
             ),
         )
         .when(this.top().page === "state", (el) =>
-          el.child(div().text_size(11).text_color(t.muted).child(STATE_MENU_FOOTER)),
+          el.child(div().map(type.meta).text_color(t.muted).child(STATE_MENU_FOOTER)),
         )
-        .child(div().text_size(11).text_color(t.muted).child(this.footer(hot)))
+        .child(div().map(type.meta).text_color(t.muted).child(this.footer(hot)))
     );
   }
 }

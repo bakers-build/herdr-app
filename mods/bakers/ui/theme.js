@@ -9,9 +9,6 @@ import { ownColors, radius, row, space, type as styles } from "./tokens.js";
 
 export { radius, row, space };
 
-export const UI_FONT = "Inter";
-export const MONO_FONT = "JetBrains Mono";
-
 /** @typedef {import("gpui-kit").Color} Color */
 /** @typedef {keyof typeof styles} StyleName */
 /** @typedef {keyof typeof ownColors.light} OwnName */

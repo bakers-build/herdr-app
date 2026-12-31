@@ -53,7 +53,6 @@ function form(options, preferred) {
   return {
     kind: "dialog",
     title: "New ticket",
-    size: 16,
     fields: [
       { name: "title", type: "input", placeholder: "Title" },
       { name: "type", type: "choice", options: ["feature", "bug", "chore"], value: "feature" },

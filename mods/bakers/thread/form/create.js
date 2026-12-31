@@ -44,7 +44,6 @@ export function createForm({ project }) {
   return {
     kind: "dialog",
     title: "New thread",
-    size: 16,
     text: labelsMissing(known),
     fields: [
       { name: "title", type: "input", placeholder: "Title" },

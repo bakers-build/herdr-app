@@ -4,7 +4,7 @@
 import { div } from "gpui-kit";
 import { classify } from "../../core/errors.js";
 import { showTree } from "../../core/front.js";
-import { tokens } from "../../ui/theme.js";
+import { strong, tokens } from "../../ui/theme.js";
 import { statusParts } from "../presenter/counts.js";
 import { DEFAULT_FILTER, setFilter } from "../filter.js";
 import { getStore, loadError } from "../store.js";
@@ -23,7 +23,7 @@ export default class TicketStatus {
       div()
         .truncate()
         .when(Boolean(p.tone), (el) => el.text_color(t[p.tone ?? "foreground"]))
-        .when(Boolean(p.strong), (el) => el.font_semibold())
+        .when(Boolean(p.strong), strong)
         .child(p.text),
     );
   }

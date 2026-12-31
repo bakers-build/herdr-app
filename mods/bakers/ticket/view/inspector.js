@@ -15,7 +15,7 @@ import { openableProject } from "../../runner/presenter/project.js";
 import { enqueue, getRunners } from "../../runner/store.js";
 import { getStore, serveRequested } from "../store.js";
 import { runTerminal, showAgent } from "../terminal.js";
-import { tokens } from "../../ui/theme.js";
+import { radius, row, space, tokens, type } from "../../ui/theme.js";
 import { button } from "../../ui/components/button.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { openUrl } from "../../ui/open-url.js";
@@ -29,13 +29,13 @@ import { heading, mono } from "../../ui/components/text.js";
 const group = (item, content) =>
   v_flex()
     .id(`group-${slug(item)}`)
-    .pt(10)
+    .pt(space.inline)
     .border_t(1)
     .border_color(tokens().border)
     .child(content);
 
 const label = (/** @type {string} */ text) =>
-  div().text_size(11).text_color(tokens().muted).child(text);
+  div().map(type.label).text_color(tokens().muted).child(text);
 
 /** A name and its value; span takes the whole row. @param {any} name @param {any} value */
 const cell = (name, value, span = false) =>
@@ -56,22 +56,22 @@ function labels(panel, vm, p) {
   const t = tokens();
   return h_flex()
     .id("value-labels")
-    .gap(4)
-    .mt(2)
+    .gap(space.inline_xs)
+    .mt(space.hair)
     .flex_wrap()
     .when(Boolean(p.reason), (el) => el.tooltip(p.reason))
     .children(
       p.value.map((/** @type {string} */ name) =>
         h_flex()
-          .h(20)
-          .px(8)
-          .gap(4)
+          .h(row.tag)
+          .px(space.inline)
+          .gap(space.inline_xs)
           .items_center()
-          .rounded(10)
+          .rounded_full()
           .border(1)
           .border_color(t.border)
           .bg(t.raised)
-          .text_size(11)
+          .map(type.badge)
           .child(name)
           .when(!p.locked, (el) =>
             el.child(
@@ -105,15 +105,15 @@ function labels(panel, vm, p) {
       el.child(
         h_flex()
           .id("label-add")
-          .h(20)
-          .px(8)
+          .h(row.tag)
+          .px(space.inline)
           .items_center()
-          .rounded(10)
+          .rounded_full()
           .border(1)
           .border_dashed()
           .border_color(t.muted)
           .bg(t.surface)
-          .text_size(11)
+          .map(type.badge)
           .text_color(t.muted)
           .cursor_pointer()
           .on_click(() => openPicker(vm, p))
@@ -144,7 +144,7 @@ function note(vm, name) {
   if (n?.field !== name) return null;
   return div()
     .id(`note-${name}`)
-    .text_size(11)
+    .map(type.meta)
     .text_color(n.error ? tokens().blocked : tokens().muted)
     .child(n.text);
 }
@@ -156,7 +156,7 @@ const field = (vm, p, content) => {
     .id(`prop-${p.field}`)
     .w_full()
     .min_w(0)
-    .gap(2)
+    .gap(space.hair)
     .child(label(p.label))
     .child(content)
     .when(Boolean(n), (el) => el.child(/** @type {any} */ (n)));
@@ -179,12 +179,12 @@ function drawField(panel, vm, p) {
     if (!project) return field(vm, p, picked);
     const open = div()
       .id("runner-open")
-      .text_size(11)
+      .map(type.meta)
       .text_color(tokens().accent)
       .cursor_pointer()
       .on_click(() => openProject(project))
       .child("Open");
-    return field(vm, p, h_flex().gap(6).min_w(0).child(picked).child(open));
+    return field(vm, p, h_flex().gap(space.inline).min_w(0).child(picked).child(open));
   }
   return field(vm, p, value(p));
 }
@@ -206,15 +206,15 @@ function inline(panel, vm, p) {
   if (editor?.editing(p.field)) {
     const error = editor.open.error;
     return v_flex()
-      .gap(2)
+      .gap(space.hair)
       .child(
         div()
           .id(`inline-${p.field}`)
-          .h(24)
-          .px(6)
+          .h(row.control_sm)
+          .px(space.inline)
           .flex()
           .items_center()
-          .rounded(4)
+          .rounded(radius.xs)
           .border(1)
           .border_color(t.accent)
           .bg(t.surface)
@@ -222,12 +222,12 @@ function inline(panel, vm, p) {
       )
       .when(Boolean(error), (el) =>
         el.child(
-          div().id(`inline-error-${p.field}`).text_size(11).text_color(t.blocked).child(error),
+          div().id(`inline-error-${p.field}`).map(type.meta).text_color(t.blocked).child(error),
         ),
       );
   }
   return h_flex()
-    .gap(6)
+    .gap(space.inline)
     .min_w(0)
     .child(
       value(p)
@@ -241,7 +241,7 @@ function inline(panel, vm, p) {
       el.child(
         div()
           .id("origin-open")
-          .text_size(11)
+          .map(type.meta)
           .text_color(t.accent)
           .cursor_pointer()
           .on_click(() => openUrl(p.url))
@@ -256,7 +256,7 @@ function properties(panel, vm) {
   const byField = new Map(vm.properties.map((/** @type {any} */ p) => [p.field, p]));
   return v_flex()
     .id("properties")
-    .gap(10)
+    .gap(space.inline)
     .child(heading("Properties"))
     .children(PANEL_PLACEMENT.properties.map((f) => drawField(panel, vm, byField.get(f))));
 }
@@ -271,11 +271,11 @@ function disclosure(panel, key, title, summary, content) {
   const open = Boolean(doc?.disclosed.has(key));
   return v_flex()
     .id(key)
-    .gap(10)
+    .gap(space.inline)
     .child(
       h_flex()
         .id(`${key}-toggle`)
-        .gap(8)
+        .gap(space.inline)
         .justify_between()
         .cursor_pointer()
         .on_click((_e, cx) => {
@@ -284,7 +284,7 @@ function disclosure(panel, key, title, summary, content) {
           cx.notify();
         })
         .child(heading(title))
-        .child(div().text_size(11).text_color(tokens().muted).child(summary)),
+        .child(div().map(type.meta).text_color(tokens().muted).child(summary)),
     )
     .when(open, (el) => el.child(content()));
 }
@@ -294,7 +294,7 @@ function relations(panel, vm) {
   const r = vm.relations;
   return disclosure(panel, "relations", "Relations", r.summary, () =>
     v_flex()
-      .gap(10)
+      .gap(space.inline)
       .children(r.fields.map((/** @type {any} */ p) => drawField(panel, vm, p))),
   );
 }
@@ -304,10 +304,10 @@ function code(panel, vm) {
   const c = vm.code;
   return disclosure(panel, "code", "Code", c.summary, () =>
     v_flex()
-      .gap(10)
+      .gap(space.inline)
       .children(
         c.rows.map((/** @type {any} */ p) =>
-          v_flex().id(`code-${p.field}`).gap(2).child(label(p.label)).child(mono(p.value, 11)),
+          v_flex().id(`code-${p.field}`).gap(space.hair).child(label(p.label)).child(mono(p.value)),
         ),
       ),
   );
@@ -318,7 +318,7 @@ function links(vm) {
   const t = tokens();
   return v_flex()
     .id("links")
-    .gap(4)
+    .gap(space.inline_xs)
     .child(heading("Links"))
     .when(!vm.links.length, (el) => el.child(plain("-")))
     .children(
@@ -338,21 +338,19 @@ function status(vm) {
   const s = vm.status;
   return v_flex()
     .id("status")
-    .gap(6)
+    .gap(space.inline_xs)
     .child(heading("Status"))
     .child(
       cell(
         label("Frozen"),
         h_flex()
-          .gap(4)
+          .gap(space.inline_xs)
           .items_center()
           .child(s.text)
           .child(
             button(s.form, s.label, () => openForm(s.form, { ticket: vm.id }), {
-              h: 20,
-              px: 6,
-              size: 11,
-            }).rounded(4),
+              h: row.tag,
+            }).rounded(radius.xs),
           ),
       ),
     );
@@ -365,15 +363,15 @@ function runner(r) {
   const s = r.status;
   const { add, project } = r;
   const small = (/** @type {string} */ text, color = t.muted) =>
-    div().text_size(11).text_color(color).child(text);
+    div().map(type.meta).text_color(color).child(text);
   return v_flex()
     .id("ticket-runner")
-    .gap(4)
+    .gap(space.inline_xs)
     .child(
       h_flex()
-        .gap(6)
+        .gap(space.inline_xs)
         .items_center()
-        .child(dot(r.online ? "done" : "muted", !r.online))
+        .child(dot(r.online ? "working" : "muted", !r.online))
         .child(
           div()
             .id("ticket-runner-name")
@@ -400,7 +398,7 @@ function runner(r) {
                     enqueue("start", r.uuid);
                     cx.notify();
                   },
-                  { h: 24, size: 11, ...(s.reason ? { disabled: true, reason: s.reason } : {}) },
+                  { h: row.control_sm, ...(s.reason ? { disabled: true, reason: s.reason } : {}) },
                 ),
               ),
             )
@@ -417,7 +415,7 @@ function runner(r) {
                   "ticket-machine-add",
                   add.label,
                   () => void perform(["machine.add", add.uuid]),
-                  { h: 24, size: 11, disabled: add.busy },
+                  { h: row.control_sm, disabled: add.busy },
                 ),
               ),
             )
@@ -431,11 +429,11 @@ function runner(r) {
 function agent(panel, vm) {
   const line = runnerLine(panel.doc.detail.ticket);
   const t = tokens();
-  const small = { h: 24, size: 11 };
+  const small = { h: row.control_sm };
   const term = runTerminal(vm.id, panel.doc?.detail?.ticket?.id);
   return v_flex()
     .id("agent-section")
-    .gap(6)
+    .gap(space.inline_xs)
     .child(heading("Agent and runner"))
     .child(
       statusLine(null, {
@@ -449,7 +447,7 @@ function agent(panel, vm) {
     .children(line ? [runner(line)] : [])
     .child(
       h_flex()
-        .gap(6)
+        .gap(space.inline)
         .flex_wrap()
         .child(
           button(
@@ -469,7 +467,7 @@ function agent(panel, vm) {
           ),
         ),
     )
-    .child(div().text_size(11).text_color(t.muted).child(vm.agent.hint));
+    .child(div().map(type.meta).text_color(t.muted).child(vm.agent.hint));
 }
 
 /** @type {Record<string, Renderer>} */
