@@ -12,10 +12,13 @@ import { requestThreads, serve } from "./store.js";
 import ThreadBar from "./view/bar.js";
 import MainThread from "./view/main.js";
 import Threads from "./view/threads.js";
+import { watchTask } from "./watch.js";
 
 export function register() {
   define("route", "thread.bar", { view: ThreadBar }); // drawn in the modal, props.thread
   define("window.task", "thread.refresh", { every: 1000, run: () => serve() });
+  const watch = watchTask();
+  define("window.task", "thread.watch", { every: watch.every, run: () => watch.run() });
   define("route", "thread.main", { view: MainThread }); // the block thread-main in the middle
   define("route", "thread.list", { view: Threads });
   define("layout.area", "thread.main", mainArea());
