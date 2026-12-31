@@ -22,6 +22,7 @@ import { windowTask } from "./window.js";
 import { leftoverCloser, openTicket, selectedTicket, selectTicket } from "./tabs.js";
 import { openRun, runArea, runChild, showAgent } from "./terminal.js";
 import { watchTask } from "./watch.js";
+import { noteOpen } from "../core/opened.js";
 import { openRoute } from "../core/router.js";
 import { classify, labels } from "./commands.js";
 import {
@@ -40,7 +41,7 @@ import { sectionForm, sectionNow } from "./form/section.js";
 import closed from "./list/closed.js";
 import myRuns from "./list/my-runs.js";
 import open from "./list/open.js";
-import { ticketSpaces, whyNoTicketSpace } from "./presenter/spaces.js";
+import { readTicketSpaces, ticketSpaces, whyNoTicketSpace } from "./presenter/spaces.js";
 import { setFilter } from "./filter.js";
 import { getStore, requestRefresh, serve } from "./store.js";
 
@@ -74,6 +75,9 @@ export function register() {
     title: (/** @type {string} */ id) => id,
     rows: ticketSpaces,
     empty: whyNoTicketSpace,
+    read: readTicketSpaces,
+    // the tab that leads back; one that is there stays what it is
+    opening: (/** @type {string} */ id) => noteOpen("ticket", id, "same"),
     controls: false,
   });
   define("status.item", "ticket", { order: 0, route: "ticket.status" });

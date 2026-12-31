@@ -1,5 +1,5 @@
 // The modal Spaces (route runner.spaces): a row per runner that opens or shows a space.
-import { beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { RUNNERS, type World, world } from "../fixtures/runners";
 import { resetMod } from "../fixtures/shop";
 import { click, env, find, fireTimers, flush, key, mount, reset, runs, texts } from "../harness";
@@ -14,6 +14,7 @@ beforeEach(() => {
   reset();
   resetMod();
 });
+afterEach(() => setSystemTime());
 
 const SPACE = { name: "renamed", machine: null, active: false, tabs: [] };
 let w: World;
@@ -235,4 +236,63 @@ test("a row that cannot make a space shows the one that is there, and makes none
   expect(env.calls.filter((c) => c.fn === "notify").map((c: any) => c.args[0].body)).toEqual([
     "worked in a VM",
   ]);
+});
+
+test("while a folder is being checked a second Open makes no second space, and the row says so", async () => {
+  const view = await opened();
+  let release = () => {};
+  const gate = new Promise<void>((r) => {
+    release = r;
+  });
+  w.folder = async () => {
+    await gate;
+    return { code: 0, stdout: "", stderr: "" };
+  };
+  const open = find(view.render(), "space-c1-open");
+  click(open);
+  await flush();
+  const again = modal();
+  const root = again.render();
+  expect(find(root, "space-c1-open").calls.on_click).toBeUndefined();
+  expect(texts(find(root, "space-c1"))).toContain("The folder is being checked…");
+  expect(find(root, "space-c2-open").calls.on_click).toBeDefined(); // another folder is free
+  click(open);
+  await flush();
+  release();
+  await flush();
+  expect(spaceCalls()).toHaveLength(1);
+  expect(find(again.render(), "space-c1-open").calls.on_click).toBeDefined();
+});
+
+test("a check that failed, or that its copy never ended, leaves Open free again", async () => {
+  const view = await opened();
+  const free = () => find(modal().render(), "space-c1-open").calls.on_click !== undefined;
+  w.folder = async () => ({ code: 255, stdout: "", stderr: "connection closed" });
+  click(find(view.render(), "space-c1-open"));
+  await flush();
+  expect(free()).toBe(true);
+  w.folder = () => new Promise(() => {});
+  click(find(view.render(), "space-c1-open"));
+  await flush();
+  expect(free()).toBe(false);
+  setSystemTime(Date.now() + 31_000); // longer than both its questions may take
+  expect(free()).toBe(true);
+  expect(spaceCalls()).toEqual([]);
+});
+
+test("a later read of the runners that fails stands above the rows it left", async () => {
+  const view = await opened();
+  const real = env.fetch;
+  env.fetch = async () => {
+    throw new Error("network down");
+  };
+  await store.load();
+  const said = texts(view.render());
+  const at = said.findIndex((x) => x.startsWith("The runners could not be read: "));
+  expect(at).toBeGreaterThan(0);
+  expect(said[at]).toContain("network down");
+  expect(at).toBeLessThan(said.indexOf("This computer"));
+  env.fetch = real;
+  await store.load();
+  expect(texts(view.render()).join()).not.toContain("could not be read");
 });

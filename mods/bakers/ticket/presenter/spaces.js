@@ -1,6 +1,7 @@
 // ticket/presenter/spaces: a ticket's rows in the modal Spaces (runner/view/spaces.js): each runner
 // that worked on it, with the worktree of its newest run that has one. bakers keeps a run's folder
 // after it ended, so the rows are there in review and between two runs.
+import { classify } from "../../core/errors.js";
 import { toMs } from "../../core/format.js";
 import {
   connectionTexts,
@@ -10,7 +11,7 @@ import {
   whyUnread,
 } from "../../runner/presenter/spaces.js";
 import { getRunners } from "../../runner/store.js";
-import { getStore } from "../store.js";
+import { getStore, readPending, requestTicket } from "../store.js";
 
 /** @typedef {import("../model.js").Run} Run */
 
@@ -52,9 +53,18 @@ export const ticketSpaces = (id) =>
     }),
   );
 
+/** Has a ticket read that nothing has read yet: the palette opens the modal for any ticket and keeps
+ *  what it read to itself. @param {string} id */
+export function readTicketSpaces(id) {
+  if (!getStore().cached(id)) requestTicket(id);
+}
+
 /** Why the ticket has no row. @param {string} id @returns {string} */
 export function whyNoTicketSpace(id) {
-  if (!getStore().cached(id)) return `Loading ${id}…`;
+  if (!getStore().cached(id)) {
+    const failure = readPending(id) ? null : classify(getStore().failureOf(id));
+    return failure?.message ?? `Loading ${id}…`;
+  }
   const runs = placed(id);
   if (!runs.length) return "The folder of this ticket is not known: no run has worked yet";
   return (

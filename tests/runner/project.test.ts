@@ -2,7 +2,19 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { RUNNERS, type World, world } from "../fixtures/runners";
 import { resetMod } from "../fixtures/shop";
-import { click, env, find, flush, mount, reset, texts, tools } from "../harness";
+import {
+  asCopy,
+  click,
+  cx,
+  env,
+  find,
+  flush,
+  mount,
+  reset,
+  retire,
+  texts,
+  tools,
+} from "../harness";
 
 const store: any = await import("../../mods/bakers/runner/store.js");
 const { get }: any = await import("../../mods/bakers/core/registry.js");
@@ -302,5 +314,32 @@ test("a start or stop that fails after the modal closed is told in a toast", asy
   expect(told).toMatchObject([
     { title: "cw-framework · acme-shop did not start", body: "port in use", level: "error" },
     { title: "cw-macbook · acme-shop did not stop", body: "port in use", level: "error" },
+  ]);
+});
+
+test("a refused change is told in a message once the modal is closed, and only then", async () => {
+  const refusal = { bakers_conductor_update: new Error("Only the owner may change it.") };
+  const told = () => env.calls.filter((c) => c.fn === "notify").map((c) => c.args[0]);
+  const { root } = await unfolded("c1", refusal);
+  click(find(root(), "field-c1-autostart-on"));
+  await flush();
+  expect(told()).toEqual([]); // it stands at the field
+
+  signals.takeWork({ spawn() {} }); // a status block is there
+  const props = { view: "runner.spaces", of: "project", id: "p1", overlay: "o2" };
+  asCopy("dialog", () => {
+    const view = mount(get("route", "runner.spaces").view, props);
+    click(find(view.render(), "runner-c1-name"));
+    click(find(view.render(), "field-c1-autostart-on"));
+  });
+  retire("dialog");
+  signals.takeWork(cx());
+  await flush();
+  expect(told()).toEqual([
+    {
+      title: "cw-framework · acme-shop: Autostart was not saved",
+      body: "Only the owner may change it.",
+      level: "error",
+    },
   ]);
 });

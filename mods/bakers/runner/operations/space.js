@@ -8,6 +8,14 @@ import { connectionTexts, normalized } from "../presenter/spaces.js";
 /** @typedef {import("../presenter/spaces.js").SpaceRow} SpaceRow */
 
 const CHECK_MS = 15_000;
+/** The rows whose folder is being checked, and since when. @type {Map<string, number>} */
+const checks = new Map();
+/** @param {SpaceRow} row */
+const keyOf = ({ at, folder }) => `${at}|${folder}`;
+
+/** Whether the row's folder is being checked: a second space would come of a second click. A check
+ *  asks twice at most; one older than that ended with its copy. @param {SpaceRow} row */
+export const isChecking = (row) => Date.now() - (checks.get(keyOf(row)) ?? 0) < 2 * CHECK_MS;
 
 /** The Herdr space of the row: the one with its machine and folder, whatever its name; the active
  *  one of several. @param {SpaceRow} row */
@@ -49,8 +57,20 @@ async function whyNoFolder(folder, herdr) {
 }
 
 /** Shows the row's space, or makes it. Its machine and folder are looked at again: since the row was
- *  drawn either may have gone. @param {SpaceRow} row */
+ *  drawn either may have gone. Nothing while that is under way already. @param {SpaceRow} row */
 export async function showSpace(row) {
+  if (isChecking(row)) return;
+  const began = Date.now();
+  checks.set(keyOf(row), began);
+  try {
+    await openSpace(row);
+  } finally {
+    if (checks.get(keyOf(row)) === began) checks.delete(keyOf(row));
+  }
+}
+
+/** @param {SpaceRow} row */
+async function openSpace(row) {
   const { at, herdr, machine, folder, name } = row;
   const refuse = (/** @type {string} */ body) =>
     void notify({ title: "No space opened", body, level: "warning" });
@@ -69,3 +89,5 @@ export async function showSpace(row) {
   // Always with the machine, "" for this computer: without it Herdr takes the active space's.
   else run("space.new", { name, folder, machine: herdr ?? "" });
 }
+
+export const _resetForTests = () => checks.clear();

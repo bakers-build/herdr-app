@@ -999,6 +999,34 @@ describe.skipIf(!ON)("the tree layout", () => {
     await closes();
   }, 60_000);
 
+  test("Spaces... from the palette, on a ticket nothing has read, opens its worktree and gives it a tab", async () => {
+    const ticket = "BB-142"; // an old run of it has the folder /tmp (tests/contract/threads.php)
+    const row = "space-claim-capacity-online-open";
+    const spaces = () => cli("ls").json.spaces.filter((s: any) => s.folder === "/tmp");
+    for (const { id } of spaces()) run("space.close", { id, confirmed: true });
+    await openProject();
+    await close();
+    await start(); // forgets every ticket read
+    await Bun.sleep(7000); // the tickets are listed
+    run("bakers.actions");
+    await until("the palette", () => overlays().includes("bakers"));
+    await Bun.sleep(900); // it has the keyboard
+    type(ticket);
+    await Bun.sleep(1000);
+    xdotool("key", "Tab");
+    await Bun.sleep(1500); // the palette reads it for itself
+    type("spaces");
+    await Bun.sleep(400);
+    xdotool("key", "Return");
+    const b = (await boxes(row))[row];
+    click(Math.round(b.x + b.width - 20), Math.round(b.y + b.height - 22));
+    await until("the space", () => spaces().length === 1);
+    expect(spaces()[0].name).toBe(ticket);
+    await inFront("main");
+    expect(JSON.stringify(readShared(win.home)["bakers.openTabs"])).toContain(ticket);
+    for (const { id } of spaces()) run("space.close", { id, confirmed: true });
+  }, 90_000);
+
   test("the first space made after a start without any comes to the front", async () => {
     await openTicket(tickets[0]);
     for (const { id } of cli("ls").json.spaces) run("space.close", { id, confirmed: true });

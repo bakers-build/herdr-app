@@ -1,7 +1,8 @@
 // runner/view/spaces (route runner.spaces, a dialog; props.of, props.id): the runners of a project or
 // of a ticket, each with its machine and folder and the Herdr space there: Open makes one, Show leads
 // to it. Who has rows contributes them as spaces.of, by kind: { title(id), rows(id), empty(id),
-// controls }; with `controls` a row also starts, stops and sets up its runner (view/project.js).
+// controls, read?(id), opening?(id) }; with `controls` a row also starts, stops and sets up its runner
+// (view/project.js); read has the object read when the modal opens, opening comes before a space.
 // Nothing here closes a space.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
@@ -14,8 +15,9 @@ import { dot } from "../../ui/components/dot.js";
 import { mono } from "../../ui/components/text.js";
 import { claimLater } from "../../ui/keyboard.js";
 import { tokens, UI_FONT } from "../../ui/theme.js";
-import { spaceOf } from "../operations/space.js";
+import { isChecking, spaceOf } from "../operations/space.js";
 import { runnerStatus } from "../presenter/detail.js";
+import { whyUnread } from "../presenter/spaces.js";
 import { getRunners } from "../store.js";
 import ProjectRunners from "./project.js";
 
@@ -49,11 +51,20 @@ export default class Spaces {
       if (!this.closed) this.handle.focus();
     });
     follow(cx);
+    this.def?.read?.(this.id);
     // Herdr tells no change of its spaces and machines, nor of a runner's start or stop to a dialog.
     poll(cx, () => {
       const rows = this.rows();
       if (!rows.length) return this.def?.empty(this.id);
-      return rows.map((r) => [r, spaceOf(r)?.id, this.def.controls && runnerStatus(r.runner)]);
+      return [
+        whyUnread(),
+        ...rows.map((r) => [
+          r,
+          spaceOf(r)?.id,
+          isChecking(r),
+          this.def.controls && runnerStatus(r.runner),
+        ]),
+      ];
     });
   }
 
@@ -70,6 +81,7 @@ export default class Spaces {
   /** Opens or shows the row's space; the modal must not lie over it. Its folder is asked for first,
    *  which outlives the modal. @param {SpaceRow} row @param {any} cx */
   show(row, cx) {
+    this.def.opening?.(this.id);
     void finishing(cx, () => perform(["space.show", row]));
     this.close();
   }
@@ -98,7 +110,8 @@ export default class Spaces {
       div().text_size(11).text_color(t.muted).child(text);
     const runner = this.def.controls ? getRunners().runner(r.runner) : null;
     const there = spaceOf(r) !== null;
-    const off = !there && r.reason !== null;
+    const reason = r.reason ?? (isChecking(r) ? "The folder is being checked…" : null);
+    const off = !there && reason !== null;
     return v_flex()
       .id(`space-${r.runner}`)
       .gap(6)
@@ -126,21 +139,28 @@ export default class Spaces {
               `space-${r.runner}-${there ? "show" : "open"}`,
               there ? "Show" : "Open",
               (_e, cx) => this.show(r, cx),
-              { h: 24, size: 12, ...(off ? { disabled: true, reason: r.reason ?? "" } : {}) },
+              { h: 24, size: 12, ...(off ? { disabled: true, reason: reason ?? "" } : {}) },
             ),
           ),
       )
-      .children(off ? [small(r.reason ?? "")] : []);
+      .children(off ? [small(reason ?? "")] : []);
   }
 
   /** @param {SpaceRow[]} rows */
   body(rows) {
-    if (rows.length)
+    if (rows.length) {
+      const failed = getRunners().error ? whyUnread() : null;
       return v_flex()
-        .id("spaces-rows")
-        .max_h(ROWS_MAX_H)
-        .overflow_y_scroll()
-        .children(rows.map((r) => this.row(r)));
+        .gap(8)
+        .children(failed ? [div().text_size(11).text_color(tokens().blocked).child(failed)] : [])
+        .child(
+          v_flex()
+            .id("spaces-rows")
+            .max_h(ROWS_MAX_H)
+            .overflow_y_scroll()
+            .children(rows.map((r) => this.row(r))),
+        );
+    }
     return div()
       .text_color(tokens().muted)
       .child(this.def ? this.def.empty(this.id) : `bakers: no spaces of ${this.of}`);

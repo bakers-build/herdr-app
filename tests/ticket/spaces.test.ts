@@ -3,9 +3,9 @@
 import { beforeEach, expect, test } from "bun:test";
 import { RUNNERS, world } from "../fixtures/runners";
 import { resetMod } from "../fixtures/shop";
-import { click, env, find, flush, mount, reset, runs, texts } from "../harness";
+import { click, env, find, flush, load, mount, reset, runs, texts } from "../harness";
 
-const { getStore, ready }: any = await import("../../mods/bakers/ticket/store.js");
+const { getStore, ready, serveRequested }: any = await import("../../mods/bakers/ticket/store.js");
 const runners: any = await import("../../mods/bakers/runner/store.js");
 const { ticketSpaces, whyNoTicketSpace }: any = await import(
   "../../mods/bakers/ticket/presenter/spaces.js"
@@ -33,7 +33,10 @@ const run = (n: number, runner: string | null, o: any = {}) => ({
   ...o,
 });
 /** Reads the ticket with these runs, and the runners unless told not to. */
-async function served(its: any[], { load = true, state = "review", jsonapi = {} }: any = {}) {
+async function served(
+  its: any[],
+  { runnersToo = true, read = true, state = "review", jsonapi = {} }: any = {},
+) {
   const ticket = {
     id: "u7",
     identifier: ID,
@@ -45,8 +48,8 @@ async function served(its: any[], { load = true, state = "review", jsonapi = {} 
   };
   world({ jsonapi: { tickets: [ticket], ...jsonapi } });
   await ready();
-  if (load) await runners.load();
-  await getStore().ensure(ID);
+  if (runnersToo) await runners.load();
+  if (read) await getStore().ensure(ID);
 }
 const nothing = (why: string) => {
   expect(ticketSpaces(ID)).toEqual([]);
@@ -145,7 +148,7 @@ test("AC8: a run whose runner is not readable, and runners not read yet", async 
   nothing("The machine of this ticket's runs is not known");
   reset();
   resetMod();
-  await served([run(1, "c2")], { load: false });
+  await served([run(1, "c2")], { runnersToo: false });
   nothing("Loading the runners…");
 });
 
@@ -185,4 +188,58 @@ test("AC10: Open makes the space, and the ticket's tab stays", async () => {
     ["space.new", { name: ID, folder: "/work/tree-1", machine: "" }],
   ]);
   expect(env.shared["bakers.openTabs"]).toEqual(tabs);
+});
+
+/** The modal, opened from the actions palette on the ticket, which reads it apart from the store. */
+async function fromPalette() {
+  const Bakers = await load("bakers/main.js");
+  const palette = mount(Bakers, { view: "ticket.actions", ticket: ID, overlay: "o0" });
+  await flush();
+  click(find(palette.render(), "action-spaces"));
+  await flush();
+  const spec: any = env.calls.filter((c) => c.fn === "openOverlay").at(-1)?.args[0];
+  return mount(Bakers, { ...spec.props, overlay: "o1" });
+}
+
+test("AC6: from the palette, on a ticket nothing has read yet, the modal gets its row", async () => {
+  await served([run(1, "c2")], { read: false });
+  const view = await fromPalette();
+  expect(texts(view.render())).toContain("Loading SHOP-7…");
+  await serveRequested(); // the window task
+  expect(find(view.render(), "space-c2-open")?.calls.on_click).toBeDefined();
+});
+
+test("AC8: when that read fails the modal says why, and opened again it reads again", async () => {
+  await served([run(1, "c2")], { read: false });
+  const view = await fromPalette();
+  const real = env.fetch;
+  env.fetch = async () => {
+    throw new Error("network down");
+  };
+  await serveRequested();
+  const said = texts(view.render()).join(" ");
+  expect(said).toContain("SHOP-7: ");
+  expect(said).toContain("network down");
+  env.fetch = real;
+  const again = modal();
+  expect(texts(again.render())).toContain("Loading SHOP-7…");
+  await serveRequested();
+  expect(find(again.render(), "space-c2-open")).toBeDefined();
+});
+
+test("a ticket that is read already is not read again for the modal", async () => {
+  await served([run(1, "c2")]);
+  env.calls.length = 0;
+  modal();
+  await serveRequested();
+  expect(env.calls.filter((c) => c.fn === "fetch")).toEqual([]);
+});
+
+test("AC10: Open gives a ticket without a tab one, which leads back, behind the terminals", async () => {
+  await served([run(1, "c2")]);
+  env.shared["bakers.openTabs"] = [];
+  click(find(modal().render(), "space-c2-open"));
+  await flush();
+  expect(env.shared["bakers.openTabs"]).toEqual([{ kind: "ticket", id: ID }]);
+  expect(runs().map(([c]: any) => c)).toEqual(["space.new"]);
 });

@@ -100,14 +100,15 @@ or an open ticket, for a ticket also in cmd-K, lists the runners on the machines
 and other people's, online or not, this computer first. Each row names the machine and the folder:
 
 - *Open* makes a space of the folder and brings it to the front; *Show* stands there when the folder has one
-  already, whatever it is called. The tab of the project or ticket leads back.
+  already, whatever it is called. The tab of the project or ticket leads back; a ticket without one gets it.
 - **A project's** rows are its runners with their checkouts. Your own runners are also operated here, see
   [Runners](#runners).
 - **A ticket's** rows are the runners that worked on it, each with the worktree of its newest run that has
   one, also in review and between two runs. The space is named after the ticket. A run in a VM
   (`microsandbox`, `sbx`) worked on the VM's own disk, so *Open* is off and says so.
 
-When the folder is gone or cannot be checked, a message says so and no space is made. Without any row the
+The folder is checked first; until that is done its *Open* is off and says so. When the folder is gone or
+cannot be checked, a message says so and no space is made. Without any row the
 dialog says why. The app never closes a space and never removes a folder: bakers does that with the worktree.
 Symlinks, and `~` on other machines, are not resolved: such a folder may get a second space.
 
@@ -116,7 +117,7 @@ Symlinks, and `~` on other machines, are not resolved: such a folder may get a s
 A runner is operated in its project: *Spaces...* in the project's `...` lists its runners, each online or offline, with
 *Start runner* or *Stop runner*. Stop names the tickets with an active run and asks in place first. A
 click on a runner's name unfolds *Autostart* and *Assignment*, which save on the click. A message tells how a
-start or stop ended, also when the dialog is closed by then.
+start or stop ended, also when the dialog is closed by then, and that a setting was not saved when it is.
 
 This works for your own runners; start and stop also need Herdr to be connected to the runner's
 machine. Otherwise the button is off and says why, and another person's settings are text. A runner

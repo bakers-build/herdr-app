@@ -76,6 +76,7 @@ export default class ProjectRunners {
       {
         name: `${r.uuid}-autostart`,
         label: "Autostart",
+        of: r.label,
         value: r.autostart,
         text: r.autostart === null ? null : r.autostart ? "On" : "Off",
         locked: whyLocked("autostart", r, me),
@@ -89,6 +90,7 @@ export default class ProjectRunners {
       {
         name: `${r.uuid}-assignment`,
         label: "Assignment",
+        of: r.label,
         value: r.assignment,
         text: ASSIGNMENT.find((o) => o.value === r.assignment)?.label,
         locked: whyLocked("assignment", r, me),
