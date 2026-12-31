@@ -94,6 +94,20 @@ async function openFilter(w: SceneWindow) {
   await Bun.sleep(900);
 }
 
+const overlay = (w: SceneWindow, what: string) =>
+  w.wait(async () => ok((w.status()?.overlays ?? []).includes("bakers")), what);
+
+/** Opens the ticket FULL and presses this tab of its sidebar. */
+async function openSide(w: SceneWindow, tab: string, x: number) {
+  await openTicket(w, FULL);
+  await Bun.sleep(1500); // the panel has its width
+  w.click(x, 58);
+  await w.wait(
+    async () => ok((w.shared()["bakers.sideTab"] as any)?.ticket === tab),
+    `the tab ${tab}`,
+  );
+}
+
 export const SCENES: Scene[] = [
   {
     name: "tickets",
@@ -282,6 +296,49 @@ export const SCENES: Scene[] = [
       await Bun.sleep(700);
       w.key("slash");
       for (const letter of "pager") w.key(letter);
+    },
+  },
+  // These leave the sidebar on another tab, and the last one the form open.
+  {
+    name: "ticket-properties",
+    title: "A ticket's Properties",
+    show: (w) => openSide(w, "properties", 944),
+  },
+  {
+    name: "ticket-comments",
+    title: "A ticket's Comments",
+    show: (w) => openSide(w, "comments", 1030),
+  },
+  {
+    name: "ticket-actions",
+    title: "The actions of a ticket",
+    async show(w) {
+      w.do("bakers.actions");
+      await overlay(w, "the actions");
+    },
+  },
+  {
+    name: "ticket-new",
+    title: "The dialog for a new ticket",
+    async show(w) {
+      w.do("bakers.new");
+      await overlay(w, "the dialog");
+    },
+  },
+  {
+    name: "ticket-edit",
+    title: "The dialog that edits a ticket",
+    async show(w) {
+      w.click(787, 95); // the header's Edit...
+      await overlay(w, "the dialog");
+    },
+  },
+  {
+    name: "ticket-edit-text",
+    title: "A ticket's title and description, edited in place",
+    async show(w) {
+      w.click(500, 131); // the title
+      await Bun.sleep(700);
     },
   },
   {
