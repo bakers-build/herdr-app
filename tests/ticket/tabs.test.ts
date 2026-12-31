@@ -1,8 +1,11 @@
 import { beforeEach, expect, test } from "bun:test";
+import { resetMod } from "../fixtures/shop";
 import { env, reset, runs } from "../harness";
 
-const tabs: any = await import("../../mods/bakers/core/tabs.js");
+const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
 const ticketTabs: any = await import("../../mods/bakers/ticket/tabs.js");
+const opened: any = await import("../../mods/bakers/core/opened.js");
+const { registerAll }: any = await import("../../mods/bakers/main.js");
 
 const tab = (id: string, name: string, index: number, extra: any = {}) => ({
   id,
@@ -31,54 +34,37 @@ function space(...list: any[]) {
 
 beforeEach(() => {
   reset();
-  tabs._resetForTests();
+  resetMod();
+  registerAll();
 });
 
-test("ensureTicketsTab creates the Tickets tab when missing", () => {
-  space(tab("t1", "1", 1));
-  ticketTabs.ensureTicketsTab();
-  expect(runs()).toEqual([
-    ["tab.new", { mod: "bakers", props: { view: "ticket.list" }, name: "Tickets" }],
-  ]);
-});
-
-test("ensureTicketsTab with no space opens Tickets in a new space", () => {
-  env.spaces = [];
-  ticketTabs.ensureTicketsTab();
-  expect(runs()).toEqual([
-    ["space.new", {}],
-    ["tab.new", { mod: "bakers", props: { view: "ticket.list" }, name: "Tickets" }],
-  ]);
-});
-
-test("ensureTicketsTab only selects an existing Tickets tab", () => {
-  space(tab("t0", "Tickets", 1), tab("t1", "1", 2));
-  ticketTabs.ensureTicketsTab();
-  expect(runs()).toEqual([["tab.select", { id: "t0" }]]);
-});
-
-test("reconcile keeps the Tickets tab at index 1", () => {
-  space(tab("t1", "1", 1), tab("t0", "Tickets", 2));
-  tabs.reconcile();
-  expect(runs()).toEqual([["tab.move", { id: "t0", index: 1 }]]);
-  env.calls.length = 0;
-  space(tab("t0", "Tickets", 1), tab("t1", "1", 2));
-  tabs.reconcile();
-  expect(runs()).toEqual([]);
-});
-
-test("selectTicket selects the ticket and shows it in the panel, never a tab", () => {
+test("openTicket selects the ticket and shows it in the middle, never a tab", () => {
   space(tab("t0", "Tickets", 1));
-  ticketTabs.selectTicket("SHOP-41");
+  ticketTabs.openTicket("SHOP-41");
   expect(env.shared["bakers.selected"]).toBe("SHOP-41");
   expect(ticketTabs.selectedTicket()).toBe("SHOP-41");
-  expect(runs()).toEqual([
-    ["layout.select", { stack: "panel-body", child: "ticket" }],
-    ["layout.show", { id: "panel" }],
-  ]);
+  expect(runs()).toContainEqual(["layout.select", { stack: "center", child: "detail-ticket" }]);
+  expect(runs().filter(([c]) => String(c).startsWith("tab."))).toEqual([]);
 });
 
-test("closeAll closes every leftover ticket tab but Tickets", () => {
+test("openTicket gives the ticket a tab of the bar: lasting, or the preview", () => {
+  const { openTabs } = opened;
+  ticketTabs.openTicket("SHOP-41");
+  ticketTabs.openTicket("SHOP-56", { as: "preview" });
+  ticketTabs.openTicket("SHOP-57", { as: "preview" });
+  expect(openTabs().map((t: any) => [t.kind, t.id, t.label, t.preview])).toEqual([
+    ["ticket", "SHOP-41", "SHOP-41", false],
+    ["ticket", "SHOP-57", "SHOP-57", true],
+  ]);
+  opened.showObject("ticket", "SHOP-41");
+  expect(ticketTabs.selectedTicket()).toBe("SHOP-41");
+  opened.closeObject("ticket", "SHOP-41");
+  expect(ticketTabs.selectedTicket()).toBe("SHOP-57");
+  opened.closeObject("ticket", "SHOP-57");
+  expect(ticketTabs.selectedTicket()).toBe(null);
+});
+
+test("the closer closes every leftover ticket tab", () => {
   space(
     tab("t0", "Tickets", 1),
     tab("t5", "SHOP-41 working", 2),
@@ -86,14 +72,15 @@ test("closeAll closes every leftover ticket tab but Tickets", () => {
     tab("t8", "1", 4),
   );
   env.panes = ["t0", "t5", "t6", "t8"].map((t) => modPane(t));
-  ticketTabs.closeAll();
+  ticketTabs.leftoverCloser()();
   expect(runs()).toEqual([
+    ["tab.close", { id: "t0" }], // the old list's own tab
     ["tab.close", { id: "t5" }],
     ["tab.close", { id: "t6" }],
   ]);
 });
 
-test("closeAll keeps a ticket-named tab with a terminal and closes the bakers mod tab", () => {
+test("the closer keeps a ticket-named tab with a terminal and closes the bakers mod tab", () => {
   space(
     tab("t0", "Tickets", 1),
     tab("t5", "ABC-12 notes", 2),
@@ -106,37 +93,49 @@ test("closeAll keeps a ticket-named tab with a terminal and closes the bakers mo
     { pane: "p6", terminal: null, mod: "bakers", tab: "t6", title: "bakers" },
     { pane: "p7", terminal: null, mod: "other", tab: "t7", title: "other" },
   ];
-  ticketTabs.closeAll();
-  expect(runs()).toEqual([["tab.close", { id: "t6" }]]);
+  ticketTabs.leftoverCloser()();
+  expect(runs()).toEqual([
+    ["tab.close", { id: "t0" }],
+    ["tab.close", { id: "t6" }],
+  ]);
 });
 
-const panelLayout = (hidden: boolean, active: string) => ({
-  id: "root",
-  type: "row",
-  children: [
-    { id: "work-body", type: "row", children: [{ id: "main", type: "tabs" }] },
-    {
-      id: "panel",
-      type: "column",
-      hidden,
-      children: [{ id: "panel-body", type: "stack", active, children: [] }],
-    },
-  ],
-});
-
-test("frontTicket is the selected ticket on the Tickets tab or while the panel shows it", () => {
+test("frontTicket is the selected ticket while its detail is in front", () => {
   space(tab("t0", "Tickets", 1), tab("t8", "1", 2));
   env.shared["bakers.selected"] = "SHOP-41";
-  env.layout = panelLayout(true, "ticket");
   env.focused = { space: "s1", tab: "t0", pane: "p0" };
-  expect(ticketTabs.frontTicket()).toBe("SHOP-41");
-  env.focused = { space: "s1", tab: "t8", pane: "p8" };
+  expect(ticketTabs.frontTicket()).toBe(null); // Herdr's tabs are in front, whichever is active
+  const center = findNode(env.layout, "center");
+  center.active = "detail-project";
   expect(ticketTabs.frontTicket()).toBe(null);
-  env.layout = panelLayout(false, "ticket");
+  center.active = "detail-ticket";
   expect(ticketTabs.frontTicket()).toBe("SHOP-41");
-  env.layout = panelLayout(false, "files");
-  expect(ticketTabs.frontTicket()).toBe(null);
   env.shared["bakers.selected"] = null;
-  env.layout = panelLayout(false, "ticket");
   expect(ticketTabs.frontTicket()).toBe(null);
+});
+
+test("the closer closes the tabs Tickets and Projects of every space, one with a terminal stays", () => {
+  env.spaces = [
+    { id: "s1", name: "a", active: true, tabs: [tab("t0", "Tickets", 1), tab("t1", "1", 2)] },
+    {
+      id: "s2",
+      name: "b",
+      active: false,
+      tabs: [tab("t2", "Projects", 1), tab("t3", "Tickets", 2)],
+    },
+    { id: "s3", name: "c", active: false, tabs: [tab("t4", "Tickets", 1)] },
+  ];
+  env.panes = [
+    ...["t0", "t2", "t3"].map((t) => modPane(t)),
+    { pane: "p1", terminal: "t12", tab: "t1", title: "zsh" },
+    { pane: "p4", terminal: "t13", tab: "t4", title: "zsh" },
+  ];
+  ticketTabs.leftoverCloser()();
+  expect(runs()).toEqual([
+    ["tab.close", { id: "t0" }],
+    // the space would end with its last tab
+    ["tab.new", { space: "s2", focus: false }],
+    ["tab.close", { id: "t2" }],
+    ["tab.close", { id: "t3" }],
+  ]);
 });

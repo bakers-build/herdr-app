@@ -1,13 +1,14 @@
 // scripts/layout: the bakers layout, a pure transform of Herdr's `main` layout (herdr-app v0.1.15
-// defaults/layouts/main.json) or a developer's clone of it. It keeps that layout's own
-// blocks and adds, as drawn in R2-4 and R2-3: a 56 px rail, the sidebar at 220 px hidden
-// (cmd-B; Herdr's own Spaces and Agents, with no bakers box: one an older layout carries is
-// removed), the bakers tab bar (view "tabs") at 40 px, the ticket and project children of the
-// right panel (70 % of the work area beside main's 30 %, min 280 px, hidden; cmd-shift-T), the hidden run column below the panel's stack (1:1, its header
-// only; the mod adds the run's terminal), the bakers status item beside Herdr's status (on a layout without one, as Herdr 0.1.21's, in
-// a status row at the work column's foot), and 8 px
-// pane corners. A run column an older version put into work-body moves into the panel.
-// Applying it twice changes nothing.
+// defaults/layouts/main.json) or a developer's clone of it. It keeps that layout's own blocks and
+//   - puts the tree of projects and tickets in place of the content of Herdr's Spaces;
+//   - puts Herdr's tabs (`main`, untouched but for 8 px corners) into the stack `center`, beside the
+//     detail of the open project and of the open ticket;
+//   - gives the right panel a row of tabs, and its stack the children `side` (the chosen tab's view)
+//     and `run` (a header; the mod adds the run's terminal);
+//   - draws the bakers tab bar and puts the bakers status item beside Herdr's status (on a layout
+//     without one, as Herdr 0.1.21's, in a status row at the work column's foot).
+// Blocks an older version added (a rail, a sidebar box, the panel's ticket and project, a run
+// column elsewhere) go. Applying it twice changes nothing.
 
 /** The keys the installer merges into keys.json (global section). */
 export const BAKERS_KEYS = {
@@ -46,73 +47,115 @@ function removeNode(node, id) {
   for (const c of node.children) removeNode(c, id);
 }
 
+/** A block that shows a route of the mod. @param {string} id @param {string} view @param {any} [more] */
+const block = (id, view, more = {}) => ({
+  id,
+  type: "block",
+  ...more,
+  content: { mod: "bakers", props: { view } },
+});
+
+/** Blocks of older versions that have no place any more. */
+const GONE = ["bakers-rail", "bakers-sidebar", "ticket", "project"];
+
+/** The nodes whose saved clicks an update from a version with a rail forgets (scripts/install.ts):
+ *  a sidebar hidden or a panel dragged there would hide the tree or squeeze the ticket. */
+export const MOVED = [
+  "sidebar",
+  "spaces",
+  "agents",
+  "main",
+  "panel",
+  "panel-body",
+  "run",
+  "run-stack",
+];
+
+/** Whether an installed layout is from a version with a rail. @param {any} layout */
+export const isOlder = (layout) => find(layout, "bakers-rail") !== null;
+
+/** The tree stands where Herdr lists its spaces, twice as high as the agents below it.
+ *  @param {any} l */
+function placeTree(l) {
+  const sidebar = find(l, "sidebar");
+  if (sidebar) {
+    sidebar.size = { px: 280 };
+    delete sidebar.hidden;
+  }
+  const spaces = find(l, "spaces");
+  if (!spaces) return;
+  spaces.size = { weight: 2 };
+  spaces.content = { mod: "bakers", props: { view: "ticket.tree" } };
+  const agents = find(l, "agents");
+  if (agents) agents.size = { weight: 1 };
+}
+
+/** The details stand beside Herdr's tabs in one stack, so what is hidden goes on running.
+ *  @param {any} l */
+function placeCenter(l) {
+  const parent = parentOf(l, "main");
+  if (!parent || find(l, "center")) return;
+  const i = parent.children.findIndex((/** @type {any} */ c) => c.id === "main");
+  const main = parent.children[i];
+  delete main.size;
+  parent.children[i] = {
+    id: "center",
+    type: "stack",
+    size: { weight: 2 },
+    active: "main",
+    children: [
+      main,
+      {
+        id: "detail-project",
+        type: "column",
+        children: [
+          block("project-overview", "project.context", { size: { weight: 1 } }),
+          {
+            id: "thread-stack",
+            type: "stack",
+            size: { weight: 2 }, // the overview holds little: a header and the description
+            active: "thread-main",
+            children: [block("thread-main", "thread.main")],
+          },
+        ],
+      },
+      block("detail-ticket", "ticket.context"),
+    ],
+  };
+}
+
+/** @param {any} l */
+function placePanel(l) {
+  const panel = find(l, "panel");
+  const body = find(l, "panel-body");
+  if (!panel || !body) return;
+  removeNode(l, "run");
+  removeNode(l, "side");
+  removeNode(l, "side-tabs");
+  panel.size = { px: 368 };
+  panel.min = 280;
+  delete panel.max;
+  panel.hidden = true;
+  panel.children.unshift(block("side-tabs", "shell.side", { size: { px: 36 }, resizable: false }));
+  body.children.push(block("side", "shell.side-body"), {
+    id: "run",
+    type: "column",
+    children: [block("run-header", "ticket.run", { size: { px: 32 }, resizable: false })],
+  });
+}
+
 /** @param {any} main the source layout @returns {any} */
 export function bakersLayout(main) {
   const l = structuredClone(main);
-  if (!find(l, "bakers-rail"))
-    l.children.unshift({
-      id: "bakers-rail",
-      type: "block",
-      size: { px: 56 },
-      resizable: false,
-      content: { mod: "bakers", props: { view: "shell.rail" } },
-    });
-
-  const sidebar = find(l, "sidebar");
-  if (sidebar) {
-    sidebar.size = { px: 220 };
-    sidebar.hidden = true;
-  }
-  removeNode(l, "bakers-sidebar");
+  for (const id of GONE) removeNode(l, id);
+  placeTree(l);
+  placeCenter(l);
+  placePanel(l);
 
   const tabs = find(l, "tabs");
   if (tabs) {
     tabs.size = { px: 40 };
     tabs.content = { mod: "bakers", props: { view: "shell.tabs" } };
-  }
-
-  const body = find(l, "panel-body");
-  if (body && !find(body, "ticket"))
-    body.children.push({
-      id: "ticket",
-      type: "block",
-      content: { mod: "bakers", props: { view: "ticket.context" } },
-    });
-  if (body && !find(body, "project"))
-    body.children.push({
-      id: "project",
-      type: "block",
-      content: { mod: "bakers", props: { view: "project.context" } },
-    });
-  const panel = find(l, "panel");
-  if (panel) {
-    panel.size = { weight: 7 };
-    panel.min = 280;
-    delete panel.max;
-    panel.hidden = true;
-    const work = find(l, "main");
-    if (work) work.size = { weight: 3 };
-  }
-  if (panel && body) {
-    const old = parentOf(l, "run");
-    if (old) old.children = old.children.filter((/** @type {any} */ c) => c.id !== "run");
-    body.size = { weight: 1 };
-    const i = panel.children.findIndex((/** @type {any} */ c) => c.id === "panel-body");
-    panel.children.splice(i + 1, 0, {
-      id: "run",
-      type: "column",
-      size: { weight: 1 },
-      hidden: true,
-      children: [
-        {
-          id: "run-header",
-          type: "block",
-          size: { px: 32 },
-          resizable: false,
-          content: { mod: "bakers", props: { view: "ticket.run" } },
-        },
-      ],
-    });
   }
 
   if (!find(l, "status-row") && !find(l, "status")) {

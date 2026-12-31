@@ -1,10 +1,11 @@
-// The section Threads of the open project, as the panel draws it.
+// The tab Threads beside the open project (route thread.list).
 import { beforeEach, expect, test } from "bun:test";
-import { resetMod } from "../fixtures/shop";
+import { resetMod, settled } from "../fixtures/shop";
 import { broken, CORE, intercept, opened, read, terminalOf, thread } from "../fixtures/threads";
-import { env, find, fireTimers, flush, load, mount, reset, texts, walk } from "../harness";
+import { click, env, find, fireTimers, flush, load, mount, reset, runs, texts } from "../harness";
 
 const store: any = await import("../../mods/bakers/thread/store.js");
+const { sideTabs }: any = await import("../../mods/bakers/core/side.js");
 
 beforeEach(() => {
   reset();
@@ -12,7 +13,7 @@ beforeEach(() => {
 });
 
 async function panel() {
-  const copy = mount(await load("bakers/main.js"), { view: "project.context" });
+  const copy = mount(await load("bakers/main.js"), { view: "thread.list" });
   await flush();
   fireTimers(300);
   await flush();
@@ -21,31 +22,17 @@ async function panel() {
 const section = (copy: any) => find(copy.render(), "related-project-threads");
 const row = (copy: any, id: string) => texts(find(copy.render(), `related-${id}`));
 
-test("it stands between Runners and Open tickets", async () => {
-  await read([thread("t1")]);
-  const ids: string[] = [];
-  walk((await panel()).render(), (n) => {
-    const id = n.calls.id?.[0];
-    if (/^related-project-/.test(id)) ids.push(id);
-  });
-  expect(ids).toEqual([
-    "related-project-runners",
-    "related-project-threads",
-    "related-project-tickets",
-  ]);
-});
-
 test("a running row: title, runner, state and runtime, and End", async () => {
   env.terminals = [terminalOf("t1"), terminalOf("t2", "t8")];
   const runs = [{ id: "r2", n: 1, state: "running", executor: "herdr-core" }];
   await read([
-    thread("t1", "running", { title: "Fix the build" }),
+    thread("t1", "running", { title: "Fix the build", created: "2026-07-01T10:00:00+00:00" }),
     thread("t2", "running", { runs }),
   ]);
   const copy = await panel();
   expect(row(copy, "t1")).toEqual([
     "Fix the build",
-    "cw-macbook · acme-shop · running · host",
+    "Main thread · cw-macbook · acme-shop · running · host",
     "End",
   ]);
   expect(row(copy, "t2")).toEqual(["Title t2", "cw-macbook · acme-shop · running", "End"]);
@@ -118,5 +105,38 @@ test("a thread's new state shows without opening the project again", async () =>
   threads[0] = thread("t1", "running");
   env.terminals = [terminalOf("t1")];
   await store.serve(Date.now() + 5000);
-  expect(row(copy, "t1")).toEqual(["Title t1", "cw-macbook · acme-shop · running · host", "End"]);
+  expect(row(copy, "t1")).toEqual([
+    "Title t1",
+    "Main thread · cw-macbook · acme-shop · running · host",
+    "End",
+  ]);
+});
+
+test("Threads, Runs and Properties are the tabs beside a project; there is none for comments", async () => {
+  await read([]);
+  expect(sideTabs("project", "p1").map((t: any) => t.label("p1"))).toEqual([
+    "Threads",
+    "Runs",
+    "Properties",
+  ]);
+});
+
+test("a click on the main thread focuses the middle, one on another opens the overlay", async () => {
+  env.terminals = [terminalOf("a", "t7"), terminalOf("b", "t8")];
+  await read([
+    thread("a", "running", { created: "2026-07-01T10:00:00+00:00" }),
+    thread("b", "running", { created: "2026-07-02T10:00:00+00:00" }),
+  ]);
+  const copy = await panel();
+  const overlays = () => env.calls.filter((c) => c.fn === "openOverlay").length;
+  env.calls.length = 0;
+  click(find(copy.render(), "related-a"));
+  await flush(2);
+  expect(overlays()).toBe(0);
+  expect(await settled()).toEqual(["t7"]);
+  env.calls.length = 0;
+  click(find(copy.render(), "related-b"));
+  await flush(2);
+  expect(overlays()).toBe(1);
+  expect(runs()).toEqual([["pane.focus", { terminal: "t8" }]]);
 });

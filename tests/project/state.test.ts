@@ -34,49 +34,6 @@ test("loadChoices lists every readable project once, with its workspace", async 
   expect(ctx.projectError()).toBeNull();
 });
 
-test("workspaceGroups: workspaces by name, their projects by name, Other last", async () => {
-  backend({ jsonapi: { projects: many } });
-  await ctx.loadChoices();
-  expect(
-    ctx.workspaceGroups().map((g: any) => [g.workspace.name, g.projects.map((p: any) => p.name)]),
-  ).toEqual([
-    ["acme", ["acme-api", "acme-shop"]],
-    ["zeta", ["infra"]],
-    ["Other", ["loose"]],
-  ]);
-});
-
-test("workspaceGroups sorts without regard to case, also where localeCompare ignores its options", async () => {
-  backend({
-    jsonapi: {
-      projects: [
-        { id: "a", name: "beta", key: "B", workspace: { id: "w1", name: "Keytec" } },
-        { id: "b", name: "Alpha", key: "A", workspace: { id: "w2", name: "bakers" } },
-        { id: "c", name: "alpha2", key: "C", workspace: { id: "w2", name: "bakers" } },
-      ],
-    },
-  });
-  const original = String.prototype.localeCompare;
-  String.prototype.localeCompare = function (this: string, other: string) {
-    return this < other ? -1 : this > other ? 1 : 0;
-  };
-  try {
-    await ctx.loadChoices();
-    expect(
-      ctx.workspaceGroups().map((g: any) => [g.workspace.name, g.projects.map((p: any) => p.name)]),
-    ).toEqual([
-      ["bakers", ["Alpha", "alpha2"]],
-      ["Keytec", ["beta"]],
-    ]);
-  } finally {
-    String.prototype.localeCompare = original;
-  }
-});
-
-test("no choices form no group", () => {
-  expect(ctx.workspaceGroups()).toEqual([]);
-});
-
 test("a failed listing keeps its error and is read again on the next call", async () => {
   env.fetch = async () => new Response("nope", { status: 500 });
   await expect(ctx.loadChoices()).rejects.toBeDefined();
@@ -115,15 +72,6 @@ test("loadProjects lists again for an unknown project, once when it stays unknow
   await ctx.loadProjects(["p2", "gone"]);
   await ctx.loadProjects(["p2", "gone"]);
   expect(listings()).toBe(3);
-});
-
-// HERDRAPP-51 review R5
-test("an empty project list keeps the chosen projects", async () => {
-  env.shared["bakers.projects"] = ["p1"];
-  backend({ jsonapi: { projects: [], tickets: [], conductors: [] } });
-  await ctx.loadChoices();
-  expect(ctx.projectChoices()).toEqual([]);
-  expect(ctx.currentProjects()).toEqual(["p1"]);
 });
 
 test("a project carries its key and its workspace's slug", async () => {
@@ -203,15 +151,13 @@ test("an older listing answering late does not replace a newer one", async () =>
   expect(ctx.projectChoices()).toHaveLength(2);
 });
 
-const panelWith = (...ids: string[]) => ({
+const centerWith = (...ids: string[]) => ({
   id: "root",
-  children: [
-    { id: "panel", children: [{ id: "panel-body", children: ids.map((id) => ({ id })) }] },
-  ],
+  children: [{ id: "center", active: "main", children: ids.map((id) => ({ id })) }],
 });
 
-test("openProject selects, stamps and shows the panel child project", () => {
-  env.layout = panelWith("ticket", "project");
+test("openProject selects, stamps and shows the project in the middle", () => {
+  env.layout = centerWith("main", "detail-ticket", "detail-project");
   expect(ctx.selectedProject()).toBeNull();
   ctx.selectProject("p2");
   expect(ctx.selectedProject()).toBe("p2");
@@ -220,37 +166,46 @@ test("openProject selects, stamps and shows the panel child project", () => {
   ctx.openProject("p1");
   expect(env.shared["bakers.project"]).toBe("p1");
   expect(env.shared["bakers.projectAt"]).toBeGreaterThanOrEqual(before);
-  expect(runs()).toEqual([
-    ["layout.select", { stack: "panel-body", child: "project" }],
-    ["layout.show", { id: "panel" }],
-  ]);
+  expect(runs()).toContainEqual(["layout.select", { stack: "center", child: "detail-project" }]);
+  expect(runs().map(([c]) => c)).not.toContain("tab.new");
 });
 
-test("a layout without the child: openProject says to run the installer again", () => {
-  env.layout = panelWith("files", "ticket");
+test("openProject gives the project a tab of the bar, named after it", async () => {
+  const opened: any = await import("../../mods/bakers/core/opened.js");
+  (await import("../../mods/bakers/main.js")).registerAll();
+  ctx.openProject("p1");
+  ctx.openProject("p2", { as: "preview" });
+  expect(opened.openTabs().map((t: any) => [t.kind, t.id, t.label, t.preview])).toEqual([
+    ["project", "p1", "Project", false], // its name comes with the list
+    ["project", "p2", "Project", true],
+  ]);
+  opened.closeObject("project", "p2");
+  expect(ctx.selectedProject()).toBe("p1");
+});
+
+test("a layout without the detail: openProject says to run the installer again", () => {
+  env.layout = centerWith("main", "detail-ticket");
   ctx.openProject("p1");
   expect(runs()).toEqual([]);
   expect(env.calls.filter((c) => c.fn === "notify").map((c) => c.args[0])).toEqual([
     { title: "Run the bakers installer again to show projects", level: "warning" },
   ]);
   env.calls.length = 0;
-  env.layout = null; // not told yet: taken for present
+  env.layout = null; // not told yet: no reason to ask for the installer
   ctx.openProject("p1");
-  expect(runs()).toContainEqual(["layout.select", { stack: "panel-body", child: "project" }]);
+  expect(env.calls.filter((c) => c.fn === "notify")).toEqual([]);
 });
 
 test("the command project opens the project a toast names; it is not in cmd-K", async () => {
   const { get }: any = await import("../../mods/bakers/core/registry.js");
   const command = get("command", "project");
-  env.layout = panelWith("ticket", "project");
+  env.layout = centerWith("main", "detail-ticket", "detail-project");
   command.run("");
   expect(env.shared["bakers.project"]).toBeUndefined();
   expect(runs()).toEqual([]);
   command.run("p1");
   expect(env.shared["bakers.project"]).toBe("p1");
-  expect(runs()).toEqual([
-    ["layout.select", { stack: "panel-body", child: "project" }],
-    ["layout.show", { id: "panel" }],
-  ]);
+  expect(runs()).toContainEqual(["layout.select", { stack: "center", child: "detail-project" }]);
+  expect(runs().map(([c]) => c)).not.toContain("tab.new");
   expect(command.label).toBeUndefined();
 });

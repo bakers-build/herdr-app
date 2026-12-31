@@ -12,6 +12,11 @@ import { tokens } from "../theme.js";
  * a multi a list of them; there, options with the same one(option) exclude each other.
  */
 export class FormInputs {
+  /** @type {string | undefined} the field that has the keyboard, or had it last */
+  last = undefined;
+  /** Whether one of them has the keyboard. */
+  focused = false;
+
   /** @param {any} def @param {import("../../form/state.js").FormState} state @param {() => void} [onType] */
   constructor(def, state, onType) {
     this.state = state;
@@ -29,6 +34,13 @@ export class FormInputs {
         onType?.();
         cx?.notify?.();
       });
+      input.on("focus", () => {
+        this.last = f.name;
+        this.focused = true;
+      });
+      input.on("blur", () => {
+        if (this.last === f.name) this.focused = false;
+      });
       this.inputs[f.name] = input;
     }
   }
@@ -44,7 +56,8 @@ export class FormInputs {
     this.state.values[name] = value;
   }
 
-  focus(name = Object.keys(this.inputs)[0]) {
+  /** Without a name the field typed into last, else the first. @param {string} [name] */
+  focus(name = this.last ?? Object.keys(this.inputs)[0]) {
     this.inputs[name]?.focus();
   }
 }
@@ -135,6 +148,7 @@ function control(f, inputs) {
   const input = inputs.input(f.name);
   const box = div()
     .id(`field-${f.name}`)
+    .on_mouse_down("left", () => input.focus()) // also a press beside the text
     .p(8)
     .rounded(6)
     .border(1)

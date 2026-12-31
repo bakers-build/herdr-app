@@ -17,7 +17,13 @@ import {
   waitFor,
   xdotool,
 } from "../e2e/herdr";
-import { type HerdrWindow, openTickets, startWindow } from "../e2e/session";
+import {
+  type HerdrWindow,
+  openTickets,
+  runningThreads,
+  startTerminal,
+  startWindow,
+} from "../e2e/session";
 import { SHOTS_SERVER, type Server, startServer } from "../server/bakers-server";
 import { common, frames, steady } from "./capture";
 import { SCENES, type Scene, type SceneWindow, type Side, scenesOf } from "./scenes";
@@ -49,7 +55,10 @@ async function fit() {
   xdotool("mousemove", SIZE.width - 1, SIZE.height - 1);
 }
 
-function sceneWindow(window: HerdrWindow, tickets: Map<string, string>): SceneWindow {
+type Seed = Pick<SceneWindow, "project" | "tickets" | "threads">;
+
+function sceneWindow(window: HerdrWindow, seed: Seed): SceneWindow {
+  const started = new Set<string>();
   const cli = (...args: string[]) => herdrCli(window.bin, window.env, ...args);
   return {
     do(command, args) {
@@ -60,8 +69,18 @@ function sceneWindow(window: HerdrWindow, tickets: Map<string, string>): SceneWi
     status: () => cli("status").json,
     tabs: () => tabNames(cli("ls").json),
     key: (name) => void xdotool("key", name),
+    click(x, y) {
+      xdotool("mousemove", x, y, "click", 1);
+      xdotool("mousemove", SIZE.width - 1, SIZE.height - 1); // so nothing is drawn as hovered
+    },
     wait: (probe, what) => waitFor(probe, 60_000, what, 100),
-    tickets,
+    terminal(labels, text) {
+      const key = JSON.stringify(labels);
+      if (started.has(key)) return;
+      started.add(key);
+      startTerminal(window, labels, ["sh", "-c", 'printf "%s" "$1"; exec cat', "sh", text]);
+    },
+    ...seed,
   };
 }
 
@@ -89,9 +108,18 @@ async function shootSide(o: Job): Promise<Shots> {
   let at = o.side as string;
   let window: HerdrWindow | null = null;
   try {
-    window = await startWindow({ ...o, known: true, log: (l) => log(`${o.side}: ${l}`) });
+    window = await startWindow({
+      ...o,
+      log: (l) => log(`${o.side}: ${l}`),
+      // Before HERDRAPP-68 a list of every project broke at the seed's tickets without a state.
+      shared: { "bakers.projects": [o.server.project] },
+    });
     await fit();
-    const w = sceneWindow(window, await openTickets(o.server));
+    const w = sceneWindow(window, {
+      project: o.server.project,
+      tickets: await openTickets(o.server),
+      threads: await runningThreads(o.server),
+    });
     for (const scene of scenesOf(SCENES, o.side, o.ticket)) {
       at = `${o.side}/${scene.name}`;
       await closeOverlays(() => (w.status()?.overlays ?? []).length > 0);

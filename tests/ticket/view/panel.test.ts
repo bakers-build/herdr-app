@@ -1,25 +1,22 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
-import { applies, live, read, ticketPanel, NOW, resetMod } from "../../fixtures/shop";
+import { live, read, settled, ticketPanel, NOW, resetMod } from "../../fixtures/shop";
 import { bakersLayout } from "../../../scripts/layout.js";
 import {
   click,
   closest,
   env,
-  fetched,
   find,
   findText,
   flush,
   key,
   reset,
   runs,
-  sent,
   texts,
   tools,
   walk,
 } from "../../harness";
 
 const { share }: any = await import("../../../mods/bakers/core/signal.js");
-const { refresh }: any = await import("../../../mods/bakers/ticket/store.js");
 
 const main = await Bun.file(new URL("../../fixtures/herdr-main.json", import.meta.url)).json();
 const { findNode }: any = await import("../../../mods/bakers/core/herdr.js");
@@ -75,15 +72,11 @@ test("with several terminals the header, G and the run area show the one that wa
   const copy = await ticketPanel();
   expect(texts(find(copy.render(), "agent-line"))).toEqual(["Claude Code needs you on vps, 35m"]);
   env.layout = bakersLayout(main);
-  findNode(env.layout, "panel").hidden = false;
-  findNode(env.layout, "panel-body").active = "ticket";
+  findNode(env.layout, "center").active = "detail-ticket";
   env.calls.length = 0;
   key(copy.render(), "g");
-  await applies();
+  expect(await settled()).toEqual(["vps/t2"]);
   expect(findNode(env.layout, "run-terminal").content).toEqual({ terminal: "vps/t2" });
-  expect(runs().filter(([c]) => c === "pane.focus")).toEqual([
-    ["pane.focus", { terminal: "vps/t2" }],
-  ]);
 });
 
 test("a ticket without any run says the agent needs you while its terminal waits", async () => {
@@ -124,133 +117,6 @@ test("the description renders Markdown under its heading and Edit...", async () 
     if (n.kind === "markdown") md = n;
   });
   expect(md.arg.text).toContain("**Acceptance**");
-});
-
-test("comments in order with author, type and age; plan, spec and summary fold to their first line", async () => {
-  const root = (await ticketPanel()).render();
-  const section = find(root, "comments");
-  expect(texts(section)).toEqual([
-    "COMMENTS 3, NEWEST LAST",
-    "Claude Code",
-    "qualification",
-    "2h",
-    "Reproduced: POST /checkout with the id of an empty cart returns 500 from CheckoutController::start.",
-    "You",
-    "comment",
-    "1h",
-    "Agreed, fix it in the checkout controller, not in the cart.",
-    "Claude Code",
-    "question",
-    "35m",
-    "Should an empty cart redirect to the shop home, or show the empty-cart page with suggestions?",
-  ]);
-  expect(find(section, "comment-c3").calls.border_color).toBeUndefined();
-});
-
-test("a plan comment shows only its first line until clicked", async () => {
-  const copy = await ticketPanel("SHOP-56");
-  let section = find(copy.render(), "comments");
-  expect(texts(section)).toContain("Plan");
-  expect(texts(section)).not.toContain("Show the date.");
-  click(find(section, "comment-p1"));
-  section = find(copy.render(), "comments");
-  let md: any;
-  walk(section, (n) => {
-    if (n.kind === "markdown") md = n;
-  });
-  expect(md.arg.text).toContain("Show the date.");
-});
-
-/** SHOP-56 with an older plan before its newest one; the older one is not loaded with the ticket. */
-const plans = read.u56.comments;
-afterEach(() => {
-  read.u56.comments = plans;
-});
-async function olderPlanPanel() {
-  read.u56.comments = [
-    {
-      id: "p0",
-      type: "plan",
-      author: "Claude Code",
-      created: "2026-01-01T10:00:00Z",
-      body: "Older plan text",
-    },
-    ...plans,
-  ];
-  return ticketPanel("SHOP-56");
-}
-
-const markdownText = (root: any) => {
-  let md: any;
-  walk(find(root, "comments"), (n) => {
-    if (n.kind === "markdown") md = n;
-  });
-  return md?.arg.text;
-};
-
-test("an older plan says Click to read; opening it fetches only its body and shows it", async () => {
-  const copy = await olderPlanPanel();
-  let root = copy.render();
-  expect(texts(find(root, "comment-p0"))).toContain("Click to read");
-  expect(texts(find(root, "comments"))).not.toContain("Older plan text");
-  const before = fetched().length;
-  click(find(root, "comment-p0"));
-  await flush();
-  const requests = fetched()
-    .slice(before)
-    .map((u) => decodeURIComponent(u));
-  expect(requests.length).toBe(1);
-  expect(requests[0]).toContain("/bb_comment/bb_comment?");
-  expect(requests[0]).toContain("fields[bb_comment--bb_comment]=body");
-  root = copy.render();
-  expect(markdownText(root)).toContain("Older plan text");
-  expect(texts(find(root, "comment-p0"))).not.toContain("Click to read");
-  // Folding and opening again reads nothing more.
-  click(find(root, "comment-p0"));
-  click(find(copy.render(), "comment-p0"));
-  await flush();
-  expect(fetched().length).toBe(before + 1);
-  expect(markdownText(copy.render())).toContain("Older plan text");
-});
-
-test("a refresh landing while a body is read keeps the body the user opened", async () => {
-  const copy = await olderPlanPanel();
-  const fetch = env.fetch;
-  let release: () => void = () => {};
-  const gate = new Promise<void>((r) => (release = r));
-  env.fetch = async (url: string, opts?: any) => {
-    const u = decodeURIComponent(url);
-    // Only the single-comment read waits; the refresh's own reads go through.
-    if (u.includes("fields[bb_comment--bb_comment]=body") && !u.includes("operator]=IN"))
-      await gate;
-    return fetch(url, opts);
-  };
-  click(find(copy.render(), "comment-p0"));
-  await flush();
-  // A refresh replaces the detail with fresh, unloaded comments while the request is out.
-  void refresh();
-  await flush();
-  release();
-  await flush();
-  const root = copy.render();
-  expect(markdownText(root)).toContain("Older plan text");
-  expect(texts(find(root, "comment-p0"))).not.toContain("Click to read");
-});
-
-test("a failed body read leaves the comment unread and says why", async () => {
-  const copy = await olderPlanPanel();
-  const root = copy.render();
-  const fetch = env.fetch;
-  env.fetch = async (url: string, opts?: any) =>
-    decodeURIComponent(url).includes("fields[bb_comment--bb_comment]=body")
-      ? { status: 500, ok: false, json: async () => ({}), text: async () => "boom" }
-      : fetch(url, opts);
-  click(find(root, "comment-p0"));
-  await flush();
-  const after = copy.render();
-  expect(find(after, "failure")).toBeDefined();
-  expect(texts(find(after, "comment-p0"))).toContain("Click to read");
-  expect(markdownText(after)).toBeUndefined();
 });
 
 test("the document fills the panel, scrolling with 12 px padding", async () => {
@@ -294,16 +160,13 @@ test("G shows and focuses the run", async () => {
   env.terminals = [live("t7")];
   const copy = await ticketPanel();
   env.layout = bakersLayout(main);
-  findNode(env.layout, "panel").hidden = false;
-  findNode(env.layout, "panel-body").active = "ticket";
-  env.shared["bakers.runHidden"] = true;
+  findNode(env.layout, "center").active = "detail-ticket";
+  env.shared["bakers.sideHidden"] = true;
   env.calls.length = 0;
   key(copy.render(), "g");
-  expect(sent().filter(([c]) => c === "layout.set")).toHaveLength(1);
-  await applies();
-  expect(runs().filter(([c]) => c === "pane.focus")).toEqual([["pane.focus", { terminal: "t7" }]]);
+  expect(await settled()).toEqual(["t7"]);
   expect(runs().filter(([c]) => c === "agent.focus")).toEqual([]);
-  expect(env.shared["bakers.runHidden"]).toBe(false);
+  expect(env.shared["bakers.sideHidden"]).toBe(false);
 });
 
 test("the state pill opens the state menu", async () => {
@@ -345,7 +208,7 @@ test("the header has no Actions button: the ... menu and cmd-K carry the actions
   expect(find(copy.render(), "actions")).toBeUndefined();
 });
 
-test("the panel draws the whole ticket in order, canvas then inspector, nothing pinned below the scroll", async () => {
+test("the middle draws the ticket's text in order, nothing pinned below the scroll", async () => {
   const root = (await ticketPanel()).render();
   const order: string[] = [];
   const want = [
@@ -354,13 +217,7 @@ test("the panel draws the whole ticket in order, canvas then inspector, nothing 
     "zone-description",
     "zone-acceptance-criteria",
     "zone-summary",
-    "zone-comments",
     "zone-activity",
-    "group-properties",
-    "group-code",
-    "group-links",
-    "group-status",
-    "group-agent-and-runner",
   ];
   walk(root, (n: any) => {
     const id = n?.calls?.id?.[0];

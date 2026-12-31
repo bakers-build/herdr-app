@@ -1,7 +1,6 @@
-// ticket/view/canvas: the Ticket panel's canvas zones (view/context.js draws them in the order of
+// ticket/view/canvas: the ticket's canvas zones in the middle (view/context.js draws them in the order of
 // ticket/placement.js): Description, Acceptance criteria, Documents (one tab per present kind, D
-// moves to the next), then the panel's own Summary, Comments and Activity; and the Runs tab's list
-// (runsView), which view/context.js draws in their place.
+// moves to the next), then the mod's own Summary and Activity.
 // Each zone is `zone-<slug>`; a zone with nothing to show (Documents without documents) is null.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
@@ -11,9 +10,10 @@ import { button } from "../../ui/components/button.js";
 import { chip } from "../../ui/components/chip.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { markdown } from "../../ui/components/markdown.js";
+import { failureView } from "../../ui/components/state.js";
 import { heading } from "../../ui/components/text.js";
 
-/** @typedef {(panel: any, vm: any, page: any) => any} Renderer */
+/** @typedef {(panel: any, vm: any) => any} Renderer */
 
 /** A zone of the canvas, `zone-<slug>`. @param {string} item @param {any} content */
 const zone = (item, content) =>
@@ -76,27 +76,6 @@ function section(panel, vm, key) {
     );
 }
 
-/** A run of the trail: state, agent, age. @param {any} r */
-function runRow(r) {
-  const t = tokens();
-  return h_flex()
-    .gap(8)
-    .child(div().w(70).child(r.state))
-    .child(div().flex_1().text_color(t.muted).child(r.agent))
-    .child(div().text_color(t.muted).child(r.age));
-}
-
-/** The Runs tab: every run of the ticket, or why there is none. @param {any} vm */
-export function runsView(vm) {
-  const t = tokens();
-  const trail = vm.runs;
-  return v_flex()
-    .id("runs")
-    .gap(6)
-    .when(Boolean(trail.empty), (el) => el.child(div().text_color(t.muted).child(trail.empty)))
-    .children(trail.all.map(runRow));
-}
-
 /** The document tabs and the active document's newest comment. @param {any} panel @param {any} vm */
 function documents(panel, vm) {
   const t = tokens();
@@ -126,7 +105,7 @@ function documents(panel, vm) {
               )
               .when(d.type !== active, (el) => el.text_color(t.muted))
               .on_click((_e, cx) => {
-                doc.docKind = d.type;
+                doc.chooseDoc(d.type);
                 cx.notify();
               })
               .child(d.label),
@@ -140,6 +119,7 @@ function documents(panel, vm) {
         .text_color(t.muted)
         .children(c.meta.map((/** @type {string} */ m) => div().child(m))),
     )
+    .when(Boolean(doc.bodyFailure), (el) => el.child(failureView(doc.bodyFailure, null)))
     .child(
       v_flex()
         .id("doc-body")
@@ -190,6 +170,5 @@ export const CANVAS = {
     return content ? zone("Documents", content) : null;
   },
   Summary: (panel, vm) => zone("Summary", section(panel, vm, "summary")),
-  Comments: (panel, _vm, page) => zone("Comments", panel.doc.comments(page)),
   Activity: (_panel, vm) => zone("Activity", activity(vm)),
 };

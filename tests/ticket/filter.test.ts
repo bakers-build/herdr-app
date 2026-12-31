@@ -6,15 +6,12 @@ const {
   DEFAULT_FILTER,
   applyFilter,
   choices,
-  clearFilter,
   counts,
   currentFilter,
   isActive,
   listForFilter,
+  noValues,
   setFilter,
-  currentProjects,
-  setProjects,
-  toggleProject,
 } = await import("../../mods/bakers/ticket/filter.js");
 const { emptyText } = await import("../../mods/bakers/ticket/list/index.js");
 const { runList } = await import("../../mods/bakers/list/run.js");
@@ -85,7 +82,7 @@ test("filters AND each other and the / text", () => {
   expect(ids(runList(l.def, rows, { args: l.args, exposed: "shop-60" }).rows)).toEqual(["SHOP-60"]);
 });
 
-test("isActive and clearFilter", () => {
+test("isActive tells a filter from the default; setFilter adds to it", () => {
   expect(currentFilter()).toEqual(DEFAULT_FILTER);
   expect(DEFAULT_FILTER).toEqual({
     myRuns: false,
@@ -93,6 +90,7 @@ test("isActive and clearFilter", () => {
     state: "open",
     label: null,
     type: null,
+    project: null,
   });
   expect(isActive(DEFAULT_FILTER, user)).toBe(false);
   for (const p of [
@@ -102,14 +100,13 @@ test("isActive and clearFilter", () => {
     { state: "closed" },
     { label: "ui" },
     { type: "bug" },
+    { project: "p1" },
   ])
     expect(isActive({ ...DEFAULT_FILTER, ...p }, user)).toBe(true);
   setFilter({ myRuns: true });
   setFilter({ label: "ui" });
   expect(currentFilter()).toEqual({ ...DEFAULT_FILTER, myRuns: true, label: "ui" });
   expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT_FILTER, myRuns: true, label: "ui" });
-  clearFilter();
-  expect(currentFilter()).toEqual(DEFAULT_FILTER);
 });
 
 test("My runs matches nothing without the signed-in user, unlike Mine", () => {
@@ -313,89 +310,24 @@ test("choices sort without regard to case also where localeCompare ignores its o
   }
 });
 
-// HERDRAPP-51: the project choice, a filter AND-ed with the others; none chosen = every project.
-const multi = [
-  rec("SHOP-1", "working", {
-    project: "p1",
-    runOwners: ["u1"],
-    since: 1,
-    labels: ["shop"],
-    type: "bug",
-  }),
-  rec("SHOP-2", "plan", { project: "p1", assignee: "pg", type: "feature" }),
-  rec("API-1", "working", {
-    project: "p2",
-    runOwners: ["u1"],
-    since: 2,
-    labels: ["api"],
-    type: "chore",
-  }),
-  rec("OPS-1", "review", { project: "p3", assignee: "pg", labels: ["ops"], type: "spike" }),
-];
-const inProjects = (projects: string[], patch: any = {}) =>
-  ids(applyFilter(multi, { ...DEFAULT_FILTER, ...patch }, { user, projects }));
-
-test("AC1: with no project chosen every project's tickets pass", () => {
-  expect(inProjects([])).toEqual(["SHOP-1", "SHOP-2", "API-1", "OPS-1"]);
-  expect(ids(applyFilter(multi, DEFAULT_FILTER, { user }))).toHaveLength(4);
+test("Project filters by the project, and counts with the other active parts", () => {
+  const recs = [
+    rec("SHOP-1", "plan", { project: "p1", type: "bug" }),
+    rec("SHOP-2", "working", { project: "p1" }),
+    rec("API-1", "plan", { project: "p2" }),
+    rec("X-1", "plan", { project: null }),
+  ];
+  const f = { ...DEFAULT_FILTER, project: "p1" };
+  expect(ids(applyFilter(recs, f, { user }))).toEqual(["SHOP-1", "SHOP-2"]);
+  expect(counts(recs, user, f).states).toMatchObject({ plan: 1, working: 1 });
+  expect(counts(recs, user, f).projects).toEqual({ p1: 2, p2: 1 });
+  expect(counts(recs, user, { ...f, type: "bug" }).projects).toEqual({ p1: 1, p2: 0 });
 });
 
-test("AC2: chosen projects let only their tickets through", () => {
-  expect(inProjects(["p1", "p3"])).toEqual(["SHOP-1", "SHOP-2", "OPS-1"]);
-  expect(inProjects(["p2"])).toEqual(["API-1"]);
-});
-
-test("AC4: the project choice ANDs with My runs, Mine, State, Label and Type", () => {
-  expect(inProjects(["p1", "p2"], { myRuns: true })).toEqual(["SHOP-1", "API-1"]);
-  expect(inProjects(["p1", "p3"], { mine: true })).toEqual(["SHOP-2", "OPS-1"]);
-  expect(inProjects(["p1", "p2"], { state: "working" })).toEqual(["SHOP-1", "API-1"]);
-  expect(inProjects(["p2", "p3"], { label: "ops" })).toEqual(["OPS-1"]);
-  expect(inProjects(["p1"], { type: "chore" })).toEqual([]);
-});
-
-test("AC4: each count reflects the chosen projects and the other active filters", () => {
-  const n = counts(multi, user, DEFAULT_FILTER, null, ["p1", "p2"]);
-  expect(n.myRuns).toBe(2);
-  expect(n.mine).toBe(1);
-  expect(n.open).toBe(3);
-  expect(n.states).toMatchObject({ working: 2, plan: 1, review: 0 });
-  // a project's count is what choosing that one project alone shows, the other filters active
-  expect(n.projects).toEqual({ p1: 2, p2: 1, p3: 1 });
-  expect(counts(multi, user, { ...DEFAULT_FILTER, myRuns: true }, null, ["p1"]).projects).toEqual({
-    p1: 1,
-    p2: 1,
-    p3: 0,
-  });
-});
-
-test("AC5: Label and Type offer the values of the chosen projects' tickets", () => {
-  expect(choices(multi, null, ["p1"])).toEqual({ labels: ["shop"], types: ["bug", "feature"] });
-  expect(choices(multi, null, [])).toEqual(choices(multi));
-  expect(counts(multi, user, DEFAULT_FILTER, null, ["p2"]).labels).toEqual({ api: 1 });
-});
-
-test("a project choice makes the filter active", () => {
-  expect(isActive(DEFAULT_FILTER, user, [])).toBe(false);
-  expect(isActive(DEFAULT_FILTER, user, ["p1"])).toBe(true);
-});
-
-test("the project choice is shared apart from the filter; Clear keeps it", () => {
-  expect(currentProjects()).toEqual([]);
-  setProjects(["p1", "p2"]);
-  expect(env.shared["bakers.projects"]).toEqual(["p1", "p2"]);
-  toggleProject("p1");
-  toggleProject("p3");
-  expect(currentProjects()).toEqual(["p2", "p3"]);
-  setFilter({ myRuns: true });
-  clearFilter();
-  expect(currentProjects()).toEqual(["p2", "p3"]);
-  expect(env.shared["bakers.filter"]).toEqual(DEFAULT_FILTER);
-});
-
-test("an old shared project or workspace is ignored: the default is every project", () => {
-  env.shared["bakers.project"] = "p1";
-  env.shared["bakers.workspace"] = "w1";
-  expect(currentProjects()).toEqual([]);
-  env.shared["bakers.projects"] = "p1"; // not a list: ignored
-  expect(currentProjects()).toEqual([]);
+test("without projects the menu says why: loading, not read, none", () => {
+  expect(noValues("project", null)).toBe("Loading projects");
+  expect(noValues("project", { error: new Error("down") })).toBe(
+    "Projects could not be loaded: down",
+  );
+  expect(noValues("project", { error: null })).toBe("No project has open tickets");
 });

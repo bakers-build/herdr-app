@@ -1,6 +1,6 @@
 // core/herdr: reading Herdr's live data: where a terminal runs, the layout tree (find, put and
 // remove a node) and writing it.
-import { exec, home, layout, run, setShared, shared } from "herdr";
+import { exec, home, run, setShared, shared } from "herdr";
 
 /** Where an address is: the name before the slash, null for this computer.
  *  @param {any} address */
@@ -37,8 +37,9 @@ function parentOf(node, id) {
 
 /**
  * A copy of a layout tree with `node` in place of the node of its id, or, when there is none,
- * inserted into `parent`'s children right after the child `after`; null when it cannot go in.
- * @param {any} root @param {any} node @param {string} parent @param {string} after @returns {any}
+ * inserted into `parent`'s children right after the child `after` (null: as the last one); null when
+ * it cannot go in.
+ * @param {any} root @param {any} node @param {string} parent @param {string | null} after @returns {any}
  */
 export function withNode(root, node, parent, after) {
   // Herdr's mod runtime has no structuredClone; a layout tree is plain JSON.
@@ -50,6 +51,11 @@ export function withNode(root, node, parent, after) {
     return copy;
   }
   const p = findNode(copy, parent);
+  if (after === null) {
+    if (!p?.children) return null;
+    p.children.push(add);
+    return copy;
+  }
   const i = (p?.children ?? []).findIndex((/** @type {any} */ c) => c.id === after);
   if (i < 0) return null;
   p.children.splice(i + 1, 0, add);
@@ -81,6 +87,15 @@ async function layoutSet(command, tree) {
   return String(error || r.stderr.trim() || `herdr-app exited with ${r.code}`);
 }
 
+/** @type {number | null} when the newest tree under way was sent */
+let writing = null;
+/** An answer later than this never comes: the copy that asked closed. setLayout answers within 3 s. */
+export const GIVE_UP = 3500;
+
+/** Whether a layout tree is being written: until Herdr answers, layout() tells the one before.
+ *  @param {number} now */
+export const writingTree = (now) => writing !== null && now - writing < GIVE_UP;
+
 /**
  * Replaces the shown layout's tree, through the `herdr-app` command: run("layout.set") refuses a
  * tree nested deeper than 16 levels, which Herdr's own layout with a run in the panel is, and
@@ -88,6 +103,17 @@ async function layoutSet(command, tree) {
  * @param {any} tree @returns {Promise<string | null>}
  */
 export async function setLayout(tree) {
+  const mine = Date.now();
+  writing = mine;
+  try {
+    return await sendTree(tree);
+  } finally {
+    if (writing === mine) writing = null;
+  }
+}
+
+/** @param {any} tree @returns {Promise<string | null>} */
+async function sendTree(tree) {
   const reason = (/** @type {any} */ e) => String(e?.message ?? e);
   try {
     return await layoutSet("herdr-app", tree);
@@ -117,16 +143,26 @@ export function lastShown() {
   return /** @type {any} */ (shared("bakers.panelShown")) ?? null;
 }
 
-/** Whether the right panel is shown on this child. @param {string} child */
-export function panelShows(child) {
-  const panel = findNode(layout(), "panel");
-  return Boolean(panel && !panel.hidden && findNode(panel, "panel-body")?.active === child);
-}
-
 /** Hides the right panel. The time is kept for a layout tree copied before it was hidden, which
- *  would show the panel again; the last selection's "keep it shown" ends. */
+ *  would show the panel again. */
 export function hidePanel() {
-  setShared("bakers.panelAt", null);
   setShared("bakers.panelHiddenAt", Date.now());
   run("layout.hide", { id: "panel" });
+}
+
+/** For this long after showPanel or hidePanel layout() may still tell the panel from before. */
+const PANEL_LAG_MS = 2000;
+
+/** Puts the panel as last asked for into a tree copied from layout(). @param {any} tree changed in
+ *  place */
+export function asShown(tree) {
+  const panel = findNode(tree, "panel");
+  const body = findNode(panel, "panel-body");
+  if (!panel || !body) return;
+  const now = Date.now();
+  if (now - Number(shared("bakers.panelHiddenAt") ?? 0) < PANEL_LAG_MS) panel.hidden = true;
+  const asked = lastShown();
+  if (!asked || now - asked.at >= PANEL_LAG_MS) return;
+  body.active = asked.child;
+  if (!shared("bakers.panelHiddenAt")) panel.hidden = false;
 }

@@ -3,12 +3,9 @@ import { expect, test } from "bun:test";
 import "../harness";
 
 const { agentLine } = await import("../../mods/bakers/ticket/presenter/field/agent-line.js");
-const { card, KEY_HINT } = await import("../../mods/bakers/ticket/presenter/card.js");
 const { full } = await import("../../mods/bakers/ticket/presenter/full.js");
 const { context } = await import("../../mods/bakers/ticket/presenter/context.js");
-const { railLabel, scopeLabel, statusParts } = await import(
-  "../../mods/bakers/ticket/presenter/counts.js"
-);
+const { statusParts } = await import("../../mods/bakers/ticket/presenter/counts.js");
 const { search } = await import("../../mods/bakers/ticket/presenter/search.js");
 const { stateItems } = await import("../../mods/bakers/ticket/operations/state.js");
 
@@ -50,68 +47,6 @@ test("agent line: the agent needs you although the server shows no run yet", () 
     text: "The agent needs you",
     line: "The agent needs you on this computer",
   });
-});
-
-const base = {
-  id: "SHOP-41",
-  title: "Checkout fails with an empty cart",
-  state: "working",
-  type: "bug",
-  labels: ["auto", "ui"],
-  assignee: "pg",
-  since: min(120),
-  run: null,
-  runner: "c1",
-};
-
-test("card: the fields in the order of the rows", () => {
-  const vm = card(
-    { ...base, since: min(35), run: running },
-    { selected: true, now: NOW, needs: { text: "Asked a question", since: min(5) } },
-  );
-  expect(Object.keys(vm)).toEqual([
-    "key",
-    "selected",
-    "id",
-    "state",
-    "type",
-    "age",
-    "title",
-    "why",
-    "labels",
-    "assignee",
-    "agent",
-  ]);
-  expect(vm).toEqual({
-    key: "SHOP-41",
-    selected: true,
-    id: "SHOP-41",
-    state: "working",
-    type: "bug",
-    age: "35m",
-    title: "Checkout fails with an empty cart",
-    why: "Asked a question",
-    labels: ["auto", "ui"],
-    assignee: "pg",
-    agent: { tone: "blocked", ring: false, text: "Claude Code needs you" },
-  });
-});
-
-test("card: why only when it needs you; the agent text names the machine", () => {
-  const quiet = card(base, { selected: false, now: NOW });
-  expect(quiet.why).toBeNull();
-  expect(quiet.agent).toEqual({ tone: "muted", ring: true, text: "No active run" });
-  expect(quiet.age).toBe("2h");
-  const r = { ...base, run: running, machine: "studio-mac" };
-  expect(card(r, { selected: false, now: NOW }).agent).toEqual({
-    tone: "working",
-    ring: false,
-    text: "Claude Code working, studio-mac",
-  });
-  expect(
-    card({ ...base, since: null, type: null, assignee: null }, { selected: false, now: NOW }),
-  ).toMatchObject({ age: "", type: "", assignee: "" });
-  expect(KEY_HINT).toContain("The filter bar narrows the list");
 });
 
 const detail = {
@@ -253,29 +188,41 @@ test("context: the panel's sections", () => {
       { text: "Review requested", age: "5m" },
     ],
   });
-  expect(vm.runs).toEqual({
-    earlier: 0,
-    steps: [{ state: "running", agent: "Claude Code", age: "1h" }],
-    empty: null,
-    all: [{ state: "running", agent: "Claude Code", age: "1h" }],
-  });
+  expect(vm.runs.all.map((r: any) => [r.title, r.state, r.age])).toEqual([
+    ["Run", "running", "1h"],
+  ]);
 });
 
 const o = { terminal: null, reason: null, now: NOW, activity: null, activityServed: true };
 const run = (state: string, m: number) => ({ state, agent: "claude", started_at: min(m) / 1000 });
 
-test("context: the run trail shows +N earlier only past two runs, oldest first", () => {
-  const trail = (runs: any[]) => context({ ...detail, runs }, o).runs;
-  expect(trail([])).toEqual({ earlier: 0, steps: [], empty: "No runs yet", all: [] });
-  expect(trail([run("done", 30)]).steps.map((r: any) => r.state)).toEqual(["done"]);
-  const two = trail([run("done", 150), run("running", 30)]);
-  expect([two.earlier, two.steps.map((r: any) => r.age)]).toEqual([0, ["2h", "30m"]]);
-  // the server's order is not the trail's: the newest two by start, oldest first
-  const three = trail([run("running", 10), run("done", 300), run("failed", 120)]);
-  expect(three.earlier).toBe(1);
-  expect(three.steps.map((r: any) => r.state)).toEqual(["failed", "running"]);
-  expect(three.all.map((r: any) => r.state)).toEqual(["done", "failed", "running"]);
+test("context: the runs, the newest start first, whatever the server's order", () => {
+  const of = (runs: any[], reason: string | null = null) =>
+    context({ ...detail, runs }, { ...o, reason }).runs;
+  expect(of([])).toEqual({ all: [], empty: "No runs yet", reason: null });
+  const three = of([run("running", 10), run("done", 300), run("failed", 120)]);
+  expect(three.all.map((r: any) => r.state)).toEqual(["running", "failed", "done"]);
   expect(three.empty).toBeNull();
+  // why there is no terminal is told only of a run that goes on
+  const ended = { ...run("done", 300), closed: true };
+  expect(of([run("running", 10), ended], "It is on vps").reason).toBe("It is on vps");
+  expect(of([ended], "No live run terminal").reason).toBeNull();
+});
+
+test("context: a run's facts leave out what is not known", () => {
+  const ended = {
+    uuid: "r1",
+    state: "failed",
+    agent: "codex",
+    started_at: null,
+    ended_at: null,
+    closed: true,
+  };
+  const { all } = context({ ...detail, runs: [ended] }, o).runs;
+  expect(all[0].facts).toEqual([
+    ["Result", "failed"],
+    ["Agent", "Codex"],
+  ]);
 });
 
 test("context: documents are the present kinds in web order, the newest of each", () => {
@@ -373,49 +320,31 @@ test("context: every link, titled by its uri when it has no title", () => {
   ]);
 });
 
-test("counts: rail and status", () => {
-  expect(railLabel(2)).toEqual({
-    text: "b 2",
-    aria: "bakers, My runs: 2 tickets",
-    tone: "blocked",
-  });
-  expect(railLabel(1).aria).toBe("bakers, My runs: 1 ticket");
-  expect(railLabel(0)).toEqual({ text: "b", aria: "bakers, My runs: 0 tickets", tone: "accent" });
-  expect(
-    statusParts({ scope: "acme-shop", count: 2, updated: min(1), failure: null, now: NOW }),
-  ).toEqual([
-    { text: "acme-shop" },
+test("counts: the status", () => {
+  expect(statusParts({ count: 2, updated: min(1), failure: null, now: NOW })).toEqual([
     { text: "My runs 2", tone: "blocked", strong: true },
     { text: "updated 1m ago" },
   ]);
-  expect(
-    statusParts({ scope: "acme-shop", count: 0, updated: min(1), failure: null, now: NOW }),
-  ).toEqual([{ text: "acme-shop" }, { text: "updated 1m ago" }]);
+  expect(statusParts({ count: 0, updated: min(1), failure: null, now: NOW })).toEqual([
+    { text: "My runs 0" },
+    { text: "updated 1m ago" },
+  ]);
   expect(
     statusParts({
-      scope: "All projects",
       count: 0,
       updated: null,
       failure: { kind: "offline", message: "x" },
       now: NOW,
     }),
   ).toEqual([{ text: "bakers offline" }]);
+  expect(statusParts({ count: 0, updated: null, failure: null, now: NOW })).toEqual([
+    { text: "bakers" },
+  ]);
   // a failure before the first answer names itself; after one the last rows stay named
   const failed = { kind: "failed", message: "HTTP 500" };
-  expect(
-    statusParts({ scope: "All projects", count: 0, updated: null, failure: failed, now: NOW }),
-  ).toEqual([{ text: "HTTP 500" }]);
-});
-
-test("the status names the project choice: every project, the one chosen, or how many", () => {
-  const choices = [
-    { uuid: "p1", name: "acme-shop" },
-    { uuid: "p2", name: "acme-api" },
-  ];
-  expect(scopeLabel([], choices)).toBe("All projects");
-  expect(scopeLabel(["p2"], choices)).toBe("acme-api");
-  expect(scopeLabel(["p9"], choices)).toBe("1 project");
-  expect(scopeLabel(["p1", "p2"], choices)).toBe("2 projects");
+  expect(statusParts({ count: 0, updated: null, failure: failed, now: NOW })).toEqual([
+    { text: "HTTP 500" },
+  ]);
 });
 
 const { ticketActions } = await import("../../mods/bakers/ticket/operations/actions.js");
@@ -656,7 +585,6 @@ test("testing: offered only with ready-to-test; the newest instruction and the t
     ],
   };
   expect(testing(base)).toEqual({
-    available: true,
     instruction: "Open the cart.",
     empty: null,
     links: [
@@ -670,7 +598,6 @@ test("testing: offered only with ready-to-test; the newest instruction and the t
     instruction: null,
     empty: "Nothing to test yet.",
   });
-  expect(testing({ ...base, ticket: { ...base.ticket, labels: [] } }).available).toBe(false);
 });
 
 // --- More: Description and Acceptance criteria shortened -------------------------------

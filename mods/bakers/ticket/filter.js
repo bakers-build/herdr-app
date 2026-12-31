@@ -1,17 +1,15 @@
-// ticket/filter: the Tickets tab's filter: Projects, My runs, Mine, State, Label and Type, AND-ed.
-// The chosen filter is shared (so the rail, status item and menus agree); it holds names and
-// flags only, no ticket content. The project choice is shared apart from it (bakers.projects,
-// project uuids, none = every project): Clear, the rail and the status click keep it. This
-// module draws nothing.
+// ticket/filter: the tree's filter: My runs, Mine, State, Label, Type and Project, AND-ed. The chosen filter is
+// shared (so the status item and menus agree); it holds names, flags and a project's uuid only, no ticket content.
+// This module draws nothing.
 import { shared } from "herdr";
 import { share } from "../core/signal.js";
-import { currentProjects, setProjects, toggleProject } from "../project/state.js";
 import { listFor } from "./list/index.js";
 import { onMyRunner, STATES } from "./rules.js";
 
 /**
- * @typedef {{ myRuns: boolean, mine: boolean, state: string, label: string | null, type: string | null }} Filter
- * state is "open" (all open), one of STATES or "closed" (the server list).
+ * @typedef {{ myRuns: boolean, mine: boolean, state: string, label: string | null, type: string | null,
+ *   project: string | null }} Filter
+ * state is "open" (all open), one of STATES or "closed" (the server list); project: a uuid.
  */
 
 /** @type {Filter} */
@@ -21,6 +19,7 @@ export const DEFAULT_FILTER = {
   state: "open",
   label: null,
   type: null,
+  project: null,
 };
 
 /** @returns {Filter} */
@@ -32,12 +31,16 @@ export const currentFilter = () => ({
 /** @param {Partial<Filter>} patch */
 export const setFilter = (patch) => share("bakers.filter", { ...currentFilter(), ...patch });
 
-export const clearFilter = () => share("bakers.filter", { ...DEFAULT_FILTER });
+/** Whether the search finds a record by its identifier or title.
+ *  @param {any} r @param {string} query trimmed, lower case */
+export const matches = (r, query) =>
+  [r.id, r.title].some((v) =>
+    String(v ?? "")
+      .toLowerCase()
+      .includes(query),
+  );
 
-export { currentProjects, setProjects, toggleProject };
-
-/** Whether a record belongs to the chosen projects. @param {any} r @param {string[]} projects */
-const inProjects = (r, projects) => !projects.length || projects.includes(r.project);
+export const cap = (/** @type {string} */ s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** @typedef {{ uuid?: string, name: string, names?: string[] }} User the signed-in user; names: every name the assignee may show */
 /**
@@ -52,14 +55,14 @@ const assignedTo = (r, user) =>
 
 /** Mine is disabled without a signed-in user, so it neither filters nor counts as active; My runs
  *  then matches nothing.
- *  @param {Filter} f @param {User | null} user @param {string[]} [projects] the chosen projects */
-export const isActive = (f, user, projects = []) =>
-  projects.length > 0 ||
+ *  @param {Filter} f @param {User | null} user */
+export const isActive = (f, user) =>
   f.myRuns ||
   (f.mine && user != null) ||
   f.state !== DEFAULT_FILTER.state ||
   f.label !== DEFAULT_FILTER.label ||
-  f.type !== DEFAULT_FILTER.type;
+  f.type !== DEFAULT_FILTER.type ||
+  f.project !== DEFAULT_FILTER.project;
 
 /** The list that runs for a filter: the closed server list, My runs for its sort, else open. @param {Filter} f */
 export function listForFilter(f) {
@@ -68,18 +71,18 @@ export function listForFilter(f) {
 }
 
 /**
- * The records every part of the filter lets through, the chosen projects included.
- * @param {any[]} records @param {Filter} f @param {{ user: User | null, projects?: string[] }} o
+ * The records every part of the filter lets through.
+ * @param {any[]} records @param {Filter} f @param {{ user: User | null }} o
  */
-export function applyFilter(records, f, { user, projects = [] }) {
+export function applyFilter(records, f, { user }) {
   return records.filter(
     (r) =>
-      inProjects(r, projects) &&
       (!f.myRuns || onMyRunner(r, user)) &&
       (!f.mine || user == null || assignedTo(r, user)) &&
       (f.state === "open" || f.state === "closed" || r.state === f.state) &&
       (f.label === null || (r.labels ?? []).includes(f.label)) &&
-      (f.type === null || r.type === f.type),
+      (f.type === null || r.type === f.type) &&
+      (f.project === null || r.project === f.project),
   );
 }
 
@@ -87,17 +90,14 @@ export function applyFilter(records, f, { user, projects = [] }) {
  * The counts next to the controls: for each choice, the open records the list would show with
  * that choice and the other active parts of the filter. Recently closed lists the server's
  * records, which these counts cannot see, so they then count as if no part were active.
- * projects: for each project of the records, what choosing that project alone would show.
  * @param {any[]} records @param {User | null} user @param {Filter} [filter] @param {Catalog | null} [catalog]
- * @param {string[]} [projects] the chosen projects
  */
-export function counts(records, user, filter = DEFAULT_FILTER, catalog = null, projects = []) {
+export function counts(records, user, filter = DEFAULT_FILTER, catalog = null) {
   const base = filter.state === "closed" ? DEFAULT_FILTER : filter;
   const open = records.filter((r) => !r.closed);
-  const n = (/** @type {Partial<Filter>} */ patch, chosen = projects) =>
-    applyFilter(open, { ...base, ...patch }, { user, projects: chosen }).length;
-  const { labels, types } = choices(records, catalog, projects);
-  const own = [...new Set(open.map((r) => r.project).filter(Boolean))];
+  const n = (/** @type {Partial<Filter>} */ patch) =>
+    applyFilter(open, { ...base, ...patch }, { user }).length;
+  const { labels, types } = choices(records, catalog);
   return {
     myRuns: n({ myRuns: true }),
     mine: user ? n({ mine: true }) : null,
@@ -105,7 +105,9 @@ export function counts(records, user, filter = DEFAULT_FILTER, catalog = null, p
     states: Object.fromEntries(STATES.map((s) => [s, n({ state: s })])),
     labels: Object.fromEntries(labels.map((v) => [v, n({ label: v })])),
     types: Object.fromEntries(types.map((v) => [v, n({ type: v })])),
-    projects: Object.fromEntries(own.map((p) => [p, n({}, [p])])),
+    projects: Object.fromEntries(
+      [...new Set(open.map((r) => r.project).filter(Boolean))].map((v) => [v, n({ project: v })]),
+    ),
   };
 }
 
@@ -121,13 +123,13 @@ export const byName = (a, b) => {
 };
 
 /**
- * The values of the Label and Type menus: the catalog of the chosen projects' workspaces with
+ * The values of the Label and Type menus: the catalog of the projects' workspaces with
  * those their open records carry, so a value outside the catalog, or every value when the catalog
  * is missing, still shows.
- * @param {any[]} records @param {Catalog | null} [catalog] @param {string[]} [projects] the chosen projects
+ * @param {any[]} records @param {Catalog | null} [catalog]
  */
-export function choices(records, catalog = null, projects = []) {
-  const open = records.filter((r) => !r.closed && inProjects(r, projects));
+export function choices(records, catalog = null) {
+  const open = records.filter((r) => !r.closed);
   const sorted = (/** @type {Iterable<string>} */ v) => [...new Set(v)].sort(byName);
   return {
     labels: sorted([...(catalog?.labels ?? []), ...open.flatMap((r) => r.labels ?? [])]),
@@ -135,17 +137,28 @@ export function choices(records, catalog = null, projects = []) {
   };
 }
 
+/** The projects as the filter names them, by name: with its workspace while there are several.
+ *  @param {import("../project/model.js").Project[]} projects @returns {Map<string, string>} by uuid */
+export function projectNames(projects) {
+  const several = new Set(projects.map((p) => p.workspace?.uuid)).size > 1;
+  return new Map(
+    [...projects]
+      .sort((a, b) => byName(a.name, b.name))
+      .map((p) => [p.uuid, several && p.workspace ? `${p.name} · ${p.workspace.name}` : p.name]),
+  );
+}
+
 /**
- * Why a Label or Type menu, or the label picker, has no value to offer: the catalog is still
+ * Why a Label, Type or Project menu, or the label picker, has no value to offer: the catalog is still
  * loading, could not be read, or holds none. Shown as a disabled row, never a bare empty menu.
- * @param {"label" | "type"} field @param {Catalog | null} catalog
+ * @param {"label" | "type" | "project"} field @param {{ error: unknown } | null} catalog
  */
 export function noValues(field, catalog) {
-  const what = field === "label" ? "labels" : "types";
+  const what = `${field}s`;
   if (!catalog) return `Loading ${what}`;
   if (catalog.error) {
     const e = /** @type {any} */ (catalog.error);
-    return `${what === "labels" ? "Labels" : "Types"} could not be loaded: ${e?.message ?? e}`;
+    return `${cap(what)} could not be loaded: ${e?.message ?? e}`;
   }
-  return `No ${what} in this workspace`;
+  return field === "project" ? "No project has open tickets" : `No ${what} in this workspace`;
 }

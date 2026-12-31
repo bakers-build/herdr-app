@@ -22,14 +22,15 @@ const tick = async (s: number) => {
   await flush(4);
 };
 
-test("reads only while the panel shows the project", async () => {
+test("reads only while the project is in front", async () => {
   await opened([thread("t1")]);
-  const body = findNode(env.layout, "panel-body");
-  body.active = "ticket";
+  const center = findNode(env.layout, "center");
+  env.shared["bakers.front"] = null; // what openProject asked for has long landed
+  center.active = "detail-ticket";
   await tick(0);
   expect(reads()).toBe(0);
   expect(store.stateOf("p1")).toEqual({ loaded: false, error: null });
-  body.active = "project";
+  center.active = "detail-project";
   await tick(1);
   expect(reads()).toBe(1);
   expect(uuids("p1")).toEqual(["t1"]);

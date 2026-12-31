@@ -1,7 +1,7 @@
 // ticket/view/actions: the actions palette (cmd-K, route ticket.actions, a window Herdr centres),
 // navigated like Raycast: a stack of pages, each with its own field. The first page lists the
 // target's actions (props.ticket, from frontTicket), the commands that carry a label with the rows
-// other modules add (palette.rows) and, with
+// other modules add (palette.rows; one with a group stands under that title) and, with
 // text typed, the matching tickets. Change state, Move to, Go to ticket and a ticket's actions are
 // pages; nothing opens a popup elsewhere, only the confirming dialogs. Typing matches fuzzily
 // (core/fuzzy.js), best first. An action that cannot run stays listed with its reason and is
@@ -12,15 +12,15 @@ import { closeOverlay, keys, props } from "herdr";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
 import { fuzzyScore } from "../../core/fuzzy.js";
+import { pressedPast } from "../../core/overlays.js";
 import { all, get } from "../../core/registry.js";
 import { ticketActions } from "../operations/actions.js";
 import { STATE_MENU_FOOTER, stateItems } from "../operations/state.js";
 import { search } from "../presenter/search.js";
 import { listRunners, searchTickets } from "../repository.js";
-import { currentProjects } from "../filter.js";
 import { loadChoices } from "../../project/state.js";
 import { getStore, ready } from "../store.js";
-import { selectTicket } from "../tabs.js";
+import { openTicket } from "../tabs.js";
 import { runReason, runTerminal } from "../terminal.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { claimLater } from "../../ui/keyboard.js";
@@ -216,7 +216,7 @@ export default class Actions {
     if (!q || (page !== "root" && page !== "tickets")) return;
     cx.spawn(async (/** @type {any} */ cx) => {
       try {
-        const found = (await searchTickets(q, currentProjects())).map(search);
+        const found = (await searchTickets(q)).map(search);
         if (seq !== this.seq) return;
         this.remote = found;
         cx.notify();
@@ -317,7 +317,7 @@ export default class Actions {
         ticket: { id: t.id, title: t.title ?? "", state: t.state ?? "" },
         run: () => {
           this.close();
-          selectTicket(t.id);
+          openTicket(t.id);
         },
       }));
   }
@@ -385,15 +385,19 @@ export default class Actions {
               : () => this.command(c.id),
         };
       });
-    const more = all("palette.rows").flatMap((p) =>
+    /** @param {any} p a contribution (palette.rows) */
+    const rowsOf = (p) =>
       p.rows(q).map((/** @type {any} */ r) => ({
         key: r.key,
         label: r.label,
         reason: r.reason,
         run: (/** @type {any} */ cx) => this.perform(r.action, cx),
-      })),
-    );
+      }));
+    const others = all("palette.rows");
+    const more = others.filter((p) => !p.group).flatMap(rowsOf);
     out.push({ title: "Bakers", rows: filter([...commands, ...more], q) });
+    for (const p of others.filter((p) => p.group))
+      out.push({ title: p.group, rows: filter(rowsOf(p), q) });
     if (q) out.push({ title: "Tickets", rows: this.ticketRows(q, MAX_TICKETS) });
     return out.filter((s) => s.rows.length);
   }
@@ -504,7 +508,12 @@ export default class Actions {
       return el
         .child(mono(tk.id, 11))
         .child(div().flex_1().min_w(0).truncate().child(tk.title))
-        .child(div().text_size(11).text_color(t.muted).child(tk.state));
+        .child(
+          div()
+            .text_size(11)
+            .text_color(t.muted)
+            .child(tk.state ?? ""),
+        );
     return el
       .child(div().child(r.label))
       .child(
@@ -558,8 +567,9 @@ export default class Actions {
         // keyboard back.
         .on_mouse_down_out((e) => {
           if (this.closed) return;
-          if (onFrame(e)) this.takeKeyboard();
-          else this.close();
+          if (onFrame(e)) return this.takeKeyboard();
+          pressedPast(props()?.overlay);
+          this.close();
         })
         .on_key_down((e, cx) => {
           if (e.key === "escape") {

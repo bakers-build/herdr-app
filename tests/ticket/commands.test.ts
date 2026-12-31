@@ -4,6 +4,8 @@ import { beforeEach, expect, test } from "bun:test";
 import { activeSpace, backend, resetMod } from "../fixtures/shop";
 import { env, flush, load, mount, reset } from "../harness";
 
+const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
+
 beforeEach(() => {
   reset();
   resetMod();
@@ -26,21 +28,13 @@ async function command(c: string, focused: any, shared: Record<string, unknown> 
   return env.calls.filter((x) => x.fn === "openOverlay").map((x) => x.args[0] as any);
 }
 
-const PANEL = {
-  id: "root",
-  type: "row",
-  children: [
-    { id: "work-body", type: "row", children: [{ id: "main", type: "tabs" }] },
-    {
-      id: "panel",
-      type: "column",
-      children: [{ id: "panel-body", type: "stack", active: "ticket", children: [] }],
-    },
-  ],
+/** The ticket's detail in front. */
+const inFront = () => {
+  findNode(env.layout, "center").active = "detail-ticket";
 };
 
-test("actions while the panel shows a ticket opens the palette for it, centred by Herdr as one window", async () => {
-  env.layout = PANEL;
+test("actions with a ticket in front opens the palette for it, centred by Herdr as one window", async () => {
+  inFront();
   expect(await command("actions", { tab: "t6" }, { "bakers.selected": "SHOP-41" })).toEqual([
     {
       mod: "bakers",
@@ -53,8 +47,8 @@ test("actions while the panel shows a ticket opens the palette for it, centred b
   ]);
 });
 
-test("actions with the run focused targets the ticket the panel shows", async () => {
-  env.layout = PANEL;
+test("actions with the run focused targets the ticket in front", async () => {
+  inFront();
   const [o] = await command(
     "actions",
     { tab: "t6", pane: null, terminal: "t7" },
@@ -63,22 +57,13 @@ test("actions with the run focused targets the ticket the panel shows", async ()
   expect(o.props.ticket).toBe("SHOP-41");
 });
 
-test("actions on the Tickets tab targets the selected row, or none", async () => {
-  const [o] = await command("actions", { tab: "t0" }, { "bakers.selected": "SHOP-56" });
-  expect(o.props.ticket).toBe("SHOP-56");
-  reset();
-  resetMod();
-  const [none] = await command("actions", { tab: "t0" });
-  expect(none.props.ticket).toBeNull();
-});
-
-test("actions on any other tab targets no ticket", async () => {
+test("actions with Herdr's tabs in front targets no ticket", async () => {
   const [o] = await command("actions", { tab: "t6" }, { "bakers.selected": "SHOP-56" });
   expect(o.props.ticket).toBeNull();
 });
 
 test("goto opens the palette on its tickets page, with a text when given", async () => {
-  env.layout = PANEL;
+  inFront();
   const [o] = await command("goto:deliv", { tab: "t6" }, { "bakers.selected": "SHOP-41" });
   expect(o).toEqual({
     mod: "bakers",
@@ -92,4 +77,51 @@ test("goto opens the palette on its tickets page, with a text when given", async
   resetMod();
   const [plain] = await command("goto", { tab: "t0" });
   expect(plain.props).toEqual({ view: "ticket.actions", ticket: null, page: "tickets" });
+});
+
+const run = () => env.calls.filter((c) => c.fn === "run").map((c) => c.args[0]);
+
+test("tickets shows the sidebar and gives the tree the keyboard", async () => {
+  findNode(env.layout, "sidebar").hidden = true;
+  await command("tickets", { tab: "t6" });
+  expect(run()).toContain("layout.show");
+  expect(env.shared["bakers.keyboard"]).toMatchObject({ by: "tree" });
+});
+
+test("filter shows the tree and opens its filter", async () => {
+  findNode(env.layout, "sidebar").hidden = true;
+  expect(await command("filter", { tab: "t6" })).toMatchObject([
+    { kind: "popup", props: { view: "ticket.filter" } },
+  ]);
+  expect(run()).toContain("layout.show");
+});
+
+test("the filter opens where its button stands, from every copy", async () => {
+  expect(
+    await command("filter", { tab: "t6" }, { "bakers.filterAt": { x: 90, y: 104, zoom: 1 } }),
+  ).toMatchObject([{ kind: "popup", at: { x: 90, y: 104 } }]);
+  env.zoom = 1.5; // the button moved, and no pointer told where
+  env.calls.length = 0;
+  const [o] = await command("filter", { tab: "t6" });
+  expect(o.at).toBeUndefined();
+});
+
+test("my-runs switches the filter My runs on and off, leaves the others and goes to the tree", async () => {
+  await command("my-runs", { tab: "t6" }, { "bakers.filter": { state: "plan" } });
+  expect(env.shared["bakers.filter"]).toMatchObject({ myRuns: true, state: "plan" });
+  expect(env.shared["bakers.keyboard"]).toMatchObject({ by: "tree" });
+  await command("my-runs", { tab: "t6" });
+  expect(env.shared["bakers.filter"]).toMatchObject({ myRuns: false, state: "plan" });
+});
+
+test("panel brings the detail to the front, and when it is there hides and shows its side", async () => {
+  await command("panel", { tab: "t6" }, { "bakers.selected": "SHOP-41" });
+  expect(env.shared["bakers.front"]).toMatchObject({ front: "ticket" });
+  expect(env.shared["bakers.sideHidden"]).toBeFalsy();
+  reset();
+  resetMod();
+  inFront();
+  findNode(env.layout, "panel").hidden = false;
+  await command("panel", { tab: "t6" }, { "bakers.selected": "SHOP-41" });
+  expect(env.shared["bakers.sideHidden"]).toBe(true);
 });

@@ -4,13 +4,12 @@
 // stays open. The clear row empties the field. People, labels and tickets have a search field
 // that only filters: no new label is made here. Up, Down, Enter and Esc as in every popup.
 // A save goes on when the picker is closed meanwhile, with the read that follows it.
-import { div } from "gpui-kit";
-import { Input, InputState } from "gpui-base";
+import { InputState } from "gpui-base";
 import { props } from "herdr";
 import { classify } from "../../core/errors.js";
 import { finishing } from "../../core/signal.js";
 import { fieldOptions, matches, PICKS, saveField } from "../fields.js";
-import { PopupList } from "../../ui/components/menu.js";
+import { PopupList, searchBox } from "../../ui/components/menu.js";
 
 export default class FieldPicker extends PopupList {
   width = 280;
@@ -184,18 +183,6 @@ export default class FieldPicker extends PopupList {
 
   /** @param {Record<string, import("gpui-kit").Color>} t */
   top(t) {
-    if (!this.pick?.search) return null;
-    return div()
-      .id("picker-search")
-      .h(28)
-      .px(8)
-      .mb(4)
-      .flex()
-      .items_center()
-      .rounded(6)
-      .border(1)
-      .border_color(t.accent)
-      .bg(t.surface)
-      .child(Input.new(this.input).w_full());
+    return this.pick?.search ? searchBox(this.input, t) : null;
   }
 }

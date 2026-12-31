@@ -2,9 +2,10 @@
 // menu, Type and Recipe). Items carry actions (core/actions.js). Up, Down, Enter and Esc
 // as in Herdr's menu mod (v0.1.15 defaults/mods/menu).
 import { div } from "gpui-kit";
-import { h_flex, Scrollbar, ScrollHandle, v_flex } from "gpui-base";
+import { h_flex, Input, Scrollbar, ScrollHandle, v_flex } from "gpui-base";
 import { closeOverlay, props } from "herdr";
 import { perform } from "../../core/actions.js";
+import { pressedPast } from "../../core/overlays.js";
 import { openRoute } from "../../core/router.js";
 import { claimLater } from "../keyboard.js";
 import { tokens, UI_FONT } from "../theme.js";
@@ -47,7 +48,10 @@ function menuRow(t, it, hot, choose) {
       el
         .cursor_pointer()
         .hover((s) => s.bg(t.hover))
-        .on_click((_e, cx) => choose(cx)),
+        .on_click((_e, cx) => {
+          choose(cx);
+          cx.notify(); // the choice may keep the popup open and show other rows
+        }),
     )
     .child(
       h_flex()
@@ -60,6 +64,22 @@ function menuRow(t, it, hot, choose) {
       el.child(div().font_weight(400).text_color(t.muted).child(it.hint)),
     );
 }
+
+/** The search field above a popup's rows. @param {import("gpui-base").InputState} input
+ *  @param {Record<string, import("gpui-kit").Color>} t */
+export const searchBox = (input, t) =>
+  div()
+    .id("picker-search")
+    .h(28)
+    .px(8)
+    .mb(4)
+    .flex()
+    .items_center()
+    .rounded(6)
+    .border(1)
+    .border_color(t.accent)
+    .bg(t.surface)
+    .child(Input.new(input).w_full());
 
 /** The rows' height before they scroll: about twelve rows. */
 const ROWS_MAX_H = 320;
@@ -186,6 +206,7 @@ export class PopupList {
       .on_mouse_down("left", () => {
         this.pressed = true;
       })
+      .on_mouse_down_out(() => pressedPast(this.overlay)) // Herdr closes the popup
       .on_key_down((e, cx) => {
         const n = choosable.length;
         if (this.onKey(e)) {

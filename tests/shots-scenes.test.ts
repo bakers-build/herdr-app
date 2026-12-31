@@ -30,7 +30,6 @@ test("the first scene opens its tab again when Herdr refuses right after the ins
     },
     tabs: () => ["Tickets"],
     shared: () => ({ "bakers.selected": "APP-1", "bakers.myRuns": { updated: 1 } }),
-    tickets: new Map([["APP-1", "plan"]]),
     wait: (probe: any, what: string) => waitFor(probe, 2000, what, 1),
   } as unknown as SceneWindow;
   await SCENES[0].show(w);

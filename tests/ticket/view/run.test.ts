@@ -34,29 +34,19 @@ async function header() {
 test("the header names the run, program, address and machine", async () => {
   column("vps/t7");
   env.terminals = [live("vps/t7")];
-  expect(texts((await header()).render())).toEqual(["Run 3", "vps/t7", "vps", "Hide"]);
+  expect(texts((await header()).render())).toEqual(["Run 3", "vps/t7", "vps"]);
 });
 
 test("a local run says this computer", async () => {
   column("t7");
   env.terminals = [live("t7")];
-  expect(texts((await header()).render())).toEqual(["Run 3", "t7", "this computer", "Hide"]);
+  expect(texts((await header()).render())).toEqual(["Run 3", "t7", "this computer"]);
 });
 
-test("without its terminal the header shows only Hide", async () => {
+test("without its terminal the header is empty", async () => {
   column(null);
   env.terminals = [live("t7")];
-  expect(texts((await header()).render())).toEqual(["Hide"]);
-});
-
-test("Hide hides the column and leaves the run alone", async () => {
-  column("t7");
-  env.terminals = [live("t7")];
-  const copy = await header();
-  env.calls.length = 0;
-  click(find(copy.render(), "run-hide"));
-  expect(runs()).toEqual([["layout.hide", { id: "run" }]]);
-  expect(env.shared["bakers.runHidden"]).toBe(true);
+  expect(texts((await header()).render())).toEqual([]);
 });
 
 test("render only reads", async () => {
@@ -111,7 +101,7 @@ test("the agent's tab comes first and is active; it has no close", async () => {
     "t7",
     "this computer",
     "Execute",
-    "Hide",
+    "Large",
   ]);
   expect(find(tree, "run-tab-agent")).toBeTruthy();
   expect(find(tree, "run-close-agent")).toBeFalsy();
@@ -163,7 +153,7 @@ test("no Execute without a live run or without its cwd", async () => {
   expect(find((await header()).render(), "run-execute")).toBeFalsy();
 });
 
-test("the header names the shown shell's address and machine; Hide still hides", async () => {
+test("the header names the shown shell's address and machine", async () => {
   stack("vps-t20");
   env.shared["bakers.runTab"] = { "SHOP-41": "1000" };
   env.terminals = [live("t7"), shell("vps/t20", "1000")];
@@ -171,9 +161,6 @@ test("the header names the shown shell's address and machine; Hide still hides",
   const out = texts(copy.render());
   expect(out).toContain("vps/t20");
   expect(out).toContain("vps");
-  env.calls.length = 0;
-  click(find(copy.render(), "run-hide"));
-  expect(runs()).toEqual([["layout.hide", { id: "run" }]]);
 });
 
 /** The active tab colour, read from the theme after the harness has mocked herdr. */

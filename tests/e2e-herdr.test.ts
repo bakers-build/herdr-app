@@ -5,15 +5,18 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  activeChild,
   cutOff,
   e2eEnv,
   herdrCli,
+  isHidden,
   layoutName,
   readShared,
   runArea,
   statusErrors,
   tabNames,
   tempRoot,
+  terminalsIn,
   waitFor,
 } from "./e2e/herdr";
 
@@ -108,38 +111,50 @@ test("readShared gives {} for a missing or broken shared.json", () => {
   expect(readShared(home)).toEqual({ "bakers.selected": "BB-1" });
 });
 
-test("runArea reads the run column from the layout file and Herdr's saved clicks over it", () => {
+test("runArea reads the run's place from the layout file and Herdr's saved clicks over it", () => {
   const home = mkdtempSync(join(tmpdir(), "e2e-layout-"));
-  expect(runArea(home)).toBeNull();
+  expect(runArea(home)).toEqual({ panel: null, active: null, terminals: [] });
   mkdirSync(join(home, "layouts", ".state"), { recursive: true });
-  const write = (run: object) =>
+  const write = (run: object[], hidden = false) =>
     writeFileSync(
       join(home, "layouts", "bakers.json"),
-      JSON.stringify({ id: "root", children: [{ id: "panel", children: [run] }] }),
-    );
-  write({ id: "run", hidden: true, children: [{ id: "run-header" }] });
-  expect(runArea(home)).toEqual({ hidden: true, active: null, terminals: [] });
-  write({
-    id: "run",
-    children: [
-      { id: "run-header" },
-      {
-        id: "run-stack",
-        active: "run-terminal",
+      JSON.stringify({
+        id: "root",
         children: [
-          { id: "run-terminal", content: { terminal: "t7" } },
-          { id: "run-x-t8", content: { terminal: "t8" } },
+          { id: "panel", hidden, children: [{ id: "panel-body", active: "side", children: run }] },
         ],
-      },
-    ],
-  });
-  const shown = { hidden: false, active: "run-terminal", terminals: ["t7", "t8"] };
+      }),
+    );
+  write([{ id: "side" }], true);
+  expect(isHidden(home, "panel")).toBe(true);
+  expect(runArea(home)).toEqual({ panel: null, active: null, terminals: [] });
+  write([
+    {
+      id: "run",
+      children: [
+        { id: "run-header" },
+        {
+          id: "run-stack",
+          active: "run-terminal",
+          children: [
+            { id: "run-terminal", content: { terminal: "t7" } },
+            { id: "run-x-t8", content: { terminal: "t8" } },
+          ],
+        },
+      ],
+    },
+  ]);
+  const shown = { panel: "side", active: "run-terminal", terminals: ["t7", "t8"] };
   expect(runArea(home)).toEqual(shown);
+  expect(activeChild(home, "run-stack")).toBe("run-terminal");
   writeFileSync(
     join(home, "layouts", ".state", "bakers.json"),
-    JSON.stringify({ nodes: { run: { hidden: true }, "run-stack": { active: "run-x-t8" } } }),
+    JSON.stringify({
+      nodes: { "panel-body": { active: "run" }, "run-stack": { active: "run-x-t8" } },
+    }),
   );
-  expect(runArea(home)).toEqual({ ...shown, hidden: true, active: "run-x-t8" });
+  expect(runArea(home)).toEqual({ ...shown, panel: "run", active: "run-x-t8" });
+  expect(terminalsIn(home, "run-stack")).toEqual(["t7", "t8"]);
 });
 
 test("herdrCli runs the binary and parses its JSON answer", () => {

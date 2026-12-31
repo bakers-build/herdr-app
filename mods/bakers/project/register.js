@@ -1,32 +1,31 @@
-// project/register: what the project module contributes to the registry: the Projects tab with its
-// rail button, the open project in the right panel, and the Projects filter's popup, opened from
-// its control in the Tickets list's filter bar.
+// project/register: what the project module contributes to the registry: the open project in the
+// middle, and what opens it.
 import { define } from "../core/registry.js";
-import { openProject, panelReady, selectedProject } from "./state.js";
+import { openProject, projectOf, selectedProject, selectProject } from "./state.js";
 import Context from "./view/context.js";
-import Filter from "./view/filter.js";
-import List from "./view/list.js";
-import Rail from "./view/rail.js";
+import Properties from "./view/properties.js";
 
 export function register() {
-  // Only a home tab: a project opens in the panel, never as a tab.
-  define("tab", "project", { home: { name: "Projects", route: "project.list", index: 2 } });
-  define("route", "project.list", { view: List }); // tab "Projects"
-  define("route", "project.context", { view: Context }); // the right panel's child "project"
-  define("route", "project.rail", { view: Rail }); // the rail button
-  define("route", "project.filter", { view: Filter, open: { kind: "popup", width: 260 } });
-  define("tabs.panel", "project", {
-    order: 3,
-    label: "Project",
-    bordered: true,
-    enabled: () => selectedProject() !== null && panelReady(),
+  define("route", "project.context", { view: Context }); // the block project-overview
+  define("front.object", "project", {
+    width: { weight: 1 }, // a third beside the middle
+    id: selectedProject,
+    label: (/** @type {string} */ uuid) => projectOf(uuid)?.name ?? "Project",
+    open: openProject,
+    select: selectProject,
   });
-  define("action", "project.open", { run: openProject });
+  define("route", "project.properties", { view: Properties });
+  define("side.tab", "project-properties", {
+    of: "project",
+    order: 2,
+    label: () => "Properties",
+    route: "project.properties",
+  });
+  define("action", "project.open", { run: (/** @type {string} */ uuid) => openProject(uuid) });
   // a toast's click: bakers.project:<uuid>; without a label it is not in cmd-K
   define("command", "project", {
     run: (/** @type {string} */ uuid) => {
       if (uuid) openProject(uuid);
     },
   });
-  define("rail.item", "project", { order: 1, route: "project.rail" });
 }

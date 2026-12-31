@@ -87,6 +87,8 @@ test("the ticket's actions in the web's order, then the bakers commands, with th
     "cmd-goto",
     "cmd-new",
     "cmd-tickets",
+    "cmd-filter",
+    "cmd-my-runs",
     "cmd-panel",
   ]);
   expect(texts(row(root, "action-freeze"))).toContain("Unfreeze...");
@@ -96,14 +98,22 @@ test("the ticket's actions in the web's order, then the bakers commands, with th
   expect(texts(row(root, "action-cancelTicket"))).toEqual(["Cancel ticket...", "X"]);
   expect(texts(row(root, "action-restart"))).toContain("A frozen ticket has no runs to restart.");
   expect(texts(row(root, "cmd-goto"))).toEqual(["Go to ticket...", "cmd-shift-O"]);
-  expect(texts(row(root, "cmd-tickets"))).toEqual(["Tickets", "cmd-shift-B"]);
+  expect(texts(row(root, "cmd-tickets"))).toEqual(["Projects and tickets", "cmd-shift-B"]);
   expect(texts(row(root, "cmd-new"))).toEqual(["New ticket"]);
+  expect(texts(row(root, "cmd-filter"))).toEqual(["Filter projects and tickets..."]);
 });
 
 test("without a ticket only the bakers commands", async () => {
   const root = (await palette(null)).render();
   expect(texts(find(root, "actions-target"))).toEqual(["No ticket in front"]);
-  expect(rows(root)).toEqual(["cmd-goto", "cmd-new", "cmd-tickets", "cmd-panel"]);
+  expect(rows(root)).toEqual([
+    "cmd-goto",
+    "cmd-new",
+    "cmd-tickets",
+    "cmd-filter",
+    "cmd-my-runs",
+    "cmd-panel",
+  ]);
 });
 
 test("Show agent without a live run says why, and Enter skips it", async () => {
@@ -133,8 +143,9 @@ test("Show agent with a live run closes the palette and shows the run", async ()
   env.calls.length = 0;
   key(copy.render(), "enter");
   expect(closed()).toEqual(["overlay-9"]);
-  const focus = env.calls.find((c) => c.fn === "setShared" && c.args[0] === "bakers.runFocus");
-  expect((focus?.args[1] as any)?.id).toBe("SHOP-41");
+  const focus = env.calls.find((c) => c.fn === "setShared" && c.args[0] === "bakers.focus");
+  expect(JSON.stringify(focus?.args[1])).toContain("t7");
+  expect(env.shared["bakers.sideTab"]).toEqual({ ticket: "run" });
 });
 
 test("a run that ends before Enter: nothing runs, and the reason shows", async () => {
@@ -285,25 +296,6 @@ test("the tickets page searches the server once after 200 ms of quiet", async ()
   expect(rows(copy.render()).every((r) => r.startsWith("ticket-"))).toBe(true);
 });
 
-test("the server search covers the chosen projects with IN", async () => {
-  env.shared["bakers.projects"] = ["p1", "p2"];
-  const projects = [
-    { id: "p1", name: "acme-shop", key: "ACMESHOP" },
-    { id: "p2", name: "other", key: "OTHER" },
-  ];
-  const copy = await palette("SHOP-41", true, { jsonapi: { projects } }, { page: "tickets" });
-  env.calls.length = 0;
-  copy.inner.input.type("deliv");
-  fireTimers(200);
-  await flush();
-  const searches = fetched();
-  expect(searches.length).toBe(2);
-  for (const u of searches)
-    expect(u).toContain(
-      "[path]=project_id.id&filter[f0][condition][operator]=IN&filter[f0][condition][value][]=p1&filter[f0][condition][value][]=p2",
-    );
-});
-
 test("Unfreeze... and Cancel run... open their dialogs", async () => {
   const copy = await palette();
   env.calls.length = 0;
@@ -358,7 +350,7 @@ test("an exact identifier comes first and Enter shows it in the panel, no tab", 
   key(root, "enter");
   expect(closed()).toEqual(["overlay-9"]);
   expect(env.shared["bakers.selected"]).toBe("SHOP-56");
-  expect(runs()).toContainEqual(["layout.show", { id: "panel" }]);
+  expect(runs()).toContainEqual(["layout.select", { stack: "center", child: "detail-ticket" }]);
   expect(runs().some(([c]: any) => c === "tab.new")).toBe(false);
 });
 
@@ -411,7 +403,7 @@ test("a bakers command runs as its key does", async () => {
   env.calls.length = 0;
   click(row(copy.render(), "cmd-tickets"));
   expect(closed()).toEqual(["overlay-9"]);
-  expect(runs()).toEqual([["tab.select", { id: "t0" }]]);
+  expect(env.shared["bakers.keyboard"]).toMatchObject({ by: "tree" });
 });
 
 test("Esc closes and does nothing else", async () => {
@@ -436,7 +428,15 @@ test("while the ticket loads, and when it fails, the bakers commands still work"
   await flush();
   const root = copy.render();
   expect(row(root, "action-failure")).toBeDefined();
-  expect(rows(root)).toEqual(["action-failure", "cmd-goto", "cmd-new", "cmd-tickets", "cmd-panel"]);
+  expect(rows(root)).toEqual([
+    "action-failure",
+    "cmd-goto",
+    "cmd-new",
+    "cmd-tickets",
+    "cmd-filter",
+    "cmd-my-runs",
+    "cmd-panel",
+  ]);
   expect(row(root, "cmd-goto").calls.on_click).toBeDefined();
 });
 

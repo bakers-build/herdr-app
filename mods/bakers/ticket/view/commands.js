@@ -1,12 +1,15 @@
 // ticket/view/commands: the key commands the ticket module answers (keys.json:
-// bakers.goto, .tickets, .panel, .new, .open:<id>, .actions). They open overlays, the Tickets tab
-// and the panel, so they live with the views. A command with a label is listed in the actions
+// bakers.goto, .tickets, .filter, .my-runs, .panel, .new, .open:<id>, .actions). They open overlays, the tree
+// and the ticket, so they live with the views. A command with a label is listed in the actions
 // palette.
-import { hidePanel, showPanel } from "../../core/herdr.js";
+import { setShared, settings, shared } from "herdr";
 import { openRoute } from "../../core/router.js";
+import { showTree, treeOverlay } from "../../core/front.js";
+import { toggleSide } from "../../core/side.js";
 import { openForm } from "../../ui/form/dialog.js";
+import { currentFilter, setFilter } from "../filter.js";
 import { getStore, ready } from "../store.js";
-import { ensureTicketsTab, frontTicket, panelShowsTicket, selectTicket } from "../tabs.js";
+import { frontTicket, openTicket } from "../tabs.js";
 
 /** cmd-shift-O: the actions palette on its tickets page; a text (goto:<text>) fills its field. */
 export const goto = {
@@ -28,14 +31,55 @@ export const actions = {
   },
 };
 
-export const tickets = { label: "Tickets", run: () => ensureTicketsTab() };
+/** The tree tells where its filter's button is (each block is a copy of the mod), as every pointer move
+ *  reports it. @param {{ x: number, y: number, height: number } | undefined} bounds */
+export function filterButtonAt(bounds) {
+  if (!bounds) return;
+  const at = { x: bounds.x, y: bounds.y + bounds.height + 4, zoom: zoom() };
+  if (JSON.stringify(shared("bakers.filterAt")) !== JSON.stringify(at))
+    setShared("bakers.filterAt", at);
+}
+const zoom = () => Number(settings().zoom ?? 1);
 
-export const panel = {
-  label: "Ticket panel",
+/** The place below the button; none before the first pointer move, or the first at another zoom.
+ *  @returns {{ x: number, y: number } | null} */
+function filterAt() {
+  const at = /** @type {{ x: number, y: number, zoom: number } | undefined} */ (
+    shared("bakers.filterAt")
+  );
+  return at && at.zoom === zoom() ? { x: at.x, y: at.y } : null;
+}
+
+/** Opens the tree's filter below its button, also by key; it gives the tree the keyboard back. While its
+ *  place is not known, Herdr chooses one. */
+export function openFilter() {
+  const at = filterAt();
+  treeOverlay(openRoute("ticket.filter", {}, at ? { at } : {}));
+}
+
+export const filter = {
+  label: "Filter projects and tickets...",
   run() {
-    if (panelShowsTicket()) hidePanel();
-    else showPanel("ticket");
+    showTree();
+    openFilter();
   },
+};
+
+/** The tree's button My runs, which has no key. */
+export const myRuns = {
+  label: "My runs on or off",
+  run() {
+    setFilter({ myRuns: !currentFilter().myRuns });
+    showTree();
+  },
+};
+
+export const tickets = { label: "Projects and tickets", run: () => showTree() };
+
+/** cmd-shift-T: the ticket or project to the front; when it is there, its sidebar off and on. */
+export const panel = {
+  label: "Show detail, hide or show its sidebar",
+  run: () => toggleSide(),
 };
 
 export const create = { label: "New ticket", run: () => openForm("create") };
@@ -55,6 +99,6 @@ export const open = {
       const d = await store.ensure(id).catch(() => null);
       t = d ? { id: d.ticket.identifier } : null;
     }
-    if (t) selectTicket(t.id);
+    if (t) openTicket(t.id);
   },
 };

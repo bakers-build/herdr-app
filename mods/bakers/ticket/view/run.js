@@ -1,11 +1,12 @@
 // ticket/view/run: the run area's header (the layout block "run-header" over the run's terminal
 // block): the tab bar (the agent's run, then the ticket's shells, each shell with a close), the
-// address and machine of the shown tab, Execute (a shell beside the run) and Hide, which hides the
-// column and leaves the run alone. A click calls herdr, then syncs the layout. Close ends a shell,
+// address and machine of the shown tab, Execute (a shell beside the run) and Large (the shown
+// terminal in an overlay). A click calls herdr, then syncs the layout. Close ends a shell,
 // never the run. It only reads while it renders.
 import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { layout, terminals } from "herdr";
+import { syncAreas } from "../../core/areas.js";
 import { findNode, machineOf } from "../../core/herdr.js";
 import { tokens, UI_FONT } from "../../ui/theme.js";
 import { button } from "../../ui/components/button.js";
@@ -13,7 +14,7 @@ import { mono } from "../../ui/components/text.js";
 import { closeShell, selectTab, shells, shownShell, startShell, tabKey } from "../exec.js";
 import { getStore } from "../store.js";
 import { selectedTicket } from "../tabs.js";
-import { hideRun, runTerminal, syncRun, TERMINAL } from "../terminal.js";
+import { openRun, runTerminal, TERMINAL } from "../terminal.js";
 
 /** A tab: the active one is highlighted; a shell's tab carries its close.
  *  @param {string} id element id @param {string} label @param {boolean} active
@@ -64,7 +65,7 @@ export default class RunHeader {
           .child(
             tab("run-tab-agent", n ? `Run ${n}` : "Run", !shown, () => {
               selectTab(/** @type {string} */ (id), null);
-              syncRun();
+              syncAreas();
             }),
           )
           .children(
@@ -76,13 +77,13 @@ export default class RunHeader {
                 shownKey === key,
                 () => {
                   selectTab(/** @type {string} */ (id), key);
-                  syncRun();
+                  syncAreas();
                 },
                 {
                   id: `run-close-${key}`,
                   onClose: () => {
                     closeShell(/** @type {string} */ (id), shell);
-                    syncRun();
+                    syncAreas();
                   },
                 },
               );
@@ -110,12 +111,21 @@ export default class RunHeader {
             "run-execute",
             "Execute",
             () => {
-              void startShell(/** @type {string} */ (id), run).then(() => syncRun());
+              void startShell(/** @type {string} */ (id), run).then(() => syncAreas());
             },
             { h: 24, size: 11 },
           ),
         ),
       )
-      .child(button("run-hide", "Hide", () => hideRun(), { h: 24, size: 11 }));
+      .when(Boolean(id && run), (el) =>
+        el.child(
+          button(
+            "run-large",
+            "Large",
+            () => openRun(/** @type {string} */ (id), shown ? shown.address : undefined),
+            { h: 24, size: 11 },
+          ),
+        ),
+      );
   }
 }

@@ -3,8 +3,11 @@
 import { isOnline } from "../core/liveness.js";
 
 /**
- * @typedef {{ uuid: string, state: string, agent: string | null, started_at: string | null, closed: boolean,
+ * @typedef {{ uuid: string, state: string, agent: string | null, number: number | null, step: string | null,
+ *   started_at: string | null, ended_at: string | null, closed: boolean,
  *   owner: string | null, executor: string | null }} Run
+ *   number: the one Herdr shows of a live run (bakers.run);
+ *   step: the ticket's state it began in
  *   owner: the uuid of its runner's owner; null when not read or not readable
  *   executor: the plugin that holds its terminal; null when unknown, and in the lists, which do not read it
  * @typedef {{ id: string, type: string, author: string, created: string, body: string,
@@ -33,7 +36,10 @@ export const toRun = (r) => ({
   uuid: r.id,
   state: r.state,
   agent: r.agent ?? r.harness ?? null,
+  number: r.drupal_internal__id ?? null,
+  step: r.state_at_start ?? null,
   started_at: r.started_at ?? null,
+  ended_at: r.closed_date ?? null,
   closed: Boolean(r.closed),
   owner: r.conductor_id?.owner_user_id?.id ?? null,
   executor: r.executor ?? null,

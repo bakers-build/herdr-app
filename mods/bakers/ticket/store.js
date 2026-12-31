@@ -1,16 +1,14 @@
 // ticket/store: the open tickets of every readable project, in memory, shared by every copy of
-// the mod (created on first use, never at module top level, AGENTS.md). The project choice
-// (ticket/filter.js) filters them on the client. A refresh reads the open tickets with the
+// the mod (created on first use, never at module top level, AGENTS.md). A refresh reads the open tickets with the
 // selected one (also when closed), and their runs, and derives from them since when each runs and
 // whose runners the active runs are on. Beside them it reads the catalogs
-// (labels and ticket types) of every readable workspace, for the menus (narrowed to the chosen
-// projects) and the label picker, in the background: the tickets never wait for them, a failed read is kept as its error, and onCatalog tells when
+// (labels and ticket types) of every readable workspace, for the menus and the label picker, in the background: the tickets never wait for them, a failed read is kept as its error, and onCatalog tells when
 // one lands. After a change one ticket is read on its own (ticket), into the list and the details.
 // Every list and ticket read takes a number when it begins; for each ticket the one that began
 // last wins, whatever order they answer in. A ticket has one read under way at a time.
-// A ticket's activity is kept with the content (rev) it was read for; the panel, which alone shows
+// A ticket's activity is kept with the content (rev) it was read for; the middle, which alone shows
 // it, asks for it (readActivity).
-// Loads run in the long-lived copies (the list, the panel, the window task): Herdr ends a closed
+// Loads run in the long-lived copies (the tree, the open ticket, the window task): Herdr ends a closed
 // overlay's tasks, so a load started there may never answer; an overlay asks (requestRefresh,
 // requestTicket), and reads what it shows itself apart from the store (peek).
 import { setShared } from "herdr";
@@ -22,7 +20,6 @@ import {
   projectError,
   workspaceOf,
 } from "../project/state.js";
-import { currentProjects } from "./filter.js";
 import * as repository from "./repository.js";
 import { named } from "./model.js";
 import { classify } from "../core/errors.js";
@@ -462,8 +459,7 @@ export function createStore(api, options = {}) {
       return noWorkspace(project) ? NO_CATALOG() : unlisted();
     },
 
-    /** The uuid of the ticket's own project, which its pickers ask about whatever projects are
-     *  chosen; reads a ticket not held yet. @param {string} idOrUuid @returns {Promise<string>} */
+    /** The uuid of the ticket's own project, which its pickers ask about; reads a ticket not held yet. @param {string} idOrUuid @returns {Promise<string>} */
     async projectOf(idOrUuid) {
       const project = knownProject(idOrUuid) ?? (await store.peek(idOrUuid)).ticket?.project;
       if (!project) throw new Error("The ticket's project is not known.");
@@ -627,15 +623,11 @@ export function createStore(api, options = {}) {
       return store.tickets.map((/** @type {any} */ t) => store.row(t));
     },
 
-    /** The tickets with an active run on a runner of the signed-in user, oldest `since` first:
-     *  the chosen projects', every project's when none is chosen. @param {string[]} [projects] */
-    myRuns(projects = []) {
+    /** The tickets with an active run on a runner of the signed-in user, oldest `since` first. */
+    myRuns() {
       const ids = store
         .records()
-        .filter(
-          (/** @type {any} */ r) =>
-            onMyRunner(r, store.user) && (!projects.length || projects.includes(r.project)),
-        )
+        .filter((/** @type {any} */ r) => onMyRunner(r, store.user))
         .sort((/** @type {any} */ a, /** @type {any} */ b) => (a.since ?? 0) - (b.since ?? 0))
         .map((/** @type {any} */ r) => r.id);
       return { count: ids.length, ids };
@@ -657,8 +649,7 @@ export function _resetForTests() {
 }
 
 /** Every readable workspace: its catalog names the terms of any ticket the list or the panel
- *  holds (also one outside the chosen projects), and the menus narrow to the chosen ones
- *  (menuCatalog). Waits for the project list, which names them and is read again when it lacks
+ *  holds, and the filter menu offers them all (menuCatalog). Waits for the project list, which names them and is read again when it lacks
  *  one of the given projects. @param {string[]} [projects] */
 async function catalogWorkspaces(projects = []) {
   await loadProjects(projects).catch(() => null);
@@ -710,22 +701,17 @@ export function needsLoad() {
   return unanswered() && !getStore().loading;
 }
 
-/** The catalog the Label and Type menus offer: the union of the chosen projects' workspaces,
- *  of every workspace read when none is chosen; null while none is read.
- *  @param {string[]} projects the chosen projects */
-export function menuCatalog(projects) {
+/** The catalog the Label and Type menus offer: the union of every workspace read; null while none
+ *  is. */
+export function menuCatalog() {
   const s = getStore();
-  const list = projects.length
-    ? [...new Set(projects.map(workspaceOf).filter((w) => w !== null))]
-    : [...s.catalogs.keys()];
-  const none = projects.length > 0 && !list.length && projects.every(noWorkspace);
-  return none ? NO_CATALOG() : (s.catalogFor(list) ?? unlisted());
+  return s.catalogFor([...s.catalogs.keys()]) ?? unlisted();
 }
 
 /** The failure to show: the last refresh's, else the first failed ticket's, listed or selected. */
 export const loadError = () => getStore().failure();
 
-/** Reads the tickets again and shares the My runs count with every copy (rail, tab bar,
+/** Reads the tickets again and shares the My runs count with every copy (tab bar,
  *  status). It reads anew rather than wait for a load under way, which may never answer. */
 export async function refresh() {
   await getStore().refresh();
@@ -781,11 +767,11 @@ export async function serveRequested() {
   await Promise.all(reads);
 }
 
-/** Shares My runs among the chosen projects' tickets; the views are told only of a difference.
+/** Shares My runs; the views are told only of a difference.
  *  Before the first answer nothing is known: what was shared last stays. */
 export function publishMyRuns() {
   const s = getStore();
   if (s.updated === null) return;
-  const { count, ids } = s.myRuns(currentProjects());
+  const { count, ids } = s.myRuns();
   share("bakers.myRuns", { count, ids, updated: s.updated });
 }

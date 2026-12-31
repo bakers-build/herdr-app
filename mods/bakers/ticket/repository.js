@@ -32,11 +32,14 @@ const LIST_FIELDS = {
 const RUN_INCLUDE = ["conductor_id"];
 const RUN_FIELDS = {
   "bb_run--ticket": [
+    "drupal_internal__id",
     "state",
+    "state_at_start",
     "agent",
     "harness",
     "started_at",
     "closed",
+    "closed_date",
     "ticket_id",
     "conductor_id",
   ],
@@ -213,10 +216,10 @@ export async function listActivity(identifier) {
 }
 
 /**
- * Identifier or title words, within the chosen projects; every readable project when none is chosen.
- * @param {string} query @param {string[]} projects project uuids
+ * Identifier or title words, within the given projects; every readable one without them.
+ * @param {string} query @param {string[]} [projects] project uuids
  */
-export async function searchTickets(query, projects) {
+export async function searchTickets(query, projects = []) {
   const q = query.trim();
   /** @type {import("../core/api.js").Condition[]} */
   const scope = projects.length ? [["project_id.id", "IN", projects]] : [];

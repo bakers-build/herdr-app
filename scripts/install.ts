@@ -1,6 +1,7 @@
 // Installs the bakers mod into Herdr: syncs mods/bakers into the
 // Herdr home ($HERDR_APP_HOME, else ~/.config/herdr-app), removing files the repo dropped,
-// writes layouts/bakers.json from layouts/main.json (or --from <name>) and merges the bakers
+// writes layouts/bakers.json from layouts/main.json (or --from <name>), forgets once what was clicked
+// on the blocks that an older version had elsewhere (layouts/.state/bakers.json) and merges the bakers
 // keys into keys.json without overwriting a binding the developer already has. When Herdr is
 // open it is quit first and started again last: a running window writes its in-memory layout
 // back over the file, and each copied file hot-reloads the mod, stranding its script tasks.
@@ -10,7 +11,7 @@ import { cp, mkdir, readdir, readFile, rm, rmdir, writeFile } from "node:fs/prom
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { bakersLayout, mergeKeys } from "./layout.js";
+import { bakersLayout, isOlder, mergeKeys, MOVED } from "./layout.js";
 
 /** Runs `herdr-app <args>` for the Herdr home; `detach` starts it without waiting. */
 export type Herdr = (
@@ -154,6 +155,32 @@ async function update(
   o.log(`wrote ${path}`);
 }
 
+function parsed(text: string | null): any {
+  try {
+    return JSON.parse(text ?? "null");
+  } catch {
+    return null; // Herdr's file in a form this does not know: left alone
+  }
+}
+
+/**
+ * Herdr keeps what a person clicked (sizes, hidden, the shown child) apart from the layout, and it
+ * wins over the file. Coming from a version with a rail, what was clicked on the moved blocks goes;
+ * the layout then written has no rail, so a later install keeps every click.
+ */
+async function forgetClicks(o: Required<Options>, installed: string | null, written: string[]) {
+  if (!isOlder(parsed(installed))) return;
+  const path = join(o.home, "layouts", ".state", "bakers.json");
+  const before = await read(path);
+  const clicks = parsed(before);
+  const gone = MOVED.filter((id) => clicks?.nodes?.[id] !== undefined);
+  if (!gone.length) return;
+  const did = o.dryRun ? "would forget" : "forgot";
+  o.log(`${did} the old layout's clicks on ${gone.join(", ")}`);
+  for (const id of gone) delete clicks.nodes[id];
+  await update(path, before, `${JSON.stringify(clicks, null, 2)}\n`, o, written);
+}
+
 export async function install(options: Options = {}) {
   const home =
     options.home ?? process.env.HERDR_APP_HOME ?? join(homedir(), ".config", "herdr-app");
@@ -203,7 +230,10 @@ async function installFiles(o: Required<Options>, repo: string, version: string)
     throw new Error(`no layouts/${o.from}.json in ${o.home}: start Herdr once first`);
   const target = join(o.home, "layouts", "bakers.json");
   const layout = `${JSON.stringify(bakersLayout(JSON.parse(source)), null, 2)}\n`;
-  await update(target, await read(target), layout, o, written);
+  const installed = await read(target);
+  // Before the layout: an install that stops between the two still finds the rail and does it again.
+  await forgetClicks(o, installed, written);
+  await update(target, installed, layout, o, written);
 
   const keysPath = join(o.home, "keys.json");
   const keysBefore = await read(keysPath);

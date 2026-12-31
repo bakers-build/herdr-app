@@ -7,6 +7,7 @@ import { env, reset, runs } from "../harness";
 const store: any = await import("../../mods/bakers/runner/store.js");
 const { whyNoCheckout }: any = await import("../../mods/bakers/runner/checkout.js");
 const { perform }: any = await import("../../mods/bakers/core/actions.js");
+const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
 
 beforeEach(() => {
   reset();
@@ -156,5 +157,24 @@ test("AC9: the machine went away before the press: a message with the reason, no
       fn: "notify",
       args: [{ title: "No space opened", body: whyNoCheckout("p1"), level: "warning" }],
     },
+  ]);
+});
+
+test("with an open project in front the terminals come forward, also for the active space", async () => {
+  await served();
+  findNode(env.layout, "center").active = "detail-project";
+  env.spaces = [space("s7", "/work/acme-shop", null, true)];
+  await open();
+  expect(runs()).toEqual([
+    ["layout.select", { stack: "center", child: "main" }],
+    ["space.select", { id: "s7" }],
+  ]);
+  env.calls.length = 0;
+  env.shared["bakers.front"] = undefined;
+  env.spaces = [];
+  await open();
+  expect(runs()).toEqual([
+    ["layout.select", { stack: "center", child: "main" }],
+    ...made("/work/acme-shop"),
   ]);
 });

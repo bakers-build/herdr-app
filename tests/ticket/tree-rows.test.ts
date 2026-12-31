@@ -1,0 +1,150 @@
+// The rows of the tree: projects by name, their tickets below, under the filter and the search.
+import { expect, test } from "bun:test";
+import "../harness";
+
+const { treeRows, OTHER }: any = await import("../../mods/bakers/ticket/presenter/tree.js");
+const { DEFAULT_FILTER }: any = await import("../../mods/bakers/ticket/filter.js");
+
+const w1 = { uuid: "w1", name: "acme", slug: null };
+const w2 = { uuid: "w2", name: "zeta", slug: null };
+const PROJECTS = [
+  { uuid: "p1", name: "shop", key: "SHOP", workspace: w1 },
+  { uuid: "p2", name: "Api", key: "ACMEAPI", workspace: w1 },
+  { uuid: "p3", name: "empty", key: "NIL", workspace: w1 },
+];
+const ticket = (id: string, project: string | null, state = "plan", extra: any = {}) => ({
+  id,
+  uuid: `u-${id}`,
+  project,
+  state,
+  title: `Title ${id}`,
+  closed: ["done", "cancelled"].includes(state),
+  labels: [],
+  assignee: null,
+  type: null,
+  runOwners: [],
+  ...extra,
+});
+const RECORDS = [
+  ticket("SHOP-1", "p1", "review", { labels: ["ui"], runOwners: ["me"] }),
+  ticket("SHOP-2", "p1", "qualification", { title: "Pay by card", runOwners: ["me"] }),
+  ticket("SHOP-3", "p1", "done"),
+  ticket("API-1", "p2", "working", { labels: ["ui"] }),
+];
+const rows = (o: any = {}) =>
+  treeRows({
+    projects: PROJECTS,
+    records: RECORDS,
+    filter: { ...DEFAULT_FILTER, ...o.filter },
+    query: o.query ?? "",
+    user: { uuid: "me", name: "cw" },
+    unfolded: o.unfolded ?? [],
+    ...o.more,
+  });
+/** Rows in short: "▾ shop 2" for a project, "SHOP-1" for a ticket. */
+const short = (o?: any) =>
+  rows(o).rows.map((r: any) =>
+    r.kind === "project" ? `${r.unfolded ? "▾" : "▸"} ${r.name} ${r.open}` : r.id,
+  );
+
+test("projects by name, with the number of open tickets; done and cancelled do not count", () => {
+  expect(short()).toEqual(["▸ Api 1", "▸ shop 2"]);
+  expect(rows().matches).toBe(null);
+  expect(rows().rows[1]).toEqual({
+    kind: "project",
+    uuid: "p1",
+    name: "shop",
+    workspace: null,
+    open: 2,
+    unfolded: false,
+
+    named: false,
+  });
+});
+
+test("unfolded projects show their tickets in workflow order", () => {
+  expect(short({ unfolded: ["p1"] })).toEqual(["▸ Api 1", "▾ shop 2", "SHOP-2", "SHOP-1"]);
+  expect(rows({ unfolded: ["p1"] }).rows[2]).toEqual({
+    kind: "ticket",
+    id: "SHOP-2",
+    uuid: "u-SHOP-2",
+    project: "p1",
+    state: "qualification",
+    title: "Pay by card",
+  });
+});
+
+test("a project without open tickets is missing, and found by its name or key", () => {
+  expect(short().join()).not.toContain("empty");
+  expect(short({ query: "EMPT" })).toEqual(["▸ empty 0"]);
+  expect(short({ query: "nil" })).toEqual(["▸ empty 0"]);
+});
+
+test("a filter or a search leaves the matching tickets, counts them and folds nothing", () => {
+  expect(short({ filter: { label: "ui" } })).toEqual(["▸ Api 1", "▸ shop 1"]);
+  expect(short({ filter: { label: "ui" }, unfolded: ["p1"] })).toEqual([
+    "▸ Api 1",
+    "▾ shop 1",
+    "SHOP-1",
+  ]);
+  expect(rows({ filter: { label: "ui" } }).matches).toBe(2);
+  expect(short({ query: " CARD " })).toEqual(["▸ shop 1"]);
+  expect(rows({ query: "card" }).matches).toBe(1);
+  expect(short({ query: "shop-1", unfolded: ["p1"] })).toEqual(["▾ shop 1", "SHOP-1"]);
+  expect(rows({ query: "nothing like it" })).toEqual({ rows: [], matches: 0, first: null });
+});
+
+test("a project found only by its name keeps its fold and has all its tickets", () => {
+  expect(short({ query: "api", more: { records: [ticket("X-1", "p2")] } })).toEqual(["▸ Api 1"]);
+  expect(
+    short({ query: "api", unfolded: ["p2"], more: { records: [ticket("X-1", "p2")] } }),
+  ).toEqual(["▾ Api 1", "X-1"]);
+});
+
+test("My runs and Label together narrow both", () => {
+  const unfolded = ["p1"];
+  expect(short({ unfolded, filter: { myRuns: true } })).toEqual(["▾ shop 2", "SHOP-2", "SHOP-1"]);
+  expect(short({ unfolded, filter: { myRuns: true, label: "ui" } })).toEqual([
+    "▾ shop 1",
+    "SHOP-1",
+  ]);
+});
+
+test("tickets of a project the list does not know stand under Other, last", () => {
+  const records = [ticket("Z-1", "gone"), ticket("Z-2", null), ...RECORDS];
+  expect(short({ unfolded: [OTHER], more: { records } })).toEqual([
+    "▸ Api 1",
+    "▸ shop 2",
+    "▾ Other 2",
+    "Z-1",
+    "Z-2",
+  ]);
+});
+
+test("Recently closed lists the closed tickets it is given in their order", () => {
+  const records = [ticket("SHOP-9", "p1", "done"), ticket("SHOP-8", "p1", "cancelled")];
+  expect(short({ filter: { state: "closed" }, unfolded: ["p1"], more: { records } })).toEqual([
+    "▾ shop 2",
+    "SHOP-9",
+    "SHOP-8",
+  ]);
+});
+
+test("with more than one workspace a project names its own, and is found by it", () => {
+  const projects = [...PROJECTS, { uuid: "p4", name: "site", key: "SITE", workspace: w2 }];
+  const more = { projects };
+  expect(rows({ more }).rows.map((r: any) => r.workspace)).toEqual(["acme", "acme"]);
+  expect(short({ query: "zeta", more })).toEqual(["▸ site 0"]);
+  expect(short({ query: "acme" })).toEqual(["▸ Api 1"]); // one workspace: only its key says acme
+});
+
+test("the project filter leaves one project; the search finds no other by its name", () => {
+  expect(short({ filter: { project: "p1" } })).toEqual(["▸ shop 2"]);
+  expect(rows({ filter: { project: "p1" } }).matches).toBe(2);
+  expect(short({ filter: { project: "p1", label: "ui" }, unfolded: ["p1"] })).toEqual([
+    "▾ shop 1",
+    "SHOP-1",
+  ]);
+  expect(short({ filter: { project: "p1" }, query: "api" })).toEqual([]);
+  expect(short({ filter: { project: "p3" } })).toEqual([]);
+});

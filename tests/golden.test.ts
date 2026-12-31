@@ -2,9 +2,12 @@
 // as snapshots, and the Herdr calls of their clicks and keys. A refactor must not change them.
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { activeSpace, backend, NOW, resetMod, ticketPanel } from "./fixtures/shop";
+import { bakersLayout } from "../scripts/layout.js";
 import { serialise } from "./golden";
 import { click, env, find, flush, load, mount, reset, runs } from "./harness";
 
+const { findNode }: any = await import("../mods/bakers/core/herdr.js");
+const herdrMain = await Bun.file(new URL("./fixtures/herdr-main.json", import.meta.url)).json();
 const realNow = Date.now;
 // The views read the clock when they render; hold it at the fixture's NOW.
 beforeAll(() => {
@@ -40,6 +43,13 @@ const panelLayout = (hidden: boolean, active: string) => ({
   ],
 });
 
+/** A ticket in front, its side beside it. */
+const detailLayout = () => {
+  const root: any = panelLayout(false, "side");
+  root.children.push({ id: "center", active: "detail-ticket", children: [] });
+  return root;
+};
+
 /** The commands and overlays sent to Herdr, as [name, ...args]. */
 function sent(): unknown[][] {
   return env.calls
@@ -64,7 +74,7 @@ async function tabsR24() {
       name: "acme-shop",
       active: true,
       tabs: [
-        tab("t0", "Tickets", 1, { active: true }),
+        tab("t0", "notes", 1, { active: true }),
         tab("t5", "SHOP-41 working", 2),
         tab("t6", "SHOP-56 plan", 3),
         tab("t7", "SHOP-49 closed", 4),
@@ -73,8 +83,10 @@ async function tabsR24() {
     },
   ];
   env.panes = [{ id: "p8", tab: "t8", program: { name: "zsh" } }];
-  env.shared["bakers.myRuns"] = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: NOW };
-  env.shared["bakers.preview"] = { id: "SHOP-56", index: null };
+  env.shared["bakers.openTabs"] = [
+    { kind: "ticket", id: "SHOP-41" },
+    { kind: "ticket", id: "SHOP-56", preview: true },
+  ];
   env.shared["workspace.panels"] = ["files", "changes"];
   env.layout = panelLayout(true, "files");
   return mount(Bakers, { view: "shell.tabs" });
@@ -87,20 +99,13 @@ async function tabsR23() {
       id: "s1",
       name: "acme-shop",
       active: true,
-      tabs: [tab("t0", "Tickets", 1), tab("t5", "SHOP-41 working", 2, { active: true })],
+      tabs: [tab("t0", "notes", 1), tab("t5", "SHOP-41 working", 2, { active: true })],
     },
   ];
-  env.shared["bakers.myRuns"] = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: NOW };
-  env.layout = panelLayout(false, "ticket");
+  env.shared["bakers.selected"] = "SHOP-41";
+  env.layout = detailLayout();
   return mount(Bakers, { view: "shell.tabs" });
 }
-
-test("golden: shell.rail", async () => {
-  const Bakers = await load("bakers/main.js");
-  env.shared["bakers.myRuns"] = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: NOW };
-  activeSpace();
-  expect(serialise(mount(Bakers, { view: "shell.rail" }).render())).toMatchSnapshot();
-});
 
 test("golden: shell.status", async () => {
   const view = await shell("shell.status");
@@ -123,7 +128,8 @@ test("golden: shell.tabs R2-3", async () => {
   expect(serialise((await tabsR23()).render())).toMatchSnapshot();
 });
 
-test("golden: ticket.list R2-4", async () => {
+test("golden: ticket.tree", async () => {
+  env.shared["bakers.unfolded"] = ["p1"];
   const Bakers = await load("bakers/main.js");
   activeSpace();
   backend();
@@ -143,12 +149,12 @@ test("golden: ticket.list R2-4", async () => {
       labels: { "bakers.ticket": "SHOP-41" },
     },
   ];
-  const view = mount(Bakers, { view: "ticket.list" });
+  const view = mount(Bakers, { view: "ticket.tree" });
   await flush();
   expect(serialise(view.render())).toMatchSnapshot();
 });
 
-test("golden: ticket.context, the whole ticket in the panel", async () => {
+test("golden: ticket.context, the ticket in the middle", async () => {
   env.terminals = [
     {
       address: "studio-mac/t7",
@@ -162,18 +168,16 @@ test("golden: ticket.context, the whole ticket in the panel", async () => {
   expect(serialise((await ticketPanel()).render())).toMatchSnapshot();
 });
 
-test("golden calls: rail click", async () => {
-  const Bakers = await load("bakers/main.js");
-  env.shared["bakers.myRuns"] = { count: 2, ids: ["SHOP-41", "SHOP-56"], updated: NOW };
-  activeSpace();
-  const root = mount(Bakers, { view: "shell.rail" }).render();
-  click(find(root, "rail-bakers"));
-  click(find(root, "rail-spaces"));
-  expect(runs()).toMatchSnapshot();
-});
+/** The installed layout with the sidebar hidden, so that going to the tree has something to do. */
+function treeHidden() {
+  const layout: any = bakersLayout(herdrMain);
+  findNode(layout, "sidebar").hidden = true;
+  return layout;
+}
 
 test("golden calls: status click", async () => {
   const root = (await shell("shell.status")).render();
+  env.layout = treeHidden();
   env.calls.length = 0;
   click(root);
   expect(runs()).toMatchSnapshot();
@@ -201,11 +205,12 @@ test("golden calls: goto with the sidebar hidden", async () => {
 });
 
 test("golden calls: tickets", async () => {
-  expect(await command("tickets")).toMatchSnapshot();
+  expect(await command("tickets", treeHidden())).toMatchSnapshot();
 });
 
 test("golden calls: panel", async () => {
-  expect(await command("panel", panelLayout(true, "files"))).toMatchSnapshot();
+  env.shared["bakers.selected"] = "SHOP-41";
+  expect(await command("panel", detailLayout())).toMatchSnapshot();
 });
 
 test("golden calls: new", async () => {
@@ -231,12 +236,5 @@ test("golden calls: tab double-click on a ticket tab", async () => {
   const item = find(root, "tab-t5");
   item.calls["on_mouse_down:left"][1]({ click_count: 2 }, { stop_propagation() {} });
   item.calls["on_mouse_up:left"][1]({}, {});
-  expect(runs()).toMatchSnapshot();
-});
-
-test("golden calls: Ticket panel click", async () => {
-  const root = (await tabsR24()).render();
-  env.calls.length = 0;
-  click(find(root, "panel-ticket"));
   expect(runs()).toMatchSnapshot();
 });

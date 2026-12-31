@@ -28,6 +28,12 @@ test("withNode inserts after a sibling", () => {
   expect(out.children[1]).toEqual({ id: "status" });
 });
 
+test("withNode without a sibling puts the node last", () => {
+  const out = herdr.withNode(tree(), { id: "run" }, "body", null);
+  expect(out.children[0].children.map((c: any) => c.id)).toEqual(["main", "side", "run"]);
+  expect(herdr.withNode(tree(), { id: "run" }, "nope", null)).toBe(null);
+});
+
 test("withNode gives null without the parent or the sibling", () => {
   expect(herdr.withNode(tree(), { id: "run" }, "nope", "main")).toBe(null);
   expect(herdr.withNode(tree(), { id: "run" }, "body", "nope")).toBe(null);
@@ -146,17 +152,4 @@ test("showPanel remembers the child asked for", () => {
   expect(herdr.lastShown().at).toBeGreaterThanOrEqual(before);
   herdr.showPanel("changes");
   expect(herdr.lastShown().child).toBe("changes");
-});
-
-test("panelShows is false while the panel is hidden or on another child", () => {
-  reset();
-  const body = { id: "panel-body", type: "stack", active: "files", children: [] };
-  const panel: any = { id: "panel", children: [body] };
-  env.layout = { id: "root", children: [panel] };
-  expect(herdr.panelShows("files")).toBe(true);
-  expect(herdr.panelShows("changes")).toBe(false);
-  panel.hidden = true;
-  expect(herdr.panelShows("files")).toBe(false);
-  env.layout = { id: "root", children: [] };
-  expect(herdr.panelShows("files")).toBe(false);
 });

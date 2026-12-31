@@ -5,7 +5,8 @@
  * Contract and E2E tests only: `drush php:script threads.php -- <project uuid> <user>` gives the
  * user's runner of the project the executor herdr-core, creates the label agent:contract in the
  * project's workspace, and a running thread "Contract thread" on that runner with a run that tells
- * its executor and runtime. Prints the ids.
+ * its executor and runtime. The user also gets such a runner in the seed's project "bakers.build
+ * Platform", which has tickets and no thread. Prints the ids.
  */
 
 [$uuid, $name] = [$extra[0] ?? throw new \RuntimeException('No project uuid.'), $extra[1] ?? 'fixture-agent'];
@@ -36,6 +37,17 @@ $user = $one('user', ['name' => $name]);
 
 $runner = $one('bb_conductor', ['project_id' => $project->id(), 'owner_user_id' => $user->id()]);
 $runner->set('executor', 'herdr-core')->save();
+
+$other = $one('bb_project', ['uuid' => 'dbf00000-0000-4000-8000-000000000001']);
+$create('bb_conductor', NULL, [
+  'conductor_id' => 'bakers-e2e-platform',
+  'label' => 'bakers-e2e-platform',
+  'owner_user_id' => $user->id(),
+  'project_id' => $other->id(),
+  'machine' => $runner->get('machine')->target_id,
+  'active' => TRUE,
+  'executor' => 'herdr-core',
+]);
 
 $workspace = $project->get('group_id')->entity->get('workspace_id')->target_id;
 $label = $create('bb_term', 'label', ['name' => 'agent:contract', 'workspace_id' => $workspace]);

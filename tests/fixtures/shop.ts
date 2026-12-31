@@ -1,4 +1,5 @@
 // The acme-shop project of the wireframe frames, served by a fake bakers CLI.
+import { bakersLayout } from "../../scripts/layout.js";
 import { cli, env, flush, load, mount, sent } from "../harness";
 import { jsonapiServer, ref, type Resource } from "./jsonapi-server";
 
@@ -253,6 +254,9 @@ function resources(
           state: r.state,
           agent: r.agent,
           started_at: r.started_at,
+          drupal_internal__id: r.number ?? null,
+          state_at_start: r.step ?? null,
+          closed_date: r.ended_at ?? null,
           closed: r.closed,
           executor: r.executor ?? null,
         },
@@ -288,7 +292,7 @@ function resources(
       relationships: {
         project_id: { data: ref("bb_project--bb_project", t.project ?? "p1") },
         labels: { data: (t.labels ?? []).map((l: string) => term("label", l)) },
-        ticket_type: { data: extra.type ? term("type", extra.type) : null },
+        ticket_type: { data: (t.type ?? extra.type) ? term("type", t.type ?? extra.type) : null },
         recipe: { data: extra.recipe ? term("recipe", extra.recipe) : null },
         conductor_id: {
           data:
@@ -451,11 +455,17 @@ export function backend(extra: Record<string, any> = {}) {
 
 const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
 
+const refusing = async () => ({ code: 1, stdout: '{"error":"no"}', stderr: "" });
+/** Herdr refuses every layout.set from now on. */
+export const refuseLayouts = () => {
+  env.herdrApp = refusing;
+};
+
 /** Plays the recorded layout commands into env.layout the way Herdr does, forgets every recorded
  *  call and lets a layout.set's answer arrive. */
 export async function applies() {
   for (const [c, a] of sent() as [string, any][]) {
-    if (c === "layout.set") env.layout = structuredClone(a.layout);
+    if (c === "layout.set" && env.herdrApp !== refusing) env.layout = structuredClone(a.layout);
     if (c === "layout.show") findNode(env.layout, a.id).hidden = false;
     if (c === "layout.hide") findNode(env.layout, a.id).hidden = true;
     if (c === "layout.select") findNode(env.layout, a.stack).active = a.child;
@@ -487,7 +497,49 @@ export const live = (address: string, id = "SHOP-41", extra: any = {}) => ({
   ...extra,
 });
 
-/** A ticket tab on the given ticket, loaded. */
+/** The open ticket as the window shows it: the middle and the views of its tabs, each mounted.
+ *  `copy()` draws the middle and the Properties as one tree. */
+export async function ticketWindow(
+  id: string | null = "SHOP-41",
+  extra: Record<string, unknown> = {},
+) {
+  activeSpace();
+  backend({ bakers_ticket_update: {}, bakers_ticket_classify: {}, ...extra });
+  if (id) env.shared["bakers.selected"] = id;
+  return mountTicket();
+}
+
+/** The same without a backend of its own. */
+export async function mountTicket() {
+  const Bakers = await load("bakers/main.js");
+  const panel = mount(Bakers, { view: "ticket.context" });
+  const views: Record<string, any> = {};
+  for (const view of ["properties", "comments", "testing", "runs", "run"])
+    views[`ticket.${view}`] = mount(Bakers, { view: `ticket.${view}` });
+  await flush();
+  panel.render();
+  await flush();
+  const side = (view: string) => views[view].render();
+  const properties = views["ticket.properties"];
+  return {
+    panel,
+    properties,
+    middle: () => panel.render(),
+    side,
+    copy: () => ({
+      inner: { ...panel.inner, doc: panel.inner.doc, saving: properties.inner.saving },
+      render: () => {
+        const middle = panel.render();
+        return {
+          kind: middle.kind,
+          calls: middle.calls,
+          nodes: [...middle.nodes, properties.render()],
+        };
+      },
+    }),
+  };
+}
+
 /** The panel's ticket child on the selected ticket `id`, loaded. */
 export async function ticketPanel(id = "SHOP-41", extra: Record<string, unknown> = {}) {
   activeSpace();
@@ -502,28 +554,52 @@ export async function ticketPanel(id = "SHOP-41", extra: Record<string, unknown>
 }
 
 const projectData: any = await import("../../mods/bakers/project/state.js");
+const projectDetails: any = await import("../../mods/bakers/project/detail.js");
 const ticketData: any = await import("../../mods/bakers/ticket/store.js");
-const tabsModel: any = await import("../../mods/bakers/core/tabs.js");
 const api: any = await import("../../mods/bakers/core/api.js");
 const runnerData: any = await import("../../mods/bakers/runner/store.js");
 const machineData: any = await import("../../mods/bakers/machine/state.js");
 const machineAdds: any = await import("../../mods/bakers/machine/store.js");
-const runColumn: any = await import("../../mods/bakers/ticket/terminal.js");
+const areasData: any = await import("../../mods/bakers/core/areas.js");
+const frontData: any = await import("../../mods/bakers/core/front.js");
+const sideData: any = await import("../../mods/bakers/core/side.js");
+const herdrMain = await Bun.file(new URL("./herdr-main.json", import.meta.url)).json();
 const watchData: any = await import("../../mods/bakers/ticket/watch.js");
 const threadData: any = await import("../../mods/bakers/thread/store.js");
+const conversationData: any = await import("../../mods/bakers/thread/operations/conversation.js");
 const signalData: any = await import("../../mods/bakers/core/signal.js");
 
-/** Forgets the window's project, store, pending tabs and API session between tests. */
+/** Forgets the window's project, store, pending tabs and API session between tests; the layout is the
+ *  installed one. */
 export function resetMod() {
   api._resetForTests();
   projectData._resetForTests();
+  projectDetails._resetForTests();
   ticketData._resetForTests();
   runnerData._resetForTests();
   machineData._resetForTests();
   machineAdds._resetForTests();
-  tabsModel._resetForTests();
-  runColumn._resetForTests();
+  areasData._resetForTests();
+  frontData._resetForTests();
+  sideData._resetForTests();
+  env.layout = bakersLayout(herdrMain);
   watchData._resetForTests();
   threadData._resetForTests();
+  conversationData._resetForTests();
   signalData._resetForTests();
+}
+
+/** Herdr takes what was sent and the window's ticks run, a few times over.
+ *  @param told gets what was notified @returns the terminals that got the keyboard */
+export async function settled(told: unknown[] = []) {
+  const focused: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    told.push(...env.calls.filter((c) => c.fn === "notify").map((c) => c.args[0]));
+    await applies();
+    sideData.syncSide();
+    areasData.syncAreas();
+    for (const [c, a] of sent() as [string, any][])
+      if (c === "pane.focus") focused.push(a.terminal);
+  }
+  return focused;
 }

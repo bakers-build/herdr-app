@@ -13,6 +13,7 @@
 // docs/architecture.md describes the layers; tests/architecture.test.ts keeps them apart.
 import { div, View } from "gpui-kit";
 import { props } from "herdr";
+import { countOverlay } from "./core/overlays.js";
 import { viewOf } from "./core/router.js";
 import { register as registerMachine } from "./machine/register.js";
 import { register as registerProject } from "./project/register.js";
@@ -38,6 +39,7 @@ registerAll();
 export default class Bakers extends View {
   /** @param {import("gpui-shell").Props | undefined} p @param {import("gpui-kit").AsyncContext} cx */
   init(p, cx) {
+    countOverlay(cx);
     const C = viewOf(props()?.view);
     this.inner = C ? new C(p) : null;
     this.inner?.init?.(p, cx);

@@ -1,7 +1,7 @@
 // The Ticket panel's inspector (spec d6e75db0, web bakers-build next 5b8874c1): Properties from
 // PANEL_PLACEMENT, one per line, Relations and Code collapsed with a summary.
 import { beforeEach, expect, test } from "bun:test";
-import { activeSpace, backend, read, resetMod } from "../../fixtures/shop";
+import { activeSpace, backend, read, resetMod, mountTicket } from "../../fixtures/shop";
 import {
   click,
   cx,
@@ -22,7 +22,6 @@ import {
 const { PANEL_PLACEMENT }: any = await import("../../../mods/bakers/ticket/placement.js");
 const { publishNote }: any = await import("../../../mods/bakers/ticket/fields.js");
 const { share, version }: any = await import("../../../mods/bakers/core/signal.js");
-const { INSPECTOR_BESIDE_MIN }: any = await import("../../../mods/bakers/ticket/view/context.js");
 
 beforeEach(() => {
   reset();
@@ -45,12 +44,9 @@ async function panel(extra: Record<string, unknown> = {}, id = "SHOP-41") {
   activeSpace();
   backend({ bakers_ticket_update: {}, bakers_ticket_classify: {}, ...extra });
   env.shared["bakers.selected"] = id;
-  const Bakers = await load("bakers/main.js");
-  const copy = mount(Bakers, { view: "ticket.context" });
-  await flush();
-  copy.render();
-  await flush();
-  return copy;
+  const w = await mountTicket();
+  // its keys go to the tab, not to the middle
+  return Object.assign(w.properties, { middle: w.middle });
 }
 
 const USERS = [
@@ -59,29 +55,25 @@ const USERS = [
   { id: "usr-pat", display_name: "Pat Ray" },
 ];
 
-test("every property takes a line of its own, full width, in the placement's order, at every panel width", async () => {
+test("every property takes a line of its own, full width, in the placement's order", async () => {
   const copy = await panel();
-  for (const width of [INSPECTOR_BESIDE_MIN, INSPECTOR_BESIDE_MIN - 1]) {
-    find(copy.render(), "ticket-panel").calls.on_size_change[0]({ width, height: 800 }, cx());
-    const root = copy.render();
-    expect(Boolean(find(root, "panel-columns"))).toBe(width === INSPECTOR_BESIDE_MIN);
-    const [heading, ...rows] = find(root, "properties").nodes;
-    expect(texts(heading)).toEqual(["PROPERTIES"]);
-    expect(rows.map((n: any) => n.calls.id?.[0])).toEqual([
-      "prop-assignee_user_id",
-      "prop-reviewers",
-      "prop-ticket_type",
-      "prop-priority",
-      "prop-labels",
-      "prop-conductor_id",
-      "prop-recipe",
-      "prop-time_estimate",
-      "prop-time_logged",
-    ]);
-    for (const row of rows) {
-      expect(row.calls.w_full).toBeTruthy();
-      expect(row.calls.flex_1).toBeUndefined();
-    }
+  const root = copy.render();
+  const [heading, ...rows] = find(root, "properties").nodes;
+  expect(texts(heading)).toEqual(["PROPERTIES"]);
+  expect(rows.map((n: any) => n.calls.id?.[0])).toEqual([
+    "prop-assignee_user_id",
+    "prop-reviewers",
+    "prop-ticket_type",
+    "prop-priority",
+    "prop-labels",
+    "prop-conductor_id",
+    "prop-recipe",
+    "prop-time_estimate",
+    "prop-time_logged",
+  ]);
+  for (const row of rows) {
+    expect(row.calls.w_full).toBeTruthy();
+    expect(row.calls.flex_1).toBeUndefined();
   }
 });
 
@@ -163,12 +155,6 @@ test("Code without a branch shows only what is there; empty rows are hidden", as
     expect(find(root, "code-branch_name")).toBeUndefined();
     expect(texts(find(root, "code-base_branch"))).toEqual(["Base branch", "main"]);
   });
-});
-
-test("the inspector column is 320 wide from a 760-wide panel on", async () => {
-  const ctx: any = await import("../../../mods/bakers/ticket/view/context.js");
-  expect(ctx.INSPECTOR_WIDTH).toBe(320);
-  expect(ctx.INSPECTOR_BESIDE_MIN).toBe(760);
 });
 
 // --- Task 14: the pickers; each pick saves at once -----------------------------------------

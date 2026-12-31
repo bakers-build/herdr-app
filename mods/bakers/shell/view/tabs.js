@@ -5,17 +5,22 @@
 // - tabs are 26 px high, 10 px padding, 12 px text, 6 px corners, a 1 px border
 //   (foreground on the active tab, which is also semibold), 6 px apart, in a 40 px bar;
 // - every tab is offered to every `tabs.decorate` contribution (a plain tab with kind
-//   null): a label and a 6 px dot in a theme color, drawn here; the preview tab
-//   (shared "bakers.preview") is italic; keyed and home tabs show no program icon and do
-//   not rename on double-click;
-// - the panel buttons are the `tabs.panel` contributions that are enabled, as text.
+//   null): a label and a 6 px dot in a theme color, drawn here; keyed tabs show no program icon
+//   and do not rename on double-click;
+// - before Herdr's tabs stand those of the open projects and tickets (core/opened.js), each with a
+//   close control, the preview dashed; while one is in front no tab of Herdr's is drawn as active, the
+//   wheel changes none, and the panel is not Herdr's: syncPanel waits;
+// - the panel buttons are the `tabs.panel` contributions that are enabled, as text; they follow a
+//   terminal's folder, so they show only while a space's terminals are in front.
 // The window button icons are Herdr's own, mods/tabs/win-*.svg, shipped with every install.
 import { div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
-import { spaces, panes, run, openOverlay, window, layout, settings, shared } from "herdr";
+import { spaces, run, openOverlay, window, layout, settings, shared } from "herdr";
+import { isDetail, showTerminals } from "../../core/front.js";
 import { hidePanel, showPanel } from "../../core/herdr.js";
+import { closeObject, openTabs, showObject } from "../../core/opened.js";
 import { all } from "../../core/registry.js";
-import { isHome, parseName, preview, reconcile } from "../../core/tabs.js";
+import { parseName, plainName, programOf } from "../../core/tabs.js";
 import { tokens } from "../../ui/theme.js";
 
 /** @param {any} node @param {string} id @returns {any} */
@@ -54,7 +59,8 @@ export default class BakersTabs {
   scroll = /** @type {any} */ (null);
   /** @type {Record<string, string | null>} the open panel per space */
   panels = {};
-  /** @type {string | undefined} the space last synced; undefined before the first */
+  /** @type {string | null | undefined} the space last synced; undefined before the first, null while
+   *  an open object has the panel: its space's panel comes back after it */
   space = undefined;
   /** @type {{ want: string | null, until: number } | null} a panel switch on its way */
   pending = null;
@@ -69,9 +75,27 @@ export default class BakersTabs {
     this.panels = JSON.parse(storage.get("panels") ?? "{}");
   }
 
-  // The side panel is remembered per space (Herdr's tabs mod, unchanged).
+  /** @param {string} space @param {string | null} panel */
+  remember(space, panel) {
+    this.panels[space] = panel;
+    storage.set("panels", JSON.stringify(this.panels));
+  }
+
+  /** The button of a panel. @param {string | undefined} space @param {string} id @param {boolean} on */
+  togglePanel(space, id, on) {
+    if (on) return hidePanel();
+    if (space) this.remember(space, id);
+    showPanel(id);
+  }
+
+  // The side panel is remembered per space (Herdr's tabs mod).
   /** @param {any} space @param {any} panel @param {any} body @param {(string | null)[]} enabled */
   syncPanel(space, panel, body, enabled) {
+    if (isDetail()) {
+      this.space = null;
+      this.pending = null;
+      return;
+    }
     if (!space || !panel) return;
     const now = panel.hidden ? null : (body?.active ?? null);
     if (space.id !== this.space) {
@@ -94,23 +118,31 @@ export default class BakersTabs {
       this.pending = null;
     }
     if (this.panels[space.id] === now) return;
-    this.panels[space.id] = now;
-    storage.set("panels", JSON.stringify(this.panels));
+    this.remember(space.id, now);
   }
 
   render() {
     const t = tokens();
-    reconcile();
     const space = spaces().find((p) => p.active);
     const shown = space?.tabs ?? [];
-    const active = shown.findIndex((tab) => tab.active);
-    const selected = shown[active]?.id;
+    const objects = openTabs();
+    const detail = isDetail();
+    // Among all entries of the bar: the objects, then Herdr's tabs.
+    const at = detail ? objects.findIndex((o) => o.front) : shown.findIndex((tab) => tab.active);
+    const active = detail || at < 0 ? at : objects.length + at;
+    const object = objects[active];
+    const selected = object ? `${object.kind}-${object.id}` : detail ? undefined : shown[at]?.id;
     if (selected !== this.selected || active !== this.selectedIndex) {
       this.selected = selected;
       this.selectedIndex = active;
       if (active >= 0) this.scroll.scroll_to_item(active);
     }
-    const previewed = preview();
+    // An entry up to the active one that gets wider moves it.
+    const follow = (/** @type {import("gpui-kit").NativeElement} */ el) =>
+      el.on_size_change((_size, cx) => {
+        this.scroll.scroll_to_item(active);
+        cx.notify();
+      });
     const stop = (/** @type {unknown} */ _e, /** @type {import("gpui-kit").Context} */ cx) =>
       cx.stop_propagation();
     /** @param {string} id @param {any} label @param {(e: any, cx: import("gpui-kit").Context) => void} action */
@@ -131,14 +163,11 @@ export default class BakersTabs {
     /** @param {import("herdr").TabInfo} c @param {number} i */
     const item = (c, i) => {
       const parsed = parseName(c.name);
-      const homeKind = isHome(c.name);
-      const keyed = Boolean(parsed || homeKind);
-      const kind = parsed?.kind ?? homeKind;
+      const keyed = Boolean(parsed);
       const info = {
-        kind: kind ?? null,
+        kind: parsed ? parsed.kind : null,
         key: parsed ? parsed.key : null,
         rest: parsed ? parsed.rest : null,
-        home: homeKind ?? null,
       };
       // Every decorator sees every tab; the first label and the first dot, in registry order, win.
       const decorations = all("tabs.decorate").map((def) => def.decorate(c, info));
@@ -146,13 +175,10 @@ export default class BakersTabs {
         label: decorations.find((d) => d?.label)?.label,
         dot: decorations.find((d) => d?.dot)?.dot,
       };
-      const program = keyed
-        ? null
-        : (panes().find((p) => p.tab === c.id && p.program?.agent)?.program ??
-          panes().find((p) => p.tab === c.id)?.program);
-      const plain = /^tb\d+$/.test(c.name) ? (program?.name ?? "Terminal") : c.name;
-      const name = decoration?.label ?? plain;
+      const program = keyed ? null : programOf(c.id);
+      const name = decoration?.label ?? plainName(c);
       const dot = decoration?.dot ?? null;
+      const shows = c.active && !detail;
       return h_flex()
         .id(`tab-${c.id}`)
         .h(26)
@@ -162,23 +188,12 @@ export default class BakersTabs {
         .items_center()
         .flex_none()
         .text_size(12)
-        .when(i <= active, (el) =>
-          el.on_size_change((_size, cx) => {
-            this.scroll.scroll_to_item(active);
-            cx.notify();
-          }),
-        )
+        .when(objects.length + i <= active, follow)
         .border(1)
-        .border_color(c.active ? t.foreground : t.border)
+        .border_color(shows ? t.foreground : t.border)
         .bg(t.surface)
-        .text_color(c.active ? t.foreground : t.muted)
-        .when(c.active, (el) => el.font_semibold())
-        .when(
-          Boolean(
-            parsed && previewed && previewed.kind === parsed.kind && previewed.key === parsed.key,
-          ),
-          (el) => el.italic(),
-        )
+        .text_color(shows ? t.foreground : t.muted)
+        .when(shows, (el) => el.font_semibold())
         .hover((s) => s.bg(t.hover))
         .on_mouse_down("left", (e, cx) => {
           cx.stop_propagation();
@@ -193,7 +208,11 @@ export default class BakersTabs {
               id: shown[from].id,
               index: shown.findIndex((x) => x.id === c.id) + 1,
             });
-          else run("tab.select", { id: c.id });
+          else {
+            // Herdr tells no change when the active tab is selected again.
+            if (detail) showTerminals();
+            run("tab.select", { id: c.id });
+          }
         })
         .on_mouse_down("right", (_e, cx) => {
           cx.stop_propagation();
@@ -260,7 +279,7 @@ export default class BakersTabs {
     this.syncPanel(space, panel, body, [...listed, ...ids.filter((id) => !listed.includes(id))]);
     /** @param {string} id @param {string} label @param {boolean} bordered */
     const panelButton = (id, label, bordered) => {
-      const on = panel && !panel.hidden && body?.active === id;
+      const on = Boolean(panel && !panel.hidden && body?.active === id);
       return h_flex()
         .id(`panel-${id}`)
         .h(26)
@@ -277,15 +296,58 @@ export default class BakersTabs {
         )
         .when(!bordered && on, (el) => el.bg(t.selected))
         .text_color(on ? t.foreground : t.muted)
-        .when(Boolean(on), (el) => el.font_semibold())
+        .when(on, (el) => el.font_semibold())
         .hover((s) => s.bg(t.hover))
         .on_mouse_down("left", stop)
-        .on_click(() => {
-          if (on) hidePanel();
-          else showPanel(id);
-        })
+        .on_click(() => this.togglePanel(space?.id, id, on))
         .child(label);
     };
+    /** The tab of an open project or ticket. @param {ReturnType<typeof openTabs>[number]} o
+     *  @param {number} i */
+    const objectTab = (o, i) =>
+      h_flex()
+        .id(`object-${o.kind}-${o.id}`)
+        .h(26)
+        .pl(10)
+        .pr(4)
+        .gap(4)
+        .flex_none()
+        .items_center()
+        .rounded(6)
+        .text_size(12)
+        .when(i <= active, follow)
+        .border(1)
+        .border_color(o.front ? t.foreground : t.border)
+        .bg(t.surface)
+        .text_color(o.front ? t.foreground : t.muted)
+        .when(o.front, (el) => el.font_semibold())
+        .when(o.preview, (el) => el.italic().border_dashed()) // not every font has an italic
+        .hover((s) => s.bg(t.hover))
+        .on_mouse_down("left", stop)
+        .on_click(() => showObject(o.kind, o.id))
+        .tooltip(o.label) // a long one is cut
+        .child(div().max_w(200).truncate().child(o.label))
+        .child(
+          div()
+            .id(`object-${o.kind}-${o.id}-close`)
+            .size(18)
+            .flex_none()
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(4)
+            .text_color(t.muted)
+            .hover((s) => s.bg(t.selected).text_color(t.foreground))
+            .tooltip("Close this tab; what runs goes on")
+            .accessibility_label(`Close the tab ${o.label}`)
+            .on_mouse_down("left", stop)
+            .on_click((_e, cx) => {
+              cx.stop_propagation(); // the tab's own click would show it
+              closeObject(o.kind, o.id);
+              cx.notify();
+            })
+            .child("×"),
+        );
     return h_flex()
       .size_full()
       .h(40)
@@ -301,8 +363,9 @@ export default class BakersTabs {
         this.pressed = null;
       })
       .on_scroll_wheel((e) => {
-        if (Math.abs(e.delta.y) >= 1) run(e.delta.y > 0 ? "tab.prev" : "tab.next");
+        if (!detail && Math.abs(e.delta.y) >= 1) run(e.delta.y > 0 ? "tab.prev" : "tab.next");
       })
+
       .child(
         h_flex()
           .id("tab-scroll")
@@ -319,6 +382,7 @@ export default class BakersTabs {
               cx.notify();
             }
           })
+          .children(objects.map(objectTab))
           .children(shown.map(item))
           .child(
             button("tab-new", "+", () =>
@@ -326,7 +390,11 @@ export default class BakersTabs {
             ),
           ),
       )
-      .children(panels.map((def) => panelButton(def.id, def.label, Boolean(def.bordered))))
+      .children(
+        detail || !space
+          ? []
+          : panels.map((def) => panelButton(def.id, def.label, Boolean(def.bordered))),
+      )
       .when(Boolean(w?.buttons), (el) =>
         // window() is null without a window (herdr-app check); then w?.buttons is false.
         !w

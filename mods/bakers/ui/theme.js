@@ -4,7 +4,7 @@
 //   #b9b9bf / #ececee / #d9d9dc -> border
 //   #1f1f23 text -> foreground        #5c5c63 secondary text -> muted
 //   #1d5fcc primary, focus, selection outline -> accent / solid (+ solid_foreground)
-//   #eef3fc selected row -> selected  needs-you text, dot, rail count -> blocked
+//   #eef3fc selected row -> selected  needs-you text, dot -> blocked
 // Sizes, paddings and type sizes are the artboards' px (R2-4 ListTab, R2-3 TicketTab).
 import { theme } from "herdr";
 

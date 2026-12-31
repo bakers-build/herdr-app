@@ -284,8 +284,9 @@ async function overlayInWindow(props: any, answer: (args: any) => unknown) {
   env.shared["bakers.selected"] = "SHOP-41";
   const Bakers = await load("bakers/main.js");
   asCopy("status", () => mount(Bakers, { view: "shell.status" }));
-  const list = mount(Bakers, { view: "ticket.list" });
-  const panel = mount(Bakers, { view: "ticket.context" });
+  const list = mount(Bakers, { view: "ticket.tree" });
+  mount(Bakers, { view: "ticket.context" }); // the middle, which reads the ticket
+  const panel = mount(Bakers, { view: "ticket.properties" });
   await flush();
   const overlay = asCopy("overlay", () => mount(Bakers, { overlay: "overlay-7", ...props }));
   await flush();

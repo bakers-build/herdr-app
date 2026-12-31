@@ -2,13 +2,14 @@ import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { bakersLayout } from "../../../scripts/layout.js";
 import {
   activeSpace,
-  applies,
   backend,
   list,
   live,
+  mountTicket,
   read,
   NOW,
   resetMod,
+  settled,
 } from "../../fixtures/shop";
 import {
   asCopy,
@@ -25,7 +26,6 @@ import {
   reset,
   retire,
   runs,
-  sent,
   texts,
   tools,
   walk,
@@ -35,7 +35,6 @@ const { share }: any = await import("../../../mods/bakers/core/signal.js");
 
 const actions: any = await import("../../../mods/bakers/core/actions.js");
 const store: any = await import("../../../mods/bakers/ticket/store.js");
-const terminal: any = await import("../../../mods/bakers/ticket/terminal.js");
 const { findNode }: any = await import("../../../mods/bakers/core/herdr.js");
 const main = await Bun.file(new URL("../../fixtures/herdr-main.json", import.meta.url)).json();
 
@@ -55,18 +54,13 @@ async function refreshed() {
   await flush();
 }
 
-/** The panel on the selected ticket, SHOP-41 unless a test selected another; none when select is false. */
+/** The middle and the Properties, as one tree, on the selected ticket, SHOP-41 unless a test selected another; none when select is false. */
 async function panel(select = true, extra: Record<string, unknown> = {}) {
   activeSpace();
   backend({ bakers_ticket_update: {}, bakers_ticket_classify: {}, ...extra });
   if (select) env.shared["bakers.selected"] ??= "SHOP-41";
   env.focused = { space: "s1", tab: "t0", pane: "p1" };
-  const Bakers = await load("bakers/main.js");
-  const copy = mount(Bakers, { view: "ticket.context" });
-  await flush();
-  copy.render();
-  await flush();
-  return copy;
+  return (await mountTicket()).copy();
 }
 
 test("it follows the selected ticket", async () => {
@@ -84,14 +78,13 @@ test("a leftover ticket tab in front does not move the panel off the selection",
 
 test("nothing selected says so", async () => {
   const copy = await panel(false);
-  expect(texts(copy.render())).toEqual(["No ticket selected"]);
+  expect(texts(copy.render())).toEqual(["No ticket selected", "No ticket selected"]);
 });
 
 /** Herdr's layout with the panel shown on its ticket child. */
 function onTicket() {
   env.layout = bakersLayout(main);
-  findNode(env.layout, "panel").hidden = false;
-  findNode(env.layout, "panel-body").active = "ticket";
+  findNode(env.layout, "center").active = "detail-ticket";
 }
 
 test("Agent and runner: the line, three actions and the key hint", async () => {
@@ -117,41 +110,21 @@ test("Agent and runner: the line, three actions and the key hint", async () => {
   onTicket();
   env.calls.length = 0;
   click(find(s, "show-agent"));
-  expect(sent().map(([c]) => c)).toEqual(["layout.select", "layout.show", "layout.set"]);
-  await applies();
-  expect(sent()).toEqual([["pane.focus", { terminal: "t7" }]]);
+  expect(await settled()).toEqual(["t7"]);
 });
 
-test("Show agent never opens a tab; it shows the panel with the run and focuses it", async () => {
+test("Show agent never opens a tab; it shows the run beside the ticket, also a hidden one, and focuses it", async () => {
   env.shared["bakers.selected"] = "SHOP-56";
+  env.shared["bakers.sideHidden"] = true;
   env.terminals = [live("t9", "SHOP-56")];
   const copy = await panel();
-  env.layout = bakersLayout(main);
   env.calls.length = 0;
   click(find(copy.render(), "show-agent"));
   expect(runs().some(([c]) => c === "tab.new")).toBe(false);
-  const set: any = sent().find(([c]) => c === "layout.set")?.[1];
-  expect(findNode(set.layout, "panel").hidden).toBe(false);
-  expect(findNode(set.layout, "panel-body").active).toBe("ticket");
-  await applies();
-  expect(runs().filter(([c]) => c === "pane.focus")).toEqual([["pane.focus", { terminal: "t9" }]]);
-  expect(env.shared["bakers.runFocus"]).toBe(null);
-});
-
-test("Show agent after Hide shows the run again", async () => {
-  env.terminals = [live("t7")];
-  const copy = await panel();
-  onTicket();
-  terminal.syncRun();
-  await applies();
-  findNode(env.layout, "run").hidden = true;
-  env.shared["bakers.runHidden"] = true;
-  env.calls.length = 0;
-  click(find(copy.render(), "show-agent"));
-  expect(runs().slice(2)).toEqual([
-    ["layout.show", { id: "run" }],
-    ["pane.focus", { terminal: "t7" }],
-  ]);
+  expect(await settled()).toEqual(["t9"]);
+  expect(findNode(env.layout, "panel").hidden).toBe(false);
+  expect(findNode(env.layout, "panel-body").active).toBe("run");
+  expect(findNode(env.layout, "center").active).toBe("detail-ticket");
 });
 
 test("without a live run Show agent is disabled and says where the run is", async () => {
@@ -315,39 +288,10 @@ test("Activity lists bb_activity entries, newest first, with their ages", async 
   ]);
 });
 
-test("Runs tab: every run, state, agent and age; the Overview has no Runs zone", async () => {
-  const at = (min: number) => new Date(Date.now() - min * 60000).toISOString();
-  const runs = [
-    { id: "r7", state: "done", agent: "claude", started_at: at(300), closed: true },
-    { id: "r8", state: "failed", agent: "codex", started_at: at(120), closed: true },
-    { id: "r9", state: "done", agent: "claude", started_at: at(30), closed: true },
-  ];
-  env.shared["bakers.selected"] = "SHOP-56";
-  const tickets = list.map((t) => (t.id === "u56" ? { ...t, runs } : t));
-  const copy = await panel(true, { jsonapi: { tickets } });
-  expect(find(copy.render(), "zone-runs")).toBeUndefined();
-  expect(find(copy.render(), "runs")).toBeUndefined();
-  click(find(copy.render(), "tab-runs"));
-  const root = copy.render();
-  expect(find(root, "zone-description")).toBeUndefined();
-  expect(texts(find(root, "runs"))).toEqual([
-    "done",
-    "Claude Code",
-    "5h",
-    "failed",
-    "Codex",
-    "2h",
-    "done",
-    "Claude Code",
-    "30m",
-  ]);
-});
-
-test("the panel holds the document: title, description and comments", async () => {
+test("the middle holds the document: title and description", async () => {
   const t = texts((await panel()).render());
   expect(t).toContain("Checkout fails with an empty cart");
   expect(t).toContain("DESCRIPTION");
-  expect(t.some((x) => x.startsWith("COMMENTS"))).toBe(true);
 });
 
 const markdownOf = (node: any) => {
@@ -364,7 +308,7 @@ test("Description, Acceptance criteria and Summary are canvas zones; only the de
   const ids = body.nodes.map((n: any) => n.calls.id?.[0]);
   const at = ids.indexOf("zone-description");
   expect(ids.slice(at, at + 2)).toEqual(["zone-description", "zone-acceptance-criteria"]);
-  expect(ids.slice(0, at)).toEqual(["ticket-project", "doc-header", "title", "ticket-tabs"]);
+  expect(ids.slice(0, at)).toEqual(["ticket-project", "doc-header", "title"]);
   expect(find(find(root, "zone-description"), "section-description")).toBeDefined();
   expect(find(find(root, "zone-acceptance-criteria"), "section-acceptance")).toBeDefined();
   expect(find(find(root, "zone-summary"), "section-summary")).toBeDefined();
@@ -560,8 +504,6 @@ test("opening a ticket outside the list read before selects it at once", async (
 // HERDRAPP-50: the panel places the ticket like the web ticket page (ticket/placement.js).
 const { PANEL_PLACEMENT, slug }: any = await import("../../../mods/bakers/ticket/placement.js");
 const { key, cx }: any = await import("../../harness");
-const { INSPECTOR_BESIDE_MIN }: any = await import("../../../mods/bakers/ticket/view/context.js");
-
 /** SHOP-41 with document comments: two plans (the newer wins), a spec, a review. */
 async function withDocuments<T>(fn: () => Promise<T>) {
   const before = read.u41.comments;
@@ -595,63 +537,6 @@ test("the panel draws the canvas zones, then the inspector groups, in the placem
       ...PANEL_PLACEMENT.canvas.map((i: string) => `zone-${slug(i)}`),
       ...PANEL_PLACEMENT.inspector.map((i: string) => `group-${slug(i)}`),
     ]);
-  });
-});
-
-/** The panel laid out at a width: what on_size_change reports after layout. */
-function sized(copy: any, width: number) {
-  find(copy.render(), "ticket-panel").calls.on_size_change[0]({ width, height: 800 }, cx());
-  return copy.render();
-}
-
-const columnOf = (column: any) => {
-  const ids: string[] = [];
-  walk(column, (n: any) => {
-    const id = n?.calls?.id?.[0];
-    if (/^(zone|group)-/.test(id ?? "")) ids.push(id);
-  });
-  return ids;
-};
-
-test("a wide panel draws the inspector as a column beside the canvas, each scrolling on its own", async () => {
-  await withDocuments(async () => {
-    const root = sized(await panel(), INSPECTOR_BESIDE_MIN);
-    const columns = find(root, "panel-columns");
-    expect(columns).toBeTruthy();
-    const canvas = find(columns, "canvas-scroll");
-    const inspector = find(columns, "inspector-scroll");
-    expect(columns.nodes).toEqual([canvas, inspector]);
-    // A row centres its children: only stretched do the columns take its height and scroll.
-    expect(columns.calls.items_stretch).toBeTruthy();
-    // Header, title and tabs scroll with the canvas, so a short panel still reaches them.
-    expect(find(canvas, "doc-header")).toBeTruthy();
-    expect(find(canvas, "ticket-tabs")).toBeTruthy();
-    expect(canvas.calls.overflow_y_scrollbar).toBeTruthy();
-    expect(inspector.calls.overflow_y_scrollbar).toBeTruthy();
-    expect(columnOf(canvas)).toEqual(PANEL_PLACEMENT.canvas.map((i: string) => `zone-${slug(i)}`));
-    expect(columnOf(inspector)).toEqual(
-      PANEL_PLACEMENT.inspector.map((i: string) => `group-${slug(i)}`),
-    );
-  });
-});
-
-test("a panel narrower than the threshold stacks the inspector below the canvas", async () => {
-  await withDocuments(async () => {
-    const root = sized(await panel(), INSPECTOR_BESIDE_MIN - 1);
-    expect(find(root, "panel-columns")).toBeUndefined();
-    expect(columnOf(find(root, "panel-content"))).toEqual([
-      ...PANEL_PLACEMENT.canvas.map((i: string) => `zone-${slug(i)}`),
-      ...PANEL_PLACEMENT.inspector.map((i: string) => `group-${slug(i)}`),
-    ]);
-  });
-});
-
-test("the threshold is in the script's pixels: sizes are window pixels, divided by the zoom", async () => {
-  await withDocuments(async () => {
-    env.zoom = 2;
-    const copy = await panel();
-    expect(find(sized(copy, 2 * INSPECTOR_BESIDE_MIN - 2), "panel-columns")).toBeUndefined();
-    expect(find(sized(copy, 2 * INSPECTOR_BESIDE_MIN), "panel-columns")).toBeTruthy();
   });
 });
 
@@ -717,28 +602,14 @@ test("Documents: another ticket starts on its first present kind", async () => {
   });
 });
 
-test("Runs tab: the ticket's run; none says so", async () => {
-  const copy = await panel();
-  click(find(copy.render(), "tab-runs"));
-  expect(texts(find(copy.render(), "runs"))).toEqual(["running", "Claude Code", "1h"]);
-  reset();
-  resetMod();
-  env.shared["bakers.selected"] = "SHOP-56";
-  const other = await panel();
-  click(find(other.render(), "tab-runs"));
-  expect(texts(find(other.render(), "runs"))).toEqual(["No runs yet"]);
-});
-
 test("the inspector has no Reviews group; the Review tab and Reviewers stay", async () => {
   const check = async (reviewTab: boolean) => {
     const copy = await panel();
-    for (const width of [INSPECTOR_BESIDE_MIN, INSPECTOR_BESIDE_MIN - 1]) {
-      const root = sized(copy, width);
-      expect(find(root, "group-reviews")).toBeUndefined();
-      expect(texts(root)).not.toContain("REVIEWS");
-      expect(find(root, "prop-reviewers")).toBeDefined();
-      expect(Boolean(find(root, "doc-tab-review"))).toBe(reviewTab);
-    }
+    const root = copy.render();
+    expect(find(root, "group-reviews")).toBeUndefined();
+    expect(texts(root)).not.toContain("REVIEWS");
+    expect(find(root, "prop-reviewers")).toBeDefined();
+    expect(Boolean(find(root, "doc-tab-review"))).toBe(reviewTab);
     return copy;
   };
   await check(false);
@@ -762,135 +633,6 @@ test("Code shows branch and base; every link opens; Status says Frozen", async (
       "Yes, 35m",
       "Unfreeze...",
     ]);
-  });
-});
-
-// --- the Testing tab (HERDRAPP-50 AC7) ------------------------------------------------
-
-const TEST_LINK = "https://shop-41.ddev.site/cart";
-
-/** SHOP-41 labelled ready-to-test (when ready), with a testing instruction and a ddev link. */
-async function withTesting<T>(
-  fn: () => Promise<T>,
-  o: { ready?: boolean; instruction?: boolean } = {},
-) {
-  const row: any = list.find((t: any) => t.id === "u41");
-  const before = { labels: row.labels, comments: read.u41.comments, links: read.u41.links };
-  if (o.ready !== false) row.labels = [...row.labels, "ready-to-test"];
-  if (o.instruction !== false)
-    read.u41.comments = [
-      ...before.comments,
-      {
-        id: "ti1",
-        type: "testing_instruction",
-        author: "Claude Code",
-        created: new Date(Date.now() - 60000).toISOString(),
-        body: "Open the cart and check out.",
-      },
-    ];
-  read.u41.links = [...before.links, { uri: TEST_LINK, title: "Preview" }];
-  try {
-    return await fn();
-  } finally {
-    row.labels = before.labels;
-    read.u41.comments = before.comments;
-    read.u41.links = before.links;
-  }
-}
-
-const shownTab = (root: any) =>
-  ["overview", "testing", "runs"].find((k) => find(root, `tab-${k}`)?.calls.border_b_2);
-
-test("AC7: without ready-to-test the tabs are Overview and Runs, no Testing", async () => {
-  await withTesting(
-    async () => {
-      const copy = await panel();
-      const root = copy.render();
-      expect(texts(find(root, "ticket-tabs"))).toEqual(["Overview", "Runs"]);
-      key(root, "t");
-      expect(find(copy.render(), "testing")).toBeUndefined();
-      expect(shownTab(copy.render())).toBe("runs");
-    },
-    { ready: false },
-  );
-});
-
-test("AC7: with ready-to-test the tabs Overview, Testing and Runs; Testing shows the instruction and test links", async () => {
-  await withTesting(async () => {
-    const copy = await panel();
-    let root = copy.render();
-    expect(texts(find(root, "ticket-tabs"))).toEqual(["Overview", "Testing", "Runs"]);
-    expect(shownTab(root)).toBe("overview");
-    expect(find(root, "testing")).toBeUndefined();
-    click(find(root, "tab-testing"));
-    root = copy.render();
-    expect(shownTab(root)).toBe("testing");
-    expect(find(root, "zone-description")).toBeUndefined();
-    expect(find(root, "group-properties")).toBeUndefined();
-    expect(find(root, "doc-header")).toBeDefined();
-    expect(markdownOf(find(root, "testing"))).toBe("Open the cart and check out.");
-    expect(texts(find(root, "testing-links"))).toEqual(["TEST LINKS", "Preview"]);
-    env.calls.length = 0;
-    click(find(root, "testing-link-0"));
-    expect(env.calls.find((c) => c.fn === "exec")?.args).toEqual(["open", [TEST_LINK]]);
-    click(find(copy.render(), "tab-overview"));
-    expect(shownTab(copy.render())).toBe("overview");
-    expect(writes()).toEqual([]);
-  });
-});
-
-test("AC7: T goes through the tabs: Overview, Testing, Runs and back", async () => {
-  await withTesting(async () => {
-    const copy = await panel();
-    key(copy.render(), "t");
-    expect(shownTab(copy.render())).toBe("testing");
-    key(copy.render(), "t");
-    expect(shownTab(copy.render())).toBe("runs");
-    key(copy.render(), "t");
-    expect(shownTab(copy.render())).toBe("overview");
-  });
-});
-
-test("AC7: no instruction yet says so", async () => {
-  await withTesting(
-    async () => {
-      const copy = await panel();
-      click(find(copy.render(), "tab-testing"));
-      expect(texts(find(copy.render(), "testing"))).toContain("Nothing to test yet.");
-    },
-    { instruction: false },
-  );
-});
-
-test("AC7: when ready-to-test goes away, the panel shows the Overview", async () => {
-  const row: any = list.find((t: any) => t.id === "u41");
-  await withTesting(async () => {
-    const copy = await panel();
-    click(find(copy.render(), "tab-testing"));
-    expect(shownTab(copy.render())).toBe("testing");
-    row.labels = row.labels.filter((l: string) => l !== "ready-to-test");
-    await refreshed();
-    const root = copy.render();
-    expect(texts(find(root, "ticket-tabs"))).toEqual(["Overview", "Runs"]);
-    expect(find(root, "testing")).toBeUndefined();
-    expect(find(root, "zone-description")).toBeDefined();
-  });
-});
-
-test("F5: once ready-to-test went away, its return keeps the Overview until Testing is chosen", async () => {
-  const row: any = list.find((t: any) => t.id === "u41");
-  await withTesting(async () => {
-    const copy = await panel();
-    click(find(copy.render(), "tab-testing"));
-    const labels = row.labels;
-    row.labels = labels.filter((l: string) => l !== "ready-to-test");
-    await refreshed();
-    expect(shownTab(copy.render())).toBe("overview");
-    row.labels = labels;
-    await refreshed();
-    const root = copy.render();
-    expect(texts(find(root, "ticket-tabs"))).toEqual(["Overview", "Testing", "Runs"]);
-    expect(shownTab(root)).toBe("overview");
   });
 });
 
@@ -925,21 +667,6 @@ test("F4: the document tabs are drawn in the placement's order", async () => {
       if (/^doc-tab-/.test(n?.calls?.id?.[0] ?? "")) tabs.push(texts(n).join(" "));
     });
     expect(tabs).toEqual(PANEL_PLACEMENT.documents);
-  });
-});
-
-test("F4: the ticket's tabs and the Testing tab's parts are drawn in the placement's order", async () => {
-  await withTesting(async () => {
-    const copy = await panel();
-    expect(texts(find(copy.render(), "ticket-tabs"))).toEqual(PANEL_PLACEMENT.tabs);
-    click(find(copy.render(), "tab-testing"));
-    // The instruction is a Markdown view, the links a list with its own id.
-    const drawn: string[] = [];
-    walk(find(copy.render(), "testing"), (n: any) => {
-      if (n.kind === "markdown") drawn.push("Instruction");
-      else if (n?.calls?.id?.[0] === "testing-links") drawn.push("Test links");
-    });
-    expect(drawn).toEqual(PANEL_PLACEMENT.testing);
   });
 });
 
@@ -984,7 +711,7 @@ test("AC7: the ticket's project stands above its header and opens the project", 
   link.calls.on_click[0]({}, { notify() {} });
   await flush(1);
   expect(env.shared["bakers.project"]).toBe("p1");
-  expect(runs()).toContainEqual(["layout.select", { stack: "panel-body", child: "project" }]);
+  expect(runs()).toContainEqual(["layout.select", { stack: "center", child: "detail-project" }]);
 });
 
 test("a ticket whose project's name is not known still leads to its project", async () => {
@@ -1071,20 +798,20 @@ test("a ticket is read when it is first selected, and once more after a refresh"
   const copy = await panel();
   env.calls.length = 0;
   for (const id of ["SHOP-56", "SHOP-41", "SHOP-56"]) {
-    tabs.selectTicket(id);
+    tabs.openTicket(id);
     await flush();
     expect(texts(find(copy.render(), "doc-header"))[0]).toBe(id);
   }
   expect(ticketRequests("u56")).toBe(1);
   expect(ticketRequests("u41")).toBe(0);
   expect(activityRequests()).toBe(1); // SHOP-56's, none for its read's own rise
-  tabs.selectTicket("SHOP-41");
+  tabs.openTicket("SHOP-41");
   await flush();
   await store.refresh();
   await flush();
   env.calls.length = 0;
   const release = holdDetail();
-  tabs.selectTicket("SHOP-56");
+  tabs.openTicket("SHOP-56");
   await flush();
   expect(find(copy.render(), "section-description")).toBeDefined(); // the known data meanwhile
   release();
@@ -1101,7 +828,7 @@ const activityOf = () =>
 
 test("a known ticket shows its known activity; only a changed one reads it again", async () => {
   const copy = await panel(true, moved);
-  tabs.selectTicket("SHOP-56");
+  tabs.openTicket("SHOP-56");
   await flush();
   expect(activityOf()).toEqual(["SHOP-41", "SHOP-56"]);
   env.calls.length = 0;
@@ -1109,7 +836,7 @@ test("a known ticket shows its known activity; only a changed one reads it again
     ["SHOP-41", "draft to working"],
     ["SHOP-56", "draft to plan"],
   ]) {
-    tabs.selectTicket(id);
+    tabs.openTicket(id);
     await flush();
     expect(activity(copy)).toBe(entry);
   }
@@ -1123,7 +850,7 @@ test("a known ticket shows its known activity; only a changed one reads it again
     await flush();
     expect(activityOf()).toEqual([]);
     for (const id of ["SHOP-41", "SHOP-56", "SHOP-41"]) {
-      tabs.selectTicket(id);
+      tabs.openTicket(id);
       await flush();
     }
     expect(activityOf()).toEqual(["SHOP-41"]);
@@ -1136,13 +863,13 @@ test("the activity of a ticket left before its first read was over is not read t
   await panel();
   env.calls.length = 0;
   const release = holdDetail();
-  tabs.selectTicket("SHOP-56");
+  tabs.openTicket("SHOP-56");
   await flush();
-  tabs.selectTicket("SHOP-41");
+  tabs.openTicket("SHOP-41");
   await flush();
   release();
   await flush();
-  tabs.selectTicket("SHOP-56");
+  tabs.openTicket("SHOP-56");
   await flush();
   expect(activityOf()).toEqual(["SHOP-56"]);
 });
@@ -1153,15 +880,15 @@ test("an activity that could not be read is tried again on the next selection, n
   env.fetch = async (url: string, opts?: any) =>
     String(url).includes("bb_activity") ? new Response("down", { status: 500 }) : serve(url, opts);
   env.calls.length = 0;
-  tabs.selectTicket("SHOP-56");
+  tabs.openTicket("SHOP-56");
   await flush();
   signals.signal();
   await flush();
   expect(activityOf()).toEqual(["SHOP-56"]);
   env.fetch = serve;
-  tabs.selectTicket("SHOP-41");
+  tabs.openTicket("SHOP-41");
   await flush();
-  tabs.selectTicket("SHOP-56");
+  tabs.openTicket("SHOP-56");
   await flush();
   expect(activityOf()).toEqual(["SHOP-56", "SHOP-56"]);
   expect(activity(copy)).toBe("draft to plan");
@@ -1194,7 +921,7 @@ test("a ticket that cannot be read is not read again by signals; Retry reads it"
       ? Promise.resolve(new Response("nope", { status: 500 }))
       : serve(url, opts);
   env.calls.length = 0;
-  tabs.selectTicket("SHOP-56");
+  tabs.openTicket("SHOP-56");
   await flush();
   expect(ticketRequests("u56")).toBe(1);
   for (let i = 0; i < 5; i++) {
@@ -1234,7 +961,7 @@ test("a known ticket that cannot be read again keeps its data and shows why, wit
 /** Selects the ticket in an overlay's call, which closes it: the reads wait for the status block. */
 async function selectInOverlay(id: string) {
   asCopy("overlay", () => mount(class {}, { overlay: "overlay-1" }));
-  await hostCall("overlay", () => tabs.selectTicket(id));
+  await hostCall("overlay", () => tabs.openTicket(id));
   retire("overlay");
 }
 
@@ -1261,7 +988,7 @@ test("reads an overlay left for a ticket left meanwhile do not touch the ticket 
   const copy = await panel(true, moved);
   await selectInOverlay("SHOP-56");
   expect(header(copy)).toBe("SHOP-56");
-  tabs.selectTicket("SHOP-41");
+  tabs.openTicket("SHOP-41");
   await flush();
   expect(activity(copy)).toBe("draft to working");
   env.calls.length = 0;
@@ -1275,7 +1002,7 @@ test("reads an overlay left for a ticket left meanwhile do not touch the ticket 
 test("a change is not missed while reads for a ticket left meanwhile were waiting", async () => {
   await panel();
   await selectInOverlay("SHOP-56");
-  tabs.selectTicket("SHOP-41");
+  tabs.openTicket("SHOP-41");
   await flush();
   const serve = env.fetch;
   env.fetch = (url: string, opts?: any) =>
@@ -1306,7 +1033,7 @@ test("an activity answered after another ticket was selected in an overlay is no
     if (String(url).includes("bb_activity")) await gate;
     return serve(url, opts);
   };
-  tabs.selectTicket("SHOP-56");
+  tabs.openTicket("SHOP-56");
   await flush();
   await selectInOverlay("SHOP-57"); // its own activity read still waits for the status block
   release();
@@ -1368,4 +1095,171 @@ test("a label's removal is over only once the ticket was read after it", async (
   release();
   await flush();
   expect(copy.inner.saving.size).toBe(0);
+});
+
+/** An overlay over the open ticket that a key closes, between two ticks; who gets the keyboard. */
+async function overlayCloses(whileOpen = () => {}) {
+  const front: any = await import("../../../mods/bakers/core/front.js");
+  const Bakers = await load("bakers/main.js");
+  front.returnKeyboard();
+  env.shared["bakers.keyboard"] = null;
+  asCopy("over", () => mount(Bakers, { view: "none", overlay: "over-1" }));
+  whileOpen();
+  front.returnKeyboard();
+  retire("over");
+  front.returnKeyboard();
+  await flush();
+  return front.keyboardAsked()?.by;
+}
+
+test("after an overlay closed over the edit form the field typed into has the keyboard again", async () => {
+  onTicket();
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  const title = copy.inner.doc.editor.inputs.input("title");
+  const description = copy.inner.doc.editor.inputs.input("description");
+  expect(await overlayCloses(() => title.blur())).toBe("detail");
+  expect(title.focused).toBe(true);
+  title.blur();
+  description.focus();
+  setSystemTime(new Date(Date.now() + 1000)); // a wish of its own
+  expect(await overlayCloses(() => description.blur())).toBe("detail");
+  expect(description.focused).toBe(true);
+  expect(title.focused).toBe(false);
+});
+
+test("an edit form that had lost the keyboard before the overlay does not get it", async () => {
+  onTicket();
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  const title = copy.inner.doc.editor.inputs.input("title");
+  title.blur(); // a press in the tree
+  expect(await overlayCloses()).toBe("tree");
+  expect(title.focused).toBe(false);
+});
+
+test("another ticket opened from an overlay over the edit form gives the tree the keyboard", async () => {
+  onTicket();
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  const title = copy.inner.doc.editor.inputs.input("title");
+  const other = () => {
+    title.blur();
+    tabs.openTicket("SHOP-56");
+  };
+  expect(await overlayCloses(other)).toBe("tree");
+});
+
+test("Projects and tickets from an overlay over the edit form gives the tree the keyboard", async () => {
+  const { showTree }: any = await import("../../../mods/bakers/core/front.js");
+  onTicket();
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  const title = copy.inner.doc.editor.inputs.input("title");
+  const toTree = () => {
+    title.blur();
+    showTree();
+  };
+  expect(await overlayCloses(toTree)).toBe("tree");
+});
+
+test("the field typed into stays known when the other one tells later that it lost the keyboard", async () => {
+  onTicket();
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  const { inputs } = copy.inner.doc.editor;
+  inputs.input("description").focus();
+  inputs.input("title").blur();
+  expect(inputs.focused).toBe(true);
+});
+
+test("an edit form left for another ticket is no longer typed into", async () => {
+  onTicket();
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  for (const id of ["SHOP-56", "SHOP-41"]) {
+    share("bakers.selected", id);
+    await flush();
+  }
+  expect(find(copy.render(), "title")).toBeDefined(); // no form
+  expect(await overlayCloses()).toBe("tree");
+});
+
+test("without the sidebar an edit form that had lost the keyboard does not get it back", async () => {
+  onTicket();
+  findNode(env.layout, "sidebar").hidden = true;
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  const title = copy.inner.doc.editor.inputs.input("title");
+  title.blur(); // a press in Properties
+  expect(await overlayCloses()).toBe("detail");
+  expect(title.focused).toBe(false);
+});
+
+test("Esc in the edit form, and a sent one, give the tree the keyboard", async () => {
+  onTicket();
+  const copy = await panel();
+  for (const keystroke of ["escape", "cmd-enter"]) {
+    click(find(copy.render(), "title"));
+    expect(copy.inner.doc.editor).not.toBe(null);
+    env.shared["bakers.keyboard"] = null;
+    key(find(copy.render(), "ticket-panel"), keystroke);
+    await flush();
+    expect(copy.inner.doc.editor).toBe(null);
+    expect(env.shared["bakers.keyboard"]).toMatchObject({ by: "tree" });
+  }
+});
+
+test("a form sent and left meanwhile takes no keyboard once it is saved", async () => {
+  onTicket();
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  const { inputs } = copy.inner.doc.editor;
+  env.shared["bakers.keyboard"] = null;
+  key(find(copy.render(), "ticket-panel"), "cmd-enter");
+  inputs.input("title").blur(); // a press in a terminal
+  await flush();
+  expect(copy.inner.doc.editor).toBe(null);
+  expect(env.shared["bakers.keyboard"]).toBe(null);
+});
+
+test("a form saved under an overlay leaves the keyboard to the tree", async () => {
+  onTicket();
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  const { inputs } = copy.inner.doc.editor;
+  const send = () => {
+    key(find(copy.render(), "ticket-panel"), "cmd-enter");
+    inputs.input("title").blur(); // the overlay has the keyboard
+  };
+  const front: any = await import("../../../mods/bakers/core/front.js");
+  front.returnKeyboard();
+  env.shared["bakers.keyboard"] = null;
+  const Bakers = await load("bakers/main.js");
+  asCopy("above", () => mount(Bakers, { view: "none", overlay: "above-1" }));
+  send();
+  await flush();
+  expect(copy.inner.doc.editor).toBe(null);
+  retire("above");
+  front.returnKeyboard();
+  expect(front.keyboardAsked()).toMatchObject({ by: "tree" });
+});
+
+test("a press on a field's edge gives the field the keyboard", async () => {
+  onTicket();
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  const { inputs } = copy.inner.doc.editor;
+  find(copy.render(), "field-description").calls["on_mouse_down:left"]?.[1]({}, {});
+  expect(inputs.input("description").focused).toBe(true);
+});
+
+test("a press in the edit form does not reach the frame, which would take the keyboard", async () => {
+  onTicket();
+  const copy = await panel();
+  click(find(copy.render(), "title"));
+  let stopped = 0;
+  const press = find(copy.render(), "editor").calls["on_mouse_down:left"];
+  press?.[1]({}, { stop_propagation: () => stopped++ });
+  expect(stopped).toBe(1);
 });

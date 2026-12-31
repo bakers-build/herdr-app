@@ -4,12 +4,12 @@
 // draws it in its first frame (ui/form/dialog.js).
 import { classify } from "../../core/errors.js";
 import * as commands from "../commands.js";
-import { offeredRunners } from "../rules.js";
+import { offeredRunners, ONLY_READS } from "../rules.js";
 import { labelsOf, requestThreads } from "../store.js";
 
 const MAX_TITLE = 255;
 const WORKTREE = [
-  "Without its own worktree a thread on the host only reads.",
+  ONLY_READS,
   "An own worktree and an isolating runtime exclude each other: bakers ends such a thread.",
 ].join(" ");
 
