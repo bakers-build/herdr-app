@@ -125,6 +125,22 @@ test("shows the merge base with next as before and HEAD as after", () => {
   expect(repo.git("status", "--porcelain")).toBe("");
 });
 
+test("the container keeps Herdr's builds in the folder of this machine", () => {
+  const was = process.env.HERDR_BUILDS;
+  const builds = join(repo.dir, "assets-ai", "builds");
+  process.env.HERDR_BUILDS = builds;
+  try {
+    shoot();
+  } finally {
+    if (was === undefined) delete process.env.HERDR_BUILDS;
+    else process.env.HERDR_BUILDS = was;
+  }
+  const args = calls.find((c) => c.args[0] === "run")?.args ?? [];
+  expect(args[args.indexOf(`${builds}:${builds}`) - 1]).toBe("-v");
+  expect(args[args.indexOf(`HERDR_BUILDS=${builds}`) - 1]).toBe("-e");
+  expect(existsSync(builds)).toBe(true); // made here, so it does not belong to root
+});
+
 test("new shots replace the old ones", () => {
   mkdirSync(site(), { recursive: true });
   writeFileSync(join(site(), "old-after.png"), "old");

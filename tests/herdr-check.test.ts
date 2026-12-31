@@ -1,9 +1,17 @@
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  buildsDir,
   buildUrl,
   checkMods,
   checksumOk,
@@ -53,6 +61,9 @@ test("herdr-core comes from Herdr's releases for the pinned version", () => {
   );
 });
 
+/** An empty folder for kept builds. */
+const cache = () => mkdtempSync(join(tmpdir(), "herdr-builds-"));
+
 /** A herdr-core tarball like Herdr's: the binary at the top, printing its arguments. */
 function coreTarball(): Uint8Array {
   const dir = mkdtempSync(join(tmpdir(), "herdr-core-tar-"));
@@ -72,7 +83,7 @@ test("downloadCore verifies and unpacks the pinned Linux herdr-core", async () =
   const bin = await downloadCore(
     "0.1.23",
     { "linux-x86_64": sha(bytes) },
-    { fetch, platform: "linux", arch: "x64" },
+    { fetch, platform: "linux", arch: "x64", cache: cache() },
   );
   expect(asked).toEqual(["https://releases.herdr.dev/core/0.1.23/herdr-core-linux-x86_64.tar.gz"]);
   expect(bin.endsWith("/herdr-core")).toBe(true);
@@ -85,11 +96,11 @@ test("downloadCore refuses a wrong checksum or another OS", async () => {
     downloadCore(
       "0.1.23",
       { "linux-x86_64": "0".repeat(64) },
-      { fetch: ok, platform: "linux", arch: "x64" },
+      { fetch: ok, platform: "linux", arch: "x64", cache: cache() },
     ),
   ).rejects.toThrow(/checksum/);
   await expect(
-    downloadCore("0.1.23", {}, { fetch: ok, platform: "darwin", arch: "arm64" }),
+    downloadCore("0.1.23", {}, { fetch: ok, platform: "darwin", arch: "arm64", cache: cache() }),
   ).rejects.toThrow(/herdr-core/);
 });
 
@@ -114,7 +125,7 @@ test("download verifies and unpacks the pinned Linux build", async () => {
   const bin = await download(
     "0.1.16",
     { "linux-x86_64": sha(bytes) },
-    { fetch, platform: "linux", arch: "x64" },
+    { fetch, platform: "linux", arch: "x64", cache: cache() },
   );
   expect(asked).toEqual(["https://releases.herdr.dev/app/0.1.16/herdr-app-linux-x86_64.tar.gz"]);
   expect(Bun.spawnSync([bin, "check", "x"]).stdout.toString()).toBe("fake check x\n");
@@ -123,7 +134,7 @@ test("download verifies and unpacks the pinned Linux build", async () => {
 test("download refuses a build with the wrong checksum, a failed request or another OS", async () => {
   const bytes = tarball();
   const ok = async () => new Response(bytes);
-  const opts = { platform: "linux", arch: "x64" };
+  const opts = { platform: "linux", arch: "x64", cache: cache() };
   await expect(
     download("0.1.16", { "linux-x86_64": "0".repeat(64) }, { ...opts, fetch: ok }),
   ).rejects.toThrow(/checksum/);
@@ -133,8 +144,69 @@ test("download refuses a build with the wrong checksum, a failed request or anot
     download("0.1.16", { "linux-x86_64": sha(bytes) }, { ...opts, fetch: gone }),
   ).rejects.toThrow(/HTTP 404/);
   await expect(
-    download("0.1.16", {}, { fetch: ok, platform: "darwin", arch: "arm64" }),
+    download("0.1.16", {}, { fetch: ok, platform: "darwin", arch: "arm64", cache: cache() }),
   ).rejects.toThrow(/HERDR_APP/);
+});
+
+/** Downloads of one tarball into one folder of kept builds, and what was asked of the net. */
+function keeping(bytes = tarball()) {
+  const asked: string[] = [];
+  const dir = cache();
+  const fetch = async (url: string) => {
+    asked.push(url);
+    return new Response(bytes);
+  };
+  const host = { fetch, platform: "linux", arch: "x64", cache: dir };
+  const get = (version = "0.1.16", builds = { "linux-x86_64": sha(bytes) }) =>
+    download(version, builds, host);
+  return { asked, dir, get, host };
+}
+const runs = (bin: string) => Bun.spawnSync([bin, "x"]).stdout.toString() === "fake x\n";
+
+test("a kept build is not fetched again", async () => {
+  const k = keeping();
+  const bins = [await k.get(), await k.get()];
+  expect(k.asked).toHaveLength(1);
+  expect(bins.map(runs)).toEqual([true, true]);
+  expect(bins[0]).not.toBe(bins[1]); // unpacked afresh
+  expect(readdirSync(k.dir)).toEqual(["herdr-app-0.1.16-linux-x86_64.tar.gz"]);
+});
+
+test("a damaged kept build is fetched again", async () => {
+  const k = keeping();
+  await k.get();
+  writeFileSync(join(k.dir, "herdr-app-0.1.16-linux-x86_64.tar.gz"), "x");
+  expect(runs(await k.get())).toBe(true);
+  expect(k.asked).toHaveLength(2);
+  await k.get();
+  expect(k.asked).toHaveLength(2); // the good one was kept in its place
+});
+
+test("another version is another file", async () => {
+  const k = keeping();
+  await k.get("0.1.16");
+  await k.get("0.1.17");
+  expect(k.asked).toEqual([buildUrl("0.1.16", "linux-x86_64"), buildUrl("0.1.17", "linux-x86_64")]);
+});
+
+test("a refused download is not kept", async () => {
+  const k = keeping();
+  await expect(k.get("0.1.16", { "linux-x86_64": "0".repeat(64) })).rejects.toThrow(/checksum/);
+  expect(readdirSync(k.dir)).toEqual([]);
+});
+
+test("a folder that cannot be written keeps nothing, and the build is used all the same", async () => {
+  const k = keeping();
+  const file = join(k.dir, "file");
+  writeFileSync(file, "");
+  k.host.cache = join(file, "builds"); // below a file no folder can be made
+  expect(runs(await k.get())).toBe(true);
+});
+
+test("builds are kept in HERDR_BUILDS, else in the user's cache folder", () => {
+  expect(buildsDir({ HERDR_BUILDS: "/b", XDG_CACHE_HOME: "/c" }, "/h")).toBe("/b");
+  expect(buildsDir({ XDG_CACHE_HOME: "/c" }, "/h")).toBe("/c/herdr-bakers");
+  expect(buildsDir({}, "/h")).toBe("/h/.cache/herdr-bakers");
 });
 
 test("checkMods runs herdr-app check on each mod with a mod.json and fails if one fails", () => {

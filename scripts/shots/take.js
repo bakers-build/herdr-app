@@ -6,6 +6,7 @@
 //   npm run shots
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderSite, shotsDir, ticketOf, UI_PATHS } from "./site.js";
@@ -36,6 +37,15 @@ function user(/** @type {Run} */ run) {
   return gid ? [...me, "--group-add", gid] : me;
 }
 
+/** The arguments that keep the pinned Herdr's downloads on this machine, where scripts/check/herdr-check.ts
+ *  keeps them too; made here, or Docker would make the folder as root. */
+function builds() {
+  const { HERDR_BUILDS, XDG_CACHE_HOME } = process.env;
+  const dir = HERDR_BUILDS || join(XDG_CACHE_HOME || join(homedir(), ".cache"), "herdr-bakers");
+  mkdirSync(dir, { recursive: true });
+  return ["-v", `${dir}:${dir}`, "-e", `HERDR_BUILDS=${dir}`];
+}
+
 /** xvfb-run folds stderr into stdout; past it on 9, so progress shows and stdout holds the reason. */
 const XVFB = 'exec xvfb-run -a -s "$0" sh -c \'exec "$@" 2>&9\' sh "$@" 9>&2';
 
@@ -47,6 +57,7 @@ function shoot({ root, run, before, out, ticket }) {
   const screen = `-screen 0 ${SIZE.width}x${SIZE.height}x24`;
   const args = [
     ["run", "--rm", "--init", "--network", "host", ...user(run), ...ca.run, "-e", "HOME=/tmp"],
+    builds(),
     ["-v", `${SOCKET}:${SOCKET}`, "-v", `${root}:${root}`, "-w", root, IMAGE],
     ["sh", "-c", XVFB, screen, "bun", "tests/shots/run.ts", before, root, out, ticket],
   ];
