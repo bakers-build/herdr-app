@@ -1,5 +1,15 @@
 import { afterEach, expect, test } from "bun:test";
-import { chmod, mkdtemp, readFile, readdir, rm, mkdir, stat, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  mkdir,
+  stat,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -632,6 +642,39 @@ test("a settings.json that cannot be opened is left alone and named", async () =
   const lines: string[] = [];
   await install({ ...quiet(), log: (l: string) => lines.push(l) });
   expect(lines).toContain("kept settings.json: not readable, the bakers theme is not set");
+});
+
+// Settings kept in a dotfiles repository or by a system manager are read-only, often behind a link.
+for (const linked of [false, true])
+  test(`a read-only settings.json is left alone and named: ${linked ? "a link" : "a file"}`, async () => {
+    await freshHome();
+    const settings = join(home, "settings.json");
+    const file = linked ? join(home, "managed.json") : settings;
+    await writeFile(file, '{ "zoom": 1.2 }');
+    await chmod(file, 0o444);
+    if (linked) await symlink(file, settings);
+    const kept = "kept settings.json: not writable, the bakers theme is not set";
+
+    const lines: string[] = [];
+    const { written } = await install({ ...quiet(), log: (l: string) => lines.push(l) });
+    expect(lines).toContain(kept);
+    expect(written).not.toContain(settings);
+    expect(await text("settings.json")).toBe('{ "zoom": 1.2 }');
+    expect(await exists(join(home, "layouts", "bakers.json"))).toBe(true);
+    expect(await exists(join(home, "keys.json"))).toBe(true);
+
+    lines.length = 0;
+    await install({ ...quiet(), dryRun: true, log: (l: string) => lines.push(l) });
+    expect(lines).toContain(kept);
+    expect(lines).not.toContain(`would write ${settings}`);
+  });
+
+test("--dry-run without a Herdr home says to start Herdr first", async () => {
+  await freshHome();
+  const none = join(home, "none");
+  await expect(install({ ...quiet(), home: none, dryRun: true })).rejects.toThrow(
+    `no layouts/main.json in ${none}: start Herdr once first`,
+  );
 });
 
 test("--dry-run names the themes and settings.json and writes nothing", async () => {

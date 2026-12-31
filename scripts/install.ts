@@ -7,7 +7,18 @@
 // back over the file, and each copied file hot-reloads the mod, stranding its script tasks.
 // Idempotent; --dry-run writes nothing and quits nothing.
 //   bun run install:herdr [--dry-run] [--from <layout>]
-import { cp, mkdir, readdir, readFile, rm, rmdir, writeFile } from "node:fs/promises";
+import {
+  access,
+  constants,
+  cp,
+  lstat,
+  mkdir,
+  readdir,
+  readFile,
+  rm,
+  rmdir,
+  writeFile,
+} from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -222,15 +233,31 @@ async function bringThemes(o: Required<Options>, repo: string, written: string[]
   }
 }
 
+const isMissing = (path: string) =>
+  lstat(path).then(
+    () => false,
+    (e) => e.code === "ENOENT",
+  );
+
+/** What a file answers that is not ours to write: its mode, a lock on it, a read-only disk. */
+const READ_ONLY = new Set(["EACCES", "EPERM", "EROFS"]);
+
 async function nameTheme(o: Required<Options>, written: string[]) {
   const path = join(o.home, "settings.json");
   const before = await read(path);
   // read() gives null for a missing file and for one it may not open; only the first is ours to write.
-  const missing = before === null && !(await readdir(o.home)).includes("settings.json");
+  const missing = before === null && (await isMissing(path));
   const { text, why } =
     before === null && !missing ? { text: null, why: "unreadable" } : withTheme(before);
   if (why === "unreadable") o.log("kept settings.json: not readable, the bakers theme is not set");
-  if (text !== null) await update(path, before, text, o, written);
+  if (text === null) return;
+  try {
+    if (!missing) await access(path, constants.W_OK); // a dry run writes nothing, yet says so too
+    await update(path, before, text, o, written);
+  } catch (e) {
+    if (!READ_ONLY.has((e as NodeJS.ErrnoException).code ?? "")) throw e;
+    o.log("kept settings.json: not writable, the bakers theme is not set");
+  }
 }
 
 export async function install(options: Options = {}) {

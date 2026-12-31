@@ -26,7 +26,7 @@ of date or the copy's bytes do not match `source.json`; no checkout of bakers-bu
    | a text style's size or line height; its family and weight come from the token | `type` |
    | paddings, margins, gaps | `space` |
    | corners | `radius` |
-   | heights of rows, bars and controls | `row` |
+   | heights of rows, bars and controls inside a view (not of Herdr's layout blocks, see below) | `row` |
    | a color Herdr has no name for (state pills, ticket types) | `own` |
 
 2. Write the generated files and read what changed:
@@ -36,7 +36,16 @@ of date or the copy's bytes do not match `source.json`; no checkout of bakers-bu
    git diff mods/bakers/themes mods/bakers/ui/tokens.js
    ```
 
-3. Run `bun run check`, commit, then take the [shots](screenshots.md): `npm run shots`.
+3. Two tests hold the agreed values, so that none changes unnoticed. Bring them along:
+
+   - a text style's size, or anything in `space`, `radius` or `row`: the expected value in `tests/tokens/generate.test.ts`;
+   - what the views draw: `bun test tests/golden.test.ts --update-snapshots`, then read the snapshot's diff. It may hold
+     the changed value only.
+4. Run `bun run check`, commit, then take the [shots](screenshots.md): `npm run shots`.
+
+The blocks Herdr's layout gives a fixed height are plain numbers beside their layout: the tab bar (40), the side tabs (36)
+and the run's header (32) in `scripts/layout.js`, the run's header again in `mods/bakers/ticket/terminal.js`, the terminal
+overlay's bar (40) in `mods/bakers/core/router.js`. When you change `row.bar` or `row.bar_sm`, change these too.
 
 A name that is new in the mapping is there for the views at once: `space.<name>`, `radius.<name>`, `row.<name>`,
 `type.<name>` and `own().<name>` from `ui/theme.js`.
@@ -112,6 +121,8 @@ The terminal keeps the font of the person's Herdr settings; the mod never sets i
 1. A theme picked in Herdr (or with `herdr-app do app.theme --name moss`). Herdr keeps it with the layout, also after an update of
    the mod. It takes the half it fits: a dark theme shows in dark mode, and the other mode keeps its own.
 2. The `theme` in the person's `settings.json`. The installer leaves any theme named there alone.
+   It also leaves a file alone that it cannot read or write, and says so; name the pair there yourself:
+   `"theme": { "light": "bakers-light", "dark": "bakers-dark" }`.
 3. The bakers themes: the installer copies them to `themes/` each time and names them in `settings.json` only
    when no theme is named there.
 
