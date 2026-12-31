@@ -14,6 +14,8 @@ import "./harness";
 const ROOT = resolve(import.meta.dir, "../mods/bakers");
 const FRAMEWORK = ["core", "form", "list", "ui"];
 const MODULES = ["ticket", "runner", "machine", "project", "thread", "shell"];
+/** Folders without code. */
+const ASSETS = ["fonts", "themes"];
 const PUBLIC = ["model.js", "state.js", "store.js", "presenter", "list"];
 
 async function files(dir: string): Promise<string[]> {
@@ -50,6 +52,7 @@ test("the mod is main.js, the framework and the modules", async () => {
   const tops = (await readdir(ROOT)).filter((n) => !n.startsWith(".")).sort();
   expect(tops).toEqual([
     "core",
+    "fonts",
     "form",
     "list",
     "machine",
@@ -189,7 +192,8 @@ test("no routes.js exists: routes are defined in register.js", async () => {
 async function domain() {
   const tops = await readdir(ROOT, { withFileTypes: true });
   return tops
-    .filter((e) => e.isDirectory() && !e.name.startsWith(".") && !FRAMEWORK.includes(e.name))
+    .filter((e) => e.isDirectory() && !e.name.startsWith("."))
+    .filter((e) => ![...FRAMEWORK, ...ASSETS].includes(e.name))
     .map((e) => e.name)
     .sort();
 }
