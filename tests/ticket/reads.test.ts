@@ -1,0 +1,436 @@
+// What is read of tickets, runs and comments after a signal, after a change here and on Refresh:
+// the window's tasks over the fake server, whose requests are counted.
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { activeSpace, backend, read, resetMod } from "../fixtures/shop";
+import { cx, env, fetched, find, flush, load, mount, reset, texts } from "../harness";
+
+const stale: any = await import("../../mods/bakers/core/stale.js");
+const tickets: any = await import("../../mods/bakers/ticket/store.js");
+const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
+const { get }: any = await import("../../mods/bakers/core/registry.js");
+const { share, version }: any = await import("../../mods/bakers/core/signal.js");
+
+const T = Date.parse("2026-12-31T10:00:00Z");
+const iso = (s: number) => new Date(T + s * 1000).toISOString();
+const run = (id: string, o: any = {}) => ({
+  id,
+  state: "running",
+  agent: "claude",
+  started_at: iso(0),
+  closed: false,
+  runner: "c1",
+  changed: iso(0),
+  ...o,
+});
+const ticket = (n: number, o: any = {}) => ({
+  id: `w${n}`,
+  identifier: `SHOP-${n}`,
+  title: `Title ${n}`,
+  state: "working",
+  labels: [],
+  changed: iso(0),
+  ...o,
+});
+const comment = (id: string, s: number, o: any = {}) => ({
+  id,
+  type: "comment",
+  author: "You",
+  created: iso(s),
+  body: `Body ${id}`,
+  ...o,
+});
+const bodies = read as Record<string, any>;
+
+beforeEach(() => {
+  reset();
+  resetMod();
+});
+afterEach(() => {
+  for (const k of Object.keys(bodies)) if (k.startsWith("w")) delete bodies[k];
+});
+
+/** The server's tickets: a test changes the list between two reads. */
+let server: any[];
+/** The window with its tasks, the first load done; `selected` is in front. */
+async function start(list: any[], selected: string | null = null) {
+  server = list;
+  activeSpace();
+  backend({ jsonapi: { tickets: server } });
+  open(selected);
+  for (const task of ["ticket.refresh", "shell.asked"]) void get("window.task", task).run(cx());
+  await flush();
+  env.calls.length = 0;
+}
+/** The user has this ticket in front, or none. */
+function open(id: string | null) {
+  env.shared["bakers.front"] = null;
+  findNode(env.layout, "center").active = id ? "detail-ticket" : "main";
+  share("bakers.selected", id);
+}
+/** The window's tick, later than any gathering. */
+const tick = async (ms = 1000) => {
+  void stale.serve(Date.now() + ms);
+  await flush();
+};
+const signalled = async () => {
+  env.calls.length = 0;
+  stale.written();
+  await tick();
+};
+const shown = () =>
+  tickets
+    .getStore()
+    .records()
+    .map((r: any) => r.id)
+    .sort();
+const sent = () => fetched().filter((u) => /\/jsonapi\/bb_(ticket|run|comment|thread)\//.test(u));
+/** Full lists: every open ticket. */
+const lists = () => sent().filter((u) => u.includes("[path]=closed&"));
+/** Full reads of one ticket. */
+const wholes = (id: string) => sent().filter((u) => u.includes(`/bb_ticket/bb_ticket/${id}`));
+const comments = () => sent().filter((u) => u.includes("/bb_comment/"));
+const put = (n: number, o: any) =>
+  Object.assign(
+    server.find((t) => t.id === `w${n}`),
+    o,
+  );
+
+test("a ticket created elsewhere shows after written(), and no list is read", async () => {
+  await start([ticket(1)]);
+  server.push(ticket(2, { changed: iso(100) }));
+  await signalled();
+  expect(shown()).toEqual(["SHOP-1", "SHOP-2"]);
+  expect(lists()).toEqual([]);
+  // the two questions, the row and its runs
+  expect(sent()).toHaveLength(4);
+});
+
+test("a ticket closed elsewhere leaves the tree", async () => {
+  await start([ticket(1), ticket(2)]);
+  put(2, { state: "done", closed: true, changed: iso(100) });
+  await signalled();
+  expect(shown()).toEqual(["SHOP-1"]);
+  expect(tickets.getStore().closedChanges().rows).toMatchObject([{ uuid: "w2", closed: true }]);
+});
+
+test("a ticket closed and opened again is back with its runs", async () => {
+  await start([ticket(1), ticket(2, { runs: [run("r1")] })]);
+  put(2, { state: "done", closed: true, changed: iso(100) });
+  await signalled();
+  put(2, { state: "working", closed: false, changed: iso(200) });
+  await signalled();
+  expect(shown()).toEqual(["SHOP-1", "SHOP-2"]);
+  expect(tickets.getStore().byId("SHOP-2").run?.uuid).toBe("r1");
+  expect(tickets.getStore().closedChanges().rows).toMatchObject([{ uuid: "w2", closed: false }]);
+});
+
+test("the selected ticket stays when it was closed, and is read in full", async () => {
+  await start([ticket(1), ticket(2)], "SHOP-2");
+  put(2, { state: "done", closed: true, changed: iso(100) });
+  await signalled();
+  expect(shown()).toEqual(["SHOP-1", "SHOP-2"]);
+  expect(tickets.getStore().cached("SHOP-2").ticket.state).toBe("done");
+  expect(wholes("w2")).toHaveLength(1);
+});
+
+test("only the changed rows are replaced, and My runs follows", async () => {
+  await start([ticket(1), ticket(2)]);
+  const [one] = tickets.getStore().tickets.filter((t: any) => t.id === "w1");
+  put(2, { runs: [run("r1", { changed: iso(100) })] });
+  await signalled();
+  expect(tickets.getStore().tickets.find((t: any) => t.id === "w1")).toBe(one);
+  expect(env.shared["bakers.myRuns"]).toMatchObject({ ids: ["SHOP-2"] });
+});
+
+test("a new comment on the open ticket comes alone", async () => {
+  bodies.w1 = { comments: [comment("k1", 0)] };
+  await start([ticket(1)], "SHOP-1");
+  bodies.w1.comments.push(comment("k2", 100, { type: "plan" }));
+  await signalled();
+  expect(comments()).toHaveLength(1);
+  expect(wholes("w1")).toEqual([]);
+  const detail = tickets.getStore().cached("SHOP-1");
+  expect(detail.comments.map((c: any) => [c.id, c.body])).toEqual([
+    ["k1", "Body k1"],
+    ["k2", "Body k2"],
+  ]);
+  expect(detail.ticket.comments).toEqual(detail.comments);
+});
+
+test("a heartbeat neither redraws nor reads the open ticket", async () => {
+  const runs = ["r1", "r2", "r3"].map((id) => run(id, { state: "done", closed: true }));
+  bodies.w1 = { comments: [comment("k1", 0)] };
+  await start([ticket(1, { runs })], "SHOP-1");
+  runs[1].changed = iso(100); // its lease was renewed
+  runs.reverse();
+  const before = version();
+  const rev = tickets.getStore().rev("SHOP-1");
+  await signalled();
+  expect(sent().length).toBeGreaterThan(0);
+  expect(version()).toBe(before);
+  expect(tickets.getStore().rev("SHOP-1")).toBe(rev);
+  expect(wholes("w1")).toEqual([]);
+});
+
+test("a refresh that answers after a round keeps the round's rows", async () => {
+  await start([ticket(1), ticket(2), ticket(3)]);
+  const store = tickets.getStore();
+  const real = env.fetch;
+  let release = () => {};
+  const gate = new Promise<void>((ok) => {
+    release = ok;
+  });
+  // the lists answer from now, but late
+  env.fetch = async (url: string, o?: any) => {
+    const answer = await real(url, o);
+    if (decodeURIComponent(url).includes("[path]=closed&")) await gate;
+    return answer;
+  };
+  const refresh = store.refresh();
+  await flush(4);
+  put(1, { title: "Newer", changed: iso(100) });
+  put(2, { state: "done", closed: true, changed: iso(100) });
+  await store.readChanges();
+  release();
+  await refresh;
+  expect(store.byId("SHOP-1").title).toBe("Newer");
+  expect(shown()).toEqual(["SHOP-1", "SHOP-3"]);
+});
+
+test("a failed round keeps the rows, shows the failure and asks from the same time next", async () => {
+  await start([ticket(1)]);
+  const real = env.fetch;
+  env.fetch = (async () => new Response("down", { status: 500 })) as any;
+  server.push(ticket(2, { changed: iso(100) }));
+  await signalled();
+  expect(shown()).toEqual(["SHOP-1"]);
+  expect(tickets.loadError()?.message).toContain("500");
+  const asked = sent();
+  env.calls.length = 0;
+  for (let s = 1; s <= 10; s++) await tick(s * 1000);
+  expect(sent()).toEqual([]);
+  env.fetch = real;
+  await signalled();
+  expect(sent()).toEqual(expect.arrayContaining(asked));
+  expect(shown()).toEqual(["SHOP-1", "SHOP-2"]);
+  expect(tickets.loadError()).toBeNull();
+});
+
+test("a round that never answers has failed after 30 s; the next good one clears it", async () => {
+  await start([ticket(1)]);
+  const real = env.fetch;
+  env.fetch = () => new Promise(() => {});
+  await signalled();
+  expect(tickets.loadError()).toBeNull();
+  await tick(32_000);
+  expect(tickets.loadError()).toMatchObject({ offline: true });
+  env.fetch = real;
+  await signalled();
+  expect(tickets.loadError()).toBeNull();
+});
+
+test("the open ticket's failed comments show with it and are not read in a loop", async () => {
+  bodies.w1 = { comments: [comment("k1", 0)] };
+  await start([ticket(1)], "SHOP-1");
+  mount(await load("bakers/main.js"), { view: "ticket.context" });
+  await flush();
+  const real = env.fetch;
+  env.fetch = (url: string, o?: any) =>
+    url.includes("bb_comment")
+      ? Promise.resolve(new Response("down", { status: 500 }))
+      : real(url, o);
+  await signalled();
+  expect(tickets.getStore().failureOf("SHOP-1")?.message).toContain("500");
+  expect(comments()).toHaveLength(1);
+  for (let s = 1; s <= 5; s++) await tick(s * 1000);
+  expect(comments()).toHaveLength(1);
+  env.fetch = real;
+  await signalled();
+  expect(tickets.getStore().failureOf("SHOP-1")).toBeNull();
+});
+
+test("an entry gone from the server goes on Refresh only", async () => {
+  await start([ticket(1), ticket(2)]);
+  server.pop();
+  await signalled();
+  expect(shown()).toEqual(["SHOP-1", "SHOP-2"]);
+  tickets.requestRefresh();
+  await flush();
+  expect(lists().length).toBeGreaterThan(0);
+  expect(shown()).toEqual(["SHOP-1"]);
+});
+
+/** The panel on SHOP-1, with SHOP-2 read before it. */
+async function twoRead() {
+  bodies.w1 = { comments: [comment("k1", 0)] };
+  bodies.w2 = { comments: [comment("k2", 0)] };
+  await start([ticket(1), ticket(2)], "SHOP-2");
+  mount(await load("bakers/main.js"), { view: "ticket.context" });
+  await flush();
+  open("SHOP-1");
+  await flush();
+}
+
+test("a ticket that is not open is read when it is opened", async () => {
+  await twoRead();
+  put(2, { title: "Newer", changed: iso(100) });
+  await signalled();
+  expect(wholes("w2")).toEqual([]);
+  expect(tickets.getStore().staleOf("SHOP-2")).toBe("all");
+  env.calls.length = 0;
+  open("SHOP-2");
+  await flush();
+  expect(wholes("w2")).toHaveLength(1);
+  expect(tickets.getStore().staleOf("SHOP-2")).toBeNull();
+  env.calls.length = 0;
+  open("SHOP-1");
+  await flush();
+  open("SHOP-2");
+  await flush();
+  expect(wholes("w2")).toEqual([]);
+});
+
+test("one with nothing but new comments asks only for those", async () => {
+  await twoRead();
+  bodies.w2.comments.push(comment("k3", 100));
+  await signalled();
+  expect(comments()).toHaveLength(1); // the open ticket's
+  env.calls.length = 0;
+  open("SHOP-2");
+  await flush();
+  expect(comments()).toHaveLength(1);
+  expect(wholes("w2")).toEqual([]);
+  expect(
+    tickets
+      .getStore()
+      .cached("SHOP-2")
+      .comments.map((c: any) => c.id),
+  ).toEqual(["k2", "k3"]);
+});
+
+test("comments not on screen are only marked, and read when the ticket is in front again", async () => {
+  await twoRead();
+  open(null);
+  env.shared["bakers.selected"] = "SHOP-1"; // still selected, behind Herdr's terminals
+  bodies.w1.comments.push(comment("k3", 100));
+  await signalled();
+  expect(comments()).toEqual([]);
+  findNode(env.layout, "center").active = "detail-ticket";
+  share("bakers.front", { front: "ticket", at: Date.now() });
+  await flush();
+  expect(comments()).toHaveLength(1);
+  expect(tickets.getStore().cached("SHOP-1").comments).toHaveLength(2);
+});
+
+test("a stale ticket opened from an overlay is asked for once", async () => {
+  await twoRead();
+  put(2, { changed: iso(100) });
+  bodies.w2.comments.push(comment("k3", 100));
+  await signalled();
+  env.calls.length = 0;
+  env.props = { overlay: "o1" };
+  open("SHOP-2");
+  await flush();
+  const at = version();
+  env.props = {};
+  get("window.task", "shell.asked"); // the status block takes what the overlay's call left
+  const { takeWork }: any = await import("../../mods/bakers/core/signal.js");
+  takeWork(cx());
+  await flush();
+  expect(wholes("w2")).toHaveLength(1);
+  expect(version()).toBeLessThan(at + 10);
+  const rest = version();
+  await flush();
+  expect(version()).toBe(rest);
+});
+
+test("a hanging read of the user's name does not fail the Refresh", async () => {
+  await start([ticket(1)]);
+  tickets.getStore().user = null;
+  const real = env.fetch;
+  env.fetch = (url: string, o?: any) =>
+    /\/jsonapi\/?(\?|$)|\/user\/user/.test(url) ? new Promise(() => {}) : real(url, o);
+  const before = stale.fullAt();
+  await new Promise((r) => setTimeout(r, 2));
+  tickets.requestRefresh();
+  await flush();
+  expect(stale.refreshing()).toBe(false);
+  expect(stale.fullAt()).toBeGreaterThan(before);
+  await tick(31_000);
+  expect(tickets.loadError()).toBeNull();
+});
+
+test("the start's own load counts as a full read, a failed one does not", async () => {
+  await start([ticket(1)]);
+  expect(stale.fullAt()).toBe(tickets.getStore().updated);
+  reset();
+  resetMod();
+  activeSpace();
+  env.fetch = (async () => new Response("down", { status: 500 })) as any;
+  void get("window.task", "ticket.refresh").run(cx());
+  await flush();
+  expect(stale.fullAt()).toBeNull();
+});
+
+test("a signal during the start's load waits for it and reads no second list", async () => {
+  activeSpace();
+  server = [ticket(1)];
+  backend({ jsonapi: { tickets: server } });
+  const real = env.fetch;
+  let release = () => {};
+  const gate = new Promise<void>((ok) => {
+    release = ok;
+  });
+  env.fetch = async (url: string, o?: any) => {
+    await gate;
+    return real(url, o);
+  };
+  void get("window.task", "ticket.refresh").run(cx());
+  await flush(4);
+  stale.written();
+  await tick();
+  release();
+  await flush();
+  expect(lists()).toHaveLength(1);
+  expect(tickets.getStore().loading).toBe(false);
+});
+
+test("selection, filter and unfolded projects stay after Refresh", async () => {
+  await start([ticket(1), ticket(2)], "SHOP-1");
+  const { setFilter, currentFilter }: any = await import("../../mods/bakers/ticket/filter.js");
+  env.shared["bakers.unfolded"] = ["p1"];
+  setFilter({ state: "working" });
+  const filter = structuredClone(currentFilter());
+  const copy = mount(await load("bakers/main.js"), { view: "ticket.tree" });
+  await flush();
+  tickets.requestRefresh();
+  await flush();
+  expect(env.shared["bakers.selected"]).toBe("SHOP-1");
+  expect(currentFilter()).toEqual(filter);
+  expect(env.shared["bakers.unfolded"]).toEqual(["p1"]);
+  expect(texts(find(copy.render(), "tree-rows"))).toContain("SHOP-2");
+});
+
+test("Recently closed takes a ticket closed elsewhere without reading its page again", async () => {
+  await start([ticket(1), ticket(2), ticket(3, { state: "done", closed: true })]);
+  const { setFilter }: any = await import("../../mods/bakers/ticket/filter.js");
+  setFilter({ state: "closed", project: "p1" });
+  env.shared["bakers.unfolded"] = ["p1"];
+  const copy = mount(await load("bakers/main.js"), { view: "ticket.tree" });
+  await flush();
+  const has = () => texts(find(copy.render(), "tree-rows")).filter((t) => t.startsWith("SHOP-"));
+  expect(has()).toEqual(["SHOP-3"]);
+  put(2, { state: "done", closed: true, changed: iso(100) });
+  await signalled();
+  expect(has().sort()).toEqual(["SHOP-2", "SHOP-3"]);
+  expect(sent().filter((u) => u.includes("sort=-closed_date"))).toEqual([]);
+});
+
+test("100 ticks with nothing noted send no request", async () => {
+  await start([ticket(1, { runs: [run("r1")] })], "SHOP-1");
+  for (let i = 1; i <= 100; i++) {
+    void stale.serve(Date.now() + i * 250);
+    await flush(1);
+  }
+  expect(fetched()).toEqual([]);
+});

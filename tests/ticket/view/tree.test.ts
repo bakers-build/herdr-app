@@ -687,7 +687,7 @@ test("a closed page that fails, or hangs for 30 s, offers Retry", async () => {
   const good = env.fetch;
   for (const broken of [down, () => new Promise(() => {})] as any[]) {
     env.fetch = broken;
-    void store.refresh();
+    void store.getStore().refresh();
     await flush();
     fireTimers(30_000);
     await flush();

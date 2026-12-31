@@ -741,8 +741,8 @@ const noteNow = (field: string, text = "Saved", error = false, ticket = "SHOP-41
 
 /** The tickets read again, taken up by the panel. */
 async function refreshed() {
-  const { refresh }: any = await import("../../../mods/bakers/ticket/store.js");
-  await refresh();
+  const { getStore }: any = await import("../../../mods/bakers/ticket/store.js");
+  await getStore().refresh();
   await flush();
 }
 

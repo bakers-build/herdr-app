@@ -206,7 +206,7 @@ async function served(runs: any[]) {
   const ticket = { id: "t1", identifier: "SHOP-1", title: "x", state: "working", runs };
   backend({ jsonapi: { tickets: [ticket] } });
   await tickets.ready();
-  get("window.task", "ticket.requested").run(cx());
+  get("window.task", "shell.asked").run(cx());
   await flush();
   env.calls.length = 0;
   const task = watchTask();

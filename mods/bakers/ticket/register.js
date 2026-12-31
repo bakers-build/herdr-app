@@ -1,7 +1,6 @@
 // ticket/register: what the ticket module contributes to the registry: its routes, lists,
 // forms and the actions its menus run.
 import { define } from "../core/registry.js";
-import { follow } from "../core/signal.js";
 import Actions from "./view/actions.js";
 import Comment from "./view/comment.js";
 import Comments, { commentsLabel } from "./view/comments.js";
@@ -41,7 +40,8 @@ import closed from "./list/closed.js";
 import myRuns from "./list/my-runs.js";
 import open from "./list/open.js";
 import { setFilter } from "./filter.js";
-import { getStore, requestRefresh, serve } from "./store.js";
+import { reads } from "./reads.js";
+import { getStore, requestRefresh } from "./store.js";
 
 export function register() {
   // A ticket opens in the middle, never as a tab: the kind recognises leftover "<ID> <state>" tabs,
@@ -121,13 +121,7 @@ export function register() {
   });
   define("window.task", "ticket.refresh", windowTask());
   define("window.task", "ticket.leftover", { every: 1000, run: leftoverCloser() });
-  // what is asked for (a refresh, a ticket) is read here, also while the tree is not drawn
-  define("window.task", "ticket.requested", {
-    run: (/** @type {import("gpui-kit").AsyncContext} */ cx) => {
-      follow(cx, serve);
-      serve(cx);
-    },
-  });
+  define("reads", "ticket", reads); // what is stale is read in the window's tasks (core/stale.js)
   // a run that starts, ends or stops has its ticket read; a load past its deadline ends
   const watch = watchTask();
   define("window.task", "ticket.watch", { every: watch.every, run: () => watch.run() });

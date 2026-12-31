@@ -138,7 +138,7 @@ test("a requested refresh is read once by the window's own task", async () => {
   const before = reads();
   requestRefresh();
   expect(getStore().started).toBeNull(); // asking starts no read in the asking copy
-  const task = get("window.task", "ticket.requested");
+  const task = get("window.task", "shell.asked");
   expect(task?.every).toBeUndefined(); // it waits for the request, no timer looks for one
   task?.run(cx());
   await flush();
@@ -160,7 +160,7 @@ test("requested tickets are read by the window's own task, one that hangs holdin
   await ready();
   const updated = getStore().updated;
   const tick = () => get("window.task", "ticket.watch")?.run(); // ends what hangs
-  get("window.task", "ticket.requested")?.run(cx());
+  get("window.task", "shell.asked")?.run(cx());
   const serve = env.fetch;
   env.fetch = (url: string, opts?: any) =>
     url.includes("/bb_ticket/bb_ticket/u41") ? new Promise(() => {}) : serve(url, opts);
@@ -221,8 +221,9 @@ test("a full read and a request for the selected ticket read it once", async () 
 /** The requests that read tickets, their runs, their comments or their activity. */
 const ticketReads = () =>
   fetched().filter((u) => /bb_ticket|bb_run\/ticket|bb_comment|bb_activity/.test(u));
-/** One per full read. */
-const fullReads = () => fetched().filter((u) => u.includes("/bb_run/ticket")).length;
+/** One per full read; the newest change is asked for with a single row. */
+const fullReads = () =>
+  fetched().filter((u) => u.includes("/bb_run/ticket") && !u.includes("page[limit]=1&")).length;
 
 /** Ten minutes in which every timer fires and nothing else happens. */
 async function idle() {

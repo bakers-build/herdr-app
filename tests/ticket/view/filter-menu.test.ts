@@ -274,7 +274,7 @@ test("Project waits for the tickets, and says when they cannot be read", async (
   expect(store.getStore().updated).toBe(null);
   expect(items(copy)).toMatchObject([{ label: "Loading projects", disabled: true }]);
   env.fetch = async () => new Response("down", { status: 500 }) as any;
-  await store.refresh();
+  await store.getStore().refresh();
   await flush();
   expect(store.loadError()).not.toBe(null);
   expect(items(copy)).toMatchObject([

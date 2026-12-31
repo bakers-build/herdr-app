@@ -171,7 +171,7 @@ test("a save answered while an older refresh is still open keeps the new value",
   };
   const listed = () => store.getStore().tickets.find((t: any) => t.id === "u41").priority;
   await withRead({}, async () => {
-    const refresh = store.refresh();
+    const refresh = store.getStore().refresh();
     await taken;
     expect(await saveField("SHOP-41", "priority", 2, { value: 1 })).toBe("saved");
     await store.serveRequested();

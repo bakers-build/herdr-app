@@ -50,7 +50,7 @@ afterEach(() => setSystemTime());
 
 /** A full refresh, taken up by the panel. */
 async function refreshed() {
-  await store.refresh();
+  await store.getStore().refresh();
   await flush();
 }
 
@@ -614,7 +614,7 @@ test("the inspector has no Reviews group; the Review tab and Reviewers stay", as
   };
   await check(false);
   await withDocuments(async () => {
-    await store.refresh(); // the ticket is known: only a refresh has it read again
+    await store.getStore().refresh(); // the ticket is known: only a refresh has it read again
     const copy = await check(true);
     click(find(copy.render(), "doc-tab-review"));
     expect(activeTab(copy.render())).toBe("review");
@@ -807,7 +807,7 @@ test("a ticket is read when it is first selected, and once more after a refresh"
   expect(activityRequests()).toBe(1); // SHOP-56's, none for its read's own rise
   tabs.openTicket("SHOP-41");
   await flush();
-  await store.refresh();
+  await store.getStore().refresh();
   await flush();
   env.calls.length = 0;
   const release = holdDetail();
@@ -897,7 +897,7 @@ test("an activity that could not be read is tried again on the next selection, n
 test("a refresh reads the activity again only when the ticket changed", async () => {
   await panel();
   env.calls.length = 0;
-  await store.refresh();
+  await store.getStore().refresh();
   await flush();
   expect(ticketRequests("u41")).toBe(1);
   expect(activityRequests()).toBe(0);
