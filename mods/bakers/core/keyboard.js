@@ -111,14 +111,19 @@ export function giveTree() {
  *  @param {{ pane: string } | { terminal: string }} target */
 export const focusPane = (target) => run("pane.focus", target);
 
+/** What an overlay that closed by now left, or was due, gives way to a terminal, also when that shows
+ *  before the next tick: Herdr may tell its focus only later. */
+function giveWay() {
+  if (overlayOpen()) return;
+  closedByKey();
+  state = { ...state, next: state.next === "nobody" ? "object" : state.next, due: false };
+}
+
 /** A terminal beside the detail shall have the keyboard as soon as it is on screen (K11, K12).
  *  @param {string} terminal @param {number} now */
 export function awaitTerminal(terminal, now) {
   setShared("bakers.focus", { terminal, at: now });
-  // An overlay that closed by now has given way to it, also when it shows before the next tick.
-  if (overlayOpen()) return;
-  closedByKey();
-  state = { ...state, due: false };
+  giveWay();
 }
 
 /** Which terminals are on screen: Herdr focuses only a visible one, so the awaited one gets the keyboard
@@ -126,6 +131,7 @@ export function awaitTerminal(terminal, now) {
 export function terminalsOnScreen(shown, now) {
   const wish = /** @type {{ terminal: string, at: number } | null} */ (shared("bakers.focus"));
   if (!wish) return;
+  giveWay();
   const late = now - wish.at > WAIT_MS;
   if (!late && !shown.has(wish.terminal)) return;
   if (!late) focusPane({ terminal: wish.terminal });

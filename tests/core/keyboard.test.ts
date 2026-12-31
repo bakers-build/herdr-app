@@ -272,6 +272,39 @@ test("K11 a terminal that shows at once keeps it from what an overlay left befor
   expect(given()).toBe(null);
 });
 
+test("K11 a terminal that shows between an overlay's close and the next tick keeps it", async () => {
+  f.awaitTerminal("t1", Date.now());
+  const close = await overlay("k11a"); // a menu, while the terminal is still to come
+  close();
+  f.terminalsOnScreen(new Set(["t1"]), Date.now());
+  expect(focuses()).toEqual([["pane.focus", { terminal: "t1" }]]);
+  f.returnKeyboard(); // Herdr does not tell the terminal's focus yet
+  expect(given()).toBe(null);
+});
+
+test("K11 what was due under an overlay is not once the terminal asked for there shows", async () => {
+  const close = await overlay("k11b");
+  f.giveBackKeyboard();
+  f.awaitTerminal("t1", Date.now());
+  close();
+  f.terminalsOnScreen(new Set(["t1"]), Date.now());
+  env.focused = { pane: null, terminal: "t1" };
+  f.returnKeyboard();
+  expect(given()).toBe(null);
+});
+
+test("K11 a terminal asked for ends what an object shown for its terminal left to nobody", async () => {
+  const first = await overlay("k11c");
+  f.showDetail("ticket", { keyboard: false });
+  first();
+  f.awaitTerminal("t1", Date.now());
+  f.dropAwaited(["t1"]);
+  const second = await overlay("k11d");
+  second();
+  f.returnKeyboard();
+  expect(given()).toBe("tree");
+});
+
 test("K12 the terminal that covers the one that has it gets it; without one the object does", () => {
   env.focused = { pane: null, terminal: "t1" };
   active = "k2";

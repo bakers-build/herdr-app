@@ -376,7 +376,7 @@ At once, when it happens, also while an overlay is open:
 | K8 | an object is shown for its terminal | nobody; an older wish is dropped, `next` is "nobody" under an overlay |
 | K9 | Herdr's terminals are shown | the active tab's pane |
 | K10 | the tree is asked for | the tree |
-| K11 | a terminal is asked for | that terminal once it is on screen, within 5 s |
+| K11 | a terminal is asked for | that terminal once it is on screen, within 5 s; what a closed overlay left, or was due, gives way to it |
 | K12 | the terminal that has it is covered: by another terminal, or by none | the other one (K11); without one it is due (K4) |
 | K13 | the awaited terminal is refused by Herdr; or the mod starts with an object in front | it is due (K4); a refusal of others changes nothing |
 | K14 | the terminal of the sidebar that has it is hidden, by another tab or with the side | the object |
