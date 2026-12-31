@@ -17,7 +17,7 @@ In the pinned Herdr 0.1.21 (Linux, container of `tests/shots`), with a probe mod
 | Are TTF files in our mod's `fonts/` loaded? | Yes. Herdr reads `mods/*/fonts/` at start and on a look change; `fonts()` lists all three families on a machine without them |
 | Weights? | **Not from variable fonts**: 400 to 700 were drawn alike. Static files per weight work |
 | Themes? | `$HERDR_APP_HOME/themes/<name>.json`: background, foreground, selection, cursor, 16 `ansi`, `colors` by name |
-| Light and dark? | `theme` takes `{ "light", "dark" }` and follows the window's appearance (`observe` in `src/window.rs`); `appearance` in `settings.json` forces one |
+| Light and dark? | `theme` takes `{ "light", "dark" }` and follows the window's appearance (`src/window.rs` applies the look again when it changes); `appearance` in `settings.json` forces one |
 | Does a picked theme survive? | A pick is kept in `layouts/.state/<layout>.json` and wins over `settings.json`, also after a restart with `settings.json` rewritten. **A `theme` newly set in the layout file deletes the pick** |
 
 Not proven: the switch of the system's mode while Herdr is open. A virtual display has no such mode; the
@@ -80,7 +80,8 @@ has, by its background, so they also fit a picked theme. A tint comes with its i
 surface goes through `legible(color, background, fallback)`, which returns the theme's `foreground` below 4.5:1.
 
 They are used where a view says the thing already: the state pill (`review`, `done`, `working` get their fill and
-ink; every other state stays outlined). Runner "online" becomes the tone `working`, which is the web's green for it. Nothing else changes color role.
+ink; every other state stays outlined). Runner "online" becomes the tone `working`, which is the web's green for it. Nothing else changes color role;
+the other tints and the ticket types are there for the views that will need them.
 
 ## Text
 

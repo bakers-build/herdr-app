@@ -16,6 +16,7 @@
 - All values (theme table, terminal colors, text styles, spacing, radii, rows, own colors) are the spec's, verbatim.
 - 4.5:1 for every text on its background in both modes. No text below 11 px.
 - The installer never writes `theme` into a layout and never changes a `theme` in `settings.json`.
+- `ui/` names no module, also not in comments (`tests/architecture.test.ts`): `type_feature`, not `ticket_feature`.
 - The terminal's font stays as it is. No text, order or place of anything in a view changes.
 - `bun run check` is green at every commit. No Bun on the machine: run it in the container of `tests/shots` (WORKFLOW.md, `bb-phase-validate`).
 
