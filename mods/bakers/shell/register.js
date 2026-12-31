@@ -6,6 +6,8 @@ import { followTerminals, objectInFront, syncWidth } from "../core/front.js";
 import { tick } from "../core/keyboard.js";
 import { define } from "../core/registry.js";
 import { syncSide } from "../core/side.js";
+import { follow } from "../core/signal.js";
+import { serve, serveIn } from "../core/stale.js";
 import { showSpaceTab, spaceRows } from "./palette.js";
 import { SideBody, SideTabs } from "./view/side.js";
 import Status from "./view/status.js";
@@ -31,6 +33,15 @@ export function register() {
       tick(objectInFront());
       syncWidth();
       syncSide();
+    },
+  });
+  // reads what was noted as stale; it only looks, no request goes out by the clock
+  define("window.task", "shell.reads", { every: 250, run: () => void serve() });
+  // an entry or a full read does not wait for that look
+  define("window.task", "shell.asked", {
+    run: (/** @type {import("gpui-kit").AsyncContext} */ cx) => {
+      follow(cx, serveIn);
+      serveIn(cx);
     },
   });
   define("window.task", "shell.areas", { every: 1000, run: () => syncAreas() });
