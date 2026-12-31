@@ -7,7 +7,7 @@ import { olderLayout } from "./fixtures/older-layout";
 import "./harness";
 
 const { bakersLayout, mergeKeys, BAKERS_KEYS } = await import("../scripts/layout.js");
-const { install, herdrApp } = await import("../scripts/install");
+const { install, herdrApp, withTheme } = await import("../scripts/install");
 
 const main = JSON.parse(
   await readFile(new URL("./fixtures/herdr-main.json", import.meta.url), "utf8"),
@@ -547,4 +547,98 @@ test("a layout with neither status nor work column gets the bakers status at the
   const l = bakersLayout({ id: "root", type: "column", children: [{ id: "main", type: "block" }] });
   expect(parentOf(l, "status-row").id).toBe("root");
   expect(find(l, "bakers-status")).not.toBeNull();
+});
+
+const PAIR = { light: "bakers-light", dark: "bakers-dark" };
+const themesOf = (root: string | URL) => files(fileURLToPath(new URL(root, import.meta.url)));
+const text = (...path: string[]) => readFile(join(home, ...path), "utf8");
+
+test("settings.json names the bakers themes only where no theme is named", () => {
+  const added = (before: string | null) => {
+    const { text, why } = withTheme(before);
+    expect(why).toBe("added");
+    return JSON.parse(text ?? "");
+  };
+  expect(added(null)).toEqual({ theme: PAIR });
+  expect(added('{"zoom":1.2}')).toEqual({ zoom: 1.2, theme: PAIR });
+  expect(added('{"theme":null}')).toEqual({ theme: PAIR }); // Herdr reads null as none
+  for (const theme of ['"moss"', '{"light":"paper","dark":"ink"}'])
+    expect(withTheme(`{"theme":${theme}}`)).toEqual({ text: null, why: "kept" });
+  for (const broken of ["{ not json", "", "[]", "null", "7"])
+    expect(withTheme(broken)).toEqual({ text: null, why: "unreadable" });
+});
+
+test("install brings both themes and the fonts; a second install changes nothing", async () => {
+  await freshHome();
+  await install(quiet());
+  const ours = await themesOf("../mods/bakers/themes");
+  expect(ours).toEqual(["bakers-dark.json", "bakers-light.json"]);
+  expect(await files(join(home, "themes"))).toEqual(ours);
+  for (const name of ours)
+    expect(await text("themes", name)).toBe(await text("mods", "bakers", "themes", name));
+  const fonts = await files(join(home, "mods", "bakers", "fonts"));
+  expect(fonts.filter((f) => f.endsWith(".ttf"))).toHaveLength(6);
+  expect(JSON.parse(await text("settings.json"))).toEqual({ theme: PAIR });
+
+  const before = await text("settings.json");
+  const { written } = await install(quiet());
+  expect(written.filter((p: string) => !p.includes("/mods/"))).toEqual([]);
+  expect(await text("settings.json")).toBe(before);
+});
+
+// Herdr keeps a pick in the layout's state, over settings.json; a theme in the layout deletes it.
+test("a theme picked in Herdr survives the update", async () => {
+  await freshHome();
+  await mkdir(join(home, "layouts", ".state"));
+  const pick = JSON.stringify({ theme: { light: "paper", dark: "moss" } });
+  await writeFile(join(home, "layouts", ".state", "bakers.json"), pick);
+  await install(quiet());
+  expect(await text("layouts", ".state", "bakers.json")).toBe(pick);
+  expect(JSON.parse(await text("layouts", "bakers.json"))).not.toHaveProperty("theme");
+});
+
+test("a theme named in settings.json stays, and so do its other keys", async () => {
+  await freshHome();
+  const mine = '{ "zoom": 1.2, "theme": "moss" }';
+  await writeFile(join(home, "settings.json"), mine);
+  await install(quiet());
+  expect(await text("settings.json")).toBe(mine);
+});
+
+test("a changed theme file of ours is replaced, another file in themes/ is kept", async () => {
+  await freshHome();
+  await mkdir(join(home, "themes"));
+  await writeFile(join(home, "themes", "bakers-light.json"), "{}");
+  await writeFile(join(home, "themes", "mine.json"), "{}");
+  const { written } = await install(quiet());
+  expect(written).toContain(join(home, "themes", "bakers-light.json"));
+  expect(JSON.parse(await text("themes", "bakers-light.json")).background).toBe("#fffdf8");
+  expect(await text("themes", "mine.json")).toBe("{}");
+});
+
+test("a settings.json that is no JSON is left alone and named", async () => {
+  await freshHome();
+  await writeFile(join(home, "settings.json"), "{ // mine\n}");
+  const lines: string[] = [];
+  await install({ ...quiet(), log: (l: string) => lines.push(l) });
+  expect(lines).toContain("kept settings.json: not readable, the bakers theme is not set");
+  expect(await text("settings.json")).toBe("{ // mine\n}");
+  expect(await exists(join(home, "layouts", "bakers.json"))).toBe(true);
+});
+
+test("a settings.json that cannot be opened is left alone and named", async () => {
+  await freshHome();
+  await mkdir(join(home, "settings.json"));
+  const lines: string[] = [];
+  await install({ ...quiet(), log: (l: string) => lines.push(l) });
+  expect(lines).toContain("kept settings.json: not readable, the bakers theme is not set");
+});
+
+test("--dry-run names the themes and settings.json and writes nothing", async () => {
+  await freshHome();
+  const lines: string[] = [];
+  await install({ ...quiet(), dryRun: true, log: (l: string) => lines.push(l) });
+  for (const path of ["themes/bakers-light.json", "themes/bakers-dark.json", "settings.json"])
+    expect(lines).toContain(`would write ${join(home, path)}`);
+  expect(await files(home)).toEqual(["layouts/main.json"]);
 });

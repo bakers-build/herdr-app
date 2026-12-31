@@ -168,8 +168,8 @@ herdr-app do layout.switch --name bakers
 The first line it prints is `installing bakers <version>`.
 
 **Update.** Download the newer ZIP and run its installer the same way. It replaces the installed
-mod files, removes the ones a newer release dropped and rewrites `layouts/bakers.json`; your keys
-are kept. If Herdr is open, the installer quits it first and starts it again at the end, and says
+mod files, removes the ones a newer release dropped and rewrites `layouts/bakers.json` and the two bakers
+themes; your keys and your theme are kept. If Herdr is open, the installer quits it first and starts it again at the end, and says
 so; your terminals keep running. An open window would otherwise write its old layout back and lose
 the project while the mod reloads. The first update from a version with the tabs Tickets and Projects needs
 nothing else: it puts the tree in their place and closes them.
@@ -191,9 +191,23 @@ herdr-app do layout.switch --name bakers
 
 The installer syncs the mod into `~/.config/herdr-app/mods/` (`$HERDR_APP_HOME` honored),
 writes `layouts/bakers.json` from your `main` layout and adds the keys below to `keys.json`.
+It also brings the themes `bakers-light` and `bakers-dark`; see [The look](#the-look).
 It never overwrites a key you already use; it prints the ones it kept. An open Herdr is quit
 and started again, as under *Update*. Run it outside a sandbox: if it cannot reach Herdr's
 socket, it stops before writing anything.
+
+## The look
+
+Herdr looks like bakers on the web: same colors and fonts, in light and dark by your system's mode. The
+installer copies the two themes to `themes/` and names them in `settings.json`, for all of Herdr, only
+when no theme is named there. The fonts come with the mod; nothing is installed on your computer, and the
+terminal keeps its font.
+
+**Another theme.** Pick one in Herdr, or `herdr-app do app.theme --name moss`: it wins, also after an update. To
+keep the bakers theme off for good, name yours in `settings.json` (`"theme": "moss"`); an update leaves
+that line alone. A `settings.json` the installer cannot read stays as it is, and the installer says so.
+
+Where the values come from and how to change one: [docs/design-tokens.md](docs/design-tokens.md).
 
 ## Try a branch
 
