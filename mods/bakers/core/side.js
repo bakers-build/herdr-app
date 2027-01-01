@@ -17,7 +17,7 @@ import { share } from "./signal.js";
 
 /** A row of a list beside an open object: its facts, its title, a dot for its run, why it cannot be opened,
  *  what a click performs and its buttons (off without an action).
- *  @typedef {{ state: "running" | "attention", title: string }} RowDot
+ *  @typedef {{ state: "blocked" | "waiting" | "unknown" | "working" | "starting" | "idle", title: string }} RowDot
  *  @typedef {{ id: string, meta: (string | null)[], title: string, name?: string, dot?: RowDot | null,
  *   reason?: string | null, open?: any[] | null,
  *   tools?: { id: string, label: string, action: any[] | null, hover?: boolean }[] }} Row */
@@ -25,7 +25,7 @@ import { share } from "./signal.js";
 /**
  * An object as the header over the middle and the panel shows it; a part that is absent or empty is not drawn. stateAction: what a click on the state does, null while nothing can.
  * @typedef {{ parent?: { label: string, action: any[] }, name?: string,
- *   dot?: { state: "running" | "attention", title: string } | null, title: string,
+ *   dot?: RowDot | null, title: string,
  *   state?: string | null, stateAction?: any[] | null,
  *   facts: { label: string, value: string, mono?: boolean }[],
  *   links: { label: string, url: string }[] }} Head

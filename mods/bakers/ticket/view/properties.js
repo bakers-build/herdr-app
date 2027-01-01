@@ -1,11 +1,13 @@
 // ticket/view/properties (route ticket.properties): the tab Properties beside the open ticket, its rows in
 // the order of ticket/placement.js (view/inspector.js).
+import { machineIn } from "../../core/herdr.js";
 import { lasting } from "../../core/signal.js";
 import { endNote, fieldNote, NOTE_MS } from "../fields.js";
-import { needsYou } from "../needs.js";
-import { dotOf } from "../presenter/head.js";
+import { ticketDot, ticketStatus } from "../presenter/dot.js";
+import { itsRuns } from "../presenter/head.js";
 import { propertyParts } from "../presenter/properties.js";
 import { runnerLine } from "../presenter/runner.js";
+import { runTerminal } from "../terminal.js";
 import { Follower } from "./follower.js";
 import { properties } from "./inspector.js";
 
@@ -34,12 +36,16 @@ export default class Properties extends Follower {
     return this.tab("properties", (vm) => {
       const detail = /** @type {any} */ (this.doc).detail;
       const runner = runnerLine(detail.ticket);
+      const now = Date.now();
+      const its = itsRuns(vm.id, detail);
+      const status = ticketStatus(its, now);
       const o = {
-        runs: detail.runs ?? [],
-        now: Date.now(),
+        runs: its.runs,
+        now,
         runner,
-        since: needsYou(vm.id, detail.ticket.id)?.since ?? null,
-        dot: dotOf(vm.id, detail),
+        since: status?.name === "blocked" ? status.since : null,
+        machine: machineIn(runTerminal(vm.id, its.uuid)?.address),
+        dot: ticketDot(its, now),
       };
       return [properties(vm.id, propertyParts(detail.ticket, o))];
     });

@@ -73,6 +73,27 @@ describe("since when an agent rests", () => {
     expect(statusAt(T0 + MIN)).toMatchObject({ name: "waiting", since: T0 - 11 * MIN });
   });
 
+  test("after a restart of Herdr the time herdr-core kept counts", () => {
+    seenAt(T0, term("idle", { status_ms: T0 - 11 * MIN }));
+    expect(statusAt(T0)).toMatchObject({ name: "waiting", since: T0 - 11 * MIN });
+  });
+
+  // Herdr takes the time over when it connects and leaves it as it was with every later change
+  test("that time does not count for what the agent does later", () => {
+    const old = { status_ms: T0 - 11 * MIN };
+    seenAt(T0, term("idle", old));
+    seenAt(T0 + MIN, term("working", old));
+    expect(statusAt(T0 + MIN)).toMatchObject({ name: "working", since: T0 + MIN });
+    seenAt(T0 + 2 * MIN, term("idle", old));
+    expect(statusAt(T0 + 2 * MIN)).toMatchObject({ name: "idle", since: T0 + 2 * MIN });
+  });
+
+  test("a machine that comes back tells what its agent did meanwhile", () => {
+    seenAt(T0, term("idle"));
+    seenAt(T0 + 9 * MIN, term("idle", { status_ms: T0 + 8 * MIN }));
+    expect(statusAt(T0 + 11 * MIN)).toMatchObject({ name: "idle", since: T0 + 8 * MIN });
+  });
+
   test("before the watcher's look a changed status has no time of the one before", () => {
     seenAt(T0, term("idle"));
     env.terminals = [term("blocked")];

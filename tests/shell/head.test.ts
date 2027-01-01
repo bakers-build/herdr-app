@@ -40,7 +40,7 @@ beforeEach(async () => {
   head = {
     parent: { label: "House", action: ["test.did", "parent"] },
     name: "T1",
-    dot: { state: "running", title: "It works" },
+    dot: { state: "working", title: "It works" },
     title: LONG,
     state: "working",
     stateAction: ["test.did", "state"],
@@ -75,7 +75,7 @@ test("a fact in the mono font has the weight of its board", async () => {
 test("two rows: where it belongs, name, dot, title and Actions; state, facts and links", async () => {
   const root = (await draw()).render();
   expect(texts(find(root, "head-first"))).toEqual(["House", "/", "T1", LONG, "Actions"]);
-  expect(find(root, "run-dot-running").calls.tooltip).toEqual(["It works"]);
+  expect(find(root, "run-dot-working").calls.tooltip).toEqual(["It works"]);
   expect(texts(find(root, "head-second"))).toEqual([
     "working",
     "Type",
@@ -133,7 +133,7 @@ test("it is drawn again when a run starts or ends, of which Herdr tells nothing"
   drawn = 0;
   look();
   expect(drawn).toBe(0);
-  head.dot = { state: "attention", title: "It waits" };
+  head.dot = { state: "blocked", title: "It waits" };
   look();
   expect(drawn).toBe(1);
   fireTimers(300);

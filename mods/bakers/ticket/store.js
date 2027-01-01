@@ -277,6 +277,7 @@ export function createStore(api, options = {}) {
     for (const t of store.tickets)
       facts.set(t.id, {
         since: since(t.runs),
+        runs: (t.runs ?? []).filter(isActiveRun),
         run: activeRun(t.runs),
         runOwners: runOwners(t.runs),
       });
@@ -886,6 +887,7 @@ export function createStore(api, options = {}) {
         state: t.state,
         labels: t.labels ?? [],
         since: f?.since ?? null,
+        runs: f?.runs ?? [],
         run: f?.run ?? null,
         runOwners: closed ? [] : (f?.runOwners ?? []),
         machine: t.claim_machine ?? null,

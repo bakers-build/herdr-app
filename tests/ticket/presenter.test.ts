@@ -2,7 +2,6 @@
 import { expect, test } from "bun:test";
 import "../harness";
 
-const { agentLine } = await import("../../mods/bakers/ticket/presenter/field/agent-line.js");
 const { comments } = await import("../../mods/bakers/ticket/presenter/full.js");
 const { context } = await import("../../mods/bakers/ticket/presenter/context.js");
 const { propertyParts }: any = await import("../../mods/bakers/ticket/presenter/properties.js");
@@ -13,42 +12,6 @@ const { stateItems } = await import("../../mods/bakers/ticket/operations/state.j
 const NOW = Date.parse("2026-11-15T12:00:00Z");
 const min = (m: number) => NOW - m * 60000;
 const running = { agent: "claude", state: "running", started_at: min(60) / 1000, closed: false };
-
-test("agent line: needs you, working, no run", () => {
-  const asks = { text: "Asked a question", since: min(35) };
-  expect(
-    agentLine({ run: running, runner: "c1" }, { address: "studio-mac/t7" }, NOW, asks),
-  ).toMatchObject({
-    tone: "blocked",
-    ring: false,
-    text: "Claude Code needs you",
-    rest: "on studio-mac, 35m",
-    line: "Claude Code needs you on studio-mac, 35m",
-  });
-  expect(
-    agentLine({ run: running }, { address: "studio-mac/t7" }, NOW, { ...asks, since: null }).line,
-  ).toBe("Claude Code needs you on studio-mac");
-  expect(agentLine({ run: running }, { address: "t7" }, NOW).line).toBe(
-    "Claude Code working on this computer, 1h",
-  );
-  expect(agentLine({ run: null, runner: null }, null, NOW)).toMatchObject({
-    tone: "muted",
-    ring: true,
-    text: "No active run, no runner",
-    line: "No active run, no runner",
-  });
-  expect(agentLine({ run: null, runner: "c1" }, null, NOW).text).toBe("No active run");
-});
-
-test("agent line: the agent needs you although the server shows no run yet", () => {
-  const needs = { text: "Waits for you", since: null };
-  expect(agentLine({ run: null, runner: "c1" }, { address: "t7" }, NOW, needs)).toMatchObject({
-    tone: "blocked",
-    ring: false,
-    text: "The agent needs you",
-    line: "The agent needs you on this computer",
-  });
-});
 
 const detail = {
   ticket: {
@@ -188,13 +151,21 @@ test("properties read like the web; an older server's missing values are None", 
   expect(bare.every((r: any) => r.empty === (r.field !== "frozen"))).toBe(true);
 });
 
-test("Agent: since when it needs somebody, else since when it runs", () => {
-  const age = (since: number | null) =>
-    propertyParts(detail.ticket, { runs: [running], now: NOW, runner: null, since, dot: null })
+test("Agent: on which machine, and since when it needs somebody, else since when it runs", () => {
+  const age = (since: number | null, machine: string | null = null) =>
+    propertyParts(detail.ticket, {
+      runs: [running],
+      now: NOW,
+      runner: null,
+      since,
+      machine,
+      dot: null,
+    })
       .flatMap((p: any) => p.rows)
       .find((r: any) => r.field === "agent")?.beside;
   expect(age(min(35))).toBe("35m");
   expect(age(null)).toBe("1h");
+  expect(age(min(5), "vps")).toBe("on vps, 5m");
 });
 
 test("counts: the status", () => {

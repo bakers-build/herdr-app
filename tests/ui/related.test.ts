@@ -27,10 +27,10 @@ test("a row is its facts in one line and its title below; a click performs what 
 });
 
 test("a row may begin with an identifier and end with a dot", () => {
-  const dot = { state: "attention", title: "Asked a question" };
+  const dot = { state: "blocked", title: "Asked a question" };
   const el = gadgets({ rows: () => [{ ...row, name: "SHOP-41", dot }] });
   expect(texts(el)).toEqual(["SHOP-41", "on · host", "Gadget one"]);
-  expect(find(el, "run-dot-attention").calls.tooltip).toEqual(["Asked a question"]);
+  expect(find(el, "run-dot-blocked").calls.tooltip).toEqual(["Asked a question"]);
 });
 
 test("between rows stands a rule, none before the first or after the last", () => {

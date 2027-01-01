@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { activeSpace, backend, live, NOW, resetMod } from "../../fixtures/shop";
 import {
   click,
+  counted,
   cx,
   env,
   fetched,
@@ -24,6 +25,8 @@ const { closeObject, openTabs }: any = await import("../../../mods/bakers/core/o
 const { inFront } = await import("../../fixtures/front");
 const { showDetail, showTerminals, keyboardAsked } = inFront;
 const { share }: any = await import("../../../mods/bakers/core/signal.js");
+const registry: any = await import("../../../mods/bakers/core/registry.js");
+const { viewOf }: any = await import("../../../mods/bakers/core/router.js");
 const store: any = await import("../../../mods/bakers/ticket/store.js");
 const terminal: any = await import("../../../mods/bakers/ticket/terminal.js");
 
@@ -118,7 +121,7 @@ test("a folded project tells its open tickets and running agents, and unfolding 
   click(find(copy.render(), "fold-p1"));
   await flush();
   expect(rows(copy)).toEqual(["p1", "SHOP-1", "SHOP-2"]);
-  const dot = (id: string) => find(find(copy.render(), `row-${id}`), "run-dot-running");
+  const dot = (id: string) => find(find(copy.render(), `row-${id}`), "run-dot-unknown");
   expect(dot("SHOP-1")).toBeDefined();
   expect(dot("SHOP-2")).toBeUndefined();
   expect(env.calls.filter((c) => c.fn === "fetch")).toEqual([]);
@@ -593,18 +596,40 @@ test("the detail stays when its ticket is filtered out; Down then starts at the 
   expect(env.shared["bakers.project"]).toBe("p1");
 });
 
-test("a ticket's dot is green with a run, red with why when it needs you, else missing", async () => {
+test("a ticket's dot follows its agent in both directions after one look, without a request", async () => {
   env.shared["bakers.unfolded"] = ["p1"];
-  const copy = await tree();
+  const working = [live("t7", "SHOP-2", { status: "working" })];
+  env.terminals = working;
+  served();
+  const { c, redraws } = counted();
+  const View = viewOf("ticket.tree");
+  const copy = new View({});
+  copy.init({}, c);
+  await flush();
+  const look = registry.get("window.task", "run.watch").run;
+  /** How often the tree redraws itself after one look. */
+  const looked = async () => {
+    await flush();
+    const before = redraws();
+    look();
+    await flush();
+    return redraws() - before;
+  };
+  await looked();
   const dot = (id: string, state: string) =>
     find(find(copy.render(), `row-${id}`), `run-dot-${state}`);
-  expect(dot("SHOP-1", "running")).toBeUndefined();
-  expect(dot("SHOP-1", "attention")).toBeUndefined();
-  expect(dot("SHOP-2", "running")).toBeDefined();
+  for (const state of ["working", "unknown", "blocked"])
+    expect(dot("SHOP-1", state)).toBeUndefined();
+  expect(dot("SHOP-2", "working")).toBeDefined();
   env.calls.length = 0;
   env.terminals = [live("t7", "SHOP-2", { status: "blocked", report: { kind: "question" } })];
-  expect(dot("SHOP-2", "running")).toBeUndefined();
-  expect(dot("SHOP-2", "attention").calls.tooltip).toEqual(["Asked a question"]);
+  expect(await looked()).toBe(1);
+  expect(dot("SHOP-2", "working")).toBeUndefined();
+  expect(dot("SHOP-2", "blocked").calls.tooltip).toEqual(["Blocked · Asked a question · 1m"]);
+  expect(await looked()).toBe(0);
+  env.terminals = working;
+  expect(await looked()).toBe(1);
+  expect(dot("SHOP-2", "working")).toBeDefined();
   expect(fetched()).toEqual([]);
 });
 

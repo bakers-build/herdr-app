@@ -22,7 +22,7 @@ const RUN = "run";
 export const TERMINAL = "run-terminal";
 
 /** All live run terminals of a ticket. @param {string} id identifier @param {string} [uuid] */
-const ticketTerminals = (id, uuid) => liveTerminals("bakers.ticket", [id, uuid]);
+export const ticketTerminals = (id, uuid) => liveTerminals("bakers.ticket", [id, uuid]);
 
 /** The ticket's live run terminal. One that waits comes first, so the header's machine, Show agent
  *  and the run area are about the agent that needs you.

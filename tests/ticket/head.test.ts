@@ -95,13 +95,13 @@ test("the header of a ticket read in full", async () => {
     ],
   });
   expect(h.title).toBe(store.getStore().cached("SHOP-41").ticket.title);
-  expect(h.dot.state).toBe("attention");
-  expect(h.dot.title).toStartWith("Claude Code needs you on this computer");
+  expect(h.dot).toEqual({ state: "blocked", title: "Blocked · Waits for you" });
 });
 
-test("the dot: green while a run goes on, none without one", async () => {
+test("the dot: what its run does, none without one", async () => {
   await loaded("SHOP-41");
-  expect(head("SHOP-41").dot).toMatchObject({ state: "running" });
+  env.terminals = [live("t7", "SHOP-41", { status: "working" })];
+  expect(head("SHOP-41").dot).toEqual({ state: "working", title: "Working" });
   expect(head("SHOP-59").dot).toBeNull();
 });
 

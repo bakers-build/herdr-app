@@ -9,7 +9,7 @@ import { fieldEditable, fieldValue } from "../rules.js";
 /**
  * @typedef {{ field: string, label: string, value: string | string[], empty: boolean, base?: any,
  *   pick: boolean, reason: string | null, name?: string | null, mono?: boolean, beside?: string | null,
- *   below?: string | null, dot?: { state: "running" | "attention", title: string } | null }} Row
+ *   below?: string | null, dot?: import("../../core/side.js").RowDot | null }} Row
  *   pick: a click opens the field's picker on `base`; reason: why not on a closed ticket; name: an
  *   identifier before the value; beside: said after it, muted; below: a line under it
  */
@@ -54,14 +54,18 @@ function epic({ parent, parentTitle, parentType }) {
   return { label: other ? "Parent" : "Epic", name: parent ?? null, value: parentTitle || parent };
 }
 
-/** Its age: since when it needs somebody, else since when it runs. @param {Shown} o */
-function agent({ runs, since, dot, now }) {
+/** Beside it: on which other machine, and since when it needs somebody, else since when it runs.
+ *  @param {Shown} o */
+function agent({ runs, since, machine, dot, now }) {
   const run = activeRun(runs ?? []);
   const start = since ?? toMs(run?.started_at);
   return {
     label: "Agent",
     value: run ? agentName(run.agent) : "",
-    beside: start === null ? null : age(now - start),
+    beside:
+      [machine && `on ${machine}`, start === null ? null : age(now - start)]
+        .filter(Boolean)
+        .join(", ") || null,
     dot,
   };
 }
@@ -98,9 +102,10 @@ const FIELDS = {
   base_branch: (tk) => ({ label: "Target", value: text(tk.base_branch), mono: true }),
 };
 
-/** since: when the run began to need somebody, null when it does not
+/** since: when the run began to need somebody, null when it does not; machine: where its terminal is, null for
+ *  this computer
  *  @typedef {{ runs: any[], now: number, since: number | null, runner: { name: string, text: string, waits: boolean } | null,
- *   dot: { state: "running" | "attention", title: string } | null }} Shown */
+ *   machine?: string | null, dot: import("../../core/side.js").RowDot | null }} Shown */
 
 /** @param {any} tk @param {string} field @param {Shown} o @returns {Row} */
 function rowOf(tk, field, o) {

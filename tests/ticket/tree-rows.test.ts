@@ -69,7 +69,8 @@ test("unfolded projects show their tickets in workflow order", () => {
     uuid: "u-SHOP-2",
     project: "p1",
     title: "Pay by card",
-    running: false,
+    runs: [],
+    machine: null,
   });
 });
 

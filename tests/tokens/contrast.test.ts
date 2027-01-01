@@ -7,6 +7,16 @@ import { ratio } from "./ratio";
 const TEXTS = "foreground muted dim accent blocked working done idle unknown".split(" ");
 const BACKS = "background surface canvas chrome popover raised hover selected".split(" ");
 
+test("the marks of a run reach 3:1 on the surface", () => {
+  for (const mode of ["light", "dark"] as const) {
+    const file = new URL(`../../mods/bakers/themes/bakers-${mode}.json`, import.meta.url);
+    const { surface, muted } = JSON.parse(readFileSync(file, "utf8")).colors;
+    const own: Record<string, string> = ownColors[mode];
+    for (const color of [own.run_running, own.run_attention, own.run_waiting, muted])
+      expect(ratio(color, surface)).toBeGreaterThanOrEqual(3);
+  }
+});
+
 test("the ratio is WCAG's", () => {
   expect(ratio("#000000", "#ffffff")).toBeCloseTo(21, 5);
   expect(ratio("#777777", "#ffffff")).toBeCloseTo(4.48, 2);

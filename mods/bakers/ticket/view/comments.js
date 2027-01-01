@@ -6,7 +6,8 @@ import { div } from "gpui-kit";
 import { openRoute } from "../../core/router.js";
 import { listRow, ruled } from "../../ui/components/list-row.js";
 import { space, tokens } from "../../ui/theme.js";
-import { needsYou } from "../needs.js";
+import { ticketDot, ticketStatus } from "../presenter/dot.js";
+import { itsRuns } from "../presenter/head.js";
 import { getStore } from "../store.js";
 import { Follower } from "./follower.js";
 
@@ -16,11 +17,13 @@ export const commentCount = (id) => getStore().cached(id)?.comments?.length ?? 0
 export default class Comments extends Follower {
   /** The newest question while the run's agent waits for its answer. @param {any[]} comments */
   asked(comments) {
-    const id = /** @type {string} */ (this.id);
-    const needs = needsYou(id, this.doc?.detail?.ticket?.id);
-    if (needs?.kind !== "question") return null;
+    const detail = this.doc?.detail;
+    if (!detail?.ticket) return null;
+    const its = itsRuns(/** @type {string} */ (this.id), detail);
+    const status = ticketStatus(its);
+    if (status?.name !== "blocked" || status.kind !== "question") return null;
     const key = comments.filter((c) => c.type === "question").at(-1)?.key;
-    return { key, dot: { state: /** @type {const} */ ("attention"), title: needs.text } };
+    return { key, dot: ticketDot(its) };
   }
 
   render() {

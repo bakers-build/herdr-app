@@ -66,13 +66,15 @@ test("Runs lists only this project's active runs, the longest first, and its tab
   expect([tab.label("p1"), tab.count("p1"), tab.count("p3")]).toEqual(["Runs", 2, 0]);
 });
 
-test("a run's dot is red when its agent waits, else green", async () => {
+test("each run has the dot of its own status", async () => {
   env.terminals = [live("t7", "SHOP-1", { status: "blocked" })];
   const copy = await opened();
   await store.ready();
   await flush();
-  expect(find(find(copy.render(), "related-SHOP-1"), "run-dot-attention")).toBeDefined();
-  expect(find(find(copy.render(), "related-SHOP-2"), "run-dot-running")).toBeDefined();
+  expect(find(find(copy.render(), "related-SHOP-1"), "run-dot-blocked")).toBeDefined();
+  expect(find(find(copy.render(), "related-SHOP-2"), "run-dot-unknown").calls.tooltip).toEqual([
+    "Unknown · The run is on studio-mac, which Herdr is not connected to",
+  ]);
 });
 
 test("a run says why its terminal is not here; a click then opens its ticket", async () => {

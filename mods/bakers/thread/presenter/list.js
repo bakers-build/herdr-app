@@ -1,11 +1,13 @@
 // thread/presenter/list: a thread as a row of the open project: where it runs, its title, why it cannot
 // be opened, and the buttons its owner has.
 import { machineOf } from "../../machine/state.js";
+import { dotOf } from "../../run/presenter/dot.js";
+import { statusOfRuns } from "../../run/state.js";
 import { getRunners } from "../../runner/store.js";
 import { isStartingThread, whyNotStarted } from "../operations/thread.js";
 import { isMine, whyNotOpen } from "../rules.js";
 import { reasonFor } from "../store.js";
-import { threadTerminal } from "../terminal.js";
+import { threadTerminals } from "../terminal.js";
 
 /** @typedef {import("../model.js").Thread} Thread */
 
@@ -20,12 +22,13 @@ export const threadNote = (t) =>
 /** The machine it runs on; its runner's name while that is not known. @param {Thread} t */
 const machineName = (t) => machineOf(getRunners().runner(t.runner)?.machine)?.name ?? runnerName(t);
 
-/** @param {Thread} t @returns {import("../../core/side.js").RowDot | null} */
-function dotOf(t) {
+/** The status of its run while the thread goes on. @param {Thread} t @param {string | null} why why it
+ *  cannot be opened */
+function threadDot(t, why) {
   if (t.state !== "running") return null;
-  return threadTerminal(t.uuid)?.status === "blocked"
-    ? { state: "attention", title: "Waits for you" }
-    : { state: "running", title: "Run running" };
+  const now = Date.now();
+  const status = statusOfRuns(t.run ? [t.run] : [], threadTerminals(t.uuid), now);
+  return dotOf(status, now, why ?? "No live terminal");
 }
 
 /** @param {Thread} t */
@@ -60,7 +63,7 @@ export function threadRow(t) {
     id: t.uuid,
     meta: [machineName(t), running ? state : state.charAt(0).toLowerCase() + state.slice(1)],
     title: t.title,
-    dot: dotOf(t),
+    dot: threadDot(t, why),
     reason: running ? why : ended ? reasonFor(t.uuid) : below,
     open: why ? null : ["thread.open", t.uuid],
     tools: toolsOf(t),

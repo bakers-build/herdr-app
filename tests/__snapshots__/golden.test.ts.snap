@@ -3274,6 +3274,11 @@ exports[`golden: ticket.tree 1`] = `
                     {
                       "arg": undefined,
                       "calls": {
+                        "accessibility_label": [
+                          [
+                            "Blocked · Asked a question",
+                          ],
+                        ],
                         "flex": [
                           [],
                         ],
@@ -3287,7 +3292,7 @@ exports[`golden: ticket.tree 1`] = `
                         ],
                         "id": [
                           [
-                            "run-dot-attention",
+                            "run-dot-blocked",
                           ],
                         ],
                         "items_center": [
@@ -3301,7 +3306,7 @@ exports[`golden: ticket.tree 1`] = `
                         ],
                         "tooltip": [
                           [
-                            "Asked a question",
+                            "Blocked · Asked a question",
                           ],
                         ],
                         "w": [

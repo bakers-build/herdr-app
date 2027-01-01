@@ -138,6 +138,7 @@ own:
   state_ink: semantic.color.state-ink
   run_running: semantic.color.run-running
   run_attention: semantic.color.run-attention
+  run_waiting: semantic.color.state-attention-mark
   # The label of an action that ends something; the Designbook has no such text color.
   danger: { light: "#B3261E", dark: "#F5807F" }
   type_feature: semantic.color.type-feature

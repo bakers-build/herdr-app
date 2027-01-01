@@ -8,6 +8,8 @@ import { signal } from "../core/signal.js";
 import { activeRun, isActiveRun } from "./model.js";
 import { rests, statusOf, strongest, waits } from "./status.js";
 
+export { strongest };
+
 /** @typedef {import("./model.js").Run} Run */
 /** @typedef {import("./status.js").Status} Status */
 
@@ -20,8 +22,8 @@ const NUMBER = "bakers.run";
 const GONE_LOOKS = 10;
 
 /** What a terminal's agent does and since when, by the terminal's address. `rest` is one word for idle and
- *  done; gone: for how many looks it has been missing.
- *  @type {Map<string, { rest: string | null, since: number, gone: number }>} */
+ *  done; stamp: herdr-core's own time when it was last seen; gone: for how many looks it has been missing.
+ *  @type {Map<string, { rest: string | null, since: number, stamp: number | null, gone: number }>} */
 let memory = new Map();
 /** What the last look saw. */
 let seen = "[]";
@@ -34,11 +36,15 @@ export function _resetForTests() {
 /** @param {any} terminal */
 const restOf = (terminal) => (rests(terminal.status) ? "rest" : (terminal.status ?? null));
 
+/** What Herdr tells of it: agents() lists only terminals with a pane. @param {any} terminal
+ *  @returns {number | null} */
+const toldOf = (terminal) => agents().find((a) => a.address === terminal.address)?.since ?? null;
+
 /** Since when a terminal's agent does what it does, in ms; null when nobody knows. @param {any} terminal
  *  @returns {number | null} */
 function sinceOf(terminal) {
-  const told = agents().find((a) => a.address === terminal.address)?.since;
-  if (told != null) return told;
+  const told = toldOf(terminal);
+  if (told !== null) return told;
   const known = memory.get(terminal.address);
   return known && known.rest === restOf(terminal) ? known.since : null;
 }
@@ -94,8 +100,18 @@ function remember(live, now) {
     entry.gone = away.includes(machineIn(address)) ? 0 : entry.gone + 1;
     if (entry.gone > GONE_LOOKS) memory.delete(address);
   }
-  for (const t of live)
-    memory.set(t.address, { rest: restOf(t), since: sinceOf(t) ?? now, gone: 0 });
+  for (const t of live) {
+    // herdr-core's time of the last change: Herdr (0.1.21) takes it over when it connects and then leaves
+    // it as it is, so it tells something only when it is new.
+    const stamp = t.status_ms ?? null;
+    const news = stamp !== (memory.get(t.address)?.stamp ?? null) ? stamp : null;
+    memory.set(t.address, {
+      rest: restOf(t),
+      since: toldOf(t) ?? news ?? sinceOf(t) ?? now,
+      stamp,
+      gone: 0,
+    });
+  }
 }
 
 /** One look at the terminals of runs, local data: tells the views once when one came or went, or when what

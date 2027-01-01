@@ -237,14 +237,23 @@ test("the open epics, the last changed first, with their closed children out of 
   expect(bar("S-9")).toBeDefined();
 });
 
-test("an epic's dot is its children's strongest: one that waits wins over one that runs", async () => {
-  const root = await opened();
+test("an epic's dot is the most urgent one of its open tickets, with that one's words", async () => {
+  const S5 = ticket("S-5", { parent: "s-9", runs: [run("r5")] });
+  const root = await opened({ tickets: [...TICKETS, S5] });
   const dot = (kind: string) => find(find(root(), "epic-S-9"), `run-dot-${kind}`);
-  expect(dot("running")).toBeDefined();
-  expect(find(find(root(), "epic-S-8"), "run-dot-running")).toBeUndefined();
-  env.terminals = [live("t7", "S-1", { status: "blocked", report: { kind: "question" } })];
-  expect(dot("attention")).toBeDefined();
-  expect(dot("running")).toBeUndefined();
+  const s5 = live("t8", "S-5", { status: "working" });
+  env.terminals = [live("t7", "S-1", { status: "working" }), s5];
+  expect(dot("working").calls.tooltip).toEqual(["Working"]);
+  expect(texts(find(root(), "epic-S-8"))).toContain("0 of 1 done");
+  for (const kind of ["working", "unknown"])
+    expect(find(find(root(), "epic-S-8"), `run-dot-${kind}`)).toBeUndefined();
+  env.agents = [{ address: "t7", since: Date.now() - 12 * 60_000 }];
+  env.terminals = [live("t7", "S-1", { status: "idle" }), s5];
+  expect(dot("waiting").calls.tooltip).toEqual(["Waiting · idle for 12m"]);
+  const asks = { status: "blocked", report: { kind: "question" } };
+  env.terminals = [env.terminals[0], live("t8", "S-5", asks)];
+  expect(dot("blocked").calls.tooltip).toEqual(["Blocked · Asked a question"]);
+  expect(dot("waiting")).toBeUndefined();
 });
 
 test("a click on an epic opens it", async () => {

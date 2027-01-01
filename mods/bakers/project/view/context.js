@@ -9,12 +9,11 @@ import { v_flex } from "gpui-base";
 import { shared } from "herdr";
 import { front } from "../../core/front.js";
 import { get } from "../../core/registry.js";
-import { follow, poll, signal } from "../../core/signal.js";
+import { follow, signal } from "../../core/signal.js";
 import { loading } from "../../ui/components/state.js";
 import { space, tokens, type } from "../../ui/theme.js";
 import { getDetails, loadProject } from "../detail.js";
 import { missing } from "../presenter/detail.js";
-import { epicRows } from "../presenter/overview.js";
 import { loadChoices, selectedProject } from "../state.js";
 import { projectFailure } from "./fact.js";
 import { epics, statistics } from "./overview.js";
@@ -51,12 +50,6 @@ export default class ProjectPanel {
     this.check(cx);
     cx.timer.every(CHECK_MS, (cx) => this.check(cx));
     follow(cx);
-    // whether an epic's run waits: Herdr tells no change of its terminals
-    poll(cx, () => {
-      const uuid = selectedProject();
-      if (!uuid || front() !== "project") return null;
-      return epicRows(getDetails().get(uuid).epics.data ?? []).map((e) => e.dot);
-    });
   }
 
   /** @param {import("gpui-kit").Context} cx */

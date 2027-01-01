@@ -1,12 +1,11 @@
 // ticket/view/project-runs (route ticket.project-runs): the tab Runs beside the open project: its
 // tickets with an active run, the longest first. A click shows the run's terminal in the overlay when
 // it is here; when it is not, the row says why and a click opens the ticket.
-import { terminals } from "herdr";
 import { front } from "../../core/front.js";
 import { follow, poll } from "../../core/signal.js";
 import { selectedProject } from "../../project/state.js";
 import { relatedList, relatedPage, relatedSeen } from "../../ui/components/related.js";
-import { needsYou } from "../needs.js";
+import { ticketDot } from "../presenter/dot.js";
 import { runRows } from "../presenter/runs.js";
 import { getStore, loadError, loadExpired } from "../store.js";
 import { runReason, runTerminal } from "../terminal.js";
@@ -19,7 +18,7 @@ const RUNS = {
           { runs: r.run ? [r.run] : [], claim_machine: r.machine },
           runTerminal(r.id, r.uuid),
         ),
-      needs: (r) => needsYou(r.id, r.uuid),
+      dot: ticketDot,
     }),
   state: () => {
     loadExpired();
@@ -40,9 +39,8 @@ export default class ProjectRuns {
     follow(cx);
     poll(cx, () => {
       const project = selectedProject();
-      if (!project || front() !== "project") return null;
-      // the rows name terminals, whose changes Herdr does not tell
-      return [relatedSeen(RUNS, project), terminals().length];
+      // which project is in front, and the machines its rows name
+      return project && front() === "project" ? relatedSeen(RUNS, project) : null;
     });
   }
 

@@ -4,7 +4,7 @@
 import { liveTerminals } from "../run/state.js";
 
 /** All live terminals of a thread. @param {string} uuid */
-const threadTerminals = (uuid) => liveTerminals("bakers.thread", [uuid]);
+export const threadTerminals = (uuid) => liveTerminals("bakers.thread", [uuid]);
 
 /** @param {string} uuid @returns {any} the terminal, or undefined */
 export const threadTerminal = (uuid) => threadTerminals(uuid)[0];
