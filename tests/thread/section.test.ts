@@ -18,16 +18,20 @@ import {
   find,
   fireTimers,
   flush,
+  key,
   load,
   mount,
   reset,
   runs,
   texts,
   tools,
+  walk,
 } from "../harness";
 
 const { perform }: any = await import("../../mods/bakers/core/actions.js");
 const { all }: any = await import("../../mods/bakers/core/registry.js");
+
+const store: any = await import("../../mods/bakers/thread/store.js");
 const { sideTabs }: any = await import("../../mods/bakers/core/side.js");
 
 beforeEach(() => {
@@ -53,44 +57,50 @@ const over = (copy: any, id: string, on: boolean) =>
 /** The conversation: the oldest of mine that goes on. It is no row here. */
 const TALK = thread("talk", "running", { created: "2026-06-01T10:00:00+00:00" });
 
-test("a running row: where it runs, its green dot, its title, and End", async () => {
+test("a running row: where it runs, its green dot, its title, and its menu", async () => {
   env.terminals = [terminalOf("t1"), terminalOf("t2", "t8", { status: "blocked" })];
   await read([TALK, thread("t1", "running", { title: "Fix the build" }), thread("t2")]);
   const copy = await panel();
-  expect(row(copy, "t1")).toEqual(["cw-macbook · host", "Fix the build", "End"]);
+  expect(row(copy, "t1")).toEqual(["cw-macbook · host", "Fix the build", "..."]);
   expect(find(find(copy.render(), "related-t1"), "run-dot-running")).toBeDefined();
   // its agent waits
   expect(find(find(copy.render(), "related-t2"), "run-dot-attention")).toBeDefined();
 });
 
-test("End stands in the row under the pointer only, Start in every row that has it", async () => {
+test("the menu stands in the row under the pointer only, Start in every row that has it", async () => {
   await read([TALK, thread("a", "new"), thread("b")]);
   const copy = await panel();
   const tools = () =>
-    ["a-start", "a-end", "b-end"].filter((id) => find(copy.render(), `related-${id}`));
+    ["a-start", "a-menu", "b-menu"].filter((id) => find(copy.render(), `related-${id}`));
   expect(tools()).toEqual(["a-start"]);
   over(copy, "a", true);
-  expect(tools()).toEqual(["a-start", "a-end"]);
+  expect(tools()).toEqual(["a-start", "a-menu"]);
   over(copy, "b", true); // the next row hears of the pointer before this one hears that it left
   over(copy, "a", false);
-  expect(tools()).toEqual(["a-start", "b-end"]);
+  expect(tools()).toEqual(["a-start", "b-menu"]);
   over(copy, "b", false);
   expect(tools()).toEqual(["a-start"]);
 });
 
-test("the pointer is forgotten once the list was not shown: End does not wait there", async () => {
+test("the pointer is forgotten once the list was not shown: the menu does not wait there", async () => {
   await read([TALK, thread("a")]);
   const copy = await panel();
   over(copy, "a", true);
-  expect(find(copy.render(), "related-a-end")).toBeDefined();
+  expect(find(copy.render(), "related-a-menu")).toBeDefined();
   env.shared["bakers.sideTab"] = { project: "runs" };
   fireTimers(300);
   env.shared["bakers.sideTab"] = { project: "threads" };
   fireTimers(300);
-  expect(find(copy.render(), "related-a-end")).toBeUndefined();
+  expect(find(copy.render(), "related-a-menu")).toBeUndefined();
 });
 
-test("Start only on my new threads, End only on my threads not yet ended", async () => {
+/** Both groups open, as the user left them. */
+const openGroups = () => {
+  env.shared["bakers.threadGroups"] = { active: true, resolved: true };
+};
+
+test("Start only on my new threads, the menu on all of mine", async () => {
+  openGroups();
   await read([
     TALK,
     thread("a", "new"),
@@ -100,28 +110,55 @@ test("Start only on my new threads, End only on my threads not yet ended", async
     thread("e", "running", { runner: "c3" }),
   ]);
   const copy = await panel();
-  const buttons = (id: string) => row(copy, id).filter((x) => x === "Start" || x === "End");
-  expect(["a", "b", "c", "d", "e"].map(buttons)).toEqual([["End", "Start"], ["End"], [], [], []]);
+  const buttons = (id: string) => row(copy, id).filter((x) => x === "Start" || x === "...");
+  expect(["a", "b", "c", "d", "e"].map(buttons)).toEqual([
+    ["...", "Start"],
+    ["..."],
+    ["..."],
+    [],
+    [],
+  ]);
   expect(["a", "b", "c"].map((id) => row(copy, id)[0])).toEqual([
     "cw-macbook · not started",
     "cw-macbook · waiting for its runner",
-    "cw-macbook · ended",
+    "cw-macbook · resolved",
   ]);
   expect(row(copy, "e")).toEqual(["vps · host", "Title e", "Only pg can open it"]);
 });
 
-test("an ended thread says why in a line of its own, where it is not cut off", async () => {
+test("a failed thread says so and why in a line of its own, where it is not cut off", async () => {
+  openGroups();
   const why = "The runner has no agent for this thread, and its checkout is gone";
   const runs = [{ id: "r1", n: 1, state: "failed" }];
   await read([TALK, thread("c", "ended", { runs })], {
     bakers_thread_read: () => ({ reason: why }),
   });
-  expect(row(await panel(), "c")).toEqual(["cw-macbook · ended", "Title c", why]);
+  expect(row(await panel(), "c")).toEqual(["cw-macbook · failed", "Title c", why, "..."]);
 });
 
-test("a deleted runner is said", async () => {
-  await read([thread("t1", "ended", { runner: null })]);
-  expect(row(await panel(), "t1")).toEqual(["runner deleted · ended", "Title t1"]);
+test("a thread whose runner was deleted has stopped; its owner has the menu", async () => {
+  openGroups();
+  const runs = [{ id: "r1", n: 1, state: "cancelled", closed: false }];
+  const gone = { runner: null, runs };
+  await read([thread("a", "ended", { ...gone, owner: "u-me" }), thread("b", "ended", gone)]);
+  const copy = await panel();
+  const words = (id: string) => [
+    "runner deleted · stopped",
+    `Title ${id}`,
+    "Its runner was deleted",
+  ];
+  expect(row(copy, "a")).toEqual([...words("a"), "..."]);
+  expect(row(copy, "b")).toEqual(words("b"));
+});
+
+test("a thread its runner did not start in time has stopped", async () => {
+  openGroups();
+  await read([TALK, thread("c", "ended", { runs: [{ id: "r1", n: 1, state: "expired" }] })]);
+  expect(row(await panel(), "c").slice(0, 3)).toEqual([
+    "cw-macbook · stopped",
+    "Title c",
+    "Its runner did not start it in time",
+  ]);
 });
 
 const sidebar = () => sideTabs("project", "p1").find((t: any) => t.id === "threads");
@@ -132,15 +169,15 @@ test("the conversation is in neither the rows nor the number, which leaves out t
   expect([sidebar().label("p1"), sidebar().count("p1")]).toEqual(["Threads", 2]);
 });
 
-test("End conversation... is in cmd-K while there is one and its project is in front", async () => {
+test("Resolve conversation... is in cmd-K while there is one and its project is in front", async () => {
   const rows = () =>
     all("palette.rows")
       .flatMap((p: any) => p.rows(""))
-      .filter((r: any) => r.label === "End conversation...");
+      .filter((r: any) => r.label === "Resolve conversation...");
   await read([thread("c", "ended")]);
   expect(rows()).toEqual([]);
   await read([TALK]);
-  expect(rows()).toMatchObject([{ action: ["thread.end", "talk"] }]);
+  expect(rows()).toMatchObject([{ action: ["thread.resolve", "talk"] }]);
 });
 
 test("New thread stands below, opens its form, and is off with its reason", async () => {
@@ -190,7 +227,7 @@ test("a thread's new state shows without opening the project again", async () =>
   threads[1] = thread("t1", "running");
   env.terminals = [terminalOf("t1")];
   await reread();
-  expect(row(copy, "t1")).toEqual(["cw-macbook · host", "Title t1", "End"]);
+  expect(row(copy, "t1")).toEqual(["cw-macbook · host", "Title t1", "..."]);
 });
 
 test("Start says it starts and sends one; refused it says why in the row and can be tried again", async () => {
@@ -216,7 +253,7 @@ test("Start says it starts and sends one; refused it says why in the row and can
     "cw-macbook · not started",
     "Title a",
     "Not started: bakers offline: The runner is gone",
-    "End",
+    "...",
     "Start",
   ]);
   press();
@@ -236,7 +273,7 @@ test("a started thread says Starting… until the list shows it under way", asyn
   expect(tools().filter(([t]) => t === "bakers_thread_start")).toHaveLength(1);
   threads[1] = thread("a", "waiting");
   await reread();
-  expect(row(copy, "a")).toEqual(["cw-macbook · waiting for its runner", "Title a", "End"]);
+  expect(row(copy, "a")).toEqual(["cw-macbook · waiting for its runner", "Title a", "..."]);
 });
 
 test("Threads, Runs and Properties are the tabs beside a project; there is none for comments", async () => {
@@ -257,4 +294,237 @@ test("a click on a running thread opens its terminal in the overlay", async () =
   await flush(2);
   expect(env.calls.filter((c) => c.fn === "openOverlay").length).toBe(1);
   expect(runs()).toEqual([["pane.focus", { terminal: "t8" }]]);
+});
+
+const LATER = { created: "2099-01-01T10:00:00+00:00" };
+const done = (id: string, state = "cancelled", o: any = {}) =>
+  thread(id, "ended", { runs: [{ id: `r1-${id}`, n: 1, state, closed: true }], ...o });
+/** The headings and rows in their order. */
+const lines = (copy: any) => {
+  const ids: string[] = [];
+  walk(copy.render(), (n) => {
+    const id = n.calls.id?.[0];
+    if (/^(group-\w+|related-\w+)$/.test(id) && !/^related-(add|page|rows)$/.test(id))
+      ids.push(id.replace("related-", ""));
+  });
+  return ids;
+};
+const heading = (copy: any, id: string) => texts(find(copy.render(), `group-${id}`));
+
+test("two groups with their counts; Resolved is closed at first, the conversation in neither", async () => {
+  await read([TALK, thread("a", "new"), thread("b"), done("c")]);
+  const copy = await panel();
+  expect(heading(copy, "active")).toEqual(["Active threads", "2"]);
+  expect(heading(copy, "resolved")).toEqual(["Resolved threads", "1"]);
+  expect(lines(copy)).toEqual(["group-active", "a", "b", "group-resolved"]);
+});
+
+test("an empty group is left out", async () => {
+  await read([TALK, done("c")]);
+  expect(lines(await panel())).toEqual(["group-resolved"]);
+  resetMod();
+  await read([TALK, thread("b")]);
+  expect(lines(await panel())).toEqual(["group-active", "b"]);
+});
+
+test("a click opens and closes a group, and the choice survives a refresh", async () => {
+  await read([TALK, thread("b"), done("c")]);
+  const copy = await panel();
+  click(find(copy.render(), "group-resolved"));
+  click(find(copy.render(), "group-active"));
+  await flush(2);
+  expect(lines(copy)).toEqual(["group-active", "group-resolved", "c"]);
+  await reread();
+  expect(lines(copy)).toEqual(["group-active", "group-resolved", "c"]);
+  click(find(copy.render(), "group-resolved"));
+  await flush(2);
+  expect(lines(copy)).toEqual(["group-active", "group-resolved"]);
+});
+
+test("a resolved thread moves to the other group without opening the project again", async () => {
+  openGroups();
+  const threads = [TALK, thread("b"), done("c")];
+  await read(threads);
+  const copy = await panel();
+  threads[1] = done("b");
+  await reread();
+  expect(lines(copy)).toEqual(["group-resolved", "b", "c"]);
+});
+
+test("a reopened thread stands in Active at once, as reopening…", async () => {
+  openGroups();
+  const threads = [TALK, thread("b"), done("c", "failed", LATER)];
+  await read(threads, {
+    bakers_thread_resume: { state: "waiting" },
+    bakers_thread_read: { reason: "No agent x" },
+  });
+  const copy = await panel();
+  await perform(["thread.reopen", "c"]);
+  expect(lines(copy)).toEqual(["group-active", "c", "b"]); // the newest first
+  expect(sidebar().count("p1")).toBe(2);
+  expect(row(copy, "c")).toEqual(["cw-macbook · reopening…", "Title c", "..."]);
+  threads[2] = thread("c", "waiting", LATER);
+  await reread();
+  expect(row(copy, "c")[0]).toBe("cw-macbook · waiting for its runner");
+});
+
+test("a refused reopening says why in the row, which stays resolved and in sight", async () => {
+  await read([TALK, done("c")], { bakers_thread_resume: new Error("A ticket has its branch.") });
+  const copy = await panel();
+  await perform(["thread.reopen", "c"]);
+  expect(lines(copy)).toEqual(["group-resolved", "c"]);
+  expect(row(copy, "c")).toEqual([
+    "cw-macbook · resolved",
+    "Title c",
+    "Not reopened: A ticket has its branch.",
+    "...",
+  ]);
+});
+
+test("with its group closed a reopened thread stands below the heading until a group is toggled", async () => {
+  env.shared["bakers.threadGroups"] = { active: false, resolved: false };
+  await read([TALK, thread("b"), done("c")], { bakers_thread_resume: { state: "waiting" } });
+  const copy = await panel();
+  await perform(["thread.reopen", "c"]);
+  expect(lines(copy)).toEqual(["group-active", "c"]);
+  expect(heading(copy, "active")).toEqual(["Active threads", "2"]);
+  await perform(["thread.group", "active"]);
+  await perform(["thread.group", "active"]);
+  expect(lines(copy)).toEqual(["group-active"]);
+});
+
+test("one of mine that just failed stands below the closed heading, someone else's does not", async () => {
+  const theirs = { runner: "c3" };
+  const threads = [TALK, thread("b"), thread("d", "running", theirs), done("e", "failed")];
+  await read(threads, { bakers_thread_read: { reason: "No agent x" } });
+  const copy = await panel();
+  threads[1] = done("b", "failed");
+  threads[2] = done("d", "failed", theirs);
+  await reread();
+  await flush();
+  expect(lines(copy)).toEqual(["group-resolved", "b"]);
+  expect(row(copy, "b").slice(0, 3)).toEqual(["cw-macbook · failed", "Title b", "No agent x"]);
+  await perform(["thread.group", "resolved"]);
+  await perform(["thread.group", "resolved"]);
+  expect(lines(copy)).toEqual(["group-resolved"]);
+});
+
+const page = (copy: any) => find(copy.render(), "related-page");
+const menus = () =>
+  env.calls
+    .filter((c) => c.fn === "openOverlay" && (c.args[0] as any).props?.view === "menu")
+    .map((c) => (c.args[0] as any).props.items[0].action);
+/** Presses keys one after the other; each tells whether the list took it. */
+async function press(copy: any, ...keys: string[]) {
+  const took = [];
+  for (const k of keys) {
+    took.push(key(page(copy), k).stopped);
+    await flush(2);
+  }
+  return took;
+}
+const marked = (copy: any) => {
+  let hit = "";
+  walk(page(copy), (n) => {
+    if (n.calls.bg?.[0] === "selected") hit = n.calls.id?.[0] ?? hit;
+  });
+  return hit;
+};
+
+test("the keyboard moves through headings and rows, opens a group and a terminal", async () => {
+  env.terminals = [terminalOf("b", "t8")];
+  await read([TALK, thread("b"), done("c")]);
+  const copy = await panel();
+  await press(copy, "down");
+  expect(marked(copy)).toBe("group-active");
+  await press(copy, "enter");
+  expect(lines(copy)).toEqual(["group-active", "group-resolved"]);
+  await press(copy, "left"); // closed already
+  expect(lines(copy)).toEqual(["group-active", "group-resolved"]);
+  await press(copy, "right", "right");
+  expect(lines(copy)).toEqual(["group-active", "b", "group-resolved"]);
+  env.calls.length = 0;
+  await press(copy, "down", "enter");
+  expect(runs()).toEqual([["pane.focus", { terminal: "t8" }]]);
+  await press(copy, "down", "right", "down");
+  expect(marked(copy)).toBe("related-c");
+  await press(copy, "up", "left");
+  expect(lines(copy)).toEqual(["group-active", "b", "group-resolved"]);
+});
+
+test("'.' opens the menu of the row it is on, and of nothing else", async () => {
+  await read([TALK, thread("b"), thread("d", "running", { runner: "c3" })]);
+  const copy = await panel();
+  await press(copy, ".");
+  await press(copy, "down", ".");
+  expect(menus()).toEqual([]);
+  const order = lines(copy).slice(1);
+  for (const id of order) {
+    await press(copy, "down", ".");
+    expect([id, menus().length]).toEqual([id, order.indexOf("b") <= order.indexOf(id) ? 1 : 0]);
+  }
+  expect(menus()).toEqual([["thread.resolve", "b"]]);
+});
+
+test("'.' opens the menu below its row, wherever the mouse pressed last", async () => {
+  await read([TALK, thread("b")]);
+  const copy = await panel();
+  const at = () =>
+    env.calls.flatMap((c) => (c.fn === "openOverlay" ? [(c.args[0] as any).at ?? null] : []));
+  await press(copy, "down", "down", ".");
+  expect(at()).toEqual([null]); // not laid out yet: Herdr chooses
+  find(copy.render(), "related-rows").calls.on_window_mouse_move[0](
+    { bounds: { x: 1000, y: 150, width: 300, height: 600 } },
+    cx(),
+  );
+  const tall = { "group-active": 32, "related-b": 64 };
+  for (const [id, height] of Object.entries(tall))
+    find(copy.render(), id).calls.on_size_change[0]({ width: 300, height }, cx());
+  await press(copy, ".");
+  const gap = find(copy.render(), "related-rows").calls.gap[0];
+  expect(at()[1]).toEqual({ x: 1300 - 220, y: 150 + 32 + gap + 64 });
+});
+
+test("once the cursor's row is gone no key acts on another thread", async () => {
+  openGroups();
+  await read([TALK, done("c", "cancelled", LATER), done("d")]);
+  const copy = await panel();
+  await press(copy, "down", "down");
+  expect(marked(copy)).toBe("related-c");
+  store.drop({ threads: ["c"] });
+  env.calls.length = 0;
+  await press(copy, ".", "enter");
+  expect(env.calls.filter((c) => c.fn === "openOverlay")).toEqual([]);
+  await press(copy, "down");
+  expect(marked(copy)).toBe("group-resolved");
+});
+
+test("a press puts the keyboard on the line, and the project's keys work there too", async () => {
+  await read([TALK, thread("b"), done("c")]);
+  const copy = await panel();
+  const c = cx();
+  find(copy.render(), "related-b").calls["on_mouse_down:left"][1]({}, c);
+  expect(marked(copy)).toBe("related-b");
+  expect(c.stopped).toBe(false); // the page below takes the keyboard
+  page(copy).calls["on_mouse_down:left"][1]({}, cx());
+  expect(copy.inner.handle.focused).toBe(true);
+  const tab = () => (env.shared["bakers.leftTab"] as any)?.project;
+  const before = tab();
+  expect(await press(copy, "d", "x")).toEqual([true, false]);
+  expect(tab()).not.toBe(before); // D goes to the project's next tab
+});
+
+test("no text of the app says End or ended", async () => {
+  const files = [
+    ...new Bun.Glob("**/*.js").scanSync(`${import.meta.dir}/../../mods/bakers/thread`),
+  ];
+  expect(files.length).toBeGreaterThan(15);
+  const said: string[] = [];
+  for (const f of files) {
+    const source = await Bun.file(`${import.meta.dir}/../../mods/bakers/thread/${f}`).text();
+    const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "");
+    for (const [text] of code.matchAll(/"[^"\n]*"|`[^`]*`/g))
+      if (/\b(end|ends|ended)\b/i.test(text) && text !== '"ended"') said.push(`${f}: ${text}`);
+  }
+  expect(said).toEqual([]);
 });

@@ -283,9 +283,9 @@ export async function identifierOf(server: Reach, uuid: string): Promise<string>
   return ticket.attributes.identifier;
 }
 
-/** The seeded project's running threads, the oldest first: the first is its main thread. */
-export async function runningThreads(server: Reach): Promise<string[]> {
-  const threads = await listed(server, "bb_thread/bb_thread", { state: "running" });
+/** The seeded project's threads in a state, the oldest first: the first running one is its main thread. */
+export async function listedThreads(server: Reach, state: string): Promise<string[]> {
+  const threads = await listed(server, "bb_thread/bb_thread", { state });
   return threads
     .sort((a, b) => String(a.attributes.created).localeCompare(String(b.attributes.created)))
     .map((d) => d.id);

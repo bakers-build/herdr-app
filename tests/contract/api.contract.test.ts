@@ -557,10 +557,19 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
       state: "running",
       owner: { uuid: await api.me() },
       run: { state: "running", executor: "herdr-core", runtime: "host" },
+      kept: null,
     });
     expect(t.created).toBeString();
+    expect(t.run.uuid).toBeString();
+    expect(t.run.closed).toBe(false);
     const runner = (await runners.listRunners()).find((r: any) => r.uuid === t.runner);
     expect(runner).toMatchObject({ executor: "herdr-core", label: t.runnerLabel });
+  });
+
+  test("listThreads: whether an ended thread's run is closed", async () => {
+    const all = await threads.listThreads(PROJECT);
+    const closed = (title: string) => all.find((t: any) => t.title === title)?.run.closed;
+    expect([closed("Resolved thread"), closed("Open run thread")]).toEqual([true, false]);
   });
 
   test("listLabels: only the workspace's agent and runtime labels", async () => {

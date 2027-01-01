@@ -49,7 +49,7 @@ test("the two notes about the worktree", async () => {
   const { note } = field((await form()).def, "worktree");
   expect(note).toContain("Without its own worktree a thread on the host only reads.");
   expect(note).toContain(
-    "An own worktree and an isolating runtime exclude each other: bakers ends such a thread.",
+    "An own worktree and an isolating runtime exclude each other: bakers stops such a thread.",
   );
 });
 
