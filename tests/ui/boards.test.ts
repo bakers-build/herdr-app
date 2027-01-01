@@ -95,3 +95,11 @@ test("a dialog's corners are as round as its frame", async () => {
   const root = find((await dialog("create")).render(), "confirm");
   expect(root.calls.rounded).toEqual([7]);
 });
+
+test("the logo's picture has the size it is drawn at: Herdr scales one down without smoothing", () => {
+  const logo = readFileSync(join(MOD, "ui/icons/bakers.svg"), "utf8");
+  const tree = readFileSync(join(MOD, "ticket/view/tree.js"), "utf8");
+  const drawn = tree.match(/image\(icons\.bakers\)\.size\((\d+)\)/)?.[1];
+  expect(drawn).toBeDefined();
+  expect(logo).toContain(`width="${drawn}" height="${drawn}" viewBox="0 0 100 100"`);
+});

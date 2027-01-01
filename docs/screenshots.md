@@ -132,7 +132,6 @@ What looks different from its board, and stays so:
 | Top left | *Search or run* instead of the macOS buttons | the shots are taken on Linux; Herdr places them |
 | Agents, tab `1`, status bar | Herdr's own content; no list of agents in the shots | these blocks are Herdr's, and a terminal without a pane is not in its list |
 | Terminals | another font, left edge and line height; the prompt stands in the text, not in a box | Herdr's terminal, by the user's own setting; the box is the agent's own |
-| Logo | jagged edges | Herdr draws an image without smoothing it |
 | A running dot | its ring grows and comes back; on the board it starts again small | Herdr's loop swings a value there and back |
 | Preview tab | dashed, not slanted | the font has no italic |
 | Status bar | no *My runs* | it is only a filter now, as agreed |
