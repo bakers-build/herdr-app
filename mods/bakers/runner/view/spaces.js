@@ -95,7 +95,7 @@ export default class Spaces {
       .min_w(0)
       .gap(space.inline_xs)
       .items_center()
-      .child(dot(r.online ? "done" : "muted", !r.online))
+      .child(dot(r.online ? "working" : "muted", !r.online))
       .child(div().min_w(0).truncate().child(r.label))
       .child(
         div()

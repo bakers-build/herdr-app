@@ -2,12 +2,25 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { RUNNERS, type World, world } from "../fixtures/runners";
 import { resetMod } from "../fixtures/shop";
-import { click, env, find, fireTimers, flush, key, mount, reset, runs, texts } from "../harness";
+import {
+  click,
+  env,
+  find,
+  fireTimers,
+  flush,
+  key,
+  mount,
+  reset,
+  runs,
+  texts,
+  walk,
+} from "../harness";
 
 const store: any = await import("../../mods/bakers/runner/store.js");
 const projects: any = await import("../../mods/bakers/project/state.js");
 const { define, get }: any = await import("../../mods/bakers/core/registry.js");
 const { perform }: any = await import("../../mods/bakers/core/actions.js");
+const { tokens }: any = await import("../../mods/bakers/ui/theme.js");
 const signals: any = await import("../../mods/bakers/core/signal.js");
 
 beforeEach(() => {
@@ -33,6 +46,14 @@ async function opened(jsonapi: any = {}) {
   env.calls.length = 0;
   return view;
 }
+/** The fill of every dot; a hollow one has none. */
+const dotFills = (root: any) => {
+  const fills: unknown[] = [];
+  walk(root, (n) => {
+    if (n.calls.rounded_full) fills.push(n.calls.bg?.[0]);
+  });
+  return fills;
+};
 const closed = () => env.calls.filter((c) => c.fn === "closeOverlay").map((c) => c.args);
 const spaceCalls = () => runs().filter(([name]: any) => name.startsWith("space."));
 
@@ -210,6 +231,24 @@ test("AC14: with controls a row starts and stops its runner; without, it only sa
     "/projects/acme-shop",
     "Open",
   ]);
+});
+
+test("an online runner has the same dot with and without controls: the running green", async () => {
+  await opened();
+  const { rows } = get("spaces.of", "project");
+  define("spaces.of", "thing", {
+    title: () => "SHOP-1",
+    rows: () => rows("p1"),
+    empty: () => "",
+    controls: false,
+  });
+  for (const [of, id] of [
+    ["project", "p1"],
+    ["thing", "x"],
+  ]) {
+    const row = find(modal(of, id).render(), "space-c2");
+    expect([of, dotFills(row)]).toEqual([of, [tokens().working]]);
+  }
 });
 
 test("a kind nobody registered says so instead of failing", () => {
