@@ -2,7 +2,7 @@
 // their open tickets, the way into both. A click or Enter opens a row in the middle, the arrow folds;
 // Up and Down move and the middle follows, in the preview tab (core/opened.js). The head has the search, My runs with its number, the
 // filter's dropdown (view/filter.js) with a chip per active filter below it, + and ...; a failed read
-// stands above the rows, which stay; the row below them has Refresh and when everything was last read. The state Recently closed
+// stands above the rows, which stay. The state Recently closed
 // lists the server's closed tickets, page by page. The tree takes the keyboard when a detail comes to
 // the front (core/front.js) and tells of presses outside it, below which stand Herdr's agents.
 import { div, svg } from "gpui-kit";
@@ -14,7 +14,7 @@ import { pressedOutside, widenTree } from "../../core/front.js";
 import { treeNarrow } from "../../core/herdr.js";
 import { openObject } from "../../core/side.js";
 import { follow, lasting, share, signal } from "../../core/signal.js";
-import { fullAt, invalidate, refreshing } from "../../core/stale.js";
+import { invalidate } from "../../core/stale.js";
 import { toQuery } from "../../list/query.js";
 import {
   listState,
@@ -37,7 +37,6 @@ import { mergeClosed } from "../changes.js";
 import { emptyText } from "../list/index.js";
 import { needsYou } from "../needs.js";
 import { filterChips } from "../presenter/filter.js";
-import { freshness } from "../presenter/fresh.js";
 import { OTHER, treeRows } from "../presenter/tree.js";
 import {
   loadExpired,
@@ -481,42 +480,6 @@ export default class Tree {
       );
   }
 
-  /** The row below the rows: it does not scroll with them. */
-  foot() {
-    const t = tokens();
-    const busy = refreshing() || getStore().loading;
-    const { label, age, disabled } = freshness({ busy, at: fullAt(), now: Date.now() });
-    return h_flex()
-      .id("tree-foot")
-      .flex_none()
-      .gap(8)
-      .p(8)
-      .items_center()
-      .border_t(1)
-      .border_color(t.border)
-      .child(
-        div()
-          .id("tree-updated")
-          .flex_1()
-          .min_w(0)
-          .truncate()
-          .text_size(11)
-          .text_color(t.muted)
-          .children(age === null ? [] : [age]),
-      )
-      .child(
-        button(
-          "tree-refresh",
-          label,
-          (_e, cx) => {
-            this.refresh(cx);
-            cx.notify();
-          },
-          { h: 24, px: 8, size: 12, disabled },
-        ),
-      );
-  }
-
   /** What both kinds of row share. @param {Row} r @param {string} id */
   line(r, id) {
     const t = tokens();
@@ -675,7 +638,6 @@ export default class Tree {
               : [],
           )
           .children(empty ? [div().px(12).py(8).text_color(t.muted).child(empty)] : []),
-      )
-      .child(this.foot());
+      );
   }
 }

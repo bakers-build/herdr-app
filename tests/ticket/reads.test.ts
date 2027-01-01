@@ -353,26 +353,11 @@ test("a hanging read of the user's name does not fail the Refresh", async () => 
   const real = env.fetch;
   env.fetch = (url: string, o?: any) =>
     /\/jsonapi\/?(\?|$)|\/user\/user/.test(url) ? new Promise(() => {}) : real(url, o);
-  const before = stale.fullAt();
-  await new Promise((r) => setTimeout(r, 2));
   tickets.requestRefresh();
   await flush();
   expect(stale.refreshing()).toBe(false);
-  expect(stale.fullAt()).toBeGreaterThan(before);
   await tick(31_000);
   expect(tickets.loadError()).toBeNull();
-});
-
-test("the start's own load counts as a full read, a failed one does not", async () => {
-  await start([ticket(1)]);
-  expect(stale.fullAt()).toBe(tickets.getStore().updated);
-  reset();
-  resetMod();
-  activeSpace();
-  env.fetch = (async () => new Response("down", { status: 500 })) as any;
-  void get("window.task", "ticket.refresh").run(cx());
-  await flush();
-  expect(stale.fullAt()).toBeNull();
 });
 
 test("a signal during the start's load waits for it and reads no second list", async () => {

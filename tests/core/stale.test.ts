@@ -236,42 +236,14 @@ test("a failed read is not begun again without a new call", async () => {
   expect(a.reads).toHaveLength(2);
 });
 
-test("fullAt is when the last answer landed, and stays when one module's full read fails", async () => {
-  expect(stale.fullAt()).toBeNull();
-  stale.fullDone(T0 - 5);
-  expect(stale.fullAt()).toBe(T0 - 5);
+test("a full read fails for the module that failed, and is over", async () => {
   invalidate();
   await at(0);
-  a.last().ok();
-  await at(700);
-  expect(stale.fullAt()).toBe(T0 - 5);
-  b.last().ok();
-  await flush(1);
-  expect(stale.fullAt()).toBe(T0 + 700);
-  invalidate();
-  await at(1000);
   a.last().ok();
   b.last().no(new Error("down"));
   await flush(1);
-  expect(stale.fullAt()).toBe(T0 + 700);
   expect(stale.refreshing()).toBe(false);
-  expect(b.failures).toEqual(["down"]);
-  // a round of changes is no full read
-  invalidate("x");
-  await at(2000);
-  a.last().ok();
-  await flush(1);
-  expect(stale.fullAt()).toBe(T0 + 700);
-});
-
-test("the end of a full read is told to the views", async () => {
-  invalidate();
-  await at(0);
-  const before = signals.version();
-  a.last().ok();
-  b.last().ok();
-  await flush(1);
-  expect(signals.version()).toBeGreaterThan(before);
+  expect([a.failures, b.failures]).toEqual([[], ["down"]]);
 });
 
 test("with nothing noted serve() calls nothing", async () => {

@@ -1,10 +1,9 @@
 // ticket/window: what the ticket module does once per window: load the store and keep the My runs
 // count published; after that nothing is read unless something is stale (core/stale.js).
-import { getStore, loadError, publishMyRuns, ready } from "./store.js";
+import { publishMyRuns, ready } from "./store.js";
 import { loadChoices } from "../project/state.js";
-import { follow, signal } from "../core/signal.js";
+import { follow } from "../core/signal.js";
 import { startList } from "../core/changes.js";
-import { fullDone } from "../core/stale.js";
 
 /** The window task; without an interval it runs once. */
 export function windowTask() {
@@ -18,9 +17,6 @@ export function windowTask() {
       void startList(); // beside the load: what changes from now on is named
       await ready();
       publishMyRuns();
-      if (loadError()) return;
-      fullDone(getStore().updated); // the start's load is a full read
-      signal();
     },
   };
 }

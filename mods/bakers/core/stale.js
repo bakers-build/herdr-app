@@ -42,8 +42,6 @@ let since = 0;
 let full = false;
 /** @type {Round | null} the round under way */
 let round = null;
-/** @type {number | null} when the last answer of a full read landed */
-let done = null;
 
 export function _resetForTests() {
   ones = new Map();
@@ -51,7 +49,6 @@ export function _resetForTests() {
   since = 0;
   full = false;
   round = null;
-  done = null;
 }
 
 /** @returns {Reads[]} */
@@ -95,23 +92,11 @@ export const anyAsked = () => full || ones.size > 0;
 /** Whether a full read is noted or open. */
 export const refreshing = () => full || round?.full === true;
 
-/** When the last full read in which everything answered was over; null before the first. */
-export const fullAt = () => done;
-
-/** A full read that did not begin here has answered: the start's own. @param {number} at */
-export function fullDone(at) {
-  done = at;
-}
-
 /** Ends the round: the next may begin. @param {Round} own */
 function end(own) {
   if (round === own) {
     round = null;
     if (!own.failed) own.done();
-    if (own.full) {
-      if (!own.failed) done = Date.now();
-      signal(); // the age, and that it is over
-    }
   }
   own.over();
 }

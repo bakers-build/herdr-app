@@ -119,3 +119,8 @@ server without the tool. It also replaces the consequence that deleted entries l
   new or changed falls between the load and the number. What is deleted in that second leaves with Refresh.
 - **`full_read`** from the server is the one full read nobody pressed for: the list can not tell what was missed.
 - **Through the CLI**, not straight to the server's MCP endpoint: that needs a session of its own, and a second that nobody waits for is not worth it.
+
+## Changed on 2027-01-01: no row below the tree
+
+cw dropped AC7: the left side is being redesigned and gets no Refresh button. The section *The row below the tree* is void; the row and the
+time of the last full read are taken out. `R`, Refresh in `...` and Retry stay and do the full read.

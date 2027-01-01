@@ -51,7 +51,7 @@ mods/bakers/
                                   and when)
     changes.js                    what the server's list of changes names since the last answer
     stale.js                      what is stale and has to be read: invalidate, the rounds of
-                                  reads, the full read and its time
+                                  reads, the full read
     watch.js                      which labelled terminals started, ended or stopped working
     actions.js, format.js
   form/      framework logic    form handling, once for every form: state, submit (validate,
@@ -672,7 +672,7 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
 | Cause | Call | Reads |
 |---|---|---|
 | the window starts (`ticket.refresh`, once) | none | the open tickets, their runs, the workspace catalogs, the signed-in user, the selected ticket |
-| Refresh in the row below the tree, R, the "..." entry, Retry in the tree | `invalidate()` | the same, the user only while unknown; the threads in front; Recently closed starts over |
+| R, Refresh in the "..." menu, Retry in the tree | `invalidate()` | the same, the user only while unknown; the threads in front; Recently closed starts over |
 | a runner touches `.bakers/ui-refresh` in a checkout on this computer (`runner.signal`) | `written()` | what changed |
 | a run's or a thread's terminal starts, ends or stops working, on any connected machine (`ticket.watch`, `thread.watch`) | `written()`; for a run also its ticket | what changed; that ticket |
 | 3 s and 10 s after a start or an end that the server does not confirm yet | `invalidate("tickets", id)`, `invalidate("threads", project)` | that ticket; the project's threads |
@@ -698,8 +698,6 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
   are compared, and only one that differs is replaced and redrawn; the others stay the same objects.
 - **What is gone** (deleted, or moved out of your projects) is named by the list and leaves with the round, on screen or not.
   By time nobody tells; then it leaves with a full read.
-- **The row below the tree** shows the time of the last full read in which everything answered (`fullAt`). A round does
-  not change it.
 - **The ticket's activity** is kept per ticket with the content it was read for (`store.rev`). It is read
   when none is known, or when a read brought other content since; a known ticket selected again shows
   what is known. A failed activity read is tried again when the ticket is selected again.
