@@ -22,7 +22,7 @@ import {
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { bakersLayout, isOlder, mergeKeys, MOVED } from "./layout.js";
+import { bakersLayout, forgotten, mergeKeys } from "./layout.js";
 
 /** Runs `herdr-app <args>` for the Herdr home; `detach` starts it without waiting. */
 export type Herdr = (
@@ -176,15 +176,16 @@ function parsed(text: string | null): any {
 
 /**
  * Herdr keeps what a person clicked (sizes, hidden, the shown child) apart from the layout, and it
- * wins over the file. Coming from a version with a rail, what was clicked on the moved blocks goes;
- * the layout then written has no rail, so a later install keeps every click.
+ * wins over the file. Coming from a version that had some blocks elsewhere, what was clicked on those
+ * goes; the layout then written is the new one, so a later install keeps every click.
  */
 async function forgetClicks(o: Required<Options>, installed: string | null, written: string[]) {
-  if (!isOlder(parsed(installed))) return;
+  const moved = forgotten(parsed(installed));
+  if (!moved.length) return;
   const path = join(o.home, "layouts", ".state", "bakers.json");
   const before = await read(path);
   const clicks = parsed(before);
-  const gone = MOVED.filter((id) => clicks?.nodes?.[id] !== undefined);
+  const gone = moved.filter((id) => clicks?.nodes?.[id] !== undefined);
   if (!gone.length) return;
   const did = o.dryRun ? "would forget" : "forgot";
   o.log(`${did} the old layout's clicks on ${gone.join(", ")}`);
@@ -313,7 +314,7 @@ async function installFiles(o: Required<Options>, repo: string, version: string)
   const target = join(o.home, "layouts", "bakers.json");
   const layout = `${JSON.stringify(bakersLayout(JSON.parse(source)), null, 2)}\n`;
   const installed = await read(target);
-  // Before the layout: an install that stops between the two still finds the rail and does it again.
+  // Before the layout: an install that stops between the two still finds the old layout and does it again.
   await forgetClicks(o, installed, written);
   await update(target, installed, layout, o, written);
 

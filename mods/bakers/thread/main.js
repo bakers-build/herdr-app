@@ -43,7 +43,7 @@ export const mainRefused = () => isRefused(AREA, kids());
 export const mainArea = () => ({
   label: "Main thread",
   stack: "thread-stack",
-  parent: "detail-project",
+  parent: "project-body",
   fixed: [VIEW],
   want: () => {
     const live = kids();

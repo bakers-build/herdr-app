@@ -766,3 +766,90 @@ test("a dragged divider changes the middle's weight too: every front keeps its s
   f.asWanted(old);
   expect((old as any).children[1].children[1].size).toEqual({ weight: 1.5 });
 });
+
+// HERDRAPP-75: one header block over the middle and the panel. It may never stay over the terminals.
+const withHead = (center = "main", hidden = true) => {
+  const t: any = tree({ center });
+  t.children.push({ id: "detail-head", ...(hidden ? { hidden } : {}) });
+  return t;
+};
+const headRuns = () =>
+  runs()
+    .filter(([, a]: any) => a?.id === "detail-head")
+    .map(([c]) => c);
+
+test("the header shows with a detail and hides with the terminals, once each", () => {
+  env.layout = withHead();
+  f.syncHead();
+  expect(headRuns()).toEqual([]);
+  f.showDetail("ticket");
+  for (let i = 0; i < 4; i++) f.syncHead(); // layout() still tells it hidden
+  expect(headRuns()).toEqual(["layout.show"]);
+  env.layout = withHead("detail-ticket", false);
+  clock = NOW + 5000;
+  f.syncHead();
+  f.showTerminals();
+  for (let i = 0; i < 4; i++) f.syncHead();
+  expect(headRuns()).toEqual(["layout.show", "layout.hide"]);
+});
+
+test("a command that got lost is given again once layout() can be believed", () => {
+  env.layout = withHead("detail-ticket");
+  f.syncHead();
+  clock = NOW + 1999;
+  f.syncHead();
+  expect(headRuns()).toEqual(["layout.show"]);
+  clock = NOW + 2000;
+  f.syncHead();
+  expect(headRuns()).toEqual(["layout.show", "layout.show"]);
+});
+
+test("a layout without the header is left alone", () => {
+  env.layout = tree({ center: "detail-ticket" });
+  f.syncHead();
+  expect(runs()).toEqual([]);
+});
+
+test("asWanted puts the header's place into a tree copied before", () => {
+  env.layout = withHead();
+  const old = withHead();
+  f.showDetail("ticket");
+  f.asWanted(old);
+  expect(old.children[2]).toEqual({ id: "detail-head" });
+  f.showTerminals();
+  const other = withHead("detail-ticket", false);
+  f.asWanted(other);
+  expect(other.children[2]).toEqual({ id: "detail-head", hidden: true });
+  // later the tree tells it itself
+  clock = NOW + 5000;
+  const now = withHead("detail-ticket", false);
+  f.asWanted(now);
+  expect(now.children[2]).toEqual({ id: "detail-head" });
+});
+
+test("putBack asks again for the header", () => {
+  env.layout = withHead();
+  f.showDetail("ticket");
+  f.syncHead();
+  env.calls.length = 0;
+  f.putBack(NOW);
+  expect(headRuns()).toEqual(["layout.show"]);
+  env.calls.length = 0;
+  f.putBack(NOW + 1); // the tree was copied after the header showed
+  expect(headRuns()).toEqual([]);
+});
+
+test("project, terminals, ticket within a tick while a tree is written: the header ends as the front does", () => {
+  env.layout = withHead();
+  f.showDetail("project");
+  f.syncHead();
+  for (const last of ["ticket", null]) {
+    f.showTerminals();
+    f.showDetail("ticket");
+    if (!last) f.showTerminals();
+    f.syncHead();
+    const shown = headRuns().at(-1) === "layout.show";
+    expect(shown).toBe(last !== null);
+    expect(shown).toBe(f.isDetail());
+  }
+});

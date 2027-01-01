@@ -14,6 +14,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { beforeHeader21 } from "../fixtures/before-header-layout";
 import { olderLayout } from "../fixtures/older-layout";
 import {
   activeChild,
@@ -77,6 +78,8 @@ const PATCHES: Record<string, [string, string][]> = {
   "runner/view/spaces.js": [
     [".id(`space-${r.runner}`)", at('"space-" + r.label + (there ? "-show" : "-open")')],
   ],
+  "shell/view/head.js": [['.id("head")', at('"head"')]],
+  "shell/view/left.js": [[".id(`${props()?.kind}-tabs`)", at("props()?.kind + '-left'")]],
   "shell/view/side.js": [
     ['.id("side-tabs")', at('"side"')],
     [`.id(\`side-tab-\${id}\`)`, at('"side/" + id')],
@@ -598,7 +601,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     await openTicket(tickets[0]);
     expect(await buttons("ticket-panel")).toEqual([]);
     await openProject();
-    expect(await buttons("project-panel")).toEqual([]);
+    expect(await buttons("head")).toEqual([]);
     run("tab.new", { name: "files" });
     await inFront("main");
     expect(await buttons("panel-files")).toEqual(["panel-files", "panel-changes"]);
@@ -811,7 +814,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     expect(half).toBeGreaterThan(0.48);
     expect(half).toBeLessThan(0.52);
     await openProject();
-    const project = await share("project-panel");
+    const project = await share("project-left");
     expect(project).toBeLessThan(0.45);
 
     await openTicket(tickets[0]);
@@ -828,7 +831,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     expect(dragged).toBeLessThan(half - 0.05);
 
     await openProject();
-    expect(await share("project-panel")).toBeCloseTo(project, 2);
+    expect(await share("project-left")).toBeCloseTo(project, 2);
     await openTicket(tickets[1]);
     expect(await share("ticket-panel")).toBeCloseTo(dragged, 2);
 
@@ -837,8 +840,69 @@ describe.skipIf(!ON)("the tree layout", () => {
     await openTicket(tickets[0]);
     expect(await share("ticket-panel")).toBeCloseTo(dragged, 2);
     await openProject();
-    expect(await share("project-panel")).toBeCloseTo(project, 2);
+    expect(await share("project-left")).toBeCloseTo(project, 2);
   }, 90_000);
+
+  test("the header spans both columns and keeps its height", async () => {
+    const drag = async (x: number, from: number, to: number) => {
+      xdotool("mousemove", x, from, "mousedown", 1);
+      for (const y of [from + 10, (from + to) / 2, to]) {
+        xdotool("mousemove", x, Math.round(y));
+        await Bun.sleep(120);
+      }
+      xdotool("mouseup", 1);
+      await Bun.sleep(500);
+    };
+    try {
+      for (const size of [SIZE, { width: 1100, height: 700 }]) {
+        await fit(size);
+        await openTicket(tickets[0]);
+        await Bun.sleep(700);
+        const spans = async () => {
+          const b = await boxes("head", "side", "ticket-left");
+          expect(b.head.height).toBeCloseTo(71, 0);
+          expect(b.head.x).toBeCloseTo(b["ticket-left"].x, 0);
+          expect(Math.abs(b.head.x + b.head.width - b.side.x - b.side.width)).toBeLessThan(2);
+          expect(Math.abs(b.head.y + b.head.height - b.side.y)).toBeLessThan(2);
+          return b.head;
+        };
+        const head = await spans();
+        const foot = Math.round(head.y + head.height);
+        // Herdr obeys the command layout.resize all the same: only someone who types it gets there
+        for (const at of [foot - 1, foot, foot + 1]) {
+          await drag(Math.round(head.x + 200), at, foot + 90);
+          await spans();
+        }
+      }
+    } finally {
+      await fit();
+    }
+  }, 90_000);
+
+  test("the header is gone over the terminals, and a counter in a hidden tab goes on", async () => {
+    const file = join(win.home, "counter");
+    const count = () => Number(existsSync(file) ? readFileSync(file, "utf8") : 0);
+    const loop = `i=0; while :; do i=$((i+1)); echo $i > '${file}'; sleep 0.1; done`;
+    run("tab.new", { name: "counter", argv: ["sh", "-c", loop] });
+    await until("the counter", () => count() > 0);
+    await openTicket(tickets[0]);
+    await until("the header", () => !isHidden(win.home, "detail-head"));
+    await boxes("head");
+    const before = count();
+    await Bun.sleep(1000);
+    expect(count()).toBeGreaterThan(before);
+    await openProject();
+    await boxes("head");
+
+    run("tab.new", { name: "over" });
+    await inFront("main");
+    await until("the header to go", () => isHidden(win.home, "detail-head"));
+    await Bun.sleep(500);
+    expect(Object.keys(await boxes("tree"))).not.toContain("head");
+    const later = count();
+    await Bun.sleep(500);
+    expect(count()).toBeGreaterThan(later);
+  }, 60_000);
 
   test("the main thread's terminal stands in the project's middle; after its end the reason", async () => {
     const [thread] = await runningThreads(server);
@@ -1046,15 +1110,59 @@ describe.skipIf(!ON)("the tree layout", () => {
     await until("the typed text", () => shell.typed() === "mn");
   }, 60_000);
 
+  /** Runs the installer as a person does. */
+  function install() {
+    const r = Bun.spawnSync(["bun", join(tree, "scripts/install.ts")], {
+      env: win.env,
+      stderr: "pipe",
+    });
+    if (r.exitCode !== 0) throw new Error(`install: ${r.stdout}${r.stderr}`);
+  }
+  /** All the installer writes, in one value. */
+  function installed() {
+    const h = createHash("sha256");
+    for (const dir of ["mods", "layouts"])
+      for (const e of readdirSync(join(win.home, dir), { recursive: true, withFileTypes: true })
+        .filter((e) => e.isFile())
+        .map((e) => join(e.parentPath, e.name))
+        .sort())
+        h.update(e).update(readFileSync(e));
+    return h.update(readFileSync(join(win.home, "keys.json"))).digest("hex");
+  }
+
+  test("an update from the layout without the header keeps the widths; a second one changes nothing", async () => {
+    const file = (...path: string[]) => join(win.home, ...path);
+    await close();
+    writeFileSync(file("layouts", "bakers.json"), JSON.stringify(beforeHeader21));
+    writeFileSync(
+      file("layouts", ".state", "bakers.json"),
+      JSON.stringify({
+        nodes: { sidebar: { size: { px: 320 } }, "project-overview": { size: { weight: 9 } } },
+      }),
+    );
+    const shared = readShared(win.home);
+    shared["bakers.widths"] = { ticket: { weight: 1 } };
+    writeFileSync(file("shared.json"), JSON.stringify(shared));
+    install();
+    await start();
+    await openTicket(tickets[0]);
+    expect(await share("ticket-left")).toBeCloseTo(1 / 3, 1);
+    const b = await boxes("tree", "head");
+    expect(b.tree.width).toBeCloseTo(320, 0);
+    expect(b.head.height).toBeCloseTo(71, 0);
+    expect(statusErrors(cli("status").json)).toEqual([]);
+
+    await close();
+    install();
+    const before = installed();
+    install();
+    expect(installed()).toBe(before);
+    await start();
+    run("layout.resize", { id: "sidebar", px: 280 });
+  }, 90_000);
+
   test("an update from the layout with the rail shows the tree and opens a ticket half and half; a second one changes nothing", async () => {
     const file = (...path: string[]) => join(win.home, ...path);
-    const install = () => {
-      const r = Bun.spawnSync(["bun", join(tree, "scripts/install.ts")], {
-        env: win.env,
-        stderr: "pipe",
-      });
-      if (r.exitCode !== 0) throw new Error(`install: ${r.stdout}${r.stderr}`);
-    };
     await close();
     const main = JSON.parse(readFileSync(file("layouts", "main.json"), "utf8"));
     writeFileSync(file("layouts", "bakers.json"), JSON.stringify(olderLayout(main)));
@@ -1078,19 +1186,9 @@ describe.skipIf(!ON)("the tree layout", () => {
 
     await close();
     install();
-    const hash = () => {
-      const h = createHash("sha256");
-      for (const dir of ["mods", "layouts"])
-        for (const e of readdirSync(file(dir), { recursive: true, withFileTypes: true })
-          .filter((e) => e.isFile())
-          .map((e) => join(e.parentPath, e.name))
-          .sort())
-          h.update(e).update(readFileSync(e));
-      return h.update(readFileSync(file("keys.json"))).digest("hex");
-    };
-    const before = hash();
+    const before = installed();
     install();
-    expect(hash()).toBe(before);
+    expect(installed()).toBe(before);
     await start();
   }, 90_000);
 });

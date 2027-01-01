@@ -35,7 +35,7 @@ seeded bakers server.
 | a column around the row of `center` and `panel`, a 71 px block on top | it spans both columns, inside Herdr's rounded sheet, at both window sizes | the header is one block |
 | `layout.hide` of that block when Herdr's tabs come to the front | the terminals get their whole area back; a counter in a hidden tab went on (22, 112, 127) | AC4 holds; cw need not be asked |
 | `resizable: false` on the block, then `layout.resize` and a drag | **refused by neither**: Herdr stored 160 px | not enough |
-| `resizable: false` on the **column** | nothing stored, the block stays 71 px | this is the form to use |
+| `resizable: false` on the **column** | a drag stores nothing, the block stays 71 px; the command `layout.resize` is still obeyed (measured again while building, both window sizes) | this is the form to use; the command is the user's own doing |
 | `bakers/statistics/project_overview?project_id=…&filter[period]=month` | `created_tickets`, `closed_tickets`, `runs_per_ticket`, `job_rating` (unit "of 5"), periods day to year and all | the Statistics board has a source |
 | the same on the prepared test server | HTTP 500 until `drush cr`: its plugin cache is empty | `tests/server/prepare.ts` rebuilds the cache |
 | tickets of the type `epic`, children by `parent_id.id` | both filters are answered; the web counts a closed child as done (`WorkStateItemList`) | the Epics board has a source |

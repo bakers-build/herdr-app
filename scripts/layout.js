@@ -2,7 +2,8 @@
 // defaults/layouts/main.json) or a developer's clone of it. It keeps that layout's own blocks and
 //   - puts the tree of projects and tickets in place of the content of Herdr's Spaces;
 //   - puts Herdr's tabs (`main`, untouched but for 8 px corners) into the stack `center`, beside the
-//     detail of the open project and of the open ticket;
+//     detail of the open project and of the open ticket, each below its tabs;
+//   - puts one header over `center` and the right panel, hidden while Herdr's tabs are in front;
 //   - gives the right panel a row of tabs, and its stack the children `side` (the chosen tab's view)
 //     and `run` (a header; the mod adds the run's terminal);
 //   - draws the bakers tab bar and puts the bakers status item beside Herdr's status (on a layout
@@ -58,21 +59,19 @@ const block = (id, view, more = {}) => ({
 /** Blocks of older versions that have no place any more. */
 const GONE = ["bakers-rail", "bakers-sidebar", "ticket", "project"];
 
-/** The nodes whose saved clicks an update from a version with a rail forgets (scripts/install.ts):
- *  a sidebar hidden or a panel dragged there would hide the tree or squeeze the ticket. */
-export const MOVED = [
-  "sidebar",
-  "spaces",
-  "agents",
-  "main",
-  "panel",
-  "panel-body",
-  "run",
-  "run-stack",
-];
+/** The nodes that a version with a rail had elsewhere: a sidebar hidden or a panel dragged there would
+ *  hide the tree or squeeze the ticket. */
+const MOVED = ["sidebar", "spaces", "agents", "main", "panel", "panel-body", "run", "run-stack"];
 
-/** Whether an installed layout is from a version with a rail. @param {any} layout */
-export const isOlder = (layout) => find(layout, "bakers-rail") !== null;
+/** The nodes that stand elsewhere since the header came: their kept sizes belong to other neighbours. */
+const REPLACED = ["thread-stack", "project-overview", "detail-project", "detail-ticket"];
+
+/** The nodes whose saved clicks an update over an installed layout forgets. All others stay, and after
+ *  the update none goes. @param {any} installed @returns {string[]} */
+export function forgotten(installed) {
+  if (!installed || find(installed, "detail-frame")) return [];
+  return find(installed, "bakers-rail") ? [...MOVED, ...REPLACED] : REPLACED;
+}
 
 /** The tree stands where Herdr lists its spaces, twice as high as the agents below it.
  *  @param {any} l */
@@ -90,38 +89,88 @@ function placeTree(l) {
   if (agents) agents.size = { weight: 1 };
 }
 
+/** The tabs above a detail's own content (shell/view/left.js). @param {string} kind */
+const leftTabs = (kind) => ({
+  id: `${kind}-tabs`,
+  type: "block",
+  size: { px: 36 },
+  resizable: false,
+  content: { mod: "bakers", props: { view: "shell.left", kind } },
+});
+
+/** The details of the open project and the open ticket: a row of tabs over what they show. */
+const details = () => [
+  {
+    id: "detail-project",
+    type: "column",
+    resizable: false,
+    children: [
+      leftTabs("project"),
+      {
+        id: "project-body",
+        type: "stack",
+        size: { weight: 1 },
+        active: "thread-stack",
+        children: [
+          {
+            id: "thread-stack",
+            type: "stack",
+            active: "thread-main",
+            children: [block("thread-main", "thread.main")],
+          },
+          block("project-overview", "project.context"),
+        ],
+      },
+    ],
+  },
+  {
+    id: "detail-ticket",
+    type: "column",
+    resizable: false,
+    children: [leftTabs("ticket"), block("ticket-body", "ticket.context", { size: { weight: 1 } })],
+  },
+];
+
 /** The details stand beside Herdr's tabs in one stack, so what is hidden goes on running.
  *  @param {any} l */
 function placeCenter(l) {
   const parent = parentOf(l, "main");
-  if (!parent || find(l, "center")) return;
-  const i = parent.children.findIndex((/** @type {any} */ c) => c.id === "main");
-  const main = parent.children[i];
+  if (!parent || find(l, "project-tabs")) return;
+  const main = find(l, "main");
+  if (parent.id === "center") {
+    // from before the details had tabs
+    parent.children = [main, ...details()];
+    return;
+  }
+  const i = parent.children.indexOf(main);
   delete main.size;
   parent.children[i] = {
     id: "center",
     type: "stack",
     size: { weight: 2 },
     active: "main",
-    children: [
-      main,
-      {
-        id: "detail-project",
-        type: "column",
-        children: [
-          block("project-overview", "project.context", { size: { weight: 1 } }),
-          {
-            id: "thread-stack",
-            type: "stack",
-            size: { weight: 2 }, // the overview holds little: a header and the description
-            active: "thread-main",
-            children: [block("thread-main", "thread.main")],
-          },
-        ],
-      },
-      block("detail-ticket", "ticket.context"),
-    ],
+    children: [main, ...details()],
   };
+}
+
+/** One header spans the middle and the panel: a column around both with the header on top. Its height
+ *  is fixed by the column: Herdr resizes a block that says so only of itself. @param {any} l */
+function placeHead(l) {
+  const parent = parentOf(l, "center");
+  if (!parent || find(l, "detail-frame")) return;
+  const i = parent.children.findIndex((/** @type {any} */ c) => c.id === "center");
+  const body = parent.children.filter((/** @type {any} */ c) => ["center", "panel"].includes(c.id));
+  parent.children = parent.children.filter((/** @type {any} */ c) => !body.includes(c));
+  parent.children.splice(i, 0, {
+    id: "detail-frame",
+    type: "column",
+    size: { weight: 1 },
+    resizable: false,
+    children: [
+      block("detail-head", "shell.head", { size: { px: 71 }, hidden: true }),
+      { id: "detail-body", type: "row", size: { weight: 1 }, children: body },
+    ],
+  });
 }
 
 /** @param {any} l */
@@ -151,6 +200,7 @@ export function bakersLayout(main) {
   placeTree(l);
   placeCenter(l);
   placePanel(l);
+  placeHead(l);
 
   const tabs = find(l, "tabs");
   if (tabs) {
