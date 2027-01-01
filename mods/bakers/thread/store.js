@@ -15,7 +15,7 @@ import {
   workspaceOf,
 } from "../project/state.js";
 import { reasonOf } from "./commands.js";
-import { inOrder } from "./model.js";
+import { inOrder, outcomeOf } from "./model.js";
 import { changedThreads, listLabels, listThreads, newestChange } from "./repository.js";
 
 /** @typedef {import("./model.js").Thread} Thread */
@@ -43,8 +43,11 @@ let entries = new Map();
 let labels = new Map();
 /** @type {Map<string, Reason>} by run: a thread that is reopened may fail again for another reason */
 let reasons = new Map();
+/** @type {Set<string>} the threads in sight although their group is closed */
+let revealed = new Set();
 
 export function _resetForTests() {
+  revealed = new Set();
   entries = new Map();
   labels = new Map();
   reasons = new Map();
@@ -78,6 +81,23 @@ export function stateOf(project) {
 /** Why a thread failed; null when it did not, bakers has no reason, or it is not read yet.
  *  @param {string} uuid */
 export const reasonFor = (uuid) => reasons.get(threadOf(uuid)?.run?.uuid ?? "")?.text ?? null;
+
+/** Keeps a thread in sight while its group is closed, until a group is opened or closed. @param {string} uuid */
+export const reveal = (uuid) => void revealed.add(uuid);
+/** @param {string} uuid */
+export const isRevealed = (uuid) => revealed.has(uuid);
+export const hideRevealed = () => revealed.clear();
+
+/** Reveals what has just failed or stopped; what was resolved needs no look. What the first read finds is
+ *  no news. @param {Thread[]} before @param {Thread[]} after */
+function revealEnded(before, after) {
+  const went = new Set(before.filter((t) => t.state !== "ended").map((t) => t.uuid));
+  for (const t of after) {
+    const outcome = went.has(t.uuid) ? outcomeOf(t) : null;
+    if (outcome === "resolved") revealed.delete(t.uuid);
+    else if (outcome) reveal(t.uuid);
+  }
+}
 
 /** The labels a new thread of the project may carry. @param {string} project
  *  @returns {{ labels: string[], error: any, loaded: boolean }} */
@@ -213,6 +233,7 @@ export async function readThreads(project, changed = null) {
     if (seq !== entry.seq) return;
     const threads = withoutGone(found, entry.gone);
     const news = threads !== entry.threads || !entry.loaded || entry.error !== null;
+    revealEnded(entry.threads, threads);
     Object.assign(entry, { threads, since: newest, loaded: true, error: null, started: null });
     if (news) signal();
   } catch (e) {

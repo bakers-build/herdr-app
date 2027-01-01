@@ -5,7 +5,7 @@ import { perform } from "../core/actions.js";
 import { define } from "../core/registry.js";
 import { createForm } from "./form/create.js";
 import { endForm } from "./form/end.js";
-import { openThread, startThread } from "./operations/thread.js";
+import { openThread, reopenThread, startThread } from "./operations/thread.js";
 import { mainArea, rememberMain } from "./main.js";
 import { startConversation } from "./operations/conversation.js";
 import { conversationRows } from "./presenter/palette.js";
@@ -60,6 +60,7 @@ export function register() {
   define("action", "thread.open", { run: openThread });
   define("action", "thread.converse", { run: startConversation }); // a runner chosen in the menu
   define("action", "thread.start", { run: startThread });
+  define("action", "thread.reopen", { run: reopenThread, lasts: true }); // the menu closes at the choice
   define("action", "thread.end", {
     run: (/** @type {string} */ thread) => perform(["form.open", "thread-end", { thread }]),
   });
