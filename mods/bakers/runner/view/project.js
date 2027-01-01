@@ -1,7 +1,7 @@
-// runner/view/project (route runner.project): the runners of the open project, drawn by the project
-// panel in place of plain rows. Each has its state and Start or Stop; a click on its name unfolds
-// autostart and assignment. Stop asks in place, naming the tickets with an active run. The start or
-// stop itself runs in the window (runner/store.js), so it survives a closed panel.
+// runner/view/project: the controls of a project's runners in the modal Spaces (view/spaces.js), one
+// runner at a time. Each has its state and Start or Stop; a click on its name unfolds autostart and
+// assignment. Stop asks in place, naming the tickets with an active run. The start or stop itself runs
+// in the window (runner/store.js), so it survives the closed modal.
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { classify } from "../../core/errors.js";
@@ -27,7 +27,7 @@ const ASSIGNMENT = [
   { key: "allow", label: "Allowed", value: "allow" },
   { key: "forbid", label: "Not allowed", value: "forbid" },
 ];
-/** The panel stays open for hours: an older answer is read again before anything stops. */
+/** The modal may stay open for hours: an older answer is read again before anything stops. */
 const ANSWER_MS = 60_000;
 const SMALL = { h: 24, size: 12 };
 
@@ -35,24 +35,14 @@ const SMALL = { h: 24, size: 12 };
 const line = (text, tone = "muted") => div().text_size(11).text_color(tokens()[tone]).child(text);
 
 export default class ProjectRunners {
-  /** @type {string | null} */
-  project = null;
   /** The runners whose settings are unfolded. @type {Set<string>} */
   open = new Set();
   /** @type {Ask | null} one question at a time */
   ask = null;
   fields = new Fields({ after: requestLoad });
 
-  /** The project to draw, told before every drawing. Nothing of the last one stays.
-   *  @param {string} project */
-  show(project) {
-    if (project !== this.project) {
-      this.project = project;
-      this.open.clear();
-      this.ask = null;
-      this.fields.reset();
-    }
-    // stopped or gone meanwhile: nothing to ask any more
+  /** Called before every drawing: ends a question about a runner stopped or gone meanwhile. */
+  settle() {
     if (this.ask && !getRunners().runner(this.ask.uuid)?.online) this.ask = null;
   }
 
@@ -76,7 +66,7 @@ export default class ProjectRunners {
   confirm(ask, cx) {
     if (ask.at === null || Date.now() - ask.at > ANSWER_MS) return this.askStop(ask.uuid, cx);
     this.ask = null;
-    enqueue("stop", ask.uuid);
+    enqueue("stop", ask.uuid, { toast: true }); // the modal may be closed by then
   }
 
   /** @param {Runner} r @returns {import("../../ui/form/field.js").Field[]} */
@@ -86,6 +76,7 @@ export default class ProjectRunners {
       {
         name: `${r.uuid}-autostart`,
         label: "Autostart",
+        of: r.label,
         value: r.autostart,
         text: r.autostart === null ? null : r.autostart ? "On" : "Off",
         locked: whyLocked("autostart", r, me),
@@ -99,6 +90,7 @@ export default class ProjectRunners {
       {
         name: `${r.uuid}-assignment`,
         label: "Assignment",
+        of: r.label,
         value: r.assignment,
         text: ASSIGNMENT.find((o) => o.value === r.assignment)?.label,
         locked: whyLocked("assignment", r, me),
@@ -143,7 +135,7 @@ export default class ProjectRunners {
           `runner-${r.uuid}-${s.kind}`,
           s.label,
           (_e, cx) => {
-            if (s.kind === "start") enqueue("start", r.uuid);
+            if (s.kind === "start") enqueue("start", r.uuid, { toast: true });
             else this.askStop(r.uuid, cx);
             cx.notify();
           },
@@ -213,14 +205,5 @@ export default class ProjectRunners {
           .children(this.settings(r).map((f) => this.fields.draw(f))),
       );
     return el;
-  }
-
-  render() {
-    const its = getRunners().runners.filter(
-      (r) => this.project && r.project?.uuid === this.project,
-    );
-    return v_flex()
-      .gap(6)
-      .children(its.map((r) => this.runner(r)));
   }
 }

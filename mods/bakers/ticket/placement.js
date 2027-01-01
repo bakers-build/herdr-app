@@ -38,6 +38,7 @@ export const PANEL_PLACEMENT = {
     "Change state",
     "Move to",
     "Cancel run",
+    "Spaces",
   ],
   edit: ["Estimate", "Parent", "Type", "Recipe"],
 };

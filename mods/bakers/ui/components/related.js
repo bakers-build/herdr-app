@@ -1,13 +1,11 @@
 // ui/components/related: the lists other modules add to an object's detail, in their order
 // (registry type manage.related: { of, label, order?, rows(id), open?(id), state?(id), retry?,
-// tool?(id), optional?, route? }). A click performs open(row id); without `open` a row is no link.
+// tool?(id), optional? }). A click performs open(row id); without `open` a row is no link.
 // An `optional` list without rows is not drawn. `state` is { loaded, error }: with it a list still loading or failed says so, never "None"; Retry
 // performs `retry`, and rows read before stay below the error. `tool` is a button beside the label,
 // { label, action, reason }: with a reason it is disabled and says it. A row is { id, label, note,
 // reason?, tools? }: with a reason it is no link and shows it; its `tools` are buttons of its own,
-// { id, label, action }. An `action` is what perform (core/actions.js) takes. A list with a `route`
-// has a view of its own, which whoever draws the object makes once and passes in `views`: it is told
-// the object before every drawing, also while there are no rows, and draws in place of the rows.
+// { id, label, action }. An `action` is what perform (core/actions.js) takes.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { perform } from "../../core/actions.js";
@@ -99,9 +97,8 @@ export function relatedSeen(r, id) {
   return [r.rows(id), r.tool?.(id), state?.loaded, classify(state?.error)?.message];
 }
 
-/** One list of an object. @param {any} r @param {string} id
- *  @param {{ render(cx?: any): any }} [view] draws the rows in their place */
-export function relatedList(r, id, view) {
+/** One list of an object. @param {any} r @param {string} id */
+export function relatedList(r, id) {
   const muted = (/** @type {string} */ text) => div().text_color(tokens().muted).child(text);
   const { loaded, error } = r.state?.(id) ?? { loaded: true, error: null };
   const failure = classify(error);
@@ -110,7 +107,6 @@ export function relatedList(r, id, view) {
   if (failure) el.child(failureView(failure, r.retry ? () => void perform(r.retry) : null));
   else if (!loaded) el.child(muted("Loading…"));
   else if (!rows.length) el.child(muted("None"));
-  if (view && rows.length) return el.child(view.render());
   return el.children(rows.map((/** @type {Row} */ row) => line(r, row)));
 }
 
@@ -131,12 +127,8 @@ export function relatedPage(list) {
 }
 
 /** The related lists of an object. @param {string} of the object's list @param {string} id
- *  @param {Record<string, { show(id: string): void, render(cx?: any): any }>} [views] by list
  *  @returns {any[]} */
-export function related(of, id, views = {}) {
-  const its = all("manage.related").filter((r) => r.of === of);
-  for (const r of its) views[r.id]?.show(id);
-  return its
-    .filter((r) => !(r.optional && !r.rows(id).length))
-    .map((r) => relatedList(r, id, views[r.id]));
-}
+export const related = (of, id) =>
+  all("manage.related")
+    .filter((r) => r.of === of && !(r.optional && !r.rows(id).length))
+    .map((r) => relatedList(r, id));

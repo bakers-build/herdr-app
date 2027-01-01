@@ -1,20 +1,23 @@
 // ui/form/field: the fields of one object, changed in place and saved one at a time. A choice saves
 // on the click. A field that cannot be changed shows its value and why. "Saved", or why not, shows
-// at the field until the next change.
+// at the field until the next change. A write runs to its end also when its overlay is closed meanwhile;
+// a failure is then told in a message.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
+import { notify } from "herdr";
 import { classify } from "../../core/errors.js";
+import { finishing } from "../../core/signal.js";
 import { tokens } from "../theme.js";
 
 /** What a field shows when the server does not tell its value. */
 const UNKNOWN = "Not reported by bakers";
 
 /**
- * @typedef {{ name: string, label: string, value: any, text?: string | null,
+ * @typedef {{ name: string, label: string, of: string, value: any, text?: string | null,
  *   locked?: string | null, hint?: string | null,
  *   options: { key: string, label: string, value: any }[],
  *   save: (value: any) => Promise<unknown> }} Field
- *   text: the value in words; locked: why it is read only; hint: a line under it
+ *   of: whose field it is, for a message; text: the value in words; locked: why it is read only; hint: a line under it
  */
 
 export class Fields {
@@ -28,27 +31,34 @@ export class Fields {
     this.o = o;
   }
 
-  /** Another object is shown: nothing of the last one stays. */
-  reset() {
-    this.note = null;
-  }
-
   /** @param {Field} field @param {any} value @param {any} cx */
   save(field, value, cx) {
     if (this.saving) return;
     this.saving = true;
     const note = { name: field.name, text: "Saving…", error: false };
     this.note = note;
-    cx.spawn(async (/** @type {any} */ cx) => {
+    /** The task of the copy that shows the note: done early when that closed.
+     *  @type {{ is_done(): boolean } | null} */
+    let shown = null;
+    const written = finishing(cx, async () => {
       try {
         await field.save(value);
         note.text = "Saved";
       } catch (e) {
         note.text = classify(e)?.message ?? String(e);
         note.error = true;
+        if (shown?.is_done())
+          notify({
+            title: `${field.of}: ${field.label} was not saved`,
+            body: note.text,
+            level: "error",
+          });
       }
       this.saving = false;
       this.o.after?.();
+    });
+    shown = cx.spawn(async (/** @type {any} */ cx) => {
+      await written;
       cx.notify();
     });
   }

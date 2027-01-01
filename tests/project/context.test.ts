@@ -134,7 +134,7 @@ test("the middle has the header and the description, nothing else", async () => 
     "ACMESHOP",
     "Acme Inc",
     "Open on the web",
-    "Open as space",
+    "...",
     "DESCRIPTION",
     "The shop of acme",
   ]);
@@ -162,7 +162,7 @@ test("Properties without a project says so; R there reads the project again", as
   expect(environmentReads()).toBe(before + 1);
 });
 
-test("AC6: repository, environments, runners with state in Properties; no tickets", async () => {
+test("AC14: repository and environments in Properties; no runners, no tickets", async () => {
   const copy = await opened();
   const root = copy.side();
   expect(find(root, "project-description")).toBeUndefined();
@@ -179,15 +179,8 @@ test("AC6: repository, environments, runners with state in Properties; no ticket
     "https://shop.example",
     "stage",
   ]);
-  expect(section(root, "related-project-runners")).toEqual([
-    "Runners",
-    "cw-framework · acme-shop",
-    "offline",
-    "Start runner",
-    "cw-macbook · acme-shop",
-    "online",
-    "Stop runner",
-  ]);
+  expect(find(root, "related-project-runners")).toBeUndefined();
+  expect(texts(root).join()).not.toMatch(/runner|cw-macbook/i);
   expect(find(root, "related-project-tickets")).toBeUndefined();
   expect(texts(root)).not.toContain("Show tickets");
   expect(JSON.stringify(texts(root))).not.toContain("hush");
@@ -217,7 +210,6 @@ test("AC6: nothing held reads None", async () => {
   expect(section(copy.middle(), "project-description")).toEqual(["DESCRIPTION", "None"]);
   expect(section(root, "project-repository")).toEqual(["REPOSITORY", "None"]);
   expect(section(root, "project-environments")).toEqual(["ENVIRONMENTS", "None that you can see"]);
-  expect(section(root, "related-project-runners")).toEqual(["Runners", "None"]);
 });
 
 test("AC6: a field the server leaves out reads Not readable for you", async () => {
@@ -231,44 +223,6 @@ test("AC6: a field the server leaves out reads Not readable for you", async () =
     "REPOSITORY",
     "Not readable for you",
   ]);
-});
-
-test("AC8: a click on a runner's name opens no overlay and unfolds its settings", async () => {
-  const copy = await opened();
-  env.calls.length = 0;
-  click(find(copy.side(), "runner-c2-name"));
-  await flush(1);
-  expect(env.calls.some((c) => c.fn === "openOverlay")).toBe(false);
-  expect(find(copy.side(), "field-c2-autostart")).toBeDefined();
-  expect(find(copy.side(), "field-c1-autostart")).toBeUndefined();
-});
-
-test("a failed refresh stands above the runners and keeps an unfolded one usable", async () => {
-  const copy = await opened();
-  click(find(copy.side(), "runner-c1-name"));
-  intercept("/bb_conductor/", broken);
-  await runners.load();
-  const root = copy.side();
-  expect(section(root, "related-project-runners").slice(0, 3)).toEqual([
-    "Runners",
-    "HTTP 500: bb_conductor/bb_conductor",
-    "Retry",
-  ]);
-  expect(find(root, "field-c1-autostart-on").calls.on_click).toBeDefined();
-  expect(find(root, "runner-c1-start").calls.on_click).toBeDefined();
-});
-
-test("a stop question ends when another project is selected, also one without runners", async () => {
-  const copy = await opened({ runners: [RUNNERS[0], RUNNERS[1]] });
-  click(find(copy.side(), "runner-c2-stop"));
-  await flush();
-  expect(find(copy.side(), "runner-c2-ask")).toBeDefined();
-  await show("p2");
-  expect(section(copy.side(), "related-project-runners")).toEqual(["Runners", "None"]);
-  await show("p1");
-  expect(find(copy.side(), "runner-c2")).toBeDefined();
-  expect(find(copy.side(), "runner-c2-ask")).toBeUndefined();
-  expect(runners.getRunners().job("c2")).toBeNull();
 });
 
 test("AC10: Open on the web opens the project's page; the panel holds no input", async () => {
@@ -410,6 +364,9 @@ test("AC5: the panel follows the list's selection; a project moved on from does 
 
 test("the poll redraws when another module's rows change", async () => {
   const copy = await opened();
+  const { define }: any = await import("../../mods/bakers/core/registry.js");
+  const rows: any[] = [];
+  define("manage.related", "gadgets", { of: "projects", label: "Gadgets", rows: () => rows });
   let notified = 0;
   const poll = () => {
     for (const timer of env.timers.filter((x) => x.every && x.ms === 300))
@@ -419,13 +376,10 @@ test("the poll redraws when another module's rows change", async () => {
   notified = 0;
   poll();
   expect(notified).toBe(0);
-  env.fetch = broken;
-  await runners.load();
+  rows.push({ id: "g1", label: "Gadget one", note: "on" });
   poll();
   expect(notified).toBe(1);
-  expect(section(copy.side(), "related-project-runners")).toContain(
-    "HTTP 500: bb_conductor/bb_conductor",
-  );
+  expect(section(copy.side(), "related-gadgets")).toContain("Gadget one");
 });
 
 test("a machine of its runners that Herdr does not have shows once, with its button", async () => {
@@ -457,70 +411,39 @@ test("a machine of its runners that Herdr does not have shows once, with its but
   h.remove();
 });
 
-// HERDRAPP-66: Open as space, which the runner module adds to the project (project.action).
-const spaceButton = (copy: any) => find(copy.middle(), "project-action-space");
-const spaceReason = (copy: any) => find(copy.middle(), "project-action-reason-space");
-
-test("Open as space opens the project's checkout", async () => {
-  const copy = await opened();
-  expect(spaceReason(copy)).toBeUndefined();
+// What other modules let one do with a project (project.action) stands in the header's "..." menu.
+test("the header's ... offers Spaces..., which opens the modal, also without a runner", async () => {
+  const copy = await opened({ runners: [] });
   env.calls.length = 0;
-  click(spaceButton(copy));
-  await flush(1);
-  // the project is in front: the space's terminals come forward
-  expect(runs()).toEqual([
-    ["layout.select", { stack: "center", child: "main" }],
-    ["space.new", { name: "acme-shop", folder: "/work/acme-shop", machine: "" }],
+  click(find(copy.middle(), "project-more"));
+  const items = [{ label: "Spaces...", action: ["spaces.open", "project", "p1"] }];
+  expect(env.calls).toMatchObject([
+    { fn: "openOverlay", args: [{ kind: "popup", props: { view: "menu", items } }] },
   ]);
 });
 
-test("without a checkout Open as space is off and says why, also below the buttons", async () => {
-  const copy = await opened({ runners: [] });
-  const why = "You have no runner in this project";
-  expect(spaceButton(copy).calls.disabled).toEqual([true]);
-  expect(spaceButton(copy).calls.on_click).toBeUndefined();
-  expect(spaceButton(copy).calls.tooltip).toEqual([why]);
-  expect(texts(spaceReason(copy))).toEqual([why]);
+test("an action that cannot run is off in the menu", async () => {
+  const copy = await opened();
+  const { define }: any = await import("../../mods/bakers/core/registry.js");
+  define("project.action", "zap", {
+    order: 1,
+    label: "Zap",
+    of: () => ({ action: ["zap"], reason: "No" }),
+  });
+  env.calls.length = 0;
+  click(find(copy.middle(), "project-more"));
+  const items = (env.calls[0].args[0] as any).props.items;
+  expect(items.map((i: any) => Boolean(i.disabled))).toEqual([false, true]);
 });
 
-test("Open as space follows its machine and a runner that appears", async () => {
-  const w = world({ jsonapi: { projects: [SHOP, API], runners: [RUNNERS[0]] } });
-  await Promise.all([tickets.ready(), runners.load(), state.loadChoices()]);
-  const copy = await mounted();
-  await show();
-  let notified = 0;
-  const poll = () => {
-    for (const timer of env.timers.filter((x) => x.every && x.ms === 300))
-      timer.fn({ notify: () => notified++, spawn() {} });
-  };
-  const changed = () => {
-    notified = 0;
-    poll();
-    return notified;
-  };
-  const worker = (layout: string) => {
-    env.machines = [
-      { name: null, layout: "ready" },
-      { name: "worker", layout },
-    ];
-  };
-  poll();
-  expect(changed()).toBe(0);
-  expect(spaceButton(copy).calls.disabled).toBeUndefined();
-  worker("unavailable");
-  expect(changed()).toBe(1);
-  expect(spaceButton(copy).calls.disabled).toEqual([true]);
-  expect(texts(spaceReason(copy))).toEqual(["cw-framework: Not reachable: Herdr cannot reach it"]);
-  worker("ready");
-  expect(changed()).toBe(1);
-  expect(spaceButton(copy).calls.disabled).toBeUndefined();
-  worker("unavailable");
-  changed();
-  w.runners.push({ ...RUNNERS[1] });
-  await runners.load();
-  expect(changed()).toBe(2); // the header's button, and the list in Properties
-  expect(spaceButton(copy).calls.disabled).toBeUndefined();
-  expect(spaceReason(copy)).toBeUndefined();
+test("R in Properties also reads the runners again, whose machines stand there", async () => {
+  const copy = await opened();
+  const reads = () => fetched().filter((u) => u.includes("/bb_conductor/")).length;
+  const before = reads();
+  key(copy.side(), "r");
+  await flush();
+  await runners.serveRequested();
+  expect(reads()).toBeGreaterThan(before);
 });
 
 // HERDRAPP-68 AC7: the overview above the main thread, which one can fold.
@@ -535,13 +458,7 @@ test("the fold control leaves the header and brings the overview back", async ()
   expect(resizes()).toEqual([["layout.resize", { id: "project-overview", px: 48 }]]);
   let root = copy.middle();
   expect(find(root, "project-header").calls.h).toEqual([48]);
-  expect(texts(root)).toEqual([
-    "acme-shop",
-    "ACMESHOP",
-    "Acme Inc",
-    "Open on the web",
-    "Open as space",
-  ]);
+  expect(texts(root)).toEqual(["acme-shop", "ACMESHOP", "Acme Inc", "Open on the web", "..."]);
   env.calls.length = 0;
   click(find(root, "project-fold"));
   expect(env.shared["bakers.overviewFolded"]).toBe(false);

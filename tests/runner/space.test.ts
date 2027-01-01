@@ -1,11 +1,12 @@
-// Open as space: shows the Herdr space of a project's checkout, makes one, or asks which.
+// Opening a row of the modal Spaces: shows the Herdr space of its folder, or makes one.
 import { beforeEach, expect, test } from "bun:test";
-import { RUNNERS, world } from "../fixtures/runners";
+import { RUNNERS, type World, world } from "../fixtures/runners";
 import { resetMod } from "../fixtures/shop";
 import { env, reset, runs } from "../harness";
 
 const store: any = await import("../../mods/bakers/runner/store.js");
-const { whyNoCheckout }: any = await import("../../mods/bakers/runner/checkout.js");
+const { spaceRows }: any = await import("../../mods/bakers/runner/checkout.js");
+const { spaceOf }: any = await import("../../mods/bakers/runner/operations/space.js");
 const { perform }: any = await import("../../mods/bakers/core/actions.js");
 const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
 
@@ -14,9 +15,10 @@ beforeEach(() => {
   resetMod();
 });
 
+let w: World;
 /** Reads the runners and forgets the calls that took. */
 async function served(runners: any[] = RUNNERS) {
-  world({ jsonapi: { runners } });
+  w = world({ jsonapi: { runners } });
   await store.load();
   env.calls.length = 0;
 }
@@ -29,42 +31,54 @@ const space = (id: string, folder: string, machine: string | null = null, active
   tabs: [],
 });
 const mine = (id: string, folder: string) => ({ ...RUNNERS[1], id, folder });
-const open = () => perform(["space.open", "p1"]);
+/** The first row of the project: this computer's, when it has one. */
+const row = () => spaceRows("p1")[0];
+const open = () => perform(["space.show", row()]);
 const made = (folder: string, machine = "") => [
   ["space.new", { name: "acme-shop", folder, machine }],
 ];
+/** Opens the row and gives the toast; nothing else may have happened. */
+async function refused(r = row()) {
+  env.calls.length = 0;
+  await perform(["space.show", r]);
+  expect(runs()).toEqual([]);
+  const said = env.calls.filter((c) => c.fn === "notify").map((c: any) => c.args[0]);
+  expect(said).toMatchObject([{ title: "No space opened", level: "warning" }]);
+  return said[0].body;
+}
 
 test("AC3: without a space one is made here, also while a space elsewhere is active", async () => {
-  await served();
-  await open();
-  expect(runs()).toEqual(made("/work/acme-shop"));
-  env.calls.length = 0;
-  env.spaces = [space("s1", "/srv", "worker", true)];
-  await open();
-  expect(runs()).toEqual(made("/work/acme-shop"));
+  for (const spaces of [[], [space("s1", "/srv", "worker", true)]]) {
+    reset();
+    resetMod();
+    await served();
+    env.spaces = spaces;
+    await open();
+    expect(runs()).toEqual(made("/work/acme-shop"));
+  }
 });
 
-test("AC3: the only checkout is on another machine", async () => {
+test("AC3: a row of another machine makes the space there", async () => {
   await served([RUNNERS[0]]);
   await open();
   expect(runs()).toEqual(made("/projects/acme-shop", "worker"));
 });
 
-test("AC2: the space of the checkout is shown, whatever its name", async () => {
+test("AC3: the space of the folder is shown, whatever its name", async () => {
   await served();
   env.spaces = [space("s1", "/else"), space("s7", "/work/acme-shop/")];
   await open();
   expect(runs()).toEqual([["space.select", { id: "s7" }]]);
 });
 
-test("AC2: the space on another machine is shown by that machine's Herdr name", async () => {
+test("AC3: the space on another machine is shown by that machine's Herdr name", async () => {
   await served([RUNNERS[0]]);
   env.spaces = [space("s1", "/projects/acme-shop"), space("s2", "/projects/acme-shop", "worker")];
   await open();
   expect(runs()).toEqual([["space.select", { id: "s2" }]]);
 });
 
-test("AC4: ~ is my home, in the runner's folder and in the space's", async () => {
+test("~ is my home, in the runner's folder and in the space's", async () => {
   await served([mine("a", "~/shop")]);
   await open();
   expect(runs()).toEqual(made("/home/dev/shop"));
@@ -76,22 +90,28 @@ test("AC4: ~ is my home, in the runner's folder and in the space's", async () =>
   }
 });
 
-test("AC2: the same folder elsewhere, a longer name or no folder is no match", async () => {
+test("the same folder elsewhere, a longer name or no folder is no match", async () => {
   await served();
   env.spaces = [
     space("s1", "/work/acme-shop", "worker"),
     space("s2", "/work/acme-shop-api"),
     space("s3", ""),
   ];
+  expect(spaceOf(row())).toBeNull();
   await open();
   expect(runs()).toEqual(made("/work/acme-shop"));
 });
 
-test("AC4: a space without a folder starts in the home folder", async () => {
+test("a space without a folder starts in the home folder", async () => {
   await served([mine("a", "~")]);
   env.spaces = [space("s7", "")];
-  await open();
-  expect(runs()).toEqual([["space.select", { id: "s7" }]]);
+  expect(spaceOf(row()).id).toBe("s7");
+});
+
+test("a row without a folder has no space", async () => {
+  await served();
+  env.spaces = [space("s7", "")];
+  expect(spaceOf({ ...row(), folder: null })).toBeNull();
 });
 
 test("of two matching spaces the active one stays, else the first shows", async () => {
@@ -105,59 +125,81 @@ test("of two matching spaces the active one stays, else the first shows", async 
   expect(runs()).toEqual([["space.select", { id: "s1" }]]);
 });
 
-test("AC5: several checkouts are asked about, this computer first; a choice opens it", async () => {
-  await served([RUNNERS[0], mine("a", "/work/b"), mine("b", "/work/a")]);
-  await open();
-  const here = (folder: string) => ({
-    folder,
-    herdr: null,
-    machine: "This computer",
-    name: "acme-shop",
-  });
-  const there = {
-    folder: "/projects/acme-shop",
-    herdr: "worker",
-    machine: "cw-framework",
-    name: "acme-shop",
+test("the machine went away since the row was drawn: a message with the reason, no space", async () => {
+  await served([RUNNERS[0]]);
+  const drawn = row();
+  env.machines = [{ name: null, layout: "ready" }];
+  expect(await refused(drawn)).toBe("cw-framework: Not set up in Herdr");
+  expect(env.calls.filter((c) => c.fn === "exec")).toEqual([]); // nothing was asked there
+});
+
+test("the machine is gone from bakers since the row was drawn", async () => {
+  await served([RUNNERS[0]]);
+  expect(await refused({ ...row(), at: "gone" })).toBe("cw-framework: its connection is not known");
+});
+
+test("AC12: the folder is asked for on its machine, with a deadline", async () => {
+  await served([RUNNERS[0]]);
+  const asked: any[] = [];
+  const real = env.exec;
+  env.exec = async (cmd, args, opts) => {
+    asked.push([cmd, args, opts]);
+    return real(cmd, args, opts);
   };
-  const heading = (label: string) => ({ label, heading: true, disabled: true });
-  const row = (c: any) => ({ label: c.folder, sub: true, action: ["space.show", c] });
-  const items: any[] = [
-    heading("This computer"),
-    row(here("/work/a")),
-    row(here("/work/b")),
-    heading("cw-framework"),
-    row(there),
-  ];
-  expect(env.calls).toEqual([
-    {
-      fn: "openOverlay",
-      args: [
-        { mod: "bakers", kind: "popup", width: 420, props: { view: "menu", width: 420, items } },
-      ],
-    },
-  ]);
-  env.calls.length = 0;
-  env.spaces = [space("s7", "/work/b")];
-  await perform(items[2].action);
-  await perform(items[4].action);
-  expect(runs()).toEqual([
-    ["space.select", { id: "s7" }],
-    ...made("/projects/acme-shop", "worker"),
+  await open();
+  expect(asked).toEqual([
+    ["test", ["-d", "/projects/acme-shop"], { on: "worker", timeout: 15000 }],
   ]);
 });
 
-test("AC9: the machine went away before the press: a message with the reason, no space", async () => {
-  await served();
-  env.machines = [];
+test("AC12: ~ on another machine is that machine's home", async () => {
+  await served([{ ...RUNNERS[0], folder: "~/shop" }]);
   await open();
-  expect(whyNoCheckout("p1")).toContain("Not set up in Herdr");
-  expect(env.calls).toEqual([
-    {
-      fn: "notify",
-      args: [{ title: "No space opened", body: whyNoCheckout("p1"), level: "warning" }],
-    },
+  expect(env.calls.find((c) => c.fn === "exec")?.args).toEqual([
+    "sh",
+    ["-c", 'test -d "$HOME$1"', "sh", "/shop"],
   ]);
+  expect(runs()).toEqual(made("~/shop", "worker"));
+});
+
+test("AC12: a folder that is gone: a message, no space, also with a space left over", async () => {
+  await served();
+  w.folder = async () => ({ code: 1, stdout: "", stderr: "" });
+  expect(await refused()).toBe("The folder is gone: /work/acme-shop");
+  env.spaces = [space("s7", "/work/acme-shop")];
+  expect(await refused()).toBe("The folder is gone: /work/acme-shop");
+});
+
+test("AC12: a folder one may not read is not called gone", async () => {
+  await served([{ ...RUNNERS[0], folder: "/home/pg/shop" }]);
+  w.folder = async () => ({ code: 1, stdout: "", stderr: "" }); // test says nothing more
+  const denied = "ls: cannot access '/home/pg/shop': Permission denied";
+  w.ls = async () => ({ code: 2, stdout: "", stderr: `${denied}\n` });
+  expect(await refused()).toBe(`The folder could not be checked: ${denied}`);
+  w.ls = async () => ({ code: 0, stdout: "/home/pg/shop\n", stderr: "" }); // a file by now
+  expect(await refused()).toBe("The folder is gone: /home/pg/shop");
+});
+
+test("AC12: a folder that cannot be checked: a message with the error, no space", async () => {
+  await served();
+  w.folder = async () => ({ code: 255, stdout: "", stderr: "connection closed\n" });
+  expect(await refused()).toBe("The folder could not be checked: connection closed");
+  w.folder = async () => ({ code: 2, stdout: "", stderr: "" });
+  expect(await refused()).toBe("The folder could not be checked: test ended with 2");
+  w.folder = async () => {
+    throw new Error("timed out");
+  };
+  expect(await refused()).toBe("The folder could not be checked: timed out");
+});
+
+test("on a Windows computer, which has no test, a local folder is left to Herdr", async () => {
+  await served([RUNNERS[0], RUNNERS[1]]);
+  env.platform = "windows";
+  await open();
+  expect(env.calls.filter((c) => c.fn === "exec")).toEqual([]);
+  expect(runs()).toEqual(made("/work/acme-shop"));
+  await perform(["space.show", spaceRows("p1")[1]]);
+  expect(env.calls.filter((c) => c.fn === "exec")).toHaveLength(1);
 });
 
 test("with an open project in front the terminals come forward, also for the active space", async () => {

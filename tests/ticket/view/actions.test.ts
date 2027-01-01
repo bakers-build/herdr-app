@@ -84,6 +84,7 @@ test("the ticket's actions in the web's order, then the bakers commands, with th
     "action-state",
     "action-move",
     "action-cancel",
+    "action-spaces",
     "cmd-goto",
     "cmd-new",
     "cmd-tickets",
@@ -255,6 +256,7 @@ test("Tab on a ticket opens its actions page; Backspace in the empty field goes 
     "action-state",
     "action-move",
     "action-cancel",
+    "action-spaces",
   ]);
   key(root, "backspace");
   expect(copy.inner.input.value()).toBe("shop-56");
