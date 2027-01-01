@@ -71,6 +71,7 @@ mods/bakers/
                                   claim of popups, dialogs and the palette
     hover.js                      which row of a list has the pointer, for what shows only there
     cursor.js                     which line of a list the keyboard is on: Herdr has no focus per row
+    places.js                     where a list's line stands in the window, for a menu opened by a key
     theme.js                      what the views draw with: the shown theme's colors, our own ones,
                                   text styles, spacing, radii and heights by name
     tokens.js                     generated from design/ (docs/design-tokens.md); only theme.js reads it

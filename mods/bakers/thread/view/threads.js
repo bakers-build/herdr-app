@@ -11,6 +11,7 @@ import { chosenTab } from "../../core/side.js";
 import { follow, poll } from "../../core/signal.js";
 import { selectedProject } from "../../project/state.js";
 import {
+  belowCursor,
   relatedLines,
   relatedList,
   relatedPage,
@@ -18,6 +19,7 @@ import {
 } from "../../ui/components/related.js";
 import { Cursor } from "../../ui/cursor.js";
 import { Hover } from "../../ui/hover.js";
+import { Places } from "../../ui/places.js";
 import { threadGroups } from "../presenter/groups.js";
 import { whyNoNew } from "../rules.js";
 import { stateOf } from "../store.js";
@@ -51,10 +53,14 @@ function actionOf(key, line) {
     : null;
 }
 
+/** The popup menu's (ui/register.js). */
+const MENU_WIDTH = 220;
+
 export default class Threads {
   hover = new Hover();
   /** @type {Cursor<import("../../ui/components/related.js").Line>} */
   cursor = new Cursor();
+  places = new Places();
   /** @type {import("gpui-kit").FocusHandle} init sets it */
   handle = /** @type {any} */ (null);
   /** @type {import("gpui-base").ScrollHandle} init sets it */
@@ -86,7 +92,7 @@ export default class Threads {
     if (key === "down" || key === "up") this.cursor.move(lines, key === "down" ? 1 : -1);
     else {
       const action = actionOf(key, this.cursor.line(lines));
-      if (action) void perform(action);
+      if (action) void perform(key === "." ? [...action, belowCursor(this, MENU_WIDTH)] : action);
       else if (action === undefined && !get("front.object", "project").keys(project, key, cx))
         return;
     }

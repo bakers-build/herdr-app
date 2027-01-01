@@ -322,6 +322,7 @@ mock.module("gpui-base", () => ({
   ScrollHandle: {
     new: () => ({
       scroll_to_item: (index: number) => void env.scrolls.push(index),
+      offset: () => ({ x: 0, y: 0 }),
       release: () => true,
     }),
   },

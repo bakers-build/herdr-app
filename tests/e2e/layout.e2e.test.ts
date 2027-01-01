@@ -906,8 +906,9 @@ describe.skipIf(!ON)("the tree layout", () => {
     expect(open()).toBe(false);
     await press("group-resolved");
     await until("the group to open", open);
-    const row = (await listedThreads(server, "ended"))[0];
-    await boxes(`related-${row}`); // it is drawn
+    const rows = (await listedThreads(server, "ended")).map((uuid) => `related-${uuid}`);
+    const drawn = await boxes(...rows);
+    const first = rows.sort((a, b) => drawn[a].y - drawn[b].y)[0].slice("related-".length);
     const key = async (name: string) => {
       xdotool("key", name);
       await Bun.sleep(300);
@@ -920,6 +921,12 @@ describe.skipIf(!ON)("the tree layout", () => {
     const before = overlays().length;
     await key("period");
     await until("the menu", () => overlays().length === before + 1);
+    await Bun.sleep(900);
+    // below its row, though the mouse pressed the heading last
+    const b = await boxes(`related-${first}`, "pick-0");
+    const below = b["pick-0"].y - b[`related-${first}`].y - b[`related-${first}`].height;
+    expect(below).toBeGreaterThanOrEqual(0);
+    expect(below).toBeLessThan(24);
     await key("Escape");
     await until("the menu to close", () => overlays().length === before);
     await press("group-resolved"); // as it was

@@ -19,13 +19,15 @@ import { failureView } from "./state.js";
 /** @typedef {{ key: string, kind: "group", group: Group } | { key: string, kind: "row", row: Row }} Line
  *   what the keyboard can be on; key: its element's id */
 /** @typedef {{ hover?: import("../hover.js").Hover, cursor?: import("../cursor.js").Cursor<Line>,
- *   scroll?: import("gpui-base").ScrollHandle }} Kept what the view keeps for its list: hover for tools that
- *   wait for the pointer, cursor for the keyboard, scroll to bring the cursor into view: the list then
- *   scrolls itself */
+ *   scroll?: import("gpui-base").ScrollHandle, places?: import("../places.js").Places }} Kept what the view
+ *   keeps for its list: hover for tools that wait for the pointer, cursor for the keyboard, scroll to bring
+ *   the cursor into view: the list then scrolls itself; places, with scroll, for a menu opened by a key */
 
 /** What performs the action, or nothing. @param {any[] | null | undefined} action */
 const doing = (action) => (action ? () => void perform(action) : null);
 
+/** What stands above the lines: a failure, or that there are none. */
+const ABOVE = "related-above";
 const rowKey = (/** @type {Row} */ r) => `related-${r.id}`;
 const groupKey = (/** @type {Group} */ g) => `group-${g.id}`;
 
@@ -81,6 +83,21 @@ export function relatedLines(r, id) {
     ]);
 }
 
+/** Tells the list's places how high a child is. @param {any} el @param {string} key @param {Kept} kept */
+const measured = (el, key, { places }) =>
+  places
+    ? el.on_size_change((/** @type {{ height: number }} */ size) =>
+        places.measured(key, size.height),
+      )
+    : el;
+
+/** Where the menu of the line the keyboard is on opens: below it, their right edges in line. Null while that
+ *  is not known: Herdr chooses. @param {Kept} kept @param {number} width the menu's */
+export function belowCursor({ cursor, scroll, places }, width) {
+  const line = scroll && places?.below(cursor?.at ?? null, space.inline_xs, scroll);
+  return line ? { x: line.right - width, y: line.bottom } : null;
+}
+
 /** A press puts the keyboard on the line; the page below it takes the keyboard. @param {any} el
  *  @param {string} key @param {Kept} kept */
 const pressable = (el, key, { cursor }) =>
@@ -100,15 +117,19 @@ function drawn(r, id, kept) {
   const rows = (/** @type {Row[]} */ list) => {
     const keys = list.flatMap((row, i) => (i ? [null, rowKey(row)] : [rowKey(row)]));
     const els = ruled(list.map((row) => pressable(line(row, kept), rowKey(row), kept)));
-    return els.map((el, i) => ({ key: keys[i], el }));
+    return els.map((el, i) => {
+      const key = keys[i];
+      return { key, el: key === null ? el : measured(el, key, kept) };
+    });
   };
   if (!r.groups) return rows(r.rows(id));
-  return r
-    .groups(id)
-    .flatMap((/** @type {Group} */ g) => [
-      { key: groupKey(g), el: pressable(heading(g, kept), groupKey(g), kept) },
-      ...rows(g.rows),
-    ]);
+  return r.groups(id).flatMap((/** @type {Group} */ g) => [
+    {
+      key: groupKey(g),
+      el: measured(pressable(heading(g, kept), groupKey(g), kept), groupKey(g), kept),
+    },
+    ...rows(g.rows),
+  ]);
 }
 
 /** @param {{ label: string, action: any[], reason: string | null }} o */
@@ -165,8 +186,10 @@ export function relatedList(r, id, kept = {}) {
       : lines.length
         ? []
         : [muted("None")];
-  reveal([...above.map(() => null), ...lines.map((l) => l.key)], kept);
-  const { scroll } = kept;
+  const keys = [...above.map(() => ABOVE), ...lines.map((l) => l.key)];
+  reveal(keys, kept);
+  const { scroll, places } = kept;
+  if (places) places.keys = keys;
   return v_flex()
     .gap(space.inline_xs)
     .when(!scroll, (el) => el.flex_none())
@@ -178,7 +201,10 @@ export function relatedList(r, id, kept = {}) {
         .overflow_y_scrollbar()
         .track_scroll(/** @type {import("gpui-base").ScrollHandle} */ (scroll)),
     )
-    .children(above)
+    .when(Boolean(places), (el) =>
+      el.on_window_mouse_move((/** @type {any} */ e) => places?.stands(e.bounds)),
+    )
+    .children(above.map((el) => measured(div().id(ABOVE).flex_none().child(el), ABOVE, kept)))
     .children(lines.map(({ el }) => el.flex_none()))
     .children(add ? [addRow(add).flex_none()] : []);
 }

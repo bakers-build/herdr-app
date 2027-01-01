@@ -466,6 +466,25 @@ test("'.' opens the menu of the row it is on, and of nothing else", async () => 
   expect(menus()).toEqual([["thread.resolve", "b"]]);
 });
 
+test("'.' opens the menu below its row, wherever the mouse pressed last", async () => {
+  await read([TALK, thread("b")]);
+  const copy = await panel();
+  const at = () =>
+    env.calls.flatMap((c) => (c.fn === "openOverlay" ? [(c.args[0] as any).at ?? null] : []));
+  await press(copy, "down", "down", ".");
+  expect(at()).toEqual([null]); // not laid out yet: Herdr chooses
+  find(copy.render(), "related-rows").calls.on_window_mouse_move[0](
+    { bounds: { x: 1000, y: 150, width: 300, height: 600 } },
+    cx(),
+  );
+  const tall = { "group-active": 32, "related-b": 64 };
+  for (const [id, height] of Object.entries(tall))
+    find(copy.render(), id).calls.on_size_change[0]({ width: 300, height }, cx());
+  await press(copy, ".");
+  const gap = find(copy.render(), "related-rows").calls.gap[0];
+  expect(at()[1]).toEqual({ x: 1300 - 220, y: 150 + 32 + gap + 64 });
+});
+
 test("once the cursor's row is gone no key acts on another thread", async () => {
   openGroups();
   await read([TALK, done("c", "cancelled", LATER), done("d")]);

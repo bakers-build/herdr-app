@@ -22,12 +22,13 @@ import Threads from "./view/threads.js";
 import { watchTask } from "./watch.js";
 
 /** Opens the menu of one of the user's own threads. An item that waits for its run to be closed may be off
- *  because of an old read, so the threads are asked for. @param {string} uuid */
-function openThreadMenu(uuid) {
+ *  because of an old read, so the threads are asked for. @param {string} uuid
+ *  @param {{ x: number, y: number } | null} [at] where, when a key opens it; else at the pointer */
+function openThreadMenu(uuid, at = null) {
   const thread = threadOf(uuid);
   if (!thread || !isMine(thread)) return;
   if (waitsForClose(thread)) requestThreads(projectOfThread(uuid));
-  openMenu(threadMenu(thread));
+  openMenu(threadMenu(thread), { at });
 }
 
 export function register() {
