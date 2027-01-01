@@ -10,8 +10,8 @@
  *  ticket; testing: what the tab Testing holds; actions: ticketActions (operations/actions.js) in its order;
  *  edit: the fields of the Edit... dialog (form/edit.js ticketEditForm). */
 export const PANEL_PLACEMENT = {
-  canvas: ["Description", "Acceptance criteria", "Documents", "Summary", "Activity"],
-  documents: ["Spec", "Plan", "Test plan", "Review"],
+  canvas: ["Description", "Acceptance criteria", "Summary"],
+  documents: ["Plan"],
   inspector: ["Properties", "Relations", "Code", "Links", "Status", "Agent and runner"],
   properties: [
     "assignee_user_id",

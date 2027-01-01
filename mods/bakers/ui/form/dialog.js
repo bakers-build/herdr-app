@@ -2,9 +2,7 @@
 // registered under props().form (core/registry.js): the title, from and to in pills, the consequence, the
 // fields, the message, then the buttons. The primary names the action and its target,
 // the other names what stays and is the default. Keys follow form/keys: a key never writes
-// in a dialog, unless the definition sets keys: "inline" (an editor in a popup), where
-// cmd-Enter sends like the primary button, Esc closes and Enter types a newline. Sending
-// follows form/submit (steps, partial failures, conflict).
+// in a dialog. Sending follows form/submit (steps, partial failures, conflict).
 // On success: close, a toast with the definition's text, then its after(). All of it runs to its end
 // also when the dialog is closed meanwhile (core/signal.js finishing).
 // The opener (the cmd-K palette, a menu) closes itself and opens the dialog in one call. Live, the
@@ -22,7 +20,7 @@ import { openRoute } from "../../core/router.js";
 import { finishing } from "../../core/signal.js";
 import { claimLater } from "../keyboard.js";
 import { icons, space, tokens, type } from "../theme.js";
-import { formKey } from "../../form/keys.js";
+import { closesDialog } from "../../form/keys.js";
 import { FormState } from "../../form/state.js";
 import { submit } from "../../form/submit.js";
 import { button } from "../components/button.js";
@@ -232,7 +230,7 @@ export default class Dialog {
         .when(Boolean(handle), (el) => el.track_focus(/** @type {any} */ (handle)))
         .on_size_change(() => this.laidOut("loading"))
         .on_key_down((e, cx) => {
-          if (formKey(e.keystroke, "inline") !== "cancel") return;
+          if (e.keystroke !== "escape") return;
           this.close();
           cx.stop_propagation();
         })
@@ -262,10 +260,8 @@ export default class Dialog {
       .track_focus(handle)
       .on_size_change(() => this.laidOut("ready"))
       .on_key_down((e, cx) => {
-        const k = formKey(e.keystroke, d.keys === "inline" ? "inline" : "dialog");
-        if (k === "submit") this.send(cx);
-        else if (k === "cancel") this.close();
-        else return;
+        if (!closesDialog(e.keystroke)) return;
+        this.close();
         cx.stop_propagation();
       })
       .child(div().map(type.section_title).child(d.title))

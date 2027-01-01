@@ -65,8 +65,7 @@ test("Runs lists only this project's active runs, the longest first, and its tab
     "SHOP-1 Title SHOP-1",
   ]);
   const tab = sideTabs("project", "p1").find((t: any) => t.id === "runs");
-  expect(tab.label("p1")).toBe("Runs 2");
-  expect(tab.label("p3")).toBe("Runs");
+  expect([tab.label("p1"), tab.count("p1"), tab.count("p3")]).toEqual(["Runs", 2, 0]);
 });
 
 test("a run says why its terminal is not here; Ticket opens its ticket", async () => {

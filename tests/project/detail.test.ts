@@ -75,6 +75,7 @@ test("load reads the project and the environments of this project only, by name"
       name: "acme-shop",
       key: "ACMESHOP",
       workspace: { uuid: "w1", name: "Acme Inc", slug: "acme" },
+      group: null,
       description: "The shop",
       repository: { url: "git@git.example:acme/shop.git", branch: "next" },
     },

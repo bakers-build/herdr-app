@@ -3,7 +3,7 @@ import "../harness";
 
 const { FormState } = await import("../../mods/bakers/form/state.js");
 const { submit } = await import("../../mods/bakers/form/submit.js");
-const { formKey } = await import("../../mods/bakers/form/keys.js");
+const { closesDialog } = await import("../../mods/bakers/form/keys.js");
 
 const def = (steps: any[], extra: any = {}) => ({
   fields: [{ name: "body", type: "textarea", value: "Hi" }],
@@ -261,13 +261,13 @@ test("a second submit while busy does nothing", async () => {
   expect(n).toBe(1);
 });
 
-test("keys: inline forms send on cmd-Enter and cancel on Esc; dialogs never write from a key", () => {
-  expect(formKey("cmd-enter", "inline")).toBe("submit");
-  expect(formKey("escape", "inline")).toBe("cancel");
-  expect(formKey("enter", "inline")).toBe(null);
-  expect(formKey("enter", "dialog")).toBe("cancel");
-  expect(formKey("escape", "dialog")).toBe("cancel");
-  expect(formKey("cmd-enter", "dialog")).toBe(null);
+test("keys: Enter and Esc close a dialog; no key writes in one", () => {
+  expect(["enter", "escape", "cmd-enter", "a"].map(closesDialog)).toEqual([
+    true,
+    true,
+    false,
+    false,
+  ]);
 });
 
 test("a step rejecting without a reason still reports what failed", async () => {

@@ -91,6 +91,7 @@ type:
 space:
   hair: 2
   inline_xs: semantic.spacing.inline-xs
+  badge: 5 # left and right of a number in its pill
   inline_sm: 6
   inline: semantic.spacing.inline
   inline_lg: 10

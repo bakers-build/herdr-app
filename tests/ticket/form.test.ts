@@ -4,7 +4,6 @@ import { beforeEach, expect, test } from "bun:test";
 import { backend, activeSpace, resetMod } from "../fixtures/shop";
 import { reset, tools } from "../harness";
 
-const { editForm } = await import("../../mods/bakers/ticket/form/edit.js");
 const { stateForm, freezeForm, moveForm, cancelForm, consequence } = await import(
   "../../mods/bakers/ticket/form/confirm.js"
 );
@@ -52,17 +51,6 @@ test("Move to... retry: an edited reason does not cancel the run again", async (
   s.set("reason", "wrong box");
   await submit(def, s);
   expect(writes().filter((w) => w[0] === "bakers_run_cancel").length).toBe(1);
-});
-
-test("edit form: fields from the ticket; warns when it changed meanwhile", async () => {
-  const def = editForm({ identifier: "SHOP-41", title: "Old", description: "Was" });
-  expect(def.fields.map((f: any) => [f.name, f.value])).toEqual([
-    ["title", "Old"],
-    ["description", "Was"],
-  ]);
-  expect(await def.check()).toBe(
-    "SHOP-41 changed since you started editing. cmd-Enter again saves over it.",
-  );
 });
 
 test("state form: texts of frame 4 and comment then transition", async () => {

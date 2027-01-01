@@ -71,10 +71,10 @@ test("showDetail selects the child and asks the tree for the keyboard", () => {
 test("with the sidebar hidden, or 44 px wide, the detail's own block shall take the keyboard", () => {
   env.layout = tree({ sidebar: { hidden: true } });
   f.showDetail("ticket");
-  expect(f.keyboardAsked()).toEqual({ by: "detail", form: false, at: NOW });
+  expect(f.keyboardAsked()).toEqual({ by: "detail", at: NOW });
   env.layout = tree({ sidebar: { size: { px: 44 } } });
   f.showDetail("project");
-  expect(f.keyboardAsked()).toEqual({ by: "detail", form: false, at: NOW });
+  expect(f.keyboardAsked()).toEqual({ by: "detail", at: NOW });
 });
 
 test("without keyboard it asks for none, and drops an older wish", () => {
@@ -337,14 +337,6 @@ test("an overlay that closed over a detail gives the tree the keyboard, once", a
   expect(f.keyboardAsked()).toBe(null);
 });
 
-test("an overlay over a detail that is typed into gives the keyboard back there", async () => {
-  define("front.object", "ticket", { width: { weight: 2 }, typing: () => true });
-  await covered();
-  retire("list");
-  f.returnKeyboard();
-  expect(f.keyboardAsked()).toMatchObject({ by: "detail" });
-});
-
 test("after a run was opened from an overlay a later overlay gives the tree the keyboard", async () => {
   tabs(["a"], "a");
   env.layout = tree({ center: "detail-ticket" });
@@ -359,7 +351,7 @@ test("after a run was opened from an overlay a later overlay gives the tree the 
   expect(f.keyboardAsked()).toMatchObject({ by: "tree" });
 });
 
-test("the tree's own overlay gives it the keyboard back, also over the terminals or a form", async () => {
+test("the tree's own overlay gives it the keyboard back, also over the terminals", async () => {
   const close = async (
     center: string,
     copy: string,
@@ -379,19 +371,7 @@ test("the tree's own overlay gives it the keyboard back, also over the terminals
   };
   expect(await close("main", "x")).toBe("tree");
   expect(await close("main", "y", (past) => past())).toBe(null); // the press put it elsewhere
-  define("front.object", "ticket", { width: { weight: 2 }, typing: () => true });
   expect(await close("detail-ticket", "z")).toBe("tree");
-});
-
-test("without the tree the wish says whether the edit form had the keyboard", async () => {
-  env.layout = tree({ center: "detail-ticket", sidebar: { hidden: true } });
-  f.giveBackKeyboard();
-  expect(f.keyboardAsked()).toMatchObject({ by: "detail", form: false });
-  define("front.object", "ticket", { width: { weight: 2 }, typing: () => true });
-  f.giveBackKeyboard();
-  expect(f.keyboardAsked()).toMatchObject({ by: "detail", form: true });
-  f.showDetail("ticket"); // opened anew: its form was not typed into since
-  expect(f.keyboardAsked()).toMatchObject({ by: "detail", form: false });
 });
 
 for (const from of ["detail-ticket", "main"])

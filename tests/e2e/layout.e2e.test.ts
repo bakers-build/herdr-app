@@ -67,22 +67,16 @@ const at = (name: string) => `.on_window_mouse_move(probe(${name}))`;
 /** What the copy's files get: [the text, which occurs once, what follows it]. */
 const PATCHES: Record<string, [string, string][]> = {
   "ticket/view/follower.js": [[".id(id)", at("id")]],
-  "project/view/context.js": [
-    ['.id("project-panel")', at('"project-panel"')],
-    [
-      'button("project-more", "...", () => openMenu(moreItems(uuid)), { ...small, px: 0 })',
-      at('"project-more"'),
-    ],
-  ],
+  "project/view/context.js": [['.id("project-panel")', at('"project-panel"')]],
   // the row says in its name which button it has
   "runner/view/spaces.js": [
     [".id(`space-${r.runner}`)", at('"space-" + r.label + (there ? "-show" : "-open")')],
   ],
   "shell/view/head.js": [['.id("head")', at('"head"')]],
-  "shell/view/left.js": [[".id(`${props()?.kind}-tabs`)", at("props()?.kind + '-left'")]],
-  "shell/view/side.js": [
-    ['.id("side-tabs")', at('"side"')],
-    [`.id(\`side-tab-\${id}\`)`, at('"side/" + id')],
+  "ui/components/actions-button.js": [['.id("actions")', at('"actions"')]],
+  "ui/components/tab-strip.js": [
+    [".id(id)", at('id === "side-tabs" ? "side" : id.replace("-tabs", "-left")')],
+    [".id(`${part}-${tab.id}`)", at('(part === "side-tab" ? "side/" : "left/") + tab.id')],
   ],
   "shell/view/tabs.js": [
     [`.id(\`object-\${o.kind}-\${o.id}\`)`, at('"tab-" + o.id')],
@@ -90,11 +84,7 @@ const PATCHES: Record<string, [string, string][]> = {
     [`.id(\`object-\${o.kind}-\${o.id}-close\`)`, at('"close-" + o.id')],
   ],
   "ui/components/menu.js": [[`.id(\`pick-\${it.key}\`)`, at('"pick-" + it.key')]],
-  "ticket/view/document.js": [['.id("title")', at('"title"')]],
-  "ui/form/inputs.js": [
-    [".id(`field-${f.name}`)", at('"field-" + f.name')],
-    ["state.set(f.name, input.value());", `setShared("${PROBE}-form", input.value());`],
-  ],
+  "ui/form/inputs.js": [[".id(`field-${f.name}`)", at('"field-" + f.name')]],
   "ticket/view/comments.js": [[".id(`comment-${c.key}`)", at('"comment"')]],
   "ticket/view/tree.js": [
     [
@@ -378,92 +368,37 @@ describe.skipIf(!ON)("the tree layout", () => {
     run("terminal.kill", { terminal });
   }, 60_000);
 
-  test("an edit form hears the keys after an overlay only when it had them before", async () => {
-    const typed = () => readShared(win.home)[`${PROBE}-form`] as string | undefined;
-    await openTicket(tickets[0]);
-    // it cannot be edited before it is read in full
-    await until("the ticket", () => {
-      const read = readShared(win.home)["bakers.panelTicket"] as { id: string } | undefined;
-      return read?.id === tickets[0];
-    });
-    await press("title");
-    await Bun.sleep(700);
-    type("a");
-    await until("the letter in the title", () => Boolean(typed()));
-    const before = typed() ?? "";
-    await palette();
-    type("b");
-    await until("the letter after it", () => typed() === `${before}b`);
-
-    await press(`row-${tickets[0]}`); // the form stays open, the tree has the keyboard
-    await Bun.sleep(700);
-    await palette();
-    xdotool("key", "Up");
-    const selected = () => readShared(win.home)["bakers.selected"];
-    await until(
-      "the row above",
-      () => activeChild(win.home, "center") === "detail-project" || selected() !== tickets[0],
-    );
-    expect(typed()).toBe(`${before}b`);
-  }, 60_000);
-
-  /** Opens the edit form of the first ticket, which cannot be edited before it is read in full. */
-  async function editFirst() {
+  test("Actions opens by mouse and by A, and Enter runs the chosen one", async () => {
     await openTicket(tickets[0]);
     await until("the ticket", () => {
       const read = readShared(win.home)["bakers.panelTicket"] as { id: string } | undefined;
       return read?.id === tickets[0];
     });
-    if (!(await boxes("ticket-panel"))["field-title"]) await press("title");
-    await Bun.sleep(700);
-  }
-
-  test("a press into a field of the edit form lets one type there; after Esc the tree hears the keys", async () => {
-    const typed = () => readShared(win.home)[`${PROBE}-form`] as string | undefined;
-    await editFirst();
-    await press("field-description");
-    await Bun.sleep(400);
-    type("zq");
-    await until("the letters in the description", () => Boolean(typed()?.includes("zq")));
-    const title = (await boxes("field-title"))["field-title"];
-    click(Math.round(title.x + 3), Math.round(title.y + 3)); // its edge, beside the text
-    await Bun.sleep(400);
-    type("xj");
-    await until("the letters in the title", () => Boolean(typed()?.includes("xj")));
-    expect(typed()).not.toContain("zq");
+    const opens = async () => {
+      await until("the menu", () => overlays().includes("bakers"));
+      await Bun.sleep(900); // it has the keyboard
+    };
+    const closes = () => until("the overlay to close", () => !overlays().includes("bakers"));
+    const button = (await boxes("actions")).actions;
+    await press("actions");
+    await opens();
+    const last = Object.entries(await boxes("pick-0")).filter(([name]) => name.startsWith("pick-"));
+    const right = Math.max(...last.map(([, b]) => b.x + b.width));
+    expect(Math.abs(right - button.x - button.width)).toBeLessThan(10);
     xdotool("key", "Escape");
-    await Bun.sleep(700);
-    xdotool("key", "Up");
-    const selected = () => readShared(win.home)["bakers.selected"];
-    await until(
-      "the row above",
-      () => activeChild(win.home, "center") === "detail-project" || selected() !== tickets[0],
-    );
-  }, 60_000);
+    await closes();
 
-  test("without the sidebar an edit form that lost the keyboard hears nothing after an overlay", async () => {
-    const typed = () => readShared(win.home)[`${PROBE}-form`] as string | undefined;
-    await editFirst();
+    const middle = (await boxes("ticket-panel"))["ticket-panel"];
+    click(Math.round(middle.x + middle.width / 2), Math.round(middle.y + middle.height - 20));
+    await Bun.sleep(300);
     type("a");
-    await until("the letter in the title", () => Boolean(typed()));
-    run("layout.hide", { id: "sidebar" });
-    await Bun.sleep(1000);
-    await press("side/properties");
-    const side = (await boxes("side")).side;
-    // the padding beside the properties: a row would open its picker
-    click(Math.round(side.x + 5), Math.round(side.y + side.height + 300));
-    await Bun.sleep(700);
-    const before = typed();
-    await palette();
-    type("k");
-    await Bun.sleep(700);
-    expect(typed()).toBe(before);
-    run("layout.show", { id: "sidebar" });
-    await Bun.sleep(700);
-    await press("field-title");
-    await Bun.sleep(400);
-    xdotool("key", "Escape"); // leaves no form open
-    await Bun.sleep(700);
+    await opens();
+    await boxes("pick-0");
+    xdotool("key", "Return"); // the first: Edit...
+    await boxes("field-time_estimate");
+    await Bun.sleep(900);
+    xdotool("key", "Escape");
+    await closes();
   }, 60_000);
 
   test("a terminal opened over the filter keeps the keyboard after Esc", async () => {
@@ -923,6 +858,38 @@ describe.skipIf(!ON)("the tree layout", () => {
     expect(activeChild(win.home, "thread-stack")).toBe("thread-main");
   }, 60_000);
 
+  test("the conversation's terminal goes on while Overview shows, and takes keys again after", async () => {
+    const [thread] = await runningThreads(server);
+    const talk = recorder("covered");
+    const terminal = startTerminal(win, { "bakers.thread": thread }, talk.argv);
+    const shows = (child: string) =>
+      until(child, () => activeChild(win.home, "project-body") === child);
+    await openProject();
+    await until("the thread's terminal", () =>
+      terminalsIn(win.home, "thread-stack").includes(terminal),
+    );
+    await talk.ready();
+    click(560, 600);
+    type("ab");
+    await until("the typed text", () => talk.typed() === "ab");
+    await press("left/overview");
+    await shows("project-overview");
+    await boxes("project-panel");
+    await Bun.sleep(700);
+    type("12"); // the covered terminal hears nothing
+    await Bun.sleep(800);
+    expect(talk.typed()).toBe("ab");
+    await press("left/conversation");
+    await shows("thread-stack");
+    await Bun.sleep(700);
+    expect(terminalsIn(win.home, "thread-stack")).toContain(terminal); // it was live all the time
+    click(560, 600);
+    type("cd");
+    await until("the text typed after it", () => talk.typed() === "abcd");
+    run("terminal.kill", { terminal });
+    await until("the block to go", () => terminalsIn(win.home, "thread-stack").length === 0);
+  }, 60_000);
+
   test("a run takes keys in its tab and in the overlay; Close leaves it live", async () => {
     const agent = recorder("run");
     const terminal = startTerminal(
@@ -963,7 +930,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     await until("the side to show", () => !isHidden(win.home, "panel"));
     await Bun.sleep(700);
 
-    click(right - 34, 92); // Large, at the right of the run's header
+    click(right - 34, side.y + side.height + 20); // Large, at the right of the run's header
     await until("the overlay", () => overlays().includes("layout"));
     await Bun.sleep(1200);
     type("kl");
@@ -1032,8 +999,12 @@ describe.skipIf(!ON)("the tree layout", () => {
     const modal = async (button: string) => {
       await openProject();
       await Bun.sleep(700); // the panel takes its width, and the header with it
-      await press("project-more");
-      await press("pick-0");
+      run("bakers.actions");
+      await until("the palette", () => overlays().includes("bakers"));
+      await Bun.sleep(900); // it has the keyboard
+      type("spaces");
+      await Bun.sleep(400);
+      xdotool("key", "Return");
       return (await boxes(`${row}-${button}`))[`${row}-${button}`];
     };
     /** The row's button: at its right end, in its last line. */

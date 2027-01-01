@@ -14,11 +14,9 @@ import { radius, row, space, strong, tokens, type } from "../theme.js";
 export class FormInputs {
   /** @type {string | undefined} the field that has the keyboard, or had it last */
   last = undefined;
-  /** Whether one of them has the keyboard. */
-  focused = false;
 
-  /** @param {any} def @param {import("../../form/state.js").FormState} state @param {() => void} [onType] */
-  constructor(def, state, onType) {
+  /** @param {any} def @param {import("../../form/state.js").FormState} state */
+  constructor(def, state) {
     this.state = state;
     /** @type {Record<string, any>} */
     this.inputs = {};
@@ -31,15 +29,10 @@ export class FormInputs {
           : TextareaState.new({ value, placeholder: f.placeholder ?? "", rows: f.rows ?? 3 });
       input.on("change", (_e, cx) => {
         state.set(f.name, input.value());
-        onType?.();
         cx?.notify?.();
       });
       input.on("focus", () => {
         this.last = f.name;
-        this.focused = true;
-      });
-      input.on("blur", () => {
-        if (this.last === f.name) this.focused = false;
       });
       this.inputs[f.name] = input;
     }

@@ -8,11 +8,8 @@ import { radius, space, strong, tokens, type } from "../../ui/theme.js";
 import { getStore } from "../store.js";
 import { Follower } from "./follower.js";
 
-/** The tab's words: how many there are, once they were read. @param {string} id */
-export function commentsLabel(id) {
-  const n = getStore().cached(id)?.comments?.length ?? 0;
-  return n ? `Comments ${n}` : "Comments";
-}
+/** How many there are, once they were read. @param {string} id */
+export const commentCount = (id) => getStore().cached(id)?.comments?.length ?? 0;
 
 /** Author, type and age. @param {string[]} meta */
 export function byline([author, ...rest]) {

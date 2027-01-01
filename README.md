@@ -57,8 +57,9 @@ nothing: runs, threads and terminals go on.
 
 ## Projects
 
-An open project shows its header and description in the middle and, below them, its **main thread**. The arrow
-folds the description, so the thread gets the height. *Open on the web* leads to the project's page in bakers.
+An open project shows its name, group and ticket key in the header and, below it, two tabs: **Conversation**,
+its main thread, and **Overview**, its description. *Actions* in the header (A) has *New ticket*, *New thread*
+and *Open on the web*, the project's page in bakers.
 
 - **Main thread:** the live terminal of an agent conversation without a ticket, ready to type into. It is
   the oldest of your own threads in the project that has not ended; when it ends, the next one takes its
@@ -74,12 +75,15 @@ folds the description, so the thread gets the height. *Open on the web* leads to
 - **Tab Properties:** repository, environments and the machines Herdr does not have. The project itself is
   only read here, and the names and values of its variables are never shown.
 
-`...` at the top has *Spaces...*, see [Spaces](#spaces).
+cmd-K has *Spaces...*, see [Spaces](#spaces).
 
 ## Tickets
 
-An open ticket shows its text in the middle: header, title, Description, Acceptance criteria, Documents,
-Summary and Activity. The rest stands in the tabs beside it, half and half:
+The header over both columns shows the open ticket's project, identifier, title, state, type, recipe and links; a
+press on the state offers the others, and *Actions* (A) has what can be done with it. The middle shows its text,
+one tab at a time: **Description** with the Acceptance criteria, **Plan** and **Summary**, the last two only with
+such a comment. It is only read here: title, description and comments change on the web. The rest stands in the
+tabs beside it, half and half:
 
 - **Run:** the live run's terminal, ready to type into. *Large* opens it in an overlay over the whole
   window; Close there leaves the run alone. *Execute* (with a known folder) starts the machine's own shell in
@@ -91,16 +95,16 @@ Summary and Activity. The rest stands in the tabs beside it, half and half:
 - **Comments:** all of them, by their first line; a click opens the whole text.
 - **Testing**, only with the label `ready-to-test`: the testing instruction and the test links.
 
-While the ticket is open, `...` at the top has *Spaces...*, see [Spaces](#spaces).
+While the ticket is open, cmd-K has *Spaces...*, see [Spaces](#spaces).
 
-The link `‹ <project>` above the ticket leads to its project. The sidebar's width is kept apart for tickets,
+The project's name in the header leads to it. The sidebar's width is kept apart for tickets,
 projects and Herdr's own tabs, also over a restart. With Herdr's tabs in front it shows Files and Changes;
 their buttons at the right of the tab bar are there only then, as both follow the terminal's folder.
 
 ## Spaces
 
-A space in Herdr is a folder on one machine, with its tabs and terminals. *Spaces...* in the `...` of a project
-or an open ticket, for a ticket also in cmd-K, lists the runners on the machines Herdr is connected to, yours
+A space in Herdr is a folder on one machine, with its tabs and terminals. *Spaces...* in cmd-K with a project or a ticket
+in front lists the runners on the machines Herdr is connected to, yours
 and other people's, online or not, this computer first. Each row names the machine and the folder:
 
 - *Open* makes a space of the folder and brings it to the front; *Show* stands there when the folder has one
@@ -119,7 +123,7 @@ Symlinks, and `~` on other machines, are not resolved: such a folder may get a s
 
 ## Runners
 
-A runner is operated in its project: *Spaces...* in the project's `...` lists its runners, each online or offline, with
+A runner is operated in its project: *Spaces...* from cmd-K lists its runners, each online or offline, with
 *Start runner* or *Stop runner*. Stop names the tickets with an active run and asks in place first. A
 click on a runner's name unfolds *Autostart* and *Assignment*, which save on the click. A message tells how a
 start or stop ended, also when the dialog is closed by then, and that a setting was not saved when it is.
@@ -278,10 +282,10 @@ Good to know:
 | cmd-shift-N | New ticket |
 | cmd-K | Actions of the ticket in front, the bakers commands, and Herdr's spaces and their tabs |
 | Tree | Up/Down open the row above or below in the dashed tab, Right unfolds and Left folds a project (from a ticket, Left goes to its project), Enter keeps the tab, `/` search (there Left and Right fold once Up or Down went to a row), Esc clears it, F filter (Up/Down, Enter or Right goes in, Left back, Esc closes), N new ticket, R refresh |
-| Project (once clicked into) | R reads the project again |
-| Ticket (once clicked into) | T next tab (Run, Properties, Comments, Testing), D next document, G shows the agent and focuses its run, E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, R moves the run. A click on the title edits title and description, *Edit...* on Description opens a popup: cmd-Enter saves, Esc cancels. Restart runs... is in `...` and cmd-K |
+| Project (once clicked into) | R reads the project again, D next tab (Conversation, Overview), A its Actions |
+| Ticket (once clicked into) | T next tab (Run, Properties, Comments, Testing), D next tab of its text, A its Actions, G shows the agent and focuses its run, E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, R moves the run. Restart runs... is in Actions and cmd-K |
 
-A long Description or Acceptance criteria shows its start and More; Less folds it again. Every change of
+Every change of
 state, freeze, move, cancel, restart or edit asks first; Esc writes nothing.
 
 **Known limit.** Herdr's keys that go to an agent bring its terminal to the front, except for the agent whose
@@ -291,16 +295,15 @@ shows it.
 ## Terminal deviations
 
 The ticket places its content where the web ticket page does: the canvas zones
-(Description, Acceptance criteria, Documents with one tab per document) in the middle, the
+(Description with the Acceptance criteria, Plan, Summary) in the middle, one tab at a time, the
 inspector (Properties with one field per line, Relations and Code, both collapsed under
 a rule with their summary) in the tab Properties, each in the web's order. The web's placement is a copy of
 bakers-build `next` 5b8874c1 (`tests/fixtures/web-placement.ts`): herdr-app cannot read
 bakers-build in CI, so a later web redesign passes here until that copy is refreshed. Herdr has no
-hover and works by keyboard: D moves to the next document tab, as a click on it does, and T to the
-next tab beside the ticket, since Tab moves Herdr's focus. The ticket's actions follow the web's order and keys (E, X, F, Y),
+hover and works by keyboard: D moves to the next tab of the text, as a click on it does, A opens the
+Actions menu, and T moves to the next tab beside the ticket, since Tab moves Herdr's focus. The ticket's actions follow the web's order and keys (E, X, F, Y),
 except Restart runs..., which has no key because R stays Move to...; the panel's own actions
-come after the web's. No comment is edited anywhere: acceptance, summary, documents and the
-testing instruction are read-only; only the description, a field of the ticket, is edited. The
+come after the web's. No text is edited in the mod: title, description and every comment are read-only. The
 inspector's properties are edited as on the web, each pick saved at once: a click on Assignee,
 Reviewers, Type, Priority, Labels, Runner, Recipe, Parent or Blocked by opens its picker (Up,
 Down, Enter, Esc); a list field (Reviewers, Labels, Blocked by) toggles and stays open. The
@@ -322,9 +325,12 @@ missing here or no longer true):
 
 - `canvas:sub-tickets` — the mod does not read sub-tickets
 - `canvas:runs` — the runs are in the tab Run beside the ticket
-- `canvas:summary` — on the web the summary is the header band's; the panel keeps it as a read-only zone
-- `canvas:activity` — the web shows activity in its run trail; the ticket's middle keeps an Activity list
-- `inspector:reviews` — the inspector has no Reviews group: a review is read in its document tab and under Comments
+- `canvas:documents` — the plan has a tab of its own in the middle; a spec, a test plan and a review are read under Comments
+- `canvas:summary` — on the web the summary is the header band's; the mod gives it a tab of its own
+- `documents:spec` — read under Comments
+- `documents:test-plan` — read under Comments
+- `documents:review` — read under Comments
+- `inspector:reviews` — the inspector has no Reviews group: a review is read under Comments
 - `inspector:ticket-overview-sidebar` — the web's addon slot; the mod draws no addons
 - `inspector:billing` — the mod does not read billing
 - `inspector:links` — the web shows links elsewhere; the panel lists every link to open it
@@ -374,7 +380,7 @@ The mod puts no ticket content into Herdr's shared state; an inspector save shar
 Mine is the tickets assigned to you: the mod reads the signed-in user from the API. Only when
 that fails is Mine disabled and shown with the "API" chip. Still shown with the chip: the
 allowed transitions (the state menu lists every state; the server refuses what the workflow
-forbids). Assignee, reviewers, the closing date, the runner list, the machine and activity
+forbids). Assignee, reviewers, the closing date, the runner list and the machine
 come from JSON:API.
 
 Screenshots of a UI change, before and after: [docs/screenshots.md](docs/screenshots.md). The Herdr

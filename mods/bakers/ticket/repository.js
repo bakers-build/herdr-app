@@ -257,24 +257,6 @@ export async function commentBody(id) {
   return toComment(c).body;
 }
 
-/** The ticket's activity, newest first. @param {string} identifier */
-export async function listActivity(identifier) {
-  const rows = await search("bb_activity", "bb_activity", {
-    filter: [["ticket_id.identifier", "=", identifier]],
-    include: ["actor"],
-    sort: "-created",
-    limit: 20,
-  });
-  return rows.map((a) => ({
-    kind: a.kind,
-    previous: a.previous_state ?? null,
-    next: a.new_state ?? null,
-    step: a.step ?? null,
-    created: a.created,
-    actor: nameOf(a.actor),
-  }));
-}
-
 /**
  * Identifier or title words, within the given projects; every readable one without them.
  * @param {string} query @param {string[]} [projects] project uuids

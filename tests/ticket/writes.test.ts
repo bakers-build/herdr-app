@@ -1,16 +1,14 @@
-// The writes of ticket/commands.js that the section form sends, and the rules it reads.
+// The writes of ticket/commands.js and what is read after them.
 import { beforeEach, expect, test } from "bun:test";
 import { activeSpace, backend, read, resetMod } from "../fixtures/shop";
 import { cli, env, fetched, reset, tools } from "../harness";
 
 const commands: any = await import("../../mods/bakers/ticket/commands.js");
-const rules: any = await import("../../mods/bakers/ticket/rules.js");
 
 const store: any = await import("../../mods/bakers/ticket/store.js");
 const { CONFLICT, saveField }: any = await import("../../mods/bakers/ticket/fields.js");
 const confirm: any = await import("../../mods/bakers/ticket/form/confirm.js");
 const { ticketEditForm }: any = await import("../../mods/bakers/ticket/form/edit.js");
-const { sectionForm }: any = await import("../../mods/bakers/ticket/form/section.js");
 const { createForm }: any = await import("../../mods/bakers/ticket/form/create.js");
 const { FormState } = await import("../../mods/bakers/form/state.js");
 const { submit } = await import("../../mods/bakers/form/submit.js");
@@ -35,29 +33,6 @@ test("comment is a publish of type comment", async () => {
   expect(tools()).toEqual([
     ["bakers_comment_publish", { ticket: "SHOP-41", type: "comment", body: "Hello" }],
   ]);
-});
-
-test("describe replaces the description alone", async () => {
-  cli({ bakers_ticket_update: {} });
-  await commands.describe("SHOP-41", "New text");
-  expect(tools()).toEqual([
-    ["bakers_ticket_update", { ticket: "SHOP-41", description: "New text" }],
-  ]);
-});
-
-test("newest is the last comment of a type, null when there is none", () => {
-  const comments = [
-    { id: "a1", type: "acceptance", body: "old" },
-    { id: "c1", type: "comment", body: "x" },
-    { id: "a2", type: "acceptance", body: "new" },
-  ];
-  expect(rules.newest(comments, "acceptance").id).toBe("a2");
-  expect(rules.newest(comments, "summary")).toBe(null);
-  expect(rules.newest(undefined, "summary")).toBe(null);
-});
-
-test("the section limits are UTF-8 bytes per section", () => {
-  expect(rules.SECTION_LIMITS).toEqual({ description: 6144, acceptance: 3072, summary: 3072 });
 });
 
 // --- After a write: that one ticket is read, never the list -----------------------------------
@@ -193,7 +168,6 @@ const FORMS: [string, () => any, Record<string, unknown>][] = [
   ["cancel", () => confirm.cancelForm(SHOP), { reason: "" }],
   ["restart", () => confirm.restartForm(SHOP), { reason: "" }],
   ["edit", () => ticketEditForm(SHOP), { estimate: "2h", type: "chore" }],
-  ["section", () => sectionForm({ ...SHOP, section: "description" }), { body: "New text" }],
 ];
 
 for (const [name, build, values] of FORMS) {

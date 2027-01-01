@@ -1,4 +1,4 @@
-// ticket/operations/actions: a ticket's actions, the one list the "..." menu, the ticket view's
+// ticket/operations/actions: a ticket's actions, the one list its Actions menu (presenter/head.js), the ticket view's
 // keys and the actions palette read: the web ticket page's actions in its order (Edit, Cancel
 // ticket, Freeze, Restart runs, Copy), then the panel's own (Show agent, Change state, Move to,
 // Cancel run, and Spaces, which a closed ticket does not have); ticket/placement.js names the order. A reason says why an action cannot run now.
@@ -54,7 +54,12 @@ export function ticketActions(detail, showReason) {
       reason: showReason,
       action: ["ticket.showAgent", id],
     },
-    { key: "state", label: "Change state...", step: "state" },
+    {
+      key: "state",
+      label: "Change state...",
+      step: "state",
+      action: ["ticket.state", id],
+    },
     { key: "move", label: "Move to...", keys: "R", action: ["ticket.move", id] },
     {
       key: "cancel",

@@ -112,8 +112,8 @@ test("two projects with the same workspace and name keep distinct labels", async
   const { projectOptions } = await import("../../../mods/bakers/ticket/form/create.js");
   const acme = { uuid: "w", name: "acme", slug: "acme" };
   const same = [
-    { uuid: "aaaaaaaa-1", name: "shop", key: "SHOP", workspace: acme },
-    { uuid: "bbbbbbbb-2", name: "shop", key: "SHOPB", workspace: acme },
+    { uuid: "aaaaaaaa-1", name: "shop", key: "SHOP", workspace: acme, group: null },
+    { uuid: "bbbbbbbb-2", name: "shop", key: "SHOPB", workspace: acme, group: null },
   ];
   const options = projectOptions(same);
   expect([...options.keys()]).toEqual(["acme / shop", "acme / shop · bbbbbbbb"]);

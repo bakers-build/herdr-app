@@ -1,5 +1,4 @@
-// The open project: its header and description in the middle (route project.context), above its main
-// thread, and the tab Properties beside it (route project.properties).
+// The open project: its overview (route project.context), its Actions menu, and the tab Properties beside it (route project.properties).
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { bakersLayout } from "../../scripts/layout.js";
 import { MACHINES, RUNNERS, world } from "../fixtures/runners";
@@ -16,11 +15,13 @@ import {
   load,
   mount,
   reset,
-  runs,
   texts,
   walk,
 } from "../harness";
 
+const { head, actions }: any = await import("../../mods/bakers/project/presenter/head.js");
+const { perform }: any = await import("../../mods/bakers/core/actions.js");
+const { share }: any = await import("../../mods/bakers/core/signal.js");
 const state: any = await import("../../mods/bakers/project/state.js");
 const tickets: any = await import("../../mods/bakers/ticket/store.js");
 const runners: any = await import("../../mods/bakers/runner/store.js");
@@ -127,17 +128,12 @@ test("nothing selected says so", async () => {
   expect(texts((await mounted()).middle())).toEqual(["No project selected"]);
 });
 
-test("the middle has the header and the description, nothing else", async () => {
+test("the overview has the description and no input", async () => {
   const root = (await opened()).middle();
-  expect(texts(root)).toEqual([
-    "acme-shop",
-    "ACMESHOP",
-    "Acme Inc",
-    "Open on the web",
-    "...",
-    "DESCRIPTION",
-    "The shop of acme",
-  ]);
+  expect(texts(root)).toEqual(["DESCRIPTION", "The shop of acme"]);
+  const kinds: string[] = [];
+  walk(root, (n) => kinds.push(n.kind));
+  expect(kinds.filter((k) => /input|textarea|checkbox/i.test(k))).toEqual([]);
 });
 
 test("Properties is the project's third tab, after Threads and Runs", async () => {
@@ -225,24 +221,21 @@ test("AC6: a field the server leaves out reads Not readable for you", async () =
   ]);
 });
 
-test("AC10: Open on the web opens the project's page; the panel holds no input", async () => {
-  const root = (await opened()).middle();
+test("AC10: Open on the web opens the project's page", async () => {
+  await opened();
+  const web = actions("p1").find((i: any) => i.label === "Open on the web");
+  expect(web.reason).toBeNull();
   env.calls.length = 0;
-  click(find(root, "project-web"));
+  await perform(web.action);
   expect(env.calls).toEqual([
     { fn: "exec", args: ["open", ["https://bakers.test/acme/project/acmeshop"]] },
   ]);
-  const kinds: string[] = [];
-  walk(root, (n) => kinds.push(n.kind));
-  expect(kinds.filter((k) => /input|textarea|checkbox/i.test(k))).toEqual([]);
 });
 
 test("AC10: without a known address Open on the web is off and says why", async () => {
-  const root = (await opened({ projects: [{ ...SHOP, workspace: null }] })).middle();
-  const button = find(root, "project-web");
-  expect(button.calls.disabled).toEqual([true]);
-  expect(button.calls.on_click).toBeUndefined();
-  expect(button.calls.tooltip).toEqual(["The address of its web page is not known"]);
+  await opened({ projects: [{ ...SHOP, workspace: null }] });
+  const web = actions("p1").find((i: any) => i.label === "Open on the web");
+  expect(web.reason).toBe("The address of its web page is not known");
 });
 
 test("AC11: the project's read fails alone, with Retry", async () => {
@@ -251,7 +244,7 @@ test("AC11: the project's read fails alone, with Retry", async () => {
   const copy = await mounted();
   await show();
   const root = copy.middle();
-  expect(texts(find(root, "project-header")).slice(0, 2)).toEqual(["acme-shop", "ACMESHOP"]);
+  expect(head("p1").title).toBe("acme-shop"); // the list names it meanwhile
   expect(section(root, "project-failure")).toEqual(["HTTP 500: bb_project/bb_project/p1", "Retry"]);
   expect(texts(root)).not.toContain("None");
   const side = copy.side();
@@ -355,10 +348,10 @@ test("AC5: the panel follows the list's selection; a project moved on from does 
   state.selectProject("p2");
   fireTimers(300);
   await flush();
-  expect(texts(copy.middle())).toContain("acme-api");
+  expect(head(state.selectedProject()).title).toBe("acme-api");
   release();
   await flush();
-  expect(texts(copy.middle())).toContain("acme-api");
+  expect(head(state.selectedProject()).title).toBe("acme-api");
   expect(texts(copy.middle())).not.toContain("The shop of acme");
 });
 
@@ -411,29 +404,33 @@ test("a machine of its runners that Herdr does not have shows once, with its but
   h.remove();
 });
 
-// What other modules let one do with a project (project.action) stands in the header's "..." menu.
-test("the header's ... offers Spaces..., which opens the modal, also without a runner", async () => {
-  const copy = await opened({ runners: [] });
-  env.calls.length = 0;
-  click(find(copy.middle(), "project-more"));
-  const items = [{ label: "Spaces...", action: ["spaces.open", "project", "p1"] }];
-  expect(env.calls).toMatchObject([
-    { fn: "openOverlay", args: [{ kind: "popup", props: { view: "menu", items } }] },
-  ]);
-});
-
-test("an action that cannot run is off in the menu", async () => {
-  const copy = await opened();
+// What modules let one do with a project (project.action) stands in the header's Actions menu.
+const NO_RUNNER = "You have no runner in this project whose executor is herdr-core";
+test("the menu holds what modules add, with the reason where it cannot run", async () => {
+  await opened({ runners: [] });
   const { define }: any = await import("../../mods/bakers/core/registry.js");
   define("project.action", "zap", {
-    order: 1,
+    order: 9,
     label: "Zap",
     of: () => ({ action: ["zap"], reason: "No" }),
   });
-  env.calls.length = 0;
-  click(find(copy.middle(), "project-more"));
-  const items = (env.calls[0].args[0] as any).props.items;
-  expect(items.map((i: any) => Boolean(i.disabled))).toEqual([false, true]);
+  expect(actions("p1").map((i: any) => [i.label, i.reason])).toEqual([
+    ["New ticket", null],
+    ["New thread", NO_RUNNER],
+    ["Open on the web", null],
+    ["Zap", "No"],
+  ]);
+});
+
+test("Spaces... of the project in front stands in cmd-K, also without a runner", async () => {
+  await opened({ runners: [] });
+  const { all }: any = await import("../../mods/bakers/core/registry.js");
+  const rows = all("palette.rows").flatMap((r: any) => r.rows?.() ?? r.of?.() ?? []);
+  expect(rows.find((r: any) => r.label === "Spaces...")?.action).toEqual([
+    "spaces.open",
+    "project",
+    "p1",
+  ]);
 });
 
 test("R in Properties also reads the runners again, whose machines stand there", async () => {
@@ -446,56 +443,22 @@ test("R in Properties also reads the runners again, whose machines stand there",
   expect(reads()).toBeGreaterThan(before);
 });
 
-// HERDRAPP-68 AC7: the overview above the main thread, which one can fold.
-const overview = () => findNode(env.layout, "project-overview");
-const resizes = () => runs().filter(([c]: any) => c === "layout.resize");
-
-test("the fold control leaves the header and brings the overview back", async () => {
-  const copy = await opened();
-  env.calls.length = 0;
-  click(find(copy.middle(), "project-fold"));
-  expect(env.shared["bakers.overviewFolded"]).toBe(true);
-  expect(resizes()).toEqual([["layout.resize", { id: "project-overview", px: 48 }]]);
-  let root = copy.middle();
-  expect(find(root, "project-header").calls.h).toEqual([48]);
-  expect(texts(root)).toEqual(["acme-shop", "ACMESHOP", "Acme Inc", "Open on the web", "..."]);
-  env.calls.length = 0;
-  click(find(root, "project-fold"));
-  expect(env.shared["bakers.overviewFolded"]).toBe(false);
-  expect(resizes()).toEqual([["layout.resize", { id: "project-overview", weight: 1 }]]);
-  root = copy.middle();
-  expect(section(root, "project-description")).toEqual(["DESCRIPTION", "The shop of acme"]);
-});
-
-test("a folded overview the user drags larger, or a new layout, unfolds it", async () => {
-  const copy = await opened();
-  click(find(copy.middle(), "project-fold"));
-  fireTimers(300);
-  expect(env.shared["bakers.overviewFolded"]).toBe(true); // layout() may not tell the fold yet
-  overview().size = { px: 48 };
-  setSystemTime(Date.now() + 3000);
-  fireTimers(300);
-  expect(env.shared["bakers.overviewFolded"]).toBe(true);
-  overview().size = { px: 200 };
-  fireTimers(300);
-  expect(env.shared["bakers.overviewFolded"]).toBe(false);
-  expect(find(copy.middle(), "project-description")).toBeDefined();
-});
-
-test("the overview takes the keyboard when it is asked to, once, and only in front", async () => {
-  const copy = await opened();
+test("the project's tabs take the keyboard when it is asked to, once, and only in front", async () => {
+  await opened();
+  const copy = mount(await load("bakers/main.js"), { view: "shell.left", kind: "project" });
   let taken = 0;
   copy.inner.handle.focus = () => taken++;
-  env.shared["bakers.keyboard"] = { by: "tree", at: Date.now() };
-  fireTimers(300);
+  const ask = (by: string, at: number) => share("bakers.keyboard", { by, at });
+  ask("tree", Date.now());
+  await flush();
   expect(taken).toBe(0);
-  env.shared["bakers.keyboard"] = { by: "detail", at: Date.now() + 1 };
-  fireTimers(300);
-  fireTimers(300);
+  ask("detail", Date.now() + 1);
+  await flush();
+  await flush();
   expect(taken).toBe(1);
   env.shared["bakers.front"] = null;
   findNode(env.layout, "center").active = "detail-ticket";
-  env.shared["bakers.keyboard"] = { by: "detail", at: Date.now() + 2 };
-  fireTimers(300);
+  ask("detail", Date.now() + 2);
+  await flush();
   expect(taken).toBe(1);
 });

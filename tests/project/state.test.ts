@@ -78,7 +78,10 @@ test("a project carries its key and its workspace's slug", async () => {
   backend({
     jsonapi: {
       projects: [
-        { ...many[1], workspace: { id: "w1", name: "Acme Inc", slug: "acme" } },
+        {
+          ...many[1],
+          workspace: { id: "w1", name: "Acme Inc", slug: "acme", group: "Shops" },
+        },
         { ...many[3] },
       ],
     },
@@ -89,6 +92,7 @@ test("a project carries its key and its workspace's slug", async () => {
     name: "acme-shop",
     key: "ACMESHOP",
     workspace: { uuid: "w1", name: "Acme Inc", slug: "acme" },
+    group: "Shops",
   });
   expect(ctx.projectOf("p3").workspace).toBeNull();
   expect(ctx.projectOf("nope")).toBeNull();

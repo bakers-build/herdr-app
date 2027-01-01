@@ -6,13 +6,14 @@ import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { classify } from "../../core/errors.js";
 import { front } from "../../core/front.js";
+import { get } from "../../core/registry.js";
 import { follow, poll } from "../../core/signal.js";
 import { related, relatedSeen } from "../../ui/components/related.js";
 import { failureView, loading } from "../../ui/components/state.js";
 import { mono } from "../../ui/components/text.js";
 import { canOpen, openUrl } from "../../ui/open-url.js";
 import { space, tokens, type } from "../../ui/theme.js";
-import { contributed, getDetails, refreshProject } from "../detail.js";
+import { contributed, getDetails } from "../detail.js";
 import { environmentFacts, LOADING, missing, NO_ENVIRONMENT } from "../presenter/detail.js";
 import { selectedProject } from "../state.js";
 import { fact, projectFailure, retry, section } from "./fact.js";
@@ -87,8 +88,7 @@ export default class ProjectProperties {
       .track_focus(this.handle)
       .on_mouse_down("left", () => this.handle.focus())
       .on_key_down((e, cx) => {
-        if (e.keystroke !== "r" || !uuid) return;
-        cx.spawn(() => refreshProject(uuid));
+        if (!uuid || !get("front.object", "project").keys(uuid, e.keystroke, cx)) return;
         cx.stop_propagation();
       });
     if (!uuid) return root.child(loading("No project selected"));

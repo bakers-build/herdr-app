@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import "../harness";
 
 const { agentLine } = await import("../../mods/bakers/ticket/presenter/field/agent-line.js");
-const { full } = await import("../../mods/bakers/ticket/presenter/full.js");
+const { comments } = await import("../../mods/bakers/ticket/presenter/full.js");
 const { context } = await import("../../mods/bakers/ticket/presenter/context.js");
 const { statusParts } = await import("../../mods/bakers/ticket/presenter/counts.js");
 const { search } = await import("../../mods/bakers/ticket/presenter/search.js");
@@ -87,34 +87,11 @@ const detail = {
 
 const asks = { text: "Asked a question", since: min(35) };
 
-test("full: header and comments", () => {
-  const vm = full(detail, { terminal: null, now: NOW, needs: asks });
-  expect(vm).toMatchObject({
-    id: "SHOP-41",
-    state: "working",
-    frozen: true,
-    title: "T",
-    commentsHeading: "Comments 2, newest last",
-  });
-  expect(vm.agent.line).toBe("Claude Code needs you, 35m");
-  expect(vm).not.toHaveProperty("needs");
-  expect(vm.comments.map((c: any) => [c.meta, c.foldable, c.firstLine])).toEqual([
-    [["Claude Code", "plan", "2h"], true, "Plan"],
-    [["Claude Code", "question", "35m"], false, "Redirect or page?"],
+test("comments: who, type and age, and the first line", () => {
+  expect(comments(detail, NOW).map((c: any) => [c.type, c.meta, c.firstLine])).toEqual([
+    ["plan", ["Claude Code", "plan", "2h"], "Plan"],
+    ["question", ["Claude Code", "question", "35m"], "Redirect or page?"],
   ]);
-  expect(vm.comments[0]).not.toHaveProperty("marked");
-});
-
-test("full: the header names the newest open run, as the list and the panel do", () => {
-  const older = { agent: "claude", state: "running", started_at: min(90) / 1000, closed: false };
-  const newer = { agent: "codex", state: "running", started_at: min(10) / 1000, closed: false };
-  for (const runs of [
-    [older, newer],
-    [newer, older],
-  ]) {
-    const d = { ...detail, runs };
-    expect(full(d, { terminal: null, now: NOW }).agent.line).toBe("Codex working, 10m");
-  }
 });
 
 test("context: the panel's sections", () => {
@@ -123,8 +100,6 @@ test("context: the panel's sections", () => {
     reason: "No live run terminal",
     now: NOW,
     needs: asks,
-    activity: null,
-    activityServed: false,
   });
   expect(vm.sub).toBe("working, frozen");
   expect(vm.agent).toMatchObject({
@@ -161,39 +136,18 @@ test("context: the panel's sections", () => {
   });
   expect(vm.links).toEqual([{ title: "MR !91", uri: "u" }]);
   expect(vm.status).toEqual({ text: "Yes, 35m", form: "unfreeze", label: "Unfreeze..." });
-  expect(vm.activity).toEqual({ api: true, items: [] });
-  const withActivity = context(detail, {
-    terminal: null,
-    reason: null,
-    now: NOW,
-    activityServed: true,
-    activity: [
-      {
-        kind: "status_changed",
-        previous: "qualification",
-        next: "working",
-        created: new Date(min(60)).toISOString(),
-      },
-      { kind: "claimed", step: "working", created: new Date(min(60)).toISOString() },
-      { kind: "created", actor: "pg", created: new Date(min(180)).toISOString() },
-      { kind: "review_requested", created: new Date(min(5)).toISOString() },
-    ],
-  });
-  expect(withActivity.activity).toEqual({
-    api: false,
-    items: [
-      { text: "qualification to working", age: "1h" },
-      { text: "Run started, working", age: "1h" },
-      { text: "Created by pg", age: "3h" },
-      { text: "Review requested", age: "5m" },
-    ],
+  expect(vm.text).toMatchObject({
+    description: "D",
+    acceptance: null,
+    plan: { key: "p1", body: "## Plan\n\nMore." },
+    summary: null,
   });
   expect(vm.runs.all.map((r: any) => [r.title, r.state, r.age])).toEqual([
     ["Run", "running", "1h"],
   ]);
 });
 
-const o = { terminal: null, reason: null, now: NOW, activity: null, activityServed: true };
+const o = { terminal: null, reason: null, now: NOW };
 const run = (state: string, m: number) => ({ state, agent: "claude", started_at: min(m) / 1000 });
 
 test("context: the runs, the newest start first, whatever the server's order", () => {
@@ -223,38 +177,6 @@ test("context: a run's facts leave out what is not known", () => {
     ["Result", "failed"],
     ["Agent", "Codex"],
   ]);
-});
-
-test("context: documents are the present kinds in web order, the newest of each", () => {
-  const c = (id: string, type: string, m: number, body = id) => ({
-    id,
-    type,
-    author: "Claude Code",
-    created: new Date(min(m)).toISOString(),
-    body,
-  });
-  const docs = context(
-    {
-      ...detail,
-      comments: [
-        c("r1", "review", 5),
-        c("p0", "plan", 300, "old plan"),
-        c("t1", "test", 50),
-        c("p2", "plan", 40, "new plan"),
-        c("s1", "spec", 60),
-        c("q1", "question", 1),
-      ],
-    },
-    o,
-  ).documents;
-  expect(docs.map((d: any) => [d.type, d.label, d.comment.key, d.comment.body])).toEqual([
-    ["spec", "Spec", "s1", "s1"],
-    ["plan", "Plan", "p2", "new plan"],
-    ["test", "Test plan", "t1", "t1"],
-    ["review", "Review", "r1", "r1"],
-  ]);
-  expect(docs[0].comment.meta).toEqual(["Claude Code", "spec", "1h"]);
-  expect(context({ ...detail, comments: [] }, o).documents).toEqual([]);
 });
 
 test("context: properties read like the web; an older server's missing values are None", () => {
@@ -347,8 +269,8 @@ test("counts: the status", () => {
   ]);
 });
 
+const { ticketMenu }: any = await import("../../mods/bakers/ticket/presenter/head.js");
 const { ticketActions } = await import("../../mods/bakers/ticket/operations/actions.js");
-const { moreItems } = await import("../../mods/bakers/ticket/operations/more.js");
 const withRuns = (o: any = {}) => ({
   ticket: { identifier: "SHOP-41", frozen: false, ...o },
   runs: o.runs ?? [],
@@ -423,15 +345,15 @@ test("ticketActions: a closed ticket can be neither edited, cancelled nor restar
   }
 });
 
-test("AC7: a closed ticket has no Spaces..., in its actions and its menu", () => {
+test("AC7: a closed ticket has no Spaces..., and its menu says what is off", () => {
   for (const o of [{ state: "done" }, { state: "cancelled" }, { closed: true }]) {
     expect(ticketActions(withRuns(o), null).some((a: any) => a.key === "spaces")).toBe(false);
-    expect(moreItems(withRuns(o)).map((i: any) => i.label)).toEqual([
-      "Cancel ticket...",
-      "Freeze...",
+    const off = ticketMenu(withRuns(o), null).filter((i: any) => i.reason);
+    expect(off.map((i: any) => i.label)).toEqual([
+      "Edit...",
       "Restart runs...",
       "Cancel run...",
-      "Copy identifier",
+      "Cancel ticket...",
     ]);
   }
   expect(ticketActions(withRuns({ state: "review" }), null).at(-1)?.key).toBe("spaces");
@@ -455,23 +377,6 @@ test("ticketActions follow the panel's placement of actions", async () => {
   expect(keys).toEqual(PANEL_PLACEMENT.actions);
 });
 
-test("moreItems: Cancel ticket, Freeze, Restart runs, Cancel run (disabled without a run), Spaces, Copy identifier", () => {
-  const m = moreItems(withRuns());
-  expect(m.map((i: any) => i.label)).toEqual([
-    "Cancel ticket...",
-    "Freeze...",
-    "Restart runs...",
-    "Cancel run...",
-    "Spaces...",
-    "Copy identifier",
-  ]);
-  expect(m[1].disabled).toBeFalsy();
-  expect(m[3].disabled).toBe(true);
-  expect(m[4].action).toEqual(["spaces.open", "ticket", "SHOP-41"]);
-  expect(m[5]).toMatchObject({ separator: true, action: ["copy", "SHOP-41"] });
-  expect(moreItems(withRuns({ runs: [{ closed: false }] }))[3].disabled).toBeFalsy();
-});
-
 test("search result, state menu", () => {
   expect(search({ identifier: "SHOP-38", title: "Slots", state: "done" })).toEqual({
     id: "SHOP-38",
@@ -491,53 +396,6 @@ test("search result, state menu", () => {
     "form.open",
     "state",
     { ticket: "SHOP-56", from: "plan", to: "working" },
-  ]);
-});
-
-test("context: Description, Acceptance and Summary; only the description is editable, while open", () => {
-  const o = { terminal: null, reason: null, now: NOW, activity: null, activityServed: true };
-  const withAcceptance = {
-    ...detail,
-    comments: [
-      ...detail.comments,
-      { id: "a1", type: "acceptance", author: "pg", created: "1", body: "Old" },
-      { id: "a2", type: "acceptance", author: "pg", created: "2", body: "New" },
-    ],
-  };
-  expect(context(withAcceptance, o).sections).toEqual([
-    {
-      key: "description",
-      title: "Description",
-      body: "D",
-      short: null,
-      empty: null,
-      editable: true,
-      reason: null,
-    },
-    {
-      key: "acceptance",
-      title: "Acceptance criteria",
-      body: "New",
-      short: null,
-      empty: null,
-      editable: false,
-      reason: null,
-    },
-    {
-      key: "summary",
-      title: "Summary",
-      body: "",
-      short: null,
-      empty: "None yet.",
-      editable: false,
-      reason: null,
-    },
-  ]);
-  const closed = { ...detail, ticket: { ...detail.ticket, state: "done" } };
-  expect(context(closed, o).sections.map((s: any) => s.reason)).toEqual([
-    "A closed ticket cannot be changed any more.",
-    "A closed ticket cannot be changed any more.",
-    "A closed ticket cannot be changed any more.",
   ]);
 });
 
@@ -618,49 +476,4 @@ test("testing: offered only with ready-to-test; the newest instruction and the t
     instruction: null,
     empty: "Nothing to test yet.",
   });
-});
-
-// --- More: Description and Acceptance criteria shortened -------------------------------
-
-const { clip } = await import("../../mods/bakers/ticket/presenter/context.js");
-
-test("clip: a short text stays whole; a long one keeps its first 8 lines", () => {
-  expect(clip("One\nTwo")).toBe(null);
-  const lines = Array.from({ length: 12 }, (_, i) => `Line ${i + 1}`);
-  expect(clip(lines.join("\n"))).toBe(lines.slice(0, 8).join("\n"));
-  expect(clip(lines.slice(0, 8).join("\n"))).toBe(null);
-});
-
-test("clip: one long paragraph is cut at a word before 600 characters, with an ellipsis", () => {
-  const text = "word ".repeat(200).trim();
-  const short = clip(text) as string;
-  expect(short.length).toBeLessThanOrEqual(601);
-  expect(short.endsWith("…")).toBe(true);
-  expect(text.startsWith(short.slice(0, -1).trimEnd())).toBe(true);
-});
-
-test("clip: a code fence cut open is closed", () => {
-  const text = ["Intro", "```", ...Array.from({ length: 10 }, (_, i) => `code ${i}`), "```"].join(
-    "\n",
-  );
-  const short = clip(text) as string;
-  expect(short.split("\n").filter((l) => l.startsWith("```")).length).toBe(2);
-});
-
-test("context: Description and Acceptance criteria carry a short text when long; Summary never", () => {
-  const o = { terminal: null, reason: null, now: NOW, activity: null, activityServed: true };
-  const long = Array.from({ length: 12 }, (_, i) => `Line ${i + 1}`).join("\n");
-  const d = {
-    ...detail,
-    ticket: { ...detail.ticket, description: long },
-    comments: [
-      ...detail.comments,
-      { id: "a1", type: "acceptance", author: "pg", created: "1", body: long },
-      { id: "s1", type: "summary", author: "pg", created: "2", body: long },
-    ],
-  };
-  const shorts = context(d, o).sections.map((x: any) => x.short);
-  expect(shorts[0]).toBe(clip(long));
-  expect(shorts[1]).toBe(clip(long));
-  expect(shorts[2]).toBe(null);
 });

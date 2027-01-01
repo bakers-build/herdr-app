@@ -22,6 +22,7 @@ export const type = {
 export const space = {
   hair: 2,
   inline_xs: 4,
+  badge: 5,
   inline_sm: 6,
   inline: 8,
   inline_lg: 10,

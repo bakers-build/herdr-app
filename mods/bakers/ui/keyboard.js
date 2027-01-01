@@ -10,16 +10,15 @@ import { keyboardAsked, openedSince, standing } from "../core/keyboard.js";
 const WISH_MS = 5000;
 
 /** Takes the keyboard once each time `by` is asked to (core/keyboard.js).
- *  @param {"tree" | "detail"} by @returns {(handle: { focus(): void }, form?: { focus(): void }) => void}
- *  form: what takes it instead when the open edit form had it */
+ *  @param {"tree" | "detail"} by @returns {(handle: { focus(): void }) => void} */
 export function keyboardTaker(by) {
   /** @type {number | null} */
   let done = null;
-  return (handle, form) => {
+  return (handle) => {
     const asked = keyboardAsked();
     if (asked?.by !== by || asked.at === done || Date.now() - asked.at > WISH_MS) return;
     done = asked.at;
-    (asked.form && form ? form : handle).focus();
+    handle.focus();
   };
 }
 

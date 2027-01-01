@@ -11,13 +11,7 @@ import { claimLater } from "../keyboard.js";
 import { own, radius, row, space, strong, tokens, type } from "../theme.js";
 import { chip } from "./chip.js";
 
-/**
- * @typedef {{ label: string, action?: any[], hint?: string, current?: boolean, disabled?: boolean,
- *   separator?: boolean, sub?: boolean, heading?: boolean, api?: boolean, keys?: string,
- *   danger?: boolean, reason?: string | null }} MenuItem
- * heading: a group's title above its rows (muted, smaller, not choosable); keys: its key, on the right;
- * danger: it ends something, in red; reason: why it is off now, said below its label; null while it is on
- */
+/** @typedef {import("../../core/actions.js").MenuItem} MenuItem */
 
 /**
  * @param {MenuItem[]} items

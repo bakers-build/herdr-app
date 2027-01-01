@@ -46,7 +46,10 @@ afterEach(() => {
 });
 
 const at = (min: number) => new Date(NOW - min * 60000).toISOString();
-const tabs = (id = "SHOP-41") => sideTabs("ticket", id).map((t: any) => t.label(id));
+const tabs = (id = "SHOP-41") =>
+  sideTabs("ticket", id).map((t: any) =>
+    [t.label(id), t.count?.(id) || null].filter(Boolean).join(" "),
+  );
 const shown = (id = "SHOP-41") => chosenTab("ticket", id).id;
 const row = (id: string): any => list.find((t: any) => t.identifier === id);
 const markdownOf = (node: any) => {
@@ -98,12 +101,7 @@ test("the middle holds only text and documents", async () => {
     const id = n?.calls?.id?.[0];
     if (/^(zone|group)-/.test(id ?? "")) ids.push(id);
   });
-  expect(ids).toEqual([
-    "zone-description",
-    "zone-acceptance-criteria",
-    "zone-summary",
-    "zone-activity",
-  ]);
+  expect(ids).toEqual(["zone-description"]);
   for (const id of ["ticket-tabs", "comments", "runs", "testing", "properties"])
     expect(find(root, id)).toBeUndefined();
 });
@@ -387,27 +385,17 @@ test("the ticket's middle takes the keyboard when asked, only in front", async (
   expect(taken).toBe(1);
 });
 
-test("a ticket the server gives no state shows so in the middle", async () => {
-  const [was, inRow] = [read.u41, row("SHOP-41").state];
-  read.u41 = { ...was, state: null };
-  row("SHOP-41").state = null;
-  try {
-    const { middle } = await ticketWindow("SHOP-41");
-    expect(texts(find(middle(), "state-pill"))).toEqual(["No state"]);
-  } finally {
-    row("SHOP-41").state = inRow;
-  }
-});
-
-test("D pressed in a tab turns the document in the middle", async () => {
+test("D pressed in a tab turns the text in the middle, round and round", async () => {
   const plan = { ...read.u41.comments[0], id: "plan1", type: "plan", body: "The plan" };
-  const spec = { ...plan, id: "spec1", type: "spec", body: "The spec" };
-  read.u41 = { ...read.u41, comments: [spec, plan] };
+  const summary = { ...plan, id: "s1", type: "summary", body: "The summary" };
+  read.u41 = { ...read.u41, comments: [summary, plan] };
   const { middle, side } = await ticketWindow("SHOP-41");
-  const said = () => JSON.stringify(texts(find(middle(), "zone-documents")));
-  const before = said();
-  key(side("ticket.comments"), "d");
-  expect(said()).not.toBe(before);
+  const first = markdownOf(middle());
+  const turned = [1, 2, 3].map(() => {
+    key(side("ticket.comments"), "d");
+    return markdownOf(middle());
+  });
+  expect(turned).toEqual(["The plan", "The summary", first]);
 });
 
 test("a live run whose terminal Herdr refused to show says so above the runs", async () => {

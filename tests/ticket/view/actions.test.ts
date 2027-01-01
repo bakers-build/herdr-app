@@ -91,6 +91,7 @@ test("the ticket's actions in the web's order, then the bakers commands, with th
     "cmd-filter",
     "cmd-my-runs",
     "cmd-panel",
+    "cmd-menu",
   ]);
   expect(texts(row(root, "action-freeze"))).toContain("Unfreeze...");
   expect(texts(row(root, "action-agent"))).toContain("G");
@@ -114,6 +115,7 @@ test("without a ticket only the bakers commands", async () => {
     "cmd-filter",
     "cmd-my-runs",
     "cmd-panel",
+    "cmd-menu",
   ]);
 });
 
@@ -438,6 +440,7 @@ test("while the ticket loads, and when it fails, the bakers commands still work"
     "cmd-filter",
     "cmd-my-runs",
     "cmd-panel",
+    "cmd-menu",
   ]);
   expect(row(root, "cmd-goto").calls.on_click).toBeDefined();
 });

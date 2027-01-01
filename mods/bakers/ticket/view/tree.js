@@ -340,6 +340,7 @@ export default class Tree {
     } else if (k === "f") openFilter();
     else if (k === "n") openForm("create");
     else if (k === "r") this.refresh(cx);
+    else if (k === "a") void perform(["object.actions"]);
     else return;
     cx.stop_propagation();
     cx.notify();

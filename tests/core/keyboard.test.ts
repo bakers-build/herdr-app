@@ -116,7 +116,6 @@ const look = (more: object = {}) => ({
   open: false,
   closed: null,
   detail: true,
-  typing: null,
   block: null,
   awaited: false,
   tab: "a",
@@ -131,7 +130,6 @@ const over = { id: "f", tab: "a", panes: ["p"] };
 const cases: [string, object, object, string | null][] = [
   ["K1 an overlay is open", { due: true }, { open: true }, null],
   ["K2 the tree's own overlay closed by a key", { over }, { closed: "f", detail: false }, "tree"],
-  ["K2 also over a form", { over, next: "form" }, { closed: "f", typing: true }, "tree"],
   [
     "K2 not when another tab was opened or chosen since",
     { over },
@@ -153,24 +151,19 @@ const cases: [string, object, object, string | null][] = [
   ["K2 not for another overlay", { over }, { closed: "x", detail: false }, null],
   ["K3 a terminal is awaited", { due: true, over }, { closed: "f", awaited: true }, null],
   ["K3 the terminals are in front", { due: true }, { detail: false }, null],
-  ["K4 due, without a form", { due: true }, {}, "object"],
+  ["K4 due", { due: true }, {}, "object"],
   ["K4 due, also shown for its terminal", { due: true, next: "nobody" }, { block: "t1" }, "object"],
-  ["K4 due, the form had it", { due: true, next: "form" }, { typing: false }, "form"],
-  ["K4 due, the form has it now", { due: true }, { typing: true }, "form"],
   ["K5 closed by a key", {}, { closed: "x" }, "object"],
-  ["K5 the form had it", { next: "form" }, { closed: "x", typing: false }, "form"],
-  ["K5 the form is gone", { next: "form" }, { closed: "x", typing: null }, "object"],
   ["K5 not when shown for its terminal", { next: "nobody" }, { closed: "x" }, null],
   ["K5 not when a terminal beside it has it", {}, { closed: "x", block: "t1" }, null],
   ["K6 nothing happened", {}, {}, null],
-  ["K6 the form had it and nothing happened", { next: "form" }, { typing: false }, null],
 ];
 for (const [name, s, l, give] of cases)
   test(name, () => expect(decide(state(s), look(l)).give).toBe(give));
 
 test("K1 the state waits as it is while an overlay is open", () => {
-  const s = state({ due: true, next: "form", over });
-  expect(decide(s, look({ open: true, typing: false })).state).toEqual(s);
+  const s = state({ due: true, next: "nobody", over });
+  expect(decide(s, look({ open: true })).state).toEqual(s);
 });
 
 test("K3 nothing stays due once a terminal was awaited or the terminals were in front", () => {
@@ -180,16 +173,9 @@ test("K3 nothing stays due once a terminal was awaited or the terminals were in 
   }
 });
 
-test("K4 and every other look without an overlay: who has it now is who had it next time", () => {
-  for (const [typing, next] of [
-    [true, "form"],
-    [false, "object"],
-    [null, "object"],
-  ])
-    for (const before of ["object", "form", "nobody"])
-      expect(decide(state({ due: true, next: before }), look({ typing })).state).toEqual(
-        state({ next }),
-      );
+test("K4 and every other look without an overlay: nothing stays due", () => {
+  for (const before of ["object", "nobody"])
+    expect(decide(state({ due: true, next: before }), look()).state).toEqual(state());
 });
 
 test("K2 what stood when the overlay opened is kept until it closed", () => {
@@ -209,7 +195,7 @@ test("K7 an object that is shown gets the keyboard at once, the detail without a
   expect(given()).toBe("tree");
   env.layout = layout("detail-ticket", { hidden: true });
   f.showDetail("ticket");
-  expect(f.keyboardAsked()).toMatchObject({ by: "detail", form: false });
+  expect(f.keyboardAsked()).toMatchObject({ by: "detail" });
 });
 
 test("K7 an object shown under an overlay gets it at once, and again once that closed", async () => {

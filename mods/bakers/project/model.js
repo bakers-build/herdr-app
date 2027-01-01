@@ -2,7 +2,7 @@
 // never taken over.
 
 /** @typedef {{ uuid: string, name: string, slug: string | null }} Workspace slug: its part of a web address */
-/** @typedef {{ uuid: string, name: string, key: string, workspace: Workspace | null }} Project */
+/** @typedef {{ uuid: string, name: string, key: string, group: string | null, workspace: Workspace | null }} Project */
 /**
  * @typedef {Project & { description: string | null | undefined,
  *   repository: { url: string, branch: string } | null | undefined }} ProjectDetail
@@ -17,6 +17,7 @@ export const asProject = (p) => {
     uuid: p.id,
     name: p.name ?? p.label ?? p.key ?? p.id,
     key: p.key ?? "",
+    group: p.group_id?.name ?? p.group_id?.label ?? null,
     workspace: w?.id
       ? { uuid: w.id, name: w.name ?? w.id.slice(0, 8), slug: w.slug || null }
       : null,

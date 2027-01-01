@@ -188,7 +188,7 @@ function resources(
     out.push({
       type: "bb_group--bb_group",
       id: `g-${id}`,
-      attributes: {},
+      attributes: w.group ? { name: w.group } : {},
       relationships: { workspace_id: { data: ref("bb_workspace--bb_workspace", id) } },
     });
     out.push({
@@ -570,6 +570,7 @@ const machineAdds: any = await import("../../mods/bakers/machine/store.js");
 const areasData: any = await import("../../mods/bakers/core/areas.js");
 const frontData: any = await import("../../mods/bakers/core/front.js");
 const keyboardData: any = await import("../../mods/bakers/core/keyboard.js");
+const leftData: any = await import("../../mods/bakers/core/left.js");
 const sideData: any = await import("../../mods/bakers/core/side.js");
 const herdrMain = await Bun.file(new URL("./herdr-main.json", import.meta.url)).json();
 const watchData: any = await import("../../mods/bakers/ticket/watch.js");
@@ -596,6 +597,7 @@ export function resetMod() {
   frontData._resetForTests();
   keyboardData._resetForTests();
   sideData._resetForTests();
+  leftData._resetForTests();
   env.layout = bakersLayout(herdrMain);
   watchData._resetForTests();
   threadData._resetForTests();
@@ -615,6 +617,7 @@ export async function settled(told: unknown[] = []) {
     told.push(...env.calls.filter((c) => c.fn === "notify").map((c) => c.args[0]));
     await applies();
     sideData.syncSide();
+    leftData.syncLeft();
     areasData.syncAreas();
     for (const [c, a] of sent() as [string, any][])
       if (c === "pane.focus") focused.push(a.terminal);

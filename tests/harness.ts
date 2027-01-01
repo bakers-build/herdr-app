@@ -585,23 +585,6 @@ export function findText(root: any, text: string): any {
   return hit;
 }
 
-/** The nearest element (self or ancestor of the text) with a handler named `handler`. */
-export function closest(root: any, text: string, handler = "on_click"): any {
-  let hit: any;
-  const go = (n: any, chain: any[]) => {
-    if (!isEl(n)) return;
-    const path = [...chain, n];
-    if (n.nodes.includes(text)) {
-      for (let i = path.length - 1; i >= 0 && !hit; i--) if (path[i].calls[handler]) hit = path[i];
-    }
-    n.nodes.forEach((c: any) => {
-      go(c, path);
-    });
-  };
-  go(root, []);
-  return hit;
-}
-
 export function click(node: any, event: any = {}) {
   if (!node?.calls?.on_click) throw new Error("no on_click on node");
   const c = cx();

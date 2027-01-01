@@ -9,7 +9,7 @@ import { failureView, loading } from "../../ui/components/state.js";
 import { space, tokens, type } from "../../ui/theme.js";
 import { needsYou } from "../needs.js";
 import { context } from "../presenter/context.js";
-import { getStore, requestTicket } from "../store.js";
+import { requestTicket } from "../store.js";
 import { selectedTicket } from "../tabs.js";
 import { runReason, runRefused, runTerminal } from "../terminal.js";
 import { TicketDocument } from "./document.js";
@@ -46,7 +46,6 @@ export class Follower {
     const id = selectedTicket();
     const other = id !== this.id;
     if (other) {
-      this.doc?.leave();
       this.id = id;
       this.doc = id ? new TicketDocument(id) : null;
     }
@@ -70,15 +69,12 @@ export class Follower {
     const id = /** @type {string} */ (this.id);
     const d = /** @type {TicketDocument} */ (this.doc).detail;
     const terminal = runTerminal(id, d.ticket.id);
-    const activity = getStore().activity(id);
     return context(d, {
       terminal,
       reason: runRefused(id)
         ? "Herdr could not show its terminal; Show agent tries again"
         : runReason({ runs: d.runs, claim_machine: d.ticket.claim_machine }, terminal),
       now: Date.now(),
-      activity: activity?.list ?? null,
-      activityServed: activity?.served ?? true,
       needs: needsYou(id, d.ticket.id),
     });
   }

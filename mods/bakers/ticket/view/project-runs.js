@@ -28,13 +28,11 @@ const RUNS = {
   retry: ["ticket.refresh"],
 };
 
-/** The tab's words: how many runs there are. @param {string} project */
-export function runsLabel(project) {
-  const n = getStore()
+/** How many runs there are. @param {string} project */
+export const runCount = (project) =>
+  getStore()
     .records()
     .filter((/** @type {any} */ r) => r.project === project && r.run && !r.closed).length;
-  return n ? `Runs ${n}` : "Runs";
-}
 
 export default class ProjectRuns {
   /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */

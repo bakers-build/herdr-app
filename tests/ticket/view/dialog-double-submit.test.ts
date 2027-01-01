@@ -1,17 +1,15 @@
 // A dialog sends once however often it is clicked. The status block takes a dialog's write at its
 // next tick, so a second click made during the first write can be taken after that one ended.
 import { beforeEach, expect, test } from "bun:test";
-import { activeSpace, backend, read, resetMod } from "../../fixtures/shop";
+import { activeSpace, backend, resetMod } from "../../fixtures/shop";
 import {
   asCopy,
   click,
   cx,
   env,
   find,
-  findText,
   flush,
   hostCall,
-  key,
   load,
   mount,
   reset,
@@ -71,7 +69,6 @@ async function tick() {
 }
 
 const press = (copy: any) => hostCall("overlay", () => void click(find(copy.render(), "primary")));
-const cmdEnter = (copy: any) => hostCall("overlay", () => void key(copy.render(), "cmd-enter"));
 
 /** Holds the answers of `fn` until the returned function is called. */
 function hold(fn: "exec" | "fetch") {
@@ -111,38 +108,6 @@ test("two clicks before the next look and one after closing write once", async (
   await tick();
   expect(writes()).toHaveLength(1);
   expect(closes()).toBe(1);
-});
-
-test("a second send during the conflict check overwrites nothing; one after the warning does", async () => {
-  const before = read.u41.description;
-  try {
-    const copy = await open({ form: "section", section: "description" });
-    read.u41.description = "Someone else rewrote this.";
-    copy.inner.inputs.input("body").type("Mine.");
-    const answer = hold("fetch");
-    await cmdEnter(copy);
-    await tick();
-    await cmdEnter(copy);
-    answer();
-    await flush();
-    await tick();
-    expect(writes()).toEqual([]);
-    expect(closes()).toBe(0);
-    expect(
-      findText(
-        copy.render(),
-        "A newer description of SHOP-41 arrived since you opened this. cmd-Enter again saves over it.",
-      ),
-    ).toBeDefined();
-    await cmdEnter(copy);
-    await tick();
-    expect(writes()).toEqual([
-      ["bakers_ticket_update", { ticket: "SHOP-41", description: "Mine." }],
-    ]);
-    expect(closes()).toBe(1);
-  } finally {
-    read.u41.description = before;
-  }
 });
 
 test("after a refused write a new click writes again", async () => {

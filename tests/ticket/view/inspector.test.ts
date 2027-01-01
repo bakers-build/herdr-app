@@ -923,7 +923,7 @@ test("while the panel draws from the list's row, no property can be picked or ed
   share("bakers.selected", "SHOP-56");
   await flush();
   const root = copy.render();
-  expect(copy.inner.doc.partial).toBe(true);
+  expect(copy.inner.doc.detail.partial).toBe(true);
   const clickable: string[] = [];
   walk(root, (n: any) => {
     const id = n.calls?.id?.[0];

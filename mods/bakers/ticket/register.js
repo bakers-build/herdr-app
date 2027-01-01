@@ -1,22 +1,22 @@
 // ticket/register: what the ticket module contributes to the registry: its routes, lists,
 // forms and the actions its menus run.
 import { define } from "../core/registry.js";
+import { openMenu } from "../ui/components/menu.js";
 import Actions from "./view/actions.js";
 import Comment from "./view/comment.js";
-import Comments, { commentsLabel } from "./view/comments.js";
+import Comments, { commentCount } from "./view/comments.js";
 import Context from "./view/context.js";
 import FieldPicker from "./view/field-picker.js";
 import FilterMenu from "./view/filter.js";
 import Status from "./view/status.js";
 import Tree from "./view/tree.js";
 import RunHeader from "./view/run.js";
-import ProjectRuns, { runsLabel } from "./view/project-runs.js";
+import ProjectRuns, { runCount } from "./view/project-runs.js";
 import Properties from "./view/properties.js";
 import RunBar from "./view/run-bar.js";
 import Runs from "./view/runs.js";
 import Testing, { testable } from "./view/testing.js";
 import * as commands from "./view/commands.js";
-import { typing } from "./view/document.js";
 import { windowTask } from "./window.js";
 import { leftoverCloser, openTicket, selectedTicket, selectTicket } from "./tabs.js";
 import { openRun, runArea, runChild, showAgent } from "./terminal.js";
@@ -36,7 +36,6 @@ import {
 } from "./form/confirm.js";
 import { createForm } from "./form/create.js";
 import { ticketEditForm } from "./form/edit.js";
-import { sectionForm, sectionNow } from "./form/section.js";
 import closed from "./list/closed.js";
 import myRuns from "./list/my-runs.js";
 import open from "./list/open.js";
@@ -47,8 +46,18 @@ import {
   whyTicketUnread,
 } from "./presenter/spaces.js";
 import { setFilter } from "./filter.js";
+import { STATE_MENU_FOOTER, stateItems } from "./operations/state.js";
+import { actions, head } from "./presenter/head.js";
 import { reads } from "./reads.js";
 import { getStore, requestRefresh } from "./store.js";
+
+/** Whether a ticket has a comment of a type. @param {string} id @param {string} type */
+const hasComment = (id, type) =>
+  Boolean(
+    getStore()
+      .cached(id)
+      ?.comments?.some((/** @type {any} */ c) => c.type === type),
+  );
 
 export function register() {
   // A ticket opens in the middle, never as a tab: the kind recognises leftover "<ID> <state>" tabs,
@@ -93,9 +102,28 @@ export function register() {
     label: (/** @type {string} */ id) => id,
     open: openTicket,
     select: selectTicket,
-    typing,
+    head,
+    actions,
   });
   define("layout.area", "ticket.run", runArea());
+  // the tabs of its text; Plan and Summary only with such a comment
+  for (const [order, id, label] of /** @type {const} */ ([
+    [0, "description", "Description"],
+    [1, "plan", "Plan"],
+    [2, "summary", "Summary"],
+  ]))
+    define("left.tab", id, {
+      of: "ticket",
+      order,
+      label: () => label,
+      ...(order ? { shown: (/** @type {string} */ ticket) => hasComment(ticket, id) } : {}),
+    });
+  define("project.action", "new-ticket", {
+    order: 0,
+    label: "New ticket",
+    keys: "cmd-shift-N",
+    of: () => ({ action: ["form.open", "create"], reason: null }),
+  });
   // the tabs beside the ticket; Run is the live terminal's block, else the earlier runs
   define("route", "ticket.runs", { view: Runs });
   define("route", "ticket.properties", { view: Properties });
@@ -121,7 +149,8 @@ export function register() {
   define("side.tab", "comments", {
     of: "ticket",
     order: 2,
-    label: commentsLabel,
+    label: () => "Comments",
+    count: commentCount,
     route: "ticket.comments",
   });
   define("side.tab", "testing", {
@@ -134,7 +163,8 @@ export function register() {
   define("side.tab", "runs", {
     of: "project",
     order: 1,
-    label: runsLabel,
+    label: () => "Runs",
+    count: runCount,
     route: "ticket.project-runs",
   });
   define("window.task", "ticket.refresh", windowTask());
@@ -161,7 +191,6 @@ export function register() {
   define("form", "cancel", { build: cancelForm });
   define("form", "restart", { build: restartForm });
   define("form", "edit", { build: ticketEditForm });
-  define("form", "section", { build: sectionForm, now: sectionNow });
   define("action", "ticket.open", { run: (/** @type {string} */ id) => openTicket(id) });
   define("action", "ticket.classify", { run: classify });
   define("action", "ticket.labels", { run: labels });
@@ -173,6 +202,13 @@ export function register() {
   });
   define("action", "ticket.showAgent", { run: (/** @type {string} */ id) => showAgent(id) });
   define("action", "ticket.openRun", { run: (/** @type {string} */ id) => openRun(id) });
+  define("action", "ticket.state", {
+    run: (/** @type {string} */ id) =>
+      openMenu(stateItems(id, getStore().cached(id)?.ticket?.state ?? ""), {
+        footer: STATE_MENU_FOOTER,
+        footerApi: true,
+      }),
+  });
   define("action", "ticket.move", {
     run: (/** @type {string} */ id) => openRoute("ticket.actions", { ticket: id, page: "move" }),
   });

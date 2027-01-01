@@ -262,7 +262,7 @@ test("the ages on screen move while nothing else happens", async () => {
   env.agents = [{ address: "t7", since: start - 2 * 60_000 }];
   await startWindow(["shell.status"]);
   const Bakers = await load("bakers/main.js");
-  const views = ["ticket.context"].map((view) => {
+  const views = ["ticket.properties"].map((view) => {
     const { c, redraws } = counted();
     env.props = { view };
     const copy = new Bakers({ view });
@@ -271,7 +271,7 @@ test("the ages on screen move while nothing else happens", async () => {
   });
   await flush();
   const [panel] = views;
-  const age = () => texts(find(panel.copy.render(), "doc-header")).join(" ");
+  const age = () => texts(panel.copy.render()).join(" ");
   expect(age()).toContain("2m");
   const before = views.map((v) => v.redraws());
   env.calls.length = 0;

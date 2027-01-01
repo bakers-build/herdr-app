@@ -4,10 +4,12 @@ import { shared } from "herdr";
 import { syncAreas } from "../core/areas.js";
 import { followTerminals, objectInFront, syncHead, syncWidth } from "../core/front.js";
 import { tick } from "../core/keyboard.js";
+import { syncLeft } from "../core/left.js";
 import { define } from "../core/registry.js";
-import { syncSide } from "../core/side.js";
+import { menuOf, syncSide } from "../core/side.js";
 import { follow } from "../core/signal.js";
 import { serve, serveIn } from "../core/stale.js";
+import { openActions } from "../ui/components/actions-button.js";
 import { showSpaceTab, spaceRows } from "./palette.js";
 import Head from "./view/head.js";
 import LeftTabs from "./view/left.js";
@@ -30,6 +32,9 @@ export function register() {
   define("route", "shell.side-body", { view: SideBody }); // the panel's child "side"
   define("palette.rows", "shell.spaces", { group: "Spaces and terminals", rows: spaceRows });
   define("action", "terminals.show", { run: showSpaceTab });
+  const openMenu = () => void openActions(menuOf());
+  define("command", "menu", { label: "Actions...", run: openMenu });
+  define("action", "object.actions", { run: openMenu }); // the key A of the tree and the details
   define("window.task", "shell.front", {
     every: 250,
     run: () => {
@@ -38,6 +43,7 @@ export function register() {
       tick(objectInFront());
       syncWidth();
       syncSide();
+      syncLeft();
     },
   });
   // reads what was noted as stale; it only looks, no request goes out by the clock

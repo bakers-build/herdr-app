@@ -9,6 +9,7 @@ import { openThread, startThread } from "./operations/thread.js";
 import { focusMain, mainArea } from "./main.js";
 import { startConversation } from "./operations/conversation.js";
 import { reads } from "./reads.js";
+import { whyNoNew } from "./rules.js";
 import { openStale, requestThreads } from "./store.js";
 import ThreadBar from "./view/bar.js";
 import MainThread from "./view/main.js";
@@ -25,6 +26,20 @@ export function register() {
   define("route", "thread.main", { view: MainThread }); // the block thread-main in the middle
   define("route", "thread.list", { view: Threads });
   define("layout.area", "thread.main", mainArea());
+  define("left.tab", "conversation", {
+    of: "project",
+    order: 0,
+    label: () => "Conversation",
+    child: "thread-stack",
+  });
+  define("project.action", "new-thread", {
+    order: 1,
+    label: "New thread",
+    of: (/** @type {string} */ project) => ({
+      action: ["thread.new", project],
+      reason: whyNoNew(project),
+    }),
+  });
   define("side.tab", "threads", {
     of: "project",
     order: 0,

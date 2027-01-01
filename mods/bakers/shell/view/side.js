@@ -3,17 +3,17 @@
 // added for its kind (core/side.js); with Herdr's tabs in front they are Files and Changes, like
 // their buttons in the tab bar.
 import { div } from "gpui-kit";
-import { h_flex } from "gpui-base";
 import { layout } from "herdr";
 import { isDetail } from "../../core/front.js";
 import { findNode, showPanel } from "../../core/herdr.js";
 import { all } from "../../core/registry.js";
 import { chooseTab, chosenTab, openObject, sideTabs, syncSide } from "../../core/side.js";
 import { follow } from "../../core/signal.js";
-import { radius, row, space, strong, tokens, type } from "../../ui/theme.js";
+import { tabStrip } from "../../ui/components/tab-strip.js";
+import { tokens } from "../../ui/theme.js";
 import { launch, settle, stop } from "./contributions.js";
 
-/** The tabs to draw. @returns {{ id: string, label: string, on: boolean, choose: () => void }[]} */
+/** The tabs to draw. @returns {import("../../ui/components/tab-strip.js").StripTab[]} */
 function entries() {
   if (!isDetail()) {
     const active = findNode(layout(), "panel-body")?.active;
@@ -32,6 +32,7 @@ function entries() {
   return sideTabs(o.kind, o.id).map((tab) => ({
     id: tab.id,
     label: tab.label(o.id),
+    count: tab.count?.(o.id) ?? 0,
     on: tab.id === chosen,
     choose: () => {
       chooseTab(o.kind, tab.id);
@@ -47,37 +48,7 @@ export class SideTabs {
   }
 
   render() {
-    const t = tokens();
-    return h_flex()
-      .id("side-tabs")
-      .size_full()
-      .min_w(0)
-      .px(space.inline)
-      .gap(space.inline_xs)
-      .items_center()
-      .overflow_x_scrollbar()
-      .map(type.label)
-      .bg(t.chrome)
-      .border_b(1)
-      .border_color(t.border)
-      .children(
-        entries().map(({ id, label, on, choose }) =>
-          div()
-            .id(`side-tab-${id}`)
-            .h(row.control_sm)
-            .px(space.inline)
-            .flex()
-            .flex_none()
-            .items_center()
-            .rounded(radius.sm)
-            .cursor_pointer()
-            .text_color(on ? t.foreground : t.muted)
-            .when(on, (el) => el.bg(t.selected).map(strong))
-            .hover((s) => s.bg(t.hover))
-            .on_click(choose)
-            .child(label),
-        ),
-      );
+    return tabStrip("side-tabs", "side-tab", entries());
   }
 }
 
