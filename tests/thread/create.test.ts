@@ -190,7 +190,7 @@ test("New thread opens the form on the project, drawn in its first frame", async
   expect(spec.props).toEqual({ view: "dialog", form: "thread-create", project: "p1" });
   const dialog = mount(await load("bakers/main.js"), spec.props);
   const drawn = texts(dialog.render());
-  for (const text of ["New thread", "RUNNER", "LABELS", "agent:claude", "Own worktree"])
+  for (const text of ["New thread", "Runner", "Labels", "agent:claude", "Own worktree"])
     expect(drawn).toContain(text);
   click(find(dialog.render(), "labels-agent:claude"));
   await flush(1);

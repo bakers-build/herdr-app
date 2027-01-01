@@ -78,7 +78,7 @@ export function register() {
   // on Esc itself, before the mod could go back); the key keeps it one window
   define("route", "ticket.actions", {
     view: Actions,
-    open: { kind: "window", key: "bakers.actions", width: 480, height: 490 },
+    open: { kind: "window", key: "bakers.actions", width: 480, height: 622 },
   });
   define("route", "ticket.field-picker", {
     view: FieldPicker,

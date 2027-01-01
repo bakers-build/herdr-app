@@ -31,13 +31,22 @@ export function parseEstimate(text) {
 const choices = (list, v) => (!v || list.includes(v) ? list : [...list, v]);
 
 /** The Edit... dialog; on a done or cancelled ticket the server takes only the estimate, on one closed in
- *  another state nothing, as its action says. @param {{ ticket: string }} p */
-export const ticketEditForm = async (p) => {
-  const tk = (await getStore().peek(p.ticket)).ticket;
+ *  another state nothing, as its action says. Of a ticket held here it is built at once, so that it stands in
+ *  the dialog's first frame (ui/form/dialog.js). @param {{ ticket: string }} p */
+export const ticketEditForm = (p) => {
+  const held = getStore().cached(p.ticket)?.ticket;
+  return held ? editOf(p, held) : readFirst(p);
+};
+
+/** @param {{ ticket: string }} p */
+const readFirst = async (p) => editOf(p, (await getStore().peek(p.ticket)).ticket);
+
+/** @param {{ ticket: string }} p @param {any} tk */
+function editOf(p, tk) {
   if (fieldEditable(tk, "time_estimate")) throw new Error(CLOSED_REASON);
   const def = ticketEditDef(p, tk);
   return isClosed(tk) ? { ...def, fields: def.fields.slice(0, 1) } : def;
-};
+}
 
 /** @param {{ ticket: string }} p @param {any} tk */
 export function ticketEditDef(p, tk) {
@@ -93,6 +102,7 @@ export function ticketEditDef(p, tk) {
         name: "type",
         type: "choice",
         label: label("type"),
+        half: true,
         options: choices(TYPES, was.type),
         value: was.type,
       },
@@ -100,6 +110,7 @@ export function ticketEditDef(p, tk) {
         name: "recipe",
         type: "choice",
         label: label("recipe"),
+        half: true,
         options: choices(RECIPES, was.recipe),
         value: was.recipe,
       },

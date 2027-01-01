@@ -3528,7 +3528,7 @@ exports[`golden calls: goto with the sidebar shown 1`] = `
   [
     "openOverlay",
     {
-      "height": 490,
+      "height": 622,
       "key": "bakers.actions",
       "kind": "window",
       "mod": "bakers",
@@ -3548,7 +3548,7 @@ exports[`golden calls: goto with the sidebar hidden 1`] = `
   [
     "openOverlay",
     {
-      "height": 490,
+      "height": 622,
       "key": "bakers.actions",
       "kind": "window",
       "mod": "bakers",

@@ -16,6 +16,7 @@ import { pressedPast } from "../../core/overlays.js";
 import { all, get } from "../../core/registry.js";
 import { ticketActions } from "../operations/actions.js";
 import { STATE_MENU_FOOTER, stateItems } from "../operations/state.js";
+import { linksOf } from "../presenter/head.js";
 import { search } from "../presenter/search.js";
 import { listRunners, searchTickets } from "../repository.js";
 import { loadChoices } from "../../project/state.js";
@@ -26,6 +27,7 @@ import { openForm } from "../../ui/form/dialog.js";
 import { claimLater } from "../../ui/keyboard.js";
 import { pill } from "../../ui/components/pill.js";
 import { mono } from "../../ui/components/text.js";
+import { canOpen } from "../../ui/open-url.js";
 import { radius, row, space, tokens, type } from "../../ui/theme.js";
 
 const DEBOUNCE_MS = 200;
@@ -279,7 +281,7 @@ export default class Actions {
     }
     const runs = { runs: d.runs ?? [], claim_machine: d.ticket?.claim_machine ?? null };
     const reason = runReason(runs, runTerminal(id, d.ticket?.id));
-    return ticketActions(d, reason).map((a) => ({
+    const rows = ticketActions(d, reason).map((a) => ({
       key: `action-${a.key}`,
       label: a.label,
       keys: a.keys,
@@ -290,6 +292,16 @@ export default class Actions {
           ? (/** @type {any} */ cx) => this.push({ page: a.step ?? "move", id }, cx)
           : (/** @type {any} */ cx) => this.perform(a.action, cx),
     }));
+    // the header cuts off what has no room
+    const links = linksOf(d.ticket).filter((l) => canOpen(l.url));
+    return [
+      ...rows,
+      ...links.map(({ label, url }, i) => ({
+        key: `action-link-${i}`,
+        label: `Open ${label}`,
+        run: (/** @type {any} */ cx) => this.perform(["web.open", url], cx),
+      })),
+    ];
   }
 
   /** The matching tickets, the store's and the server's, an exact identifier first; on the tickets

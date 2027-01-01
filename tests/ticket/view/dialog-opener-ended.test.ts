@@ -191,6 +191,19 @@ test("AC4 Esc closes a dialog the palette opened, once the palette retired", asy
   expect(env.calls.some((c) => c.fn === "closeOverlay" && c.args[0] === "overlay-d")).toBe(true);
 });
 
+// The panel shows the ticket whose palette opens, so its detail is held. Live, Edit... waited for a read of
+// its own and stayed on "..." now and then.
+test("Edit... from the palette, network hangs: the first frame shows the form", async () => {
+  world();
+  await getStore().ticket("SHOP-41");
+  const p = await palette();
+  const opened = await open("palette", () => click(find(p.render(), "action-edit")), {
+    hang: true,
+  });
+  expectForm(opened, "Edit SHOP-41");
+  expect(find(opened.dialog.render(), "type-select")).toBeDefined();
+});
+
 // AC3: the build never answers and the opener retired. A form that can draw itself from what is
 // known does so at once; one that cannot shows a readable error at FORM_TIMEOUT_MS.
 for (const [name, page, row, title, data] of [

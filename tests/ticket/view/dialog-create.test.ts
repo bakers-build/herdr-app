@@ -34,6 +34,7 @@ test("New ticket creates with the project and an existing ticket's workflow, the
   const copy = await open({ view: "dialog", form: "create" });
   copy.inner.inputs.input("title").type("Show stock on the product page");
   copy.inner.inputs.input("description").type("Customers ask.");
+  click(find(copy.render(), "type-select"));
   click(find(copy.render(), "type-feature"));
   click(find(copy.render(), "primary"));
   await flush();
@@ -104,6 +105,7 @@ test("with a project in front that one is chosen; a click picks another", async 
   findNode(env.layout, "center").active = "detail-project";
   const copy = await createDialog("BSHOP-1");
   expect(copy.inner.state.values.project).toBe("acme / acme-shop");
+  click(find(copy.render(), "project-select"));
   click(find(copy.render(), "project-gamma / shop"));
   expect((await submit(copy))?.project).toBe("p3");
 });

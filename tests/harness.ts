@@ -22,7 +22,7 @@ export class El {
         if (key in target) return target[key];
         return (...args: any[]) => {
           const self = target.proxy;
-          if (key === "child") target.nodes.push(args[0]);
+          if (key === "child" || key === "content") target.nodes.push(args[0]);
           else if (key === "children") target.nodes.push(...args[0]);
           else if (key === "when") {
             if (args[0]) args[1](self);
@@ -332,6 +332,8 @@ mock.module("gpui-base", () => ({
   Textarea: { new: (state: unknown) => el("Textarea", rendered(state)) },
   TextView: { markdown: (id: string, text: string) => el("markdown", { id, text }) },
   Checkbox: (props?: unknown) => el("Checkbox", props),
+  // an anchored surface: its trigger, and what its content slot holds, drawn after it
+  Popup: { new: (id: string, trigger: unknown) => el("Popup", id).child(trigger) },
 }));
 
 /** Whether an exec is `herdr-app do layout.set`, by name or by path. */
@@ -549,7 +551,7 @@ export function mount(View: any, props: any = env.props): any {
   return view;
 }
 
-const isEl = (n: unknown): n is any => typeof n === "object" && n !== null && "nodes" in n;
+export const isEl = (n: unknown): n is any => typeof n === "object" && n !== null && "nodes" in n;
 
 export function walk(root: any, visit: (n: any) => void) {
   if (!isEl(root)) return;

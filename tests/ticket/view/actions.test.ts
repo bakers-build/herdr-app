@@ -89,6 +89,7 @@ test("the ticket's actions in the web's order, then the bakers commands, with th
     "action-blockers",
     "action-origin",
     "action-spaces",
+    "action-link-0",
     "cmd-goto",
     "cmd-new",
     "cmd-tickets",
@@ -521,7 +522,7 @@ test("the palette takes the keyboard on its first layout, and a later resize lea
   const copy = await palette();
   copy.inner.input.focused = false;
   const size = find(copy.render(), "actions").calls.on_size_change[0];
-  size({ width: 480, height: 490 }, cx());
+  size({ width: 480, height: 622 }, cx());
   expect(copy.inner.input.focused).toBe(true);
   copy.inner.input.focused = false;
   size({ width: 480, height: 300 }, cx());
@@ -551,7 +552,7 @@ test("a press on Herdr's frame just outside the palette leaves it open; a press 
   const copy = await palette();
   env.calls.length = 0;
   const out = find(copy.render(), "actions").calls.on_mouse_down_out[0];
-  const bounds = { x: 100, y: 100, width: 480, height: 490 };
+  const bounds = { x: 100, y: 100, width: 480, height: 622 };
   out({ local_position: { x: -3, y: 40 }, bounds }, cx());
   out({ local_position: { x: 200, y: 494 }, bounds }, cx());
   expect(closed()).toEqual([]);
@@ -591,4 +592,13 @@ test("a palette closed before its read answers does not hold up the ticket's nex
   await flush();
   env.fetch = serve;
   expect((await getStore().ensure("SHOP-56")).ticket.identifier).toBe("SHOP-56");
+});
+
+test("the ticket's links close its actions, as the header may have no room for them", async () => {
+  const copy = await palette();
+  expect(texts(row(copy.render(), "action-link-0"))).toEqual(["Open MR !91"]);
+  click(row(copy.render(), "action-link-0"));
+  await flush();
+  expect(closed()).toHaveLength(1);
+  expect(JSON.stringify(env.calls)).toContain("https://git.example/acme/shop/merge_requests/91");
 });

@@ -55,15 +55,15 @@ test("Edit... opens with the ticket's estimate, parent, type and recipe, in the 
   expect(findText(root, "Edit SHOP-41")).toBeDefined();
   expect(copy.inner.inputs.input("estimate").value()).toBe("8h");
   expect(copy.inner.inputs.input("parent").value()).toBe("");
-  expect(find(root, "type-bug").calls.font_weight).toEqual([600]);
-  expect(find(root, "recipe-matt").calls.font_weight).toEqual([600]);
+  expect(texts(find(root, "type-select"))).toEqual(["bug"]);
+  expect(texts(find(root, "recipe-select"))).toEqual(["matt"]);
 });
 
 test("Edit... on a done ticket has only the estimate, which the server still takes", async () => {
   const copy = await open({ view: "dialog", form: "edit", ticket: "SHOP-49" });
   const root = copy.render();
   expect(copy.inner.inputs.input("parent")).toBeUndefined();
-  expect(find(root, "type-bug")).toBeUndefined();
+  expect(find(root, "type-select")).toBeUndefined();
   copy.inner.inputs.input("estimate").type("2h");
   await save(copy);
   expect(writes()).toEqual([["bakers_ticket_update", { ticket: "SHOP-49", time_estimate: 7200 }]]);
@@ -79,6 +79,7 @@ test("Edit... on a ticket closed in another state says it cannot be changed", as
 test("Edit... writes only what changed: the estimate in seconds and the type", async () => {
   const copy = await edit();
   copy.inner.inputs.input("estimate").type("6h 30m");
+  click(find(copy.render(), "type-select"));
   click(find(copy.render(), "type-feature"));
   await save(copy);
   expect(writes()).toEqual([
@@ -169,4 +170,17 @@ test("F3: an estimate below a minute opens empty, so Save is not blocked by an u
   const { ticketEditDef } = await import("../../../mods/bakers/ticket/form/edit.js");
   const def = ticketEditDef({ ticket: "SHOP-41" }, { time_estimate: 20, type: "bug" });
   expect(def.fields.find((f: any) => f.name === "estimate")?.value).toBe("");
+});
+
+test("with a list open Enter takes its row and the dialog stays; Esc closes the dialog, as Herdr does", async () => {
+  const copy = await edit();
+  click(find(copy.render(), "type-select"));
+  expect(copy.inner.handle.focused).toBe(true); // a text field would keep Up and Down
+  key(copy.render(), "down");
+  key(copy.render(), "enter");
+  expect(texts(find(copy.render(), "type-select"))).toEqual(["chore"]);
+  click(find(copy.render(), "type-select"));
+  expect(closed()).toBe(false);
+  key(copy.render(), "escape");
+  expect(closed()).toBe(true);
 });

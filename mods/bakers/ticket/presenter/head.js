@@ -60,7 +60,7 @@ export function dotOf(id, d) {
 }
 
 /** The ticket's links, merge requests first. @param {any} tk */
-function linksOf(tk) {
+export function linksOf(tk) {
   const links = (tk.links ?? []).map((/** @type {any} */ l) => {
     const url = String(l.uri ?? l.url ?? "");
     return { label: l.title || url, url, mr: linkKind(url, l.options?.bakers?.kind) === "mr" };

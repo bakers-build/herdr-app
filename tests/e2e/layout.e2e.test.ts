@@ -88,7 +88,11 @@ const PATCHES: Record<string, [string, string][]> = {
     [`.id(\`object-\${o.kind}-\${o.id}-close\`)`, at('"close-" + o.id')],
   ],
   "ui/components/menu.js": [[`.id(\`pick-\${it.key}\`)`, at('"pick-" + it.key')]],
-  "ui/form/inputs.js": [[".id(`field-${f.name}`)", at('"field-" + f.name')]],
+  "ui/form/inputs.js": [
+    [".id(`field-${f.name}`)", at('"field-" + f.name')],
+    [".id(`${f.name}-select`)", at('f.name + "-select"')],
+    [".id(`${f.name}-list`)", at('f.name + "-list"')],
+  ],
   "ui/components/list-row.js": [[".id(id)", at('id.replace(/^comment-.*/, "comment")')]],
   "ticket/view/tree.js": [
     [
@@ -400,9 +404,19 @@ describe.skipIf(!ON)("the tree layout", () => {
     await boxes("pick-0");
     xdotool("key", "Return"); // the first: Edit...
     await Bun.sleep(900);
-    xdotool("key", "Tab"); // a part tells its box from its second drawing on
+    type("1"); // into Estimate; a part tells its box from its second drawing on
     await boxes("field-estimate");
-    await Bun.sleep(900);
+    // Type's list opens below its field, as wide, and takes Down and Enter
+    await press("type-select");
+    const b = await boxes("type-select", "type-list");
+    expect(b["type-list"].x).toBeCloseTo(b["type-select"].x, 0);
+    expect(b["type-list"].width).toBeCloseTo(b["type-select"].width, 0);
+    expect(b["type-list"].y).toBeGreaterThanOrEqual(b["type-select"].y + b["type-select"].height);
+    xdotool("key", "Down");
+    xdotool("key", "Return");
+    await Bun.sleep(500);
+    expect(Object.keys(await boxes("type-select"))).not.toContain("type-list");
+    expect(overlays()).toContain("bakers");
     xdotool("key", "Escape");
     await closes();
   }, 60_000);

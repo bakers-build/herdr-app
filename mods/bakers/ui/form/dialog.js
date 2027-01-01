@@ -25,7 +25,7 @@ import { FormState } from "../../form/state.js";
 import { submit } from "../../form/submit.js";
 import { button } from "../components/button.js";
 import { pill } from "../components/pill.js";
-import { field, FormInputs, message } from "./inputs.js";
+import { fields, FormInputs, message } from "./inputs.js";
 
 /**
  * @param {string} form a registered form kind @param {Record<string, unknown>} p
@@ -155,6 +155,7 @@ export default class Dialog {
       this.def = def;
       this.state = state;
       this.inputs = inputs;
+      inputs.keys = this.handle ?? null;
       inputs.focus();
     } catch (/** @type {any} */ e) {
       this.error = e?.message ?? String(e);
@@ -260,8 +261,9 @@ export default class Dialog {
       .track_focus(handle)
       .on_size_change(() => this.laidOut("ready"))
       .on_key_down((e, cx) => {
-        if (!closesDialog(e.keystroke)) return;
-        this.close();
+        if (inputs.onKey(e.keystroke)) cx.notify();
+        else if (closesDialog(e.keystroke)) this.close();
+        else return;
         cx.stop_propagation();
       })
       .child(div().map(type.section_title).child(d.title))
@@ -277,7 +279,7 @@ export default class Dialog {
         ),
       )
       .when(Boolean(d.text), (el) => el.child(div().text_color(t.muted).child(d.text)))
-      .children((d.fields ?? []).map((/** @type {any} */ f) => field(f, inputs)))
+      .children(fields(d.fields ?? [], inputs))
       .when(Boolean(msg), (el) => el.child(msg ?? ""))
       .child(
         h_flex()

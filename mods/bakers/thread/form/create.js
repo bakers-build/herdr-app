@@ -50,7 +50,7 @@ export function createForm({ project }) {
       {
         name: "runner",
         type: "choice",
-        heading: "Runner",
+        label: "Runner",
         options: [...runners.keys()],
         value: [...runners.keys()][0],
       },
@@ -59,7 +59,7 @@ export function createForm({ project }) {
             {
               name: "labels",
               type: "multi",
-              heading: "Labels",
+              label: "Labels",
               options: known.labels,
               // one agent and one runtime
               one: (/** @type {string} */ label) => label.split(":")[0],

@@ -42,7 +42,7 @@ test("actions with a ticket in front opens the palette for it, centred by Herdr 
       kind: "window",
       key: "bakers.actions",
       width: 480,
-      height: 490,
+      height: 622,
     },
   ]);
 });
@@ -71,7 +71,7 @@ test("goto opens the palette on its tickets page, with a text when given", async
     kind: "window",
     key: "bakers.actions",
     width: 480,
-    height: 490,
+    height: 622,
   });
   reset();
   resetMod();

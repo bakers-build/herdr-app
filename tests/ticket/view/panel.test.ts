@@ -128,7 +128,7 @@ test("R starts Move to... on the palette's runners page", async () => {
     kind: "window",
     key: "bakers.actions",
     width: 480,
-    height: 490,
+    height: 622,
   });
 });
 
