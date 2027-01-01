@@ -273,6 +273,11 @@ test("Blocked by... opens the picker on what blocks it; Open origin is there onl
       label: `Copy origin: ${origin}`,
       action: ["copy", origin],
     });
+  const long = "Support call ".repeat(20).trim();
+  const copy = by({ origin: long }, "origin");
+  expect(copy.label).toHaveLength(60);
+  expect(copy.label).toEndWith("…");
+  expect(copy.action).toEqual(["copy", long]);
 });
 
 test("what blocks a closed ticket can still be read, not changed", () => {
@@ -446,4 +451,17 @@ test("testing: offered only with ready-to-test; the newest instruction and the t
     instruction: null,
     empty: "Nothing to test yet.",
   });
+});
+
+test("a blocker the reader may not see has words of its own in the list", async () => {
+  const { blockerRows }: any = await import("../../mods/bakers/ticket/presenter/blockers.js");
+  expect(
+    blockerRows([
+      { identifier: "SHOP-7", title: "Cart" },
+      { identifier: null, title: null },
+    ]),
+  ).toEqual([
+    { label: "SHOP-7 · Cart", action: ["ticket.open", "SHOP-7"], disabled: false },
+    { label: "A ticket you may not see", action: ["ticket.open", null], disabled: true },
+  ]);
 });

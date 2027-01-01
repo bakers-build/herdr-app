@@ -78,6 +78,18 @@ test("End stands in the row under the pointer only, Start in every row that has 
   expect(tools()).toEqual(["a-start"]);
 });
 
+test("the pointer is forgotten once the list was not shown: End does not wait there", async () => {
+  await read([TALK, thread("a")]);
+  const copy = await panel();
+  over(copy, "a", true);
+  expect(find(copy.render(), "related-a-end")).toBeDefined();
+  env.shared["bakers.sideTab"] = { project: "runs" };
+  fireTimers(300);
+  env.shared["bakers.sideTab"] = { project: "threads" };
+  fireTimers(300);
+  expect(find(copy.render(), "related-a-end")).toBeUndefined();
+});
+
 test("Start only on my new threads, End only on my threads not yet ended", async () => {
   await read([
     TALK,

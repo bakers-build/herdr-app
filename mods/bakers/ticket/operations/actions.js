@@ -10,12 +10,15 @@ import { activeRun, CLOSED_REASON, fieldEditable, fieldValue, isClosed } from ".
  *   action?: any[] }} TicketAction
  */
 
+/** A label of at most 60 letters. @param {string} text */
+const short = (text) => (text.length > 60 ? `${text.slice(0, 59)}…` : text);
+
 /** What can be done with an origin: one that is no web address is words to read and copy.
  *  @param {string} origin @returns {TicketAction} */
 const originAction = (origin) =>
   /^https?:\/\//.test(origin)
     ? { key: "origin", label: "Open origin", action: ["web.open", origin] }
-    : { key: "origin", label: `Copy origin: ${origin}`, action: ["copy", origin] };
+    : { key: "origin", label: short(`Copy origin: ${origin}`), action: ["copy", origin] };
 
 /**
  * @param {{ ticket: any, runs: any[] }} detail

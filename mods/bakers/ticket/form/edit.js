@@ -147,8 +147,9 @@ export function ticketEditDef(p, tk) {
       {
         when: (/** @type {any} */ v) => Object.keys(changes(v).fields).length > 0,
         run: async (/** @type {any} */ v) => {
-          await unchanged(id, tk, changes(v).fields);
-          await actions.setFields(id, changes(v).fields);
+          const { fields, terms } = changes(v);
+          await unchanged(id, tk, { ...fields, ...terms }); // all of it, before the first write
+          await actions.setFields(id, fields);
           requestTicket(id); // it stands although the next step fails
         },
         failed: "Not saved",

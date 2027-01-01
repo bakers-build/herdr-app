@@ -6,6 +6,8 @@ import { click, env, fetched, find, flush, load, mount, reset, texts, tools } fr
 
 const { get }: any = await import("../../mods/bakers/core/registry.js");
 
+const { asked }: any = await import("../../mods/bakers/core/stale.js");
+
 beforeEach(() => {
   reset();
   resetMod();
@@ -45,9 +47,18 @@ test("End thread ends it and asks for a read", async () => {
   await flush();
   expect(sent()).toEqual([["bakers_thread_end", { thread: "a" }]]);
   expect(closed()).toBe(true);
+  expect(asked("threads", "p1")).toBe(true);
   const before = fetched().length;
   await reread();
   expect(fetched().length).toBeGreaterThan(before);
+});
+
+test("the project whose thread it is gets read, also when another one is open by then", async () => {
+  const d = await dialog();
+  env.shared["bakers.project"] = "p2";
+  click(find(d.render(), "primary"));
+  await flush();
+  expect([asked("threads", "p1"), asked("threads", "p2")]).toEqual([true, false]);
 });
 
 test("a refusal shows in the dialog, which stays", async () => {

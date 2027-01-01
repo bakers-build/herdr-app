@@ -118,7 +118,8 @@ export function showAgent(id) {
 }
 
 /** Execute: a shell in the folder of the ticket's live run, beside it in the tab Run, which then shows:
- *  not when another ticket was selected meanwhile, nor over the terminals the user went to since.
+ *  not when another ticket was selected or a project opened meanwhile, nor over the terminals the user
+ *  went to since.
  *  @param {string} id */
 export async function execute(id) {
   const run = liveRun(id);
@@ -129,9 +130,11 @@ export async function execute(id) {
       level: "error",
     });
   const before = front();
-  if ((await startShell(id, run)) && selectedTicket() === id) {
+  const started = await startShell(id, run);
+  const waits = front() === "ticket" || (!isDetail() && front() === before);
+  if (started && waits && selectedTicket() === id) {
     showSide("ticket", "run");
-    if (!isDetail() && front() === before) showDetail("ticket");
+    if (!isDetail()) showDetail("ticket");
   }
   syncAreas();
 }

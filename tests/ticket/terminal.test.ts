@@ -330,6 +330,16 @@ test("Execute leaves the tab alone once another ticket is selected", async () =>
   expect(env.shared["bakers.sideTab"]).toEqual({ ticket: "properties" });
 });
 
+test("Execute leaves the side as it is once the user went on to a project", async () => {
+  const { showDetail }: any = await import("../../mods/bakers/core/front.js");
+  await executed(() => {
+    showDetail("project");
+    env.shared["bakers.sideHidden"] = true;
+  });
+  expect(env.shared["bakers.sideHidden"]).toBe(true);
+  expect(env.shared["bakers.sideTab"]).toEqual({ ticket: "properties" });
+});
+
 test("Execute over the terminals brings the ticket, unless the user went there meanwhile", async () => {
   const { showTerminals, front }: any = await import("../../mods/bakers/core/front.js");
   await executed(() => showTerminals());

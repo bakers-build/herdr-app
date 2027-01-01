@@ -64,13 +64,28 @@ function png(at: (x: number, y: number) => string): Uint8Array {
   return new Uint8Array(Buffer.concat([signature, part("IHDR", head), data]));
 }
 const GREEN = "#1fa94b";
-/** A round of `r` points around 20, 16. */
-const inside = (x: number, y: number, r: number) => Math.hypot(x - 19.5, y - 15.5) < r;
-/** A running dot, its ring `ring` points wide, in a window whose last column is `edge`. */
-const running = (ring: number, color = GREEN, edge = "#ffffff") =>
-  png((x, y) =>
-    inside(x, y, 4) ? color : inside(x, y, ring) ? "#a5ddb7" : x === 63 ? edge : "#ffffff",
-  );
+/** How much of a point a round of `r` points around 20, 16 covers: its edge is smooth, as Herdr draws it. */
+function covered(x: number, y: number, r: number): number {
+  let n = 0;
+  for (const i of [1, 3, 5, 7])
+    for (const j of [1, 3, 5, 7]) if (Math.hypot(x + i / 8 - 20, y + j / 8 - 16) < r) n++;
+  return n / 16;
+}
+const over = (top: string, ground: string, part: number) =>
+  `#${[1, 3, 5]
+    .map((i) => {
+      const [a, b] = [top, ground].map((c) => Number.parseInt(c.slice(i, i + 2), 16));
+      return Math.round(a * part + b * (1 - part))
+        .toString(16)
+        .padStart(2, "0");
+    })
+    .join("")}`;
+/** A dot of `r` points, its ring `ring` points wide, and a mark beside it at 29, 16. */
+const running = (ring: number, color = GREEN, mark = "#ffffff", r = 4) =>
+  png((x, y) => {
+    const ground = x === 29 && y === 16 ? mark : "#ffffff";
+    return over(color, over("#a5ddb7", ground, covered(x, y, ring)), covered(x, y, r));
+  });
 
 test("a running dot's ring grows and fades: the picture stands still all the same", async () => {
   const rings = [5, 6, 7, 8];
@@ -85,7 +100,10 @@ test("a running dot's ring grows and fades: the picture stands still all the sam
 
 test("what else changes is a change: the dot's color, or anything beside it", () => {
   expect(common([running(5)], [running(5, "#e5343a")])).toBeNull();
-  expect(common([running(5)], [running(8, GREEN, "#000000")])).toBeNull();
+  const marked = (r?: number) => running(0, GREEN, "#000000", r);
+  expect(common([running(5)], [png(() => "#000000")])).toBeNull();
+  // a still dot of 6 px, as in a badge, hides nothing beside it
+  expect(common([running(0, GREEN, "#ffffff", 3)], [marked(3)])).toBeNull();
   const bar = (to: number) => png((x, y) => (x < to && y > 12 && y < 19 ? GREEN : "#ffffff"));
   expect(common([bar(30)], [bar(32)])).toBeNull(); // a bar of the same green is no dot
 });

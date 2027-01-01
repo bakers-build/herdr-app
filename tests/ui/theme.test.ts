@@ -117,5 +117,6 @@ test("a line of an icon ends round, as on the boards", () => {
 test("half a color is the middle between it and what is behind it", () => {
   expect(half("#2b2116", "#fffdf8")).toBe("#958f87");
   expect(half("#ffffff", "#FFFDF8")).toBe("#fffefc");
+  expect(half("#ffffff00", "#102030")).toBe("#102030"); // see-through already shows what is behind
   expect(half("accent" as any, "#fffdf8")).toBe("accent" as any); // no color we can read
 });

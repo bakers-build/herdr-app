@@ -48,6 +48,7 @@ import {
 } from "./presenter/spaces.js";
 import { setFilter } from "./filter.js";
 import { STATE_MENU_FOOTER, stateItems } from "./operations/state.js";
+import { blockerRows } from "./presenter/blockers.js";
 import { actions, head } from "./presenter/head.js";
 import { reads } from "./reads.js";
 import { getStore } from "./store.js";
@@ -206,13 +207,7 @@ export function register() {
   });
   define("action", "ticket.blockers", {
     run: (/** @type {string} */ id) =>
-      openMenu(
-        (getStore().cached(id)?.ticket?.blockedBy ?? []).map((/** @type {any} */ b) => ({
-          label: [b.identifier, b.title].filter(Boolean).join(" · "),
-          action: ["ticket.open", b.identifier],
-          disabled: !b.identifier, // one the reader may not see has none
-        })),
-      ),
+      openMenu(blockerRows(getStore().cached(id)?.ticket?.blockedBy ?? []), { width: 360 }),
   });
   define("action", "ticket.classify", { run: classify });
   define("action", "ticket.labels", { run: labels });

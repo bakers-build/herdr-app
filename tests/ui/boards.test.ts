@@ -1,10 +1,14 @@
 // The dialogs say what the boards say: title, pills, text, labels, values, hint and buttons, in the
 // boards' order.
 import { beforeEach, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { boardText, drawnText } from "../fixtures/boards";
 import { activeSpace, backend, list, resetMod } from "../fixtures/shop";
 import { read, thread } from "../fixtures/threads";
 import { click, find, flush, load, mount, reset } from "../harness";
+
+const MOD = join(import.meta.dir, "../../mods/bakers");
 
 beforeEach(() => {
   reset();
@@ -78,6 +82,13 @@ test("the long texts have the board's five rows", async () => {
 test("the arrow of a choice is 14 px, as on the boards", async () => {
   const { nodes } = find((await dialog("create")).render(), "type-select");
   expect(nodes.at(-1).calls.size).toEqual([14]);
+});
+
+test("the other dialogs have round corners too", () => {
+  for (const file of ["runner/view/spaces.js", "ticket/view/comment.js"])
+    expect(readFileSync(join(MOD, file), "utf8")).toMatch(
+      /\.bg\(t\.\w+\)\s+\.rounded\(radius\.sm\)/,
+    );
 });
 
 test("a dialog's corners are as round as its frame", async () => {

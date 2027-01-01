@@ -240,12 +240,12 @@ test("a created ticket is asked for before it is selected, and is the only one r
   expect(ticketReads()).toEqual(["u58"]);
 });
 
-/** Sends the form Edit..., opened before somebody set the estimate to 999 minutes. */
-async function editedLate(values: any) {
+/** Sends the form Edit..., opened before somebody set the estimate to 999 minutes, or `extra`. */
+async function editedLate(values: any, extra: any = { time_estimate: 999 * 60 }) {
   await shop();
   const def = await ticketEditForm(SHOP);
   let r: any;
-  await withRead({ time_estimate: 999 * 60 }, async () => {
+  await withRead(extra, async () => {
     const state = new FormState(def);
     Object.assign(state.values, values);
     r = await submit(def, state);
@@ -255,6 +255,14 @@ async function editedLate(values: any) {
 
 test("Edit... refuses a field somebody changed since it opened", async () => {
   expect((await editedLate({ estimate: "2h" })).ok).toBe(false);
+  expect(tools()).toEqual([]);
+});
+
+test("Edit... writes nothing at all when one of the fields to save was changed meanwhile", async () => {
+  // the type is fine, the estimate is not; and the other way round
+  expect((await editedLate({ estimate: "2h", type: "chore" })).ok).toBe(false);
+  expect(tools()).toEqual([]);
+  expect((await editedLate({ estimate: "2h", type: "chore" }, { type: "ship" })).ok).toBe(false);
   expect(tools()).toEqual([]);
 });
 

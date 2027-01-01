@@ -59,7 +59,8 @@ function channels(color) {
 export function half(color, behind) {
   const [a, b] = [channels(color), channels(behind)];
   if (!a || !b) return color;
-  const mixed = a.map((c, i) => Math.round(((c + b[i]) / 2) * 255));
+  const part = (color.length > 7 ? Number.parseInt(color.slice(7), 16) / 255 : 1) / 2;
+  const mixed = a.map((c, i) => Math.round((c * part + b[i] * (1 - part)) * 255));
   const hex = mixed.map((c) => c.toString(16).padStart(2, "0")).join("");
   return /** @type {Color} */ (`#${hex}`);
 }

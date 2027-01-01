@@ -69,6 +69,7 @@ mods/bakers/
     register.js                   the routes menu and dialog, the action form.open
     keyboard.js                   how the tree and the detail take the keyboard given to them; the late
                                   claim of popups, dialogs and the palette
+    hover.js                      which row of a list has the pointer, for what shows only there
     theme.js                      what the views draw with: the shown theme's colors, our own ones,
                                   text styles, spacing, radii and heights by name
     tokens.js                     generated from design/ (docs/design-tokens.md); only theme.js reads it
@@ -217,6 +218,7 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `layout.area` | `ticket.run`, `thread.main` | `{ label, stack, parent, column?(), fixed?, want() }`: a place in the layout for live terminals (`core/areas.js`) | `ticket`, `thread` |
 | `project.action` | `new-ticket`, `new-thread`, `web` | `{ order, label, keys?, separator?, of(uuid) → { action, reason } }`: an entry of the open project's Actions menu, which performs `action`; with a `reason` (else null) it is off and says it | `ticket`, `thread`, `project` |
 | `project.stats` | `ticket` | `{ open(project) → number, dot(tickets) → RowDot \| null }`: what a project's overview asks of its tickets: how many are open, and the strongest run dot of several | `ticket` |
+| `project.refresh` | `runners` | `{ run(project) }`: what R on the open project has read besides the project itself | `runner` |
 | `spaces.of` | `project`, `ticket` | `{ title(id), rows(id) → SpaceRow[], empty(id), controls, read?(id, first), failed?(id), opening?(id) }`: the rows of the modal Spaces for one kind of object (`runner/presenter/spaces.js`); `empty` says why there is none; with `controls` a row also starts, stops and sets up its runner; `read` has the object read when what is known of it is old, as the modal opens (`first`) and after every change; `failed` says why that read failed; `opening` runs before a space is made or shown, not when it is refused | `runner`, `ticket` |
 | `palette.rows` | e.g. `runner.start`, `machine.include`, `shell.spaces` | `{ group?, rows(query) → { key, label, reason?, action }[] }`: rows of the actions palette under `group`, else under Bakers | `runner`, `machine`, `shell` |
 | `status.item` | e.g. `ticket` | `{ order, route }` | `ticket` |

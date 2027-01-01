@@ -7,7 +7,7 @@ import { button } from "../../ui/components/button.js";
 import { facts } from "../../ui/components/list-row.js";
 import { markdown } from "../../ui/components/markdown.js";
 import { failureView, loading } from "../../ui/components/state.js";
-import { row, space, tokens, type } from "../../ui/theme.js";
+import { radius, row, space, tokens, type } from "../../ui/theme.js";
 import { comments } from "../presenter/full.js";
 import { TicketDocument } from "./document.js";
 import { scrolled } from "./follower.js";
@@ -48,6 +48,7 @@ export default class Comment {
       .size_full()
       .min_h(0)
       .bg(t.surface)
+      .rounded(radius.sm) // as its frame
       .map(type.body)
       .text_color(t.foreground)
       .child(
