@@ -29,6 +29,7 @@ import {
   xdotool,
 } from "./herdr";
 import {
+  CHECKOUT,
   type HerdrWindow,
   identifierOf,
   openTickets,
@@ -962,8 +963,8 @@ describe.skipIf(!ON)("the tree layout", () => {
   }, 60_000);
 
   test("Spaces... of a project makes the space of a runner's folder, shows it the next time and follows its end", async () => {
-    const row = "space-claim-capacity-online"; // its folder is /tmp (tests/contract/threads.php)
-    const spaces = () => cli("ls").json.spaces.filter((s: any) => s.folder === "/tmp");
+    const row = "space-claim-capacity-online"; // its folder is CHECKOUT (tests/contract/threads.php)
+    const spaces = () => cli("ls").json.spaces.filter((s: any) => s.folder === CHECKOUT);
     const modal = async (button: string) => {
       await openProject();
       await Bun.sleep(700); // the panel takes its width, and the header with it
@@ -1001,9 +1002,9 @@ describe.skipIf(!ON)("the tree layout", () => {
   }, 60_000);
 
   test("Spaces... from the palette, on a ticket nothing has read, opens its worktree and gives it a tab", async () => {
-    const ticket = "BB-142"; // an old run of it has the folder /tmp (tests/contract/threads.php)
+    const ticket = "BB-142"; // an old run of it has the folder CHECKOUT (tests/contract/threads.php)
     const row = "space-claim-capacity-online-open";
-    const spaces = () => cli("ls").json.spaces.filter((s: any) => s.folder === "/tmp");
+    const spaces = () => cli("ls").json.spaces.filter((s: any) => s.folder === CHECKOUT);
     for (const { id } of spaces()) run("space.close", { id, confirmed: true });
     await openProject();
     await close();

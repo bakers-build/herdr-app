@@ -8,7 +8,7 @@
  * project's workspace, and a running thread "Contract thread" on that runner with a run that tells
  * its executor and runtime. The user also gets such a runner in the seed's project "bakers.build
  * Platform", which has tickets and no thread. For the modal Spaces the user's runner
- * claim-capacity-online, on the one machine the user sees, gets a folder that exists everywhere, and the
+ * claim-capacity-online, on the one machine the user sees, gets that checkout as its folder, and the
  * ticket BB-142 an old ended run there and one in a VM on that machine's other runner. Prints the ids.
  */
 
@@ -43,10 +43,10 @@ $runner->set('executor', 'herdr-core')->save();
 
 // The machine the window says to be: session.ts writes this host_key into its machine.config.js. The
 // machine of the runner above belongs to another user, who alone sees it.
-$here = $one('bb_machine', ['host_key' => 'claim-capacity-host', 'owner_user_id' => $user->id()]);
-$one('bb_conductor', ['machine' => $here->id(), 'label' => 'claim-capacity-online'])
-  ->set('workspace_root', '/tmp/herdr-checkout')
-  ->save();
+$machine = $one('bb_machine', ['host_key' => 'claim-capacity-host', 'owner_user_id' => $user->id()]);
+$checkout = '/tmp/herdr-checkout';
+$here = $one('bb_conductor', ['machine' => $machine->id(), 'label' => 'claim-capacity-online']);
+$here->set('workspace_root', $checkout)->save();
 
 $other = $one('bb_project', ['uuid' => 'dbf00000-0000-4000-8000-000000000001']);
 $create('bb_conductor', NULL, [
@@ -59,8 +59,6 @@ $create('bb_conductor', NULL, [
   'executor' => 'herdr-core',
 ]);
 
-$here = $one('bb_conductor', ['label' => 'claim-capacity-online']);
-$here->set('workspace_root', '/tmp')->save();
 $ticket = $one('bb_ticket', ['identifier' => 'BB-142']);
 foreach (['host' => $here, 'microsandbox' => $one('bb_conductor', ['label' => 'claim-capacity-offline'])] as $runtime => $on) {
   $create('bb_run', 'ticket', [
@@ -68,7 +66,7 @@ foreach (['host' => $here, 'microsandbox' => $one('bb_conductor', ['label' => 'c
     'conductor_id' => $on->id(),
     'state' => 'done',
     'runtime' => $runtime,
-    'worktree_path' => '/tmp',
+    'worktree_path' => $checkout,
     'closed' => TRUE,
     'closed_date' => strtotime('2026-05-01T10:00:00Z'),
     'started_at' => strtotime('2026-05-01T09:00:00Z'),
