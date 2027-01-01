@@ -89,7 +89,7 @@ const PATCHES: Record<string, [string, string][]> = {
   ],
   "ui/components/menu.js": [[`.id(\`pick-\${it.key}\`)`, at('"pick-" + it.key')]],
   "ui/form/inputs.js": [[".id(`field-${f.name}`)", at('"field-" + f.name')]],
-  "ticket/view/comments.js": [[".id(`comment-${c.key}`)", at('"comment"')]],
+  "ui/components/list-row.js": [[".id(id)", at('id.replace(/^comment-.*/, "comment")')]],
   "ticket/view/tree.js": [
     [
       "this.folding = false;\n      cx.notify();",
