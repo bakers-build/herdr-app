@@ -236,7 +236,11 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
           ended_at: r.closed_date ?? null,
           closed: Boolean(r.closed),
           owner: r.conductor_id?.owner_user_id?.id ?? null,
-          executor: null, // the list does not read it
+          executor: null, // the list does not read it, nor the next two and the machine
+          folder: null,
+          runtime: null,
+          runner: r.conductor_id?.id ?? null,
+          machine: null,
         }))
         .sort(byUuid);
       if (expected.length) withRuns++;

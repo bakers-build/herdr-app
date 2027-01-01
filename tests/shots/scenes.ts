@@ -57,6 +57,7 @@ const EMPTY = "dbf00000-0000-4000-8000-000000000001";
 const FULL = "BB-142";
 const AFTER = { ticket: "HERDRAPP-68", side: "after" } as const;
 const BEFORE = { ticket: "HERDRAPP-68", side: "before" } as const;
+const SPACES = { ticket: "HERDRAPP-69", side: "after" } as const;
 
 /** Herdr may refuse a command of the mod right after the install: it has not found its folder yet.
  *  Before the mod's first read there is nothing to open. */
@@ -94,7 +95,7 @@ async function openFilter(w: SceneWindow) {
   await Bun.sleep(900);
 }
 
-const overlay = (w: SceneWindow, what: string) =>
+const overlayOpen = (w: SceneWindow, what = "the overlay") =>
   w.wait(async () => ok((w.status()?.overlays ?? []).includes("bakers")), what);
 
 /** Opens the ticket FULL and presses this tab of its sidebar. */
@@ -200,6 +201,34 @@ export const SCENES: Scene[] = [
         async () => ok((w.shared()["bakers.sideTab"] as any)?.project === "project-properties"),
         "the tab Properties",
       );
+    },
+  },
+  {
+    name: "project-spaces",
+    title: "The modal Spaces of a project",
+    only: SPACES,
+    async show(w) {
+      await openProject(w, w.project);
+      await Bun.sleep(1500); // the panel has its width
+      w.click(1022, 63); // the header's "..."
+      await overlayOpen(w);
+      await Bun.sleep(900);
+      w.key("Return"); // Spaces...
+    },
+  },
+  {
+    name: "ticket-spaces",
+    title: "The modal Spaces of a ticket",
+    only: SPACES,
+    async show(w) {
+      await openTicket(w, FULL);
+      await Bun.sleep(1500); // its runs are read
+      w.do("bakers.actions");
+      await overlayOpen(w);
+      await Bun.sleep(900);
+      for (const letter of "spaces") w.key(letter);
+      await Bun.sleep(400);
+      w.key("Return");
     },
   },
   {
@@ -314,7 +343,7 @@ export const SCENES: Scene[] = [
     title: "The actions of a ticket",
     async show(w) {
       w.do("bakers.actions");
-      await overlay(w, "the actions");
+      await overlayOpen(w, "the actions");
     },
   },
   {
@@ -322,7 +351,7 @@ export const SCENES: Scene[] = [
     title: "The dialog for a new ticket",
     async show(w) {
       w.do("bakers.new");
-      await overlay(w, "the dialog");
+      await overlayOpen(w, "the dialog");
     },
   },
   {
@@ -330,7 +359,7 @@ export const SCENES: Scene[] = [
     title: "The dialog that edits a ticket",
     async show(w) {
       w.click(787, 95); // the header's Edit...
-      await overlay(w, "the dialog");
+      await overlayOpen(w, "the dialog");
     },
   },
   {

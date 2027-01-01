@@ -259,6 +259,8 @@ function resources(
           closed_date: r.ended_at ?? null,
           closed: r.closed,
           executor: r.executor ?? null,
+          worktree_path: r.folder ?? null,
+          runtime: r.runtime ?? null,
         },
         relationships: {
           ticket_id: { data: ref("bb_ticket--bb_ticket", t.id) },
@@ -558,6 +560,7 @@ const projectDetails: any = await import("../../mods/bakers/project/detail.js");
 const ticketData: any = await import("../../mods/bakers/ticket/store.js");
 const api: any = await import("../../mods/bakers/core/api.js");
 const runnerData: any = await import("../../mods/bakers/runner/store.js");
+const spaceData: any = await import("../../mods/bakers/runner/operations/space.js");
 const machineData: any = await import("../../mods/bakers/machine/state.js");
 const machineAdds: any = await import("../../mods/bakers/machine/store.js");
 const areasData: any = await import("../../mods/bakers/core/areas.js");
@@ -578,6 +581,7 @@ export function resetMod() {
   projectDetails._resetForTests();
   ticketData._resetForTests();
   runnerData._resetForTests();
+  spaceData._resetForTests();
   machineData._resetForTests();
   machineAdds._resetForTests();
   areasData._resetForTests();

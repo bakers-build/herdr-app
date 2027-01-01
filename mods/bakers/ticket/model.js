@@ -5,11 +5,14 @@ import { isOnline } from "../core/liveness.js";
 /**
  * @typedef {{ uuid: string, state: string, agent: string | null, number: number | null, step: string | null,
  *   started_at: string | null, ended_at: string | null, closed: boolean,
- *   owner: string | null, executor: string | null }} Run
+ *   owner: string | null, executor: string | null, folder: string | null, runtime: string | null,
+ *   runner: string | null, machine: string | null }} Run
  *   number: the one Herdr shows of a live run (bakers.run);
  *   step: the ticket's state it began in
  *   owner: the uuid of its runner's owner; null when not read or not readable
  *   executor: the plugin that holds its terminal; null when unknown, and in the lists, which do not read it
+ *   folder: its worktree, kept after it ended; runtime: where its agent worked; runner and machine: their
+ *   uuids. The lists read of these only the runner
  * @typedef {{ id: string, type: string, author: string, created: string, body: string,
  *   loaded: boolean }} Comment
  * @typedef {{ id: string, identifier: string, title: string, state: string | null, labels: string[],
@@ -43,6 +46,10 @@ export const toRun = (r) => ({
   closed: Boolean(r.closed),
   owner: r.conductor_id?.owner_user_id?.id ?? null,
   executor: r.executor ?? null,
+  folder: r.worktree_path || null,
+  runtime: r.runtime ?? null,
+  runner: r.conductor_id?.id ?? null,
+  machine: r.conductor_id?.machine?.id ?? null,
 });
 
 /** @param {any} c a bb_comment */
