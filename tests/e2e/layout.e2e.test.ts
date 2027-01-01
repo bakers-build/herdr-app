@@ -1290,6 +1290,80 @@ describe.skipIf(!ON)("the tree layout", () => {
     expect(statusErrors(cli("status").json)).toEqual([]);
   }, 60_000);
 
+  /** The run's terminal large over a ticket with the keyboard where `into` puts it, then Esc; `after` looks
+   *  who has it. */
+  async function largeFrom(
+    name: string,
+    into: () => Promise<unknown>,
+    after: () => Promise<unknown>,
+  ) {
+    const agent = recorder(name);
+    const labels = { "bakers.ticket": tickets[0], "bakers.run": "13" };
+    const terminal = startTerminal(win, labels, agent.argv);
+    try {
+      await openTicket(tickets[0]); // the press leaves the keyboard on the tree
+      await until("the run's terminal", () =>
+        terminalsIn(win.home, "run-stack").includes(terminal),
+      );
+      await until("the ticket", () => {
+        const read = readShared(win.home)["bakers.panelTicket"] as { id: string } | undefined;
+        return read?.id === tickets[0]; // before that cmd-K has no Large
+      });
+      await agent.ready();
+      await into();
+      await Bun.sleep(300);
+      await large();
+      type("ab");
+      await until("the text typed in the overlay", () => agent.typed() === "ab");
+      xdotool("key", "Escape");
+      await until("the overlay to close", () => !overlays().includes("layout"));
+      await Bun.sleep(900);
+      await after();
+      expect(agent.typed()).toBe("ab");
+    } finally {
+      run("terminal.kill", { terminal });
+    }
+  }
+  /** The ticket's own keys work, and the tree does not have them. */
+  async function ticketHears() {
+    xdotool("key", "Down"); // in the tree it would open the next ticket
+    await Bun.sleep(900);
+    expect(readShared(win.home)["bakers.selected"]).toBe(tickets[0]);
+    await opens(() => type("a"));
+    await leaves(0);
+  }
+
+  test("Esc in a run's overlay gives the keyboard back to the ticket's text", async () => {
+    const text = async () => {
+      const b = (await boxes("ticket-panel"))["ticket-panel"];
+      click(Math.round(b.x + b.width / 2), Math.round(b.y + b.height - 20));
+    };
+    await largeFrom("from-text", text, ticketHears);
+  }, 60_000);
+
+  test("Esc in a run's overlay gives the keyboard back to the tab beside the ticket", async () => {
+    const properties = async () => {
+      await press("side/properties");
+      const b = (await boxes("side-properties"))["side-properties"];
+      click(Math.round(b.x + b.width / 2), Math.round(b.y + b.height - 20));
+    };
+    await largeFrom("from-side", properties, ticketHears);
+    await press("side/run"); // as it was
+  }, 60_000);
+
+  test("Esc in a run's overlay gives the keyboard back to the tree's search", async () => {
+    const searched = () => readShared(win.home)[`${PROBE}-search`];
+    await largeFrom(
+      "from-search",
+      () => press("tree/search"),
+      async () => {
+        type("zz");
+        await until("the text typed in the search", () => searched() === "zz");
+        xdotool("key", "Escape"); // clears it, as it was
+      },
+    );
+  }, 60_000);
+
   test("Esc in Herdr's own tab is the program's before and after an overlay, and the find bar's", async () => {
     const agent = recorder("esc-run");
     const labels = { "bakers.ticket": tickets[0], "bakers.run": "12" };

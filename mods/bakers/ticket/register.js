@@ -1,6 +1,5 @@
 // ticket/register: what the ticket module contributes to the registry: its routes, lists,
 // forms and the actions its menus run.
-import { treeShown } from "../core/herdr.js";
 import { define } from "../core/registry.js";
 import { openMenu } from "../ui/components/menu.js";
 import Actions from "./view/actions.js";
@@ -216,8 +215,7 @@ export function register() {
   define("action", "ticket.showAgent", { run: (/** @type {string} */ id) => showAgent(id) });
   define("action", "ticket.openRun", { run: (/** @type {string} */ id) => openRun(id) });
   define("action", "ticket.openActiveRun", {
-    run: (/** @type {string} */ id, /** @type {string} */ address) =>
-      openRun(id, address, { by: "runs", shown: treeShown }),
+    run: (/** @type {string} */ id, /** @type {string} */ address) => openRun(id, address),
   });
   define("action", "ticket.state", {
     run: (/** @type {string} */ id) =>

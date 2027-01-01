@@ -512,6 +512,8 @@ test("the keyboard moves through headings and rows, opens a group and a terminal
 
 /** Opens the thread b with the keyboard; returns what Esc in its overlay does. */
 async function openedByKey(copy: any) {
+  inFront.returnKeyboard(); // takes note of an overlay that an earlier test closed
+  copy.inner.handle.focus();
   await press(copy, "down", "down", "enter");
   const overlay = "overlay-1";
   const Bakers = await load("bakers/main.js");

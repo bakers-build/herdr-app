@@ -29,6 +29,7 @@ Tried in a real window (`tests/e2e/layout.e2e.test.ts`).
 | Esc closes an overlay through a binding in `Overlay`. An overlay with a `layout` has no `Overlay`: Esc goes to its terminal | `core/escape.js` binds Esc in `Terminal && !Input` while such an overlay is open |
 | A key that is bound cannot be unbound, only bound again; the last binding wins | The last overlay that closes binds Esc to `terminal.send_key` |
 | `pane.focus` does not know a terminal that stands only in an overlay (`no such pane`, and a toast says so). The overlay gives its terminal the keyboard by itself | The mod gives it none there (K17); the bar stops its own presses, so the terminal keeps it |
+| `handle.is_focused()` also answers in another copy's call. Once the copy that made the handle closed, it throws `this focus handle has been released` | `core/keyboard.js` asks every view when an overlay opens, and forgets one that throws (K18) |
 
 ## Machines (Herdr 0.1.21, herdr-core 0.1.23)
 

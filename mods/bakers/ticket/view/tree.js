@@ -11,7 +11,7 @@ import { shared } from "herdr";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
 import { widenTree } from "../../core/front.js";
-import { treeNarrow } from "../../core/herdr.js";
+import { treeNarrow, treeShown } from "../../core/herdr.js";
 import { openObject } from "../../core/side.js";
 import { follow, lasting, share, signal } from "../../core/signal.js";
 import { invalidate } from "../../core/stale.js";
@@ -30,7 +30,7 @@ import { pager } from "../../ui/components/pager.js";
 import { failureView } from "../../ui/components/state.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { Hover } from "../../ui/hover.js";
-import { keyboardTaker } from "../../ui/keyboard.js";
+import { keyboardHolder, keyboardTaker } from "../../ui/keyboard.js";
 import { icons, radius, row, space, tokens, type } from "../../ui/theme.js";
 import { currentFilter, isActive, listForFilter } from "../filter.js";
 import { mergeClosed } from "../changes.js";
@@ -139,7 +139,13 @@ export default class Tree {
       cx?.notify?.();
     });
     this.takeKeyboard(this.handle);
-    follow(cx, (cx) => this.check(cx));
+    keyboardHolder("tree", this.handle, treeShown);
+    const search = { focus: () => this.search.focus(), is_focused: () => this.searching };
+    const takeSearch = keyboardHolder("tree-search", search, treeShown);
+    follow(cx, (cx) => {
+      this.check(cx);
+      takeSearch();
+    });
     this.check(cx);
   }
 

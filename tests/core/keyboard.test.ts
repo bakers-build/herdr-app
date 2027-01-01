@@ -135,10 +135,10 @@ const state = (more: object = {}) => ({
 const over = { id: "f", tab: "a", panes: ["p"] };
 
 /** An overlay with a terminal, opened while the terminal t1 beside the ticket had the keyboard. */
-const large = { id: "l", from: null, block: "t1", tab: "a", panes: ["p"] };
-const fromRuns = { ...large, from: { by: "runs" } };
-const fromThreads = { ...large, from: { by: "threads" } };
 const T1 = { terminal: "t1" };
+const large = { id: "l", to: T1, tab: "a", panes: ["p"] };
+/** The same, opened while a view of the mod had it. */
+const fromView = { ...large, to: "runs" };
 
 const cases: [string, object, object, string | object | null][] = [
   ["K1 an overlay is open", { due: true }, { open: true }, null],
@@ -170,29 +170,23 @@ const cases: [string, object, object, string | object | null][] = [
   ["K5 not when shown for its terminal", { next: "nobody" }, { closed: "x" }, null],
   ["K5 not when a terminal beside it has it", {}, { closed: "x", block: "t1" }, null],
   ["K6 nothing happened", {}, {}, null],
-  ["K18 opened in the list of runs", { large: fromRuns }, { closed: "l", shown: true }, "runs"],
+  ["K18 a view of the mod had it", { large: fromView }, { closed: "l", shown: true }, "runs"],
   [
-    "K18 the list, also with Herdr's terminals in front",
-    { large: fromRuns },
+    "K18 that view, also with Herdr's terminals in front",
+    { large: fromView },
     { closed: "l", detail: false, shown: true },
     "runs",
   ],
-  [
-    "K18 opened in the tab Threads",
-    { large: fromThreads },
-    { closed: "l", shown: true },
-    "threads",
-  ],
-  ["K18 that tab no longer shows", { large: fromThreads }, { closed: "l" }, "object"],
+  ["K18 that view no longer shows", { large: fromView }, { closed: "l" }, "object"],
   ["K18 the terminal that had it", { large }, { closed: "l", shown: true }, T1],
   ["K18 also when something is due", { large, due: true }, { closed: "l", shown: true }, T1],
   ["K18 that terminal is no longer on screen", { large }, { closed: "l" }, "object"],
-  ["K18 no terminal had it", { large: { ...large, block: null } }, { closed: "l" }, "object"],
+  ["K18 nothing known had it", { large: { ...large, to: null } }, { closed: "l" }, "object"],
   ["K18 not for another overlay", { large }, { closed: "x", shown: true }, "object"],
   ["K18 not once a terminal is awaited", { large }, { closed: "l", awaited: true }, null],
   [
     "K18 nobody when a tab was opened meanwhile",
-    { large: fromRuns },
+    { large: fromView },
     { closed: "l", tab: "b", tabs: ["a", "b"] },
     null,
   ],
@@ -425,10 +419,31 @@ test("K17 a terminal opened in an overlay of its own gets it from Herdr, which w
   expect(env.shared["bakers.focus"] ?? null).toBe(null);
 });
 
+/** A view of the mod that has the keyboard, and what changes that. */
+function view(by: string) {
+  const it = { focused: true, shows: true, closed: false };
+  const has = () => {
+    if (it.closed) throw new TypeError("this focus handle has been released");
+    return it.focused;
+  };
+  f.holdsKeyboard(by, { has, shown: () => it.shows });
+  return it;
+}
+
+/** Opens cmd-K and closes it for what is chosen in it. */
+async function palette(meanwhile = () => {}) {
+  define("route", "x.palette", { view: class {}, open: { kind: "window" } });
+  const id = openRoute("x.palette");
+  const Bakers = await load("bakers/main.js");
+  asCopy(id, () => mount(Bakers, { view: "x.palette", overlay: id }));
+  meanwhile();
+  retire(id);
+}
+
 /** Opens a terminal in an overlay of its own; returns what a key that closes it does. */
-async function largeTerminal(from: object | null = null) {
+async function largeTerminal() {
   define("route", "x.bar", { view: class {} });
-  const id = openTerminal("x.bar", {}, "t9", from);
+  const id = openTerminal("x.bar", {}, "t9");
   const Bakers = await load("bakers/main.js");
   asCopy(id, () => mount(Bakers, { view: "x.bar", overlay: id }));
   env.focused = { pane: null, terminal: "t9" };
@@ -453,13 +468,10 @@ test("K18 Esc gives the keyboard back to the terminal beside the ticket, once", 
 });
 
 test("K18 the same when it was chosen in cmd-K, which had the keyboard in between", async () => {
-  define("route", "x.palette", { view: class {}, open: { kind: "window" } });
   env.focused = { pane: null, terminal: "t1" };
-  const id = openRoute("x.palette");
-  const Bakers = await load("bakers/main.js");
-  asCopy(id, () => mount(Bakers, { view: "x.palette", overlay: id }));
-  env.focused = null;
-  retire(id);
+  await palette(() => {
+    env.focused = null;
+  });
   const close = await largeTerminal();
   forget();
   close();
@@ -477,31 +489,53 @@ test("K18 a terminal that is covered by then gives way to the object", async () 
   expect(given()).toBe("tree");
 });
 
-test.each(["runs", "threads"])(
-  "K18 opened in a list (%s) it goes back there, whatever had it before",
-  async (by) => {
-    env.focused = { pane: null, terminal: "t1" };
-    const close = await largeTerminal({ by, shown: () => true });
-    forget();
-    close();
-    f.returnKeyboard();
-    expect(given()).toBe(by);
-    expect(focuses()).toEqual([]);
-  },
-);
-
-test("K18 a list that is gone by then gives way to the object", async () => {
-  let shows = true;
-  const close = await largeTerminal({ by: "threads", shown: () => shows });
+test("K18 it goes back to the view of the mod that had it, not to the tree", async () => {
+  const text = view("detail");
+  view("other").focused = false;
+  const close = await largeTerminal();
+  text.focused = false;
   forget();
-  shows = false;
+  close();
+  f.returnKeyboard();
+  expect(given()).toBe("detail");
+  expect(focuses()).toEqual([]);
+});
+
+test("K18 the same when it was chosen in cmd-K", async () => {
+  const text = view("detail");
+  await palette(() => {
+    text.focused = false;
+  });
+  const close = await largeTerminal();
+  forget();
+  close();
+  f.returnKeyboard();
+  expect(given()).toBe("detail");
+});
+
+test("K18 a view that is gone by then gives way to the object", async () => {
+  const list = view("threads");
+  const close = await largeTerminal();
+  forget();
+  list.shows = false;
   close();
   f.returnKeyboard();
   expect(given()).toBe("tree");
 });
 
+test("K18 a view whose copy closed has nothing, and keeps no overlay from opening", async () => {
+  view("old").closed = true;
+  view("detail");
+  const close = await largeTerminal();
+  forget();
+  close();
+  f.returnKeyboard();
+  expect(given()).toBe("detail");
+});
+
 test("K18 an object shown meanwhile has it instead", async () => {
-  const close = await largeTerminal({ by: "runs", shown: () => true });
+  view("runs");
+  const close = await largeTerminal();
   f.showDetail("ticket");
   forget();
   close();

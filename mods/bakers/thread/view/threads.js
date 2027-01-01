@@ -7,7 +7,7 @@ import { ScrollHandle } from "gpui-base";
 import { perform } from "../../core/actions.js";
 import { front } from "../../core/front.js";
 import { get } from "../../core/registry.js";
-import { chosenTab } from "../../core/side.js";
+import { chosenTab, tabShows } from "../../core/side.js";
 import { follow, poll } from "../../core/signal.js";
 import { selectedProject } from "../../project/state.js";
 import {
@@ -19,7 +19,7 @@ import {
 } from "../../ui/components/related.js";
 import { Cursor } from "../../ui/cursor.js";
 import { Hover } from "../../ui/hover.js";
-import { keyboardTaker } from "../../ui/keyboard.js";
+import { keyboardHolder } from "../../ui/keyboard.js";
 import { Places } from "../../ui/places.js";
 import { threadGroups } from "../presenter/groups.js";
 import { whyNoNew } from "../rules.js";
@@ -68,13 +68,15 @@ export default class Threads {
   scroll = /** @type {any} */ (null);
   /** @type {string | null} the project whose threads are on screen */
   drawn = null;
-  takeKeyboard = keyboardTaker("threads");
 
   /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
     this.handle = cx.focus_handle();
     this.scroll = ScrollHandle.new();
-    follow(cx, () => this.takeKeyboard(this.handle));
+    follow(
+      cx,
+      keyboardHolder("threads", this.handle, () => tabShows("project", "threads")),
+    );
     poll(cx, () => {
       const project = front() === "project" ? selectedProject() : null;
       // the view stays while it is not drawn, and hears nothing of the pointer that left

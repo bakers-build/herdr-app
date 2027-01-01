@@ -5,40 +5,40 @@
 // core/overlays.js which overlay closed and how. Some of it gives the keyboard at once (K7 to K16; at K17 Herdr does), the
 // rest is decided by decide() on a tick (K1 to K6, K18).
 //
-// The tree, the detail and the lists that open a terminal take it themselves (ui/keyboard.js), as
-// `bakers.keyboard` tells them.
+// The mod's own views take it themselves (ui/keyboard.js), as `bakers.keyboard` tells them.
 import { focused, layout, panes, run, setShared, shared, spaces } from "herdr";
 import { onScreen, treeShown } from "./herdr.js";
 import { closedByKey, closedUntold, overlayOpen } from "./overlays.js";
 import { share } from "./signal.js";
 
 /** Herdr's active tab and its panes. @typedef {{ tab: string | null, panes: string[] }} Standing */
-/** The list an overlay with a terminal was opened in: its name as a taker, and whether it is on screen.
- *  @typedef {{ by: string, shown: () => boolean }} Origin */
+/** A view of the mod that can have the keyboard: whether it has it, and whether it is on screen.
+ *  @typedef {{ has: () => boolean, shown: () => boolean }} Holder */
 /**
  * next: who had the keyboard, or is to have it, under an overlay: "object" the tree or the detail,
  * "nobody" when something else is to have it, such as the object's terminal.
  * due: it must be given, also without an overlay having closed. over: the overlay that belongs to the
- * tree, and what stood when it opened. large: the overlay with a terminal; from: the list
- * it was opened in; block: the terminal of the layout that had the keyboard before it.
- * @typedef {Standing & { id: string | null, from: Origin | null, block: string | null }} Large
+ * tree, and what stood when it opened. large: the overlay with a terminal; to: what had
+ * the keyboard before it.
+ * @typedef {Standing & { id: string | null, to: Give }} Large
  * @typedef {{ next: "object" | "nobody", due: boolean, over: (Standing & { id: string | null }) | null, large: Large | null }} Keyboard
  */
 /**
  * One reading of Herdr. open: an overlay of the mod is open; closed: the one a key closed since the
  * last look; detail: an object is in front; block: the terminal beside it that has it; awaited: a terminal is to get it;
- * shown: what is to get it after `large`, its list or else its terminal, is on screen; tabs: those of every space.
+ * shown: what is to get it after `large` is on screen; tabs: those of every space.
  * @typedef {Standing & { open: boolean, closed: string | null, detail: boolean, block: string | null, awaited: boolean, shown: boolean, tabs: string[] }} Look
  */
-/** Who gets it: "tree", "object", a list by its name or a terminal.
+/** Who gets it: "object", a view of the mod by its name or a terminal.
  *  @typedef {string | { terminal: string } | null} Give */
 
 /** @returns {Keyboard} */
 const nothing = () => ({ next: "object", due: false, over: null, large: null });
 let state = nothing();
-/** The terminal of the layout that had the keyboard before the overlays that are open.
- *  @type {string | null} */
+/** What had the keyboard before the overlays that are open. @type {Give} */
 let before = null;
+/** @type {Map<string, Holder>} by the name each takes it as */
+const holders = new Map();
 
 /** A terminal not shown within this time does not get the keyboard any more. */
 const WAIT_MS = 5000;
@@ -46,6 +46,7 @@ const WAIT_MS = 5000;
 export function _resetForTests() {
   state = nothing();
   before = null;
+  holders.clear();
 }
 
 /** Whether a tab or a pane was opened or chosen since; not when the tab of then is only gone, or Herdr
@@ -60,8 +61,7 @@ export function openedSince(then, now) {
  *  @param {Large} large @param {Look} look @returns {Give | undefined} */
 function giveAfter(large, look) {
   if (look.awaited || openedSince(large, look)) return null;
-  if (!look.shown) return undefined;
-  return large.from?.by ?? (large.block ? { terminal: large.block } : undefined);
+  return look.shown && large.to !== null ? large.to : undefined;
 }
 
 /** @param {Keyboard} state @param {Look} look @returns {Give} */
@@ -113,7 +113,7 @@ export function focusedBlock() {
   return f && f.pane == null ? (f.terminal ?? null) : null;
 }
 
-/** Who takes the keyboard itself: "tree", "detail" or a list by its name. @typedef {string} Taker */
+/** Who takes the keyboard itself: a view of the mod, by its name. @typedef {string} Taker */
 
 /** Who shall take the keyboard from the hidden terminal, and since when; null when nobody.
  *  @returns {{ by: Taker, at: number } | null} */
@@ -204,17 +204,41 @@ export function treeOverlay(id) {
   state = { ...state, over: { id, tab, panes } };
 }
 
-/** An overlay of the mod is about to open: the terminal that has the keyboard may get it back (K18). One
- *  that comes from another overlay counts from before the first. */
-export function overlayOpens() {
-  if (!overlayOpen() && !closedUntold()) before = focusedBlock();
+/** A view of the mod that can have the keyboard, for K18. @param {Taker} by @param {Holder} holder */
+export function holdsKeyboard(by, holder) {
+  holders.set(by, holder);
 }
 
-/** An overlay with a terminal opened (K18). @param {string | null} id
- *  @param {Origin | null} from the list it was opened in */
-export function terminalOverlay(id, from) {
+/** The view of the mod that has the keyboard. @returns {Taker | null} */
+function holderNow() {
+  for (const [by, holder] of holders)
+    try {
+      if (holder.has()) return by;
+    } catch {
+      holders.delete(by); // Herdr released its handle with its copy
+    }
+  return null;
+}
+
+/** An overlay of the mod is about to open: what has the keyboard may get it back (K18). One that comes
+ *  from another overlay counts from before the first. */
+export function overlayOpens() {
+  if (overlayOpen() || closedUntold()) return;
+  const terminal = focusedBlock();
+  before = holderNow() ?? (terminal ? { terminal } : null);
+}
+
+/** Whether what had the keyboard is on screen. @param {Give} to */
+function shows(to) {
+  if (to === null) return false;
+  if (typeof to === "object") return onScreen(layout(), to.terminal);
+  return holders.get(to)?.shown() ?? false;
+}
+
+/** An overlay with a terminal opened (K18). @param {string | null} id */
+export function terminalOverlay(id) {
   const { tab, panes } = standing();
-  state = { ...state, large: { id, from, block: before, tab, panes } };
+  state = { ...state, large: { id, to: before, tab, panes } };
 }
 
 /** @param {Give} to */
@@ -229,7 +253,6 @@ function give(to) {
  *  @param {string | null} kind the object in front, null for Herdr's terminals */
 export function tick(kind) {
   const open = overlayOpen();
-  const { from = null, block = null } = state.large ?? {};
   const r = decide(state, {
     ...standing(),
     open,
@@ -237,7 +260,7 @@ export function tick(kind) {
     detail: kind !== null,
     block: focusedBlock(),
     awaited: Boolean(shared("bakers.focus")),
-    shown: from ? from.shown() : block !== null && onScreen(layout(), block),
+    shown: shows(state.large?.to ?? null),
   });
   state = r.state;
   give(r.give);

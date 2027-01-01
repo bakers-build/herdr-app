@@ -6,7 +6,7 @@ import { div } from "gpui-kit";
 import { h_flex, ScrollHandle, v_flex } from "gpui-base";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
-import { treeNarrow } from "../../core/herdr.js";
+import { treeNarrow, treeShown } from "../../core/herdr.js";
 import { follow, poll } from "../../core/signal.js";
 import { invalidate } from "../../core/stale.js";
 import { UNKNOWN_USER } from "../../machine/model.js";
@@ -15,7 +15,7 @@ import { count } from "../../ui/components/count.js";
 import { runDot } from "../../ui/components/dot.js";
 import { failureView } from "../../ui/components/state.js";
 import { mono } from "../../ui/components/text.js";
-import { keyboardTaker } from "../../ui/keyboard.js";
+import { keyboardHolder } from "../../ui/keyboard.js";
 import { space, strong, tokens, type } from "../../ui/theme.js";
 import { activeRuns } from "../presenter/active-runs.js";
 import { getStore } from "../store.js";
@@ -89,13 +89,12 @@ export default class ActiveRuns {
   at = 0;
   /** @type {string | null} the run last scrolled to */
   scrolled = null;
-  takeKeyboard = keyboardTaker("runs");
 
   /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
     this.handle = cx.focus_handle();
     this.scroll = ScrollHandle.new();
-    follow(cx, () => this.takeKeyboard(this.handle));
+    follow(cx, keyboardHolder("runs", this.handle, treeShown));
     // nothing signals a runner that went offline or a machine Herdr lost
     poll(cx, result);
   }

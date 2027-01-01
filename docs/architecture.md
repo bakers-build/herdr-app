@@ -295,7 +295,7 @@ openRoute(route, params = {}, extra = {})
 
 `openTerminal(route, params, terminal)` is the second way: a dialog with a layout of its own, the
 route's view as a 40 px bar and the live terminal below it. A press beside it does not close it, so the bar
-offers Close. Closing it never ends the terminal. A fourth argument `"runs"` tells that the list of active runs opened it (K18).
+offers Close. Closing it never ends the terminal. Who had the keyboard before it has it again after (K18).
 
 **Esc in it.** Herdr binds Esc for its own overlays in the key context `Overlay`, which an overlay with a layout does not
 have: its terminal would get the key. So the bar's view calls `holdEscape` when it starts and `releaseEscape` when it
@@ -402,14 +402,20 @@ These ids are stored in layout files, so none is ever renamed.
 A hidden terminal keeps Herdr's keyboard, so what is typed would reach it, and after an overlay of the mod
 Herdr gives the keyboard to nobody. So the mod has to give it, and `core/keyboard.js` alone does. The others
 only report what happened: `core/front.js` what is shown, `core/areas.js` which terminals are on screen,
-`core/overlays.js` which overlay closed, and how. The tree, the detail, the list of active runs and the tab Threads take what they are given
+`core/overlays.js` which overlay closed, and how. The mod's own views take what they are given
 (`bakers.keyboard`, `ui/keyboard.js`); a terminal gets it by `pane.focus`.
+
+Each view that can have the keyboard tells so in its `init`, with a name of its own (`keyboardHolder`): the tree and
+its search, the detail, the tabs above it, the project's overview, the tabs beside the object and the list of
+active runs. So `core/keyboard.js` can ask which of them has it. A view that is new and takes presses has to do the same, and gets a
+case in `tests/shell/keyboard-back.test.ts`. Herdr releases the handle of a closed copy, and asking it throws: that view is
+forgotten.
 
 It holds one state: `next`, who had the keyboard, or is to have it, under an overlay ("object" or
 "nobody"); `due`, that it must be given also without an overlay having closed; `over`, the tree's own overlay
 (its filter) with the tab and the panes that stood when it opened; and `large`, the overlay with a terminal, with the
-same, the list it was opened in (`from`) and the terminal of the layout that had the keyboard before it (`block`).
-Beside it stands `before`, that terminal from the moment the first of the open overlays opens, so that an overlay
+same and what had the keyboard before it (`to`): a view of the mod by its name, or a terminal of the layout.
+Beside it stands `before`, the same from the moment the first of the open overlays opens, so that an overlay
 chosen in the palette knows it too. Each rule has a test named after it
 (`tests/core/keyboard.test.ts`).
 
@@ -447,7 +453,7 @@ On the tick too, before K2 to K6:
 
 | Rule | When | Who gets it |
 |---|---|---|
-| K18 | an overlay with a terminal closed, by Esc, by Close or with its terminal | nobody while a terminal is awaited, or when a tab or pane was opened or chosen since; the list it was opened in (the active runs or the tab Threads), while that is on screen; opened elsewhere, the terminal beside the detail that had it before the overlay, and before the palette it was chosen in, while that is on screen; else K4 to K6 |
+| K18 | an overlay with a terminal closed, by Esc, by Close or with its terminal | nobody while a terminal is awaited, or when a tab or pane was opened or chosen since; the view of the mod or the terminal beside the detail that had it before the overlay, and before the palette it was chosen in, while that is on screen; else K4 to K6 |
 
 An object or Herdr's terminals shown meanwhile end K18: then K7 or K9 has given it.
 
@@ -457,7 +463,7 @@ These times stay, each for a reason:
 |---|---|
 | `LAG_MS`, `OWN_MS` in `core/front.js` | they tell what is in front, not who has the keyboard: `layout()` lags |
 | 600 ms (K16) | Herdr's own picker does the same: the first focus after a start can miss |
-| 5 s for what the tree, the detail, the list of active runs or the tab Threads is given (`ui/keyboard.js`) and for a terminal (K11) | both are stored, so one from before a restart must not act |
+| 5 s for what a view of the mod is given (`ui/keyboard.js`) and for a terminal (K11) | both are stored, so one from before a restart must not act |
 
 While a popup is open, Herdr leaves it the keyboard also when a tab is opened; closed by Esc it leaves it to that
 tab.
