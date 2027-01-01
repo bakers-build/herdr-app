@@ -1,7 +1,9 @@
-// thread/main: a project's main thread, the conversation in the middle: of the
-// user's own threads that have not ended the oldest, so when it ends the next one follows. Its
+// thread/main: a project's main thread, the conversation in the middle. It stays the one it is until it
+// has ended, so an older thread that is reopened does not take its place: the window remembers it by
+// project. Then the oldest of the user's own threads that have not ended follows. Its
 // terminal stands in the layout's stack "thread-stack" (the area thread.main), over the view that
 // tells why there is none (view/main.js).
+import { setShared, shared } from "herdr";
 import { focusTerminal, isRefused } from "../core/areas.js";
 import { chooseLeft, leftShows } from "../core/left.js";
 import { selectedProject } from "../project/state.js";
@@ -15,16 +17,33 @@ import { threadTerminal } from "./terminal.js";
 const VIEW = "thread-main";
 const TERMINAL = "thread-terminal";
 const AREA = "thread.main";
+/** Each project's conversation: { [project]: its uuid }. */
+const REMEMBERED = "bakers.conversations";
+
+/** @returns {Record<string, string>} */
+const remembered = () => /** @type {any} */ (shared(REMEMBERED)) ?? {};
 
 /** @param {string | null} project @returns {Thread | null} */
 export function mainThread(project) {
   if (!project) return null;
-  return threadsOf(project)
-    .filter((t) => t.state !== "ended" && isMine(t))
-    .reduce(
+  const going = threadsOf(project).filter((t) => t.state !== "ended" && isMine(t));
+  const last = remembered()[project];
+  return (
+    going.find((t) => t.uuid === last) ??
+    going.reduce(
       (/** @type {Thread | null} */ first, t) => (first && first.created <= t.created ? first : t),
       null,
-    );
+    )
+  );
+}
+
+/** Remembers the conversation of the project in front; the window's task does it, never a draw. Without
+ *  one nothing is forgotten: its threads or the runners may not be read yet. */
+export function rememberMain() {
+  const project = selectedProject();
+  const uuid = mainThread(project)?.uuid;
+  if (!project || !uuid || remembered()[project] === uuid) return;
+  setShared(REMEMBERED, { ...remembered(), [project]: uuid });
 }
 
 /** The main thread's live terminal in the stack, or nothing. */

@@ -6,7 +6,7 @@ import { define } from "../core/registry.js";
 import { createForm } from "./form/create.js";
 import { endForm } from "./form/end.js";
 import { openThread, startThread } from "./operations/thread.js";
-import { mainArea } from "./main.js";
+import { mainArea, rememberMain } from "./main.js";
 import { startConversation } from "./operations/conversation.js";
 import { conversationRows } from "./presenter/palette.js";
 import { reads } from "./reads.js";
@@ -21,7 +21,13 @@ export function register() {
   define("route", "thread.bar", { view: ThreadBar }); // drawn in the modal, props.thread
   define("reads", "thread", reads);
   // looks once a second whether the project in front is to be read; without a reason nothing is sent
-  define("window.task", "thread.opened", { every: 1000, run: openStale });
+  define("window.task", "thread.opened", {
+    every: 1000,
+    run() {
+      openStale();
+      rememberMain();
+    },
+  });
   const watch = watchTask();
   define("window.task", "thread.watch", { every: watch.every, run: () => watch.run() });
   define("route", "thread.main", { view: MainThread }); // the block thread-main in the middle

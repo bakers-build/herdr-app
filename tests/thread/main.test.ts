@@ -29,6 +29,7 @@ import {
 const { mainThread }: any = await import("../../mods/bakers/thread/main.js");
 const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
 const { perform }: any = await import("../../mods/bakers/core/actions.js");
+const { all }: any = await import("../../mods/bakers/core/registry.js");
 
 beforeEach(() => {
   reset();
@@ -257,4 +258,93 @@ test("a main thread whose terminal Herdr refused says so", async () => {
   env.calls.length = 0;
   click(find(copy.render(), "thread-main-again"));
   expect(sent().some(([c]: any) => c === "layout.set")).toBe(true);
+});
+
+/** The window's look once a second, which also remembers the conversation. */
+const look = () =>
+  all("window.task")
+    .find((t: any) => t.id === "thread.opened")
+    .run();
+const remembered = () => env.shared["bakers.conversations"];
+
+test("an older thread that is reopened does not replace the conversation", async () => {
+  env.terminals = [terminalOf("new", "t7"), terminalOf("old", "t8")];
+  const threads = [
+    thread("old", "ended", { created: at(1) }),
+    thread("new", "running", { created: at(5) }),
+  ];
+  await read(threads);
+  look();
+  await settled();
+  for (const state of ["waiting", "running"]) {
+    threads[0] = thread("old", state, { created: at(1) });
+    await reread();
+    look();
+    await settled();
+    expect(mainThread("p1").uuid).toBe("new");
+    expect(inStack()).toEqual(["thread-main", "t7"]);
+  }
+});
+
+test("when the conversation ends, the oldest that goes on follows", async () => {
+  const threads = [
+    thread("a", "ended", { created: at(1) }),
+    thread("b", "running", { created: at(2) }),
+    thread("c", "running", { created: at(3) }),
+  ];
+  await read(threads);
+  look();
+  threads[0] = thread("a", "running", { created: at(1) });
+  threads[1] = thread("b", "ended", { created: at(2) });
+  await reread();
+  expect(mainThread("p1").uuid).toBe("a");
+  look();
+  expect(remembered()).toEqual({ p1: "a" });
+});
+
+test("without a conversation a reopened thread becomes it", async () => {
+  const threads = [thread("a", "ended")];
+  await read(threads);
+  look();
+  expect(mainThread("p1")).toBeNull();
+  expect(remembered()).toBeUndefined();
+  threads[0] = thread("a", "waiting");
+  await reread();
+  expect(mainThread("p1").uuid).toBe("a");
+});
+
+test("a failed read or unknown runners do not forget the conversation", async () => {
+  const threads = [
+    thread("old", "ended", { created: at(1) }),
+    thread("new", "running", { created: at(5) }),
+  ];
+  await read(threads);
+  look();
+  const heal = intercept("/bb_thread/", broken);
+  await reread();
+  look();
+  expect(remembered()).toEqual({ p1: "new" });
+  heal();
+  resetMod(); // as after a restart: nothing is read, and nobody knows whose a runner is
+  threads[0] = thread("old", "waiting", { created: at(1) });
+  await opened(threads, {}, { runners: false });
+  await reread();
+  look();
+  expect(remembered()).toEqual({ p1: "new" });
+  const runners: any = await import("../../mods/bakers/runner/store.js");
+  await runners.load();
+  expect(mainThread("p1").uuid).toBe("new");
+});
+
+test("each project has its own conversation, and looking twice writes once", async () => {
+  await read([thread("a"), thread("b", "running", { project: "p2" })]);
+  look();
+  const writes = () =>
+    env.calls.filter((c) => c.fn === "setShared" && c.args[0] === "bakers.conversations").length;
+  look();
+  expect(writes()).toBe(1);
+  await perform(["project.open", "p2"]);
+  await reread();
+  look();
+  expect(remembered()).toEqual({ p1: "a", p2: "b" });
 });
