@@ -339,7 +339,7 @@ export const SCENES: Scene[] = [
     name: "ticket-labels",
     title: "Choosing a ticket's labels",
     board: "picker-labels",
-    at: { x: 1153, y: 316 },
+    at: { x: 1152, y: 315 },
     only: NEW,
     async show(w) {
       await openTicketAt(w, BUG, "properties");
@@ -484,7 +484,7 @@ export const SCENES: Scene[] = [
     name: "tree-filter",
     title: "The tree's filter",
     board: "filter",
-    at: { x: 198, y: 90 },
+    at: { x: 197, y: 90 },
     only: NEW,
     show: openFilter,
   },

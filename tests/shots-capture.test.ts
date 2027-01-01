@@ -98,6 +98,11 @@ test("a running dot's ring grows and fades: the picture stands still all the sam
   expect(seen).toHaveLength(1);
 });
 
+test("nor does a ring count behind a dialog, which dims the window", () => {
+  for (const dimmed of ["#146e31", "#278445"]) // light and dark, as in the pictures
+    expect(common([running(5, dimmed)], [running(8, dimmed)])).toEqual(running(8, dimmed));
+});
+
 test("what else changes is a change: the dot's color, or anything beside it", () => {
   expect(common([running(5)], [running(5, "#e5343a")])).toBeNull();
   const marked = (r?: number) => running(0, GREEN, "#000000", r);

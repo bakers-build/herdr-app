@@ -103,9 +103,6 @@ export const searchBox = (input, t) =>
 /** The rows' height before they scroll: about twelve rows. */
 const ROWS_MAX_H = 320;
 
-/** What the border of a popup takes from its width, left and right together. */
-const FRAME = 2;
-
 /** A popup frame with keyboard choice over `rows`; the slices' pickers use it too. */
 export class PopupList {
   /** @type {any} */ handle = null;
@@ -214,7 +211,7 @@ export class PopupList {
     const bottom = this.bottom(t);
     return v_flex()
       .id("picker")
-      .w(this.width - FRAME)
+      .w(this.width)
       .p(space.inline_xs)
       .bg(t.popover)
       .rounded(radius.sm) // as its frame, which a square ground would cover at the corners
@@ -273,11 +270,15 @@ export class PopupList {
 
 /** The view "menu": props.items with actions, an optional footer note with the API chip, and
  *  props.width for rows longer than usual. */
+/** What the border of a popup takes from its width, left and right together. The boards draw a menu inside
+ *  its border, the filter and the pickers below theirs. */
+const FRAME = 2;
+
 export default class Menu extends PopupList {
   /** @param {unknown} p @param {any} cx */
   init(p, cx) {
     super.init(p, cx);
-    this.width = props()?.width ?? 220;
+    this.width = (props()?.width ?? 220) - FRAME;
   }
 
   items() {

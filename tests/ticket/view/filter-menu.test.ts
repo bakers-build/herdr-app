@@ -296,3 +296,7 @@ test("My runs has one value with its number, set and let go; Clear lets go of it
   expect(items(copy).find((i: any) => i.label === "My runs").hint).toBe("On");
   expect(labels(copy).at(-1)).toBe("Clear");
 });
+
+test("its rows are as wide as on its board, 2 px wider than those of a menu", async () => {
+  expect(find((await open()).render(), "picker").calls.w).toEqual([240]);
+});

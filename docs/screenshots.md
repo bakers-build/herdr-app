@@ -138,8 +138,10 @@ What looks different from its board, and stays so:
 | Lists in Markdown, inline code | smaller dots, a ground behind code, some pixels between lines | Herdr's own Markdown view |
 | New ticket | 29 px lower | Herdr puts a dialog in the middle of the window |
 | Placeholders | a little darker | Herdr's text field takes the muted color, the boards the browser's gray |
-| Edit... | the parent reads as its key and title; labels already chosen stay in the list with a tick | the boards of the dialog and of its open list contradict each other |
-| Go to ticket | other tickets and another order | Herdr's search ranks them; the board has invented ones |
+| Edit... | Parent holds SHOP-40, on the board nothing | SHOP-41 belongs to that epic on every other board |
+| Labels | those the ticket has are semibold with a tick, not *No labels* | the ticket has two labels, on the board of its properties too |
+| Go to ticket | one ticket more, the epic SHOP-40, so the last line is lower | the search finds epics as well |
+| SHOP-59 | a 1 at Comments, and more tabs of tickets | its summary is a comment; the scenes before opened the others |
 | Ticket, tab Summary | only when there is a summary | as agreed: a tab without text is none |
 | Comments, the plan's row | its first line | the board of the comments joins the plan to one sentence, that of the tab Plan has a list; the data follows the list |
 | Branch and Target | SHOP-59 has both, SHOP-41's target is the epic's branch | the server names them when a ticket is made |

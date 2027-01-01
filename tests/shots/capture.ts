@@ -4,9 +4,15 @@
 import { ownColors } from "../../mods/bakers/ui/tokens.js";
 import { decode, type Picture } from "./png";
 
-/** The dot's color in both modes. */
-const RUNNING = [ownColors.light, ownColors.dark].map((c) =>
-  Number.parseInt(c.run_running.slice(1), 16),
+/** What a dialog leaves of the window's light behind it. */
+const DIMMED = 0.65;
+/** The dot's color in both modes, in front and behind a dialog. */
+const RUNNING = [ownColors.light, ownColors.dark].flatMap(({ run_running }) =>
+  [1, DIMMED].map((light) =>
+    [1, 3, 5]
+      .map((i) => Math.round(Number.parseInt(run_running.slice(i, i + 2), 16) * light))
+      .reduce((color, c) => (color << 8) | c, 0),
+  ),
 );
 /** How many points of the dot's color lie in one line through its middle: its edge is smoothed, so 6 to 8
  *  of 8. A 6 px dot in a badge has fewer, a bar more. */
