@@ -145,6 +145,8 @@ What looks different from its board, and stays so:
 | SHOP-59 | a 1 at Comments, and more tabs of tickets | its summary is a comment; the scenes before opened the others |
 | Ticket, tab Summary | only when there is a summary | as agreed: a tab without text is none |
 | Ticket, Testing | a tab of the main area, over the ticket's text; the boards have it on the right, also in their other ticket tabs | as asked in HERDRAPP-77, after the boards were drawn |
+| Project, Threads | two groups with headings, *Resolved threads* closed; the board has one list | as asked in HERDRAPP-79, after the boards were drawn |
+| The question before a thread is resolved | *Resolve*, not *End*, and it can be reopened | the same |
 | Comments, the plan's row | its first line | the board of the comments joins the plan to one sentence, that of the tab Plan has a list; the data follows the list |
 | Branch and Target | SHOP-59 has both, SHOP-41's target is the epic's branch | the server names them when a ticket is made |
 | *Spent* | None | the server does not give it to an API client |

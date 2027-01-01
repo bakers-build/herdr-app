@@ -102,6 +102,7 @@ function remember(live, now) {
   const there = new Set(live.map((t) => t.address));
   for (const [address, entry] of memory) {
     if (there.has(address)) continue;
+    // One of a machine that Herdr no longer lists stays for good: a few words each, until the window closes.
     entry.gone = reached(address) ? entry.gone + 1 : 0;
     if (entry.gone > GONE_LOOKS) memory.delete(address);
   }

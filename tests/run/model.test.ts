@@ -13,7 +13,7 @@ test("what the server did not send of a run is null", () => {
     step: null,
     started_at: null,
     ended_at: null,
-    closed: false,
+    closed: null,
     owner: null,
     executor: null,
     folder: null,

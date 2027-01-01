@@ -137,7 +137,7 @@ export async function listRuns(tabs = []) {
 }
 
 /** What a round tells of a run that has ended: enough to see whether a ticket read before has it so.
- *  @typedef {{ uuid: string, state: string, closed: boolean, ended_at: string | null }} Ended */
+ *  @typedef {{ uuid: string, state: string, closed: boolean | null, ended_at: string | null }} Ended */
 
 /** The ended ones of changed runs, by the uuid of their ticket. @param {any[]} rows
  *  @returns {Map<string, Ended[]>} */

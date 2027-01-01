@@ -2,7 +2,7 @@
 
 `mods/bakers` is one Herdr mod. Herdr places it in several blocks and overlays, and
 gives each copy a **route name** in `props().view`. The router (`main.js`) runs that route's
-**view**. Views belong to **modules** (ticket, runner, machine, project, thread, shell). The modules build
+**view**. Views belong to **modules** (ticket, runner, machine, project, thread, run, shell). The modules build
 on a small **framework**: logic (core, form, list) and drawing (ui). The structure follows Drupal: a
 module brings its entity's model, its lists (Views), its view modes, its forms, its
 operations, its views and its routes, and registers them in the framework's registry.
@@ -11,7 +11,7 @@ operations, its views and its routes, and registers them in the framework's regi
 
 **Bottom-up: the generic part never knows a domain module.** The generic part is `core/`,
 `form/`, `list/`, `ui/` and the `shell` frame with its regions. The domain modules are
-`ticket/`, `runner/`, `machine/`, `project/`, `thread/` and any later one. Dependencies point only from a domain module to the
+`ticket/`, `runner/`, `machine/`, `project/`, `thread/`, `run/` and any later one. Dependencies point only from a domain module to the
 generic part. The generic part offers extension points, and the modules register into them, as
 Drupal modules fill plugin types, hooks and theme regions.
 
@@ -70,6 +70,8 @@ mods/bakers/
     keyboard.js                   how the tree and the detail take the keyboard given to them; the late
                                   claim of popups, dialogs and the palette
     hover.js                      which row of a list has the pointer, for what shows only there
+    cursor.js                     which line of a list the keyboard is on: Herdr has no focus per row
+    places.js                     where a list's line stands in the window, for a menu opened by a key
     theme.js                      what the views draw with: the shown theme's colors, our own ones,
                                   text styles, spacing, radii and heights by name
     tokens.js                     generated from design/ (docs/design-tokens.md); only theme.js reads it
@@ -172,24 +174,28 @@ mods/bakers/
                                   (the tab), fact (why the project could not be read)
   thread/    module             a thread: an agent conversation in a project, without a ticket
     register.js                   the main thread in the middle, the tab Threads, the modal's bar, the
-                                  two forms, the actions, how the threads are read, the window
+                                  three forms, the actions, how the threads are read, the window
                                   tasks thread.opened and thread.watch
-    main.js                       which thread is a project's main one, and its area in the middle
+    main.js                       which thread is a project's main one (it stays so until it ends), and its
+                                  area in the middle
     model.js, repository.js       its shape, its newest run; a project's threads and the labels a
                                   new one may carry
-    commands.js                   create, start, end (bakers tools); why a thread failed
-    store.js                      the open project's threads, read when stale and in front
+    commands.js                   create, start, end, resume, delete (bakers tools); why a thread failed
+    store.js                      the open project's threads, read when stale and in front; which ones
+                                  stay in sight while their group is closed
     reads.js                      what is read of the type threads
     watch.js                      the window task that asks for what changed when a thread's
-                                  terminal starts, ends or stops working
+                                  terminal starts, ends or stops working, and looks after one that
+                                  was resolved or reopened
     rules.js                      the runners one may start a thread on, why one cannot be opened
     terminal.js                   its live terminal, found by the label bakers.thread
-    presenter/                    list (a row: machine, state, dot, buttons, reasons), palette (End
-                                  conversation... in cmd-K)
-    form/                         create (New thread), end (asked first)
-    operations/                   thread (opening its terminal in the modal, starting it;
-                                  a refusal is kept and shown where the thread stands),
-                                  conversation (Start conversation)
+    presenter/                    groups (Active threads and Resolved threads), list (a row: machine,
+                                  state, dot, buttons, reasons), menu (a thread's "..."), palette
+                                  (Resolve conversation... in cmd-K)
+    form/                         create (New thread), resolve and delete (asked first)
+    operations/                   thread (opening its terminal in the modal, starting it, reopening
+                                  it), moves (one start or reopening at a time per thread; a
+                                  refusal is kept and shown where the thread stands), conversation (Start conversation)
     view/                         main (why there is no terminal, Start conversation), threads (the
                                   tab), bar (above the terminal in the modal)
   shell/     module             the bakers part of Herdr's frame: register.js (its routes and the
@@ -616,6 +622,8 @@ message says how it ended.
 14. **The mod says runner.** The word "conductor" appears only in names the server owns.
 15. **`project/` imports neither `ticket/` nor `runner/`.** What they add to a project comes
     through the registry.
+16. **`run/` imports only `core/`, and its `status.js` is its own.** Tickets and threads import `run/`, never the
+    other way round; they get a status from `run/state.js`.
 
 ## Errors
 
@@ -649,6 +657,8 @@ message says how it ended.
     `bakers.leftTab` (the same for the tabs above its content), `bakers.sideHidden`, `bakers.panelShown` and `bakers.panelHiddenAt` (the
     panel's child asked for last, and when it was hidden), `bakers.keyboard` (who shall take the keyboard),
     `bakers.focus` (the terminal that shall get it), `bakers.runTab` (the shown shell by ticket).
+  - The threads: `bakers.conversations` (each project's main thread, so that it stays the same one until it
+    ends), `bakers.threadGroups` (which of the groups `active` and `resolved` are open, for all projects).
   - `bakers.spaces` (the ids of the spaces seen so far).
   - What happened: `bakers.fieldNote` (a saved field's outcome: ticket, field, the message shown there and
     when), `bakers.catalog` (the workspace whose catalog landed last, and when; it redraws the copies),
@@ -703,6 +713,7 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
 | a runner touches `.bakers/ui-refresh` in a checkout on this computer (`runner.signal`) | `written()` | what changed |
 | a run's or a thread's terminal starts, ends or stops working, on any connected machine (`ticket.watch`, `thread.watch`) | `written()`; for a run also its ticket | what changed; that ticket |
 | 3 s and 10 s after a start or an end that the server does not confirm yet | `invalidate("tickets", id)`, `invalidate("threads", project)` | that ticket; the project's threads |
+| 3, 10, 30 and 60 s after a thread was reopened, until its new run has its terminal or has ended | `invalidate("threads", project)`; with something else in front it is marked | the project's threads, then or once it is opened again |
 | a change made in the mod | the same | that ticket; the project's threads |
 | a ticket created in the mod | the same; `invalidate("tickets")` when the answer does not name it | that ticket; what changed |
 | a ticket selected and not read since the last refresh, or marked; Retry in the ticket | `store.ensure(id)`; Retry: `invalidate("tickets", id)` | that ticket |
@@ -738,7 +749,7 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
   next page of Recently closed.
 - **A failure waits.** The old data stays, and it shows with Retry: above the rows, in the middle when it is
   the shown ticket's, in the list of threads. No timer tries a failed read again. The one exception is the read after a
-  start or an end: 3 s and 10 s after that event, then never. A failed entry is also read when something else asks for
+  start, an end or a reopening: at the times above, then never. A failed entry is also read when something else asks for
   it, such as a change or a new event. When the open ticket's own read failed, the next signal reads all of it once more;
   its comments alone do not end that failure (`store.owed`). A failure of its comments alone stays until they are read, also
   when a read of the ticket that began before answers. Comments stale before a first read has answered are not asked for.

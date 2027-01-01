@@ -286,6 +286,7 @@ exports[`golden: shell.tabs R2-4 1`] = `
         "track_scroll": [
           [
             {
+              "offset": "[fn]",
               "release": "[fn]",
               "scroll_to_item": "[fn]",
             },
@@ -1628,6 +1629,7 @@ exports[`golden: shell.tabs R2-3 1`] = `
         "track_scroll": [
           [
             {
+              "offset": "[fn]",
               "release": "[fn]",
               "scroll_to_item": "[fn]",
             },
@@ -2598,6 +2600,7 @@ exports[`golden: ticket.tree 1`] = `
         "track_scroll": [
           [
             {
+              "offset": "[fn]",
               "release": "[fn]",
               "scroll_to_item": "[fn]",
             },

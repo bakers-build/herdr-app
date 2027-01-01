@@ -9,9 +9,9 @@ export function conversationRows() {
   return thread
     ? [
         {
-          key: "conversation-end",
-          label: "End conversation...",
-          action: ["thread.end", thread.uuid],
+          key: "conversation-resolve",
+          label: "Resolve conversation...",
+          action: ["thread.resolve", thread.uuid],
         },
       ]
     : [];

@@ -139,8 +139,10 @@ function resources(
     projects?: any[];
     environments?: any[]; // { id, name, project, tier?, branch?, base_url? }
     users?: any[];
-    // { id, title?, state, created?, project?, runner?, runs?: [{ id, n, state, executor?, runtime? }] },
-    // n: the run's number, which grows with every run
+    // { id, title?, state, created?, project?, runner?, owner?,
+    //   runs?: [{ id, n, state, executor?, runtime?, closed?, folder?, kept? }] },
+    // n: the run's number, which grows with every run; closed, kept: undefined models a server that
+    // does not serve the field
     threads?: any[];
     // terms of the project's workspace w1 no ticket carries, and terms of another workspace
     catalog?: { labels?: string[]; types?: string[] };
@@ -407,6 +409,7 @@ function resources(
       relationships: {
         project_id: { data: ref("bb_project--bb_project", t.project ?? "p1") },
         conductor_id: { data: t.runner ? ref("bb_conductor--bb_conductor", t.runner) : null },
+        owner_user_id: { data: t.owner ? ref("user--user", t.owner) : null },
       },
     });
     for (const r of t.runs ?? [])
@@ -419,6 +422,9 @@ function resources(
           executor: r.executor ?? null,
           runtime: r.runtime ?? null,
           changed: r.changed ?? iso(NOW - 60000),
+          worktree_path: r.folder ?? null,
+          ...(r.closed === undefined ? {} : { closed: r.closed }),
+          ...(r.kept === undefined ? {} : { worktree_kept: r.kept }),
         },
         relationships: { thread_id: { data: ref("bb_thread--bb_thread", t.id) } },
       });

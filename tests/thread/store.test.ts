@@ -430,6 +430,20 @@ test("a reason that could not be read is not asked again until requestThreads()"
   expect(store.reasonFor("t1")).toBe("No agent x");
 });
 
+test("a second failure after a reopen shows its own reason", async () => {
+  const threads = [failed("t1")];
+  const reasons = ["No agent x", "Update the runner"];
+  await opened(threads, { bakers_thread_read: () => ({ reason: reasons.shift() }) });
+  await tick(0);
+  expect(store.reasonFor("t1")).toBe("No agent x");
+  const second = { id: "r2", n: 2, state: "failed" };
+  threads[0] = thread("t1", "ended", { runs: [...threads[0].runs, second] });
+  await signalled(1);
+  await flush(4);
+  expect(store.reasonFor("t1")).toBe("Update the runner");
+  expect(asked()).toHaveLength(2);
+});
+
 test("labels: read once per project, again when asked; a failure is told", async () => {
   await opened([], { jsonapi: { catalog: { labels: ["agent:claude", "idea"] } } });
   const labelReads = () => fetched().filter((u) => u.includes("/bb_term/label?")).length;
@@ -563,4 +577,59 @@ test("a failure is over with the next signal, also when nothing changed", async 
   env.fetch = real;
   await signalled(3);
   expect(store.stateOf("p1").error).toBeNull();
+});
+
+test("a held thread that fails or stops is revealed, one that is resolved is not", async () => {
+  const end = (id: string, state: string, n = 1) =>
+    thread(id, "ended", { runs: [{ id: `r-${id}-${n}`, n, state, closed: true }] });
+  const threads = [
+    thread("waits", "waiting"),
+    thread("runs"),
+    thread("new", "new"),
+    thread("done"),
+    end("before", "failed"),
+  ];
+  await read(threads);
+  const revealed = () => threads.map((t) => t.id).filter((id) => store.isRevealed(id));
+  expect(revealed()).toEqual([]); // the first read tells no news
+  threads[0] = end("waits", "expired");
+  threads[1] = end("runs", "failed");
+  threads[2] = end("new", "failed");
+  threads[3] = end("done", "cancelled");
+  await signalled(1);
+  expect(revealed()).toEqual(["waits", "runs", "new"]);
+  store.hideRevealed();
+  expect(revealed()).toEqual([]);
+});
+
+test("a thread whose run is read as failed only after its end is revealed", async () => {
+  // threads and runs are two requests: the first may show the end before the run's
+  const end = (id: string, state: string, closed: boolean) =>
+    thread(id, "ended", { runs: [{ id: `r-${id}`, n: 1, state, closed }] });
+  const threads = [end("fails", "running", false), end("resolved", "running", false)];
+  await read(threads);
+  threads[0] = end("fails", "failed", true);
+  threads[1] = end("resolved", "cancelled", true);
+  await signalled(1);
+  expect(threads.map((t) => store.isRevealed(t.id))).toEqual([true, false]);
+});
+
+test("a thread resolved long ago is not revealed when its runner is deleted", async () => {
+  const threads = [thread("a", "ended", { runs: [{ id: "r1", n: 1, state: "done" }] })];
+  await read(threads);
+  threads[0] = { ...threads[0], runner: null };
+  await signalled(1);
+  expect(store.isRevealed("a")).toBe(false);
+});
+
+test("a thread revealed by its reopening hides again once it is resolved", async () => {
+  const threads = [thread("a", "ended")];
+  await read(threads);
+  store.reveal("a");
+  threads[0] = thread("a", "waiting");
+  await signalled(1);
+  expect(store.isRevealed("a")).toBe(true);
+  threads[0] = thread("a", "ended");
+  await signalled(2);
+  expect(store.isRevealed("a")).toBe(false);
 });

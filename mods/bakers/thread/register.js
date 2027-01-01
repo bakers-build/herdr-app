@@ -4,24 +4,44 @@
 import { perform } from "../core/actions.js";
 import { define } from "../core/registry.js";
 import { createForm } from "./form/create.js";
-import { endForm } from "./form/end.js";
-import { openThread, startThread } from "./operations/thread.js";
-import { mainArea } from "./main.js";
+import { deleteForm } from "./form/delete.js";
+import { resolveForm } from "./form/resolve.js";
+import { openThread, reopenThread, startThread } from "./operations/thread.js";
+import { mainArea, rememberMain } from "./main.js";
 import { startConversation } from "./operations/conversation.js";
+import { threadCount, toggleGroup } from "./presenter/groups.js";
+import { threadMenu, waitsForClose } from "./presenter/menu.js";
 import { conversationRows } from "./presenter/palette.js";
 import { reads } from "./reads.js";
-import { whyNoNew } from "./rules.js";
-import { openStale, requestThreads } from "./store.js";
+import { isMine, whyNoNew } from "./rules.js";
+import { openStale, projectOfThread, requestThreads, threadOf } from "./store.js";
+import { openMenu } from "../ui/components/menu.js";
 import ThreadBar from "./view/bar.js";
 import MainThread from "./view/main.js";
-import Threads, { threadCount } from "./view/threads.js";
+import Threads from "./view/threads.js";
 import { watchTask } from "./watch.js";
+
+/** Opens the menu of one of the user's own threads. An item that waits for its run to be closed may be off
+ *  because of an old read, so the threads are asked for. @param {string} uuid
+ *  @param {{ x: number, y: number } | null} [at] where, when a key opens it; else at the pointer */
+function openThreadMenu(uuid, at = null) {
+  const thread = threadOf(uuid);
+  if (!thread || !isMine(thread)) return;
+  if (waitsForClose(thread)) requestThreads(projectOfThread(uuid));
+  openMenu(threadMenu(thread), { at });
+}
 
 export function register() {
   define("route", "thread.bar", { view: ThreadBar }); // drawn in the modal, props.thread
   define("reads", "thread", reads);
   // looks once a second whether the project in front is to be read; without a reason nothing is sent
-  define("window.task", "thread.opened", { every: 1000, run: openStale });
+  define("window.task", "thread.opened", {
+    every: 1000,
+    run() {
+      openStale();
+      rememberMain();
+    },
+  });
   const watch = watchTask();
   define("window.task", "thread.watch", { every: watch.every, run: () => watch.run() });
   define("route", "thread.main", { view: MainThread }); // the block thread-main in the middle
@@ -50,12 +70,19 @@ export function register() {
   });
   define("palette.rows", "thread.conversation", { rows: conversationRows });
   define("form", "thread-create", { build: createForm });
-  define("form", "thread-end", { build: endForm });
+  define("form", "thread-resolve", { build: resolveForm });
+  define("form", "thread-delete", { build: deleteForm });
   define("action", "thread.open", { run: openThread });
   define("action", "thread.converse", { run: startConversation }); // a runner chosen in the menu
   define("action", "thread.start", { run: startThread });
-  define("action", "thread.end", {
-    run: (/** @type {string} */ thread) => perform(["form.open", "thread-end", { thread }]),
+  define("action", "thread.reopen", { run: reopenThread, lasts: true }); // the menu closes at the choice
+  define("action", "thread.group", { run: toggleGroup });
+  define("action", "thread.menu", { run: openThreadMenu });
+  define("action", "thread.resolve", {
+    run: (/** @type {string} */ thread) => perform(["form.open", "thread-resolve", { thread }]),
+  });
+  define("action", "thread.delete", {
+    run: (/** @type {string} */ thread) => perform(["form.open", "thread-delete", { thread }]),
   });
   define("action", "thread.refresh", { run: requestThreads });
   define("action", "thread.new", {

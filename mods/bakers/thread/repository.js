@@ -5,12 +5,34 @@ import { inOrder, toThread } from "./model.js";
 
 /** drupal_internal__id grows with every run; the uuid the pages are sorted by says nothing of age. */
 const RUN_FIELDS = {
-  "bb_run--thread": ["drupal_internal__id", "state", "executor", "runtime", "thread_id"],
+  "bb_run--thread": [
+    "drupal_internal__id",
+    "state",
+    "executor",
+    "runtime",
+    "closed",
+    "worktree_path",
+    "worktree_kept",
+    "thread_id",
+  ],
 };
 /** The labels that say something to a thread: which agent, which runtime. */
 const KINDS = /^(agent|runtime):/;
 
 /** @typedef {import("../core/api.js").Condition} Condition */
+
+/** The newest run of each thread. @param {any[]} runs @returns {Map<string, any>} by thread */
+function newestOf(runs) {
+  const newest = new Map();
+  for (const r of runs) {
+    const thread = r.thread_id?.id;
+    if (!thread) continue;
+    const had = newest.get(thread);
+    if (!had || Number(r.drupal_internal__id) > Number(had.drupal_internal__id))
+      newest.set(thread, r);
+  }
+  return newest;
+}
 
 /** The threads a condition names, each with its newest run. @param {Condition} its
  *  @param {Condition} theirRuns the same for the runs */
@@ -18,7 +40,7 @@ async function find(its, theirRuns) {
   const [threads, runs] = await Promise.all([
     search("bb_thread", "bb_thread", {
       filter: [its],
-      include: ["conductor_id", "conductor_id.owner_user_id"],
+      include: ["conductor_id", "conductor_id.owner_user_id", "owner_user_id"],
       sort: "id",
       limit: 50,
       all: true,
@@ -31,18 +53,12 @@ async function find(its, theirRuns) {
       all: true,
     }),
   ]);
-  /** @type {Map<string, any>} */
-  const newest = new Map();
-  for (const r of runs) {
-    const thread = r.thread_id?.id;
-    if (!thread) continue;
-    const had = newest.get(thread);
-    if (!had || Number(r.drupal_internal__id) > Number(had.drupal_internal__id))
-      newest.set(thread, r);
-  }
+  const newest = newestOf(runs);
+  // A run refused before it had a worktree says nothing about a kept one.
+  const placed = newestOf(runs.filter((r) => r.worktree_path));
   // A thread created between two pages may come on both.
   const byId = new Map(threads.map((t) => [t.id, t]));
-  return [...byId.values()].map((t) => toThread(t, newest.get(t.id)));
+  return [...byId.values()].map((t) => toThread(t, newest.get(t.id), placed.get(t.id)));
 }
 
 /** Every thread of a project with its newest run, in the order they are listed.

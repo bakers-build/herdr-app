@@ -4,9 +4,14 @@ import { machineOf } from "../../machine/state.js";
 import { dotOf } from "../../run/presenter/dot.js";
 import { statusOfRuns } from "../../run/state.js";
 import { getRunners } from "../../runner/store.js";
-import { isStartingThread, whyNotStarted } from "../operations/thread.js";
-import { isMine, whyNotOpen } from "../rules.js";
-import { reasonFor } from "../store.js";
+import { outcomeOf } from "../model.js";
+import {
+  isReopening,
+  isStartingThread,
+  whyNotReopened,
+  whyNotStarted,
+} from "../operations/thread.js";
+import { isMine, whyEnded, whyNotOpen } from "../rules.js";
 import { threadTerminals } from "../terminal.js";
 
 /** @typedef {import("../model.js").Thread} Thread */
@@ -33,10 +38,10 @@ function threadDot(t, why) {
 
 /** @param {Thread} t */
 function toolsOf(t) {
-  if (!isMine(t) || t.state === "ended") return [];
+  if (!isMine(t)) return [];
   const starts = isStartingThread(t.uuid);
   return [
-    { id: "end", label: "End", action: ["thread.end", t.uuid], hover: true },
+    { id: "menu", label: "...", action: ["thread.menu", t.uuid], hover: true },
     ...(t.state === "new"
       ? [
           {
@@ -49,22 +54,35 @@ function toolsOf(t) {
   ];
 }
 
+/** Its state in the row's line, in small letters, and what may be a sentence and stands below, where it is not
+ *  cut off. @param {Thread} t @param {string | null} why it cannot be opened
+ *  @returns {{ state: string, below: string | null }} */
+function stateOf(t, why) {
+  if (t.state === "running") return { state: t.run?.runtime ?? "running", below: why };
+  const outcome = outcomeOf(t);
+  if (outcome) {
+    if (isReopening(t.uuid)) return { state: "reopening…", below: null };
+    const refused = whyNotReopened(t.uuid);
+    return { state: outcome, below: refused ? `Not reopened: ${refused}` : whyEnded(t) };
+  }
+  const refused = whyNotStarted(t.uuid);
+  const state = why ?? t.state;
+  return {
+    state: state.charAt(0).toLowerCase() + state.slice(1),
+    below: refused ? `Not started: ${refused}` : null,
+  };
+}
+
 /** @param {Thread} t @returns {import("../../core/side.js").Row} */
 export function threadRow(t) {
   const why = whyNotOpen(t);
-  const running = t.state === "running";
-  const ended = t.state === "ended";
-  // one that does not run says its state in its line, in small letters; what may be a sentence stands below,
-  // where it is not cut off
-  const state = running ? (t.run?.runtime ?? "running") : ended ? "ended" : (why ?? t.state);
-  const refused = t.state === "new" ? whyNotStarted(t.uuid) : null;
-  const below = refused ? `Not started: ${refused}` : null;
+  const { state, below } = stateOf(t, why);
   return {
     id: t.uuid,
-    meta: [machineName(t), running ? state : state.charAt(0).toLowerCase() + state.slice(1)],
+    meta: [machineName(t), state],
     title: t.title,
     dot: threadDot(t, why),
-    reason: running ? why : ended ? reasonFor(t.uuid) : below,
+    reason: below,
     open: why ? null : ["thread.open", t.uuid],
     tools: toolsOf(t),
   };

@@ -2,8 +2,13 @@
 import { beforeEach, expect, test } from "bun:test";
 import { click, env, find, flush, reset, texts } from "../harness";
 
-const { relatedList }: any = await import("../../mods/bakers/ui/components/related.js");
+const { relatedLines, relatedList }: any = await import(
+  "../../mods/bakers/ui/components/related.js"
+);
 const registry: any = await import("../../mods/bakers/core/registry.js");
+const { Cursor }: any = await import("../../mods/bakers/ui/cursor.js");
+const { Hover }: any = await import("../../mods/bakers/ui/hover.js");
+const { ScrollHandle }: any = await import("gpui-base");
 
 const performed: any[] = [];
 beforeEach(() => {
@@ -109,4 +114,57 @@ test("state gets the object's id", () => {
   });
   expect(asked).toEqual(["b1"]);
   expect(env.calls).toEqual([]);
+});
+
+const group = (o: any = {}) => ({
+  id: "g",
+  label: "Active gadgets",
+  count: 1,
+  open: true,
+  toggle: ["gadget.new", "g"],
+  rows: [row],
+  ...o,
+});
+const grouped = (...groups: any[]) => gadgets({ groups: () => groups });
+
+test("groups stand under their headings with their counts; a click on one performs its toggle", async () => {
+  const el = grouped(
+    group(),
+    group({ id: "h", label: "Old gadgets", count: 4, open: false, rows: [] }),
+  );
+  expect(texts(el)).toEqual(["Active gadgets", "1", "on · host", "Gadget one", "Old gadgets", "4"]);
+  click(find(el, "group-g"));
+  await flush(1);
+  expect(performed).toEqual([["gadget.new", "g"]]);
+});
+
+test("without groups it is None, and a failed read never is", () => {
+  expect(texts(grouped())).toEqual(["None"]);
+  const el = gadgets({ groups: () => [], state: () => broken, retry: ["gadget.refresh"] });
+  expect(texts(el)).toEqual(["HTTP 500", "Retry"]);
+});
+
+test("the lines are the headings and rows as drawn, those below a closed heading too", () => {
+  const closed = group({ id: "h", open: false, rows: [{ ...row, id: "g2" }] });
+  const lines = relatedLines({ groups: () => [group(), closed] }, "b1");
+  expect(lines.map((l: any) => [l.key, l.kind])).toEqual([
+    ["group-g", "group"],
+    ["related-g1", "row"],
+    ["group-h", "group"],
+    ["related-g2", "row"],
+  ]);
+});
+
+test("the line the keyboard is on is marked, has its waiting tools, and comes into view once", () => {
+  const tools = [{ id: "more", label: "...", action: ["gadget.stop", "g1"], hover: true }];
+  const list = { groups: () => [group({ rows: [{ ...row, tools }] })] };
+  const o = { hover: new Hover(), cursor: new Cursor(), scroll: ScrollHandle.new() };
+  const draw = () => relatedList(list, "b1", o);
+  expect(find(draw(), "related-g1-more")).toBeUndefined();
+  o.cursor.at = "related-g1";
+  const el = draw();
+  expect(find(el, "related-g1-more")).toBeDefined();
+  expect(find(el, "related-g1").calls.bg).toEqual(["selected"]);
+  draw();
+  expect(env.scrolls).toEqual([1]); // after the heading
 });

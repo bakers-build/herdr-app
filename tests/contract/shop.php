@@ -6,7 +6,7 @@
  * for a user of its own, Pascal Glass, who sees nothing else: the workspace Acme Inc with the projects
  * acme-api, acme-shop and customer-portal-frontend. `-- threads` adds what the board "Projekt, Runs" does
  * not have yet: the executor of the user's runner in acme-shop, its threads, which before are another
- * person's, and the conversation. `-- states`, after it, gives three more tickets of acme-shop a run, one of them only
+ * person's, the conversation, and two ended threads. `-- states`, after it, gives three more tickets of acme-shop a run, one of them only
  * claimed. Prints the project and a ticket, or the main thread and the other running one. What the statistics count of this month is of this month also on its
  * first day.
  */
@@ -58,6 +58,31 @@ if ($step === 'threads') {
     'executor' => 'herdr-core',
     'runtime' => 'host',
   ], 'thread');
+  $ended = [
+    ['Compare search engines', 'cancelled', 172800, NULL],
+    ['Upgrade the image library', 'failed', 259200, 'The worktree could not be created: the branch is checked out elsewhere.'],
+  ];
+  foreach ($ended as [$title, $state, $ago, $reason]) {
+    $old = $create('bb_thread', [
+      'title' => $title,
+      'project_id' => $project->id(),
+      'conductor_id' => $runner->id(),
+      'state' => 'ended',
+      'created' => $now - $ago,
+    ]);
+    $run = $create('bb_run', [
+      'thread_id' => $old->id(),
+      'conductor_id' => $runner->id(),
+      'state' => $state,
+      'executor' => 'herdr-core',
+      'runtime' => 'host',
+      'closed' => TRUE,
+    ], 'thread');
+    if ($reason) {
+      $file = \Drupal::service(\Drupal\bb_core\RunLog\RunLogStore::class)->write($run, "Error: $reason\n", 'error_log');
+      $run->set('error_log_file', $file)->set('error_log_bytes', strlen("Error: $reason\n"))->save();
+    }
+  }
   $build = $one('bb_thread', ['title' => 'Fix the build']);
   print json_encode(['thread' => $thread->uuid(), 'build' => $build->uuid()]) . "\n";
   return;

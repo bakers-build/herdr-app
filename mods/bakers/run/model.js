@@ -4,17 +4,18 @@ import { toMs } from "../core/format.js";
 
 /**
  * @typedef {{ uuid: string, state: string, agent: string | null, number: number | null, step: string | null,
- *   started_at: string | null, ended_at: string | null, closed: boolean,
+ *   started_at: string | null, ended_at: string | null, closed: boolean | null,
  *   owner: string | null, executor: string | null, folder: string | null, runtime: string | null,
  *   runner: string | null, machine: string | null }} Run
  *   number: the one Herdr shows of a live run (bakers.run);
  *   step: the ticket's state it began in
+ *   closed: whether its runner is done with it; null when the server does not tell
  *   owner: the uuid of its runner's owner; null when not read or not readable
  *   executor: the plugin that holds its terminal; null when unknown, and in the lists of tickets, which do
  *   not read it
  *   folder: its worktree, kept after it ended; runtime: where its agent worked; runner and machine: their
  *   uuids. The lists of tickets read of these only the runner; a thread's run is read with its number,
- *   state, executor and runtime
+ *   state, executor, runtime, folder and whether it is closed
  */
 
 /** @param {any} r a bb_run @returns {Run} */
@@ -26,7 +27,7 @@ export const toRun = (r) => ({
   step: r.state_at_start ?? null,
   started_at: r.started_at ?? null,
   ended_at: r.closed_date ?? null,
-  closed: Boolean(r.closed),
+  closed: r.closed ?? null,
   owner: r.conductor_id?.owner_user_id?.id ?? null,
   executor: r.executor ?? null,
   folder: r.worktree_path || null,

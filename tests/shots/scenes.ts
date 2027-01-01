@@ -56,6 +56,7 @@ export const scenesOf = (scenes: Scene[], side: Side, ticket: string): Scene[] =
 const ok = (yes: boolean) => (yes ? true : null);
 
 const NEW = { ticket: "HERDRAPP-75", side: "after" } as const;
+const THREADS = { ticket: "HERDRAPP-79", side: "after" } as const;
 const SPACES = { ticket: "HERDRAPP-69", side: "after" } as const;
 
 const BUG = "SHOP-41";
@@ -126,6 +127,28 @@ async function openProjectAt(w: SceneWindow, tab: keyof typeof PROJECT_TABS) {
 async function openTicketAt(w: SceneWindow, id: string, tab: keyof typeof TICKET_TABS) {
   await openTicket(w, id);
   await side(w, "ticket", tab, TICKET_TABS[tab]);
+}
+
+/** Opens both groups of the tab Threads and puts the keyboard `down` lines below the heading Active threads:
+ *  two threads, the heading Resolved threads, two more. */
+async function atThread(w: SceneWindow, down: number) {
+  await openProjectAt(w, "threads");
+  const open = () => (w.shared()["bakers.threadGroups"] as any) ?? {};
+  w.click(1200, 171); // the heading: closes its group and has the keyboard
+  await w.wait(async () => ok(open().active === false), "the group Active threads to close");
+  w.key("Right");
+  await w.wait(async () => ok(open().active === true), "the group Active threads to open");
+  for (const _ of [1, 2, 3]) w.key("Down");
+  w.key("Right");
+  await w.wait(async () => ok(open().resolved === true), "the group Resolved threads to open");
+  for (let at = 3; at !== down; at += Math.sign(down - at)) w.key(at < down ? "Down" : "Up");
+  await Bun.sleep(400);
+}
+/** Opens the menu of the thread on that line. */
+async function threadMenu(w: SceneWindow, down: number) {
+  await atThread(w, down);
+  w.key("period");
+  await overlayOpen(w, "the thread's menu");
 }
 
 /** What an agent tells Herdr of itself. */
@@ -285,17 +308,47 @@ export const SCENES: Scene[] = [
     },
   },
   {
-    name: "thread-end",
-    title: "End a thread",
-    board: "dialog-thread-end",
-    only: NEW,
+    name: "project-threads-resolved",
+    title: "Project, Threads, both groups open",
+    only: THREADS,
     async show(w) {
-      await openProject(w);
+      await atThread(w, 1);
+      await side(w, "project", "runs", PROJECT_TABS.runs); // the keyboard's mark goes with the tab
+      await Bun.sleep(700);
       await side(w, "project", "threads", PROJECT_TABS.threads);
-      w.point(1200, 187); // the first thread, "Fix the build": its End shows under the pointer
-      await Bun.sleep(400);
-      w.click(1396, 187);
-      await overlayOpen(w, "the dialog");
+    },
+  },
+  {
+    name: "thread-menu-active",
+    title: "The menu of an active thread",
+    only: THREADS,
+    show: (w) => threadMenu(w, 1),
+  },
+  {
+    name: "thread-menu-resolved",
+    title: "The menu of a resolved thread",
+    only: THREADS,
+    show: (w) => threadMenu(w, 4),
+  },
+  {
+    name: "thread-resolve",
+    title: "Resolve a thread",
+    board: "dialog-thread-end", // drawn when it was called End
+    only: THREADS,
+    async show(w) {
+      await threadMenu(w, 1);
+      w.key("Return");
+      await Bun.sleep(900);
+    },
+  },
+  {
+    name: "thread-delete",
+    title: "Delete a thread",
+    only: THREADS,
+    async show(w) {
+      await threadMenu(w, 4);
+      for (const key of ["Down", "Return"]) w.key(key);
+      await Bun.sleep(900);
     },
   },
   {

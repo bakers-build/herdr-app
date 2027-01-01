@@ -14,8 +14,9 @@ import {
   selectedProject,
   workspaceOf,
 } from "../project/state.js";
+import { isActiveRun } from "../run/model.js";
 import { reasonOf } from "./commands.js";
-import { inOrder } from "./model.js";
+import { inOrder, outcomeOf } from "./model.js";
 import { changedThreads, listLabels, listThreads, newestChange } from "./repository.js";
 
 /** @typedef {import("./model.js").Thread} Thread */
@@ -41,10 +42,13 @@ const REASON_MS = 60_000;
 let entries = new Map();
 /** @type {Map<string, Labels>} by project */
 let labels = new Map();
-/** @type {Map<string, Reason>} by thread */
+/** @type {Map<string, Reason>} by run: a thread that is reopened may fail again for another reason */
 let reasons = new Map();
+/** @type {Set<string>} the threads in sight although their group is closed */
+let revealed = new Set();
 
 export function _resetForTests() {
+  revealed = new Set();
   entries = new Map();
   labels = new Map();
   reasons = new Map();
@@ -77,7 +81,37 @@ export function stateOf(project) {
 
 /** Why a thread failed; null when it did not, bakers has no reason, or it is not read yet.
  *  @param {string} uuid */
-export const reasonFor = (uuid) => reasons.get(uuid)?.text ?? null;
+export const reasonFor = (uuid) => reasons.get(threadOf(uuid)?.run?.uuid ?? "")?.text ?? null;
+
+/** Keeps a thread in sight while its group is closed, until a group is opened or closed. @param {string} uuid */
+export const reveal = (uuid) => void revealed.add(uuid);
+/** @param {string} uuid */
+export const isRevealed = (uuid) => revealed.has(uuid);
+export const hideRevealed = () => revealed.clear();
+
+/** @type {(() => void)[]} */
+const readers = [];
+/** Has `fn` called with every read of threads, before anything is drawn from it. @param {() => void} fn */
+export const onRead = (fn) => void readers.push(fn);
+
+/** Whether a thread has come to its end since: it went on, it ended in another run, or its run was still
+ *  shown going on, as the threads and the runs are two requests. @param {Thread} was @param {Thread} is */
+const endedSince = (was, is) =>
+  was.state !== "ended" ||
+  was.run?.uuid !== is.run?.uuid ||
+  (was.run?.state !== is.run?.state && isActiveRun(was.run));
+
+/** Reveals what has just failed or stopped, also in a run no read showed going on; what was resolved needs
+ *  no look. What the first read finds is no news. @param {Thread[]} before @param {Thread[]} after */
+function revealEnded(before, after) {
+  const held = new Map(before.map((t) => [t.uuid, t]));
+  for (const t of after) {
+    const was = held.get(t.uuid);
+    const outcome = was && endedSince(was, t) ? outcomeOf(t) : null;
+    if (outcome === "resolved") revealed.delete(t.uuid);
+    else if (outcome) reveal(t.uuid);
+  }
+}
 
 /** The labels a new thread of the project may carry. @param {string} project
  *  @returns {{ labels: string[], error: any, loaded: boolean }} */
@@ -94,7 +128,7 @@ export function requestThreads(project = selectedProject()) {
   if (!project) return;
   const l = labels.get(project);
   if (l?.error) l.due = true;
-  for (const [uuid, r] of reasons) if (r.state === "failed") reasons.delete(uuid);
+  for (const [run, r] of reasons) if (r.state === "failed") reasons.delete(run);
   invalidate("threads", project);
 }
 
@@ -105,18 +139,22 @@ async function askReasons(project) {
     (r) => r.state === "asking" && Date.now() - r.at < REASON_MS,
   ).length;
   const next = threadsOf(project)
-    .filter((t) => t.state === "ended" && t.run?.state === "failed" && !reasons.has(t.uuid))
+    .flatMap(({ uuid, state, run }) =>
+      state === "ended" && run?.state === "failed" && !reasons.has(run.uuid)
+        ? [{ uuid, run: run.uuid }]
+        : [],
+    )
     .slice(0, REASONS - asking);
   await Promise.all(
-    next.map(async ({ uuid }) => {
+    next.map(async ({ uuid, run }) => {
       /** @type {Reason} */
       const mine = { state: "asking", text: null, at: Date.now() };
-      reasons.set(uuid, mine);
+      reasons.set(run, mine);
       try {
         mine.text = await reasonOf(uuid);
         mine.state = "read";
       } catch {
-        mine.state = "failed"; // the thread reads "Ended"
+        mine.state = "failed"; // the thread reads "Failed"
       }
       await askReasons(project);
     }),
@@ -209,7 +247,9 @@ export async function readThreads(project, changed = null) {
     if (seq !== entry.seq) return;
     const threads = withoutGone(found, entry.gone);
     const news = threads !== entry.threads || !entry.loaded || entry.error !== null;
+    revealEnded(entry.threads, threads);
     Object.assign(entry, { threads, since: newest, loaded: true, error: null, started: null });
+    for (const fn of readers) fn();
     if (news) signal();
   } catch (e) {
     if (seq !== entry.seq) return; // the newer read tells
@@ -252,6 +292,12 @@ export function markStale({ full, but = null }) {
     if (project !== but) Object.assign(entry, { seq: entry.seq + 1, started: null });
   }
   if (full) for (const l of labels.values()) l.due = true;
+}
+
+/** Has one project's threads read once it is in front. @param {string} project */
+export function readLater(project) {
+  const entry = entries.get(project);
+  if (entry) entry.stale = true;
 }
 
 /** The window's look at the project in front, however it came there: one unread or stale is asked for,
