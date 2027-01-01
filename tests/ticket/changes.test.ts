@@ -110,3 +110,14 @@ test("comments: a new one joins by its time, an edited one is replaced, the same
   ]);
   expect(after[0]).toBe(before[0]);
 });
+
+test("what only a ticket's own read knows of a run makes no other row", () => {
+  const run = { uuid: "r1", state: "running", runner: "c1" };
+  const row = {
+    id: "w1",
+    runs: [{ ...run, executor: null, folder: null, runtime: null, machine: null }],
+  };
+  const own = { executor: "herdr-core", folder: "/work/shop", runtime: "host", machine: "m1" };
+  expect(sameRow(row, { id: "w1", runs: [{ ...run, ...own }] })).toBe(true);
+  expect(sameRow(row, { id: "w1", runs: [{ ...run, runner: "c2" }] })).toBe(false);
+});

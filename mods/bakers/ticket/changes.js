@@ -21,19 +21,25 @@ const FACTS = /** @type {const} */ ([
   "type",
 ]);
 
+/** What of a run only a ticket read on its own knows (model.js). */
+const OWN = ["executor", "folder", "runtime", "machine"];
+
 /** @param {any[] | undefined} list */
 const sorted = (list) => [...(list ?? [])].sort();
 
 /** A row as it compares: what the list reads and no more. A ticket read on its own knows more, such as
- *  a run's executor, and the server lists terms and runs in any order. @param {any} t */
+ *  a run's folder, and the server lists terms and runs in any order. @param {any} t */
 const comparable = (t) => [
   ...FACTS.map((k) => t[k] ?? null),
   sorted(t.labels),
   sorted(t.blockers),
-  (t.runs ?? [])
-    .map((/** @type {any} */ { executor: _executor, ...run }) => run)
+  [...(t.runs ?? [])]
     .sort((/** @type {any} */ a, /** @type {any} */ b) => (a.uuid < b.uuid ? -1 : 1))
-    .map((/** @type {any} */ run) => Object.entries(run).sort(([a], [b]) => (a < b ? -1 : 1))),
+    .map((/** @type {any} */ run) =>
+      Object.entries(run)
+        .filter(([k]) => !OWN.includes(k))
+        .sort(([a], [b]) => (a < b ? -1 : 1)),
+    ),
 ];
 
 /** Whether two reads of a ticket draw the same row. @param {Ticket} a @param {Ticket} b */
