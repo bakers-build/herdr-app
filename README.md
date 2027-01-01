@@ -222,7 +222,7 @@ terminal keeps its font.
 
 **Another theme.** Pick one in Herdr, or `herdr-app do app.theme --name moss`: it wins, also after an update. To
 keep the bakers theme off for good, name yours in `settings.json` (`"theme": "moss"`); an update leaves
-that line alone. A `settings.json` the installer cannot read stays as it is, and the installer says so.
+that line alone. A `settings.json` the installer cannot read or write stays as it is, and the installer says so.
 
 Where the values come from and how to change one: [docs/design-tokens.md](docs/design-tokens.md).
 
