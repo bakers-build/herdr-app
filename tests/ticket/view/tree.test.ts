@@ -101,6 +101,29 @@ test("projects with their number of open tickets, folded at first", async () => 
   expect(texts(find(copy.render(), "project-p2"))).toEqual(["AP", "api", "1"]);
 });
 
+test("a folded project tells its open tickets and running agents, and unfolding asks for nothing", async () => {
+  const on = (n: number, run: any) => ({
+    id: `x${n}`,
+    identifier: `SHOP-${n}`,
+    title: `Title ${n}`,
+    state: "working",
+    labels: [],
+    closed: false,
+    project: "p1",
+    runs: [{ id: `r${n}`, agent: "claude", closed: false, runner: "c1", ...run }],
+  });
+  const copy = await tree({ tickets: [on(1, { state: "running" }), on(2, { state: "expired" })] });
+  expect(texts(find(copy.render(), "project-p1"))).toEqual(["SH", "shop", "2", "1"]);
+  env.calls.length = 0;
+  click(find(copy.render(), "fold-p1"));
+  await flush();
+  expect(rows(copy)).toEqual(["p1", "SHOP-1", "SHOP-2"]);
+  const dot = (id: string) => find(find(copy.render(), `row-${id}`), "run-dot-running");
+  expect(dot("SHOP-1")).toBeDefined();
+  expect(dot("SHOP-2")).toBeUndefined();
+  expect(env.calls.filter((c) => c.fn === "fetch")).toEqual([]);
+});
+
 test("the arrow only folds; the row opens the project", async () => {
   const copy = await tree();
   click(find(copy.render(), "fold-p1"));

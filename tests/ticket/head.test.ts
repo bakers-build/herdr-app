@@ -16,7 +16,7 @@ beforeEach(async () => {
   resetMod();
 });
 
-const detail = (o: any = {}, runs: any[] = [{ closed: false }]) => ({
+const detail = (o: any = {}, runs: any[] = [{ state: "running", closed: false }]) => ({
   ticket: { identifier: "SHOP-41", state: "working", frozen: false, ...o },
   runs,
 });

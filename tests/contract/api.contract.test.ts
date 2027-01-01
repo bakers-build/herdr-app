@@ -9,6 +9,8 @@ const URL = process.env.BAKERS_CONTRACT_URL ?? "";
 const KEY = process.env.BAKERS_CONTRACT_KEY ?? "";
 const PROJECT = process.env.BAKERS_CONTRACT_PROJECT ?? "";
 const TICKET = process.env.BAKERS_CONTRACT_TICKET ?? "";
+/** An open ticket whose only run is expired and not closed. */
+const EXPIRED = process.env.BAKERS_CONTRACT_EXPIRED ?? "";
 
 // The harness replaces the global fetch with a stub; keep the real one for the server.
 const realFetch = globalThis.fetch;
@@ -226,9 +228,10 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
     expect(Array.isArray(runners)).toBe(true);
   });
 
+  const ACTIVE = ["claimed", "running"];
   const byUuid = (a: any, b: any) => String(a.uuid ?? a.id).localeCompare(String(b.uuid ?? b.id));
 
-  test("the sparse list keeps what the list reads, and listRuns equals include=runs", async () => {
+  test("the sparse list keeps what the list reads, and listRuns equals the active ones of include=runs", async () => {
     const list = await tickets.listOpen();
     expect(list.length).toBeGreaterThan(0);
     for (const t of list) {
@@ -253,7 +256,7 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
     let withRuns = 0;
     for (const t of full) {
       const expected = (t.runs ?? [])
-        .filter((r: any) => r.state)
+        .filter((r: any) => ACTIVE.includes(r.state))
         .map((r: any) => ({
           uuid: r.id,
           state: r.state,
@@ -278,9 +281,10 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
     process.stdout.write(`contract: ${withRuns} of ${some.length} listed tickets have runs\n`);
   });
 
-  test("readTicket gives a ticket the runs listRuns gives it, owners included", async () => {
+  test("readTicket gives a ticket the active runs listRuns gives it, owners included", async () => {
     const facts = (runs: any[]) =>
       runs
+        .filter((r) => ACTIVE.includes(r.state))
         .map(({ uuid, state, closed, owner }: any) => ({ uuid, state, closed, owner }))
         .sort(byUuid);
     const listed: Map<string, any[]> = await tickets.listRuns();
@@ -292,6 +296,16 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
     expect(compared.some(([, runs]) => owned(runs))).toBe(true);
     for (const [ticket, runs] of compared)
       expect(facts((await tickets.readTicket(ticket)).runs)).toEqual(facts(runs));
+  });
+
+  test("an expired run that is not closed comes with the ticket's own read, not with the list", async () => {
+    const { runs } = await tickets.readTicket(EXPIRED);
+    expect(runs).toMatchObject([{ state: "expired", closed: false }]);
+    expect((await tickets.listRuns()).has(EXPIRED)).toBe(false);
+    const { tickets: rows, ended } = await tickets.changedTickets({ tickets: 0, runs: 0 });
+    const { uuid, state, closed, ended_at } = runs[0];
+    expect(ended.get(EXPIRED)).toEqual([{ uuid, state, closed, ended_at }]);
+    expect(rows.find((t: any) => t.id === EXPIRED).runs).toEqual([]);
   });
 
   test("the bb_run/ticket search by project, closed and identifier with a fieldset is accepted", async () => {
@@ -615,7 +629,11 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
       expect(order(byId.get(t.id))).toEqual(order({ ...t, runs: runs.get(t.id) ?? [] }));
     expect(all.newest).toEqual(await tickets.newestChange());
     const none = { tickets: NEVER, runs: NEVER };
-    expect(await tickets.changedTickets(none)).toEqual({ tickets: [], newest: none });
+    expect(await tickets.changedTickets(none)).toEqual({
+      tickets: [],
+      ended: new Map(),
+      newest: none,
+    });
   });
 
   test("a ticket read on its own draws the row a round draws", async () => {

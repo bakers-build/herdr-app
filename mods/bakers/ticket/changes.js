@@ -1,5 +1,6 @@
 // ticket/changes: what a round of changes means for what is held. Pure: no reads, no store.
 import { toMs } from "../core/format.js";
+import { isActiveRun } from "./rules.js";
 
 /** @typedef {import("./model.js").Ticket} Ticket */
 
@@ -28,12 +29,13 @@ const OWN = ["executor", "folder", "runtime", "machine"];
 const sorted = (list) => [...(list ?? [])].sort();
 
 /** A row as it compares: what the list reads and no more. A ticket read on its own knows more, such as
- *  a run's folder, and the server lists terms and runs in any order. @param {any} t */
+ *  a run's folder and the ended runs, and the server lists terms and runs in any order. @param {any} t */
 const comparable = (t) => [
   ...FACTS.map((k) => t[k] ?? null),
   sorted(t.labels),
   sorted(t.blockers),
-  [...(t.runs ?? [])]
+  (t.runs ?? [])
+    .filter(isActiveRun)
     .sort((/** @type {any} */ a, /** @type {any} */ b) => (a.uuid < b.uuid ? -1 : 1))
     .map((/** @type {any} */ run) =>
       Object.entries(run)
@@ -44,6 +46,20 @@ const comparable = (t) => [
 
 /** Whether two reads of a ticket draw the same row. @param {Ticket} a @param {Ticket} b */
 export const sameRow = (a, b) => JSON.stringify(comparable(a)) === JSON.stringify(comparable(b));
+
+/** Whether a ticket's runs lack one of those ended, or hold it as it was before its end.
+ *  @param {any[]} runs @param {import("./repository.js").Ended[]} ended */
+export const lacksEnd = (runs, ended) =>
+  ended.some(
+    (e) =>
+      !runs.some(
+        (r) =>
+          r.uuid === e.uuid &&
+          r.state === e.state &&
+          r.closed === e.closed &&
+          r.ended_at === e.ended_at,
+      ),
+  );
 
 /** @param {any} r a record */
 const closedAt = (r) => toMs(r.closedDate) ?? 0;

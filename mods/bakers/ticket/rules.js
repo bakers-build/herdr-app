@@ -1,5 +1,6 @@
 // ticket/rules: what a ticket means, independent of how it is shown.
 import { toMs } from "../core/format.js";
+import { ACTIVE_RUN_STATES } from "../runner/model.js";
 
 export const STATES = ["qualification", "plan", "working", "review"];
 export const ALL_STATES = [...STATES, "done", "cancelled"];
@@ -39,10 +40,13 @@ export function since(runs) {
   return started.length ? Math.max(...started) : null;
 }
 
-/** The run that is going on, if any: the newest open one, so every read order agrees. @param {any[]} runs */
+/** Whether a run is going on; an expired one has ended. @param {any} run */
+export const isActiveRun = (run) => ACTIVE_RUN_STATES.includes(run?.state);
+
+/** The run that is going on, if any: the newest active one, so every read order agrees. @param {any[]} runs */
 export const activeRun = (runs) =>
   (runs ?? [])
-    .filter((r) => !r.closed)
+    .filter(isActiveRun)
     .reduce(
       (best, r) => (best && (toMs(r.started_at) ?? 0) <= (toMs(best.started_at) ?? 0) ? best : r),
       null,
@@ -53,7 +57,7 @@ export const activeRun = (runs) =>
 export const runOwners = (runs) => [
   ...new Set(
     (runs ?? [])
-      .filter((r) => !r.closed)
+      .filter(isActiveRun)
       .map((r) => r.owner)
       .filter(Boolean),
   ),

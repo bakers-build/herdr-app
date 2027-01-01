@@ -2,7 +2,7 @@
 // ticket page (ticket/placement.js): its text (description, and the newest acceptance, plan and summary
 // comment), the comments and the runs. Its properties: presenter/properties.js.
 import { age, agentName, dateTime, duration, toMs } from "../../core/format.js";
-import { activeRun } from "../rules.js";
+import { activeRun, isActiveRun } from "../rules.js";
 import { comments } from "./full.js";
 
 /** The web's link kinds (bb_core LinkKind::KINDS). */
@@ -84,16 +84,14 @@ function runList(runs, now, reason) {
     .sort((a, b) => began(b) - began(a))
     .map((r) => {
       const [start, end] = [toMs(r.started_at), toMs(r.ended_at)];
+      const active = isActiveRun(r);
       /** @type {[string, string][]} */
       const facts = [
         ["Result", r.state ?? ""],
         ["Agent", agentName(r.agent)],
         ["Started", dateTime(start)],
-        ["Ended", r.closed ? dateTime(end) : "Still running"],
-        [
-          "Duration",
-          start === null ? "" : duration((r.closed ? (end ?? Number.NaN) : now) - start),
-        ],
+        ["Ended", active ? "Still running" : dateTime(end)],
+        ["Duration", start === null ? "" : duration((active ? now : (end ?? Number.NaN)) - start)],
       ];
       return {
         key: r.uuid,

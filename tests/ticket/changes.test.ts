@@ -51,6 +51,13 @@ test("labels, blockers or runs in another order are none", () => {
   expect(sameRow(row(), other)).toBe(true);
 });
 
+test("ended runs make no other row", () => {
+  const ended = [run("r0", { state: "done", closed: true }), run("r9", { state: "expired" })];
+  const other = row({ runs: [...ended, run("r1"), run("r2")] });
+  expect(sameRow(row(), other)).toBe(true);
+  expect(sameRow(other, row())).toBe(true);
+});
+
 test("a run's state is one, and so is any fact of the row", () => {
   expect(sameRow(row(), row({ runs: [run("r1", { state: "done" }), run("r2")] }))).toBe(false);
   expect(sameRow(row(), row({ runs: [run("r1")] }))).toBe(false);
