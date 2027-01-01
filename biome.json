@@ -12,7 +12,8 @@
       "!node_modules",
       "!.bakers",
       "!**/*.md",
-      "!design/design-tokens.yml"
+      "!design/design-tokens.yml",
+      "!design/redesign"
     ]
   },
   "formatter": {

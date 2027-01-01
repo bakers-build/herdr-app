@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Status ändern</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&amp;family=Spline+Sans+Mono:wght@400;500&amp;family=Spline+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+
+<div style="width: 460px; box-sizing: border-box; overflow: hidden; border: 1px solid #e0d6c4; border-radius: 6px; background: #fffdf8; color: #2b2116; font-family: 'Spline Sans', sans-serif; font-size: 13px; line-height: 1.385">
+<div style="display: flex; flex-direction: column; background: #fffdf8; font-family: 'Spline Sans', sans-serif; font-weight: 400; gap: 12px; line-height: 1.385; color: #2b2116; font-size: 13px; width: 100%; padding: 20px; box-sizing: border-box; height: auto">
+<div style="font-family: 'Spline Sans', sans-serif; font-weight: 700; line-height: 1.333; font-size: 15px">Move SHOP-41 to review?</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<div style="display: flex; align-items: center; font-family: 'Spline Sans', sans-serif; font-weight: 600; gap: 4px; height: 24px; line-height: 1.273; border-radius: 999px; font-size: 11px; border: 1px solid #e0d6c4; padding: 0 8px; box-sizing: border-box">working</div><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px; flex: none"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+<div style="display: flex; align-items: center; font-family: 'Spline Sans', sans-serif; font-weight: 600; gap: 4px; height: 24px; line-height: 1.273; border-radius: 999px; font-size: 11px; border: 1px solid #2b2116; padding: 0 8px; box-sizing: border-box">review</div></div>
+<div style="color: #63584a">The review run or a reviewer checks the branch of SHOP-41. You can move it back to working later.</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="font-family: 'Spline Sans', sans-serif; font-weight: 400; line-height: 1.333; color: #63584a; font-size: 12px">Comment, optional, posted with the change</div>
+<div style="background: #fffdf8; font-family: 'Spline Sans', sans-serif; font-weight: 400; line-height: 1.385; border-radius: 7px; color: #2b2116; font-size: 13px; border: 1px solid #e0d6c4; padding: 8px"><textarea rows="5" aria-label="Text" placeholder="" style="width: 100%; min-width: 0; padding: 0; border: none; outline: none; background: transparent; font: inherit; color: inherit; display: block; resize: none"></textarea></div></div>
+<div style="display: flex; align-items: center; gap: 8px; justify-content: flex-end; padding: 4px 0 0 0">
+<div style="flex: 1 1 0%; font-family: 'Spline Sans', sans-serif; font-weight: 400; line-height: 1.273; color: #63584a; font-size: 11px">Esc keeps it in working</div>
+<button type="button" style="margin: 0; font: inherit; text-align: left; font-family: 'Spline Sans', sans-serif; font-size: 12px; font-weight: 400; line-height: 1.333; display: flex; align-items: center; background: #fffdf8; flex: none; height: 28px; border-radius: 7px; color: #2b2116; border: 1px solid #e0d6c4; padding: 0 8px; box-sizing: border-box; cursor: pointer">Keep in working</button>
+<button type="button" style="margin: 0; border: none; font: inherit; text-align: left; font-family: 'Spline Sans', sans-serif; font-size: 12px; font-weight: 600; line-height: 1.333; display: flex; align-items: center; background: #2b2116; flex: none; height: 28px; border-radius: 7px; color: #ffffff; padding: 0 12px; box-sizing: border-box; cursor: pointer">Move to review</button></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":460,"height":330}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

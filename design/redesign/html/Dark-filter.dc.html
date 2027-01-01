@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Filter</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&amp;family=Spline+Sans+Mono:wght@400;500&amp;family=Spline+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+
+<div style="width: 240px; box-sizing: border-box; overflow: hidden; border: 1px solid #45372a; border-radius: 6px; background: #221a11; color: #f5ebda; font-family: 'Spline Sans', sans-serif; font-size: 13px; line-height: 1.385">
+<div style="display: flex; flex-direction: column; background: #221a11; font-family: 'Spline Sans', sans-serif; font-weight: 400; line-height: 1.385; color: #f5ebda; font-size: 13px; width: 240px; padding: 4px; box-sizing: border-box; height: auto">
+<div style="position: relative">
+<div style="display: flex; flex-direction: column; max-height: 320px">
+<button type="button" style="margin: 0; border: none; font: inherit; color: inherit; text-align: left; display: flex; align-items: center; background: #3a2e20; gap: 8px; justify-content: space-between; border-radius: 5px; padding: 4px 8px; cursor: pointer">
+<div style="display: flex; align-items: center; gap: 4px">State</div></button>
+<button type="button" style="margin: 0; border: none; background: none; font: inherit; color: inherit; text-align: left; display: flex; align-items: center; gap: 8px; justify-content: space-between; border-radius: 5px; padding: 4px 8px; cursor: pointer">
+<div style="display: flex; align-items: center; gap: 4px">Label</div></button>
+<button type="button" style="margin: 0; border: none; background: none; font: inherit; color: inherit; text-align: left; display: flex; align-items: center; gap: 8px; justify-content: space-between; border-radius: 5px; padding: 4px 8px; cursor: pointer">
+<div style="display: flex; align-items: center; gap: 4px">Type</div></button>
+<button type="button" style="margin: 0; border: none; background: none; font: inherit; color: inherit; text-align: left; display: flex; align-items: center; gap: 8px; justify-content: space-between; border-radius: 5px; padding: 4px 8px; cursor: pointer">
+<div style="display: flex; align-items: center; gap: 4px">Mine</div></button>
+<button type="button" style="margin: 0; border: none; background: none; font: inherit; color: inherit; text-align: left; display: flex; align-items: center; gap: 8px; justify-content: space-between; border-radius: 5px; padding: 4px 8px; cursor: pointer">
+<div style="display: flex; align-items: center; gap: 4px">My runs</div></button>
+<button type="button" style="margin: 0; border: none; background: none; font: inherit; color: inherit; text-align: left; display: flex; align-items: center; gap: 8px; justify-content: space-between; border-radius: 5px; padding: 4px 8px; cursor: pointer">
+<div style="display: flex; align-items: center; gap: 4px">Project</div></button></div></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":240,"height":166}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

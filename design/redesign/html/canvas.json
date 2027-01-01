@@ -1,0 +1,562 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Dark-SHOP-41-comments.dc.html": {
+      "h": 900,
+      "page": "dunkel",
+      "title": "Ticket, Comments",
+      "w": 1440,
+      "x": 3040,
+      "y": 0
+    },
+    "Dark-SHOP-41-properties.dc.html": {
+      "h": 900,
+      "page": "dunkel",
+      "title": "Ticket, Properties",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "Dark-SHOP-41-run.dc.html": {
+      "h": 900,
+      "page": "dunkel",
+      "title": "Ticket, Run",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "Dark-SHOP-41-testing.dc.html": {
+      "h": 900,
+      "page": "dunkel",
+      "title": "Ticket, Testing",
+      "w": 1440,
+      "x": 4560,
+      "y": 0
+    },
+    "Dark-SHOP-59-properties.dc.html": {
+      "h": 900,
+      "page": "dunkel",
+      "title": "Ticket in Review",
+      "w": 1440,
+      "x": 6080,
+      "y": 0
+    },
+    "Dark-Tokens.dc.html": {
+      "h": 960,
+      "page": "dunkel",
+      "title": "Farben, Schrift, Komponenten",
+      "w": 1440,
+      "x": 0,
+      "y": 3904
+    },
+    "Dark-dialog-cancel.dc.html": {
+      "h": 222,
+      "page": "dunkel",
+      "title": "Run abbrechen",
+      "w": 460,
+      "x": 3280,
+      "y": 2520
+    },
+    "Dark-dialog-create.dc.html": {
+      "h": 342,
+      "page": "dunkel",
+      "title": "Neues Ticket",
+      "w": 460,
+      "x": 1120,
+      "y": 2520
+    },
+    "Dark-dialog-edit-type.dc.html": {
+      "h": 422,
+      "page": "dunkel",
+      "title": "Ticket bearbeiten, Type offen",
+      "w": 460,
+      "x": 2200,
+      "y": 2520
+    },
+    "Dark-dialog-edit.dc.html": {
+      "h": 310,
+      "page": "dunkel",
+      "title": "Ticket bearbeiten",
+      "w": 460,
+      "x": 1660,
+      "y": 2520
+    },
+    "Dark-dialog-freeze.dc.html": {
+      "h": 154,
+      "page": "dunkel",
+      "title": "Ticket einfrieren",
+      "w": 460,
+      "x": 3820,
+      "y": 2520
+    },
+    "Dark-dialog-state.dc.html": {
+      "h": 330,
+      "page": "dunkel",
+      "title": "Status ändern",
+      "w": 460,
+      "x": 2740,
+      "y": 2520
+    },
+    "Dark-dialog-thread-create.dc.html": {
+      "h": 282,
+      "page": "dunkel",
+      "title": "Neuer Thread",
+      "w": 460,
+      "x": 640,
+      "y": 3262
+    },
+    "Dark-dialog-thread-end.dc.html": {
+      "h": 136,
+      "page": "dunkel",
+      "title": "Thread beenden",
+      "w": 460,
+      "x": 1180,
+      "y": 3262
+    },
+    "Dark-filter.dc.html": {
+      "h": 166,
+      "page": "dunkel",
+      "title": "Filter",
+      "w": 240,
+      "x": 1720,
+      "y": 3262
+    },
+    "Dark-goto.dc.html": {
+      "h": 272,
+      "page": "dunkel",
+      "title": "Zu Ticket springen",
+      "w": 480,
+      "x": 560,
+      "y": 2520
+    },
+    "Dark-open-dialog-create.dc.html": {
+      "h": 900,
+      "page": "dunkel",
+      "title": "Neues Ticket offen",
+      "w": 1440,
+      "x": 9120,
+      "y": 0
+    },
+    "Dark-open-palette.dc.html": {
+      "h": 900,
+      "page": "dunkel",
+      "title": "Aktionen offen",
+      "w": 1440,
+      "x": 7600,
+      "y": 0
+    },
+    "Dark-open-project-actions.dc.html": {
+      "h": 900,
+      "page": "dunkel",
+      "title": "Projekt, Actions offen",
+      "w": 1440,
+      "x": 4560,
+      "y": 1260
+    },
+    "Dark-p1-project-properties.dc.html": {
+      "h": 900,
+      "page": "dunkel",
+      "title": "Projekt, Properties",
+      "w": 1440,
+      "x": 3040,
+      "y": 1260
+    },
+    "Dark-p1-runs.dc.html": {
+      "h": 900,
+      "page": "dunkel",
+      "title": "Projekt, Runs",
+      "w": 1440,
+      "x": 1520,
+      "y": 1260
+    },
+    "Dark-p1-threads.dc.html": {
+      "h": 900,
+      "page": "dunkel",
+      "title": "Projekt, Threads",
+      "w": 1440,
+      "x": 0,
+      "y": 1260
+    },
+    "Dark-palette.dc.html": {
+      "h": 622,
+      "page": "dunkel",
+      "title": "Aktionen",
+      "w": 480,
+      "x": 0,
+      "y": 2520
+    },
+    "Dark-picker-labels.dc.html": {
+      "h": 198,
+      "page": "dunkel",
+      "title": "Labels wählen",
+      "w": 280,
+      "x": 2040,
+      "y": 3262
+    },
+    "Dark-spaces.dc.html": {
+      "h": 236,
+      "page": "dunkel",
+      "title": "Spaces",
+      "w": 560,
+      "x": 0,
+      "y": 3262
+    },
+    "Light-SHOP-41-comments.dc.html": {
+      "h": 900,
+      "page": "hell",
+      "title": "Ticket, Comments",
+      "w": 1440,
+      "x": 3040,
+      "y": 0
+    },
+    "Light-SHOP-41-properties.dc.html": {
+      "h": 900,
+      "page": "hell",
+      "title": "Ticket, Properties",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "Light-SHOP-41-testing.dc.html": {
+      "h": 900,
+      "page": "hell",
+      "title": "Ticket, Testing",
+      "w": 1440,
+      "x": 4560,
+      "y": 0
+    },
+    "Light-SHOP-59-properties.dc.html": {
+      "h": 900,
+      "page": "hell",
+      "title": "Ticket in Review",
+      "w": 1440,
+      "x": 6080,
+      "y": 0
+    },
+    "Light-Tokens.dc.html": {
+      "h": 960,
+      "page": "hell",
+      "title": "Farben, Schrift, Komponenten",
+      "w": 1440,
+      "x": 0,
+      "y": 3904
+    },
+    "Light-dialog-cancel.dc.html": {
+      "h": 222,
+      "page": "hell",
+      "title": "Run abbrechen",
+      "w": 460,
+      "x": 3280,
+      "y": 2520
+    },
+    "Light-dialog-create.dc.html": {
+      "h": 342,
+      "page": "hell",
+      "title": "Neues Ticket",
+      "w": 460,
+      "x": 1120,
+      "y": 2520
+    },
+    "Light-dialog-edit-type.dc.html": {
+      "h": 422,
+      "page": "hell",
+      "title": "Ticket bearbeiten, Type offen",
+      "w": 460,
+      "x": 2200,
+      "y": 2520
+    },
+    "Light-dialog-edit.dc.html": {
+      "h": 310,
+      "page": "hell",
+      "title": "Ticket bearbeiten",
+      "w": 460,
+      "x": 1660,
+      "y": 2520
+    },
+    "Light-dialog-freeze.dc.html": {
+      "h": 154,
+      "page": "hell",
+      "title": "Ticket einfrieren",
+      "w": 460,
+      "x": 3820,
+      "y": 2520
+    },
+    "Light-dialog-state.dc.html": {
+      "h": 330,
+      "page": "hell",
+      "title": "Status ändern",
+      "w": 460,
+      "x": 2740,
+      "y": 2520
+    },
+    "Light-dialog-thread-create.dc.html": {
+      "h": 282,
+      "page": "hell",
+      "title": "Neuer Thread",
+      "w": 460,
+      "x": 640,
+      "y": 3262
+    },
+    "Light-dialog-thread-end.dc.html": {
+      "h": 136,
+      "page": "hell",
+      "title": "Thread beenden",
+      "w": 460,
+      "x": 1180,
+      "y": 3262
+    },
+    "Light-filter.dc.html": {
+      "h": 166,
+      "page": "hell",
+      "title": "Filter",
+      "w": 240,
+      "x": 1720,
+      "y": 3262
+    },
+    "Light-goto.dc.html": {
+      "h": 272,
+      "page": "hell",
+      "title": "Zu Ticket springen",
+      "w": 480,
+      "x": 560,
+      "y": 2520
+    },
+    "Light-open-dialog-create.dc.html": {
+      "h": 900,
+      "page": "hell",
+      "title": "Neues Ticket offen",
+      "w": 1440,
+      "x": 9120,
+      "y": 0
+    },
+    "Light-open-palette.dc.html": {
+      "h": 900,
+      "page": "hell",
+      "title": "Aktionen offen",
+      "w": 1440,
+      "x": 7600,
+      "y": 0
+    },
+    "Light-open-project-actions.dc.html": {
+      "h": 900,
+      "page": "hell",
+      "title": "Projekt, Actions offen",
+      "w": 1440,
+      "x": 4560,
+      "y": 1260
+    },
+    "Light-p1-project-properties.dc.html": {
+      "h": 900,
+      "page": "hell",
+      "title": "Projekt, Properties",
+      "w": 1440,
+      "x": 3040,
+      "y": 1260
+    },
+    "Light-p1-runs.dc.html": {
+      "h": 900,
+      "page": "hell",
+      "title": "Projekt, Runs",
+      "w": 1440,
+      "x": 1520,
+      "y": 1260
+    },
+    "Light-p1-threads.dc.html": {
+      "h": 900,
+      "page": "hell",
+      "title": "Projekt, Threads",
+      "w": 1440,
+      "x": 0,
+      "y": 1260
+    },
+    "Light-palette.dc.html": {
+      "h": 622,
+      "page": "hell",
+      "title": "Aktionen",
+      "w": 480,
+      "x": 0,
+      "y": 2520
+    },
+    "Light-picker-labels.dc.html": {
+      "h": 198,
+      "page": "hell",
+      "title": "Labels wählen",
+      "w": 280,
+      "x": 2040,
+      "y": 3262
+    },
+    "Light-spaces.dc.html": {
+      "h": 236,
+      "page": "hell",
+      "title": "Spaces",
+      "w": 560,
+      "x": 0,
+      "y": 3262
+    },
+    "Main.dc.html": {
+      "h": 900,
+      "page": "hell",
+      "title": "Ticket, Run",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    }
+  },
+  "createdOnFiles": {
+    "at": "2027-01-01T01:42:05Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "page": "hell",
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "hell-0",
+    "hell-1",
+    "hell-o",
+    "hell-c",
+    "dunkel-0",
+    "dunkel-1",
+    "dunkel-o",
+    "dunkel-c"
+  ],
+  "notes": {
+    "dunkel-0": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "dunkel",
+      "text": "Ticket",
+      "w": 240,
+      "x": 0,
+      "y": -240
+    },
+    "dunkel-1": {
+      "kind": "title1",
+      "maxW": 6000,
+      "page": "dunkel",
+      "text": "Projekt",
+      "w": 240,
+      "x": 0,
+      "y": 1020
+    },
+    "dunkel-c": {
+      "kind": "title1",
+      "maxW": 1440,
+      "page": "dunkel",
+      "text": "Farben, Schrift, Komponenten",
+      "w": 240,
+      "x": 0,
+      "y": 3664
+    },
+    "dunkel-o": {
+      "kind": "title1",
+      "maxW": 3700,
+      "page": "dunkel",
+      "text": "Dialoge und Menüs",
+      "w": 240,
+      "x": 0,
+      "y": 2280
+    },
+    "hell-0": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "hell",
+      "text": "Ticket",
+      "w": 240,
+      "x": 0,
+      "y": -240
+    },
+    "hell-1": {
+      "kind": "title1",
+      "maxW": 6000,
+      "page": "hell",
+      "text": "Projekt",
+      "w": 240,
+      "x": 0,
+      "y": 1020
+    },
+    "hell-c": {
+      "kind": "title1",
+      "maxW": 1440,
+      "page": "hell",
+      "text": "Farben, Schrift, Komponenten",
+      "w": 240,
+      "x": 0,
+      "y": 3664
+    },
+    "hell-o": {
+      "kind": "title1",
+      "maxW": 3700,
+      "page": "hell",
+      "text": "Dialoge und Menüs",
+      "w": 240,
+      "x": 0,
+      "y": 2280
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Light-SHOP-41-properties.dc.html",
+    "Light-SHOP-41-comments.dc.html",
+    "Light-SHOP-41-testing.dc.html",
+    "Light-SHOP-59-properties.dc.html",
+    "Light-open-palette.dc.html",
+    "Light-open-dialog-create.dc.html",
+    "Light-p1-threads.dc.html",
+    "Light-p1-runs.dc.html",
+    "Light-p1-project-properties.dc.html",
+    "Light-open-project-actions.dc.html",
+    "Light-palette.dc.html",
+    "Light-goto.dc.html",
+    "Light-dialog-create.dc.html",
+    "Light-dialog-edit.dc.html",
+    "Light-dialog-edit-type.dc.html",
+    "Light-dialog-state.dc.html",
+    "Light-dialog-cancel.dc.html",
+    "Light-dialog-freeze.dc.html",
+    "Light-spaces.dc.html",
+    "Light-dialog-thread-create.dc.html",
+    "Light-dialog-thread-end.dc.html",
+    "Light-filter.dc.html",
+    "Light-picker-labels.dc.html",
+    "Light-Tokens.dc.html",
+    "Dark-SHOP-41-run.dc.html",
+    "Dark-SHOP-41-properties.dc.html",
+    "Dark-SHOP-41-comments.dc.html",
+    "Dark-SHOP-41-testing.dc.html",
+    "Dark-SHOP-59-properties.dc.html",
+    "Dark-open-palette.dc.html",
+    "Dark-open-dialog-create.dc.html",
+    "Dark-p1-threads.dc.html",
+    "Dark-p1-runs.dc.html",
+    "Dark-p1-project-properties.dc.html",
+    "Dark-open-project-actions.dc.html",
+    "Dark-palette.dc.html",
+    "Dark-goto.dc.html",
+    "Dark-dialog-create.dc.html",
+    "Dark-dialog-edit.dc.html",
+    "Dark-dialog-edit-type.dc.html",
+    "Dark-dialog-state.dc.html",
+    "Dark-dialog-cancel.dc.html",
+    "Dark-dialog-freeze.dc.html",
+    "Dark-spaces.dc.html",
+    "Dark-dialog-thread-create.dc.html",
+    "Dark-dialog-thread-end.dc.html",
+    "Dark-filter.dc.html",
+    "Dark-picker-labels.dc.html",
+    "Dark-Tokens.dc.html"
+  ],
+  "pages": [
+    {
+      "id": "hell",
+      "name": "Hell"
+    },
+    {
+      "id": "dunkel",
+      "name": "Dunkel"
+    }
+  ],
+  "title": "herdr-app"
+}
