@@ -5,6 +5,7 @@
 
 import { join } from "node:path";
 import { CONTRACT_SERVER, startServer } from "../server/bakers-server";
+import { drushScript } from "../server/prepare";
 
 const HERE = import.meta.dir;
 
@@ -16,6 +17,8 @@ if (import.meta.main) {
       port: Number(process.env.CONTRACT_PORT ?? CONTRACT_SERVER.port),
       log: (s) => process.stdout.write(`contract: ${s}\n`),
     });
+    const args = `${server.project} ${server.ticket}`;
+    const expired = drushScript(CONTRACT_SERVER.name, "expired.php", args, "an expired run");
     // A real server answers slower than the stubs, under emulation (arm64 hosts) much slower.
     const r = Bun.spawnSync(["bun", "test", "--timeout", "60000", join(HERE)], {
       env: {
@@ -24,6 +27,7 @@ if (import.meta.main) {
         BAKERS_CONTRACT_KEY: server.key,
         BAKERS_CONTRACT_PROJECT: server.project,
         BAKERS_CONTRACT_TICKET: server.ticket,
+        BAKERS_CONTRACT_EXPIRED: expired,
       },
       stdout: "inherit",
       stderr: "inherit",

@@ -46,7 +46,10 @@ test("runTerminal skips a finished run", () => {
   expect(terminal.runTerminal("SHOP-41")).toBeUndefined();
 });
 
-const active = { runs: [{ uuid: "r1", closed: false }], claim_machine: "studio-mac" };
+const active = {
+  runs: [{ uuid: "r1", state: "running", closed: false }],
+  claim_machine: "studio-mac",
+};
 
 test("runReason names a machine Herdr is not connected to", () => {
   env.machines = [{ name: null, layout: "ready" }];
@@ -87,7 +90,7 @@ test("runReason: a machine Herdr has under another name is connected", () => {
 });
 
 const foreign = (executor: string | null, closed = false) => ({
-  runs: [{ uuid: "r1", closed, executor }],
+  runs: [{ uuid: "r1", state: closed ? "done" : "running", closed, executor }],
   claim_machine: "studio-mac", // Herdr is not connected to it
 });
 

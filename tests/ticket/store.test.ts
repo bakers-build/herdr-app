@@ -3,7 +3,7 @@ import { reset } from "../harness";
 
 const { version }: any = await import("../../mods/bakers/core/signal.js");
 const { createStore } = await import("../../mods/bakers/ticket/store.js");
-const { onMyRunner, runOwners } = await import("../../mods/bakers/ticket/rules.js");
+const { activeRun, onMyRunner, runOwners } = await import("../../mods/bakers/ticket/rules.js");
 const format = await import("../../mods/bakers/core/format.js");
 
 beforeEach(reset);
@@ -147,14 +147,24 @@ function fakeApi(over: any = {}) {
 test("runOwners: whose runners the active runs of a ticket are on, each once", () => {
   expect(
     runOwners([
-      { closed: false, owner: "a" },
-      { closed: false, owner: "a" },
-      { closed: true, owner: "b" },
-      { closed: false, owner: null },
-      { closed: false, owner: "c" },
+      { state: "running", owner: "a" },
+      { state: "running", owner: "a" },
+      { state: "done", owner: "b" },
+      { state: "running", owner: null },
+      { state: "running", owner: "c" },
     ]),
   ).toEqual(["a", "c"]);
   expect(runOwners([])).toEqual([]);
+});
+
+test("an expired run is not active, although the server leaves it open", () => {
+  const expired = { state: "expired", closed: false, owner: "a" };
+  expect(activeRun([expired])).toBeNull();
+  expect(runOwners([expired])).toEqual([]);
+  for (const state of ["claimed", "running"]) {
+    expect(activeRun([expired, { ...expired, state }])).toMatchObject({ state });
+    expect(runOwners([{ ...expired, state }])).toEqual(["a"]);
+  }
 });
 
 test("onMyRunner: one active run on a runner of mine is enough; unknown is no match", () => {
@@ -386,7 +396,7 @@ test("a refresh answering after a newer one is dropped; the newer rows stay", as
 
 test("a record carries its project; myRuns() counts every project, oldest first", async () => {
   const mine = (min: number) => [
-    { uuid: `r${min}`, started_at: (NOW - min * 60000) / 1000, closed: false, owner: "u-me" },
+    { uuid: `r${min}`, started_at: (NOW - min * 60000) / 1000, state: "running", owner: "u-me" },
   ];
   const api = fakeApi({
     currentUser,

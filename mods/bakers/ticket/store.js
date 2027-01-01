@@ -1,11 +1,12 @@
 // ticket/store: the open tickets of every readable project, in memory, shared by every copy of
 // the mod (created on first use, never at module top level, AGENTS.md). A refresh reads the open tickets with the
-// selected one (also when closed), and their runs, and derives from them since when each runs and
+// selected one (also when closed), and their active runs, and derives from them since when each runs and
 // whose runners the active runs are on. Beside them it reads the catalogs
 // (labels and ticket types) of every readable workspace, for the menus and the label picker, in the background: the tickets never wait for them, a failed read is kept as its error, and onCatalog tells when
 // one lands. After a change one ticket is read on its own (ticket), into the list and the details;
 // after a signal only what changed since the server's newest known change is (readChanges,
-// readComments). What is held of other tickets is then marked stale and read when it is opened.
+// readComments). The list holds active runs only; the ended ones are in the details, and a detail that
+// misses one a round names is stale. What is held of other tickets is then marked stale and read when it is opened.
 // Every list and ticket read takes a number when it begins; for each ticket the one that began
 // last wins, whatever order they answer in. A ticket has one read under way at a time.
 // Loads run in the long-lived copies (the tree, the open ticket, the window task): Herdr ends a closed
@@ -25,8 +26,16 @@ import { named } from "./model.js";
 import { seconds, toMs } from "../core/format.js";
 import { share, signal } from "../core/signal.js";
 import { anyAsked, asked, invalidate, serveAsked, serveIn } from "../core/stale.js";
-import { createGone, mergeComments, sameRow, without } from "./changes.js";
-import { activeRun, isClosed, onMyRunner, runOwners, since, waitsForRunner } from "./rules.js";
+import { createGone, lacksEnd, mergeComments, sameRow, without } from "./changes.js";
+import {
+  activeRun,
+  isActiveRun,
+  isClosed,
+  onMyRunner,
+  runOwners,
+  since,
+  waitsForRunner,
+} from "./rules.js";
 
 export { LOAD_TIMEOUT_MS };
 
@@ -288,7 +297,10 @@ export function createStore(api, options = {}) {
    *  others stay the same objects. @param {any[]} tickets */
   const place = (tickets) => {
     const rows = new Map(
-      tickets.map(({ comments: _comments, description: _description, ...row }) => [row.id, row]),
+      tickets.map(({ comments: _comments, description: _description, runs, ...row }) => [
+        row.id,
+        { ...row, runs: (runs ?? []).filter(isActiveRun) },
+      ]),
     );
     const read = new Set(rows.keys());
     const held = store.tickets.map((/** @type {any} */ t) => {
@@ -300,12 +312,14 @@ export function createStore(api, options = {}) {
   };
 
   /** What of a detail, held or being read, is stale until it is opened. @param {string} key
-   *  @param {"all" | "comments"} what @param {string} [id] its identifier: a first read may know no more */
+   *  @param {"all" | "comments"} what @param {string} [id] its identifier: a first read may know no more
+   *  @returns {boolean} whether all of it became stale with this */
   const mark = (key, what, id = key) => {
-    if (!details.has(key) && !underWay(key) && !underWay(id)) return;
-    if (marks.get(key) === "all") return;
+    if (!details.has(key) && !underWay(key) && !underWay(id)) return false;
+    if (marks.get(key) === "all") return false;
     marks.set(key, what);
     if (what === "all") outdated.set(key, (outdated.get(key) ?? 0) + 1);
+    return what === "all";
   };
 
   /** Why the ticket's last read failed, all of it. @param {string} id */
@@ -323,36 +337,53 @@ export function createStore(api, options = {}) {
   };
 
   /** Has a changed ticket's detail read: the selected one's now, another held one's when it is opened.
-   *  @param {any} ticket */
+   *  @param {any} ticket @returns {boolean} whether it waits for that since now */
   const outdate = (ticket) => {
-    if (tabs().includes(ticket.identifier)) store.ticket(ticket.id).catch(() => undefined);
-    else mark(ticket.id, "all", ticket.identifier);
+    if (!tabs().includes(ticket.identifier)) return mark(ticket.id, "all", ticket.identifier);
+    store.ticket(ticket.id).catch(() => undefined);
+    return false;
   };
 
-  /** Takes the tickets of a round. One that is as it was changes nothing, but it is as new as this
-   *  read. @param {any[]} answer @param {number} seq the round's number */
-  const take = (answer, seq) => {
-    const news = answer
+  /** Whether the ticket's detail lacks one of these ended runs, or has it as it was before; a first
+   *  read under way may lack any. One that came and went between two rounds changes no row.
+   *  @param {any} ticket @param {import("./repository.js").Ended[]} ended */
+  const missesEnd = (ticket, ended) => {
+    const detail = details.get(ticket.id);
+    if (!detail)
+      return ended.length > 0 && Boolean(underWay(ticket.id) ?? underWay(ticket.identifier));
+    return lacksEnd(detail.runs, ended);
+  };
+
+  /** Takes one ticket of a round. One that is as it was changes nothing, but it is as new as this read.
+   *  @param {any} ticket @param {import("./repository.js").Ended[]} ended @param {number} seq */
+  const takeOne = (ticket, ended, seq) => {
+    rowAt.set(ticket.id, seq);
+    const held = store.tickets.find((/** @type {any} */ t) => t.id === ticket.id);
+    const turns = turn(ticket, Boolean(held));
+    const before = held ?? details.get(ticket.id)?.ticket;
+    const same = Boolean(before) && sameRow(before, ticket);
+    // told once: an open Spaces dialog hears of it
+    const told = (!same || missesEnd(ticket, ended)) && outdate(ticket);
+    return { ticket, turns, told, moves: !same || Boolean(held) === leaves(ticket) };
+  };
+
+  /** Takes the tickets of a round. @param {any[]} answer
+   *  @param {Map<string, import("./repository.js").Ended[]>} ended by ticket
+   *  @param {number} seq the round's number */
+  const take = (answer, ended, seq) => {
+    const taken = answer
       .map((t) => named({ ...t, runs: left(t.runs, seq) }, names()))
-      .filter((t) => seq > Math.max(rowAt.get(t.id) ?? 0, listed));
-    const placed = [];
-    let turns = 0;
-    for (const ticket of news) {
-      rowAt.set(ticket.id, seq);
-      const held = store.tickets.find((/** @type {any} */ t) => t.id === ticket.id);
-      if (turn(ticket, Boolean(held))) turns += 1;
-      const before = held ?? details.get(ticket.id)?.ticket;
-      const same = Boolean(before) && sameRow(before, ticket);
-      if (!same) outdate(ticket);
-      if (!same || Boolean(held) === leaves(ticket)) placed.push(ticket);
-    }
+      .filter((t) => seq > Math.max(rowAt.get(t.id) ?? 0, listed))
+      .map((t) => takeOne(t, left(ended.get(t.id), seq) ?? [], seq));
+    const turns = taken.some((t) => t.turns);
+    const placed = taken.filter((t) => t.moves).map((t) => t.ticket);
     if (turns) turned.seq += 1;
     const drawn = placed.filter((t) => store.byId(t.id) || !leaves(t));
     if (drawn.length) {
       place(drawn);
       readNewCatalogs(drawn.filter((t) => !store.catalogs.has(workspaceOf(t.project))));
     }
-    if (turns || drawn.length) signal();
+    if (turns || drawn.length || taken.some((t) => t.told)) signal();
   };
 
   /** Takes a refresh's answer. A ticket whose own read or round began after it keeps what that brought.
@@ -554,12 +585,12 @@ export function createStore(api, options = {}) {
       const ago = (/** @type {number} */ s) => Math.max(0, s - OVERLAP_S);
       try {
         const since = { tickets: ago(from.tickets), runs: ago(from.runs) };
-        const { tickets, newest } = await api.changedTickets(since, named);
+        const { tickets, ended, newest } = await api.changedTickets(since, named);
         // what is known may have grown meanwhile, and an old answer never takes it back
         known = later(known ?? from, newest);
         const cleared = behind !== null && behind.at <= seq;
         if (cleared) behind = null;
-        take(tickets, seq);
+        take(tickets, ended, seq);
         if (cleared) signal();
       } catch (e) {
         store.fallBehind(e, seq);

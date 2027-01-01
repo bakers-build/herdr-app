@@ -36,7 +36,7 @@ const ticket = (id: string, project: string, runs: any[], extra: any = {}) => ({
 const TICKETS = [
   ticket("SHOP-1", "p1", [run("r1", "2026-07-02T10:00:00+00:00")]),
   ticket("SHOP-2", "p1", [run("r2", "2026-07-01T10:00:00+00:00")], { claim_machine: "studio-mac" }),
-  ticket("SHOP-3", "p1", [run("r3", "2026-07-01T10:00:00+00:00", { closed: true })]),
+  ticket("SHOP-3", "p1", [run("r3", "2026-07-01T10:00:00+00:00", { state: "done", closed: true })]),
   ticket("SHOP-4", "p1", []),
   ticket("API-1", "p2", [run("r4", "2026-07-01T10:00:00+00:00")]),
 ];
