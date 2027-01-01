@@ -190,7 +190,7 @@ test("the shown shell's tab is active when terminals() returns fresh objects", a
   const tree = (await header()).render();
   const active = await selected();
   expect(find(tree, "run-tab-2000").calls.bg).toEqual([active]);
-  expect(find(tree, "run-tab-2000").calls.font_semibold).toBeDefined();
+  expect(find(tree, "run-tab-2000").calls.font_weight).toEqual([600]);
   expect(find(tree, "run-tab-1000").calls.bg).not.toEqual([active]);
   expect(find(tree, "run-tab-agent").calls.bg).not.toEqual([active]);
 });

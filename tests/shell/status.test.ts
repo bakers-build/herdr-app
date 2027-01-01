@@ -22,7 +22,7 @@ test("status: My runs count and last update; a click goes to the tree on My runs
   expect(texts(root)).toEqual(["My runs 1", "updated 1m ago"]);
   const mine = findText(root, "My runs 1");
   expect(mine.calls.text_color).toEqual(["blocked"]);
-  expect(mine.calls.font_semibold).toBeDefined();
+  expect(mine.calls.font_weight).toEqual([600]);
   expect(root.calls.text_size).toEqual([11]);
   expect(env.shared["bakers.myRuns"]).toMatchObject({ count: 1, ids: ["SHOP-41"] });
   env.calls.length = 0;

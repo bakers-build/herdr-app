@@ -4,11 +4,11 @@ import { div } from "gpui-kit";
 import { h_flex, Input, InputState, Textarea, TextareaState, v_flex } from "gpui-base";
 
 import { heading } from "../components/text.js";
-import { tokens } from "../theme.js";
+import { radius, row, space, strong, tokens, type } from "../theme.js";
 
 /**
  * A field: { name, type: "input" | "textarea" | "checkbox" | "choice" | "multi", label?, heading?,
- * value?, placeholder?, rows?, size?, strong?, options?, one?, note? }. A choice holds one option,
+ * value?, placeholder?, rows?, style?, options?, one?, note? }. A choice holds one option,
  * a multi a list of them; there, options with the same one(option) exclude each other.
  */
 export class FormInputs {
@@ -79,20 +79,20 @@ function options(f, inputs) {
   };
   return h_flex()
     .flex_wrap()
-    .gap(6)
+    .gap(space.inline)
     .children(
       f.options.map((/** @type {string} */ o) => {
         const on = chosen().includes(o);
         return h_flex()
           .id(`${f.name}-${o}`)
-          .h(24)
-          .px(10)
+          .h(row.control_sm)
+          .px(space.inline)
           .items_center()
-          .rounded(12)
+          .rounded_full()
           .border(1)
           .border_color(on ? t.foreground : t.border)
-          .when(on, (el) => el.font_semibold())
-          .text_size(12)
+          .map(type.label)
+          .when(on, strong)
           .cursor_pointer()
           .on_click((_e, cx) => {
             state.set(f.name, pressed(o));
@@ -108,10 +108,14 @@ export function field(f, inputs) {
   const el = control(f, inputs);
   if (!f.note) return el;
   return v_flex()
-    .gap(4)
+    .gap(space.inline_xs)
     .child(el)
-    .child(div().text_size(11).text_color(tokens().muted).child(f.note));
+    .child(div().map(type.meta).text_color(tokens().muted).child(f.note));
 }
+
+/** The text style a field names, else a view's default.
+ *  @param {{ style?: import("../theme.js").StyleName }} f */
+const styleOf = (f) => type[f.style ?? "body"];
 
 /** @param {any} f @param {FormInputs} inputs */
 function control(f, inputs) {
@@ -122,9 +126,9 @@ function control(f, inputs) {
     const on = Boolean(state.values[f.name]);
     return h_flex()
       .id(f.name)
-      .gap(6)
+      .gap(space.inline_xs)
       .items_center()
-      .text_size(11)
+      .map(type.label)
       .text_color(t.muted)
       .cursor_pointer()
       .on_click((_e, cx) => {
@@ -134,7 +138,7 @@ function control(f, inputs) {
       .child(
         div()
           .size(12)
-          .rounded(3)
+          .rounded(radius.xs)
           .border(1)
           .border_color(on ? t.accent : t.border)
           .when(on, (d) => d.bg(t.accent)),
@@ -143,35 +147,36 @@ function control(f, inputs) {
   }
   if (f.type === "choice" || f.type === "multi") {
     const pills = options(f, inputs);
-    return f.heading ? v_flex().gap(4).child(heading(f.heading)).child(pills) : pills;
+    return f.heading ? v_flex().gap(space.inline_xs).child(heading(f.heading)).child(pills) : pills;
   }
   const input = inputs.input(f.name);
   const box = div()
     .id(`field-${f.name}`)
     .on_mouse_down("left", () => input.focus()) // also a press beside the text
-    .p(8)
-    .rounded(6)
+    .p(space.inline)
+    .rounded(radius.sm)
     .border(1)
     .border_color(error ? t.blocked : t.border)
     .bg(t.surface)
     .text_color(t.foreground)
-    .text_size(f.size ?? 12)
-    .when(Boolean(f.strong), (el) => el.font_semibold())
+    .map(styleOf(f))
     .child(f.type === "input" ? Input.new(input).w_full() : Textarea.new(input).w_full());
   return v_flex()
-    .gap(4)
+    .gap(space.inline_xs)
     .when(Boolean(f.heading), (el) => el.child(heading(f.heading)))
     .when(Boolean(f.label), (el) =>
-      el.child(div().text_size(11).text_color(t.muted).child(f.label)),
+      el.child(div().map(type.label).text_color(t.muted).child(f.label)),
     )
     .child(box)
-    .when(Boolean(error), (el) => el.child(div().text_size(11).text_color(t.blocked).child(error)));
+    .when(Boolean(error), (el) =>
+      el.child(div().map(type.meta).text_color(t.blocked).child(error)),
+    );
 }
 
 /** The form's message (a failure or the conflict warning). @param {import("../../form/state.js").FormState} state */
 export function message(state) {
   const t = tokens();
   return state.message
-    ? div().id("form-message").text_size(11).text_color(t.blocked).child(state.message.message)
+    ? div().id("form-message").map(type.meta).text_color(t.blocked).child(state.message.message)
     : null;
 }

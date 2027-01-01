@@ -30,6 +30,7 @@ import { editForm } from "../form/edit.js";
 import { DOCUMENT_KINDS } from "../presenter/context.js";
 import { moreItems } from "../operations/more.js";
 import { STATE_MENU_FOOTER, stateItems } from "../operations/state.js";
+import { row, space, type } from "../../ui/theme.js";
 
 /** A form in place: its definition, state and inputs. */
 class Inline {
@@ -216,37 +217,36 @@ export class TicketDocument {
     return h_flex()
       .id("doc-header")
       .items_center()
-      .gap(8)
+      .gap(space.inline)
       .flex_wrap()
-      .child(mono(vm.id, 12).font_semibold())
+      .child(mono(vm.id))
       .child(
         pill(vm.state ?? "No state", {
           id: "state-pill",
           chevron: true,
-          size: 11,
+          tone: vm.state,
           onClick: () =>
             wait ||
             openMenu(stateItems(vm.id, vm.state), { footer: STATE_MENU_FOOTER, footerApi: true }),
         }),
       )
-      .when(vm.frozen, (el) => el.child(pill("Frozen", { strong: true, size: 11 })))
+      .when(vm.frozen, (el) => el.child(pill("Frozen", { strong: true })))
       .child(
         statusLine("agent-line", {
           tone: vm.agent.tone,
           ring: vm.agent.ring,
           text: vm.agent.line,
-          size: 12,
         }),
       )
       .child(div().flex_1())
       .child(this.editButton(wait))
       .child(
         button("more", "...", wait ? null : () => openMenu(moreItems(this.detail)), {
-          h: 24,
+          h: row.control_sm,
           px: 0,
           disabled: wait,
         })
-          .w(24)
+          .w(row.control_sm)
           .justify_center(),
       );
   }
@@ -258,8 +258,7 @@ export class TicketDocument {
     const reason = op?.reason ?? null;
     const action = reason ? null : op?.action;
     return button("edit", "Edit...", action ? (_e, cx) => void perform(action, cx) : null, {
-      h: 24,
-      size: 12,
+      h: row.control_sm,
       disabled: wait || Boolean(reason),
       ...(reason ? { reason } : {}),
     });
@@ -271,9 +270,7 @@ export class TicketDocument {
     if (editor) return inlineForm("editor", editor.def, editor.inputs);
     return div()
       .id("title")
-      .text_size(18)
-      .font_semibold()
-      .line_height("23px")
+      .map(type.page_title)
       .on_click((_e, cx) => {
         this.edit();
         cx.notify();

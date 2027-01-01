@@ -1,26 +1,25 @@
-// ui/components/button: a button as drawn: 1 px border, 6 px corners; primary is solid and
+// ui/components/button: a button as drawn: a 1 px border; primary is solid and
 // semibold; disabled shows half opacity and says why.
 import { h_flex } from "gpui-base";
-import { tokens } from "../theme.js";
+import { radius, row, space, strong, tokens, type } from "../theme.js";
 
 /**
  * @param {string} id
  * @param {string} label
  * @param {((e: any, cx: any) => void) | null} onClick
- * @param {{ primary?: boolean, h?: number, px?: number, size?: number, disabled?: boolean, reason?: string }} [o]
+ * @param {{ primary?: boolean, h?: number, px?: number, disabled?: boolean, reason?: string }} [o]
  */
 export function button(id, label, onClick, o = {}) {
   const t = tokens();
-  const h = o.h ?? 28;
   const el = h_flex()
     .id(id)
     .flex_none()
-    .h(h)
-    .px(o.px ?? (o.primary ? 12 : h <= 24 ? 8 : 10))
+    .h(o.h ?? row.control)
+    .px(o.px ?? (o.primary ? space.stack : space.inline))
     .items_center()
-    .rounded(6)
-    .when(o.size != null, (e) => e.text_size(o.size ?? 0))
-    .when(Boolean(o.primary), (e) => e.bg(t.solid).text_color(t.solid_foreground).font_semibold())
+    .rounded(radius.sm)
+    .map(type.label)
+    .when(Boolean(o.primary), (e) => e.bg(t.solid).text_color(t.solid_foreground).map(strong))
     .when(!o.primary, (e) =>
       e.border(1).border_color(t.border).bg(t.surface).text_color(t.foreground),
     )

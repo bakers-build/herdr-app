@@ -46,9 +46,9 @@ test("bakers-tabs draws Herdr's tabs; a leftover ticket tab gets no dot", async 
   ]);
   const first = find(root, "tab-t0");
   expect(first.calls.h).toEqual([26]);
-  expect(first.calls.px).toEqual([10]);
+  expect(first.calls.px).toEqual([8]);
   expect(first.calls.text_size).toEqual([12]);
-  expect(first.calls.font_semibold).toBeDefined();
+  expect(first.calls.font_weight).toEqual([600]);
 
   expect(find(root, "dot-t5")).toBeUndefined();
   expect(find(root, "dot-t7")).toBeUndefined();
@@ -99,19 +99,22 @@ test("each opened object has a tab before Herdr's; only the one in front is acti
   expect(texts(find(root, "object-ticket-SHOP-41"))).toEqual(["SHOP-41", "×"]);
   // a long name is cut in the bar
   expect(find(root, "object-ticket-SHOP-41").calls.tooltip).toEqual(["SHOP-41"]);
-  const drawn = (id: string, how: string) => Boolean(find(root, id).calls[how]);
-  expect(drawn("object-ticket-SHOP-56", "font_semibold")).toBe(true);
+  const drawn = (id: string, how: string, value?: number) => {
+    const args = find(root, id).calls[how];
+    return value === undefined ? Boolean(args) : args?.at(-1) === value;
+  };
+  expect(drawn("object-ticket-SHOP-56", "font_weight", 600)).toBe(true);
   expect(drawn("object-ticket-SHOP-56", "italic")).toBe(true);
   expect(drawn("object-ticket-SHOP-56", "border_dashed")).toBe(true); // Linux has no italic font
   expect(drawn("object-ticket-SHOP-41", "border_dashed")).toBe(false);
-  expect(drawn("object-ticket-SHOP-41", "font_semibold")).toBe(false);
+  expect(drawn("object-ticket-SHOP-41", "font_weight", 600)).toBe(false);
   expect(drawn("object-ticket-SHOP-41", "italic")).toBe(false);
-  expect(drawn("tab-t1", "font_semibold")).toBe(false);
+  expect(drawn("tab-t1", "font_weight", 600)).toBe(false);
   env.shared["bakers.front"] = null;
   inFront("main");
   root = view.render();
-  expect(drawn("object-ticket-SHOP-56", "font_semibold")).toBe(false);
-  expect(drawn("tab-t1", "font_semibold")).toBe(true);
+  expect(drawn("object-ticket-SHOP-56", "font_weight", 600)).toBe(false);
+  expect(drawn("tab-t1", "font_weight", 600)).toBe(true);
 });
 
 test("a click on an object's tab shows it, × closes it and opens nothing", async () => {

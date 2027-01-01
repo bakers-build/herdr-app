@@ -8,7 +8,7 @@ import { classify } from "../../core/errors.js";
 import { button } from "../../ui/components/button.js";
 import { dot } from "../../ui/components/dot.js";
 import { Fields } from "../../ui/form/field.js";
-import { icons, tokens } from "../../ui/theme.js";
+import { icons, radius, row, space, tokens, type } from "../../ui/theme.js";
 import { setAutostart, setField } from "../commands.js";
 import { whyLocked } from "../model.js";
 import { AUTOSTART_HINT, runnerStatus, stopText } from "../presenter/detail.js";
@@ -29,10 +29,10 @@ const ASSIGNMENT = [
 ];
 /** The modal may stay open for hours: an older answer is read again before anything stops. */
 const ANSWER_MS = 60_000;
-const SMALL = { h: 24, size: 12 };
+const SMALL = { h: row.control_sm };
 
 /** A small line under a runner. @param {string} text @param {string} [tone] */
-const line = (text, tone = "muted") => div().text_size(11).text_color(tokens()[tone]).child(text);
+const line = (text, tone = "muted") => div().map(type.meta).text_color(tokens()[tone]).child(text);
 
 export default class ProjectRunners {
   /** The runners whose settings are unfolded. @type {Set<string>} */
@@ -106,14 +106,14 @@ export default class ProjectRunners {
     const open = this.open.has(r.uuid);
     return h_flex()
       .min_w(0)
-      .gap(8)
+      .gap(space.inline)
       .items_center()
       .child(
         h_flex()
           .id(`runner-${r.uuid}-name`)
           .flex_1()
           .min_w(0)
-          .gap(6)
+          .gap(space.inline_xs)
           .items_center()
           .cursor_pointer()
           .hover((e) => e.bg(t.hover))
@@ -150,15 +150,15 @@ export default class ProjectRunners {
     const id = `runner-${ask.uuid}-ask`;
     return v_flex()
       .id(id)
-      .gap(8)
-      .p(10)
-      .rounded(6)
+      .gap(space.inline)
+      .p(space.inline)
+      .rounded(radius.sm)
       .border(1)
       .border_color(t.blocked)
       .child(div().child(stopText(ask)))
       .child(
         h_flex()
-          .gap(8)
+          .gap(space.inline)
           .child(
             button(
               `${id}-yes`,
@@ -191,7 +191,7 @@ export default class ProjectRunners {
     const lines = [...new Set([s.busy, s.reason])].filter((text) => text !== null);
     const el = v_flex()
       .id(`runner-${r.uuid}`)
-      .gap(4)
+      .gap(space.inline_xs)
       .child(this.head(r, s))
       .children(lines.map((text) => line(text)));
     if (s.error) el.child(line(s.error, "blocked"));
@@ -199,9 +199,9 @@ export default class ProjectRunners {
     if (this.open.has(r.uuid))
       el.child(
         v_flex()
-          .pl(16)
-          .pb(6)
-          .gap(8)
+          .pl(space.group)
+          .pb(space.inline_xs)
+          .gap(space.inline)
           .children(this.settings(r).map((f) => this.fields.draw(f))),
       );
     return el;

@@ -99,7 +99,7 @@ describe.skipIf(!HOME || !Bun.which("xdotool"))("a popup with more rows than fit
     const window = xdotool("search", "--onlyvisible", "--name", ".*").split("\n").pop() ?? "";
     const geometry = xdotool("getwindowgeometry", "--shell", window);
     const num = (key: string) => Number(new RegExp(`^${key}=(-?\\d+)`, "m").exec(geometry)?.[1]);
-    point = { x: num("X") + Math.round(num("WIDTH") / 2), y: num("Y") + TOP + 150 };
+    point = { x: num("X") + Math.round(num("WIDTH") / 2), y: num("Y") + TOP + 105 };
     xdotool("windowfocus", window);
     const open = herdrCli(BIN, process.env, "do", "mod.open", "--name", MOD);
     if (open.code !== 0) throw new Error(`mod.open ${MOD}: ${open.text}`);

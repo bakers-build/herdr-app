@@ -3,7 +3,7 @@
 // start, end and duration.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { tokens } from "../../ui/theme.js";
+import { radius, row, space, tokens, type } from "../../ui/theme.js";
 import { Follower } from "./follower.js";
 
 export default class Runs extends Follower {
@@ -28,11 +28,11 @@ export default class Runs extends Follower {
         h_flex()
           .id(`run-${r.key}`)
           .min_w(0)
-          .h(26)
-          .px(6)
-          .gap(8)
+          .h(row.item)
+          .px(space.inline)
+          .gap(space.inline)
           .items_center()
-          .rounded(6)
+          .rounded(radius.sm)
           .cursor_pointer()
           .hover((s) => s.bg(t.hover))
           .on_click((_e, cx) => {
@@ -40,7 +40,7 @@ export default class Runs extends Follower {
             else this.open.add(r.key);
             cx.notify();
           })
-          .child(div().flex_none().font_semibold().child(r.title))
+          .child(div().flex_none().map(type.body_strong).child(r.title))
           .children(r.step ? [muted(r.step)] : [])
           .child(div().flex_1().min_w(0).truncate().child(r.state))
           .child(muted(r.age)),
@@ -49,12 +49,15 @@ export default class Runs extends Follower {
         el.child(
           v_flex()
             .id(`run-facts-${r.key}`)
-            .px(6)
-            .py(4)
-            .gap(4)
+            .px(space.inline)
+            .py(space.inline_xs)
+            .gap(space.inline_xs)
             .children(
               r.facts.map((/** @type {[string, string]} */ [name, value]) =>
-                h_flex().gap(8).child(muted(name).flex_none().w(64)).child(div().child(value)),
+                h_flex()
+                  .gap(space.inline)
+                  .child(muted(name).flex_none().w(64))
+                  .child(div().child(value)),
               ),
             ),
         ),

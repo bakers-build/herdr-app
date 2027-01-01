@@ -8,7 +8,7 @@ import { perform } from "../../core/actions.js";
 import { pressedPast } from "../../core/overlays.js";
 import { openRoute } from "../../core/router.js";
 import { claimLater } from "../keyboard.js";
-import { tokens, UI_FONT } from "../theme.js";
+import { radius, row, space, strong, tokens, type } from "../theme.js";
 import { chip } from "./chip.js";
 
 /**
@@ -33,16 +33,16 @@ export function openMenu(items, o = {}) {
 function menuRow(t, it, hot, choose) {
   return h_flex()
     .id(`pick-${it.key}`)
-    .px(8)
-    .py(6)
-    .gap(8)
-    .rounded(4)
+    .px(space.inline)
+    .py(space.inline_xs)
+    .gap(space.inline)
+    .rounded(radius.xs)
     .justify_between()
     .when(Boolean(it.separator), (el) => el.border_t(1).border_color(t.border))
-    .when(Boolean(it.sub), (el) => el.pl(18))
-    .when(Boolean(it.heading), (el) => el.pl(6).pt(8).pb(2).text_size(11))
+    .when(Boolean(it.sub), (el) => el.pl(space.group))
+    .when(Boolean(it.heading), (el) => el.pt(space.inline).pb(space.hair).map(type.meta))
     .when(hot, (el) => el.bg(t.selected))
-    .when(Boolean(it.current), (el) => el.font_semibold())
+    .when(Boolean(it.current), strong)
     .when(Boolean(it.disabled) && !it.current, (el) => el.text_color(t.muted))
     .when(!it.disabled, (el) =>
       el
@@ -55,13 +55,13 @@ function menuRow(t, it, hot, choose) {
     )
     .child(
       h_flex()
-        .gap(4)
+        .gap(space.inline_xs)
         .items_center()
         .child(it.label)
         .when(Boolean(it.api), (el) => el.child(chip())),
     )
     .when(Boolean(it.hint), (el) =>
-      el.child(div().font_weight(400).text_color(t.muted).child(it.hint)),
+      el.child(div().map(type.body).text_color(t.muted).child(it.hint)),
     );
 }
 
@@ -70,12 +70,12 @@ function menuRow(t, it, hot, choose) {
 export const searchBox = (input, t) =>
   div()
     .id("picker-search")
-    .h(28)
-    .px(8)
-    .mb(4)
+    .h(row.control)
+    .px(space.inline)
+    .mb(space.inline_xs)
     .flex()
     .items_center()
-    .rounded(6)
+    .rounded(radius.sm)
     .border(1)
     .border_color(t.accent)
     .bg(t.surface)
@@ -83,9 +83,6 @@ export const searchBox = (input, t) =>
 
 /** The rows' height before they scroll: about twelve rows. */
 const ROWS_MAX_H = 320;
-
-/** The room the scrollbar takes right of the rows, so it covers no hint. */
-const BAR_W = 12;
 
 /** A popup frame with keyboard choice over `rows`; the slices' pickers use it too. */
 export class PopupList {
@@ -196,10 +193,9 @@ export class PopupList {
     return v_flex()
       .id("picker")
       .w(this.width)
-      .p(4)
+      .p(space.inline_xs)
       .bg(t.popover)
-      .font_family(UI_FONT)
-      .text_size(12)
+      .map(type.body)
       .text_color(t.foreground)
       .track_focus(this.handle)
       .on_size_change(() => this.laidOut())
@@ -239,7 +235,8 @@ export class PopupList {
               .overflow_y_scroll()
               .track_scroll(this.scroll)
               .on_size_change((_size, cx) => this.measure(cx))
-              .when(this.overflows, (el) => el.pr(BAR_W))
+              // room for the scrollbar right of the rows, so it covers no hint
+              .when(this.overflows, (el) => el.pr(space.stack))
               .children(
                 items.map((it) => menuRow(t, it, choosable[this.at] === it, (cx) => it.choose(cx))),
               ),
@@ -279,15 +276,15 @@ export default class Menu extends PopupList {
     if (!p.footer) return null;
     return h_flex()
       .flex_wrap()
-      .gap(4)
+      .gap(space.inline_xs)
       .items_center()
-      .mt(2)
-      .px(8)
-      .pt(6)
-      .pb(4)
+      .mt(space.hair)
+      .px(space.inline)
+      .pt(space.inline_xs)
+      .pb(space.inline_xs)
       .border_t(1)
       .border_color(t.border)
-      .text_size(10)
+      .map(type.meta)
       .text_color(t.muted)
       .child(p.footer)
       .when(Boolean(p.footerApi), (el) => el.child(chip()));

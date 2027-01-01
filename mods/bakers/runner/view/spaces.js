@@ -16,7 +16,7 @@ import { button } from "../../ui/components/button.js";
 import { dot } from "../../ui/components/dot.js";
 import { mono } from "../../ui/components/text.js";
 import { claimLater } from "../../ui/keyboard.js";
-import { tokens, UI_FONT } from "../../ui/theme.js";
+import { row, space, tokens, type } from "../../ui/theme.js";
 import { spaceOf, whyBusy } from "../operations/space.js";
 import { runnerStatus } from "../presenter/detail.js";
 import { whyUnread } from "../presenter/spaces.js";
@@ -93,14 +93,14 @@ export default class Spaces {
   name(r) {
     return h_flex()
       .min_w(0)
-      .gap(6)
+      .gap(space.inline_xs)
       .items_center()
-      .child(dot(r.online ? "done" : "muted", !r.online))
+      .child(dot(r.online ? "working" : "muted", !r.online))
       .child(div().min_w(0).truncate().child(r.label))
       .child(
         div()
           .flex_none()
-          .text_size(11)
+          .map(type.meta)
           .text_color(tokens().muted)
           .child(r.online ? "online" : "offline"),
       );
@@ -110,15 +110,15 @@ export default class Spaces {
   row(r) {
     const t = tokens();
     const small = (/** @type {string} */ text) =>
-      div().text_size(11).text_color(t.muted).child(text);
+      div().map(type.meta).text_color(t.muted).child(text);
     const runner = this.def.controls ? getRunners().runner(r.runner) : null;
     const there = spaceOf(r) !== null;
     const reason = r.reason ?? whyBusy(r);
     const off = !there && reason !== null;
     return v_flex()
       .id(`space-${r.runner}`)
-      .gap(6)
-      .py(10)
+      .gap(space.inline_xs)
+      .py(space.inline)
       .border_t(1)
       .border_color(t.border)
       .child(runner ? this.runners.runner(runner) : this.name(r))
@@ -126,23 +126,21 @@ export default class Spaces {
       .child(
         h_flex()
           .min_w(0)
-          .gap(8)
+          .gap(space.inline)
           .items_center()
           .child(
             v_flex()
               .flex_1()
               .min_w(0)
               .child(div().child(r.machine))
-              .children(
-                r.folder ? [mono(r.folder, 11).min_w(0).truncate().text_color(t.muted)] : [],
-              ),
+              .children(r.folder ? [mono(r.folder).min_w(0).truncate().text_color(t.muted)] : []),
           )
           .child(
             button(
               `space-${r.runner}-${there ? "show" : "open"}`,
               there ? "Show" : "Open",
               (_e, cx) => this.show(r, cx),
-              { h: 24, size: 12, ...(off ? { disabled: true, reason: reason ?? "" } : {}) },
+              { h: row.control_sm, ...(off ? { disabled: true, reason: reason ?? "" } : {}) },
             ),
           ),
       )
@@ -154,11 +152,11 @@ export default class Spaces {
     if (rows.length) {
       const failed = [getRunners().error ? whyUnread() : null, this.def.failed?.(this.id)];
       return v_flex()
-        .gap(8)
+        .gap(space.inline)
         .children(
           failed
             .filter(Boolean)
-            .map((why) => div().text_size(11).text_color(tokens().blocked).child(why)),
+            .map((why) => div().map(type.meta).text_color(tokens().blocked).child(why)),
         )
         .child(
           v_flex()
@@ -179,11 +177,10 @@ export default class Spaces {
     return v_flex()
       .id("spaces")
       .w_full()
-      .p(20)
-      .gap(12)
+      .p(space.block)
+      .gap(space.stack)
       .bg(t.popover)
-      .font_family(UI_FONT)
-      .text_size(12)
+      .map(type.body)
       .text_color(t.foreground)
       .track_focus(this.handle)
       .on_mouse_down("left", () => this.handle.focus())
@@ -194,18 +191,17 @@ export default class Spaces {
       })
       .child(
         h_flex()
-          .gap(8)
+          .gap(space.inline)
           .items_center()
           .child(
             div()
               .flex_1()
               .min_w(0)
               .truncate()
-              .text_size(16)
-              .font_semibold()
+              .map(type.section_title)
               .child(`Spaces: ${this.def?.title(this.id) ?? this.of}`),
           )
-          .child(button("spaces-close", "Close", () => this.close(), { h: 24, size: 12 })),
+          .child(button("spaces-close", "Close", () => this.close(), { h: row.control_sm })),
       )
       .child(this.body(this.rows()));
   }

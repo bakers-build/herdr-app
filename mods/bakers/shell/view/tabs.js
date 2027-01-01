@@ -2,8 +2,8 @@
 // defaults/mods/tabs/main.js (Apache-2.0); the panel memory per space, drag to move,
 // rename on double-click, the tab menu and the window buttons are Herdr's.
 // What differs, as drawn in the wireframe frames R2-4 and R2-3:
-// - tabs are 26 px high, 10 px padding, 12 px text, 6 px corners, a 1 px border
-//   (foreground on the active tab, which is also semibold), 6 px apart, in a 40 px bar;
+// - tabs have a 1 px border (foreground on the active tab, which is also semibold), and all sizes,
+//   text and corners are bakers' own (ui/theme.js);
 // - every tab is offered to every `tabs.decorate` contribution (a plain tab with kind
 //   null): a label and a 6 px dot in a theme color, drawn here; keyed tabs show no program icon
 //   and do not rename on double-click;
@@ -21,7 +21,7 @@ import { hidePanel, showPanel } from "../../core/herdr.js";
 import { closeObject, openTabs, showObject } from "../../core/opened.js";
 import { all } from "../../core/registry.js";
 import { parseName, plainName, programOf } from "../../core/tabs.js";
-import { tokens } from "../../ui/theme.js";
+import { space as gaps, radius, row, strong, tokens, type } from "../../ui/theme.js";
 
 /** @param {any} node @param {string} id @returns {any} */
 function find(node, id) {
@@ -149,12 +149,13 @@ export default class BakersTabs {
     const button = (id, label, action) =>
       div()
         .id(id)
-        .size(26)
+        .size(row.item)
         .flex_none()
         .flex()
         .items_center()
         .justify_center()
-        .rounded(6)
+        .rounded(radius.sm)
+        .map(type.body)
         .text_color(t.muted)
         .hover((s) => s.bg(t.hover).text_color(t.foreground))
         .on_mouse_down("left", stop)
@@ -181,19 +182,19 @@ export default class BakersTabs {
       const shows = c.active && !detail;
       return h_flex()
         .id(`tab-${c.id}`)
-        .h(26)
-        .px(10)
-        .gap(6)
-        .rounded(6)
+        .h(row.item)
+        .px(gaps.inline)
+        .gap(gaps.inline_xs)
+        .rounded(radius.sm)
         .items_center()
         .flex_none()
-        .text_size(12)
+        .map(type.label)
         .when(objects.length + i <= active, follow)
         .border(1)
         .border_color(shows ? t.foreground : t.border)
         .bg(t.surface)
         .text_color(shows ? t.foreground : t.muted)
-        .when(shows, (el) => el.font_semibold())
+        .when(shows, (el) => el.map(strong))
         .hover((s) => s.bg(t.hover))
         .on_mouse_down("left", (e, cx) => {
           cx.stop_propagation();
@@ -248,13 +249,13 @@ export default class BakersTabs {
           ),
         )
         .when(Boolean(dot), (el) =>
-          el.child(div().id(`dot-${c.id}`).size(6).rounded(3).flex_none().bg(t[dot])),
+          el.child(div().id(`dot-${c.id}`).size(6).rounded_full().flex_none().bg(t[dot])),
         )
         .when(!dot && (c.status === "blocked" || c.status === "done"), (el) =>
           el.child(
             div()
               .size(6)
-              .rounded(3)
+              .rounded_full()
               .bg(c.status === "done" ? t.done : t.blocked),
           ),
         );
@@ -265,11 +266,11 @@ export default class BakersTabs {
     const lightsPadding =
       w?.platform === "macos" && w.titlebar === "none" && !w.fullscreen && root?.traffic_lights
         ? Math.max(
-            10,
+            gaps.inline,
             (root.traffic_lights[0] + 64) / Number(settings().zoom ?? 1) -
               (sidebar?.hidden ? 0 : (sidebar?.size?.px ?? 0)),
           )
-        : 10;
+        : gaps.inline;
     const panel = find(root, "panel"),
       body = find(root, "panel-body");
     const panels = all("tabs.panel").filter((def) => def.enabled?.() ?? true);
@@ -282,12 +283,12 @@ export default class BakersTabs {
       const on = Boolean(panel && !panel.hidden && body?.active === id);
       return h_flex()
         .id(`panel-${id}`)
-        .h(26)
-        .px(10)
+        .h(row.item)
+        .px(gaps.inline)
         .flex_none()
         .items_center()
-        .rounded(6)
-        .text_size(12)
+        .rounded(radius.sm)
+        .map(type.label)
         .when(bordered, (el) =>
           el
             .border(1)
@@ -296,7 +297,7 @@ export default class BakersTabs {
         )
         .when(!bordered && on, (el) => el.bg(t.selected))
         .text_color(on ? t.foreground : t.muted)
-        .when(on, (el) => el.font_semibold())
+        .when(on, (el) => el.map(strong))
         .hover((s) => s.bg(t.hover))
         .on_mouse_down("left", stop)
         .on_click(() => this.togglePanel(space?.id, id, on))
@@ -307,20 +308,20 @@ export default class BakersTabs {
     const objectTab = (o, i) =>
       h_flex()
         .id(`object-${o.kind}-${o.id}`)
-        .h(26)
-        .pl(10)
-        .pr(4)
-        .gap(4)
+        .h(row.item)
+        .pl(gaps.inline)
+        .pr(gaps.inline_xs)
+        .gap(gaps.inline_xs)
         .flex_none()
         .items_center()
-        .rounded(6)
-        .text_size(12)
+        .rounded(radius.sm)
+        .map(type.label)
         .when(i <= active, follow)
         .border(1)
         .border_color(o.front ? t.foreground : t.border)
         .bg(t.surface)
         .text_color(o.front ? t.foreground : t.muted)
-        .when(o.front, (el) => el.font_semibold())
+        .when(o.front, (el) => el.map(strong))
         .when(o.preview, (el) => el.italic().border_dashed()) // not every font has an italic
         .hover((s) => s.bg(t.hover))
         .on_mouse_down("left", stop)
@@ -335,7 +336,7 @@ export default class BakersTabs {
             .flex()
             .items_center()
             .justify_center()
-            .rounded(4)
+            .rounded(radius.xs)
             .text_color(t.muted)
             .hover((s) => s.bg(t.selected).text_color(t.foreground))
             .tooltip("Close this tab; what runs goes on")
@@ -350,11 +351,11 @@ export default class BakersTabs {
         );
     return h_flex()
       .size_full()
-      .h(40)
+      .h(row.bar)
       .min_w(0)
-      .px(10)
+      .px(gaps.inline)
       .pl(lightsPadding)
-      .gap(6)
+      .gap(gaps.inline)
       .items_center()
       .bg(t.chrome)
       .border_b(1)
@@ -373,7 +374,7 @@ export default class BakersTabs {
           .min_w(0)
           .h_full()
           .items_center()
-          .gap(6)
+          .gap(gaps.inline)
           .overflow_x_scrollbar()
           .track_scroll(this.scroll)
           .on_size_change((_size, cx) => {

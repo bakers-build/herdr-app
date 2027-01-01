@@ -24,7 +24,7 @@ export function runnerStatus(uuid) {
   const kind = online ? "stop" : "start";
   return {
     text: online ? "Online" : "Offline",
-    tone: online ? "done" : "muted",
+    tone: online ? "working" : "muted",
     busy,
     error: job?.state === "failed" ? `Could not ${job.kind}: ${job.error}` : null,
     kind,

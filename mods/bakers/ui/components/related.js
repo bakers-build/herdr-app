@@ -11,11 +11,11 @@ import { h_flex, v_flex } from "gpui-base";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
 import { all } from "../../core/registry.js";
-import { tokens, UI_FONT } from "../theme.js";
+import { row, space, tokens, type } from "../theme.js";
 import { button } from "./button.js";
 import { failureView } from "./state.js";
 
-const SMALL = { h: 20, px: 6, size: 11 };
+const SMALL = { h: row.tag };
 
 /**
  * @typedef {{ id: string, label: string, note: string, reason?: string | null,
@@ -25,13 +25,13 @@ const SMALL = { h: 20, px: 6, size: 11 };
 /** The label, with the list's button beside it. @param {any} r @param {string} id */
 function head(r, id) {
   const t = tokens();
-  const label = div().text_size(11).text_color(t.muted).child(r.label);
+  const label = div().map(type.label).text_color(t.muted).child(r.label);
   const tool = r.tool?.(id);
   if (!tool) return label;
   return h_flex()
     .items_center()
     .justify_between()
-    .gap(8)
+    .gap(space.inline)
     .child(label)
     .child(
       button(`related-tool-${r.id}`, tool.label, () => void perform(tool.action), {
@@ -52,8 +52,8 @@ function line(r, row) {
     .truncate()
     .text_color(link ? t.accent : t.foreground)
     .child(row.label);
-  const note = div().text_size(11).text_color(t.muted).child(row.note);
-  const el = h_flex().id(`related-${row.id}`).min_w(0).gap(8);
+  const note = div().map(type.meta).text_color(t.muted).child(row.note);
+  const el = h_flex().id(`related-${row.id}`).min_w(0).gap(space.inline);
   if (link)
     el.cursor_pointer()
       .hover((s) => s.bg(t.hover))
@@ -69,7 +69,7 @@ function line(r, row) {
         .when(Boolean(row.reason), (e) =>
           e.child(
             div()
-              .text_size(11)
+              .map(type.meta)
               .text_color(t.muted)
               .child(row.reason ?? ""),
           ),
@@ -103,7 +103,7 @@ export function relatedList(r, id) {
   const { loaded, error } = r.state?.(id) ?? { loaded: true, error: null };
   const failure = classify(error);
   const rows = r.rows(id);
-  const el = v_flex().id(`related-${r.id}`).gap(2).child(head(r, id));
+  const el = v_flex().id(`related-${r.id}`).gap(space.hair).child(head(r, id));
   if (failure) el.child(failureView(failure, r.retry ? () => void perform(r.retry) : null));
   else if (!loaded) el.child(muted("Loading…"));
   else if (!rows.length) el.child(muted("None"));
@@ -117,10 +117,9 @@ export function relatedPage(list) {
     .id("related-page")
     .size_full()
     .min_h(0)
-    .p(12)
+    .p(space.stack)
     .overflow_y_scrollbar()
-    .font_family(UI_FONT)
-    .text_size(12)
+    .map(type.body)
     .text_color(t.foreground)
     .bg(t.surface)
     .when(Boolean(list), (el) => el.child(list.flex_none()));

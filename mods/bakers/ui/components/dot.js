@@ -7,6 +7,6 @@ export function dot(tone, ring = false) {
   const t = tokens();
   const color = t[tone] ?? t.muted;
   return ring
-    ? div().size(8).flex_none().rounded(4).border(1).border_color(color)
-    : div().size(8).flex_none().rounded(4).bg(color);
+    ? div().size(8).flex_none().rounded_full().border(1).border_color(color)
+    : div().size(8).flex_none().rounded_full().bg(color);
 }

@@ -5,7 +5,7 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { slug } from "../placement.js";
-import { tokens } from "../../ui/theme.js";
+import { radius, row, space, tokens, type } from "../../ui/theme.js";
 import { button } from "../../ui/components/button.js";
 import { chip } from "../../ui/components/chip.js";
 import { openForm } from "../../ui/form/dialog.js";
@@ -33,12 +33,12 @@ function section(panel, vm, key) {
   const open = panel.doc?.sectionsOpen ?? new Set();
   const whole = !s.short || open.has(s.key);
   const head = h_flex()
-    .gap(8)
+    .gap(space.inline)
     .items_center()
     .child(div().flex_1().child(heading(s.title)));
   return v_flex()
     .id(`section-${s.key}`)
-    .gap(6)
+    .gap(space.inline_xs)
     .child(
       s.editable
         ? head.child(
@@ -48,10 +48,8 @@ function section(panel, vm, key) {
               s.reason
                 ? null
                 : () => openForm("section", { ticket: vm.id, section: s.key }, { width: 640 }),
-              s.reason
-                ? { h: 20, px: 6, size: 11, disabled: true, reason: s.reason }
-                : { h: 20, px: 6, size: 11 },
-            ).rounded(4),
+              s.reason ? { h: row.tag, disabled: true, reason: s.reason } : { h: row.tag },
+            ).rounded(radius.xs),
           )
         : head,
     )
@@ -86,19 +84,19 @@ function documents(panel, vm) {
   const c = current.comment;
   return v_flex()
     .id("documents")
-    .gap(8)
+    .gap(space.inline)
     .child(heading("Documents"))
     .child(
       h_flex()
         .id("doc-tabs")
-        .gap(12)
+        .gap(space.stack)
         .border_b(1)
         .border_color(t.border)
         .children(
           vm.documents.map((/** @type {any} */ d) =>
             div()
               .id(`doc-tab-${d.type}`)
-              .pb(4)
+              .pb(space.inline_xs)
               .cursor_pointer()
               .when(d.type === active, (el) =>
                 el.border_b_2().border_color(t.accent).text_color(t.foreground),
@@ -114,8 +112,8 @@ function documents(panel, vm) {
     )
     .child(
       h_flex()
-        .gap(6)
-        .text_size(11)
+        .gap(space.inline)
+        .map(type.meta)
         .text_color(t.muted)
         .children(c.meta.map((/** @type {string} */ m) => div().child(m))),
     )
@@ -134,7 +132,7 @@ function documents(panel, vm) {
                 .child("Click to read"),
         ),
     )
-    .child(div().text_size(11).text_color(t.muted).child("D shows the next document."));
+    .child(div().map(type.meta).text_color(t.muted).child("D shows the next document."));
 }
 
 /** @param {any} vm */
@@ -142,10 +140,10 @@ function activity(vm) {
   const t = tokens();
   return v_flex()
     .id("activity")
-    .gap(6)
+    .gap(space.inline_xs)
     .child(
       h_flex()
-        .gap(6)
+        .gap(space.inline)
         .items_center()
         .child(heading("Activity"))
         .when(vm.activity.api, (el) => el.child(chip())),
@@ -153,7 +151,7 @@ function activity(vm) {
     .children(
       vm.activity.items.map((/** @type {any} */ a) =>
         h_flex()
-          .gap(8)
+          .gap(space.inline)
           .child(div().flex_1().child(a.text))
           .child(div().text_color(t.muted).child(a.age)),
       ),
