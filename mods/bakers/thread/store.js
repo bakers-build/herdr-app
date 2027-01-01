@@ -20,9 +20,10 @@ import { changedThreads, listLabels, listThreads, newestChange } from "./reposit
 
 /** @typedef {import("./model.js").Thread} Thread */
 /**
- * @typedef {{ threads: Thread[], loaded: boolean, error: any, seq: number, started: number | null,
+ * @typedef {{ threads: Thread[], loaded: boolean, error: any, seq: number, started: number | null, gone: string[],
  *   since: import("./repository.js").Since | null, stale: boolean, opened: unknown }} Entry
  *   seq: its newest read, an older answer is dropped; started: when that began, while it is open;
+ *   gone: what was deleted since that read began, its answer may still hold it;
  *   since: the newest changes known, null: the next read is a full one; stale: to be read once it is in
  *   front; opened: which opening of the project it was read for
  * @typedef {{ labels: string[], error: any, loaded: boolean, seq: number, due: boolean }} Labels
@@ -141,6 +142,7 @@ function entryOf(project) {
     error: null,
     seq: 0,
     started: null,
+    gone: [],
     since: null,
     stale: false,
     opened: null,
@@ -180,19 +182,26 @@ async function ask(project, { threads: held, since }, changed) {
   };
 }
 
-/** Reads the project's threads, beside a read under way: the older answer is dropped, the newer read
- *  asked from the same time. @param {string} project
+/** Reads the project's threads, beside a read under way: the older answer is dropped, so the newer read
+ *  asks by time, from the same one, as it does for a stale entry and after a failure. @param {string} project
  *  @param {import("../core/changes.js").Uuids | null} [changed] the threads and runs to read; null: what
  *    changed since the newest change known @returns {Promise<void>} rejects when it fails */
 export async function readThreads(project, changed = null) {
   const entry = entryOf(project);
   const seq = ++entry.seq;
+  const owes = entry.stale || entry.error !== null || entry.started !== null;
   // The mark goes now, not with the answer: a failure starts no loop.
-  Object.assign(entry, { stale: false, started: Date.now(), opened: shared("bakers.projectAt") });
+  Object.assign(entry, {
+    stale: false,
+    started: Date.now(),
+    gone: [],
+    opened: shared("bakers.projectAt"),
+  });
   void readLabels(project);
   try {
-    const { threads, newest } = await ask(project, entry, changed);
+    const { threads: found, newest } = await ask(project, entry, owes ? null : changed);
     if (seq !== entry.seq) return;
+    const threads = withoutGone(found, entry.gone);
     const news = threads !== entry.threads || !entry.loaded || entry.error !== null;
     Object.assign(entry, { threads, since: newest, loaded: true, error: null, started: null });
     if (news) signal();
@@ -205,13 +214,21 @@ export async function readThreads(project, changed = null) {
   void askReasons(project);
 }
 
+/** The threads without those; the same list when it holds none of them.
+ *  @param {Thread[]} threads @param {string[]} gone */
+function withoutGone(threads, gone) {
+  const left = threads.filter((t) => !gone.includes(t.uuid));
+  return left.length < threads.length ? left : threads;
+}
+
 /** Drops threads gone from the server, whatever project they were of.
  *  @param {import("../core/changes.js").Uuids} gone */
 export function drop({ threads: gone = [] }) {
   let hit = false;
   for (const entry of entries.values()) {
-    const left = entry.threads.filter((t) => !gone.includes(t.uuid));
-    if (left.length === entry.threads.length) continue;
+    entry.gone = [...entry.gone, ...gone];
+    const left = withoutGone(entry.threads, gone);
+    if (left === entry.threads) continue;
     entry.threads = left;
     hit = true;
   }
@@ -222,7 +239,7 @@ export function drop({ threads: gone = [] }) {
  *  read is a full one, with the labels; but: the project that is read now */
 export function markStale({ full, but = null }) {
   for (const [project, entry] of entries) {
-    entry.stale = project !== but;
+    if (project !== but) entry.stale = true; // else the read that follows takes the mark
     if (!full) continue;
     entry.since = null;
     // A read under way may only know what changed: its answer is dropped.

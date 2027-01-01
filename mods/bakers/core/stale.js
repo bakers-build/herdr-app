@@ -11,13 +11,14 @@ import { lasting, signal } from "./signal.js";
  * What a module reads.
  * @typedef {{ id: string, types: string[], onScreen(type: string): boolean,
  *   stale(type: string, full: boolean): void,
- *   read(o: { full: boolean, types: string[], changed: Uuids | null }): Promise<unknown>,
- *   drop(gone: Uuids): void,
+ *   read(o: { full: boolean, types: string[], changed: Uuids | null }): Promise<void>,
+ *   drop(gone: Uuids): void, behind(): string[],
  *   one(type: string, id: string, o: { full: boolean }): Promise<unknown>,
  *   failed(error: unknown): void }} Reads
  *   stale: a type not on screen; full: its later read must be a full one
  *   read: the types on screen; it also marks what it holds of them but does not show. changed: the
- *     entries to read, null: ask by time. False: not all was read, name it again
+ *     entries to read, null: ask by time
+ *   behind: the types on screen whose last read failed: a round reads them, named or not
  *   drop: entries gone from the server, on screen or not
  *   one: full: begun together with a full read
  *   failed: `read` rejected or did not answer in time
@@ -182,7 +183,9 @@ async function list(own, types) {
   }
   own.done = done;
   if (Object.keys(gone).length) for (const module of modules()) module.drop(gone);
-  spread(own, (type) => (changed ? type in changed : every || types.has(type)), changed);
+  const behind = changed ? modules().flatMap((module) => module.behind()) : [];
+  const named = (/** @type {string} */ type) => type in (changed ?? {}) || behind.includes(type);
+  spread(own, changed ? named : (type) => every || types.has(type), changed);
 }
 
 /** Has the modules read the round's types. @param {Round} own @param {(type: string) => boolean} has
@@ -202,17 +205,16 @@ function spread(own, has, changed) {
   }
   for (const [module, shown] of reads)
     guarded(() => module.read({ full: all, types: shown, changed })).then(
-      (whole) => {
-        if (whole === false) own.done = () => {};
-        landed(own, module);
-      },
+      () => landed(own, module),
       (error) => landed(own, module, error ?? new Error("The read failed.")),
     );
   if (!reads.length) end(own);
 }
 
 /** `fn` called now; what it throws is a rejection. @param {() => Promise<unknown>} fn */
-const guarded = async (fn) => await fn();
+const guarded = async (fn) => {
+  await fn();
+};
 
 /** Reads the entries and the full read asked for, all at the same time; never waits for a round of
  *  changes. Only for the long-lived copies. */

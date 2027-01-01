@@ -14,36 +14,34 @@ export const reads = {
   stale(type, full) {
     if (!full && type === "comments") getStore().markStale();
   },
+  behind() {
+    const open = selectedTicket();
+    const failed = open !== null && getStore().failureOf(open) !== null;
+    return [...(getStore().isBehind() ? ["tickets"] : []), ...(failed ? ["comments"] : [])];
+  },
   /** @param {import("../core/changes.js").Uuids} gone */
   drop(gone) {
     getStore().drop(gone);
     publishMyRuns();
   },
   /** @param {{ full: boolean, types: string[], changed: import("../core/changes.js").Uuids | null }} o
-   *  @returns {Promise<boolean>} false when the comments could not be read */
+   */
   async read({ full, types, changed }) {
     const store = getStore();
     if (full) {
       await store.readAll();
-      publishMyRuns();
-      return true;
+      return publishMyRuns();
     }
-    let whole = true;
     const work = [];
     const open = selectedTicket();
     if (types.includes("comments") && open) {
       store.markStale();
       // its failure is kept with the ticket (failureOf): the tickets read beside it did not fail
-      work.push(
-        store.readComments(open).catch(() => {
-          whole = false;
-        }),
-      );
+      work.push(store.readComments(open).catch(() => undefined));
     }
     if (types.includes("tickets") || types.includes("runs"))
       work.push(store.readChanges(changed).then(publishMyRuns));
     await Promise.all(work);
-    return whole;
   },
   /** The refresh begun with it reads the selected ticket too: that one is not read twice.
    *  @param {string} type @param {string} id @param {{ full: boolean }} o */

@@ -689,7 +689,7 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
 - **What changed** tells the server's numbered list (`core/changes.js`, the tool `bakers_change_list`): a round sends one
   question with the last number and gets the uuids of what was added, changed or deleted, of every type. Only those are
   read, and a round without any reads nothing. The number moves once all of it was read, so a failed round is asked for
-  again. It is first asked for beside the start's load; the round after that still asks by time, since the load may have
+  again, and a type whose last read failed is read with the next signal in any case. The number is first asked for beside the start's load; the round after that still asks by time, since the load may have
   begun before the number. When the server answers that its list can not tell what was missed (after an update of the
   server, after 30 days), everything is read in full. The question goes through the CLI, about 1 s.
 - **By time** is asked when the server has no such tool (then it is tried again with a full read), the question failed or no

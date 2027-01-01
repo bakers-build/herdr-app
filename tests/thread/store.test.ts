@@ -490,3 +490,77 @@ test("a deleted thread goes from a project not in front too, and is told once", 
   store.drop({ tickets: ["t1"] });
   expect(version()).toBe(before + 1);
 });
+
+/** The open project with the number of the server's list known; what is pushed is named from now on. */
+async function openedListed(threads: any[]) {
+  await opened(threads);
+  const names = changeList();
+  await tick(0);
+  await signalled(1);
+  env.calls.length = 0;
+  return names;
+}
+
+test("a run that changed alone has its thread read", async () => {
+  const threads = [thread("t1"), thread("t2")];
+  const names = await openedListed(threads);
+  threads[0].runs = [{ ...threads[0].runs[0], runtime: "sandbox" }];
+  names.push(["bb_run", "r-t1"]);
+  await signalled(2);
+  expect(store.threadOf("t1").run.runtime).toBe("sandbox");
+});
+
+test("a round that names one thread does not pass over what another read still owes", async () => {
+  const threads: any[] = [thread("t1"), thread("t2")].map((t) => ({ ...t, changed: iso(0) }));
+  const names = await openedListed(threads);
+  show(null);
+  Object.assign(threads[0], { title: "while away", changed: iso(100) });
+  names.push(["bb_thread", "t1"]);
+  await signalled(2); // only marked
+  show("project");
+  Object.assign(threads[1], { title: "in front", changed: iso(100) });
+  names.push(["bb_thread", "t2"]);
+  stale.written();
+  setSystemTime(new Date(START + 3000));
+  void stale.serve(); // before the look that reads a stale project
+  await flush(4);
+  expect([store.threadOf("t1").title, store.threadOf("t2").title]).toEqual([
+    "while away",
+    "in front",
+  ]);
+});
+
+test("a thread deleted while an older read is open does not come back with it", async () => {
+  const names = await openedListed([thread("t1"), thread("t2")]);
+  const real = env.fetch;
+  let answer = () => {};
+  const held = new Promise<void>((ok) => {
+    answer = ok;
+  });
+  env.fetch = async (url: string, o?: any) => {
+    const r = await real(url, o);
+    await held;
+    return r;
+  };
+  stale.invalidate("threads", "p1");
+  await tick(2);
+  names.push(["bb_thread", "t2", "deleted"]);
+  await signalled(3);
+  answer();
+  await flush(4);
+  expect(uuids("p1")).toEqual(["t1"]);
+});
+
+test("a failure is over with the next signal, also when nothing changed", async () => {
+  await openedListed([thread("t1")]);
+  const real = env.fetch;
+  env.fetch = async () => {
+    throw new Error("down");
+  };
+  stale.invalidate("threads", "p1");
+  await tick(2);
+  expect(store.stateOf("p1").error).not.toBeNull();
+  env.fetch = real;
+  await signalled(3);
+  expect(store.stateOf("p1").error).toBeNull();
+});

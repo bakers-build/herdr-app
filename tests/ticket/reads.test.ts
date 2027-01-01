@@ -603,3 +603,43 @@ test("failed comments are named again by the next signal", async () => {
   expect(tickets.getStore().failureOf("SHOP-1")).toBeNull();
   expect(tickets.getStore().cached("SHOP-1").comments).toHaveLength(2);
 });
+
+test("an offline failure is over with the next signal, also when nothing changed", async () => {
+  await startListed([ticket(1)]);
+  const [exec, fetch] = [env.exec, env.fetch];
+  env.exec = async () => ({ code: 1, stdout: "", stderr: "down" });
+  env.fetch = async () => {
+    throw new Error("down");
+  };
+  await signalled();
+  expect(tickets.loadError()).not.toBeNull();
+  Object.assign(env, { exec, fetch });
+  await signalled();
+  expect(tickets.loadError()).toBeNull();
+  expect(sent()).toEqual([]);
+});
+
+test("a comment written during the ticket's first read is read after it", async () => {
+  bodies.w1 = { ...ticket(1), comments: [comment("c1", 1)] };
+  const names = await startListed([ticket(1), ticket(2)], "SHOP-2");
+  const real = env.fetch;
+  let answer = () => {};
+  const held = new Promise<void>((ok) => {
+    answer = ok;
+  });
+  env.fetch = async (url: string, o?: any) => {
+    const r = await real(url, o);
+    const body = await r.json(); // as the server had it when it was asked
+    if (!url.includes("[path]=changed")) await held;
+    return { ...r, json: async () => body };
+  };
+  open("SHOP-1");
+  void tickets.getStore().ticket("SHOP-1");
+  await flush();
+  bodies.w1.comments.push(comment("c2", 200));
+  names.push(["bb_comment", "c2"]);
+  await signalled();
+  answer();
+  await flush();
+  expect(tickets.getStore().cached("SHOP-1").comments).toHaveLength(2);
+});

@@ -123,3 +123,15 @@ test("a number asked for at the start is shared; one that never comes is asked f
   expect(asked()).toHaveLength(2);
   setSystemTime();
 });
+
+test("a server that lost the tool for a while is asked again with a full read", async () => {
+  await known(7);
+  answers.push(
+    "unknown tool 'tool_api__bakers_change_list'",
+    { last: 9, full_read: true },
+    { last: 9 },
+  );
+  expect(await list.changes()).toMatchObject({ every: false });
+  await list.startList();
+  expect(await list.changes()).toMatchObject({ every: true, changed: null });
+});

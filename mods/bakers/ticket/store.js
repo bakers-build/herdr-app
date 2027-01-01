@@ -556,6 +556,9 @@ export function createStore(api, options = {}) {
       }
     },
 
+    /** Whether the newest round of changes failed. */
+    isBehind: () => behind !== null,
+
     /** Keeps why the changes could not be read, until a later answer.
      *  @param {any} error @param {number} [seq] the round's number; without it the newest one's, which
      *  did not answer in time */
@@ -565,9 +568,10 @@ export function createStore(api, options = {}) {
       signal();
     },
 
-    /** Reads the comments written or edited since the newest one held, into the ticket's detail. Does
-     *  nothing without one: its first read brings them all. @param {string} id @returns {Promise<void>} */
+    /** Reads the comments written or edited since the newest one held, into the ticket's detail. Without
+     *  a detail its first read comes first, which may have begun before they were written. @param {string} id @returns {Promise<void>} */
     async readComments(id) {
+      if (!store.cached(id)) await store.readsOver(id);
       const held = store.cached(id);
       const uuid = held?.ticket?.id;
       if (!held || marks.get(uuid) === "all") return;

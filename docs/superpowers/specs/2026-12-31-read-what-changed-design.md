@@ -110,9 +110,12 @@ server without the tool. It also replaces the consequence that deleted entries l
 
 - **A round** asks the list once and reads only what it names, for every type, whatever type was asked for: the number moves for all.
 - **The number moves only when all named was read.** Else the next signal names the same again.
+- **A read that failed is made again** with the next signal, whether the list names something or not: the failure shows until then.
+- **Threads** are asked for by name only when nothing else is owed: a project marked stale, a failed read and one still open are asked
+  for by time. A run may change without its thread, so its name alone has the thread read.
 - **Which comments are new** the list tells only by uuid, without their ticket. So it decides whether the open ticket's comments are asked
   for, and they are asked for by time as before.
-- **The first number** comes beside the start's load, which does not wait for it. The round after it asks by time once, so nothing falls
-  between the load and the number.
+- **The first number** comes beside the start's load, which does not wait for it. The round after it asks by time once, so nothing
+  new or changed falls between the load and the number. What is deleted in that second leaves with Refresh.
 - **`full_read`** from the server is the one full read nobody pressed for: the list can not tell what was missed.
 - **Through the CLI**, not straight to the server's MCP endpoint: that needs a session of its own, and a second that nobody waits for is not worth it.

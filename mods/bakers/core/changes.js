@@ -63,7 +63,10 @@ async function ask(from) {
 
 /** @param {any} error */
 function failed(error) {
-  if (error?.unknownTool) served = false;
+  if (!error?.unknownTool) return;
+  served = false;
+  last = null;
+  sure = false;
 }
 
 /** Learns the number to ask from, unless one is known. Called with a full read, which does not wait for

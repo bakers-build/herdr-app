@@ -12,7 +12,7 @@ const { invalidate, serve, serveAsked } = stale;
 const T0 = 1_000_000_000_000;
 type Read = {
   o: { full: boolean; types: string[]; changed: any };
-  ok: (whole?: boolean) => void;
+  ok: () => void;
   no: (e: Error) => void;
 };
 
@@ -24,6 +24,7 @@ function fake(id: string, types: string[]) {
     ones: [] as any[][],
     marked: [] as any[][],
     dropped: [] as any[],
+    behind: [] as string[],
     failures: [] as string[],
     last: () => m.reads.at(-1) as Read,
   };
@@ -31,9 +32,10 @@ function fake(id: string, types: string[]) {
     types,
     onScreen: (type: string) => !m.off.has(type),
     stale: (...args: any[]) => void m.marked.push(args),
-    read: (o: any) => new Promise<any>((ok, no) => void m.reads.push({ o, ok, no })),
+    read: (o: any) => new Promise<void>((ok, no) => void m.reads.push({ o, ok, no })),
     one: async (...args: any[]) => void m.ones.push(args),
     drop: (gone: any) => void m.dropped.push(gone),
+    behind: () => m.behind,
     failed: (e: any) => void m.failures.push(e.message),
   });
   return m;
@@ -386,6 +388,15 @@ test("a list without changes reads nothing, and the next round begins", async ()
   expect(from).toEqual([null, 1, 1]);
 });
 
+test("a type whose last read failed is read again with the next signal, named or not", async () => {
+  await withNumber({ last: 1 });
+  a.behind = ["tickets"];
+  stale.written();
+  await at(250);
+  expect(a.reads.map((r) => r.o)).toEqual([{ full: false, types: ["tickets"], changed: {} }]);
+  expect(b.reads).toEqual([]);
+});
+
 test("what is gone is dropped everywhere, on screen or not", async () => {
   await withNumber({ last: 2, changes: [change("bb_thread", "h1", "deleted")] });
   b.off.add("threads");
@@ -397,10 +408,9 @@ test("what is gone is dropped everywhere, on screen or not", async () => {
 
 test("changes that were not all read are named again", async () => {
   const answer = { last: 2, changes: [change("bb_ticket", "t1")] };
-  const from = await withNumber(answer, answer, answer, { last: 2 });
+  const from = await withNumber(answer, answer, { last: 2 });
   const rounds: [number, () => void][] = [
     [250, () => a.last().no(new Error("no"))],
-    [600, () => a.last().ok(false)],
     [900, () => a.last().ok()],
   ];
   for (const [ms, end] of rounds) {
@@ -411,7 +421,7 @@ test("changes that were not all read are named again", async () => {
   }
   stale.written();
   await at(1300);
-  expect(from).toEqual([null, 1, 1, 1, 2]);
+  expect(from).toEqual([null, 1, 1, 2]);
   expect(a.failures).toEqual(["no"]);
 });
 
