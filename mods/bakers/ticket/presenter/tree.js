@@ -11,7 +11,8 @@ import { ALL_STATES, EPIC } from "../rules.js";
  *   also folded; running: those of them with an active run;
  *   workspace: only with several; named: the search found it itself
  * @typedef {{ kind: "ticket", id: string, uuid: string, project: string,
- *   title: string, running: boolean }} TicketRow
+ *   title: string, runs: import("../../run/model.js").Run[], machine: string | null }} TicketRow
+ *   runs: its active ones; machine: the one they are on
  * @typedef {ProjectRow | TicketRow} Row
  * @typedef {import("../../project/model.js").Project} Project
  */
@@ -96,7 +97,8 @@ export function treeRows({ projects, records, filter, query, user, unfolded }) {
           uuid: r.uuid,
           project: uuid,
           title: r.title ?? "",
-          running: Boolean(r.run),
+          runs: r.runs ?? [],
+          machine: r.machine ?? null,
         }),
     );
     if (q) first ??= named ? project : tickets[0];

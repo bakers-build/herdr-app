@@ -67,7 +67,10 @@ test("the rows of a ticket, in the boards' order", async () => {
     ["Branch", "shop-41-checkout-empty-cart"],
     ["Target", "main"],
   ]);
-  expect(find(find(root, "prop-agent"), "run-dot-attention")).toBeDefined();
+  expect(find(find(root, "prop-agent"), "run-dot-blocked")).toBeDefined();
+  env.terminals = [live("vps/t7", "SHOP-41", { status: "blocked" })];
+  env.agents = [{ address: "vps/t7", since: NOW - 5 * 60000 }];
+  expect(drawn((await tab()).render())).toContainEqual(["Agent", "Claude Code", "on vps, 5m"]);
   const fields = [PANEL_PLACEMENT.properties, PANEL_PLACEMENT.run, PANEL_PLACEMENT.code].flat();
   const ids: string[] = [];
   walk(root, (n: any) => {

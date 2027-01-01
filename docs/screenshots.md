@@ -32,7 +32,7 @@ are folded below them. The command names the changed ones as well.
 
 Open **every** picture before you hand them over. A view you changed that is not marked, or a marked one you
 did not touch, needs a look. The data is the same on both sides; only an age
-("1m", "2m") may differ and mark a view. A blinking text cursor and the growing ring of a running dot do not.
+("1m", "2m") may differ and mark a view. A blinking text cursor and the growing ring of a working run do not.
 
 ## The files
 
@@ -132,7 +132,7 @@ What looks different from its board, and stays so:
 | Top left | *Search or run* instead of the macOS buttons | the shots are taken on Linux; Herdr places them |
 | Agents, tab `1`, status bar | Herdr's own content; no list of agents in the shots | these blocks are Herdr's, and a terminal without a pane is not in its list |
 | Terminals | another font, left edge and line height; the prompt stands in the text, not in a box | Herdr's terminal, by the user's own setting; the box is the agent's own |
-| A running dot | its ring grows and comes back; on the board it starts again small | Herdr's loop swings a value there and back |
+| The dot of a working run | its ring grows and comes back; on the board it starts again small | Herdr's loop swings a value there and back |
 | Preview tab | not slanted; its dashes are shorter and finer, in dark hard to see | the font has no italic; Herdr sets the length of a dash |
 | Status bar | no *My runs* | it is only a filter now, as agreed |
 | Project picture | always letters | Herdr draws no picture from outside the app |

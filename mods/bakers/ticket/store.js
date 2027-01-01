@@ -21,21 +21,14 @@ import {
   projectError,
   workspaceOf,
 } from "../project/state.js";
+import { activeRun, isActiveRun } from "../run/model.js";
 import * as repository from "./repository.js";
 import { named } from "./model.js";
 import { seconds, toMs } from "../core/format.js";
 import { share, signal } from "../core/signal.js";
 import { anyAsked, asked, invalidate, serveAsked, serveIn } from "../core/stale.js";
 import { createGone, lacksEnd, mergeComments, sameRow, without } from "./changes.js";
-import {
-  activeRun,
-  isActiveRun,
-  isClosed,
-  onMyRunner,
-  runOwners,
-  since,
-  waitsForRunner,
-} from "./rules.js";
+import { isClosed, onMyRunner, runOwners, since, waitsForRunner } from "./rules.js";
 
 export { LOAD_TIMEOUT_MS };
 
@@ -284,6 +277,7 @@ export function createStore(api, options = {}) {
     for (const t of store.tickets)
       facts.set(t.id, {
         since: since(t.runs),
+        runs: (t.runs ?? []).filter(isActiveRun),
         run: activeRun(t.runs),
         runOwners: runOwners(t.runs),
       });
@@ -893,6 +887,7 @@ export function createStore(api, options = {}) {
         state: t.state,
         labels: t.labels ?? [],
         since: f?.since ?? null,
+        runs: f?.runs ?? [],
         run: f?.run ?? null,
         runOwners: closed ? [] : (f?.runOwners ?? []),
         machine: t.claim_machine ?? null,

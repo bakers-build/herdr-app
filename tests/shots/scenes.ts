@@ -26,7 +26,7 @@ export type SceneWindow = {
   /** The uuid of the project acme-shop. */
   project: string;
   /** Goes on to a step of the world (tests/contract/shop.php); gives the uuids it prints. */
-  seed(step: "threads"): Record<string, string>;
+  seed(step: "threads" | "states"): Record<string, string>;
 };
 
 export type Side = "before" | "after";
@@ -539,6 +539,17 @@ export const SCENES: Scene[] = [
     async show(w) {
       await openTicket(w, BUG);
       await choose(w, "spaces");
+    },
+  },
+  {
+    name: "run-states",
+    title: "Runs: blocked, idle, starting, unknown and working",
+    async show(w) {
+      w.seed("states"); // SHOP-58 is only claimed, and SHOP-59 has no terminal
+      w.terminal({ "bakers.ticket": "SHOP-57" }, says("claude-code", "idle", "SHOP-57"));
+      w.do("bakers.refresh");
+      await openProjectAt(w, "runs");
+      await Bun.sleep(2000); // the new runs are read
     },
   },
   {

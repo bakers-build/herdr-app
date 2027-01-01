@@ -2,7 +2,8 @@
 // keys and the actions palette read: the web ticket page's actions in its order (Edit, Cancel
 // ticket, Freeze, Restart runs, Copy), then the panel's own (Show agent, Change state, Move to,
 // Cancel run, Execute, Large, Blocked by, Open origin when there is one, and Spaces, which a closed ticket does not have); ticket/placement.js names the order. A reason says why an action cannot run now.
-import { activeRun, CLOSED_REASON, fieldEditable, fieldValue, isClosed } from "../rules.js";
+import { activeRun } from "../../run/model.js";
+import { CLOSED_REASON, fieldEditable, fieldValue, isClosed } from "../rules.js";
 
 /**
  * @typedef {{ key: "edit" | "cancelTicket" | "freeze" | "restart" | "copy" | "agent" | "state"

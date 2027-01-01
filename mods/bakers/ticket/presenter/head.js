@@ -1,13 +1,11 @@
 // ticket/presenter/head: the open ticket as the header shows it (shell/view/head.js draws it): its
 // project, identifier, dot, title, state, Type, Recipe and links; and its Actions menu.
 import { projectOf } from "../../project/state.js";
-import { needsYou } from "../needs.js";
 import { ticketActions } from "../operations/actions.js";
-import { activeRun } from "../rules.js";
 import { getStore } from "../store.js";
 import { runReason, runTerminal } from "../terminal.js";
 import { linkKind } from "./context.js";
-import { agentLine } from "./field/agent-line.js";
+import { ticketDot } from "./dot.js";
 
 /** The menu's groups: a line stands between them. @type {import("../operations/actions.js").TicketAction["key"][][]} */
 const GROUPS = [
@@ -47,17 +45,13 @@ export function actions(id) {
   return ticketMenu(d, runReason(runs, runTerminal(id, d.ticket.id)));
 }
 
-/** Whether its run needs somebody or goes on; null without one. @param {string} id @param {any} d */
-export function dotOf(id, d) {
-  const needs = needsYou(id, d.ticket.id);
-  const run = activeRun(d.runs ?? []);
-  if (!needs && !run) return null;
-  const record = { run, runner: d.ticket.runner };
-  return {
-    state: /** @type {"attention" | "running"} */ (needs ? "attention" : "running"),
-    title: agentLine(record, runTerminal(id, d.ticket.id), Date.now(), needs).line,
-  };
-}
+/** What presenter/dot.js asks of a ticket read on its own. @param {string} id @param {any} d its detail */
+export const itsRuns = (id, d) => ({
+  id,
+  uuid: d.ticket.id,
+  runs: d.runs ?? [],
+  machine: d.ticket.claim_machine ?? null,
+});
 
 /** The ticket's links, merge requests first. @param {any} tk */
 export function linksOf(tk) {
@@ -94,7 +88,7 @@ export function head(id) {
         }
       : {}),
     name: id,
-    dot: dotOf(id, d),
+    dot: ticketDot(itsRuns(id, d)),
     title: tk.title ?? "",
     state: tk.state ?? null,
     stateAction: full ? ["ticket.state", id] : null,

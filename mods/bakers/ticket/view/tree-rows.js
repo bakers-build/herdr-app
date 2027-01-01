@@ -7,7 +7,7 @@ import { projectRow } from "../../project/presenter/tile.js";
 import { runDot } from "../../ui/components/dot.js";
 import { mono } from "../../ui/components/text.js";
 import { icons, own, radius, row, space, tokens, type } from "../../ui/theme.js";
-import { needsYou } from "../needs.js";
+import { ticketDot } from "../presenter/dot.js";
 
 /** The tile's side; a ticket's text begins where the tile ends. */
 const TILE = 28;
@@ -150,7 +150,7 @@ export function projectLine(r, o) {
 /** @param {import("../presenter/tree.js").TicketRow} r @param {Line} o */
 export function ticketLine(r, o) {
   const t = tokens();
-  const needs = needsYou(r.id, r.uuid);
+  const dot = ticketDot(r);
   return line(`row-${r.id}`, o)
     .p(space.inline)
     .gap(space.inline_xs)
@@ -167,13 +167,7 @@ export function ticketLine(r, o) {
             .items_center()
             .justify_between()
             .child(mono(r.id).flex_none().text_color(t.muted))
-            .children(
-              needs
-                ? [runDot("attention", { title: needs.text })]
-                : r.running
-                  ? [runDot("running", { title: "Run running" })]
-                  : [],
-            ),
+            .children(dot ? [runDot(dot.state, { title: dot.title })] : []),
         )
         .child(div().min_w(0).truncate().child(r.title)),
     );

@@ -1,6 +1,6 @@
 // ticket/changes: what a round of changes means for what is held. Pure: no reads, no store.
 import { toMs } from "../core/format.js";
-import { isActiveRun } from "./rules.js";
+import { isActiveRun } from "../run/model.js";
 
 /** @typedef {import("./model.js").Ticket} Ticket */
 

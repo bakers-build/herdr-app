@@ -1,16 +1,14 @@
 // thread/model: a thread, an agent conversation in a project, as the mod uses it.
 import { ownerOf } from "../machine/model.js";
+import { toRun } from "../run/model.js";
 
 /**
- * @typedef {{ uuid: string, state: string, executor: string | null, runtime: string | null,
- *   closed: boolean | null }} ThreadRun
- *   executor: the plugin that holds its terminal; runtime: where the agent works; closed: whether its
- *   runner is done with it; null: unknown
  * @typedef {{ path: string, reason: string } | null | "unknown"} Kept
  *   the worktree a runner kept, and why; "unknown": the server does not say
  * @typedef {{ uuid: string, title: string, state: "new" | "waiting" | "running" | "ended",
  *   created: string, runner: string | null, runnerLabel: string | null,
- *   owner: import("../machine/model.js").Owner | null, run: ThreadRun | null, kept: Kept }} Thread
+ *   owner: import("../machine/model.js").Owner | null, run: import("../run/model.js").Run | null,
+ *   kept: Kept }} Thread
  *   runner: null once it was deleted; owner: the runner's owner, the only one who may change the
  *   thread, without a runner the thread's own; run: its newest run
  */
@@ -35,15 +33,7 @@ export function toThread(t, run, placed) {
     runner: runner?.id ?? null,
     runnerLabel: runner?.label ?? runner?.conductor_name ?? null,
     owner: ownerOf(runner ? runner.owner_user_id : t.owner_user_id),
-    run: run
-      ? {
-          uuid: run.id,
-          state: run.state,
-          executor: run.executor ?? null,
-          runtime: run.runtime ?? null,
-          closed: run.closed ?? null,
-        }
-      : null,
+    run: run ? toRun(run) : null,
     kept: keptOf(placed),
   };
 }

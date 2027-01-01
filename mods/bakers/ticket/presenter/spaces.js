@@ -13,7 +13,7 @@ import {
 import { getRunners } from "../../runner/store.js";
 import { getStore, readPending, requestTicket } from "../store.js";
 
-/** @typedef {import("../model.js").Run} Run */
+/** @typedef {import("../../run/model.js").Run} Run */
 
 /** The runtimes with a disk of their own: the machine's folder is filled once, then stale. */
 const VMS = ["microsandbox", "sbx"];

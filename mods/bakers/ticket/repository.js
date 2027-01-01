@@ -2,9 +2,8 @@
 // (core/api.js), the only place in the module that reads. Returns model objects.
 import { changedSince, inParts, lastChange, me, read, search } from "../core/api.js";
 import { isOnline } from "../core/liveness.js";
-import { ACTIVE_RUN_STATES } from "../runner/model.js";
-import { isActiveRun } from "./rules.js";
-import { nameOf, toComment, toDetail, toRun, toTicket } from "./model.js";
+import { ACTIVE_RUN_STATES, isActiveRun, toRun } from "../run/model.js";
+import { nameOf, toComment, toDetail, toTicket } from "./model.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** @type {[string, string]} */
@@ -138,7 +137,7 @@ export async function listRuns(tabs = []) {
 }
 
 /** What a round tells of a run that has ended: enough to see whether a ticket read before has it so.
- *  @typedef {{ uuid: string, state: string, closed: boolean, ended_at: string | null }} Ended */
+ *  @typedef {{ uuid: string, state: string, closed: boolean | null, ended_at: string | null }} Ended */
 
 /** The ended ones of changed runs, by the uuid of their ticket. @param {any[]} rows
  *  @returns {Map<string, Ended[]>} */

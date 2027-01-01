@@ -5,6 +5,7 @@ import { RUNNERS, world } from "../fixtures/runners";
 import { activeSpace, applies, resetMod } from "../fixtures/shop";
 import {
   click,
+  counted,
   env,
   fetched,
   find,
@@ -22,6 +23,8 @@ import {
 const { head, actions }: any = await import("../../mods/bakers/project/presenter/head.js");
 const { perform }: any = await import("../../mods/bakers/core/actions.js");
 const { share }: any = await import("../../mods/bakers/core/signal.js");
+const registry: any = await import("../../mods/bakers/core/registry.js");
+const { viewOf }: any = await import("../../mods/bakers/core/router.js");
 const state: any = await import("../../mods/bakers/project/state.js");
 const tickets: any = await import("../../mods/bakers/ticket/store.js");
 const runners: any = await import("../../mods/bakers/runner/store.js");
@@ -299,6 +302,30 @@ test("AC11: a read without an answer has failed after 30 s", async () => {
     "bakers offline: the project did not load within 30 s",
     "Retry",
   ]);
+});
+
+test("the open overview redraws when a run's status changes, and has no timer but its own check", async () => {
+  await serve();
+  const { c, redraws } = counted();
+  const copy = new (viewOf("project.context"))({});
+  env.timers.length = 0;
+  copy.init({}, c);
+  expect(env.timers.filter((t) => t.every).map((t) => t.ms)).toEqual([300]);
+  await show();
+  const look = registry.get("window.task", "run.watch").run;
+  const labels = { "bakers.ticket": "SHOP-1" };
+  /** How often it redraws after one look at the terminal. */
+  const looked = async (status: string) => {
+    env.terminals = [{ address: "t7", state: "live", status, labels }];
+    const before = redraws();
+    look();
+    await flush();
+    return redraws() - before;
+  };
+  await looked("working");
+  expect(await looked("blocked")).toBe(1);
+  expect(await looked("blocked")).toBe(0);
+  expect(await looked("working")).toBe(1);
 });
 
 test("reads only while the panel shows it", async () => {

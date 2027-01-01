@@ -4,15 +4,16 @@
 // connected to (vps/t7). The area ticket.run (core/areas.js writes it) is the panel's child "run": a
 // header above the stack "run-stack" with the run ("run-terminal") and one block per Execute shell of
 // the ticket (ticket/exec), one of them shown.
-import { notify, terminals } from "herdr";
+import { notify } from "herdr";
 import { focusTerminal, isRefused, syncAreas } from "../core/areas.js";
 import { front } from "../core/front.js";
 import { standing } from "../core/keyboard.js";
 import { openTerminal } from "../core/router.js";
 import { openObject, showSide, sideShows } from "../core/side.js";
 import { herdrHas } from "../machine/state.js";
+import { activeRun } from "../run/model.js";
+import { firstOf, liveTerminals } from "../run/state.js";
 import { childId, selectTab, shells, shownShell, startShell } from "./exec.js";
-import { activeRun } from "./rules.js";
 import { getStore } from "./store.js";
 import { openTicket, selectedTicket } from "./tabs.js";
 
@@ -20,16 +21,13 @@ import { openTicket, selectedTicket } from "./tabs.js";
 const RUN = "run";
 export const TERMINAL = "run-terminal";
 
+/** All live run terminals of a ticket. @param {string} id identifier @param {string} [uuid] */
+export const ticketTerminals = (id, uuid) => liveTerminals("bakers.ticket", [id, uuid]);
+
 /** The ticket's live run terminal. One that waits comes first, so the header's machine, Show agent
  *  and the run area are about the agent that needs you.
  *  @param {string} id identifier @param {string} [uuid] */
-export function runTerminal(id, uuid) {
-  const live = terminals().filter((t) => {
-    const v = t?.labels?.["bakers.ticket"];
-    return t.state === "live" && v != null && (v === id || (uuid && v === uuid));
-  });
-  return live.find((t) => t.status === "blocked") ?? live[0];
-}
+export const runTerminal = (id, uuid) => firstOf(ticketTerminals(id, uuid));
 
 const NO_TERMINAL = "No live run terminal";
 /** The executor whose terminals are Herdr's. */

@@ -58,13 +58,68 @@ const over = (copy: any, id: string, on: boolean) =>
 const TALK = thread("talk", "running", { created: "2026-06-01T10:00:00+00:00" });
 
 test("a running row: where it runs, its green dot, its title, and its menu", async () => {
-  env.terminals = [terminalOf("t1"), terminalOf("t2", "t8", { status: "blocked" })];
+  env.terminals = [
+    terminalOf("t1", "t7", { status: "working" }),
+    terminalOf("t2", "t8", { status: "blocked" }),
+  ];
   await read([TALK, thread("t1", "running", { title: "Fix the build" }), thread("t2")]);
   const copy = await panel();
   expect(row(copy, "t1")).toEqual(["cw-macbook · host", "Fix the build", "..."]);
-  expect(find(find(copy.render(), "related-t1"), "run-dot-running")).toBeDefined();
+  expect(find(find(copy.render(), "related-t1"), "run-dot-working")).toBeDefined();
   // its agent waits
-  expect(find(find(copy.render(), "related-t2"), "run-dot-attention")).toBeDefined();
+  expect(find(find(copy.render(), "related-t2"), "run-dot-blocked")).toBeDefined();
+});
+
+/** The tooltip of a thread's dot by its state; empty without one. */
+function dotOf(copy: any, id: string) {
+  const at = find(copy.render(), `related-${id}`);
+  const names = ["blocked", "waiting", "unknown", "working", "starting", "idle"];
+  const drawn = names.map((n) => [n, find(at, `run-dot-${n}`)?.calls.tooltip[0]]);
+  return Object.fromEntries(drawn.filter(([, title]) => title !== undefined));
+}
+const MIN = 60_000;
+
+test.each([
+  [
+    "running",
+    { status: "blocked", report: { kind: "permission" } },
+    5,
+    { blocked: "Blocked · Asks for permission · 5m" },
+  ],
+  ["running", { status: "done" }, 12, { waiting: "Waiting · idle for 12m" }],
+  ["running", undefined, undefined, { unknown: "Unknown · No live terminal" }],
+  ["running", {}, undefined, { unknown: "Unknown · Its terminal reports no status" }],
+  ["running", { status: "working" }, 60, { working: "Working" }],
+  ["claimed", undefined, undefined, { starting: "Starting" }],
+  ["running", { status: "idle" }, 5, { idle: "Idle" }],
+  // the server is a moment behind: its run has ended
+  ["expired", { status: "working" }, 5, {}],
+  ["expired", { status: "blocked" }, undefined, { blocked: "Blocked · Waits for you" }],
+] as [string, any, number | undefined, any][])(
+  "a running thread whose run is %s, with the terminal %p",
+  async (state, terminal, ago, expected) => {
+    const runs = [{ id: "r1", n: 1, state, executor: "herdr-core", runtime: "host" }];
+    await read([TALK, thread("t1", "running", { runs })]);
+    env.terminals = terminal ? [terminalOf("t1", "t7", terminal)] : [];
+    env.agents = ago === undefined ? [] : [{ address: "t7", since: Date.now() - ago * MIN }];
+    expect(dotOf(await panel(), "t1")).toEqual(expected);
+  },
+);
+
+test("a thread whose only terminal an earlier run left is unknown, and says there is none", async () => {
+  await read([TALK, thread("t1")]);
+  const labels = { "bakers.thread": "t1", "bakers.run": "9" };
+  env.terminals = [terminalOf("t1", "t7", { status: "idle", labels })];
+  expect(dotOf(await panel(), "t1")).toEqual({ unknown: "Unknown · No live terminal" });
+});
+
+test("a thread that is not running has no dot, whatever its terminal says", async () => {
+  await read([TALK, ...["new", "waiting", "ended"].map((state) => thread(state, state))]);
+  env.terminals = ["new", "waiting", "ended"].map((id, i) =>
+    terminalOf(id, `t${i}`, { status: "blocked" }),
+  );
+  const copy = await panel();
+  for (const id of ["new", "waiting", "ended"]) expect(dotOf(copy, id)).toEqual({});
 });
 
 test("the menu stands in the row under the pointer only, Start in every row that has it", async () => {

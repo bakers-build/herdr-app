@@ -14,7 +14,7 @@ import {
   selectedProject,
   workspaceOf,
 } from "../project/state.js";
-import { ACTIVE_RUN_STATES } from "../runner/model.js";
+import { isActiveRun } from "../run/model.js";
 import { reasonOf } from "./commands.js";
 import { inOrder, outcomeOf } from "./model.js";
 import { changedThreads, listLabels, listThreads, newestChange } from "./repository.js";
@@ -99,7 +99,7 @@ export const onRead = (fn) => void readers.push(fn);
 const endedSince = (was, is) =>
   was.state !== "ended" ||
   was.run?.uuid !== is.run?.uuid ||
-  (was.run?.state !== is.run?.state && ACTIVE_RUN_STATES.includes(was.run?.state ?? ""));
+  (was.run?.state !== is.run?.state && isActiveRun(was.run));
 
 /** Reveals what has just failed or stopped, also in a run no read showed going on; what was resolved needs
  *  no look. What the first read finds is no news. @param {Thread[]} before @param {Thread[]} after */

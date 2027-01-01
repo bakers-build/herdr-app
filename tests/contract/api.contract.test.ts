@@ -559,6 +559,8 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
       run: { state: "running", executor: "herdr-core", runtime: "host" },
       kept: null,
     });
+    expect(t.run.uuid).toBeString();
+    expect(t.run.number).toBeNumber();
     expect(t.created).toBeString();
     expect(t.run.uuid).toBeString();
     expect(t.run.closed).toBe(false);

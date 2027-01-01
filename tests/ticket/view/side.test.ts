@@ -243,7 +243,7 @@ test("the newest question has the red dot while the agent waits for its answer",
     read.u41.comments
       .map((c: any) => c.id)
       .filter((id: string) =>
-        find(find(w.side("ticket.comments"), `comment-${id}`), "run-dot-attention"),
+        find(find(w.side("ticket.comments"), `comment-${id}`), "run-dot-blocked"),
       );
   expect(dots()).toEqual([]);
   env.terminals = [live("t7", "SHOP-41", { status: "blocked", report: { kind: "question" } })];
