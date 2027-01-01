@@ -1,9 +1,9 @@
 // ticket/presenter/head: the open ticket as the header shows it (shell/view/head.js draws it): its
 // project, identifier, dot, title, state, Type, Recipe and links; and its Actions menu.
 import { projectOf } from "../../project/state.js";
+import { activeRun } from "../../run/model.js";
 import { needsYou } from "../needs.js";
 import { ticketActions } from "../operations/actions.js";
-import { activeRun } from "../rules.js";
 import { getStore } from "../store.js";
 import { runReason, runTerminal } from "../terminal.js";
 import { linkKind } from "./context.js";

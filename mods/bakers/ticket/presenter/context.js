@@ -2,7 +2,7 @@
 // ticket page (ticket/placement.js): its text (description, and the newest acceptance, plan and summary
 // comment), the comments and the runs. Its properties: presenter/properties.js.
 import { age, agentName, dateTime, duration, toMs } from "../../core/format.js";
-import { activeRun, isActiveRun } from "../rules.js";
+import { activeRun, isActiveRun } from "../../run/model.js";
 import { comments } from "./full.js";
 
 /** The web's link kinds (bb_core LinkKind::KINDS). */

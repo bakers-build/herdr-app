@@ -1,7 +1,8 @@
 // runner/repository: reading the runners and their active runs through JSON:API (bb_conductor,
 // bb_run). No sparse fieldset for the runners: an unknown field name would refuse the whole read.
 import { me, read, search } from "../core/api.js";
-import { ACTIVE_RUN_STATES, toRunner } from "./model.js";
+import { ACTIVE_RUN_STATES } from "../run/model.js";
+import { toRunner } from "./model.js";
 
 /** @type {[string, string]} */
 const RUNNER = ["bb_conductor", "bb_conductor"];

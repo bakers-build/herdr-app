@@ -21,21 +21,14 @@ import {
   projectError,
   workspaceOf,
 } from "../project/state.js";
+import { activeRun, isActiveRun } from "../run/model.js";
 import * as repository from "./repository.js";
 import { named } from "./model.js";
 import { seconds, toMs } from "../core/format.js";
 import { share, signal } from "../core/signal.js";
 import { anyAsked, asked, invalidate, serveAsked, serveIn } from "../core/stale.js";
 import { createGone, lacksEnd, mergeComments, sameRow, without } from "./changes.js";
-import {
-  activeRun,
-  isActiveRun,
-  isClosed,
-  onMyRunner,
-  runOwners,
-  since,
-  waitsForRunner,
-} from "./rules.js";
+import { isClosed, onMyRunner, runOwners, since, waitsForRunner } from "./rules.js";
 
 export { LOAD_TIMEOUT_MS };
 

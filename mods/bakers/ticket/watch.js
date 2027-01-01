@@ -7,7 +7,7 @@ import { machines, terminals } from "herdr";
 import { signal } from "../core/signal.js";
 import { written } from "../core/stale.js";
 import { observe } from "../core/watch.js";
-import { activeRun } from "./rules.js";
+import { activeRun } from "../run/model.js";
 import { getStore, loadExpired, readPending, requestTicket } from "./store.js";
 
 /** When the ticket is read again after an event the server contradicts, in ms. */

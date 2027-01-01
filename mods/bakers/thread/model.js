@@ -1,12 +1,11 @@
 // thread/model: a thread, an agent conversation in a project, as the mod uses it.
 import { ownerOf } from "../machine/model.js";
+import { toRun } from "../run/model.js";
 
 /**
- * @typedef {{ state: string, executor: string | null, runtime: string | null }} ThreadRun
- *   executor: the plugin that holds its terminal; runtime: where the agent works; null: unknown
  * @typedef {{ uuid: string, title: string, state: "new" | "waiting" | "running" | "ended",
  *   created: string, runner: string | null, runnerLabel: string | null,
- *   owner: import("../machine/model.js").Owner | null, run: ThreadRun | null }} Thread
+ *   owner: import("../machine/model.js").Owner | null, run: import("../run/model.js").Run | null }} Thread
  *   runner: null once it was deleted; owner: the runner's owner, the only one who may start or end
  *   the thread; run: its newest run
  */
@@ -23,9 +22,7 @@ export function toThread(t, run) {
     runner: runner?.id ?? null,
     runnerLabel: runner?.label ?? runner?.conductor_name ?? null,
     owner: ownerOf(runner?.owner_user_id),
-    run: run
-      ? { state: run.state, executor: run.executor ?? null, runtime: run.runtime ?? null }
-      : null,
+    run: run ? toRun(run) : null,
   };
 }
 

@@ -2,8 +2,9 @@
 // the ticket is, its run and its code. A row that one may choose opens its picker (ticket/fields.js
 // PICKS); Estimate and Epic change in Edit..., the rest is only read.
 import { age, agentName, toMs } from "../../core/format.js";
+import { activeRun } from "../../run/model.js";
 import { PANEL_PLACEMENT } from "../placement.js";
-import { activeRun, fieldEditable, fieldValue } from "../rules.js";
+import { fieldEditable, fieldValue } from "../rules.js";
 
 /**
  * @typedef {{ field: string, label: string, value: string | string[], empty: boolean, base?: any,

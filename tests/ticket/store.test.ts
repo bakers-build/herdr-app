@@ -3,7 +3,8 @@ import { reset } from "../harness";
 
 const { version }: any = await import("../../mods/bakers/core/signal.js");
 const { createStore } = await import("../../mods/bakers/ticket/store.js");
-const { activeRun, onMyRunner, runOwners } = await import("../../mods/bakers/ticket/rules.js");
+const { activeRun } = await import("../../mods/bakers/run/model.js");
+const { onMyRunner, runOwners } = await import("../../mods/bakers/ticket/rules.js");
 const format = await import("../../mods/bakers/core/format.js");
 
 beforeEach(reset);
@@ -584,7 +585,6 @@ test("a detail read for a ticket outside the list is cached under its identifier
 
 // With two open runs the list and the panel show the same one, the newest, in any read order.
 test("the active run is the newest open run, whatever order the runs come in", async () => {
-  const { activeRun } = await import("../../mods/bakers/ticket/rules.js");
   const older = { uuid: "zz", state: "running", started_at: 100, closed: false };
   const newer = { uuid: "aa", state: "running", started_at: 200, closed: false };
   const done = { uuid: "mm", state: "done", started_at: 300, closed: true };

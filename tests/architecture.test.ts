@@ -1,7 +1,7 @@
 // The bakers mod's architecture (docs/architecture.md):
 //   framework  core/ form/ list/ — logic: technique, form handling, list engine;
 //              ui/ — drawing: components, form drawing, theme, icons; knows no module
-//   modules    ticket/ runner/ machine/ project/ thread/ shell/ — each with model, repository (reads), commands
+//   modules    run/ ticket/ runner/ machine/ project/ thread/ shell/ — each with model, repository (reads), commands
 //              (writes), store, state, presenter/, list/, form/, operations/, view/,
 //              register.js (the module's routes and contributions)
 // Module logic draws nothing; views compose and draw; modules meet through each other's
@@ -13,7 +13,7 @@ import "./harness";
 
 const ROOT = resolve(import.meta.dir, "../mods/bakers");
 const FRAMEWORK = ["core", "form", "list", "ui"];
-const MODULES = ["ticket", "runner", "machine", "project", "thread", "shell"];
+const MODULES = ["run", "ticket", "runner", "machine", "project", "thread", "shell"];
 /** Folders without code. */
 const ASSETS = ["fonts", "themes"];
 const PUBLIC = ["model.js", "state.js", "store.js", "presenter", "list"];
@@ -59,6 +59,7 @@ test("the mod is main.js, the framework and the modules", async () => {
     "main.js",
     "mod.json",
     "project",
+    "run",
     "runner",
     "shell",
     "themes",
@@ -148,7 +149,8 @@ test("every route is named after its module and reaches the router", async () =>
       if (typeof viewOf(name) !== "function") bad.push(`${m}: ${name} has no view`);
     }
   }
-  expect(without).toEqual(["machine"]); // it only adds rows and a form to others' views
+  // run has only a window task; machine only adds rows and a form to others' views
+  expect(without).toEqual(["run", "machine"]);
   expect(bad).toEqual([]);
 });
 
@@ -198,6 +200,11 @@ async function domain() {
     .sort();
 }
 
+/** How a line names a module. The word "run" is a function of Herdr's and a plain verb: of that module only
+ *  an import path and a quoted name ("run.watch") count. */
+const named = (m: string) =>
+  m === "run" ? /\/run\/|"run\.[a-z]/ : new RegExp(`\\b(${m}s?|${m}\\.)\\b`, "i");
+
 test("the framework names no module, not even in strings or comments", async () => {
   const names = await domain();
   const bad: string[] = [];
@@ -206,8 +213,7 @@ test("the framework names no module, not even in strings or comments", async () 
     const src = await readFile(f, "utf8");
     src.split("\n").forEach((line, i) => {
       for (const m of names)
-        if (new RegExp(`\\b(${m}s?|${m}\\.)\\b`, "i").test(line))
-          bad.push(`${rel(f)}:${i + 1} names ${m}: ${line.trim()}`);
+        if (named(m).test(line)) bad.push(`${rel(f)}:${i + 1} names ${m}: ${line.trim()}`);
     });
   }
   expect(bad).toEqual([]);
@@ -219,6 +225,15 @@ test("shell imports no other module", async () => {
     (e) => parts(e.from)[0] === "shell" && names.includes(parts(e.to)[0]),
   );
   expect(show(bad)).toEqual([]);
+});
+
+test("run imports only the framework's logic, and its status.js is its own", async () => {
+  const all = await edges();
+  const up = all.filter(
+    (e) => parts(e.from)[0] === "run" && !["run", "core"].includes(parts(e.to)[0]),
+  );
+  const inside = all.filter((e) => rel(e.to) === "run/status.js" && parts(e.from)[0] !== "run");
+  expect(show([...up, ...inside])).toEqual([]);
 });
 
 // What another module adds to a project comes through the registry (HERDRAPP-57).

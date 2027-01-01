@@ -2,9 +2,8 @@
 // (core/api.js), the only place in the module that reads. Returns model objects.
 import { changedSince, inParts, lastChange, me, read, search } from "../core/api.js";
 import { isOnline } from "../core/liveness.js";
-import { ACTIVE_RUN_STATES } from "../runner/model.js";
-import { isActiveRun } from "./rules.js";
-import { nameOf, toComment, toDetail, toRun, toTicket } from "./model.js";
+import { ACTIVE_RUN_STATES, isActiveRun, toRun } from "../run/model.js";
+import { nameOf, toComment, toDetail, toTicket } from "./model.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** @type {[string, string]} */

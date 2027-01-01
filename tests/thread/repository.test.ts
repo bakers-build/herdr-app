@@ -34,7 +34,7 @@ test("a thread carries its runner, the runner's owner and its run", async () => 
   serve([
     { id: "t1", title: "Fix the build", state: "running", created: at(1), runner: "c1", runs },
   ]);
-  expect(await repository.listThreads("p1")).toEqual([
+  expect(await repository.listThreads("p1")).toMatchObject([
     {
       uuid: "t1",
       title: "Fix the build",
@@ -43,7 +43,7 @@ test("a thread carries its runner, the runner's owner and its run", async () => 
       runner: "c1",
       runnerLabel: "studio-mac · acme-shop",
       owner: { uuid: "u-me", name: "Pascal Glass" },
-      run: { state: "running", executor: "herdr-core", runtime: "host" },
+      run: { uuid: "r1", number: 1, state: "running", executor: "herdr-core", runtime: "host" },
     },
   ]);
 });

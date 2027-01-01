@@ -11,8 +11,8 @@ import { standing } from "../core/keyboard.js";
 import { openTerminal } from "../core/router.js";
 import { openObject, showSide, sideShows } from "../core/side.js";
 import { herdrHas } from "../machine/state.js";
+import { activeRun } from "../run/model.js";
 import { childId, selectTab, shells, shownShell, startShell } from "./exec.js";
-import { activeRun } from "./rules.js";
 import { getStore } from "./store.js";
 import { openTicket, selectedTicket } from "./tabs.js";
 
