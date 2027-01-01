@@ -139,10 +139,10 @@ What looks different from its board, and stays so:
 | Project picture | always letters | Herdr draws no picture from outside the app |
 | Lists in Markdown, inline code | smaller dots, paler numbers, a ground behind code, some pixels between lines | Herdr's own Markdown view |
 | New ticket | 29 px lower | Herdr puts a dialog in the middle of the window |
-| Placeholders | a little darker | Herdr's text field takes the muted color, the boards the browser's gray |
+| Placeholders | a little darker in light, clearly lighter in dark | Herdr's text field takes the muted color, the boards the browser's gray |
 | Edit... | Parent holds SHOP-40, on the board nothing | SHOP-41 belongs to that epic on every other board |
 | Labels | those the ticket has are semibold with a tick, not *No labels* | the ticket has two labels, on the board of its properties too |
-| Go to ticket | one ticket more, the epic SHOP-40, so the last line is lower | the search finds epics as well |
+| Go to ticket | many more rows than the seven drawn: the epics and the twelve tickets of the portal project; so it is 622 px high, not 272, and its last row is cut (the page of pairs shows only the top of it) | the search finds epics as well, and every board gives the portal project 12 open tickets |
 | SHOP-59 | a 1 at Comments, and more tabs of tickets | its summary is a comment; the scenes before opened the others |
 | Ticket, tab Summary | only when there is a summary | as agreed: a tab without text is none |
 | Comments, the plan's row | its first line | the board of the comments joins the plan to one sentence, that of the tab Plan has a list; the data follows the list |
