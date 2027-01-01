@@ -1,8 +1,9 @@
 // ticket/window: what the ticket module does once per window: load the store and keep the My runs
-// count published; after that nothing is read unless asked for.
+// count published; after that nothing is read unless something is stale (core/stale.js).
 import { publishMyRuns, ready } from "./store.js";
 import { loadChoices } from "../project/state.js";
 import { follow } from "../core/signal.js";
+import { startList } from "../core/changes.js";
 
 /** The window task; without an interval it runs once. */
 export function windowTask() {
@@ -13,6 +14,7 @@ export function windowTask() {
       follow(cx, publishMyRuns);
       // New ticket draws its project choice from the project list in its first frame
       loadChoices().catch(() => null);
+      void startList(); // beside the load: what changes from now on is named
       await ready();
       publishMyRuns();
     },

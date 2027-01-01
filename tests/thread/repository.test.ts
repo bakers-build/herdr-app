@@ -99,3 +99,54 @@ test("listLabels: the workspace's agent and runtime labels, sorted, no others", 
     "runtime:docker",
   ]);
 });
+
+const T = Date.parse("2026-12-31T10:00:00Z");
+const S = T / 1000;
+const iso = (s: number) => new Date(T + s * 1000).toISOString();
+const SINCE = { threads: S + 100, runs: S + 100 };
+
+test("changedThreads: a changed thread, and one whose run changed, keep their newest run", async () => {
+  serve([
+    {
+      id: "t1",
+      state: "running",
+      runner: "c1",
+      changed: iso(0),
+      runs: [run("r1", 1, { changed: iso(0) })],
+    },
+    {
+      id: "t2",
+      state: "running",
+      runner: "c1",
+      changed: iso(0),
+      runs: [
+        run("a", 12, { runtime: "docker", changed: iso(0) }),
+        run("b", 9, { changed: iso(200) }),
+      ],
+    },
+    { id: "t3", state: "new", changed: iso(150) },
+    { id: "t4", state: "new", changed: iso(900), project: "p2" },
+  ]);
+  const { threads, newest } = await repository.changedThreads("p1", SINCE);
+  expect(threads.map((t: any) => t.uuid).sort()).toEqual(["t2", "t3"]);
+  expect(threads.find((t: any) => t.uuid === "t2")).toMatchObject({
+    runnerLabel: "studio-mac · acme-shop",
+    run: { runtime: "docker" },
+  });
+  expect(newest).toEqual({ threads: S + 150, runs: S + 200 });
+});
+
+test("changedThreads: without a change only the two questions are sent", async () => {
+  serve([{ id: "t1", state: "new", changed: iso(0) }]);
+  expect(await repository.changedThreads("p1", SINCE)).toEqual({ threads: [], newest: SINCE });
+  expect(fetched().filter((u) => u.includes("/jsonapi/bb_"))).toHaveLength(2);
+});
+
+test("newestChange: the project's newest thread and run change", async () => {
+  serve([
+    { id: "t1", state: "new", changed: iso(3), runs: [run("r1", 1, { changed: iso(4) })] },
+    { id: "t2", state: "new", changed: iso(9), project: "p2" },
+  ]);
+  expect(await repository.newestChange("p1")).toEqual({ threads: S + 3, runs: S + 4 });
+  expect(await repository.newestChange("p3")).toEqual({ threads: 0, runs: 0 });
+});

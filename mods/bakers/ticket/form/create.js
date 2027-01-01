@@ -4,7 +4,8 @@
 // existing ticket of it; the new ticket then shows in the panel. Frame 5 is not a pixel target.
 import { openTicket, selectedTicket } from "../tabs.js";
 import * as actions from "../commands.js";
-import { getStore, requestRefresh, requestTicket } from "../store.js";
+import { invalidate } from "../../core/stale.js";
+import { getStore, requestTicket } from "../store.js";
 import { projectWorkflow, ticketProject } from "../repository.js";
 import { front } from "../../core/front.js";
 import { loadChoices, projectChoices, selectedProject } from "../../project/state.js";
@@ -84,7 +85,7 @@ function form(options, preferred) {
     ],
     after: async (/** @type {any[]} */ results) => {
       const id = results[0]?.identifier;
-      if (!id) return requestRefresh(); // an answer that does not name it: only the list can tell
+      if (!id) return invalidate("tickets"); // an answer that does not name it: what changed tells
       requestTicket(id);
       openTicket(id);
     },

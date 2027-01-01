@@ -9,6 +9,7 @@ const project: any = await import("../../mods/bakers/project/state.js");
 const runners: any = await import("../../mods/bakers/runner/store.js");
 const tickets: any = await import("../../mods/bakers/ticket/store.js");
 const store: any = await import("../../mods/bakers/thread/store.js");
+const stale: any = await import("../../mods/bakers/core/stale.js");
 const main = await Bun.file(new URL("herdr-main.json", import.meta.url)).json();
 
 export const CORE = RUNNERS.map((r) => ({ ...r, executor: "herdr-core" }));
@@ -61,9 +62,16 @@ export async function opened(threads: any[], extra: any = {}, o: { runners?: boo
 /** The same, with the threads read. */
 export async function read(threads: any[], extra: any = {}) {
   const w = await opened(threads, extra);
-  await store.serve();
+  await reread();
   await flush();
   return w;
+}
+
+/** The open project's threads read as after a change here. */
+export async function reread() {
+  store.requestThreads();
+  await stale.serveAsked();
+  await flush(2);
 }
 
 /** Answers the requests whose URL holds `part` with `reply`; returns how to stop. */

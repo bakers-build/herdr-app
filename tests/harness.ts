@@ -98,6 +98,15 @@ export type Env = {
   overlays: number;
   /** Every scroll_to_item asked of a ScrollHandle, in order. */
   scrolls: number[];
+  /** Every watchFolder call, in order; a test answers or rejects it. */
+  watches: FolderWatch[];
+};
+
+type FolderWatch = {
+  path: string;
+  cancelled: boolean;
+  answer: (paths: string[]) => void;
+  fail: (e: Error) => void;
 };
 
 export const env: Env = {} as Env;
@@ -221,6 +230,7 @@ export function reset() {
     commands: [],
     overlays: 0,
     scrolls: [],
+    watches: [],
   });
 }
 reset();
@@ -371,6 +381,16 @@ mock.module("herdr", () => ({
   writeTextFile: (path: string, text: string, expected: string | null) => {
     env.calls.push({ fn: "writeTextFile", args: [path, text] });
     return env.writeText(path, text, expected);
+  },
+  watchFolder: (path: string) => {
+    const { promise, resolve, reject } = Promise.withResolvers<string[]>();
+    const watch = { path, cancelled: false, answer: resolve, fail: reject };
+    env.watches.push(watch);
+    const cancel = () => {
+      watch.cancelled = true;
+      resolve([]);
+    };
+    return Object.assign(promise, { cancel });
   },
   nextCommand: () =>
     env.commands.length

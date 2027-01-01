@@ -64,11 +64,12 @@ function errorMessage(stderr) {
  * Runs the bakers CLI and returns its parsed JSON output.
  * @param {string[]} argv
  * @param {string} label what failed, for the error
+ * @param {number} [timeout] in ms
  */
-export async function run(argv, label) {
+export async function run(argv, label, timeout = TIMEOUT) {
   let r;
   try {
-    r = await exec("bakers", argv, { timeout: TIMEOUT });
+    r = await exec("bakers", argv, { timeout });
   } catch (e) {
     throw new BakersError(label, null, `bakers offline: ${e instanceof Error ? e.message : e}`, {
       offline: true,
@@ -101,8 +102,10 @@ export async function version() {
 }
 
 /**
- * Calls one bakers tool (the writes) and returns its parsed result.
+ * Calls one bakers tool (the writes, and the list of changes) and returns its parsed result.
  * @param {string} tool
  * @param {Record<string, unknown>} [args]
+ * @param {number} [timeout] in ms
  */
-export const call = (tool, args = {}) => run(["tools", tool, "--data", JSON.stringify(args)], tool);
+export const call = (tool, args = {}, timeout = TIMEOUT) =>
+  run(["tools", tool, "--data", JSON.stringify(args)], tool, timeout);
