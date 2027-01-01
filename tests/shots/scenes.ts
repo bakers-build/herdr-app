@@ -98,6 +98,16 @@ async function openFilter(w: SceneWindow) {
 const overlayOpen = (w: SceneWindow, what = "the overlay") =>
   w.wait(async () => ok((w.status()?.overlays ?? []).includes("bakers")), what);
 
+/** Opens the modal Spaces of the seeded project. */
+async function openSpaces(w: SceneWindow) {
+  await openProject(w, w.project);
+  await Bun.sleep(1500); // the panel has its width
+  w.click(1022, 63); // the header's "..."
+  await overlayOpen(w);
+  await Bun.sleep(900);
+  w.key("Return"); // Spaces...
+}
+
 /** Opens the ticket FULL and presses this tab of its sidebar. */
 async function openSide(w: SceneWindow, tab: string, x: number) {
   await openTicket(w, FULL);
@@ -207,13 +217,16 @@ export const SCENES: Scene[] = [
     name: "project-spaces",
     title: "The modal Spaces of a project",
     only: SPACES,
+    show: openSpaces,
+  },
+  {
+    name: "project-spaces-settings",
+    title: "The modal Spaces of a project, a runner's settings unfolded",
+    only: SPACES,
     async show(w) {
-      await openProject(w, w.project);
-      await Bun.sleep(1500); // the panel has its width
-      w.click(1022, 63); // the header's "..."
-      await overlayOpen(w);
-      await Bun.sleep(900);
-      w.key("Return"); // Spaces...
+      await openSpaces(w);
+      await Bun.sleep(1500); // the modal is there, with its rows
+      w.click(550, 505); // the name of the second runner
     },
   },
   {
