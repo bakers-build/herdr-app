@@ -43,14 +43,15 @@ terminal on another machine.**
 agent` when binding failed. Beside Close stands **Send Esc**: it sends Esc to the terminal of this overlay and gives the terminal the
 keyboard again.
 
-**The keyboard after it** goes back to where it was: to the list when the overlay was opened there, to the run's terminal in the tab
-Run when that had it, else by today's rules.
+**The keyboard after it** goes back to where it was: to the list when the overlay was opened there, whatever had it before; to the
+terminal beside the ticket when that had it and is still on screen, also when the overlay was chosen in cmd-K; else by today's
+rules. A press beside this overlay does not close it, so there is no rule for one.
 
 **The mod's other overlays** (AC5). Herdr closes a dialog or popup on Esc, the top one first; the palette is a window and closes itself.
 
 | Route | Kind | First step of Esc that stays |
 |---|---|---|
-| `dialog` (every form) | dialog | an open select's list closes |
+| `dialog` (every form) | dialog | none: also with a select's list open Esc closes the form, as today (`ui/form/inputs.js`) |
 | `menu` | popup | none |
 | `ticket.filter` | popup | none |
 | `ticket.field-picker` | popup | none |
@@ -72,7 +73,8 @@ Only its content changes, to the new route `ticket.active-runs` of the module `t
 - **Order:** `blocked` first, then the newest `started_at`; a run without one is the newest. Equal ones by identifier, so no row jumps.
 - **A row:** the run's dot, the identifier and the title. A blocked run has below it `needs you · <reason>`, with the reasons the dot
   has (`Asks for permission`, `Asked a question`, `Needs you to sign in`, `Waits for you`). A run without a live terminal here has
-  the reason of `runReason` there instead.
+  the reason of `runReason` there instead, asked with this run alone and with the executor and the machine of its runner (the
+  runner and machine stores), since the list of runs holds neither.
 - **Its terminal** is the ticket's live one with the run's number. Without a number on either side it is the ticket's only one.
 - **Heading:** `Active runs` with the number. Without any: `No active runs`. Before the first read: `Loading…`. When the
   tickets or runners could not be read and nothing is held: that failure with Retry; with rows held, they stay.

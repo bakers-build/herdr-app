@@ -42,18 +42,20 @@ releaseEscape(cx, id): void   // the last released id binds the same key and con
 escapeCloses(): boolean       // false after bind_keys threw
 sendEscape(terminal): void    // run("terminal.send_key", { keys: "escape", terminal }), then focusPane({ terminal })
 // core/keyboard.js
-terminalOverlay(id, by): void // by: "runs" | null; remembers focusedBlock() of before. Called by openTerminal
+overlayOpens(): void          // called by openRoute and openTerminal before they open: remembers focusedBlock(), unless an
+                              // overlay of the mod is open already (then the block of before the first one counts)
+terminalOverlay(id, by): void // by: "runs" | null. Called by openTerminal
 // ui/components/terminal-bar.js
-terminalBar({ name, title, where, what, terminal })   // what: "run" | "thread" | "shell"
+terminalBar({ name, title, where, goesOn, terminal })   // goesOn: the view's finished text, such as "the run goes on": ui/ names no module
 ```
 
 The action to hand back is the string bound to `escape` in the section `terminal` of `keys()`, else `terminal.send_key:escape`.
 
-- [ ] **Step 1: Failing unit tests.** `escape.test.ts`: hold binds once for two ids; release of one of two binds nothing, of the last hands back; hold new before release old keeps `overlay.close` last; a user's `escape: "terminal.copy"` is what comes back; a throwing `bind_keys` makes `escapeCloses()` false and release bind nothing. `keyboard.test.ts`, rule **K18**: an overlay with a terminal closed by a key gives the keyboard to the terminal block that had it before, when that is still on screen; with `by: "runs"` and no such block to the list; after a press outside, or when a tab was opened meanwhile, to nobody. Both bars: the spec's texts.
+- [ ] **Step 1: Failing unit tests.** `escape.test.ts`: hold binds once for two ids; release of one of two binds nothing, of the last hands back; hold new before release old keeps `overlay.close` last; a user's `escape: "terminal.copy"` is what comes back; a throwing `bind_keys` makes `escapeCloses()` false and release bind nothing. `keyboard.test.ts`, rule **K18**: an overlay with a terminal closed by a key gives the keyboard with `by: "runs"` to the list, whatever had it before; else to the terminal block remembered by `overlayOpens`, when that is still on screen, also with the palette in between; else K4 to K6 decide; when a tab was opened meanwhile, to nobody. Both bars: the spec's texts.
 - [ ] **Step 2:** `bun test tests/core tests/ticket tests/thread` fails on these. **Step 3:** Implement. Both bar views call `holdEscape(cx, props().overlay)` in `init` and `releaseEscape` in `close`; `keyboardAsked().by` learns `"runs"`. **Step 4:** They pass.
 - [ ] **Step 5: Window tests, real keys.**
   - `thread-modal`: the assertion that Esc lands in the terminal turns round. Esc right after opening and after `abc` closes, `typed()` holds no `1b`, the terminal is live. `Send Esc` (left of Close) gives `1b`, the overlay stays, `d` typed next arrives.
-  - `layout`, in "a run takes keys in its tab and in the overlay": Esc closes what *Large* opened, and `mn` typed next reaches the run in the tab; then Esc there gives `1b` (AC7).
+  - `layout`, in "a run takes keys in its tab and in the overlay": press into the run's terminal first (the side was hidden before, which took the keyboard), then *Large* from cmd-K; Esc closes it, and `mn` typed next reaches the run in the tab; then Esc there gives `1b` (AC7).
   - New, "Esc in Herdr's own tab is the program's before and after an overlay": `1b` both times, and once more after an overlay whose terminal was killed while open; with the find bar open Esc closes it and gives no byte.
 - [ ] **Step 6:** Run `test:e2e thread-modal` and `test:e2e layout -t "overlay"`. Commit `feat(ui): Esc closes the overlay of a run and of a thread`.
 
@@ -61,7 +63,7 @@ The action to hand back is the string bound to `escape` in the section `terminal
 
 **Files:** Create `tests/e2e/escape.e2e.test.ts`. Modify only the view a failing case names.
 
-- [ ] **Step 1: Window tests**, one case for each route of the spec's table but the last row: open it as a user does, wait for it in `status().overlays`, press Esc once, it is gone and nothing else closed. First steps: a form's open select, the palette one page deep. Top first: a menu over the palette or a form, as far as the mod opens one there; two Escs close two.
+- [ ] **Step 1: Window tests**, one case for each route of the spec's table but the last row: open it as a user does, wait for it in `status().overlays`, press Esc once, it is gone and nothing else closed. First step: the palette one page deep goes back. A form with a select's list open closes whole, as today. Top first: a menu over the palette or a form, as far as the mod opens one there; two Escs close two.
 - [ ] **Step 2:** Run `test:e2e escape`. A case that fails is a bug to repair here, test first; one that passes is kept as it is.
 - [ ] **Step 3:** Commit `test(e2e): Esc closes each overlay of the mod, the top one first`.
 
@@ -74,14 +76,14 @@ The action to hand back is the string bound to `escape` in the section `terminal
 ```js
 terminalOfRun(run, its): any            // run/state.js: the live terminal of this run among its ticket's
 asksFor(status): string | null          // run/presenter/dot.js: the reason of a blocked status
-activeRuns({ records, me, runner, terminals, now }): ActiveRun[]   // presenter, pure
+activeRuns({ records, me, runner, machine, terminals, now }): ActiveRun[]   // presenter, pure
 // ActiveRun: { key: run uuid, ticket: identifier, title, dot: RowDot, needs: string | null, reason: string | null, terminal: address | null }
 openRun(id, address, by)                // ticket/terminal.js, by as in terminalOverlay
 define("route", "ticket.active-runs", { view: ActiveRuns })
 define("action", "ticket.openActiveRun", …)   // ticket, address
 ```
 
-- [ ] **Step 1: Failing presenter tests.** In: `claimed`, `running`. Out: `expired`, ended, another owner, runner offline, runner unknown, no signed-in user. Two runs of one ticket give two rows, each with the terminal of its number. Order: blocked, then newest, `started_at: null` newest, equal ones by identifier. `needs` is `needs you · Asks for permission`; `reason` is `runReason`'s text without a terminal, `null` with one.
+- [ ] **Step 1: Failing presenter tests.** In: `claimed`, `running`. Out: `expired`, ended, another owner, runner offline, runner unknown, no signed-in user. Two runs of one ticket give two rows, each with the terminal of its number. Order: blocked, then newest, `started_at: null` newest, equal ones by identifier. `needs` is `needs you · Asks for permission`; `reason` is `runReason`'s text without a terminal, `null` with one: for a runner with another executor `The run's terminal is in <executor>, not in Herdr`, for two runs of one ticket on two machines each its own machine.
 - [ ] **Step 2: Failing view tests.** Heading with the number; `No active runs`; `Loading…` before the first read; the failure with Retry. Click and Enter open with the run's address, and call neither `openTicket` nor `showDetail`; on a row with a reason they open nothing. After a new order Enter opens the run selected before; when that run ended, the selection goes to the row now in its place.
 - [ ] **Step 3:** Both fail. **Step 4:** Implement: the view follows `core/signal.js` (`follow`, `poll`) and takes the keyboard by `keyboardTaker("runs")`; rows use `runDot`, `mono` and the row style of `ticket/view/tree-rows.js`. **Step 5:** They pass.
 - [ ] **Step 6:** Commit `feat(ticket): a list of your active runs`.
