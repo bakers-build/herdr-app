@@ -53,14 +53,17 @@ has numbers and a complete list. A ticket that is held for another reason never 
 
 **Who wants a project read:** the unfolded ones (`bakers.unfolded`), the project in front in the middle, and the one
 the filter names. Wanting is idempotent: only an unread project begins a read. A failed one waits for Retry, Refresh or
-the next signal, as every failure does today. Fold and unfold again reads nothing.
+the next signal, as every failure does today. Retry reads its project also while that is folded. Fold and unfold again reads
+nothing. The arrow keys open every row they pass as a preview, so a project in front counts only after 300 ms (**Call**).
 
 **One project read** is two requests at the same time: its open tickets, and the active runs of its tickets. Each
 project is read, fails, expires (30 s) and is retried on its own. The existing rule stays: for each ticket the read
 that began last wins.
 
 **Refresh** lists the projects, and reads the selected ticket, the catalogs, every project that was read or failed or
-is wanted, and the filter's matches. Old rows and numbers stay until the new ones land.
+is wanted, and the filter's matches. Old rows and numbers stay until the new ones land. It
+is over without waiting for the projects, so that one that hangs holds up neither R nor cmd-K. A project that is
+loading then is read once more when its read has ended.
 
 ## Only active runs
 
@@ -74,14 +77,14 @@ is wanted, and the filter's matches. Old rows and numbers stay until the new one
 
 ## Signals
 
-- A round asks for what changed only among the projects that were read and the tickets held for another reason. A named
-  ticket that is held is read by its uuid, so that one that moved to another project leaves.
+- A round asks for what changed only among the held tickets, by uuid, and for new ones in the projects that were read. So
+  one that moved to another project leaves, whether the server names changes or is asked by time.
 - **Runs:** the round reads the active runs of the same tickets anew, all of them. There are few (45 today in all
   projects), so that is usually one request, and no ended run is ever asked for. It replaces asking which runs changed.
-- A round waits for project reads under way, so that it judges what they brought.
+- A round does not wait for a project that is loading: that one is read once more after its read, so no change is lost.
 - With nothing read and nothing held a round sends no request for tickets or runs.
 - A terminal that starts or ends has its ticket read only when that ticket is held.
-- With a filter on, a round that names a ticket or a run asks for the matches again.
+- With a filter on, a round that names a ticket or a run, and every round by time, asks for the matches again.
 - **Recently closed** is the server's list over all projects. While it shows, a round takes closed and reopened tickets
   of every project, as today, and holds none of them. Once it was left, it is read anew when it is chosen again.
 
@@ -91,7 +94,7 @@ is wanted, and the filter's matches. Old rows and numbers stay until the new one
 
 | State | Line |
 |---|---|
-| loading, nothing held yet | `Loading tickets…` |
+| not read yet, also when a ticket of it is held | `Loading tickets…`, below what is held |
 | read, no row | `No open tickets` |
 | failed | the reason, with `Retry`; also below a folded project, for a failure nobody sees is none |
 
@@ -103,7 +106,9 @@ is wanted, and the filter's matches. Old rows and numbers stay until the new one
 - **Filter.** State, Label, Type, Mine and My runs ask the server for the matching open tickets of all projects, then
   for the active runs of those; My runs asks for the runs first. The client applies the same filter to the answer, so
   the server only has to leave nothing out. The kind Project reads that project and filters what it holds.
-- **Numbers under a filter or a search** count the matches, as today, once the server has answered (**Call**).
+- **Numbers under a filter or a search** count the matches, as today, once the server has answered (**Call**). An unread
+  project has none when the search found only its name, or when the 50 matches were full.
+- **My runs without a signed-in user** that could be read shows nothing, as today, and does not load forever.
 - **The dropdown** shows a number only where the project it would leave was read. The kind Project offers all projects.
 
 ## The other views
@@ -111,18 +116,21 @@ is wanted, and the filter's matches. Old rows and numbers stay until the new one
 - **Runs and Overview of a project** read it when it comes to the front, without unfolding its row. Until then the tile
   Open tickets shows `…`, and the tab Runs says that it loads or why it failed.
 - **cmd-K**, page tickets, empty field: the newest open tickets, asked from the server when the page opens, since the
-  store no longer knows them. Typing searches as today.
+  store no longer knows them. Typing asks the server for tickets whose identifier contains the text, or whose title
+  contains each of its words. Letters left out within a word (`chkt` for checkout) find only held tickets (**Call**).
 - **New ticket** needs no list. The created ticket is selected and read by itself.
 - **Waits for its runner** (Properties) asked the full list whether a blocker is open. The ticket's own read tells that.
 
 ## Calls
 
-1. **Threads keep reading their newest run, also an ended one.** AC12 says "no request reads ended runs". A thread
-   needs the end of its run to say why it stopped, and the description speaks of tickets throughout. So AC12 is read
-   as: no request for the runs of tickets.
+1. **Threads keep reading their runs, ended ones too.** AC12 says "no request reads ended runs". The thread module reads
+   all runs of the open project's threads and shows the newest, also an ended one, to say why it stopped. The
+   description speaks of tickets throughout, so AC12 is read as: no request for ended runs of tickets. If cw means
+   threads too, that is more work, which the plan does not hold.
 2. A ticket whose project the user cannot read stands under `Other` only when a filter or the search finds it. Without
    a full load nothing else can tell of it.
-3. A label or type is asked by the uuids the catalog has for its name, else by its name.
+3. A label or type is asked by the uuids the catalogs have for its name when every workspace's catalog was read, else by
+   its name.
 
 ## Risks
 
@@ -130,4 +138,5 @@ is wanted, and the filter's matches. Old rows and numbers stay until the new one
   NULL`. The contract test tries them first, against the real server in its container. If one is refused or leaves
   something out, that condition is dropped from the request and the client filters what comes; nothing else changes.
 - **AC13** needs the live server. The plan run's machine has no connection to it: `bakers dropsh` finds no connection
-  config. Both commits can be measured against the seeded server; the live numbers need a person's machine.
+  config. Both commits can be measured against the seeded server; the live numbers need a person's machine,
+  and AC13 stays open until they are there.
