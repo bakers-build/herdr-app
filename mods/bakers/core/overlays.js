@@ -53,6 +53,9 @@ export function closedByKey() {
   return was;
 }
 
+/** Whether one closed that way and closedByKey() has not told it yet. */
+export const closedUntold = () => opened().length === 0 && closed !== null;
+
 /** A menu or the palette tells a press outside it. @param {string | undefined} id its overlay */
 export function pressedPast(id) {
   for (const o of open) if (o.id === id) o.past = Date.now();

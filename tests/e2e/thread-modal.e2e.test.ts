@@ -40,10 +40,16 @@ const typed = () => (existsSync(OUT) ? readFileSync(OUT).toString("hex") : "");
 const isOpen = () => (herdrCli(BIN, process.env, "status").json?.overlays ?? []).includes("layout");
 const until = (what: string, ok: () => boolean) =>
   waitFor(async () => (ok() ? true : null), 8000, what, 200);
+const live = () => JSON.stringify(herdrCli(HC, process.env, "ls", "--json").json ?? "");
+async function open() {
+  const opened = herdrCli(BIN, process.env, "do", "mod.open", "--name", MOD);
+  if (opened.code !== 0) throw new Error(`mod.open ${MOD}: ${opened.text}`);
+  await until("the modal to open", isOpen);
+}
 
 describe.skipIf(!HOME || !Bun.which("xdotool"))("a thread's terminal in the modal", () => {
   let terminal = "";
-  let close = { x: 0, y: 0 };
+  let send = { x: 0, y: 0 };
 
   beforeAll(async () => {
     // raw mode: every byte typed, Esc included, lands in the file as it comes
@@ -64,9 +70,9 @@ describe.skipIf(!HOME || !Bun.which("xdotool"))("a thread's terminal in the moda
     const window = xdotool("search", "--onlyvisible", "--name", ".*").split("\n").pop() ?? "";
     const geometry = xdotool("getwindowgeometry", "--shell", window);
     const num = (key: string) => Number(new RegExp(`^${key}=(-?\\d+)`, "m").exec(geometry)?.[1]);
-    // the box is 80 % of the window, centered; Close is at the right of its 40 px bar
-    close = {
-      x: num("X") + Math.round(num("WIDTH") * 0.9) - 36,
+    // the box is 80 % of the window, centered; at the right of its 40 px bar stands Close, left of it Send Esc
+    send = {
+      x: num("X") + Math.round(num("WIDTH") * 0.9) - 110,
       y: num("Y") + Math.round(num("HEIGHT") * 0.1) + 20,
     };
     xdotool("windowfocus", window);
@@ -80,25 +86,38 @@ describe.skipIf(!HOME || !Bun.which("xdotool"))("a thread's terminal in the moda
 
   // Twice: the second opening shows the same terminal again.
   test.each([1, 2])(
-    "opening %i: it takes the keyboard, Esc too, and Close leaves it live",
+    "opening %i: it takes the keyboard, Send Esc reaches the agent, Esc closes it and leaves it live",
     async () => {
-      const opened = herdrCli(BIN, process.env, "do", "mod.open", "--name", MOD);
-      if (opened.code !== 0) throw new Error(`mod.open ${MOD}: ${opened.text}`);
-      await until("the modal to open", isOpen);
+      await open();
       await Bun.sleep(1500);
       const before = typed().length;
       const got = () => typed().slice(before);
       xdotool("type", "--delay", 60, "abc"); // no press into the terminal before
       await until("the typed text in the terminal", () => got().includes("616263"));
-      xdotool("key", "Escape");
-      await until("Esc in the terminal", () => got().includes("1b"));
+      xdotool("mousemove", send.x, send.y);
+      xdotool("click", 1);
+      await until("Esc in the terminal", () => got() === "6162631b");
       await Bun.sleep(800);
       expect(isOpen()).toBe(true);
-      xdotool("mousemove", close.x, close.y);
+      xdotool("type", "d"); // the terminal kept the keyboard
+      await until("the letter after it", () => got() === "6162631b64");
+      xdotool("mousemove", send.x - 200, send.y); // nor does the bar's empty part take the keyboard
       xdotool("click", 1);
+      xdotool("key", "Escape");
       await until("the modal to close", () => !isOpen());
-      const ls = JSON.stringify(herdrCli(HC, process.env, "ls", "--json").json ?? "");
-      expect(ls).toContain(`"${terminal}"`);
+      await Bun.sleep(500);
+      expect(got()).toBe("6162631b64");
+      expect(live()).toContain(`"${terminal}"`);
     },
   );
+
+  test("Esc right after it opened closes it, and the agent gets nothing", async () => {
+    const before = typed();
+    await open();
+    xdotool("key", "Escape");
+    await until("the modal to close", () => !isOpen());
+    await Bun.sleep(800);
+    expect(typed()).toBe(before);
+    expect(live()).toContain(`"${terminal}"`);
+  });
 });

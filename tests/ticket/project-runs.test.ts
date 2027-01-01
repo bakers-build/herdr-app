@@ -121,12 +121,30 @@ test("the bar names the ticket and its machine and offers Close", async () => {
   expect(texts(bar.render())).toEqual([
     "SHOP-1 Title SHOP-1",
     "Run 3 · vps",
-    "Esc goes to the agent",
+    "Esc closes, the run goes on",
+    "Send Esc",
     "Close",
   ]);
+  click(find(bar.render(), "run-escape"));
+  expect(runs()).toContainEqual(["terminal.send_key", { keys: "escape", terminal: "vps/t7" }]);
   env.calls.length = 0;
   click(find(bar.render(), "run-close"));
   expect(env.calls).toEqual([{ fn: "closeOverlay", args: ["overlay-9"] }]);
+});
+
+test("the bar of a shell says that the shell goes on", async () => {
+  const shell = { address: "t8", state: "live", labels: { "bakers.exec": "SHOP-1" } };
+  env.terminals = [live("vps/t7", "SHOP-1"), shell];
+  await opened();
+  await store.ready();
+  const bar = mount(await load("bakers/main.js"), {
+    view: "ticket.run-bar",
+    ticket: "SHOP-1",
+    terminal: "t8",
+    overlay: "overlay-9",
+  });
+  await flush();
+  expect(texts(bar.render())).toContain("Esc closes, the shell goes on");
 });
 
 test("no active run reads None; before the tickets are read it loads", async () => {

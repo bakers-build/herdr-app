@@ -430,6 +430,14 @@ At once, when it happens, also while an overlay is open:
 | K16 | 600 ms after an overlay opened | the overlay, unless it closed, a tab or pane was opened or chosen since, or (menus and dialogs, not the palette) it was pressed in |
 | K17 | a terminal is opened in an overlay of its own | that terminal, at once; the areas do not know it |
 
+On the tick too, before K2 to K6:
+
+| Rule | When | Who gets it |
+|---|---|---|
+| K18 | an overlay with a terminal closed, by Esc, by Close or with its terminal | nobody while a terminal is awaited, or when a tab or pane was opened or chosen since; the list of active runs when it was opened there; else the terminal beside the detail that had it before the overlay, and before the palette it was chosen in, while that is on screen; else K4 to K6 |
+
+An object or Herdr's terminals shown meanwhile end K18: then K7 or K9 has given it.
+
 These times stay, each for a reason:
 
 | Time | Reason |

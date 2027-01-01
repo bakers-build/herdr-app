@@ -6,7 +6,7 @@ import { inFront as f } from "../fixtures/front";
 import { asCopy, env, load, mount, reset, retire, runs } from "../harness";
 
 const { decide, openedSince } = f;
-const { openTerminal }: any = await import("../../mods/bakers/core/router.js");
+const { openRoute, openTerminal }: any = await import("../../mods/bakers/core/router.js");
 const { define, _resetForTests: emptyRegistry }: any = await import(
   "../../mods/bakers/core/registry.js"
 );
@@ -118,16 +118,28 @@ const look = (more: object = {}) => ({
   detail: true,
   block: null,
   awaited: false,
+  shown: false,
   tab: "a",
   tabs: ["a"],
   panes: ["p"],
   ...more,
 });
-const state = (more: object = {}) => ({ next: "object", due: false, over: null, ...more });
+const state = (more: object = {}) => ({
+  next: "object",
+  due: false,
+  over: null,
+  large: null,
+  ...more,
+});
 /** The tree's own overlay, opened over tab a with its one pane. */
 const over = { id: "f", tab: "a", panes: ["p"] };
 
-const cases: [string, object, object, string | null][] = [
+/** An overlay with a terminal, opened while the terminal t1 beside the ticket had the keyboard. */
+const large = { id: "l", by: null, block: "t1", tab: "a", panes: ["p"] };
+const fromRuns = { ...large, by: "runs" };
+const T1 = { terminal: "t1" };
+
+const cases: [string, object, object, string | object | null][] = [
   ["K1 an overlay is open", { due: true }, { open: true }, null],
   ["K2 the tree's own overlay closed by a key", { over }, { closed: "f", detail: false }, "tree"],
   [
@@ -157,9 +169,28 @@ const cases: [string, object, object, string | null][] = [
   ["K5 not when shown for its terminal", { next: "nobody" }, { closed: "x" }, null],
   ["K5 not when a terminal beside it has it", {}, { closed: "x", block: "t1" }, null],
   ["K6 nothing happened", {}, {}, null],
+  ["K18 opened in the list of runs", { large: fromRuns }, { closed: "l", shown: true }, "runs"],
+  [
+    "K18 the list, also with Herdr's terminals in front",
+    { large: fromRuns },
+    { closed: "l", detail: false },
+    "runs",
+  ],
+  ["K18 the terminal that had it", { large }, { closed: "l", shown: true }, T1],
+  ["K18 also when something is due", { large, due: true }, { closed: "l", shown: true }, T1],
+  ["K18 that terminal is no longer on screen", { large }, { closed: "l" }, "object"],
+  ["K18 no terminal had it", { large: { ...large, block: null } }, { closed: "l" }, "object"],
+  ["K18 not for another overlay", { large }, { closed: "x", shown: true }, "object"],
+  ["K18 not once a terminal is awaited", { large }, { closed: "l", awaited: true }, null],
+  [
+    "K18 nobody when a tab was opened meanwhile",
+    { large: fromRuns },
+    { closed: "l", tab: "b", tabs: ["a", "b"] },
+    null,
+  ],
 ];
 for (const [name, s, l, give] of cases)
-  test(name, () => expect(decide(state(s), look(l)).give).toBe(give));
+  test(name, () => expect(decide(state(s), look(l)).give).toEqual(give));
 
 test("K1 the state waits as it is while an overlay is open", () => {
   const s = state({ due: true, next: "nobody", over });
@@ -386,12 +417,83 @@ test("K17 a terminal opened in an overlay of its own gets it at once", () => {
   expect(env.shared["bakers.focus"] ?? null).toBe(null);
 });
 
+/** Opens a terminal in an overlay of its own; returns what a key that closes it does. */
+async function largeTerminal(by: string | null = null) {
+  define("route", "x.bar", { view: class {} });
+  const id = openTerminal("x.bar", {}, "t9", by);
+  const Bakers = await load("bakers/main.js");
+  asCopy(id, () => mount(Bakers, { view: "x.bar", overlay: id }));
+  env.focused = { pane: null, terminal: "t9" };
+  return () => {
+    retire(id);
+    env.focused = null;
+  };
+}
+
+test("K18 Esc gives the keyboard back to the terminal beside the ticket, once", async () => {
+  env.focused = { pane: null, terminal: "t1" };
+  const close = await largeTerminal();
+  f.returnKeyboard();
+  forget();
+  close();
+  f.returnKeyboard();
+  expect(focuses()).toEqual([["pane.focus", { terminal: "t1" }]]);
+  expect(given()).toBe(null);
+  forget();
+  f.returnKeyboard();
+  expect(focuses()).toEqual([]);
+});
+
+test("K18 the same when it was chosen in cmd-K, which had the keyboard in between", async () => {
+  define("route", "x.palette", { view: class {}, open: { kind: "window" } });
+  env.focused = { pane: null, terminal: "t1" };
+  const id = openRoute("x.palette");
+  const Bakers = await load("bakers/main.js");
+  asCopy(id, () => mount(Bakers, { view: "x.palette", overlay: id }));
+  env.focused = null;
+  retire(id);
+  const close = await largeTerminal();
+  forget();
+  close();
+  f.returnKeyboard();
+  expect(focuses()).toEqual([["pane.focus", { terminal: "t1" }]]);
+});
+
+test("K18 a terminal that is covered by then gives way to the object", async () => {
+  env.focused = { pane: null, terminal: "t2" }; // k2 is not the child that shows
+  const close = await largeTerminal();
+  forget();
+  close();
+  f.returnKeyboard();
+  expect(focuses()).toEqual([]);
+  expect(given()).toBe("tree");
+});
+
+test("K18 opened in the list of runs it goes back there, whatever had it before", async () => {
+  env.focused = { pane: null, terminal: "t1" };
+  const close = await largeTerminal("runs");
+  forget();
+  close();
+  f.returnKeyboard();
+  expect(given()).toBe("runs");
+  expect(focuses()).toEqual([]);
+});
+
+test("K18 an object shown meanwhile has it instead", async () => {
+  const close = await largeTerminal("runs");
+  f.showDetail("ticket");
+  forget();
+  close();
+  f.returnKeyboard();
+  expect(given()).toBe("tree");
+});
+
 test("every rule of the table in docs/architecture.md has a test named after it", () => {
   const read = (path: string) => readFileSync(join(import.meta.dir, path), "utf8");
   const rules = [...read("../../docs/architecture.md").matchAll(/^\| (K\d+) \|/gm)].map(
     (m) => m[1],
   );
-  expect(rules).toEqual(Array.from({ length: 17 }, (_, i) => `K${i + 1}`));
+  expect(rules).toEqual(Array.from({ length: 18 }, (_, i) => `K${i + 1}`));
   const tests = [...read("keyboard.test.ts").matchAll(/(?:test\(|\[)\s*"(K\d+) /g)].map(
     (m) => m[1],
   );

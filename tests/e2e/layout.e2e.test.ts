@@ -965,7 +965,19 @@ describe.skipIf(!ON)("the tree layout", () => {
     await until("the block to go", () => terminalsIn(win.home, "thread-stack").length === 0);
   }, 60_000);
 
-  test("a run takes keys in its tab and in the overlay; Close leaves it live", async () => {
+  /** The run's terminal large, chosen in cmd-K. */
+  async function large() {
+    run("bakers.actions");
+    await until("the palette", () => overlays().includes("bakers"));
+    await Bun.sleep(900);
+    type("large");
+    await Bun.sleep(300);
+    xdotool("key", "Return");
+    await until("the overlay", () => overlays().includes("layout"));
+    await Bun.sleep(1200);
+  }
+
+  test("a run takes keys in its tab and in the overlay; Esc and Close leave it live", async () => {
     const agent = recorder("run");
     const terminal = startTerminal(
       win,
@@ -1003,18 +1015,21 @@ describe.skipIf(!ON)("the tree layout", () => {
     run("bakers.panel");
     await until("the side to show", () => !isHidden(win.home, "panel"));
     await Bun.sleep(700);
+    click(side.x + 100, 600); // hiding the side took the keyboard
+    await Bun.sleep(300);
 
     // Large from cmd-K: the run's header stands there only with a shell beside the run
-    run("bakers.actions");
-    await until("the palette", () => overlays().includes("bakers"));
-    await Bun.sleep(900);
-    type("large");
-    await Bun.sleep(300);
-    xdotool("key", "Return");
-    await until("the overlay", () => overlays().includes("layout"));
-    await Bun.sleep(1200);
+    await large();
     type("kl");
     await until("the text typed in the overlay", () => agent.typed() === "ijkl");
+    xdotool("key", "Escape");
+    await until("the overlay to close", () => !overlays().includes("layout"));
+    await Bun.sleep(900);
+    type("mn"); // the terminal in the tab had the keyboard, and has it again
+    await until("the text typed in the tab after it", () => agent.typed() === "ijklmn");
+    xdotool("key", "Escape"); // there it is the agent's
+    await until("Esc in the tab", () => agent.typed() === "ijklmn\x1b");
+    await large();
     click(Math.round(SIZE.width * 0.9) - 36, Math.round(SIZE.height * 0.1) + 20); // Close
     await until("the overlay to close", () => !overlays().includes("layout"));
     const live = JSON.stringify(herdrCli(win.core, win.env, "ls", "--json").json ?? "");
@@ -1024,6 +1039,70 @@ describe.skipIf(!ON)("the tree layout", () => {
     await until("the earlier runs", () => activeChild(win.home, "panel-body") === "side");
     expect(statusErrors(cli("status").json)).toEqual([]);
   }, 60_000);
+
+  test("Esc in Herdr's own tab is the program's before and after an overlay, and the find bar's", async () => {
+    const agent = recorder("esc-run");
+    const labels = { "bakers.ticket": tickets[0], "bakers.run": "12" };
+    const terminal = startTerminal(win, labels, agent.argv);
+    await openTicket(tickets[0]);
+    await until("the run's terminal", () => terminalsIn(win.home, "run-stack").includes(terminal));
+    await agent.ready();
+    const shell = recorder("esc-tab");
+    run("tab.new", { name: "esc", argv: shell.argv });
+    await inFront("main");
+    await shell.ready();
+    let got = "";
+    /** Keys that the program in the tab shall get. */
+    const reaches = async (what: string, press: () => unknown, text: string) => {
+      press();
+      got += text;
+      await until(what, () => shell.typed() === got);
+    };
+    const esc = () => xdotool("key", "Escape");
+    await reaches("Esc before any overlay", esc, "\x1b");
+
+    const back = async () => {
+      await openTicket(tickets[0]);
+      await Bun.sleep(700);
+    };
+    const tabs = (cli("ls").json?.spaces ?? []).flatMap((s: any) => s.tabs);
+    const tab = tabs.find((t: any) => t.name === "esc").id;
+    const first = tabs.find((t: any) => t.id !== tab).id;
+    const toTab = async () => {
+      run("tab.select", { id: first }); // another one first: a tab that is active already brings nothing
+      await Bun.sleep(500);
+      run("tab.select", { id: tab });
+      await inFront("main");
+      await Bun.sleep(900);
+    };
+    await back();
+    await large();
+    esc();
+    await until("the overlay to close", () => !overlays().includes("layout"));
+    await toTab();
+    await reaches("Esc after the overlay", esc, "\x1b");
+
+    // the find bar keeps its own Esc
+    run("terminal.search");
+    await Bun.sleep(900);
+    type("zz");
+    await Bun.sleep(300);
+    esc();
+    await Bun.sleep(700);
+    expect(shell.typed()).toBe(got);
+    await reaches("Esc once the find bar is closed", esc, "\x1b");
+
+    // the run ends while its overlay is open
+    await back();
+    await large();
+    run("terminal.kill", { terminal });
+    await Bun.sleep(1500);
+    if (overlays().includes("layout")) esc();
+    await until("the overlay to go", () => !overlays().includes("layout"));
+    await toTab();
+    await reaches("Esc after the run ended in its overlay", esc, "\x1b");
+    expect(agent.typed()).toBe("");
+  }, 90_000);
 
   test("Execute from cmd-K starts a shell beside the run and shows it", async () => {
     const agent = recorder("executing");
