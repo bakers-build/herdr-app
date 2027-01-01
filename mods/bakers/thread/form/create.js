@@ -11,7 +11,7 @@ import { labelsOf, requestThreads } from "../store.js";
 const MAX_TITLE = 255;
 const WORKTREE = [
   ONLY_READS,
-  "An own worktree and an isolating runtime exclude each other: bakers ends such a thread.",
+  "An own worktree and an isolating runtime exclude each other: bakers stops such a thread.",
 ].join(" ");
 
 /** The runner choice, label -> uuid; a label two runners would share gets the uuid's start.

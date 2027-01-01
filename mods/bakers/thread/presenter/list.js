@@ -30,10 +30,10 @@ function dotOf(t) {
 
 /** @param {Thread} t */
 function toolsOf(t) {
-  if (!isMine(t) || t.state === "ended") return [];
+  if (!isMine(t)) return [];
   const starts = isStartingThread(t.uuid);
   return [
-    { id: "end", label: "End", action: ["thread.end", t.uuid], hover: true },
+    { id: "menu", label: "...", action: ["thread.menu", t.uuid], hover: true },
     ...(t.state === "new"
       ? [
           {

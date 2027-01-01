@@ -53,44 +53,44 @@ const over = (copy: any, id: string, on: boolean) =>
 /** The conversation: the oldest of mine that goes on. It is no row here. */
 const TALK = thread("talk", "running", { created: "2026-06-01T10:00:00+00:00" });
 
-test("a running row: where it runs, its green dot, its title, and End", async () => {
+test("a running row: where it runs, its green dot, its title, and its menu", async () => {
   env.terminals = [terminalOf("t1"), terminalOf("t2", "t8", { status: "blocked" })];
   await read([TALK, thread("t1", "running", { title: "Fix the build" }), thread("t2")]);
   const copy = await panel();
-  expect(row(copy, "t1")).toEqual(["cw-macbook · host", "Fix the build", "End"]);
+  expect(row(copy, "t1")).toEqual(["cw-macbook · host", "Fix the build", "..."]);
   expect(find(find(copy.render(), "related-t1"), "run-dot-running")).toBeDefined();
   // its agent waits
   expect(find(find(copy.render(), "related-t2"), "run-dot-attention")).toBeDefined();
 });
 
-test("End stands in the row under the pointer only, Start in every row that has it", async () => {
+test("the menu stands in the row under the pointer only, Start in every row that has it", async () => {
   await read([TALK, thread("a", "new"), thread("b")]);
   const copy = await panel();
   const tools = () =>
-    ["a-start", "a-end", "b-end"].filter((id) => find(copy.render(), `related-${id}`));
+    ["a-start", "a-menu", "b-menu"].filter((id) => find(copy.render(), `related-${id}`));
   expect(tools()).toEqual(["a-start"]);
   over(copy, "a", true);
-  expect(tools()).toEqual(["a-start", "a-end"]);
+  expect(tools()).toEqual(["a-start", "a-menu"]);
   over(copy, "b", true); // the next row hears of the pointer before this one hears that it left
   over(copy, "a", false);
-  expect(tools()).toEqual(["a-start", "b-end"]);
+  expect(tools()).toEqual(["a-start", "b-menu"]);
   over(copy, "b", false);
   expect(tools()).toEqual(["a-start"]);
 });
 
-test("the pointer is forgotten once the list was not shown: End does not wait there", async () => {
+test("the pointer is forgotten once the list was not shown: the menu does not wait there", async () => {
   await read([TALK, thread("a")]);
   const copy = await panel();
   over(copy, "a", true);
-  expect(find(copy.render(), "related-a-end")).toBeDefined();
+  expect(find(copy.render(), "related-a-menu")).toBeDefined();
   env.shared["bakers.sideTab"] = { project: "runs" };
   fireTimers(300);
   env.shared["bakers.sideTab"] = { project: "threads" };
   fireTimers(300);
-  expect(find(copy.render(), "related-a-end")).toBeUndefined();
+  expect(find(copy.render(), "related-a-menu")).toBeUndefined();
 });
 
-test("Start only on my new threads, End only on my threads not yet ended", async () => {
+test("Start only on my new threads, the menu on all of mine", async () => {
   await read([
     TALK,
     thread("a", "new"),
@@ -100,8 +100,14 @@ test("Start only on my new threads, End only on my threads not yet ended", async
     thread("e", "running", { runner: "c3" }),
   ]);
   const copy = await panel();
-  const buttons = (id: string) => row(copy, id).filter((x) => x === "Start" || x === "End");
-  expect(["a", "b", "c", "d", "e"].map(buttons)).toEqual([["End", "Start"], ["End"], [], [], []]);
+  const buttons = (id: string) => row(copy, id).filter((x) => x === "Start" || x === "...");
+  expect(["a", "b", "c", "d", "e"].map(buttons)).toEqual([
+    ["...", "Start"],
+    ["..."],
+    ["..."],
+    [],
+    [],
+  ]);
   expect(["a", "b", "c"].map((id) => row(copy, id)[0])).toEqual([
     "cw-macbook · not started",
     "cw-macbook · waiting for its runner",
@@ -116,7 +122,7 @@ test("an ended thread says why in a line of its own, where it is not cut off", a
   await read([TALK, thread("c", "ended", { runs })], {
     bakers_thread_read: () => ({ reason: why }),
   });
-  expect(row(await panel(), "c")).toEqual(["cw-macbook · ended", "Title c", why]);
+  expect(row(await panel(), "c")).toEqual(["cw-macbook · ended", "Title c", why, "..."]);
 });
 
 test("a deleted runner is said", async () => {
@@ -132,15 +138,15 @@ test("the conversation is in neither the rows nor the number, which leaves out t
   expect([sidebar().label("p1"), sidebar().count("p1")]).toEqual(["Threads", 2]);
 });
 
-test("End conversation... is in cmd-K while there is one and its project is in front", async () => {
+test("Resolve conversation... is in cmd-K while there is one and its project is in front", async () => {
   const rows = () =>
     all("palette.rows")
       .flatMap((p: any) => p.rows(""))
-      .filter((r: any) => r.label === "End conversation...");
+      .filter((r: any) => r.label === "Resolve conversation...");
   await read([thread("c", "ended")]);
   expect(rows()).toEqual([]);
   await read([TALK]);
-  expect(rows()).toMatchObject([{ action: ["thread.end", "talk"] }]);
+  expect(rows()).toMatchObject([{ action: ["thread.resolve", "talk"] }]);
 });
 
 test("New thread stands below, opens its form, and is off with its reason", async () => {
@@ -190,7 +196,7 @@ test("a thread's new state shows without opening the project again", async () =>
   threads[1] = thread("t1", "running");
   env.terminals = [terminalOf("t1")];
   await reread();
-  expect(row(copy, "t1")).toEqual(["cw-macbook · host", "Title t1", "End"]);
+  expect(row(copy, "t1")).toEqual(["cw-macbook · host", "Title t1", "..."]);
 });
 
 test("Start says it starts and sends one; refused it says why in the row and can be tried again", async () => {
@@ -216,7 +222,7 @@ test("Start says it starts and sends one; refused it says why in the row and can
     "cw-macbook · not started",
     "Title a",
     "Not started: bakers offline: The runner is gone",
-    "End",
+    "...",
     "Start",
   ]);
   press();
@@ -236,7 +242,7 @@ test("a started thread says Starting… until the list shows it under way", asyn
   expect(tools().filter(([t]) => t === "bakers_thread_start")).toHaveLength(1);
   threads[1] = thread("a", "waiting");
   await reread();
-  expect(row(copy, "a")).toEqual(["cw-macbook · waiting for its runner", "Title a", "End"]);
+  expect(row(copy, "a")).toEqual(["cw-macbook · waiting for its runner", "Title a", "..."]);
 });
 
 test("Threads, Runs and Properties are the tabs beside a project; there is none for comments", async () => {
