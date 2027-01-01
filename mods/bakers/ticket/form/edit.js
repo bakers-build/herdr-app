@@ -53,12 +53,12 @@ function editOf(p, tk) {
 const WRITTEN = { time_estimate: "Estimate", parent: "Parent", type: "Type", recipe: "Recipe" };
 
 /** Refuses to write over what somebody changed since the dialog opened: the ticket is read fresh and its
- *  fields compared with those the dialog shows. @param {string} id @param {any} shown
+ *  fields compared with those the dialog knows. @param {string} id @param {any} shown
  *  @param {Record<string, unknown>} fields what is to be written */
 async function unchanged(id, shown, fields) {
   await ready();
   const fresh = (await getStore().peek(id)).ticket;
-  const other = Object.keys(fields).filter((f) => (fresh[f] ?? null) !== (shown[f] ?? null));
+  const other = Object.keys(fields).filter((f) => (fresh[f] || null) !== (shown[f] || null));
   if (!other.length) return;
   requestTicket(id);
   const names = other.map((f) => WRITTEN[f]).join(" and ");
@@ -68,33 +68,37 @@ async function unchanged(id, shown, fields) {
 /** @param {{ ticket: string }} p @param {any} tk */
 export function ticketEditDef(p, tk) {
   const id = p.ticket;
-  const was = {
+  /** What the server holds as far as the dialog knows: as it opened, then also what it wrote itself. */
+  let known = tk;
+  const texts = () => ({
     // Under half a minute estimateText says "-", which parseEstimate cannot read back.
     estimate:
-      tk.time_estimate && estimateText(tk.time_estimate) !== "-"
-        ? estimateText(tk.time_estimate)
+      known.time_estimate && estimateText(known.time_estimate) !== "-"
+        ? estimateText(known.time_estimate)
         : "",
-    parent: tk.parent ?? "",
-    type: tk.type ?? null,
-    recipe: tk.recipe ?? null,
-  };
+    parent: known.parent ?? "",
+    type: known.type ?? null,
+    recipe: known.recipe ?? null,
+  });
+  const was = texts();
   const label = (/** @type {string} */ n) => ticketEditFields.find((f) => f.name === n)?.label;
   /** What the values change, as the tools take it. @param {any} v */
   const changes = (v) => {
+    const now = texts();
     /** @type {{ time_estimate?: number, parent?: string }} */
     const fields = {};
     /** @type {{ type?: string, recipe?: string }} */
     const terms = {};
-    if (String(v.estimate).trim() !== was.estimate) {
+    if (String(v.estimate).trim() !== now.estimate) {
       const s = parseEstimate(v.estimate);
-      if (s !== null && s !== (tk.time_estimate ?? 0)) fields.time_estimate = s;
+      if (s !== null && s !== (known.time_estimate ?? 0)) fields.time_estimate = s;
     }
-    const parent = String(v.parent ?? was.parent)
+    const parent = String(v.parent ?? now.parent)
       .trim()
       .toUpperCase();
-    if (parent !== was.parent) fields.parent = parent;
-    if (v.type && v.type !== was.type) terms.type = v.type;
-    if (v.recipe && v.recipe !== was.recipe) terms.recipe = v.recipe;
+    if (parent !== now.parent) fields.parent = parent;
+    if (v.type && v.type !== now.type) terms.type = v.type;
+    if (v.recipe && v.recipe !== now.recipe) terms.recipe = v.recipe;
     return { fields, terms };
   };
   return {
@@ -139,7 +143,8 @@ export function ticketEditDef(p, tk) {
       if (parseEstimate(v.estimate) === null)
         return { estimate: "Write the estimate like 8h, 45m or 6h 30m." };
       const c = changes(v);
-      return Object.keys(c.fields).length || Object.keys(c.terms).length
+      // once something was written, a retry may have nothing left to send
+      return known !== tk || Object.keys(c.fields).length || Object.keys(c.terms).length
         ? null
         : { estimate: "Nothing changed." };
     },
@@ -148,16 +153,18 @@ export function ticketEditDef(p, tk) {
         when: (/** @type {any} */ v) => Object.keys(changes(v).fields).length > 0,
         run: async (/** @type {any} */ v) => {
           const { fields, terms } = changes(v);
-          await unchanged(id, tk, { ...fields, ...terms }); // all of it, before the first write
+          await unchanged(id, known, { ...fields, ...terms }); // all of it, before the first write
           await actions.setFields(id, fields);
+          known = { ...known, ...fields };
           requestTicket(id); // it stands although the next step fails
         },
+        uses: ["estimate", "parent"],
         failed: "Not saved",
       },
       {
         when: (/** @type {any} */ v) => Object.keys(changes(v).terms).length > 0,
         run: async (/** @type {any} */ v) => {
-          await unchanged(id, tk, changes(v).terms);
+          await unchanged(id, known, changes(v).terms);
           await actions.classify(id, changes(v).terms);
         },
         failed: "Type and recipe not saved",

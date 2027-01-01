@@ -270,3 +270,45 @@ test("Edit... saves one field although another one was changed meanwhile", async
   expect((await editedLate({ type: "chore" })).ok).toBe(true);
   expect(tools()).toEqual([["bakers_ticket_classify", { ticket: "SHOP-41", type: "chore" }]]);
 });
+
+/** Edit... whose estimate was saved and whose type was refused, sent again with `again`. */
+async function editedAgain(again: any) {
+  await shop({ bakers_ticket_classify: new Error("Not allowed") });
+  const def = await ticketEditForm(SHOP);
+  const state = new FormState(def);
+  Object.assign(state.values, { estimate: "2h", type: "chore" });
+  expect((await submit(def, state)).ok).toBe(false);
+  await shop();
+  env.calls.length = 0;
+  let r: any;
+  await withRead({ time_estimate: 7200 }, async () => {
+    Object.assign(state.values, again);
+    r = await submit(def, state);
+  });
+  return r;
+}
+const TYPE: any = ["bakers_ticket_classify", { ticket: "SHOP-41", type: "chore" }];
+
+test("Edit... sends an estimate changed again after the type was refused", async () => {
+  expect((await editedAgain({ estimate: "3h" })).ok).toBe(true);
+  expect(tools()).toEqual([
+    ["bakers_ticket_update", { ticket: "SHOP-41", time_estimate: 10800 }],
+    TYPE,
+  ]);
+});
+
+test("Edit... sends the first estimate again when the saved one is taken back", async () => {
+  expect((await editedAgain({ estimate: "8h" })).ok).toBe(true);
+  expect(tools()).toEqual([
+    ["bakers_ticket_update", { ticket: "SHOP-41", time_estimate: 28800 }],
+    TYPE,
+  ]);
+});
+
+test("Edit... sends a saved estimate once, also when the refused type is taken back", async () => {
+  expect((await editedAgain({})).ok).toBe(true);
+  expect(tools()).toEqual([TYPE]);
+  resetMod();
+  expect((await editedAgain({ type: "bug" })).ok).toBe(true);
+  expect(tools()).toEqual([]);
+});
