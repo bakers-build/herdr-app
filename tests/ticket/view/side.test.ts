@@ -1,5 +1,5 @@
 // The tabs beside the open ticket: Run (the live terminal, else the earlier runs), Properties,
-// Comments with the full text in an overlay, and Testing.
+// Comments with the full text in an overlay; and Testing, the last tab of the ticket's text.
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import {
   live,
@@ -27,6 +27,7 @@ import {
 } from "../../harness";
 
 const { sideTabs, chosenTab }: any = await import("../../../mods/bakers/core/side.js");
+const { leftTabs, chosenLeft }: any = await import("../../../mods/bakers/core/left.js");
 const { findNode }: any = await import("../../../mods/bakers/core/herdr.js");
 const { showDetail }: any = await import("../../../mods/bakers/core/front.js");
 const store: any = await import("../../../mods/bakers/ticket/store.js");
@@ -51,6 +52,12 @@ const tabs = (id = "SHOP-41") =>
     [t.label(id), t.count?.(id) || null].filter(Boolean).join(" "),
   );
 const shown = (id = "SHOP-41") => chosenTab("ticket", id).id;
+const leftIds = (id = "SHOP-41") => leftTabs("ticket", id).map((t: any) => t.id);
+const shownLeft = (id = "SHOP-41") => chosenLeft("ticket", id).id;
+/** Chooses Testing in the middle. */
+function chooseTesting() {
+  env.shared["bakers.leftTab"] = { ticket: "testing" };
+}
 const row = (id: string): any => list.find((t: any) => t.identifier === id);
 const markdownOf = (node: any) => {
   let md: any;
@@ -82,7 +89,7 @@ function toTest(instruction = true) {
   };
 }
 
-test("the tabs are Run, Properties and Comments with their number; Testing only with ready-to-test", async () => {
+test("the tabs are Run, Properties and Comments with their number, also with ready-to-test", async () => {
   await ticketWindow();
   expect(tabs()).toEqual(["Run", "Properties", "Comments 3"]);
   expect(shown()).toBe("run");
@@ -90,7 +97,7 @@ test("the tabs are Run, Properties and Comments with their number; Testing only 
   resetMod();
   toTest();
   await ticketWindow();
-  expect(tabs()).toEqual(["Run", "Properties", "Comments 4", "Testing"]);
+  expect(tabs()).toEqual(["Run", "Properties", "Comments 4"]);
   expect(tabs().map((t: string) => t.replace(/ \d+$/, ""))).toEqual(PANEL_PLACEMENT.side);
 });
 
@@ -116,16 +123,41 @@ test("T goes round the shown tabs, also from the side, and shows a hidden side",
   key(w.side("ticket.properties"), "t");
   expect(shown()).toBe("comments");
   key(w.middle(), "t");
-  expect(shown()).toBe("testing");
-  key(w.middle(), "t");
   expect(shown()).toBe("run");
 });
 
-test("Testing shows the instruction and the test links; when the label goes, the first tab shows", async () => {
+test("a Testing tab once chosen beside the ticket leaves Run there, and T goes on from it", async () => {
   toTest();
-  const w = await ticketWindow();
   env.shared["bakers.sideTab"] = { ticket: "testing" };
-  const root = w.side("ticket.testing");
+  const w = await ticketWindow();
+  expect(shown()).toBe("run");
+  expect(shownLeft()).toBe("description");
+  const turned = [1, 2, 3].map(() => {
+    key(w.middle(), "t");
+    return shown();
+  });
+  expect(turned).toEqual(["properties", "comments", "run"]);
+});
+
+test("Testing is the last tab of the ticket's text, only with ready-to-test", async () => {
+  toTest();
+  const plan = { ...read.u41.comments[0], id: "plan1", type: "plan", body: "The plan" };
+  const summary = { ...plan, id: "s1", type: "summary", body: "The summary" };
+  read.u41.comments = [...read.u41.comments, plan, summary];
+  await ticketWindow();
+  expect(leftIds()).toEqual(["description", "plan", "summary", "testing"]);
+  expect(leftTabs("ticket", "SHOP-41").at(-1).label("SHOP-41")).toBe(PANEL_PLACEMENT.tabs?.[0]);
+  reset();
+  resetMod();
+  row("SHOP-41").labels = labels; // the instruction is still there
+  await ticketWindow();
+  expect(leftIds()).toEqual(["description", "plan", "summary"]);
+});
+
+test("Testing shows the instruction and the test links; a link opens in the browser", async () => {
+  toTest();
+  chooseTesting();
+  const root = find((await ticketWindow()).middle(), "zone-testing");
   expect(markdownOf(root)).toBe("Open the cart and check out.");
   expect(texts(find(root, "testing-links"))).toEqual(["TEST LINKS", "Preview"]);
   env.calls.length = 0;
@@ -140,16 +172,31 @@ test("Testing shows the instruction and the test links; when the label goes, the
     else if (n?.calls?.id?.[0] === "testing-links") drawn.push("Test links");
   });
   expect(drawn).toEqual(PANEL_PLACEMENT.testing);
-  row("SHOP-41").labels = labels;
-  await store.getStore().refresh();
-  await flush();
-  expect(shown()).toBe("run");
+});
+
+test("Testing comes and goes with the label; chosen, it leaves the Description", async () => {
+  const w = await ticketWindow();
+  expect(leftIds()).toEqual(["description"]);
+  const relabel = async (names: any) => {
+    row("SHOP-41").labels = names;
+    await store.getStore().refresh();
+    await flush();
+  };
+  await relabel([...labels, "ready-to-test"]);
+  expect(leftIds()).toEqual(["description", "testing"]);
+  chooseTesting();
+  expect(find(w.middle(), "zone-testing")).toBeDefined();
+  await relabel(labels);
+  expect(shownLeft()).toBe("description");
+  expect(find(w.middle(), "zone-testing")).toBeUndefined();
+  expect(find(w.middle(), "zone-description")).toBeDefined();
 });
 
 test("an instruction that is a numbered list shows as its steps", async () => {
   toTest();
   read.u41.comments.at(-1).body = "1. Open the shop.\n2. Go to `/checkout`.\n";
-  const root = (await ticketWindow()).side("ticket.testing");
+  chooseTesting();
+  const root = find((await ticketWindow()).middle(), "zone-testing");
   const steps: string[] = [];
   walk(root, (n: any) => {
     if (n.kind === "markdown") steps.push(n.arg.text);
@@ -161,8 +208,21 @@ test("an instruction that is a numbered list shows as its steps", async () => {
 
 test("Testing without an instruction says so", async () => {
   toTest(false);
+  chooseTesting();
   const w = await ticketWindow();
-  expect(texts(w.side("ticket.testing"))).toContain("Nothing to test yet.");
+  expect(texts(find(w.middle(), "zone-testing"))).toContain("Nothing to test yet.");
+});
+
+test("D reaches Testing and goes on to the Description; a click chooses it too", async () => {
+  toTest();
+  const w = await ticketWindow();
+  key(w.middle(), "d");
+  expect(shownLeft()).toBe("testing");
+  key(w.middle(), "d");
+  expect(shownLeft()).toBe("description");
+  const strip = mount(await load("bakers/main.js"), { view: "shell.left", kind: "ticket" });
+  click(find(strip.render(), "left-tab-testing"));
+  expect(shownLeft()).toBe("testing");
 });
 
 test("Comments lists all of them, newest last: type, author and age, then the first line", async () => {

@@ -90,9 +90,10 @@ cmd-K has *Spaces...*, see [Spaces](#spaces).
 
 The header over both columns shows the open ticket's project, identifier, title, state, type, recipe and links; a
 press on the state offers the others, and *Actions* (A) has what can be done with it. The middle shows its text,
-one tab at a time: **Description** with the Acceptance criteria, **Plan** and **Summary**, the last two only with
-such a comment. It is only read here: title, description and comments change on the web. The rest stands in the
-tabs beside it, half and half:
+one tab at a time: **Description** with the Acceptance criteria, **Plan** and **Summary**, these two only with
+such a comment, and **Testing**, only with the label `ready-to-test`: the testing instruction and the test
+links. It is only read here: title, description and comments change on the web. The rest stands in the tabs
+beside it, half and half:
 
 - **Run:** the live run's terminal, ready to type into. cmd-K has *Large*, which opens it in an overlay over the
   whole window (Close there leaves the run alone), and *Execute* (with a known folder), which starts the machine's
@@ -104,7 +105,6 @@ tabs beside it, half and half:
   click on one shows its result, agent, start, end and duration.
 - **Properties:** its fields, its run and its code; a click on a value that can be chosen opens its picker.
 - **Comments:** all of them, by their first line; a click opens the whole text.
-- **Testing**, only with the label `ready-to-test`: the testing instruction and the test links.
 
 While the ticket is open, cmd-K has *Spaces...*, see [Spaces](#spaces).
 
@@ -293,7 +293,7 @@ Good to know:
 | cmd-K | Actions of the ticket in front, the bakers commands, and Herdr's spaces and their tabs |
 | Tree | Up/Down open the row above or below in the dashed tab, Right unfolds and Left folds a project (from a ticket, Left goes to its project), Enter keeps the tab, `/` search (there Left and Right fold once Up or Down went to a row), Esc clears it, F filter (Up/Down, Enter or Right goes in, Left back, Esc closes), N new ticket, R refresh |
 | Project (once clicked into) | R reads the project again, D next tab (Conversation, Overview), A its Actions |
-| Ticket (once clicked into) | T next tab (Run, Properties, Comments, Testing), D next tab of its text, A its Actions, G shows the agent and focuses its run, E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, R moves the run. Restart runs... is in Actions and cmd-K |
+| Ticket (once clicked into) | T next tab (Run, Properties, Comments), D next tab of its text (Description, Plan, Summary, Testing), A its Actions, G shows the agent and focuses its run, E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, R moves the run. Restart runs... is in Actions and cmd-K |
 
 Every change of
 state, freeze, move, cancel, restart or edit asks first; Esc writes nothing.
@@ -366,9 +366,7 @@ missing here or no longer true):
 - `side:run` — the live run's terminal, else the earlier runs: Herdr shows the terminal itself
 - `side:properties` — the web's inspector is a column beside its canvas; here it is a tab
 - `side:comments` — the web has no list of comments; the tab has the whole thread
-- `side:testing` — the web's tab Testing, beside the ticket's text instead of in its place
 - `tabs:overview` — the ticket's text always stands in the middle; no tab leads to it
-- `tabs:testing` — see `side:testing`
 - `tabs:runs` — see `side:run`
 - `tabs:markdown` — the mod draws Markdown itself; there is no source view
 - `testing:ticket-testing-sidebar` — the web's addon slot on the Testing tab; the mod draws no addons

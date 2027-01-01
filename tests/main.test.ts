@@ -38,7 +38,6 @@ test("bakers routes each placement to its view by props().view", async () => {
     "ticket.run-bar",
     "ticket.runs",
     "ticket.status",
-    "ticket.testing",
     "ticket.tree",
   ]);
   for (const view of names) {

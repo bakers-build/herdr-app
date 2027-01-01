@@ -15,7 +15,7 @@ import ProjectRuns, { runCount } from "./view/project-runs.js";
 import Properties from "./view/properties.js";
 import RunBar from "./view/run-bar.js";
 import Runs from "./view/runs.js";
-import Testing, { testable } from "./view/testing.js";
+import { testable } from "./view/testing.js";
 import { openCount, strongestDot } from "./presenter/stats.js";
 import * as commands from "./view/commands.js";
 import { windowTask } from "./window.js";
@@ -108,7 +108,7 @@ export function register() {
     actions,
   });
   define("layout.area", "ticket.run", runArea());
-  // the tabs of its text; Plan and Summary only with such a comment
+  // the tabs of its text; Plan and Summary only with such a comment, Testing only with ready-to-test
   for (const [order, id, label] of /** @type {const} */ ([
     [0, "description", "Description"],
     [1, "plan", "Plan"],
@@ -120,6 +120,12 @@ export function register() {
       label: () => label,
       ...(order ? { shown: (/** @type {string} */ ticket) => hasComment(ticket, id) } : {}),
     });
+  define("left.tab", "testing", {
+    of: "ticket",
+    order: 3,
+    label: () => "Testing",
+    shown: testable,
+  });
   define("project.stats", "ticket", { open: openCount, dot: strongestDot });
   define("project.action", "new-ticket", {
     order: 0,
@@ -134,7 +140,6 @@ export function register() {
   define("route", "ticket.runs", { view: Runs });
   define("route", "ticket.properties", { view: Properties });
   define("route", "ticket.comments", { view: Comments });
-  define("route", "ticket.testing", { view: Testing });
   define("route", "ticket.comment", {
     view: Comment,
     open: { kind: "dialog", width: 0.6, height: 0.8 },
@@ -158,13 +163,6 @@ export function register() {
     label: () => "Comments",
     count: commentCount,
     route: "ticket.comments",
-  });
-  define("side.tab", "testing", {
-    of: "ticket",
-    order: 3,
-    label: () => "Testing",
-    route: "ticket.testing",
-    shown: testable,
   });
   define("side.tab", "runs", {
     of: "project",

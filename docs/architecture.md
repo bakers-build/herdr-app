@@ -121,8 +121,8 @@ mods/bakers/
                                   state menu, the "..." menu
     view/                         tree and tree-rows (the sidebar), filter (its dropdown), context (the middle),
                                   follower (what the views of the open ticket share), document (its document and keys),
-                                  canvas; the tabs: runs, properties (inspector),
-                                  comments, testing, project-runs; run (the run area's header),
+                                  canvas and testing (the tabs of its text); the tabs beside it: runs,
+                                  properties (inspector), comments, project-runs; run (the run area's header),
                                   run-bar and comment (overlays), status,
                                   actions (the cmd-K palette, also cmd-shift-O and Move to),
                                   field-picker;
@@ -213,7 +213,7 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `action` | action name (`ticket.refresh`, `form.open`, …) | `{ run(...args), lasts? }`; `lasts`: it goes on after its call, so a closing overlay leaves it to the status block | `ticket`, `project`, `runner`, `thread`, `machine`, `ui`, `shell` |
 | `tab` | kind (`ticket`) | `{ route?, props?(key), match? }`: a keyed tab of the kind; `match` reads the key (group 1) and the rest of the name (group 2), must accept `<key> <word>` (the key alone is tried as `<key> x`), and the kinds must not overlap. Today it only finds the tabs older versions left | `ticket` |
 | `front.object` | kind (`project`, `ticket`) | `{ id(), label(id), width, open(id, { as }), select(id), head?(id), actions?(id), keys?(id, key, cx) }`: a kind of object that opens in the middle, in the layout's child `detail-<kind>` of the stack `center`; `id()` is the selected one or null, `width` the panel's size beside it until the user drags it; `open` shows one, `select` (null: none) only changes `id()` (`core/opened.js`); `head` is what the header over both columns says of it, `actions` its Actions menu (`core/side.js`); with `keys` the row of its tabs takes the keyboard for it | `project`, `ticket` |
-| `left.tab` | e.g. `conversation`, `overview`, `description`, `plan`, `summary` | `{ of, order, label(id), shown?(id), child? }`: a tab above the open object's own content (`core/left.js`); `child` is the block that shows it in the kind's stack `<kind>-body`, without one the kind's own view draws what is chosen | `thread`, `project`, `ticket` |
+| `left.tab` | e.g. `conversation`, `overview`, `description`, `plan`, `summary`, `testing` | `{ of, order, label(id), shown?(id), child? }`: a tab above the open object's own content (`core/left.js`); `child` is the block that shows it in the kind's stack `<kind>-body`, without one the kind's own view draws what is chosen | `thread`, `project`, `ticket` |
 | `side.tab` | e.g. `threads`, `runs`, `run`, `properties` | `{ of, order, label(id), count?(id), route, shown?(id), child?(id) }`: a tab beside an open object of the kind `of`; `count` is its badge, none for 0; `route` is drawn below the tabs, unless `child(id)` names another child of the panel's stack (`run`: the live terminal) | `thread`, `ticket`, `project` (`project-properties`) |
 | `layout.area` | `ticket.run`, `thread.main` | `{ label, stack, parent, column?(), fixed?, want() }`: a place in the layout for live terminals (`core/areas.js`) | `ticket`, `thread` |
 | `project.action` | `new-ticket`, `new-thread`, `web` | `{ order, label, keys?, separator?, of(uuid) → { action, reason } }`: an entry of the open project's Actions menu, which performs `action`; with a `reason` (else null) it is off and says it | `ticket`, `thread`, `project` |
@@ -293,8 +293,8 @@ such as `at`, and wins over `open`. Herdr's own `menu` mod (the tab context menu
 | Route (`props.view`) | View | Herdr shows it as |
 |---|---|---|
 | `ticket.tree` | `ticket/view/tree.js` | the sidebar's block `spaces`: projects and tickets |
-| `ticket.context` | `ticket/view/context.js` | the middle's child `detail-ticket`: the open ticket's text and documents |
-| `ticket.runs`, `ticket.properties`, `ticket.comments`, `ticket.testing` | `ticket/view/…` | the tabs beside a ticket (`side.tab`); `ticket.runs` while it has no live run |
+| `ticket.context` | `ticket/view/context.js` | the middle's child `detail-ticket`: the open ticket's text, documents and Testing, one tab at a time |
+| `ticket.runs`, `ticket.properties`, `ticket.comments` | `ticket/view/…` | the tabs beside a ticket (`side.tab`); `ticket.runs` while it has no live run |
 | `ticket.project-runs` | `ticket/view/project-runs.js` | the tab Runs beside a project |
 | `ticket.run` | `ticket/view/run.js` | the block `run-header` over the live run's terminal, in the panel's child `run`; the area hides it without a shell beside the run (`header` in `core/areas.js`) |
 | `ticket.run-bar` | `ticket/view/run-bar.js` | the bar of the modal `openTerminal` opens on a run's terminal; props `ticket` |
