@@ -1,7 +1,8 @@
-# Redesign screens (HERDRAPP-75)
+# The screens of the app
 
-A copy of the design "herdr-app" in Claude Design, version `1798770175-a3d7` of 2027-01-01. It is the
-template for HERDRAPP-75, not code of the app. 25 boards, each light and dark.
+A copy of the design "herdr-app" in Claude Design, version `1798835991-0017` of 2027-01-01. It is a
+template, not code of the app: HERDRAPP-75 built the first copy, HERDRAPP-81 builds what changed since (the 11
+windows and `Tokens`). 25 boards, each light and dark.
 
 - `html/<board>.dc.html`: the board with its exact sizes, colors and texts. Opens in a browser.
 - `html/canvas.json`: each board's title and size in px.
