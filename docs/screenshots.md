@@ -144,6 +144,7 @@ What looks different from its board, and stays so:
 | Go to ticket | many more rows than the seven drawn: the epics and the twelve tickets of the portal project; so it is 622 px high, not 272, and its last row is cut (the page of pairs shows only the top of it) | the search finds epics as well, and every board gives the portal project 12 open tickets |
 | SHOP-59 | a 1 at Comments, and more tabs of tickets | its summary is a comment; the scenes before opened the others |
 | Ticket, tab Summary | only when there is a summary | as agreed: a tab without text is none |
+| Ticket, Testing | a tab of the main area, over the ticket's text; the boards have it on the right, also in their other ticket tabs | as asked in HERDRAPP-77, after the boards were drawn |
 | Comments, the plan's row | its first line | the board of the comments joins the plan to one sentence, that of the tab Plan has a list; the data follows the list |
 | Branch and Target | SHOP-59 has both, SHOP-41's target is the epic's branch | the server names them when a ticket is made |
 | *Spent* | None | the server does not give it to an API client |
