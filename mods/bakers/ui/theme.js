@@ -20,6 +20,8 @@ export const icons = {
   external: "mods/bakers/ui/icons/external.svg",
   folders: "mods/bakers/ui/icons/folders.svg",
   plus: "mods/bakers/ui/icons/plus.svg",
+  stub: "mods/bakers/ui/icons/stub.svg",
+  bakers: "mods/bakers/ui/icons/bakers.svg", // in its own colors: image(), not svg()
 };
 
 /** Herdr's theme colors. herdr.d.ts types them as plain strings, gpui-kit's style methods

@@ -50,7 +50,7 @@ import { setFilter } from "./filter.js";
 import { STATE_MENU_FOOTER, stateItems } from "./operations/state.js";
 import { actions, head } from "./presenter/head.js";
 import { reads } from "./reads.js";
-import { getStore, requestRefresh } from "./store.js";
+import { getStore } from "./store.js";
 
 /** Whether a ticket has a comment of a type. @param {string} id @param {string} type */
 const hasComment = (id, type) =>
@@ -181,6 +181,7 @@ export function register() {
   define("command", "tickets", commands.tickets);
   define("command", "filter", commands.filter);
   define("command", "my-runs", commands.myRuns);
+  define("command", "refresh", commands.refresh);
   define("command", "panel", commands.panel);
   define("command", "open", commands.open);
   define("command", "actions", commands.actions);
@@ -202,12 +203,7 @@ export function register() {
   });
   define("action", "ticket.classify", { run: classify });
   define("action", "ticket.labels", { run: labels });
-  // the "..." entry and the other menus: like the tree's R, nothing while a refresh is open
-  define("action", "ticket.refresh", {
-    run: () => {
-      if (!getStore().loading) requestRefresh();
-    },
-  });
+  define("action", "ticket.refresh", { run: commands.refreshAll }); // what offers Retry
   define("action", "ticket.showAgent", { run: (/** @type {string} */ id) => showAgent(id) });
   define("action", "ticket.openRun", { run: (/** @type {string} */ id) => openRun(id) });
   define("action", "ticket.state", {

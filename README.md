@@ -21,27 +21,29 @@ repository, commands, store, lists, view modes, forms, operations, views and rou
 
 ## The tree
 
-Each project shows the number of its open tickets. The arrow unfolds it, and it stays unfolded over a
-restart; a click on the name opens the project. A ticket's row has its identifier, its state and its
-title, and a line of its own when its agent needs you. A project without open tickets is found by the search
-only.
+Each project shows the number of its open tickets and, after a green dot, how many of them have an active run.
+The arrow beside its name unfolds it, and it stays unfolded over a restart; a click on the row opens the
+project. `+` makes a new ticket in that project; it stands at an unfolded project, and at another one under the
+pointer or with the keys on it. `N` does the same for the row the keys are on. A ticket's row has its identifier
+and its title, with a green dot while a run is active and a red one when its agent needs you; the pointer on the dot says why.
+A project without open tickets is found by the search only. So is an epic: it holds other tickets and is no row
+of its own. The project's *Overview*, the search, the filter *Type: epic* and cmd-K lead to it.
 
 - **Search** (`/`) looks in the tickets' identifiers and titles and in the projects' names, keys and
   workspaces.
-- **My runs** leaves the tickets with an active run on one of your runners; the button carries their
-  number. *My runs on or off* in cmd-K does the same by keyboard.
-- **Filter** (`F`, or *Filter projects and tickets...* in cmd-K) opens in two steps: State, Label, Type, Mine or Project, then its values, with a search for
+- **Filter** (`F`, or *Filter projects and tickets...* in cmd-K) opens in two steps: State, Label, Type, Mine, My runs or Project, then its values, with a search for
   labels, types and projects. Project offers the projects with open tickets and takes one at a time; it
-  narrows the tree only. Each filter that is on stands below the buttons; its `×` removes it, as does choosing its value
-  again (for State: *Open*); *Clear* removes all. The state *Recently
+  narrows the tree only. My runs leaves the tickets with an active run on one of your runners; *My runs on or off*
+  in cmd-K does the same. The button shows how many kinds are on. Choosing a value again lets go of it (for
+  State: *Open*); *Clear* removes all. The state *Recently
   closed* lists the closed tickets, read page by page.
 
-A search or a filter leaves what matches and its projects and counts the tickets found. It folds and unfolds
+A search or a filter leaves what matches and its projects. It folds and unfolds
 nothing: a folded project shows how many of its tickets match, and what you fold meanwhile stays so. What is
 open in the middle stays. Enter in the search opens the first match. Up and Down go to a row while the field
-keeps the keyboard; then Left and Right fold, until you type again or press Enter. `+` makes a new ticket.
+keeps the keyboard; then Left and Right fold, until you type again or press Enter.
 
-Refresh in `...` and the key `R` read everything again. You rarely need it. The app reads what changed when a runner on this computer wrote to bakers, when a run's
+*Refresh* in cmd-K and the key `R` read everything again. You rarely need it. The app reads what changed when a runner on this computer wrote to bakers, when a run's
 or a thread's terminal starts, ends or stops working, also on a connected machine, and after your own changes. No ticket, run,
 comment or thread is read on a timer. What someone changes on the web shows with the next of these, or after Refresh; so does what was
 deleted. On a bakers server without the list of changes a deleted ticket or thread goes only with Refresh.

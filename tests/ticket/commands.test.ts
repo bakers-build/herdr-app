@@ -125,3 +125,12 @@ test("panel brings the detail to the front, and when it is there hides and shows
   await command("panel", { tab: "t6" }, { "bakers.selected": "SHOP-41" });
   expect(env.shared["bakers.sideHidden"]).toBe(true);
 });
+
+test("refresh, listed in cmd-K, asks for everything once more, and for nothing while it is read", async () => {
+  const { getStore }: any = await import("../../mods/bakers/ticket/store.js");
+  const { get }: any = await import("../../mods/bakers/core/registry.js");
+  expect(get("command", "refresh").label).toBe("Refresh");
+  const before = getStore().epoch();
+  await command("refresh", { tab: "t6" });
+  expect(getStore().epoch()).toBeGreaterThan(before);
+});

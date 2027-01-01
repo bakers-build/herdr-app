@@ -175,14 +175,6 @@ function treeHidden() {
   return layout;
 }
 
-test("golden calls: status click", async () => {
-  const root = (await shell("shell.status")).render();
-  env.layout = treeHidden();
-  env.calls.length = 0;
-  click(root);
-  expect(runs()).toMatchSnapshot();
-});
-
 async function command(c: string, layout?: unknown) {
   activeSpace();
   backend();

@@ -119,3 +119,12 @@ test("two projects with the same workspace and name keep distinct labels", async
   expect([...options.keys()]).toEqual(["acme / shop", "acme / shop · bbbbbbbb"]);
   expect([...options.values()]).toEqual(["aaaaaaaa-1", "bbbbbbbb-2"]);
 });
+
+test("the project given is chosen first, whatever is in front", async () => {
+  const jsonapi = { projects: PROJECTS };
+  const copy = await open({ view: "dialog", form: "create", project: "p2" }, { jsonapi });
+  copy.inner.inputs.input("title").type("X");
+  click(find(copy.render(), "primary"));
+  await flush();
+  expect(writes()[0]?.[1]).toMatchObject({ project: "p2" });
+});

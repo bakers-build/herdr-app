@@ -1,9 +1,7 @@
 // ticket/presenter/stats: what a project's overview asks of its tickets (the registry's project.stats).
 import { needsYou } from "../needs.js";
+import { EPIC } from "../rules.js";
 import { getStore } from "../store.js";
-
-/** What holds other tickets, and is no work of its own. */
-const EPIC = "epic";
 
 /** The project's open tickets, its epics left out. @param {string} project */
 export const openCount = (project) =>

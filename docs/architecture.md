@@ -106,7 +106,7 @@ mods/bakers/
     window.js                     the window task that loads the tickets once and keeps the My
                                   runs count
     presenter/                    view modes, one ticket → props: full, context, search, counts;
-                                  tree (the sidebar's rows), filter (its menu and chips in words), runs (a
+                                  tree (the sidebar's rows), filter (its menu in words and how many kinds are on), runs (a
                                   project's), runner, spaces (its rows in the modal Spaces), field/agent-line
     list/                         list definitions: my-runs, open, closed;
                                   index (lookup, empty text)
@@ -232,7 +232,7 @@ A type is any string. The registry knows none of them. The types the mod uses:
 - The shell reads the rest. `shell.status` draws every `status.item`, in order. Each contribution names
   a route. `shell/view/contributions.js` finds the view with `viewOf`, makes it once from that route,
   starts it with `init`, draws it with `render` (an element or an array of them) and stops it with
-  `close`. A click on the status block runs the first item whose view has `click()`. `shell.head` draws the
+  `close`. The block takes no click. `shell.head` draws the
   header of the open object, `shell.left` the tabs above its content, `shell.side` and `shell.side-body` the tabs beside the open object and the chosen one's view.
 - `project/presenter/head.js` lists every `project.action`. So the project module names neither tickets
   nor runners.
@@ -676,7 +676,7 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
 | Cause | Call | Reads |
 |---|---|---|
 | the window starts (`ticket.refresh`, once) | none | the open tickets, their runs, the workspace catalogs, the signed-in user, the selected ticket |
-| R, Refresh in the "..." menu, Retry in the tree; the project alone on R in it | `invalidate()` | the same, the user only while unknown; the threads in front; Recently closed starts over |
+| R and Retry in the tree, *Refresh* in cmd-K; the project alone on R in it | `invalidate()` | the same, the user only while unknown; the threads in front; Recently closed starts over |
 | a runner touches `.bakers/ui-refresh` in a checkout on this computer (`runner.signal`) | `written()` | what changed |
 | a run's or a thread's terminal starts, ends or stops working, on any connected machine (`ticket.watch`, `thread.watch`) | `written()`; for a run also its ticket | what changed; that ticket |
 | 3 s and 10 s after a start or an end that the server does not confirm yet | `invalidate("tickets", id)`, `invalidate("threads", project)` | that ticket; the project's threads |

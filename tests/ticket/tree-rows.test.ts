@@ -26,7 +26,7 @@ const ticket = (id: string, project: string | null, state = "plan", extra: any =
   ...extra,
 });
 const RECORDS = [
-  ticket("SHOP-1", "p1", "review", { labels: ["ui"], runOwners: ["me"] }),
+  ticket("SHOP-1", "p1", "review", { labels: ["ui"], runOwners: ["me"], run: { uuid: "r1" } }),
   ticket("SHOP-2", "p1", "qualification", { title: "Pay by card", runOwners: ["me"] }),
   ticket("SHOP-3", "p1", "done"),
   ticket("API-1", "p2", "working", { labels: ["ui"] }),
@@ -49,15 +49,14 @@ const short = (o?: any) =>
 
 test("projects by name, with the number of open tickets; done and cancelled do not count", () => {
   expect(short()).toEqual(["▸ Api 1", "▸ shop 2"]);
-  expect(rows().matches).toBe(null);
   expect(rows().rows[1]).toEqual({
     kind: "project",
     uuid: "p1",
     name: "shop",
     workspace: null,
     open: 2,
+    running: 1,
     unfolded: false,
-
     named: false,
   });
 });
@@ -69,8 +68,8 @@ test("unfolded projects show their tickets in workflow order", () => {
     id: "SHOP-2",
     uuid: "u-SHOP-2",
     project: "p1",
-    state: "qualification",
     title: "Pay by card",
+    running: false,
   });
 });
 
@@ -80,18 +79,16 @@ test("a project without open tickets is missing, and found by its name or key", 
   expect(short({ query: "nil" })).toEqual(["▸ empty 0"]);
 });
 
-test("a filter or a search leaves the matching tickets, counts them and folds nothing", () => {
+test("a filter or a search leaves the matching tickets and folds nothing", () => {
   expect(short({ filter: { label: "ui" } })).toEqual(["▸ Api 1", "▸ shop 1"]);
   expect(short({ filter: { label: "ui" }, unfolded: ["p1"] })).toEqual([
     "▸ Api 1",
     "▾ shop 1",
     "SHOP-1",
   ]);
-  expect(rows({ filter: { label: "ui" } }).matches).toBe(2);
   expect(short({ query: " CARD " })).toEqual(["▸ shop 1"]);
-  expect(rows({ query: "card" }).matches).toBe(1);
   expect(short({ query: "shop-1", unfolded: ["p1"] })).toEqual(["▾ shop 1", "SHOP-1"]);
-  expect(rows({ query: "nothing like it" })).toEqual({ rows: [], matches: 0, first: null });
+  expect(rows({ query: "nothing like it" })).toEqual({ rows: [], first: null });
 });
 
 test("a project found only by its name keeps its fold and has all its tickets", () => {
@@ -140,11 +137,23 @@ test("with more than one workspace a project names its own, and is found by it",
 
 test("the project filter leaves one project; the search finds no other by its name", () => {
   expect(short({ filter: { project: "p1" } })).toEqual(["▸ shop 2"]);
-  expect(rows({ filter: { project: "p1" } }).matches).toBe(2);
   expect(short({ filter: { project: "p1", label: "ui" }, unfolded: ["p1"] })).toEqual([
     "▾ shop 1",
     "SHOP-1",
   ]);
   expect(short({ filter: { project: "p1" }, query: "api" })).toEqual([]);
   expect(short({ filter: { project: "p3" } })).toEqual([]);
+});
+
+test("an epic is no row and counts nowhere; the search and the filter Type: epic find it", () => {
+  const epic = ticket("SHOP-9", "p1", "working", { type: "epic", run: { uuid: "r9" } });
+  const more = { records: [...RECORDS, epic] };
+  const unfolded = ["p1"];
+  expect(short({ unfolded, more })).toEqual(["▸ Api 1", "▾ shop 2", "SHOP-2", "SHOP-1"]);
+  expect(rows({ more }).rows[1].running).toBe(1);
+  expect(short({ unfolded, more, query: "shop-9" })).toEqual(["▾ shop 1", "SHOP-9"]);
+  expect(short({ unfolded, more, filter: { type: "epic" } })).toEqual(["▾ shop 1", "SHOP-9"]);
+  // found by its name alone, the project has its tickets as without the search
+  const only = { records: [ticket("X-1", "p1"), { ...epic, id: "X-2", title: "Checkout" }] };
+  expect(short({ unfolded, more: only, query: "shop" })).toEqual(["▾ shop 1", "X-1"]);
 });

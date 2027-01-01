@@ -96,17 +96,13 @@ const PATCHES: Record<string, [string, string][]> = {
       `setShared("${PROBE}-search", this.search.value());`,
     ],
     ['.id("tree")', at('"tree"')],
-    [".id(id)", at("id")],
-    [`.id(\`chip-\${kind}-remove\`)`, at('"chip-" + kind')],
-    [".id(`fold-${r.uuid}`)", at("'fold-' + r.uuid")],
     ['.id("tree-search")', at('"tree/search"')],
-    ['button("tree-new", "+", () => openForm("create"), small)', at('"tree/new"')],
-    [
-      `openMenu([{ label: "Refresh", action: ["ticket.refresh"] }]),\n              small,\n            )`,
-      at('"tree/menu"'),
-    ],
-    [".child(div().text_color(t.muted).child(String(n.myRuns)))", at('"tree/my-runs"')],
     ["filterButtonAt(/** @type {any} */ (e.bounds));", ' probe("tree/filter")(e);'],
+  ],
+  "ticket/view/tree-rows.js": [
+    [".id(id)", at("id")],
+    [".id(`fold-${r.uuid}`)", at("'fold-' + r.uuid")],
+    [".id(`new-${r.uuid}`)", at("'new-' + r.uuid")],
   ],
 };
 
@@ -520,7 +516,9 @@ describe.skipIf(!ON)("the tree layout", () => {
     await until("the project, by the palette", () => project() !== null);
     await closed();
     await Bun.sleep(700);
-    await press("chip-project");
+    await dropdown(() => xdotool("key", "f"));
+    xdotool("key", "Up"); // Clear
+    xdotool("key", "Return");
     await until("the filter to go", () => project() === null);
 
     // over Herdr's terminals the tree goes on too, and the shell hears nothing
@@ -643,7 +641,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     await until("the typed text", () => shell.typed() === "cd");
   }, 40_000);
 
-  test("a filter set in the dropdown shows as a chip, and its × brings the other tickets back", async () => {
+  test("a filter set in the dropdown widens its button by the number, and Clear brings the other tickets back", async () => {
     await unfolded();
     const states = await openTickets(server);
     const state = states.get(tickets[0]) ?? "";
@@ -655,16 +653,24 @@ describe.skipIf(!ON)("the tree layout", () => {
     const all = rows(await boxes(`row-${tickets[0]}`));
     const left = all.filter((t) => states.get(t) === state);
     expect(left.length).toBeLessThan(all.length);
+    const plain = (await boxes("tree/filter"))["tree/filter"].width;
     await press("tree/filter");
     await until("the dropdown", () => overlays().includes("bakers"));
     await press("pick-state");
     await press(`pick-${state}`);
     await until("the dropdown to close", () => !overlays().includes("bakers"));
-    expect(rows(await boxes("chip-state"))).toEqual(left);
-    await press("chip-state");
+    await Bun.sleep(500);
+    const set = await boxes("tree/filter");
+    expect(rows(set)).toEqual(left);
+    expect(set["tree/filter"].width).toBeGreaterThan(plain);
+    await press("tree/filter");
+    await until("the dropdown", () => overlays().includes("bakers"));
+    await press("pick-clear");
+    await until("the dropdown to close", () => !overlays().includes("bakers"));
+    await Bun.sleep(500);
     const after = await boxes(...all.map((t) => `row-${t}`));
     expect(rows(after)).toEqual(all);
-    expect(Object.keys(after)).not.toContain("chip-state");
+    expect(after["tree/filter"].width).toBeCloseTo(plain, 0);
   }, 60_000);
 
   test("each opened ticket has a tab with its own run's terminal; closing it ends no run", async () => {
@@ -967,10 +973,8 @@ describe.skipIf(!ON)("the tree layout", () => {
       const b = await boxes();
       for (const name of [
         "tree/search",
-        "tree/new",
-        "tree/menu",
-        "tree/my-runs",
         "tree/filter",
+        `new-${server.project}`,
         "side/run",
         "side/properties",
         "side/comments",

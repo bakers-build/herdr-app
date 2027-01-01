@@ -66,13 +66,14 @@ const closed = () => env.calls.some((c) => c.fn === "closeOverlay");
 
 test("first the kinds, each with what is chosen; Clear only while one is on", async () => {
   const copy = await open();
-  expect(labels(copy)).toEqual(["State", "Label", "Type", "Mine", "Project"]);
+  expect(labels(copy)).toEqual(["State", "Label", "Type", "Mine", "My runs", "Project"]);
   env.shared["bakers.filter"] = { ...DEFAULT, state: "plan", label: "ui" };
   expect(items(copy).map((i: any) => [i.label, i.hint])).toEqual([
     ["State", "Plan"],
     ["Label", "ui"],
     ["Type", undefined],
     ["Mine", undefined],
+    ["My runs", undefined],
     ["Project", undefined],
     ["Clear", undefined],
   ]);
@@ -161,7 +162,7 @@ test("the keys go in and back: Enter or Right, Left; the back row starts the kin
   expect(labels(copy)).toEqual(["auto"]);
   copy.inner.input.type("");
   key(copy.render(), "left");
-  expect(labels(copy)).toEqual(["State", "Label", "Type", "Mine", "Project"]);
+  expect(labels(copy)).toEqual(["State", "Label", "Type", "Mine", "My runs", "Project"]);
   key(copy.render(), "enter"); // still on Label
   expect(labels(copy)).toEqual(["auto", "idea", "ui"]);
   copy.inner.input.type("x");
@@ -280,4 +281,18 @@ test("Project waits for the tickets, and says when they cannot be read", async (
   expect(items(copy)).toMatchObject([
     { label: expect.stringContaining("could not be loaded"), disabled: true },
   ]);
+});
+
+test("My runs has one value with its number, set and let go; Clear lets go of it too", async () => {
+  const runs = [{ id: "r1", state: "running", agent: "claude", closed: false, runner: "c1" }];
+  const copy = await open({ tickets: [{ ...TICKETS[0], runs }, TICKETS[1]] });
+  pick(copy, "My runs");
+  expect(items(copy).map((i: any) => [i.label, i.hint])).toEqual([["On my runners", "1"]]);
+  expect(find(copy.render(), "picker-search")).toBeUndefined();
+  pick(copy, "On my runners");
+  await flush();
+  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT, myRuns: true });
+  click(find(copy.render(), "filter-back"));
+  expect(items(copy).find((i: any) => i.label === "My runs").hint).toBe("On");
+  expect(labels(copy).at(-1)).toBe("Clear");
 });

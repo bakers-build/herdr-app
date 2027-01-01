@@ -118,3 +118,6 @@ export function fieldValue(tk, field) {
       return null;
   }
 }
+
+/** The type of what holds other tickets and is no work of its own: lists leave it out. */
+export const EPIC = "epic";

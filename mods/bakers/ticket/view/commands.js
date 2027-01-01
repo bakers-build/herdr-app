@@ -1,5 +1,5 @@
 // ticket/view/commands: the key commands the ticket module answers (keys.json:
-// bakers.goto, .tickets, .filter, .my-runs, .panel, .new, .open:<id>, .actions). They open overlays, the tree
+// bakers.goto, .tickets, .filter, .my-runs, .refresh, .panel, .new, .open:<id>, .actions). They open overlays, the tree
 // and the ticket, so they live with the views. A command with a label is listed in the actions
 // palette.
 import { setShared, settings, shared } from "herdr";
@@ -9,7 +9,7 @@ import { treeOverlay } from "../../core/keyboard.js";
 import { toggleSide } from "../../core/side.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { currentFilter, setFilter } from "../filter.js";
-import { getStore, ready } from "../store.js";
+import { getStore, ready, requestRefresh } from "../store.js";
 import { frontTicket, openTicket } from "../tabs.js";
 
 /** cmd-shift-O: the actions palette on its tickets page; a text (goto:<text>) fills its field. */
@@ -66,7 +66,7 @@ export const filter = {
   },
 };
 
-/** The tree's button My runs, which has no key. */
+/** The filter's My runs at once; it has no key. */
 export const myRuns = {
   label: "My runs on or off",
   run() {
@@ -74,6 +74,12 @@ export const myRuns = {
     showTree();
   },
 };
+
+/** Reads everything again, as R in the tree does; nothing while that is under way. */
+export function refreshAll() {
+  if (!getStore().loading) requestRefresh();
+}
+export const refresh = { label: "Refresh", run: refreshAll };
 
 export const tickets = { label: "Projects and tickets", run: () => showTree() };
 

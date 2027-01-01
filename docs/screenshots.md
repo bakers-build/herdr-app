@@ -119,7 +119,7 @@ panel; what still follows them is below.
 |---|---|
 | Sidebar | 280 px (220 in the frame); the tree twice as high as Herdr's Agents |
 | Tab bar | the open projects' and tickets' tabs first, then Herdr's |
-| Status bar | "My runs 2" semibold in the blocked color |
+| Status bar | "updated 1m ago" only |
 | Go to ticket | 480 px wide, 120 px from the top, field with a 2 px accent border |
 | Document | at most 760 px |
 | Sidebar beside a ticket or project | half beside a ticket, a third beside a project (min 280 px) |

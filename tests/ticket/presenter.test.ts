@@ -6,7 +6,7 @@ const { agentLine } = await import("../../mods/bakers/ticket/presenter/field/age
 const { comments } = await import("../../mods/bakers/ticket/presenter/full.js");
 const { context } = await import("../../mods/bakers/ticket/presenter/context.js");
 const { propertyParts }: any = await import("../../mods/bakers/ticket/presenter/properties.js");
-const { statusParts } = await import("../../mods/bakers/ticket/presenter/counts.js");
+const { statusText } = await import("../../mods/bakers/ticket/presenter/counts.js");
 const { search } = await import("../../mods/bakers/ticket/presenter/search.js");
 const { stateItems } = await import("../../mods/bakers/ticket/operations/state.js");
 
@@ -181,30 +181,17 @@ test("Agent: since when it needs somebody, else since when it runs", () => {
 });
 
 test("counts: the status", () => {
-  expect(statusParts({ count: 2, updated: min(1), failure: null, now: NOW })).toEqual([
-    { text: "My runs 2", tone: "blocked", strong: true },
-    { text: "updated 1m ago" },
-  ]);
-  expect(statusParts({ count: 0, updated: min(1), failure: null, now: NOW })).toEqual([
-    { text: "My runs 0" },
-    { text: "updated 1m ago" },
-  ]);
-  expect(
-    statusParts({
-      count: 0,
-      updated: null,
-      failure: { kind: "offline", message: "x" },
-      now: NOW,
-    }),
-  ).toEqual([{ text: "bakers offline" }]);
-  expect(statusParts({ count: 0, updated: null, failure: null, now: NOW })).toEqual([
-    { text: "bakers" },
-  ]);
-  // a failure before the first answer names itself; after one the last rows stay named
   const failed = { kind: "failed", message: "HTTP 500" };
-  expect(statusParts({ count: 0, updated: null, failure: failed, now: NOW })).toEqual([
-    { text: "HTTP 500" },
-  ]);
+  const offline = { kind: "offline", message: "x" };
+  const says = (updated: number | null, failure: any = null) =>
+    statusText({ updated, failure, now: NOW });
+  expect(says(min(1))).toBe("updated 1m ago");
+  expect(says(null)).toBe("bakers");
+  expect(says(null, offline)).toBe("bakers offline");
+  expect(says(min(1), offline)).toBe("bakers offline");
+  // a failure before the first answer names itself; after one the last rows stay
+  expect(says(null, failed)).toBe("HTTP 500");
+  expect(says(min(1), failed)).toBe("updated 1m ago");
 });
 
 const { ticketMenu }: any = await import("../../mods/bakers/ticket/presenter/head.js");

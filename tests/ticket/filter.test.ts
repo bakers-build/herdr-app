@@ -262,13 +262,10 @@ test("the empty text names the filters while one is active", () => {
   expect(emptyText(listForFilter(DEFAULT_FILTER), "", false)).toBe("No other open tickets.");
 });
 
-test("the ticket.filter action patches the filter; the status click shows My runs", async () => {
+test("the ticket.filter action patches the filter", async () => {
   const actions: any = await import("../../mods/bakers/core/actions.js");
   await actions.perform(["ticket.filter", { label: "ui" }]);
   expect(currentFilter()).toEqual({ ...DEFAULT_FILTER, label: "ui" });
-  const Status = (await import("../../mods/bakers/ticket/view/status.js")).default;
-  new Status().click();
-  expect(currentFilter()).toEqual({ ...DEFAULT_FILTER, myRuns: true });
 });
 
 test("Mine matches the assignee by either of the user's names", () => {
@@ -330,4 +327,15 @@ test("without projects the menu says why: loading, not read, none", () => {
     "Projects could not be loaded: down",
   );
   expect(noValues("project", { error: null })).toBe("No project has open tickets");
+});
+
+test("an epic passes only the filter Type: epic, and counts only there", () => {
+  const all = [...records, rec("SHOP-40", "working", { type: "epic" })];
+  const pass = (patch: any) => ids(applyFilter(all, { ...DEFAULT_FILTER, ...patch }, { user }));
+  expect(pass({})).not.toContain("SHOP-40");
+  expect(pass({ type: "epic" })).toEqual(["SHOP-40"]);
+  const n = counts(all, user);
+  expect(n.open).toBe(5);
+  expect(n.states.working).toBe(2);
+  expect(n.types.epic).toBe(1);
 });
