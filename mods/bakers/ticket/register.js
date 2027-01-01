@@ -21,6 +21,7 @@ import { windowTask } from "./window.js";
 import { leftoverCloser, openTicket, selectedTicket, selectTicket } from "./tabs.js";
 import { openRun, runArea, runChild, showAgent } from "./terminal.js";
 import { watchTask } from "./watch.js";
+import { noteOpen } from "../core/opened.js";
 import { openRoute } from "../core/router.js";
 import { classify, labels } from "./commands.js";
 import {
@@ -39,6 +40,12 @@ import { sectionForm, sectionNow } from "./form/section.js";
 import closed from "./list/closed.js";
 import myRuns from "./list/my-runs.js";
 import open from "./list/open.js";
+import {
+  readTicketSpaces,
+  ticketSpaces,
+  whyNoTicketSpace,
+  whyTicketUnread,
+} from "./presenter/spaces.js";
 import { setFilter } from "./filter.js";
 import { reads } from "./reads.js";
 import { getStore, requestRefresh } from "./store.js";
@@ -68,6 +75,17 @@ export function register() {
     open: { kind: "popup", width: 280 },
   }); // popup, props.ticket, props.field, props.base (ticket/fields.js)
   define("route", "ticket.filter", { view: FilterMenu, open: { kind: "popup", width: 240 } });
+  // the rows of the modal Spaces, which the runner module draws
+  define("spaces.of", "ticket", {
+    title: (/** @type {string} */ id) => id,
+    rows: ticketSpaces,
+    empty: whyNoTicketSpace,
+    read: readTicketSpaces,
+    failed: whyTicketUnread,
+    // the tab that leads back; one that is there stays what it is
+    opening: (/** @type {string} */ id) => noteOpen("ticket", id, "same"),
+    controls: false,
+  });
   define("status.item", "ticket", { order: 0, route: "ticket.status" });
   define("front.object", "ticket", {
     width: { weight: 2 }, // half beside the middle

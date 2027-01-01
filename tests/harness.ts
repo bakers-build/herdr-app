@@ -26,7 +26,8 @@ export class El {
           else if (key === "children") target.nodes.push(...args[0]);
           else if (key === "when") {
             if (args[0]) args[1](self);
-          } else {
+          } else if (key === "map") args[0](self);
+          else {
             // Mouse handlers differ by button: keep them apart. on_mouse_down_out has no button.
             const name =
               key.startsWith("on_mouse_") && typeof args[0] === "string"
@@ -89,6 +90,8 @@ export type Env = {
   checking: boolean;
   /** window().platform; macos unless a test sets it. */
   platform: string;
+  /** theme(); null: every color is its own name. */
+  theme: Record<string, string> | null;
   /** settings().zoom; 1 unless a test sets it. */
   zoom: number;
   commands: string[];
@@ -222,6 +225,7 @@ export function reset() {
     home: "/home/dev",
     checking: false,
     platform: "macos",
+    theme: null,
     zoom: 1,
     commands: [],
     overlays: 0,
@@ -368,7 +372,7 @@ mock.module("herdr", () => ({
   focused: () => env.focused,
   layout: () => env.layout,
   keys: () => env.keys,
-  theme: () => new Proxy({}, { get: (_t, k) => String(k) }),
+  theme: () => env.theme ?? new Proxy({}, { get: (_t, k) => String(k) }),
   settings: () => ({ zoom: env.zoom }),
   checking: () => env.checking,
   window: () => ({ platform: env.platform }),

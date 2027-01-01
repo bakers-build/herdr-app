@@ -67,6 +67,7 @@ test("the test job checks repo hygiene, the Herdr types, dead code and coverage"
   const named = (name: string) => steps("test").find((s) => s.name === name);
   expect(named("Hygiene")?.run).toBe("bun run hygiene");
   expect(named("Herdr types")?.run).toBe("bun run herdr-types");
+  expect(named("Design tokens")?.run).toBe("bun run tokens:check");
   // bun run test is bun test --coverage plus the floor check (package.json).
   expect(named("Test")?.run).toBe("bun run test");
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));

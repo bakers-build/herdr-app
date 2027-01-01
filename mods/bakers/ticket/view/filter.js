@@ -11,6 +11,7 @@ import { listState, projectChoices } from "../../project/state.js";
 import { choices, counts, currentFilter, projectNames } from "../filter.js";
 import { filterKinds, filterValues, kindOf } from "../presenter/filter.js";
 import { getStore, loadError, menuCatalog } from "../store.js";
+import { radius, space } from "../../ui/theme.js";
 
 /** Whether the projects with open tickets are known: null while they or the tickets load. */
 function projectsRead() {
@@ -115,11 +116,11 @@ export default class FilterMenu extends PopupList {
     if (!this.kind) return null;
     const back = h_flex()
       .id("filter-back")
-      .px(8)
-      .py(6)
-      .gap(6)
+      .px(space.inline)
+      .py(space.inline_xs)
+      .gap(space.inline_xs)
       .items_center()
-      .rounded(4)
+      .rounded(radius.xs)
       .cursor_pointer()
       .text_color(t.muted)
       .hover((s) => s.bg(t.hover))

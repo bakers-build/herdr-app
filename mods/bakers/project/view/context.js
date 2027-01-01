@@ -1,23 +1,23 @@
 // project/view/context (route project.context, the block project-overview): the open project (shared
-// bakers.project) above its main thread. A header with its name, key and workspace, Open on the web and
-// what other modules let one do with a project (project.action), and the control that folds the rest
+// bakers.project) above its main thread. A header with its name, key and workspace, Open on the web, a
+// "..." menu of what other modules let one do with a project (project.action), and the control that folds the rest
 // away (bakers.overviewFolded); below it the description. The rest of the project stands in the tab
 // Properties (view/properties.js). This view has the project read (project/detail.js), only while it is
 // in front: a project just selected, one opened again (bakers.projectAt), and on R.
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { layout, run, shared } from "herdr";
-import { perform } from "../../core/actions.js";
 import { front } from "../../core/front.js";
 import { findNode } from "../../core/herdr.js";
 import { all } from "../../core/registry.js";
 import { follow, share, signal } from "../../core/signal.js";
 import { button } from "../../ui/components/button.js";
+import { openMenu } from "../../ui/components/menu.js";
 import { loading } from "../../ui/components/state.js";
 import { mono } from "../../ui/components/text.js";
 import { keyboardTaker } from "../../ui/keyboard.js";
 import { openUrl } from "../../ui/open-url.js";
-import { icons, tokens, UI_FONT } from "../../ui/theme.js";
+import { icons, radius, row, space, tokens, type } from "../../ui/theme.js";
 import { getDetails, loadProject, refreshProject } from "../detail.js";
 import { missing, NO_ADDRESS } from "../presenter/detail.js";
 import { webUrl } from "../repository.js";
@@ -28,16 +28,19 @@ const CHECK_MS = 300;
 /** The layout block of this view: never rename it. */
 const BLOCK = "project-overview";
 /** The header's height, all that is left of a folded overview. */
-const HEADER = 48;
+const HEADER = row.header;
 /** For this long after folding layout() may still tell the size before it. */
 const LAG_MS = 2000;
 
 const folded = () => shared("bakers.overviewFolded") === true;
 
-/** What other modules let one do with it now: a button each, off with a reason.
- *  @param {string} uuid @returns {{ id: string, label: string, action: any[], reason: string | null }[]} */
-const actionsOf = (uuid) =>
-  all("project.action").map(({ id, label, of }) => ({ id, label, ...of(uuid) }));
+/** The "..." menu: what other modules let one do with it now, off where there is a reason.
+ *  @param {string} uuid @returns {import("../../ui/components/menu.js").MenuItem[]} */
+const moreItems = (uuid) =>
+  all("project.action").map(({ label, of }) => {
+    const { action, reason } = of(uuid);
+    return { label, action, disabled: reason !== null || undefined };
+  });
 
 export default class ProjectPanel {
   /** @type {import("gpui-kit").FocusHandle} init sets it */
@@ -47,8 +50,6 @@ export default class ProjectPanel {
   foldedAt = Number.NEGATIVE_INFINITY;
   /** @type {string | null} what the last read was for: project and when it was opened */
   key = null;
-  /** @type {string | null} what the other modules' buttons last said, to redraw only on a change */
-  seen = null;
 
   /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
@@ -70,11 +71,6 @@ export default class ProjectPanel {
     if (!uuid || front() !== "project") return;
     this.takeKeyboard(this.handle);
     this.followSize(cx);
-    const seen = JSON.stringify(actionsOf(uuid));
-    if (seen !== this.seen) {
-      this.seen = seen;
-      cx.notify();
-    }
     const key = `${uuid}|${shared("bakers.projectAt") ?? ""}`;
     if (key === this.key) return;
     this.key = key;
@@ -104,14 +100,14 @@ export default class ProjectPanel {
     const t = tokens();
     const url = p ? webUrl(p) : null;
     const isFolded = folded();
-    const small = { h: 24, size: 12 };
+    const small = { h: row.control_sm };
     return h_flex()
       .id("project-header")
       .flex_none()
       .h(HEADER)
       .min_w(0)
-      .px(12)
-      .gap(8)
+      .px(space.stack)
+      .gap(space.inline)
       .items_center()
       .child(
         div()
@@ -121,7 +117,7 @@ export default class ProjectPanel {
           .flex()
           .items_center()
           .justify_center()
-          .rounded(6)
+          .rounded(radius.sm)
           .cursor_pointer()
           .hover((s) => s.bg(t.hover))
           .tooltip(isFolded ? "Show the description" : "Fold the description")
@@ -140,13 +136,12 @@ export default class ProjectPanel {
         div()
           .min_w(0)
           .truncate()
-          .text_size(18)
-          .font_semibold()
+          .map(type.page_title)
           .child(p?.name ?? "Project"),
       )
       .when(Boolean(p?.key), (el) =>
         el.child(
-          mono(p?.key ?? "", 12)
+          mono(p?.key ?? "")
             .flex_none()
             .text_color(t.muted),
         ),
@@ -168,28 +163,10 @@ export default class ProjectPanel {
           reason: NO_ADDRESS,
         }),
       )
-      .children(
-        actionsOf(uuid).map((a) =>
-          button(`project-action-${a.id}`, a.label, () => void perform(a.action), {
-            ...small,
-            disabled: a.reason !== null,
-            reason: a.reason ?? "",
-          }),
-        ),
-      );
-  }
-
-  /** Why a button of the header is off. @param {string} uuid */
-  reasons(uuid) {
-    const t = tokens();
-    return actionsOf(uuid)
-      .filter((a) => a.reason !== null)
-      .map((a) =>
-        div()
-          .id(`project-action-reason-${a.id}`)
-          .text_size(11)
-          .text_color(t.muted)
-          .child(a.reason ?? ""),
+      .child(
+        button("project-more", "...", () => openMenu(moreItems(uuid)), { ...small, px: 0 })
+          .w(row.control_sm)
+          .justify_center(),
       );
   }
 
@@ -203,8 +180,7 @@ export default class ProjectPanel {
       .bg(t.surface)
       .border_b(1) // the main thread's terminal below draws none
       .border_color(t.border)
-      .font_family(UI_FONT)
-      .text_size(12)
+      .map(type.body)
       .text_color(t.foreground)
       .track_focus(this.handle)
       .on_mouse_down("left", () => this.handle.focus())
@@ -224,15 +200,14 @@ export default class ProjectPanel {
         .flex_1()
         .min_h(0)
         .overflow_y_scrollbar()
-        .px(12)
-        .pb(12)
+        .px(space.stack)
+        .pb(space.stack)
         // One column of its own height: children of the scrolling flex would shrink instead.
         .child(
           v_flex()
             .id("project-content")
             .flex_none()
-            .gap(14)
-            .children(this.reasons(uuid))
+            .gap(space.stack)
             .children(failure ? [failure] : [])
             .children(
               failure && !project.data

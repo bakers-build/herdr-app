@@ -15,15 +15,13 @@ export function editForm(ticket) {
   const base = stamp(ticket);
   return {
     kind: "inline",
-    gap: 8,
     fields: [
-      { name: "title", type: "input", value: ticket.title ?? "", size: 22, strong: true },
+      { name: "title", type: "input", value: ticket.title ?? "", style: "page_title" },
       {
         name: "description",
         type: "textarea",
         value: ticket.description ?? "",
         rows: 10,
-        size: 13,
         heading: "Description",
       },
     ],
@@ -108,7 +106,6 @@ export function ticketEditDef(p, tk) {
   return {
     kind: "dialog",
     title: `Edit ${id}`,
-    size: 16,
     fields: [
       {
         name: "estimate",

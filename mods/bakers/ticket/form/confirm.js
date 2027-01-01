@@ -67,7 +67,6 @@ function stateDef(p, f) {
   return {
     kind: "dialog",
     title: `Move ${p.ticket} to ${p.to}?`,
-    size: 16,
     pills: [from, p.to],
     text: consequence(p.ticket, from, p.to, f.branch),
     fields: [
@@ -102,7 +101,6 @@ function stateDef(p, f) {
 export const freezeForm = (p) => ({
   kind: "dialog",
   title: `Freeze ${p.ticket}?`,
-  size: 15,
   text: "No runner picks it up while it is frozen. A run that is already running continues until it ends.",
   fields: [],
   keep: "Keep",
@@ -118,7 +116,6 @@ export const freezeForm = (p) => ({
 export const unfreezeForm = (p) => ({
   kind: "dialog",
   title: `Unfreeze ${p.ticket}?`,
-  size: 15,
   text: "A runner can pick it up again. The label Question stays until you remove it.",
   fields: [],
   keep: "Keep frozen",
@@ -140,7 +137,6 @@ function moveDef(p, f) {
   return {
     kind: "dialog",
     title: `Move ${p.ticket} to ${p.name}?`,
-    size: 16,
     pills: ["its runner", p.name],
     text: `First the running run is cancelled; its work stays in the worktree${f.branch ? ` on branch ${f.branch}` : ""}. Then a run starts on ${p.name}. The agent there begins from the branch, not from the old run's conversation.`,
     fields: [
@@ -174,7 +170,6 @@ function moveDef(p, f) {
 export const cancelForm = (p) => ({
   kind: "dialog",
   title: `Cancel the run of ${p.ticket}?`,
-  size: 16,
   text: "The run stops now. Its work stays in the worktree on its branch; no new run starts until a runner picks the ticket up again.",
   fields: [
     { name: "reason", type: "input", label: "Reason, optional, recorded on the cancelled run" },
@@ -197,7 +192,6 @@ export const cancelForm = (p) => ({
 export const restartForm = (p) => ({
   kind: "dialog",
   title: `Restart the runs of ${p.ticket}?`,
-  size: 16,
   text: "Its active runs, or its newest failed run, end now, and the runner then starts one fresh run. The work stays in the worktree on its branch.",
   fields: [
     { name: "reason", type: "input", label: "Reason, optional, recorded on the ended runs" },

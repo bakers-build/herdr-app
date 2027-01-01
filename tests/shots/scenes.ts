@@ -57,6 +57,7 @@ const EMPTY = "dbf00000-0000-4000-8000-000000000001";
 const FULL = "BB-142";
 const AFTER = { ticket: "HERDRAPP-68", side: "after" } as const;
 const BEFORE = { ticket: "HERDRAPP-68", side: "before" } as const;
+const SPACES = { ticket: "HERDRAPP-69", side: "after" } as const;
 
 /** Herdr may refuse a command of the mod right after the install: it has not found its folder yet.
  *  Before the mod's first read there is nothing to open. */
@@ -92,6 +93,30 @@ async function openFilter(w: SceneWindow) {
   w.click(125, 98); // the button Filter
   await w.wait(async () => ok((w.status()?.overlays ?? []).includes("bakers")), "the dropdown");
   await Bun.sleep(900);
+}
+
+const overlayOpen = (w: SceneWindow, what = "the overlay") =>
+  w.wait(async () => ok((w.status()?.overlays ?? []).includes("bakers")), what);
+
+/** Opens the modal Spaces of the seeded project. */
+async function openSpaces(w: SceneWindow) {
+  await openProject(w, w.project);
+  await Bun.sleep(1500); // the panel has its width
+  w.click(1022, 63); // the header's "..."
+  await overlayOpen(w);
+  await Bun.sleep(900);
+  w.key("Return"); // Spaces...
+}
+
+/** Opens the ticket FULL and presses this tab of its sidebar. */
+async function openSide(w: SceneWindow, tab: string, x: number) {
+  await openTicket(w, FULL);
+  await Bun.sleep(1500); // the panel has its width
+  w.click(x, 58);
+  await w.wait(
+    async () => ok((w.shared()["bakers.sideTab"] as any)?.ticket === tab),
+    `the tab ${tab}`,
+  );
 }
 
 export const SCENES: Scene[] = [
@@ -189,10 +214,50 @@ export const SCENES: Scene[] = [
     },
   },
   {
+    name: "project-spaces",
+    title: "The modal Spaces of a project",
+    only: SPACES,
+    show: openSpaces,
+  },
+  {
+    name: "project-spaces-settings",
+    title: "The modal Spaces of a project, a runner's settings unfolded",
+    only: SPACES,
+    async show(w) {
+      await openSpaces(w);
+      await Bun.sleep(1500); // the modal is there, with its rows
+      w.click(550, 505); // the name of the second runner
+    },
+  },
+  {
+    name: "ticket-spaces",
+    title: "The modal Spaces of a ticket",
+    only: SPACES,
+    async show(w) {
+      await openTicket(w, FULL);
+      await Bun.sleep(1500); // its runs are read
+      w.do("bakers.actions");
+      await overlayOpen(w);
+      await Bun.sleep(900);
+      for (const letter of "spaces") w.key(letter);
+      await Bun.sleep(400);
+      w.key("Return");
+    },
+  },
+  {
     name: "ticket-idle",
     title: "A ticket without a live run",
     only: AFTER,
     show: (w) => openTicket(w, FULL),
+  },
+  {
+    name: "ticket-review",
+    title: "A ticket in review",
+    async show(w) {
+      const id = [...w.tickets].find(([, state]) => state === "review")?.[0];
+      if (!id) throw new Error("the seed has no ticket in review");
+      await openTicket(w, id);
+    },
   },
   {
     name: "ticket-run",
@@ -273,6 +338,49 @@ export const SCENES: Scene[] = [
       await Bun.sleep(700);
       w.key("slash");
       for (const letter of "pager") w.key(letter);
+    },
+  },
+  // These leave the sidebar on another tab, and the last one the form open.
+  {
+    name: "ticket-properties",
+    title: "A ticket's Properties",
+    show: (w) => openSide(w, "properties", 944),
+  },
+  {
+    name: "ticket-comments",
+    title: "A ticket's Comments",
+    show: (w) => openSide(w, "comments", 1030),
+  },
+  {
+    name: "ticket-actions",
+    title: "The actions of a ticket",
+    async show(w) {
+      w.do("bakers.actions");
+      await overlayOpen(w, "the actions");
+    },
+  },
+  {
+    name: "ticket-new",
+    title: "The dialog for a new ticket",
+    async show(w) {
+      w.do("bakers.new");
+      await overlayOpen(w, "the dialog");
+    },
+  },
+  {
+    name: "ticket-edit",
+    title: "The dialog that edits a ticket",
+    async show(w) {
+      w.click(787, 95); // the header's Edit...
+      await overlayOpen(w, "the dialog");
+    },
+  },
+  {
+    name: "ticket-edit-text",
+    title: "A ticket's title and description, edited in place",
+    async show(w) {
+      w.click(500, 131); // the title
+      await Bun.sleep(700);
     },
   },
   {

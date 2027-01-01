@@ -10,7 +10,7 @@ import { findNode, showPanel } from "../../core/herdr.js";
 import { all } from "../../core/registry.js";
 import { chooseTab, chosenTab, openObject, sideTabs, syncSide } from "../../core/side.js";
 import { follow } from "../../core/signal.js";
-import { tokens, UI_FONT } from "../../ui/theme.js";
+import { radius, row, space, strong, tokens, type } from "../../ui/theme.js";
 import { launch, settle, stop } from "./contributions.js";
 
 /** The tabs to draw. @returns {{ id: string, label: string, on: boolean, choose: () => void }[]} */
@@ -52,12 +52,11 @@ export class SideTabs {
       .id("side-tabs")
       .size_full()
       .min_w(0)
-      .px(10)
-      .gap(4)
+      .px(space.inline)
+      .gap(space.inline_xs)
       .items_center()
       .overflow_x_scrollbar()
-      .font_family(UI_FONT)
-      .text_size(12)
+      .map(type.label)
       .bg(t.chrome)
       .border_b(1)
       .border_color(t.border)
@@ -65,15 +64,15 @@ export class SideTabs {
         entries().map(({ id, label, on, choose }) =>
           div()
             .id(`side-tab-${id}`)
-            .h(24)
-            .px(8)
+            .h(row.control_sm)
+            .px(space.inline)
             .flex()
             .flex_none()
             .items_center()
-            .rounded(6)
+            .rounded(radius.sm)
             .cursor_pointer()
             .text_color(on ? t.foreground : t.muted)
-            .when(on, (el) => el.bg(t.selected).font_semibold())
+            .when(on, (el) => el.bg(t.selected).map(strong))
             .hover((s) => s.bg(t.hover))
             .on_click(choose)
             .child(label),

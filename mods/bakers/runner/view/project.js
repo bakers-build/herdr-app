@@ -1,14 +1,14 @@
-// runner/view/project (route runner.project): the runners of the open project, drawn by the project
-// panel in place of plain rows. Each has its state and Start or Stop; a click on its name unfolds
-// autostart and assignment. Stop asks in place, naming the tickets with an active run. The start or
-// stop itself runs in the window (runner/store.js), so it survives a closed panel.
+// runner/view/project: the controls of a project's runners in the modal Spaces (view/spaces.js), one
+// runner at a time. Each has its state and Start or Stop; a click on its name unfolds autostart and
+// assignment. Stop asks in place, naming the tickets with an active run. The start or stop itself runs
+// in the window (runner/store.js), so it survives the closed modal.
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { classify } from "../../core/errors.js";
 import { button } from "../../ui/components/button.js";
 import { dot } from "../../ui/components/dot.js";
 import { Fields } from "../../ui/form/field.js";
-import { icons, tokens } from "../../ui/theme.js";
+import { icons, radius, row, space, tokens, type } from "../../ui/theme.js";
 import { setAutostart, setField } from "../commands.js";
 import { whyLocked } from "../model.js";
 import { AUTOSTART_HINT, runnerStatus, stopText } from "../presenter/detail.js";
@@ -27,32 +27,22 @@ const ASSIGNMENT = [
   { key: "allow", label: "Allowed", value: "allow" },
   { key: "forbid", label: "Not allowed", value: "forbid" },
 ];
-/** The panel stays open for hours: an older answer is read again before anything stops. */
+/** The modal may stay open for hours: an older answer is read again before anything stops. */
 const ANSWER_MS = 60_000;
-const SMALL = { h: 24, size: 12 };
+const SMALL = { h: row.control_sm };
 
 /** A small line under a runner. @param {string} text @param {string} [tone] */
-const line = (text, tone = "muted") => div().text_size(11).text_color(tokens()[tone]).child(text);
+const line = (text, tone = "muted") => div().map(type.meta).text_color(tokens()[tone]).child(text);
 
 export default class ProjectRunners {
-  /** @type {string | null} */
-  project = null;
   /** The runners whose settings are unfolded. @type {Set<string>} */
   open = new Set();
   /** @type {Ask | null} one question at a time */
   ask = null;
   fields = new Fields({ after: requestLoad });
 
-  /** The project to draw, told before every drawing. Nothing of the last one stays.
-   *  @param {string} project */
-  show(project) {
-    if (project !== this.project) {
-      this.project = project;
-      this.open.clear();
-      this.ask = null;
-      this.fields.reset();
-    }
-    // stopped or gone meanwhile: nothing to ask any more
+  /** Called before every drawing: ends a question about a runner stopped or gone meanwhile. */
+  settle() {
     if (this.ask && !getRunners().runner(this.ask.uuid)?.online) this.ask = null;
   }
 
@@ -76,7 +66,7 @@ export default class ProjectRunners {
   confirm(ask, cx) {
     if (ask.at === null || Date.now() - ask.at > ANSWER_MS) return this.askStop(ask.uuid, cx);
     this.ask = null;
-    enqueue("stop", ask.uuid);
+    enqueue("stop", ask.uuid, { toast: true }); // the modal may be closed by then
   }
 
   /** @param {Runner} r @returns {import("../../ui/form/field.js").Field[]} */
@@ -86,6 +76,7 @@ export default class ProjectRunners {
       {
         name: `${r.uuid}-autostart`,
         label: "Autostart",
+        of: r.label,
         value: r.autostart,
         text: r.autostart === null ? null : r.autostart ? "On" : "Off",
         locked: whyLocked("autostart", r, me),
@@ -99,6 +90,7 @@ export default class ProjectRunners {
       {
         name: `${r.uuid}-assignment`,
         label: "Assignment",
+        of: r.label,
         value: r.assignment,
         text: ASSIGNMENT.find((o) => o.value === r.assignment)?.label,
         locked: whyLocked("assignment", r, me),
@@ -114,14 +106,14 @@ export default class ProjectRunners {
     const open = this.open.has(r.uuid);
     return h_flex()
       .min_w(0)
-      .gap(8)
+      .gap(space.inline)
       .items_center()
       .child(
         h_flex()
           .id(`runner-${r.uuid}-name`)
           .flex_1()
           .min_w(0)
-          .gap(6)
+          .gap(space.inline_xs)
           .items_center()
           .cursor_pointer()
           .hover((e) => e.bg(t.hover))
@@ -143,7 +135,7 @@ export default class ProjectRunners {
           `runner-${r.uuid}-${s.kind}`,
           s.label,
           (_e, cx) => {
-            if (s.kind === "start") enqueue("start", r.uuid);
+            if (s.kind === "start") enqueue("start", r.uuid, { toast: true });
             else this.askStop(r.uuid, cx);
             cx.notify();
           },
@@ -158,15 +150,15 @@ export default class ProjectRunners {
     const id = `runner-${ask.uuid}-ask`;
     return v_flex()
       .id(id)
-      .gap(8)
-      .p(10)
-      .rounded(6)
+      .gap(space.inline)
+      .p(space.inline)
+      .rounded(radius.sm)
       .border(1)
       .border_color(t.blocked)
       .child(div().child(stopText(ask)))
       .child(
         h_flex()
-          .gap(8)
+          .gap(space.inline)
           .child(
             button(
               `${id}-yes`,
@@ -199,7 +191,7 @@ export default class ProjectRunners {
     const lines = [...new Set([s.busy, s.reason])].filter((text) => text !== null);
     const el = v_flex()
       .id(`runner-${r.uuid}`)
-      .gap(4)
+      .gap(space.inline_xs)
       .child(this.head(r, s))
       .children(lines.map((text) => line(text)));
     if (s.error) el.child(line(s.error, "blocked"));
@@ -207,20 +199,11 @@ export default class ProjectRunners {
     if (this.open.has(r.uuid))
       el.child(
         v_flex()
-          .pl(16)
-          .pb(6)
-          .gap(8)
+          .pl(space.group)
+          .pb(space.inline_xs)
+          .gap(space.inline)
           .children(this.settings(r).map((f) => this.fields.draw(f))),
       );
     return el;
-  }
-
-  render() {
-    const its = getRunners().runners.filter(
-      (r) => this.project && r.project?.uuid === this.project,
-    );
-    return v_flex()
-      .gap(6)
-      .children(its.map((r) => this.runner(r)));
   }
 }

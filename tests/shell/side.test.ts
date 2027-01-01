@@ -45,8 +45,8 @@ const draw = async (view: string) => mount(await load("bakers/main.js"), { view 
 test("the shown tabs of the object in front, in order; the first is chosen", async () => {
   const root = (await draw("shell.side")).render();
   expect(texts(root)).toEqual(["notes", "facts"]);
-  expect(find(root, "side-tab-notes").calls.font_semibold).toBeDefined();
-  expect(find(root, "side-tab-facts").calls.font_semibold).toBeUndefined();
+  expect(find(root, "side-tab-notes").calls.font_weight).toEqual([600]);
+  expect(find(root, "side-tab-facts").calls.font_weight).toBeUndefined();
   expect(texts((await draw("shell.side-body")).render())).toEqual(["view of notes"]);
 });
 
@@ -59,7 +59,7 @@ test("a click chooses a tab; one no longer shown gives way to the first", async 
   expect(texts(body.render())).toEqual(["view of notes"]);
   notesShown = false;
   expect(texts(bar.render())).toEqual(["facts"]);
-  expect(find(bar.render(), "side-tab-facts").calls.font_semibold).toBeDefined();
+  expect(find(bar.render(), "side-tab-facts").calls.font_weight).toEqual([600]);
   expect(texts(body.render())).toEqual(["view of facts"]);
 });
 

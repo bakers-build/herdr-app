@@ -81,7 +81,7 @@ test("Move to working: from and to, the consequence, an optional comment, and Ke
     to: "working",
   });
   const root = copy.render();
-  expect(findText(root, "Move SHOP-41 to working?").calls.text_size).toEqual([16]);
+  expect(findText(root, "Move SHOP-41 to working?").calls.text_size).toEqual([15]);
   expect(texts(find(root, "pills"))).toEqual(["review", "working"]);
   expect(
     findText(

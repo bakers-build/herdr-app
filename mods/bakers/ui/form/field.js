@@ -1,20 +1,23 @@
 // ui/form/field: the fields of one object, changed in place and saved one at a time. A choice saves
 // on the click. A field that cannot be changed shows its value and why. "Saved", or why not, shows
-// at the field until the next change.
+// at the field until the next change. A write runs to its end also when its overlay is closed meanwhile;
+// a failure is then told in a message.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
+import { notify } from "herdr";
 import { classify } from "../../core/errors.js";
-import { tokens } from "../theme.js";
+import { finishing } from "../../core/signal.js";
+import { radius, row, space, tokens, type } from "../theme.js";
 
 /** What a field shows when the server does not tell its value. */
 const UNKNOWN = "Not reported by bakers";
 
 /**
- * @typedef {{ name: string, label: string, value: any, text?: string | null,
+ * @typedef {{ name: string, label: string, of: string, value: any, text?: string | null,
  *   locked?: string | null, hint?: string | null,
  *   options: { key: string, label: string, value: any }[],
  *   save: (value: any) => Promise<unknown> }} Field
- *   text: the value in words; locked: why it is read only; hint: a line under it
+ *   of: whose field it is, for a message; text: the value in words; locked: why it is read only; hint: a line under it
  */
 
 export class Fields {
@@ -28,27 +31,34 @@ export class Fields {
     this.o = o;
   }
 
-  /** Another object is shown: nothing of the last one stays. */
-  reset() {
-    this.note = null;
-  }
-
   /** @param {Field} field @param {any} value @param {any} cx */
   save(field, value, cx) {
     if (this.saving) return;
     this.saving = true;
     const note = { name: field.name, text: "Saving…", error: false };
     this.note = note;
-    cx.spawn(async (/** @type {any} */ cx) => {
+    /** The task of the copy that shows the note: done early when that closed.
+     *  @type {{ is_done(): boolean } | null} */
+    let shown = null;
+    const written = finishing(cx, async () => {
       try {
         await field.save(value);
         note.text = "Saved";
       } catch (e) {
         note.text = classify(e)?.message ?? String(e);
         note.error = true;
+        if (shown?.is_done())
+          notify({
+            title: `${field.of}: ${field.label} was not saved`,
+            body: note.text,
+            level: "error",
+          });
       }
       this.saving = false;
       this.o.after?.();
+    });
+    shown = cx.spawn(async (/** @type {any} */ cx) => {
+      await written;
       cx.notify();
     });
   }
@@ -63,13 +73,13 @@ export class Fields {
     if (this.saving && !f.locked && !note) under.push("Another change is being saved…");
     return v_flex()
       .id(`field-${f.name}`)
-      .gap(2)
-      .child(div().text_size(11).text_color(t.muted).child(f.label))
+      .gap(space.hair)
+      .child(div().map(type.label).text_color(t.muted).child(f.label))
       .child(f.locked ? this.value(f) : this.choice(f))
       .children(
         under.filter(Boolean).map((line) =>
           div()
-            .text_size(11)
+            .map(type.meta)
             .text_color(t.muted)
             .child(line ?? ""),
         ),
@@ -77,7 +87,7 @@ export class Fields {
       .when(Boolean(note), (el) =>
         el.child(
           div()
-            .text_size(11)
+            .map(type.meta)
             .text_color(note?.error ? t.blocked : t.muted)
             .child(note?.text ?? ""),
         ),
@@ -98,20 +108,21 @@ export class Fields {
   choice(f) {
     const t = tokens();
     return h_flex()
-      .gap(6)
+      .gap(space.inline)
       .children(
         f.options.map((o) => {
           const on = o.value === f.value;
           return h_flex()
             .id(`field-${f.name}-${o.key}`)
-            .h(24)
-            .px(10)
+            .h(row.control_sm)
+            .px(space.inline)
             .items_center()
-            .rounded(6)
+            .rounded(radius.sm)
             .border(1)
             .border_color(on ? t.accent : t.border)
             .bg(on ? t.selected : t.surface)
             .selected(on)
+            .map(type.label)
             .when(this.saving, (el) => el.disabled(true).opacity(0.5))
             .when(!this.saving, (el) =>
               el.cursor_pointer().on_click((_e, cx) => {

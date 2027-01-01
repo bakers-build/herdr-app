@@ -4,7 +4,7 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { openRoute } from "../../core/router.js";
-import { tokens } from "../../ui/theme.js";
+import { radius, space, strong, tokens, type } from "../../ui/theme.js";
 import { getStore } from "../store.js";
 import { Follower } from "./follower.js";
 
@@ -19,12 +19,12 @@ export function byline([author, ...rest]) {
   const t = tokens();
   return h_flex()
     .min_w(0)
-    .gap(6)
-    .text_size(11)
+    .gap(space.inline)
+    .map(type.meta)
     .text_color(t.muted)
     .child(
       div()
-        .font_semibold()
+        .map(strong)
         .text_color(t.foreground)
         .child(author ?? ""),
     )
@@ -38,9 +38,10 @@ export default class Comments extends Follower {
     return v_flex()
       .id(`comment-${c.key}`)
       .min_w(0)
-      .gap(3)
-      .p(6)
-      .rounded(6)
+      .gap(space.hair)
+      .px(space.inline)
+      .py(space.inline_xs)
+      .rounded(radius.sm)
       .cursor_pointer()
       .hover((s) => s.bg(t.hover))
       .on_click(() => openRoute("ticket.comment", { ticket: this.id, comment: c.key }))

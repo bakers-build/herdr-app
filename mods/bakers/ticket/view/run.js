@@ -8,7 +8,7 @@ import { h_flex } from "gpui-base";
 import { layout, terminals } from "herdr";
 import { syncAreas } from "../../core/areas.js";
 import { findNode, machineOf } from "../../core/herdr.js";
-import { tokens, UI_FONT } from "../../ui/theme.js";
+import { row, space, strong, tokens, type } from "../../ui/theme.js";
 import { button } from "../../ui/components/button.js";
 import { mono } from "../../ui/components/text.js";
 import { closeShell, selectTab, shells, shownShell, startShell, tabKey } from "../exec.js";
@@ -21,15 +21,15 @@ import { openRun, runTerminal, TERMINAL } from "../terminal.js";
  *  @param {() => void} onClick @param {{ id: string, onClose: () => void }} [close] */
 function tab(id, label, active, onClick, close) {
   const t = tokens();
-  const head = button(id, label, onClick, { h: 24, size: 11 });
-  const el = active ? head.bg(t.selected).font_semibold() : head;
+  const head = button(id, label, onClick, { h: row.control_sm });
+  const el = active ? head.bg(t.selected).map(strong) : head;
   if (!close) return el;
   return h_flex()
     .flex_none()
-    .gap(2)
+    .gap(space.hair)
     .items_center()
     .child(el)
-    .child(button(close.id, "×", close.onClose, { h: 24, size: 11, px: 6 }));
+    .child(button(close.id, "×", close.onClose, { h: row.control_sm }));
 }
 
 export default class RunHeader {
@@ -49,13 +49,12 @@ export default class RunHeader {
     return h_flex()
       .id("run-header")
       .size_full()
-      .h(32)
+      .h(row.bar_sm)
       .min_w(0)
-      .px(10)
-      .gap(8)
+      .px(space.inline)
+      .gap(space.inline)
       .items_center()
-      .font_family(UI_FONT)
-      .text_size(12)
+      .map(type.body)
       .text_color(t.foreground)
       .bg(t.chrome)
       .border_b(1)
@@ -113,7 +112,7 @@ export default class RunHeader {
             () => {
               void startShell(/** @type {string} */ (id), run).then(() => syncAreas());
             },
-            { h: 24, size: 11 },
+            { h: row.control_sm },
           ),
         ),
       )
@@ -123,7 +122,7 @@ export default class RunHeader {
             "run-large",
             "Large",
             () => openRun(/** @type {string} */ (id), shown ? shown.address : undefined),
-            { h: 24, size: 11 },
+            { h: row.control_sm },
           ),
         ),
       );

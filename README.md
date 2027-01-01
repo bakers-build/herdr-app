@@ -71,16 +71,10 @@ folds the description, so the thread gets the height. *Open on the web* leads to
   `herdr-core`; without one the button is off and says why.
 - **Tab Runs:** the project's tickets with an active run. A press opens the run's terminal in the overlay,
   *Ticket* leads to its ticket.
-- **Tab Properties:** repository, environments, runners and the machines Herdr does not have; the runners are
-  started, stopped and set up right there. The project itself is only read here, and the names and values of
-  its variables are never shown.
+- **Tab Properties:** repository, environments and the machines Herdr does not have. The project itself is
+  only read here, and the names and values of its variables are never shown.
 
-**Open as space** in the open project shows the Herdr space of its checkout, whatever that space is
-called, or makes one with the project's name, and brings it to the front. The project's tab leads back. A
-checkout is the folder of one of your own runners in the project, online or not, on a machine Herdr is
-connected to. The only one on this computer is taken, else the only one there is; otherwise a menu asks,
-this computer first. Without a checkout the button is off and the reason stands below it. Symlinks, and `~` on other machines, are not resolved:
-for such a folder Herdr may make a second space or refuse it.
+`...` at the top has *Spaces...*, see [Spaces](#spaces).
 
 ## Tickets
 
@@ -97,15 +91,38 @@ Summary and Activity. The rest stands in the tabs beside it, half and half:
 - **Comments:** all of them, by their first line; a click opens the whole text.
 - **Testing**, only with the label `ready-to-test`: the testing instruction and the test links.
 
+While the ticket is open, `...` at the top has *Spaces...*, see [Spaces](#spaces).
+
 The link `‹ <project>` above the ticket leads to its project. The sidebar's width is kept apart for tickets,
 projects and Herdr's own tabs, also over a restart. With Herdr's tabs in front it shows Files and Changes;
 their buttons at the right of the tab bar are there only then, as both follow the terminal's folder.
 
+## Spaces
+
+A space in Herdr is a folder on one machine, with its tabs and terminals. *Spaces...* in the `...` of a project
+or an open ticket, for a ticket also in cmd-K, lists the runners on the machines Herdr is connected to, yours
+and other people's, online or not, this computer first. Each row names the machine and the folder:
+
+- *Open* makes a space of the folder and brings it to the front; *Show* stands there when the folder has one
+  already, whatever it is called. The tab of the project or ticket leads back; a ticket without one gets it.
+- **A project's** rows are its runners with their checkouts. Your own runners are also operated here, see
+  [Runners](#runners).
+- **A ticket's** rows are the runners that worked on it, each with the worktree of its newest run that has
+  one, also in review and between two runs. The space is named after the ticket. A run in a VM
+  (`microsandbox`, `sbx`) worked on the VM's own disk, so *Open* is off and says so.
+
+A ticket not read since the last Refresh is read again as the dialog opens; until that is done *Open* is off. The
+folder is checked first; until that is done and the new space is there its *Open* is off and says so. When the folder is gone or
+cannot be checked, a message says so and no space is made. Without any row the
+dialog says why. The app never closes a space and never removes a folder: bakers does that with the worktree.
+Symlinks, and `~` on other machines, are not resolved: such a folder may get a second space.
+
 ## Runners
 
-A runner is operated in its project. The project's tab Properties lists its runners, each online or offline, with
+A runner is operated in its project: *Spaces...* in the project's `...` lists its runners, each online or offline, with
 *Start runner* or *Stop runner*. Stop names the tickets with an active run and asks in place first. A
-click on a runner's name unfolds *Autostart* and *Assignment*, which save on the click.
+click on a runner's name unfolds *Autostart* and *Assignment*, which save on the click. A message tells how a
+start or stop ended, also when the dialog is closed by then, and that a setting was not saved when it is.
 
 This works for your own runners; start and stop also need Herdr to be connected to the runner's
 machine. Otherwise the button is off and says why, and another person's settings are text. A runner
@@ -172,8 +189,8 @@ herdr-app do layout.switch --name bakers
 The first line it prints is `installing bakers <version>`.
 
 **Update.** Download the newer ZIP and run its installer the same way. It replaces the installed
-mod files, removes the ones a newer release dropped and rewrites `layouts/bakers.json`; your keys
-are kept. If Herdr is open, the installer quits it first and starts it again at the end, and says
+mod files, removes the ones a newer release dropped and rewrites `layouts/bakers.json` and the two bakers
+themes; your keys and your theme are kept. If Herdr is open, the installer quits it first and starts it again at the end, and says
 so; your terminals keep running. An open window would otherwise write its old layout back and lose
 the project while the mod reloads. The first update from a version with the tabs Tickets and Projects needs
 nothing else: it puts the tree in their place and closes them.
@@ -195,9 +212,23 @@ herdr-app do layout.switch --name bakers
 
 The installer syncs the mod into `~/.config/herdr-app/mods/` (`$HERDR_APP_HOME` honored),
 writes `layouts/bakers.json` from your `main` layout and adds the keys below to `keys.json`.
+It also brings the themes `bakers-light` and `bakers-dark`; see [The look](#the-look).
 It never overwrites a key you already use; it prints the ones it kept. An open Herdr is quit
 and started again, as under *Update*. Run it outside a sandbox: if it cannot reach Herdr's
 socket, it stops before writing anything.
+
+## The look
+
+Herdr looks like bakers on the web: same colors and fonts, in light and dark by your system's mode. The
+installer copies the two themes to `themes/` and names them in `settings.json`, for all of Herdr, only
+when no theme is named there. The fonts come with the mod; nothing is installed on your computer, and the
+terminal keeps its font.
+
+**Another theme.** Pick one in Herdr, or `herdr-app do app.theme --name moss`: it wins, also after an update. To
+keep the bakers theme off for good, name yours in `settings.json` (`"theme": "moss"`); an update leaves
+that line alone. A `settings.json` the installer cannot read or write stays as it is, and the installer says so.
+
+Where the values come from and how to change one: [docs/design-tokens.md](docs/design-tokens.md).
 
 ## Try a branch
 
@@ -254,7 +285,7 @@ A long Description or Acceptance criteria shows its start and More; Less folds i
 state, freeze, move, cancel, restart or edit asks first; Esc writes nothing.
 
 **Known limit.** Herdr's keys that go to an agent bring its terminal to the front, except for the agent whose
-terminal had the keyboard last: Herdr reports no change then. A click on that agent, cmd-K or Open as space
+terminal had the keyboard last: Herdr reports no change then. A click on that agent, cmd-K or *Show* under Spaces
 shows it.
 
 ## Terminal deviations
@@ -323,6 +354,7 @@ missing here or no longer true):
 - `actions:change-state` — the panel's own: the web changes state from its state pill
 - `actions:move-to` — the panel's own: another runner runs the ticket
 - `actions:cancel-run` — the panel's own: cancels the active run only
+- `actions:spaces` — the panel's own: opens the worktrees of the ticket's runs as Herdr spaces
 - `edit:assignee` — the inspector's Assignee row sets it; the Edit... dialog has no user picker
 - `edit:reviewers` — the inspector's Reviewers row sets them; the Edit... dialog has no user picker
 - `edit:runner` — Move to... sets the runner

@@ -1,18 +1,17 @@
 // project/view/properties (route project.properties): the tab Properties beside the open project: its
 // repository and environments, which the middle has read (project/detail.js), and the lists other modules
-// add to a project (manage.related of "projects": runners, machines not in Herdr), some drawn by a view
-// of their own. Each part fails on its own; R reads all of it again.
+// add to a project (manage.related of "projects": machines not in Herdr). Each part fails on its own; R
+// reads all of it again.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { classify } from "../../core/errors.js";
 import { front } from "../../core/front.js";
-import { viewOf } from "../../core/router.js";
 import { follow, poll } from "../../core/signal.js";
 import { related, relatedSeen } from "../../ui/components/related.js";
 import { failureView, loading } from "../../ui/components/state.js";
 import { mono } from "../../ui/components/text.js";
 import { canOpen, openUrl } from "../../ui/open-url.js";
-import { tokens, UI_FONT } from "../../ui/theme.js";
+import { space, tokens, type } from "../../ui/theme.js";
 import { contributed, getDetails, refreshProject } from "../detail.js";
 import { environmentFacts, LOADING, missing, NO_ENVIRONMENT } from "../presenter/detail.js";
 import { selectedProject } from "../state.js";
@@ -27,15 +26,15 @@ function environment(e) {
   return h_flex()
     .id(`environment-${e.uuid}`)
     .min_w(0)
-    .gap(8)
+    .gap(space.inline)
     .flex_wrap()
     .child(
       div()
         .text_color(link ? t.accent : t.foreground)
         .child(e.name),
     )
-    .children(environmentFacts(e).map((v) => div().text_size(11).text_color(t.muted).child(v)))
-    .when(Boolean(url), (el) => el.child(mono(url ?? "", 11).text_color(t.muted)))
+    .children(environmentFacts(e).map((v) => div().map(type.meta).text_color(t.muted).child(v)))
+    .when(Boolean(url), (el) => el.child(mono(url ?? "").text_color(t.muted)))
     .when(link, (el) =>
       el
         .cursor_pointer()
@@ -63,16 +62,10 @@ function environments(part, uuid) {
 export default class ProjectProperties {
   /** @type {import("gpui-kit").FocusHandle} init sets it */
   handle = /** @type {any} */ (null);
-  /** @type {Record<string, any>} the views of the contributions that draw themselves, by list */
-  views = {};
 
   /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
     this.handle = cx.focus_handle();
-    for (const r of contributed()) {
-      const View = r.route ? viewOf(r.route) : null;
-      if (View) this.views[r.id] = new View({ view: r.route });
-    }
     follow(cx);
     poll(cx, () => {
       const uuid = selectedProject();
@@ -89,8 +82,7 @@ export default class ProjectProperties {
       .size_full()
       .min_h(0)
       .bg(t.surface)
-      .font_family(UI_FONT)
-      .text_size(12)
+      .map(type.body)
       .text_color(t.foreground)
       .track_focus(this.handle)
       .on_mouse_down("left", () => this.handle.focus())
@@ -109,13 +101,13 @@ export default class ProjectProperties {
         .flex_1()
         .min_h(0)
         .overflow_y_scrollbar()
-        .p(12)
+        .p(space.stack)
         // One column of its own height: children of the scrolling flex would shrink instead.
         .child(
           v_flex()
             .id("project-properties-content")
             .flex_none()
-            .gap(14)
+            .gap(space.stack)
             .children(failure ? [failure] : [])
             .children(
               failure && !project.data
@@ -128,7 +120,7 @@ export default class ProjectProperties {
                   ],
             )
             .child(environments(its, uuid))
-            .children(related("projects", uuid, this.views)),
+            .children(related("projects", uuid)),
         ),
     );
   }

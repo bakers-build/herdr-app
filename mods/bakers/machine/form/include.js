@@ -9,7 +9,6 @@ import { allow, request } from "../store.js";
 export const includeForm = ({ machine }) => ({
   kind: "dialog",
   title: "Show your bakers machines to ssh and Herdr?",
-  size: 15,
   text:
     `This puts one line at the top of ~/.ssh/config: "${LINE}". It names ~/.ssh/bakers-machines, ` +
     "where the mod keeps the addresses of your bakers machines. Nothing else in your file changes.",

@@ -31,7 +31,7 @@ import { failureView } from "../../ui/components/state.js";
 import { mono } from "../../ui/components/text.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { keyboardTaker } from "../../ui/keyboard.js";
-import { icons, tokens, UI_FONT } from "../../ui/theme.js";
+import { icons, radius, row, space, tokens, type } from "../../ui/theme.js";
 import { counts, currentFilter, isActive, listForFilter, projectNames } from "../filter.js";
 import { mergeClosed } from "../changes.js";
 import { emptyText } from "../list/index.js";
@@ -351,22 +351,22 @@ export default class Tree {
     const t = tokens();
     return h_flex()
       .id(`chip-${kind}`)
-      .h(20)
+      .h(row.tag)
       .max_w_full()
       .min_w(0)
-      .pl(8)
+      .pl(space.inline)
       .items_center()
-      .rounded(10)
+      .rounded_full()
       .border(1)
       .border_color(t.border)
       .bg(t.raised)
-      .text_size(11)
+      .map(type.badge)
       .child(div().min_w(0).truncate().child(label))
       .child(
         div()
           .id(`chip-${kind}-remove`)
           .flex_none()
-          .px(6)
+          .px(space.inline)
           .text_color(t.muted)
           .cursor_pointer()
           .hover((s) => s.text_color(t.foreground))
@@ -389,7 +389,7 @@ export default class Tree {
     const filter = currentFilter();
     const store = getStore();
     const n = counts(store.records(), store.user, filter);
-    const small = { h: 24, px: 8, size: 12 };
+    const small = { h: row.control_sm };
     const chips = filterChips(filter, store.user, projectNames(projectChoices()));
     const mine = button(
       "tree-my-runs",
@@ -397,10 +397,10 @@ export default class Tree {
       () => void perform(["ticket.filter", { myRuns: !filter.myRuns }]),
       small,
     )
-      .gap(6)
+      .gap(space.inline)
       .child(div().text_color(t.muted).child(String(n.myRuns)));
     const filterButton = button("tree-filter", "Filter", openFilter, small)
-      .gap(6)
+      .gap(space.inline_xs)
       .on_window_mouse_move((e) => {
         filterButtonAt(/** @type {any} */ (e.bounds));
       })
@@ -409,23 +409,23 @@ export default class Tree {
     return v_flex()
       .id("tree-head")
       .flex_none()
-      .gap(6)
-      .p(8)
+      .gap(space.inline_xs)
+      .p(space.inline)
       .border_b(1)
       .border_color(t.border)
       .child(
         h_flex()
-          .gap(6)
+          .gap(space.inline)
           .items_center()
           .child(
             h_flex()
               .id("tree-search")
               .flex_1()
               .min_w(0)
-              .h(26)
-              .px(8)
+              .h(row.item)
+              .px(space.inline)
               .items_center()
-              .rounded(6)
+              .rounded(radius.sm)
               .border(1)
               .border_color(this.searching ? t.accent : t.border)
               .bg(t.surface)
@@ -451,7 +451,7 @@ export default class Tree {
       )
       .child(
         h_flex()
-          .gap(6)
+          .gap(space.inline)
           .items_center()
           .child(filter.myRuns ? lit(mine) : mine)
           .child(chips.length ? lit(filterButton) : filterButton)
@@ -460,7 +460,7 @@ export default class Tree {
               div()
                 .id("tree-count")
                 .flex_none()
-                .text_size(11)
+                .map(type.meta)
                 .text_color(t.muted)
                 .child(matches === 1 ? "1 ticket" : `${matches} tickets`),
             ),
@@ -473,7 +473,7 @@ export default class Tree {
                 .id("tree-chips")
                 .min_w(0)
                 .flex_wrap()
-                .gap(4)
+                .gap(space.inline_xs)
                 .children(chips.map((c) => this.chip(c))),
             ]
           : [],
@@ -488,11 +488,11 @@ export default class Tree {
       .id(id)
       .flex_none()
       .min_w(0)
-      .mx(4)
-      .pr(8)
-      .gap(6)
+      .mx(space.inline_xs)
+      .pr(space.inline)
+      .gap(space.inline)
       .items_center()
-      .rounded(4)
+      .rounded(radius.xs)
       .cursor_pointer()
       .selected(on)
       .when(on, (el) => el.bg(t.selected))
@@ -508,13 +508,13 @@ export default class Tree {
     const t = tokens();
     const muted = (/** @type {string} */ text) => div().text_color(t.muted).child(text);
     return this.line(r, `project-${r.uuid}`)
-      .h(26)
+      .h(row.item)
       .child(
         div()
           .id(`fold-${r.uuid}`)
           .flex_none()
           .w(22)
-          .h(26)
+          .h(row.item)
           .flex()
           .items_center()
           .justify_center()
@@ -529,10 +529,10 @@ export default class Tree {
               .text_color(t.muted),
           ),
       )
-      .child(div().min_w(0).truncate().font_semibold().child(r.name))
-      .children(r.workspace ? [muted(r.workspace).min_w(0).truncate().text_size(11)] : [])
+      .child(div().min_w(0).truncate().map(type.body_strong).child(r.name))
+      .children(r.workspace ? [muted(r.workspace).min_w(0).truncate().map(type.meta)] : [])
       .child(div().flex_1())
-      .child(muted(String(r.open)).flex_none().text_size(11));
+      .child(muted(String(r.open)).flex_none().map(type.meta));
   }
 
   /** @param {import("../presenter/tree.js").TicketRow} r */
@@ -540,19 +540,19 @@ export default class Tree {
     const t = tokens();
     const needs = needsYou(r.id, r.uuid);
     return this.line(r, `row-${r.id}`)
-      .py(3)
-      .pl(26)
+      .py(space.hair)
+      .pl(space.gutter)
       .child(
         v_flex()
           .flex_1()
           .min_w(0)
           .child(
             h_flex()
-              .gap(6)
-              .child(mono(r.id, 11).flex_none())
+              .gap(space.inline)
+              .child(mono(r.id).flex_none())
               .child(
                 div()
-                  .text_size(11)
+                  .map(type.meta)
                   .text_color(t.muted)
                   .child(r.state ?? ""),
               ),
@@ -565,7 +565,7 @@ export default class Tree {
                     .id(`needs-${r.id}`)
                     .min_w(0)
                     .truncate()
-                    .text_size(11)
+                    .map(type.meta)
                     .text_color(t.blocked)
                     .child(needs.text),
                 ]
@@ -596,16 +596,15 @@ export default class Tree {
       .size_full()
       .min_h(0)
       .bg(t.chrome)
-      .font_family(UI_FONT)
-      .text_size(12)
+      .map(type.body)
       .text_color(t.foreground)
       .track_focus(this.handle)
       .on_mouse_down("left", () => this.handle.focus())
       .on_mouse_down_out((e) => pressedOutside(/** @type {any} */ (e)))
       .on_key_down((e, cx) => this.onKey(e, cx));
     if (treeNarrow())
-      return root.p(4).child(
-        button("tree-widen", "", () => widenTree(), { h: 32, px: 9 })
+      return root.p(space.inline_xs).child(
+        button("tree-widen", "", () => widenTree(), { h: row.bar_sm })
           .tooltip("Show projects and tickets")
           .child(svg(icons.folders).size(16)),
       );
@@ -623,7 +622,7 @@ export default class Tree {
           .id("tree-rows")
           .flex_1()
           .min_h(0)
-          .py(4)
+          .py(space.inline_xs)
           .overflow_y_scrollbar()
           .track_scroll(this.scroll)
           .children(rows.map((r) => (r.kind === "project" ? this.project(r) : this.ticket(r))))
@@ -637,7 +636,9 @@ export default class Tree {
                 ]
               : [],
           )
-          .children(empty ? [div().px(12).py(8).text_color(t.muted).child(empty)] : []),
+          .children(
+            empty ? [div().px(space.stack).py(space.inline).text_color(t.muted).child(empty)] : [],
+          ),
       );
   }
 }

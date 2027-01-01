@@ -1,13 +1,24 @@
 // Installs the bakers mod into Herdr: syncs mods/bakers into the
 // Herdr home ($HERDR_APP_HOME, else ~/.config/herdr-app), removing files the repo dropped,
-// writes layouts/bakers.json from layouts/main.json (or --from <name>), forgets once what was clicked
+// brings its themes to themes/ and names them in settings.json when no theme is named there, writes layouts/bakers.json from layouts/main.json (or --from <name>), forgets once what was clicked
 // on the blocks that an older version had elsewhere (layouts/.state/bakers.json) and merges the bakers
 // keys into keys.json without overwriting a binding the developer already has. When Herdr is
 // open it is quit first and started again last: a running window writes its in-memory layout
 // back over the file, and each copied file hot-reloads the mod, stranding its script tasks.
 // Idempotent; --dry-run writes nothing and quits nothing.
 //   bun run install:herdr [--dry-run] [--from <layout>]
-import { cp, mkdir, readdir, readFile, rm, rmdir, writeFile } from "node:fs/promises";
+import {
+  access,
+  constants,
+  cp,
+  lstat,
+  mkdir,
+  readdir,
+  readFile,
+  rm,
+  rmdir,
+  writeFile,
+} from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -181,6 +192,74 @@ async function forgetClicks(o: Required<Options>, installed: string | null, writ
   await update(path, before, `${JSON.stringify(clicks, null, 2)}\n`, o, written);
 }
 
+const THEME = { light: "bakers-light", dark: "bakers-dark" };
+
+/**
+ * settings.json with the bakers themes, or null to leave it: a theme named there is the person's, and
+ * so is one picked in Herdr, which wins over this file. Never set the theme in the layout instead:
+ * Herdr drops a pick when a layout file newly names one.
+ */
+export function withTheme(text: string | null): {
+  text: string | null;
+  why: "added" | "kept" | "unreadable";
+} {
+  let settings: unknown;
+  try {
+    settings = JSON.parse(text ?? "{}");
+  } catch {
+    return { text: null, why: "unreadable" };
+  }
+  if (typeof settings !== "object" || settings === null || Array.isArray(settings))
+    return { text: null, why: "unreadable" };
+  const { theme } = settings as { theme?: unknown };
+  if (theme !== undefined && theme !== null) return { text: null, why: "kept" };
+  return { text: `${JSON.stringify({ ...settings, theme: THEME }, null, 2)}\n`, why: "added" };
+}
+
+/** Our two theme files; every other file in themes/ is somebody else's. */
+async function bringThemes(o: Required<Options>, repo: string, written: string[]) {
+  const from = join(repo, "mods", "bakers", "themes");
+  const to = join(o.home, "themes");
+  if (!o.dryRun) await mkdir(to, { recursive: true });
+  for (const name of Object.values(THEME)) {
+    const path = join(to, `${name}.json`);
+    await update(
+      path,
+      await read(path),
+      await readFile(join(from, `${name}.json`), "utf8"),
+      o,
+      written,
+    );
+  }
+}
+
+const isMissing = (path: string) =>
+  lstat(path).then(
+    () => false,
+    (e) => e.code === "ENOENT",
+  );
+
+/** What a file answers that is not ours to write: its mode, a lock on it, a read-only disk. */
+const READ_ONLY = new Set(["EACCES", "EPERM", "EROFS"]);
+
+async function nameTheme(o: Required<Options>, written: string[]) {
+  const path = join(o.home, "settings.json");
+  const before = await read(path);
+  // read() gives null for a missing file and for one it may not open; only the first is ours to write.
+  const missing = before === null && (await isMissing(path));
+  const { text, why } =
+    before === null && !missing ? { text: null, why: "unreadable" } : withTheme(before);
+  if (why === "unreadable") o.log("kept settings.json: not readable, the bakers theme is not set");
+  if (text === null) return;
+  try {
+    if (!missing) await access(path, constants.W_OK); // a dry run writes nothing, yet says so too
+    await update(path, before, text, o, written);
+  } catch (e) {
+    if (!READ_ONLY.has((e as NodeJS.ErrnoException).code ?? "")) throw e;
+    o.log("kept settings.json: not writable, the bakers theme is not set");
+  }
+}
+
 export async function install(options: Options = {}) {
   const home =
     options.home ?? process.env.HERDR_APP_HOME ?? join(homedir(), ".config", "herdr-app");
@@ -224,6 +303,9 @@ async function installFiles(o: Required<Options>, repo: string, version: string)
     await syncMod(mod, join(repo, "mods", mod), to, o);
     if (!o.dryRun) written.push(to);
   }
+  // The files before the name: Herdr never reads a theme that is not there.
+  await bringThemes(o, repo, written);
+  await nameTheme(o, written);
 
   const source = await read(join(o.home, "layouts", `${o.from}.json`));
   if (source === null)

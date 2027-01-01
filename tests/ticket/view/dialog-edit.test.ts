@@ -55,8 +55,8 @@ test("Edit... opens with the ticket's estimate, parent, type and recipe, in the 
   expect(findText(root, "Edit SHOP-41")).toBeDefined();
   expect(copy.inner.inputs.input("estimate").value()).toBe("8h");
   expect(copy.inner.inputs.input("parent").value()).toBe("");
-  expect(find(root, "type-bug").calls.font_semibold).toBeDefined();
-  expect(find(root, "recipe-matt").calls.font_semibold).toBeDefined();
+  expect(find(root, "type-bug").calls.font_weight).toEqual([600]);
+  expect(find(root, "recipe-matt").calls.font_weight).toEqual([600]);
 });
 
 test("Edit... on a closed ticket says it cannot be changed and writes nothing", async () => {

@@ -6,7 +6,7 @@ import { v_flex } from "gpui-base";
 import { front } from "../../core/front.js";
 import { follow } from "../../core/signal.js";
 import { failureView, loading } from "../../ui/components/state.js";
-import { tokens, UI_FONT } from "../../ui/theme.js";
+import { space, tokens, type } from "../../ui/theme.js";
 import { needsYou } from "../needs.js";
 import { context } from "../presenter/context.js";
 import { getStore, requestTicket } from "../store.js";
@@ -22,8 +22,8 @@ export const scrolled = (id, items) =>
     .flex_1()
     .min_h(0)
     .overflow_y_scrollbar()
-    .p(12)
-    .child(v_flex().id(`${id}-content`).flex_none().gap(14).children(items));
+    .p(space.stack)
+    .child(v_flex().id(`${id}-content`).flex_none().gap(space.stack).children(items));
 
 export class Follower {
   /** @type {string | null} the followed ticket */
@@ -98,8 +98,7 @@ export class Follower {
       .size_full()
       .min_h(0)
       .bg(t.surface)
-      .font_family(UI_FONT)
-      .text_size(12)
+      .map(type.body)
       .text_color(t.foreground)
       .track_focus(this.handle)
       .on_mouse_down("left", () => this.handle.focus())

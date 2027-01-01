@@ -105,7 +105,7 @@ test("Agent and runner: the line, three actions and the key hint", async () => {
   ]);
   for (const id of ["show-agent", "move-to", "cancel-run"]) {
     expect(find(s, id).calls.h).toEqual([24]);
-    expect(find(s, id).calls.text_size).toEqual([11]);
+    expect(find(s, id).calls.text_size).toEqual([12]);
   }
   onTicket();
   env.calls.length = 0;
@@ -169,7 +169,7 @@ test("Properties as drawn, one per line; assignee and reviewers come from JSON:A
   ]);
   click(find(copy.render(), "code-toggle"));
   expect(findText(copy.render(), "shop-41-checkout-empty-cart").calls.font_family).toEqual([
-    "JetBrains Mono",
+    "Spline Sans Mono",
   ]);
 });
 
@@ -318,7 +318,7 @@ test("Description, Acceptance criteria and Summary are canvas zones; only the de
   expect(markdownOf(find(root, "section-description"))).toBe(read.u41.description);
   const edit = find(root, "edit-description");
   expect(edit.calls.h).toEqual([20]);
-  expect(edit.calls.text_size).toEqual([11]);
+  expect(edit.calls.text_size).toEqual([12]);
 });
 
 test("AC9: no comment is editable in the panel: no Edit... on acceptance or summary", async () => {

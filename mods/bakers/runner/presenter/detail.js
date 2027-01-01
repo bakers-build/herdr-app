@@ -1,8 +1,6 @@
 // runner/presenter/detail: a runner in words, for the open project and the ticket.
 import { getRunners, stopOverdue, whyNoStart, whyNoStop } from "../store.js";
 
-/** @typedef {import("../model.js").Runner} Runner */
-
 export const AUTOSTART_HINT =
   "With the bakers daemon, an offline runner starts within 30 seconds, and after each boot or login.";
 
@@ -26,27 +24,13 @@ export function runnerStatus(uuid) {
   const kind = online ? "stop" : "start";
   return {
     text: online ? "Online" : "Offline",
-    tone: online ? "done" : "muted",
+    tone: online ? "working" : "muted",
     busy,
     error: job?.state === "failed" ? `Could not ${job.kind}: ${job.error}` : null,
     kind,
     label: online ? "Stop runner" : "Start runner",
     reason: (stopOverdue(uuid) ? null : busy) ?? (online ? whyNoStop(uuid) : whyNoStart(uuid)),
   };
-}
-
-/** A runner as a row. @param {Runner} r */
-export function runnerRow(r) {
-  const job = getRunners().job(r.uuid);
-  const note =
-    job?.state === "running"
-      ? job.kind === "start"
-        ? "starting"
-        : "stopping"
-      : r.online
-        ? "online"
-        : "offline";
-  return { id: r.uuid, label: r.label, note };
 }
 
 const LOSS = "cannot push or use the bakers tools until the runner runs again.";

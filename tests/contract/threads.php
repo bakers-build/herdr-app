@@ -7,7 +7,9 @@
  * the computer of the test's window (tests/e2e/session.ts), creates the label agent:contract in the
  * project's workspace, and a running thread "Contract thread" on that runner with a run that tells
  * its executor and runtime. The user also gets such a runner in the seed's project "bakers.build
- * Platform", which has tickets and no thread. Prints the ids.
+ * Platform", which has tickets and no thread. For the modal Spaces the user's runner
+ * claim-capacity-online, on the one machine the user sees, gets a folder that exists everywhere, and the
+ * ticket BB-142 an old ended run there and one in a VM on that machine's other runner. Prints the ids.
  */
 
 [$uuid, $name] = [$extra[0] ?? throw new \RuntimeException('No project uuid.'), $extra[1] ?? 'fixture-agent'];
@@ -56,6 +58,22 @@ $create('bb_conductor', NULL, [
   'active' => TRUE,
   'executor' => 'herdr-core',
 ]);
+
+$here = $one('bb_conductor', ['label' => 'claim-capacity-online']);
+$here->set('workspace_root', '/tmp')->save();
+$ticket = $one('bb_ticket', ['identifier' => 'BB-142']);
+foreach (['host' => $here, 'microsandbox' => $one('bb_conductor', ['label' => 'claim-capacity-offline'])] as $runtime => $on) {
+  $create('bb_run', 'ticket', [
+    'ticket_id' => $ticket->id(),
+    'conductor_id' => $on->id(),
+    'state' => 'done',
+    'runtime' => $runtime,
+    'worktree_path' => '/tmp',
+    'closed' => TRUE,
+    'closed_date' => strtotime('2026-05-01T10:00:00Z'),
+    'started_at' => strtotime('2026-05-01T09:00:00Z'),
+  ]);
+}
 
 $workspace = $project->get('group_id')->entity->get('workspace_id')->target_id;
 $label = $create('bb_term', 'label', ['name' => 'agent:contract', 'workspace_id' => $workspace]);

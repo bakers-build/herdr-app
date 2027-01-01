@@ -67,8 +67,12 @@ mods/bakers/
     register.js                   the routes menu and dialog, the action form.open
     keyboard.js                   how the tree and the detail take the keyboard given to them; the late
                                   claim of popups, dialogs and the palette
-    theme.js                      the wireframe's grays mapped onto Herdr's theme tokens, fonts
+    theme.js                      what the views draw with: the shown theme's colors, our own ones,
+                                  text styles, spacing, radii and heights by name
+    tokens.js                     generated from design/ (docs/design-tokens.md); only theme.js reads it
     icons/                        the mod's SVGs
+  fonts/     no code            the web's fonts with their licenses; Herdr loads them from here
+  themes/    no code            Herdr's two themes, generated; the installer copies them
 
   ticket/    module
     register.js                   what the module puts in the registry (see below)
@@ -101,8 +105,8 @@ mods/bakers/
     window.js                     the window task that loads the tickets once and keeps the My
                                   runs count
     presenter/                    view modes, one ticket → props: full, context, search, counts;
-                                  tree (the sidebar's rows), fresh (the row below them), filter (its menu and chips in words), runs (a
-                                  project's), runner, field/agent-line
+                                  tree (the sidebar's rows), filter (its menu and chips in words), runs (a
+                                  project's), runner, spaces (its rows in the modal Spaces), field/agent-line
     list/                         list definitions: my-runs, open, closed;
                                   index (lookup, empty text)
     form/                         form definitions: comment, edit, confirm (state, freeze,
@@ -125,13 +129,14 @@ mods/bakers/
                                   autostart (bakers tool), assignment (dropsh update)
     store.js                      runners in memory; the queue of starts and stops, run by the
                                   window task and confirmed by the state read back
-    checkout.js                   a project's checkouts Herdr reaches (the folders of your own
-                                  runners), the one to use, and why there is none; those on this
-                                  computer
-    signal.js                     follows the file a runner touches there after a write
-    operations/space              Open as space: shows the checkout's Herdr space or makes it
-    presenter/                    its status, stop text, cmd-K rows; project (the project it leads to)
-    view/project                  the runners of the open project: start, stop, settings
+    checkout.js                   a project's rows in the modal Spaces (its runners on the machines Herdr
+                                  is connected to), and why there is none
+    signal.js                     follows the file a runner touches in its checkout after a write
+    operations/space              opening a row: checks the folder, then shows its Herdr space or makes it
+    presenter/                    its status, stop text, cmd-K rows; project (the project it leads to);
+                                  spaces (a row of the modal Spaces, for projects and tickets)
+    view/                         spaces (the modal Spaces), project (a runner's controls in its rows:
+                                  start, stop, settings)
   machine/   module             a bakers machine
     model.js, repository.js       its shape, who may change it; every machine the user sees
     state.js                      the one answer to "how does Herdr reach it" (connectionOf);
@@ -203,11 +208,12 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `front.object` | kind (`project`, `ticket`) | `{ id(), label(id), width, open(id, { as }), select(id), typing?() }`: a kind of object that opens in the middle, in the layout's child `detail-<kind>` of the stack `center`; `id()` is the selected one or null, `width` the panel's size beside it until the user drags it; `open` shows one, `select` (null: none) only changes `id()` (`core/opened.js`) | `project`, `ticket` |
 | `side.tab` | e.g. `threads`, `runs`, `run`, `properties` | `{ of, order, label(id), route, shown?(id), child?(id) }`: a tab beside an open object of the kind `of`; `route` is drawn below the tabs, unless `child(id)` names another child of the panel's stack (`run`: the live terminal) | `thread`, `ticket`, `project` (`project-properties`) |
 | `layout.area` | `ticket.run`, `thread.main` | `{ label, stack, parent, column?(), fixed?, want() }`: a place in the layout for live terminals (`core/areas.js`) | `ticket`, `thread` |
-| `manage.related` | `project-runners`, `project-machines` | `{ of, label, rows(id), route?, order?, optional?, state?(id) → { loaded, error }, open?(id), retry?, tool?(id) → { label, action, reason } }`: a list another module adds to the details of `of` (`projects`: the open project); an `optional` one is not drawn without rows; a row opens with the action `open(id)` and is no link without it; with a `route` the tab Properties makes that view once and draws it in place of the rows: it has `show(id)`, called before every drawing also while there are no rows, and `render()`; with `state` it says Loading…, None or the failure, whose Retry performs the action `retry`; `tool` is the button in the section's head, and a row may carry `tools` (buttons) and a `reason`; a button with a `reason` is off and says it | `runner` |
-| `project.action` | e.g. `space` | `{ order, label, of(uuid) → { action, reason } }`: a button in the open project's header, after Open on the web, which performs `action`; with a `reason` (else null) it is off and the reason stands below the header | `runner` |
+| `manage.related` | `project-machines` | `{ of, label, rows(id), order?, optional?, state?(id) → { loaded, error }, open?(id), retry?, tool?(id) → { label, action, reason } }`: a list another module adds to the details of `of` (`projects`: the open project); an `optional` one is not drawn without rows; a row opens with the action `open(id)` and is no link without it; with `state` it says Loading…, None or the failure, whose Retry performs the action `retry`; `tool` is the button in the section's head, and a row may carry `tools` (buttons) and a `reason`; a button with a `reason` is off and says it | `runner` |
+| `project.action` | e.g. `space` | `{ order, label, of(uuid) → { action, reason } }`: an entry of the `...` menu in the open project's header, which performs `action`; with a `reason` (else null) it is off | `runner` |
+| `spaces.of` | `project`, `ticket` | `{ title(id), rows(id) → SpaceRow[], empty(id), controls, read?(id, first), failed?(id), opening?(id) }`: the rows of the modal Spaces for one kind of object (`runner/presenter/spaces.js`); `empty` says why there is none; with `controls` a row also starts, stops and sets up its runner; `read` has the object read when what is known of it is old, as the modal opens (`first`) and after every change; `failed` says why that read failed; `opening` runs before a space is made or shown, not when it is refused | `runner`, `ticket` |
 | `palette.rows` | e.g. `runner.start`, `machine.include`, `shell.spaces` | `{ group?, rows(query) → { key, label, reason?, action }[] }`: rows of the actions palette under `group`, else under Bakers | `runner`, `machine`, `shell` |
 | `status.item` | e.g. `ticket` | `{ order, route }` | `ticket` |
-| `reads` | `ticket`, `thread` | `{ types, onScreen(type), stale(type, full), read({ full, types, changed }), drop(gone), one(type, id, { full }), failed(e) }`: what a module reads of its types when something is stale; `onScreen`: whether a view shows them, else `stale` only marks them; `read`: what changed (`changed`: the uuids by type, null: ask by time), or everything when `full`, false when not all of it could be read; `drop`: the entries deleted on the server; `one`: a single entry; `failed`: a read that did not succeed in time or was refused (see Who loads, and when) | `ticket`, `thread` |
+| `reads` | `ticket`, `thread` | `{ types, onScreen(type), stale(type, full), read({ full, types, changed }), drop(gone), behind(), one(type, id, { full }), failed(e) }`: what a module reads of its types when something is stale; `onScreen`: whether a view shows them, else `stale` only marks them; `read`: what changed (`changed`: the uuids by type, null: ask by time), or everything when `full`; `drop`: the entries deleted on the server; `behind`: the types whose last read failed; `one`: a single entry; `failed`: a read that did not succeed in time or was refused (see Who loads, and when) | `ticket`, `thread` |
 | `window.task` | `ticket.refresh`, `ticket.leftover`, `ticket.watch`, `runner.load`, `runner.requested`, `runner.jobs`, `runner.signal.start`, `runner.signal`, `machine.follow`, `machine.adds`, `thread.opened`, `thread.watch`, `shell.front`, `shell.reads`, `shell.asked`, `shell.areas` | `{ every?, run(cx) }`: run when the status block starts and then every `every` ms; without `every` only once (`ticket.refresh`, `runner.signal.start`, `shell.asked`) | `ticket`, `runner`, `machine`, `thread`, `shell` |
 | `command` | a key command's name (`goto`, `new`, `tickets`, `panel`, `open`, `actions`, `project`) | `{ label?, run(arg, ctx) }`: `arg` is the text after the name, `ctx = { width, left }` (the status bar width, the x of its left edge); a command with a `label` is listed in the actions palette, in registry order | `ticket`, `project` (`project:<uuid>`, a toast's click) |
 | `tabs.decorate` | none today | `{ decorate(tab, info) → { label?, dot? } \| null }`: `info = { kind, key, rest }` (`kind`, `key` and `rest` are null on a plain tab); `dot` is a theme token | none |
@@ -228,7 +234,7 @@ A type is any string. The registry knows none of them. The types the mod uses:
   `manage.related` of `projects` (`ui/components/related.js`). So the project module names neither tickets
   nor runners.
 - **A later module joins a project** through these: `side.tab` (a tab beside it), `manage.related` (a
-  list in its Properties), `project.action` (a button in its header) and `layout.area` (a live terminal).
+  list in its Properties), `project.action` (an entry of its `...` menu) and `layout.area` (a live terminal).
 - `shell.status` also starts every `window.task` (now, and every `every` ms if it has one) and runs
   the key commands through `command`. One command is its own, `bakers.work`: it takes the work an
   overlay left (see Who loads, and when).
@@ -291,7 +297,7 @@ such as `at`, and wins over `open`. Herdr's own `menu` mod (the tab context menu
 | `ticket.filter` | `ticket/view/filter.js` | a popup: the tree's filter, the kinds and then the values of one |
 | `project.context` | `project/view/context.js` | the block `project-overview`, the upper part of the middle's child `detail-project`: header and description |
 | `project.properties` | `project/view/properties.js` | the tab Properties beside a project |
-| `runner.project` | `runner/view/project.js` | the runners in `project.properties` (`manage.related`) |
+| `runner.spaces` | `runner/view/spaces.js` | a dialog, opened by the action `spaces.open`: the runners of a project or a ticket and their Herdr spaces; props `of` (a kind in `spaces.of`), `id` |
 | `thread.main` | `thread/view/main.js` | the block `thread-main` below it, while the main thread has no live terminal here |
 | `thread.list` | `thread/view/threads.js` | the tab Threads beside a project |
 | `thread.bar` | `thread/view/bar.js` | the bar of the modal `openTerminal` opens on a thread's terminal; props `thread` |
@@ -672,13 +678,14 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
 | Cause | Call | Reads |
 |---|---|---|
 | the window starts (`ticket.refresh`, once) | none | the open tickets, their runs, the workspace catalogs, the signed-in user, the selected ticket |
-| R, Refresh in the "..." menu, Retry in the tree | `invalidate()` | the same, the user only while unknown; the threads in front; Recently closed starts over |
+| R, Refresh in the "..." menu, Retry in the tree; the project alone on R in it | `invalidate()` | the same, the user only while unknown; the threads in front; Recently closed starts over |
 | a runner touches `.bakers/ui-refresh` in a checkout on this computer (`runner.signal`) | `written()` | what changed |
 | a run's or a thread's terminal starts, ends or stops working, on any connected machine (`ticket.watch`, `thread.watch`) | `written()`; for a run also its ticket | what changed; that ticket |
 | 3 s and 10 s after a start or an end that the server does not confirm yet | `invalidate("tickets", id)`, `invalidate("threads", project)` | that ticket; the project's threads |
 | a change made in the mod | the same | that ticket; the project's threads |
 | a ticket created in the mod | the same; `invalidate("tickets")` when the answer does not name it | that ticket; what changed |
 | a ticket selected and not read since the last refresh, or marked; Retry in the ticket | `store.ensure(id)`; Retry: `invalidate("tickets", id)` | that ticket |
+| the modal Spaces of a ticket not read since the last refresh, as it opens or while it is open; a failed read is tried again when it opens or after a Refresh | `invalidate("tickets", id)` | that ticket |
 | a project in front whose threads are unread, stale, or failed before it was opened again (`thread.opened`) | `invalidate("threads", project)` | its threads |
 
 - **A round** (`written()`, or a type without an id) begins 250 ms after the first cause, so that several become one.
@@ -689,9 +696,10 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
 - **What changed** tells the server's numbered list (`core/changes.js`, the tool `bakers_change_list`): a round sends one
   question with the last number and gets the uuids of what was added, changed or deleted, of every type. Only those are
   read, and a round without any reads nothing. The number moves once all of it was read, so a failed round is asked for
-  again, and a type whose last read failed is read with the next signal in any case. The number is first asked for beside the start's load; the round after that still asks by time, since the load may have
-  begun before the number. When the server answers that its list can not tell what was missed (after an update of the
-  server, after 30 days), everything is read in full. The question goes through the CLI, about 1 s.
+  again, and a type whose last read failed is read with the next signal in any case. The number is first asked for
+  beside the start's load; the round after that still asks by time, since the load may have begun before the number.
+  When the server answers that its list can not tell what was missed (after an update of the server, after 30 days),
+  everything is read in full. The question goes through the CLI, about 1 s.
 - **By time** is asked when the server has no such tool (then it is tried again with a full read), the question failed or no
   number is known: `changed >= <Unix seconds>`, 60 s before the newest time the server told, since a
   write can become visible after a later one. The app's own clock is never used. What comes twice changes nothing: rows
@@ -790,15 +798,19 @@ The tests mirror the structure:
 | `tests/core/` | the CLI call, the JSON:API transport (token, 401, dropsh fallback), the normalizer against a real `bb_ticket` read, error kinds, the registry, the tab model |
 | `tests/form/` | the form handling |
 | `tests/list/` | the list engine: filters, derived filters, exposed filter, sort, group, pager, server query |
-| `tests/ui/` | generic drawing |
+| `tests/ui/` | generic drawing; that no view writes a color, size or gap by hand (`fixed-values.test.ts`) |
+| `tests/tokens/` | the generator, that its output is current and the copy unchanged, 4.5:1 for every text |
 | `tests/ticket/` | store, presenters (pure), list definitions, form definitions; `view/` drives each route over stubbed Herdr and a JSON:API test server (`tests/fixtures/jsonapi-server.ts`), pins the frames' copy and px, and ties clicks and keys to Herdr commands and bakers calls |
 | `tests/runner/`, `tests/machine/`, `tests/project/`, `tests/thread/`, `tests/shell/` | the same for those modules |
 | `tests/architecture.test.ts`, `main.test.ts`, `install.test.ts` | the rules, the router, the layout transform and installer |
 
 ## Outside the mod
 
+`design/` holds the unchanged copy of the Designbook's tokens and our mapping; `scripts/tokens/` makes the
+themes and `ui/tokens.js` from them. How to change a value: [design-tokens.md](design-tokens.md).
+
 `scripts/install.ts` syncs the mod into the Herdr home (it removes files the repo dropped and keeps
 Herdr's generated `gpui-kit.d.ts` and `jsconfig.json`), writes `layouts/bakers.json` with
 the pure transform `scripts/layout.js` (the blocks carry the shell routes), and merges the
-keys. If `herdr-app status` answers, it quits Herdr first and starts it again last: a running
+keys. It copies the two themes to `themes/` and names them in `settings.json` when no theme is named there. If `herdr-app status` answers, it quits Herdr first and starts it again last: a running
 window saves its in-memory layout over the file, and every copied file would hot-reload the mod.

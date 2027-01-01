@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
+import { ownColors } from "../../../mods/bakers/ui/tokens.js";
 import { live, read, settled, ticketPanel, NOW, resetMod } from "../../fixtures/shop";
 import { bakersLayout } from "../../../scripts/layout.js";
 import {
@@ -48,11 +49,14 @@ test("header: identifier, state pill, Frozen, agent line, Edit... and ... (no Ac
     "...",
   ]);
   const id = findText(head, "SHOP-41");
-  expect(id.calls.font_family).toEqual(["JetBrains Mono"]);
+  expect(id.calls.font_family).toEqual(["Spline Sans Mono"]);
   expect(id.calls.text_size).toEqual([12]);
   const pill = find(root, "state-pill");
   expect(pill.calls.h).toEqual([24]);
-  expect(pill.calls.rounded).toEqual([12]);
+  expect(pill.calls.rounded_full).toBeDefined();
+  // the state has a color of ours, the text on it its ink; "own" follows the shown theme
+  expect(pill.calls.bg).toEqual([ownColors.dark.state_running_tint]);
+  expect(pill.calls.text_color).toEqual([ownColors.dark.state_running_ink]);
   expect(pill.calls.text_size).toEqual([11]);
   expect(
     findText(head, "Claude Code needs you on studio-mac, 35m").calls.text_color ??
@@ -85,11 +89,13 @@ test("a ticket without any run says the agent needs you while its terminal waits
   expect(texts(find(root, "agent-line"))).toEqual(["The agent needs you on this computer"]);
 });
 
-test("title at 18 px, 600", async () => {
+test("the title is a page title: 18 px, bold, in the display font, line height a multiple", async () => {
   const root = (await ticketPanel()).render();
   const title = findText(root, "Checkout fails with an empty cart");
   expect(title.calls.text_size).toEqual([18]);
-  expect(title.calls.font_semibold).toBeDefined();
+  expect(title.calls.font_weight).toEqual([700]);
+  expect(title.calls.font_family).toEqual(["Bricolage Grotesque"]);
+  expect(title.calls.line_height).toEqual([24 / 18]);
 });
 
 test("the panel draws no Needs-you card, whatever the terminal says", async () => {
@@ -228,11 +234,6 @@ test("the middle draws the ticket's text in order, nothing pinned below the scro
   expect(find(root, "composer-form")).toBeUndefined();
   expect(texts(root)).not.toContain("cmd-Enter sends");
   expect(root.nodes.at(-1).calls.id).toEqual(["panel-scroll"]);
-});
-
-test("the title's line height is in px: Herdr reads a bare number as a multiple of the text size", async () => {
-  const title = find((await ticketPanel()).render(), "title");
-  expect(title.calls.line_height).toEqual(["23px"]);
 });
 
 test("the scroll holds one column that keeps its height, so a long ticket scrolls instead of squashing", async () => {

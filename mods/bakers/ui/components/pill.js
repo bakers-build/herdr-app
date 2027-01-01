@@ -1,30 +1,41 @@
-// ui/components/pill: a 24 px pill (state, Frozen, from and to in dialogs), optionally a button
-// with a chevron.
+// ui/components/pill: a pill (state, Frozen, from and to in dialogs), optionally a button with a
+// chevron. A tone fills it in one of our own colors.
 import { svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 
-import { icons, tokens } from "../theme.js";
+import { icons, own, row, space, tokens, type } from "../theme.js";
 
-/** @param {string} text @param {{ strong?: boolean, id?: string, chevron?: boolean, px?: number, size?: number, onClick?: (e: any, cx: any) => void }} [o] */
+/** The tones' fill and the text on it. @type {Record<string, [import("../theme.js").OwnName, import("../theme.js").OwnName]>} */
+const TONES = {
+  review: ["state_review", "state_ink"],
+  done: ["state_done", "state_ink"],
+  working: ["state_running_tint", "state_running_ink"],
+};
+
+/** @param {string} text @param {{ strong?: boolean, id?: string, chevron?: boolean, tone?: string | null, onClick?: (e: any, cx: any) => void }} [o] */
 export function pill(text, o = {}) {
   const t = tokens();
+  const tone = TONES[o.tone ?? ""];
   return h_flex()
     .when(Boolean(o.id), (el) => el.id(o.id ?? ""))
-    .h(24)
-    .px(o.px ?? 8)
-    .gap(4)
+    .h(row.control_sm)
+    .px(space.inline)
+    .gap(space.inline_xs)
     .items_center()
-    .rounded(12)
+    .rounded_full()
     .border(1)
     .border_color(o.strong ? t.foreground : t.border)
-    .when(Boolean(o.strong) && o.size == null, (el) => el.font_semibold())
-    .when(o.size != null, (el) => el.text_size(o.size ?? 0))
+    .map(type.badge)
     .when(Boolean(o.onClick), (el) =>
       el
         .bg(t.surface)
         .cursor_pointer()
         .on_click(o.onClick ?? (() => {})),
     )
+    .when(Boolean(tone), (el) => {
+      const [fill, ink] = tone.map((name) => own()[name]);
+      return el.bg(fill).border_color(fill).text_color(ink);
+    })
     .child(text)
     .when(Boolean(o.chevron), (el) => el.child(svg(icons.down).size(10)));
 }

@@ -366,6 +366,7 @@ test("ticketActions: the web's actions in its order, then the panel's own, with 
     "Change state...",
     "Move to...",
     "Cancel run...",
+    "Spaces...",
   ]);
   expect(a.map((x: any) => x.keys ?? null)).toEqual([
     "E",
@@ -376,6 +377,7 @@ test("ticketActions: the web's actions in its order, then the panel's own, with 
     "G",
     null,
     "R",
+    null,
     null,
   ]);
   expect(a.every((x: any) => !x.reason)).toBe(true);
@@ -393,6 +395,7 @@ test("ticketActions: the web's actions in its order, then the panel's own, with 
   expect(by("state")).toMatchObject({ step: "state" });
   expect(by("move").action).toEqual(["ticket.move", "SHOP-41"]);
   expect(by("cancel").action).toEqual(["form.open", "cancel", { ticket: "SHOP-41" }]);
+  expect(by("spaces").action).toEqual(["spaces.open", "ticket", "SHOP-41"]);
 });
 
 test("ticketActions: frozen gives Unfreeze and no restart; no active run and no terminal give reasons", () => {
@@ -420,6 +423,20 @@ test("ticketActions: a closed ticket can be neither edited, cancelled nor restar
   }
 });
 
+test("AC7: a closed ticket has no Spaces..., in its actions and its menu", () => {
+  for (const o of [{ state: "done" }, { state: "cancelled" }, { closed: true }]) {
+    expect(ticketActions(withRuns(o), null).some((a: any) => a.key === "spaces")).toBe(false);
+    expect(moreItems(withRuns(o)).map((i: any) => i.label)).toEqual([
+      "Cancel ticket...",
+      "Freeze...",
+      "Restart runs...",
+      "Cancel run...",
+      "Copy identifier",
+    ]);
+  }
+  expect(ticketActions(withRuns({ state: "review" }), null).at(-1)?.key).toBe("spaces");
+});
+
 test("ticketActions follow the panel's placement of actions", async () => {
   const { PANEL_PLACEMENT } = await import("../../mods/bakers/ticket/placement.js");
   const NAMES: Record<string, string> = {
@@ -432,23 +449,26 @@ test("ticketActions follow the panel's placement of actions", async () => {
     state: "Change state",
     move: "Move to",
     cancel: "Cancel run",
+    spaces: "Spaces",
   };
   const keys = ticketActions(withRuns(), null).map((x: any) => NAMES[x.key]);
   expect(keys).toEqual(PANEL_PLACEMENT.actions);
 });
 
-test("moreItems: Cancel ticket, Freeze, Restart runs, Cancel run (disabled without a run), Copy identifier", () => {
+test("moreItems: Cancel ticket, Freeze, Restart runs, Cancel run (disabled without a run), Spaces, Copy identifier", () => {
   const m = moreItems(withRuns());
   expect(m.map((i: any) => i.label)).toEqual([
     "Cancel ticket...",
     "Freeze...",
     "Restart runs...",
     "Cancel run...",
+    "Spaces...",
     "Copy identifier",
   ]);
   expect(m[1].disabled).toBeFalsy();
   expect(m[3].disabled).toBe(true);
-  expect(m[4]).toMatchObject({ separator: true, action: ["copy", "SHOP-41"] });
+  expect(m[4].action).toEqual(["spaces.open", "ticket", "SHOP-41"]);
+  expect(m[5]).toMatchObject({ separator: true, action: ["copy", "SHOP-41"] });
   expect(moreItems(withRuns({ runs: [{ closed: false }] }))[3].disabled).toBeFalsy();
 });
 

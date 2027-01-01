@@ -1,0 +1,133 @@
+# What Herdr takes from the Designbook (design-tokens.yml, the unchanged copy), and what is ours.
+# After a change: bun run tokens. See docs/design-tokens.md.
+#
+# A value is a token's path in the copy, or a value of our own (a "#rrggbb" color, a number of px),
+# or { light, dark } with one of either per mode.
+
+# Herdr's color names. Each is text or a surface somewhere in Herdr, so every text among them
+# reaches 4.5:1 on every surface (tests/tokens/contrast.test.ts).
+themes:
+  background: semantic.color.surface
+  surface: semantic.color.surface
+  popover: semantic.color.surface
+  canvas: semantic.color.canvas
+  chrome: semantic.color.app
+  raised: semantic.color.surface-2
+  hover: semantic.color.surface-2
+  selected: semantic.color.surface-3
+  selection: semantic.color.surface-3
+  border: semantic.color.border
+  input: semantic.color.control-border
+  foreground: semantic.color.text
+  cursor: semantic.color.text
+  muted: semantic.color.text-light
+  dim: semantic.color.text-light
+  idle: semantic.color.text-light
+  unknown: semantic.color.text-light
+  accent: semantic.color.link
+  accent_foreground: semantic.color.on-primary
+  ring: semantic.color.focus-ring
+  solid: semantic.color.primary
+  solid_foreground: semantic.color.on-primary
+  # The web's hue, darker in light mode: Herdr writes these three as text on sidebars and selected
+  # rows, where the web's own values reach 3.65, 2.28 and 3.06 to 1.
+  blocked: { light: "#7A5B00", dark: semantic.color.state-attention-mark }
+  working: { light: "#126B30", dark: semantic.color.run-running }
+  done: { light: "#8A4A1C", dark: semantic.color.state-lease }
+
+# The terminal's 16 colors: black, red, green, yellow, blue, magenta, cyan, white, then the bright
+# ones. The Designbook has none. Each reaches 4.5:1 on the background, black and white too.
+ansi:
+  light:
+    - "#2B2116"
+    - "#A93522"
+    - "#4F6B1F"
+    - "#7A5B00"
+    - "#2F5F8F"
+    - "#8A3F6B"
+    - "#1F6B66"
+    - "#63584A"
+    - "#6E6252"
+    - "#B53A28"
+    - "#56731F"
+    - "#7F5F00"
+    - "#2A66A0"
+    - "#96457A"
+    - "#1F706B"
+    - "#17120B"
+  dark:
+    - "#9A876C"
+    - "#EC7561"
+    - "#BFE07A"
+    - "#F3CE3A"
+    - "#8FB8DE"
+    - "#F4AFC0"
+    - "#8CCFC4"
+    - "#E3D6C1"
+    - "#A8977E"
+    - "#F08C7A"
+    - "#CFE69A"
+    - "#F8DE7A"
+    - "#A9CBEA"
+    - "#F8C6D2"
+    - "#A6DDD4"
+    - "#FBF5EA"
+
+# Text styles: family and weight are the token's, size and line height (px) are ours.
+type:
+  page_title: { token: semantic.typography.page-title, size: 18, line: 24 }
+  section_title: { token: semantic.typography.section-title, size: 15, line: 20 }
+  item_title: { token: semantic.typography.item-title, size: 13, line: 18 }
+  body: { token: semantic.typography.body, size: 13, line: 18 }
+  body_strong: { token: semantic.typography.body-strong, size: 13, line: 18 }
+  label: { token: semantic.typography.label, size: 12, line: 16 }
+  data: { token: semantic.typography.data, size: 12, line: 16 }
+  meta: { token: semantic.typography.meta, size: 11, line: 14 }
+  badge: { token: semantic.typography.badge, size: 11, line: 14 }
+  eyebrow: { token: semantic.typography.eyebrow, size: 11, line: 14 }
+
+# Paddings, margins and gaps.
+space:
+  hair: 2
+  inline_xs: semantic.spacing.inline-xs
+  inline: semantic.spacing.inline
+  stack: semantic.spacing.stack
+  group: semantic.spacing.group
+  block: component.section.padding-y
+  gutter: semantic.spacing.gutter
+  section: semantic.spacing.section
+
+radius:
+  xs: semantic.radius.xs
+  sm: semantic.radius.sm
+  md: semantic.radius.md
+
+# Heights of rows, bars and controls.
+row:
+  tag: 20
+  control_sm: 24
+  item: 26
+  control: component.control.height
+  bar_sm: 32
+  bar: 40
+  header: 48
+
+# Colors Herdr's theme has no name for. A tint is a fill, its ink the text on it; state_ink is the
+# text on state_review and state_done.
+own:
+  state_unassigned_tint: semantic.color.state-unassigned-tint
+  state_unassigned_ink: semantic.color.state-unassigned-ink
+  state_attention_tint: semantic.color.state-attention-tint
+  state_attention_ink: semantic.color.state-attention-ink
+  state_running_tint: semantic.color.state-running-tint
+  state_running_ink: semantic.color.state-running-ink
+  state_lease_tint: semantic.color.state-lease-tint
+  state_lease_ink: semantic.color.state-lease-ink
+  state_offline_tint: semantic.color.state-offline-tint
+  state_offline_ink: semantic.color.state-offline-ink
+  state_review: semantic.color.state-review
+  state_done: semantic.color.state-done
+  state_ink: semantic.color.state-ink
+  type_feature: semantic.color.type-feature
+  type_bug: semantic.color.type-bug
+  type_chore: semantic.color.type-chore

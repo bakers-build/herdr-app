@@ -7,6 +7,8 @@
     "mods/bakers/main.js",
     // tests/harness.test.ts loads it by path through load().
     "tests/fixtures/click/main.js",
+    // tests/e2e/look.e2e.test.ts copies it into its window's Herdr home, which loads it.
+    "tests/fixtures/look/main.js",
     // package.json or the CI workflow runs them.
     "scripts/check/coverage.ts",
     "scripts/check/herdr-check.ts",
@@ -19,6 +21,7 @@
     "scripts/release/version.ts",
     "scripts/shots/serve.js",
     "scripts/shots/take.js",
+    "scripts/tokens/generate.ts",
     "scripts/try.ts",
     // scripts/try/label.ts copies it into a test window's Herdr home, which loads it.
     "scripts/try/label/main.js",
@@ -43,6 +46,7 @@
     // Herdr, or the harness in its place, loads the default export.
     "mods/bakers/main.js": ["exports"],
     "scripts/try/label/main.js": ["exports"],
-    "tests/fixtures/click/main.js": ["exports"]
+    "tests/fixtures/click/main.js": ["exports"],
+    "tests/fixtures/look/main.js": ["exports"]
   }
 }
