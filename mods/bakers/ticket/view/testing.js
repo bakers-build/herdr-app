@@ -1,7 +1,7 @@
-// ticket/view/testing (route ticket.testing): the tab Testing beside the open ticket, as the web ticket
-// page has it (ticket/placement.js testing), only while the ticket carries ready-to-test: the newest
-// testing instruction, read-only, and the test links, each opening with the system's opener. The
-// web's addon card beside it is a named deviation (README).
+// ticket/view/testing: the tab Testing of the open ticket's text, as the web ticket page has it
+// (ticket/placement.js testing), only while the ticket carries ready-to-test: the newest testing
+// instruction, read-only, and the test links, each opening with the system's opener. view/canvas.js
+// has it among the tabs. The web's addon card beside it is a named deviation (README).
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { markdown } from "../../ui/components/markdown.js";
@@ -10,7 +10,6 @@ import { openUrl } from "../../ui/open-url.js";
 import { row, space, tokens, type } from "../../ui/theme.js";
 import { READY_TO_TEST } from "../presenter/context.js";
 import { getStore } from "../store.js";
-import { Follower } from "./follower.js";
 
 /** Whether the ticket may be tested. @param {string} id */
 export function testable(id) {
@@ -28,7 +27,6 @@ const steps = (list) =>
       list.map((text, i) =>
         h_flex()
           .min_h(row.bar_sm)
-          .px(space.inline)
           .py(space.inline_xs)
           .gap(space.inline)
           .items_center()
@@ -49,34 +47,36 @@ const steps = (list) =>
       ),
     );
 
-export default class Testing extends Follower {
-  render() {
-    const t = tokens();
-    return this.tab("testing", ({ testing: s }) => [
-      ...(s.steps ? [steps(s.steps)] : []),
-      ...(s.instruction && !s.steps
-        ? [div().p(space.inline).child(markdown("testing-md", s.instruction))]
-        : []),
-      ...(s.empty ? [div().p(space.inline).text_color(t.muted).child(s.empty)] : []),
-      ...(s.links.length
-        ? [
-            v_flex()
-              .id("testing-links")
-              .p(space.inline)
-              .gap(space.inline_xs)
-              .child(heading("Test links"))
-              .children(
-                s.links.map((/** @type {any} */ l, /** @type {number} */ i) =>
-                  div()
-                    .id(`testing-link-${i}`)
-                    .text_color(t.accent)
-                    .cursor_pointer()
-                    .on_click(() => openUrl(l.href))
-                    .child(l.title),
+/** What the tab draws. @param {any} _panel @param {any} vm @returns {any[]} */
+export function testing(_panel, { testing: s }) {
+  const t = tokens();
+  return [
+    v_flex()
+      .id("zone-testing")
+      .gap(space.inline_xs)
+      .children([
+        ...(s.steps ? [steps(s.steps)] : []),
+        ...(s.instruction && !s.steps ? [markdown("testing-md", s.instruction)] : []),
+        ...(s.empty ? [div().text_color(t.muted).child(s.empty)] : []),
+        ...(s.links.length
+          ? [
+              v_flex()
+                .id("testing-links")
+                .py(space.inline)
+                .gap(space.inline_xs)
+                .child(heading("Test links"))
+                .children(
+                  s.links.map((/** @type {any} */ l, /** @type {number} */ i) =>
+                    div()
+                      .id(`testing-link-${i}`)
+                      .text_color(t.accent)
+                      .cursor_pointer()
+                      .on_click(() => openUrl(l.href))
+                      .child(l.title),
+                  ),
                 ),
-              ),
-          ]
-        : []),
-    ]);
-  }
+            ]
+          : []),
+      ]),
+  ];
 }

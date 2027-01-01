@@ -6,8 +6,8 @@
 
 /** The panel's regions, each in screen order. properties, run, code: the rows
  *  of the three parts of the tab Properties (presenter/properties.js draws from these); side: the tabs beside the
- *  ticket; testing: what the tab Testing holds; actions: ticketActions (operations/actions.js) in its order;
- *  edit: the fields of the Edit... dialog (form/edit.js ticketEditForm). */
+ *  ticket; tabs: those of its text that the web has as tabs too; testing: what the tab Testing holds;
+ *  actions: ticketActions (operations/actions.js) in its order; edit: the fields of the Edit... dialog (form/edit.js ticketEditForm). */
 export const PANEL_PLACEMENT = {
   canvas: ["Description", "Acceptance criteria", "Summary"],
   documents: ["Plan"],
@@ -24,7 +24,8 @@ export const PANEL_PLACEMENT = {
   ],
   run: ["conductor_id", "agent", "recipe", "frozen"],
   code: ["branch_name", "base_branch"],
-  side: ["Run", "Properties", "Comments", "Testing"],
+  side: ["Run", "Properties", "Comments"],
+  tabs: ["Testing"],
   testing: ["Instruction", "Test links"],
   actions: [
     "Edit",

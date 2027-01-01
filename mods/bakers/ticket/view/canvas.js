@@ -1,11 +1,13 @@
 // ticket/view/canvas: the ticket's own text in the middle, one tab at a time (core/left.js; view/context.js
 // draws the chosen one): Description with the Acceptance criteria, Plan and Summary, each the newest
-// comment of its type. It is read here and written nowhere: title and description change on the web.
+// comment of its type, and Testing (view/testing.js). It is read here and written nowhere: title and
+// description change on the web.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { markdown } from "../../ui/components/markdown.js";
 import { failureView } from "../../ui/components/state.js";
 import { space, tokens, type } from "../../ui/theme.js";
+import { testing } from "./testing.js";
 
 /** A zone of the text, `zone-<id>`. @param {string} id @param {any[]} content */
 const zone = (id, content, gap = space.inline_xs) =>
@@ -57,4 +59,9 @@ const comment = (id) => (panel, vm) => {
 };
 
 /** What each tab draws, by its id (left.tab). @type {Record<string, (panel: any, vm: any) => any[]>} */
-export const TEXT = { description, plan: comment("plan"), summary: comment("summary") };
+export const TEXT = {
+  description,
+  plan: comment("plan"),
+  summary: comment("summary"),
+  testing,
+};

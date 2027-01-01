@@ -535,7 +535,7 @@ export async function mountTicket() {
   const Bakers = await load("bakers/main.js");
   const panel = mount(Bakers, { view: "ticket.context" });
   const views: Record<string, any> = {};
-  for (const view of ["properties", "comments", "testing", "runs", "run"])
+  for (const view of ["properties", "comments", "runs", "run"])
     views[`ticket.${view}`] = mount(Bakers, { view: `ticket.${view}` });
   await flush();
   panel.render();

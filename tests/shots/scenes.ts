@@ -119,7 +119,7 @@ async function side(w: SceneWindow, kind: "project" | "ticket", tab: string, x: 
   );
 }
 const PROJECT_TABS = { threads: 1102, runs: 1180, "project-properties": 1261 };
-const TICKET_TABS = { properties: 942, comments: 1020, testing: 1111 };
+const TICKET_TABS = { properties: 942, comments: 1020 };
 async function openProjectAt(w: SceneWindow, tab: keyof typeof PROJECT_TABS) {
   await openProject(w);
   await side(w, "project", tab, PROJECT_TABS[tab]);
@@ -404,10 +404,14 @@ export const SCENES: Scene[] = [
     name: "ticket-testing",
     title: "Ticket, Testing",
     board: "SHOP-41-testing",
-    only: NEW,
+    only: { ticket: "HERDRAPP-77", side: "after" },
     async show(w) {
-      await openTicketAt(w, BUG, "testing");
-      w.click(328, 129); // Description
+      await openTicket(w, BUG);
+      w.click(450, 129); // the last tab over its text; the board has it beside the ticket
+      await w.wait(
+        async () => ok((w.shared()["bakers.leftTab"] as any)?.ticket === "testing"),
+        "the tab Testing",
+      );
       await Bun.sleep(500);
     },
   },
@@ -416,7 +420,11 @@ export const SCENES: Scene[] = [
     title: "Ticket, Comments",
     board: "SHOP-41-comments",
     only: NEW,
-    show: (w) => openTicketAt(w, BUG, "comments"),
+    async show(w) {
+      await openTicketAt(w, BUG, "comments");
+      w.click(328, 129); // Description: a scene before chose another tab
+      await Bun.sleep(500);
+    },
   },
   {
     name: "ticket-menu",
