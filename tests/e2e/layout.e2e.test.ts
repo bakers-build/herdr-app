@@ -403,6 +403,8 @@ describe.skipIf(!ON)("the tree layout", () => {
     await opens();
     await boxes("pick-0");
     xdotool("key", "Return"); // the first: Edit...
+    await Bun.sleep(900);
+    xdotool("key", "Tab"); // a part tells its box from its second drawing on
     await boxes("field-estimate");
     await Bun.sleep(900);
     xdotool("key", "Escape");
@@ -911,7 +913,6 @@ describe.skipIf(!ON)("the tree layout", () => {
     expect(activeChild(win.home, "panel-body")).toBe("run");
     await agent.ready();
     const side = (await boxes("side")).side;
-    const right = side.x + side.width;
     click(side.x + 100, 600);
     type("ij");
     await until("the text typed in the tab", () => agent.typed() === "ij");
@@ -938,7 +939,13 @@ describe.skipIf(!ON)("the tree layout", () => {
     await until("the side to show", () => !isHidden(win.home, "panel"));
     await Bun.sleep(700);
 
-    click(right - 34, side.y + side.height + 20); // Large, at the right of the run's header
+    // Large from cmd-K: the run's header stands there only with a shell beside the run
+    run("bakers.actions");
+    await until("the palette", () => overlays().includes("bakers"));
+    await Bun.sleep(900);
+    type("large");
+    await Bun.sleep(300);
+    xdotool("key", "Return");
     await until("the overlay", () => overlays().includes("layout"));
     await Bun.sleep(1200);
     type("kl");

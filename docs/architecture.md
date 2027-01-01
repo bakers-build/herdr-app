@@ -151,14 +151,14 @@ mods/bakers/
   project/   module             a project
     register.js                   the open project in the middle, its tab Properties, the action
                                   project.open, the command project
-    model.js, repository.js       its shape, its detail and its environments (never env_vars);
+    model.js, repository.js       its shape, its detail, environments, figures and epics (never env_vars);
                                   its web page's address
     state.js                      the readable projects by workspace, the open one (bakers.project)
     detail.js                     the open project's reads, each part with its own failure, shared by
                                   its two views
-    presenter/detail              what an empty field says
-    view/                         context (header and description), properties (the tab), fact (a
-                                  section and a line of both)
+    presenter/                    detail (what an empty field says), overview (figures and epics in words)
+    view/                         context (the overview), overview (its figures and epics), properties
+                                  (the tab), fact (why the project could not be read)
   thread/    module             a thread: an agent conversation in a project, without a ticket
     register.js                   the main thread in the middle, the tab Threads, the modal's bar, the
                                   two forms, the actions, how the threads are read, the window
@@ -213,6 +213,7 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `side.tab` | e.g. `threads`, `runs`, `run`, `properties` | `{ of, order, label(id), count?(id), route, shown?(id), child?(id) }`: a tab beside an open object of the kind `of`; `count` is its badge, none for 0; `route` is drawn below the tabs, unless `child(id)` names another child of the panel's stack (`run`: the live terminal) | `thread`, `ticket`, `project` (`project-properties`) |
 | `layout.area` | `ticket.run`, `thread.main` | `{ label, stack, parent, column?(), fixed?, want() }`: a place in the layout for live terminals (`core/areas.js`) | `ticket`, `thread` |
 | `project.action` | `new-ticket`, `new-thread`, `web` | `{ order, label, keys?, separator?, of(uuid) → { action, reason } }`: an entry of the open project's Actions menu, which performs `action`; with a `reason` (else null) it is off and says it | `ticket`, `thread`, `project` |
+| `project.stats` | `ticket` | `{ open(project) → number, dot(tickets) → RowDot \| null }`: what a project's overview asks of its tickets: how many are open, and the strongest run dot of several | `ticket` |
 | `spaces.of` | `project`, `ticket` | `{ title(id), rows(id) → SpaceRow[], empty(id), controls, read?(id, first), failed?(id), opening?(id) }`: the rows of the modal Spaces for one kind of object (`runner/presenter/spaces.js`); `empty` says why there is none; with `controls` a row also starts, stops and sets up its runner; `read` has the object read when what is known of it is old, as the modal opens (`first`) and after every change; `failed` says why that read failed; `opening` runs before a space is made or shown, not when it is refused | `runner`, `ticket` |
 | `palette.rows` | e.g. `runner.start`, `machine.include`, `shell.spaces` | `{ group?, rows(query) → { key, label, reason?, action }[] }`: rows of the actions palette under `group`, else under Bakers | `runner`, `machine`, `shell` |
 | `status.item` | e.g. `ticket` | `{ order, route }` | `ticket` |
@@ -297,7 +298,7 @@ such as `at`, and wins over `open`. Herdr's own `menu` mod (the tab context menu
 | `ticket.status` | `ticket/view/status.js` | what the ticket module contributes to the status block |
 | `ticket.field-picker` | `ticket/view/field-picker.js` | a popup: the choices of one property, asked of the ticket's own project |
 | `ticket.filter` | `ticket/view/filter.js` | a popup: the tree's filter, the kinds and then the values of one |
-| `project.context` | `project/view/context.js` | the block `project-overview`, the upper part of the middle's child `detail-project`: header and description |
+| `project.context` | `project/view/context.js` | the block `project-overview`, the middle's tab Overview: figures, epics and description |
 | `project.properties` | `project/view/properties.js` | the tab Properties beside a project |
 | `runner.spaces` | `runner/view/spaces.js` | a dialog, opened by the action `spaces.open`: the runners of a project or a ticket and their Herdr spaces; props `of` (a kind in `spaces.of`), `id` |
 | `thread.main` | `thread/view/main.js` | the block `thread-main` below it, while the main thread has no live terminal here |

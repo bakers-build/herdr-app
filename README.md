@@ -58,19 +58,25 @@ nothing: runs, threads and terminals go on.
 ## Projects
 
 An open project shows its name, group and ticket key in the header and, below it, two tabs: **Conversation**,
-its main thread, and **Overview**, its description. *Actions* in the header (A) has *New ticket*, *New thread*
-and *Open on the web*, the project's page in bakers.
+its main thread, and **Overview**. *Actions* in the header (A) has *New ticket*, *New thread* and *Open on
+the web*, the project's page in bakers.
 
 - **Main thread:** the live terminal of an agent conversation without a ticket, ready to type into. It is
   the oldest of your own threads in the project that has not ended; when it ends, the next one takes its
   place. Without one, *Start conversation* makes it and asks for a runner only when you have several. When
   the terminal cannot be shown here, the middle says why.
+- **Overview:** the figures of a period (*This month* at first; a press on it offers the others), the open
+  epics with how many of their tickets are closed, and the description. An epic's dot is red when one of
+  its runs waits for you, green while one goes on; a press opens the epic. The open tickets are counted
+  without the epics. Who may not see the project's figures in bakers sees none here. All of it is read
+  when the project opens and on R; a new period reads the figures alone.
 - **Tab Threads:** the project's other threads, with the machine each runs on and a dot while it runs, red
   when it waits for you; *New thread* stands below. The conversation is not among them, nor in the tab's
   number, which leaves out the ended ones; cmd-K ends it with *End conversation...*. A press on one of your
-  running threads opens its terminal in a large overlay: there Esc goes to the agent, and Close leaves the thread running. End asks first and is final: an ended
-  thread cannot start again. A new thread needs a runner of your own in that project whose executor is
-  `herdr-core`; without one the button is off and says why.
+  running threads opens its terminal in a large overlay: there Esc goes to the agent, and Close leaves the
+  thread running. End asks first and is final: an ended thread cannot start again. A new thread needs a
+  runner of your own in that project whose executor is `herdr-core`; without one the button is off and
+  says why.
 - **Tab Runs:** the project's tickets with an active run. A press opens the run's terminal in the overlay, or
   its ticket when the terminal is not here.
 - **Tab Properties:** repository, default branch and environments. The project itself is

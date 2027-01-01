@@ -117,6 +117,9 @@ export async function startServer(o: {
     "php -S",
   );
   await healthy(url, 60_000);
+  // The first request leaves an empty list of plugins in the cache, with which the statistics answer
+  // HTTP 500. Only a rebuild after it helps: one before it breaks the sign-in.
+  execIn(name, "vendor/bin/drush cr", "cache rebuild");
   step(`up at ${url}`);
   return {
     url,

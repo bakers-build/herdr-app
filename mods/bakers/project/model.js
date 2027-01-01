@@ -42,3 +42,36 @@ export const asEnvironment = (e) => ({
   branch: e.branch || null,
   url: e.base_url || null,
 });
+
+/** @typedef {{ created: number | null, closed: number | null, runsPerTicket: number | null, rating: number | null, scale: string }} Figures null: no value; scale: "of 5" */
+
+/** @param {any} answer the figure's measurements @returns {Figures} */
+export function asFigures(answer) {
+  const of = (/** @type {string} */ id) =>
+    (answer.measurements ?? []).find((/** @type {any} */ m) => m.id === id);
+  const total = (/** @type {string} */ id) => of(id)?.total ?? null;
+  return {
+    created: total("created_tickets"),
+    closed: total("closed_tickets"),
+    runsPerTicket: total("runs_per_ticket"),
+    rating: total("job_rating"),
+    scale: of("job_rating")?.unit ?? "",
+  };
+}
+
+/** @typedef {{ uuid: string, id: string, title: string, done: number, total: number, open: string[] }} Epic
+ *   done: its closed children out of all; open: the uuids of the others */
+
+/** @param {any} e a normalized ticket @param {any[]} children of every epic @returns {Epic} */
+export function asEpic(e, children) {
+  const its = children.filter((c) => c.parent_id?.id === e.id);
+  const open = its.filter((c) => !c.closed).map((c) => c.id);
+  return {
+    uuid: e.id,
+    id: e.identifier,
+    title: e.title,
+    done: its.length - open.length,
+    total: its.length,
+    open,
+  };
+}

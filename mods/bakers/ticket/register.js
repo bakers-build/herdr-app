@@ -16,6 +16,7 @@ import Properties from "./view/properties.js";
 import RunBar from "./view/run-bar.js";
 import Runs from "./view/runs.js";
 import Testing, { testable } from "./view/testing.js";
+import { openCount, strongestDot } from "./presenter/stats.js";
 import * as commands from "./view/commands.js";
 import { windowTask } from "./window.js";
 import { leftoverCloser, openTicket, selectedTicket, selectTicket } from "./tabs.js";
@@ -118,6 +119,7 @@ export function register() {
       label: () => label,
       ...(order ? { shown: (/** @type {string} */ ticket) => hasComment(ticket, id) } : {}),
     });
+  define("project.stats", "ticket", { open: openCount, dot: strongestDot });
   define("project.action", "new-ticket", {
     order: 0,
     label: "New ticket",

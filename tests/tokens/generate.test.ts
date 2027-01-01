@@ -71,6 +71,7 @@ test("no text style is below 11 px, and the sizes are the agreed ones", () => {
     page_title: 18,
     section_title: 15,
     item_title: 13,
+    figure: 22,
     body: 13,
     body_strong: 13,
     label: 12,
@@ -101,6 +102,7 @@ test("spacing, radii and rows are the agreed ones", () => {
     group: 16,
     block: 20,
     gutter: 24,
+    part: 28,
     section: 32,
   });
   expect(radius).toEqual({ xs: 5, sm: 7, md: 10 });

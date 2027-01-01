@@ -1,5 +1,6 @@
 // project/view/context (route project.context, the block project-overview, the tab Overview): what the
-// open project (shared bakers.project) is about. The rest of it stands in the header (presenter/head.js)
+// open project (shared bakers.project) is about: its figures, its epics (view/overview.js) and its
+// description. The rest of it stands in the header (presenter/head.js)
 // and in the tab Properties (view/properties.js). This view has the project read (project/detail.js),
 // also while its conversation covers it, but only with the project in front: one just selected, one
 // opened again (bakers.projectAt), and on R.
@@ -8,15 +9,30 @@ import { v_flex } from "gpui-base";
 import { shared } from "herdr";
 import { front } from "../../core/front.js";
 import { get } from "../../core/registry.js";
-import { follow, signal } from "../../core/signal.js";
+import { follow, poll, signal } from "../../core/signal.js";
 import { loading } from "../../ui/components/state.js";
 import { space, tokens, type } from "../../ui/theme.js";
 import { getDetails, loadProject } from "../detail.js";
 import { missing } from "../presenter/detail.js";
+import { epicRows } from "../presenter/overview.js";
 import { loadChoices, selectedProject } from "../state.js";
-import { fact, projectFailure } from "./fact.js";
+import { projectFailure } from "./fact.js";
+import { epics, statistics } from "./overview.js";
 
 const CHECK_MS = 300;
+
+/** What the project is about. @param {import("../model.js").ProjectDetail | null} project null: not read yet */
+function description(project) {
+  const none = missing(project, "description");
+  return v_flex()
+    .id("project-description")
+    .px(space.group)
+    .gap(space.inline_xs)
+    .child(div().map(type.item_title).child("Description"))
+    .child(
+      none ? div().text_color(tokens().muted).child(none) : div().child(project?.description ?? ""),
+    );
+}
 
 export default class ProjectPanel {
   /** @type {import("gpui-kit").FocusHandle} init sets it */
@@ -35,6 +51,12 @@ export default class ProjectPanel {
     this.check(cx);
     cx.timer.every(CHECK_MS, (cx) => this.check(cx));
     follow(cx);
+    // whether an epic's run waits: Herdr tells no change of its terminals
+    poll(cx, () => {
+      const uuid = selectedProject();
+      if (!uuid || front() !== "project") return null;
+      return epicRows(getDetails().get(uuid).epics.data ?? []).map((e) => e.dot);
+    });
   }
 
   /** @param {import("gpui-kit").Context} cx */
@@ -65,7 +87,7 @@ export default class ProjectPanel {
         cx.stop_propagation();
       });
     if (!uuid) return root.child(loading("No project selected"));
-    const { project } = getDetails().get(uuid);
+    const { project, figures, epics: its } = getDetails().get(uuid);
     const failure = projectFailure(project, uuid);
     return root.child(
       v_flex()
@@ -73,23 +95,17 @@ export default class ProjectPanel {
         .flex_1()
         .min_h(0)
         .overflow_y_scrollbar()
-        .p(space.stack)
+        .py(space.group)
         // One column of its own height: children of the scrolling flex would shrink instead.
         .child(
           v_flex()
             .id("project-content")
             .flex_none()
-            .gap(space.stack)
-            .children(failure ? [failure] : [])
-            .children(
-              failure && !project.data
-                ? []
-                : [
-                    fact("description", "Description", missing(project.data, "description"), () => [
-                      div().child(project.data.description),
-                    ]),
-                  ],
-            ),
+            .gap(space.part)
+            .children(failure ? [div().px(space.group).child(failure)] : [])
+            .children(statistics(uuid, figures))
+            .children(epics(uuid, its))
+            .children(failure && !project.data ? [] : [description(project.data)]),
         ),
     );
   }

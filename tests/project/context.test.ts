@@ -128,7 +128,7 @@ test("nothing selected says so", async () => {
 
 test("the overview has the description and no input", async () => {
   const root = (await opened()).middle();
-  expect(texts(root)).toEqual(["DESCRIPTION", "The shop of acme"]);
+  expect(texts(find(root, "project-description"))).toEqual(["Description", "The shop of acme"]);
   const kinds: string[] = [];
   walk(root, (n) => kinds.push(n.kind));
   expect(kinds.filter((k) => /input|textarea|checkbox/i.test(k))).toEqual([]);
@@ -192,7 +192,7 @@ test("AC6: nothing held reads None", async () => {
   const bare = { ...SHOP, description: "", repository: null };
   const copy = await opened({ projects: [bare], environments: [], tickets: [], runners: [] });
   const root = copy.side();
-  expect(section(copy.middle(), "project-description")).toEqual(["DESCRIPTION", "None"]);
+  expect(section(copy.middle(), "project-description")).toEqual(["Description", "None"]);
   expect(section(root, "prop-repository")).toEqual(["Repository", "None"]);
   expect(section(root, "prop-branch")).toEqual(["Default branch", "None"]);
   expect(section(root, "project-environments")).toEqual(["None that you can see"]);
@@ -202,7 +202,7 @@ test("AC6: a field the server leaves out reads Not readable for you", async () =
   const hidden = { ...SHOP, leaveOut: ["description", "repository"] };
   const copy = await opened({ projects: [hidden] });
   expect(section(copy.middle(), "project-description")).toEqual([
-    "DESCRIPTION",
+    "Description",
     "Not readable for you",
   ]);
   expect(section(copy.side(), "prop-repository")).toEqual(["Repository", "Not readable for you"]);
@@ -278,7 +278,7 @@ test("AC11: a read without an answer has failed after 30 s", async () => {
   const copy = await mounted();
   await show();
   const root = copy.middle();
-  expect(section(root, "project-description")).toEqual(["DESCRIPTION", "Loading…"]);
+  expect(section(root, "project-description")).toEqual(["Description", "Loading…"]);
   setSystemTime(start + 32000);
   fireTimers(300);
   expect(section(copy.middle(), "project-failure")).toEqual([

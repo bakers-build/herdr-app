@@ -8,6 +8,7 @@ export const type = {
   page_title: { family: "Bricolage Grotesque", size: 18, weight: 700, line: 24 },
   section_title: { family: "Spline Sans", size: 15, weight: 700, line: 20 },
   item_title: { family: "Spline Sans", size: 13, weight: 600, line: 18 },
+  figure: { family: "Spline Sans", size: 22, weight: 600, line: 28 },
   body: { family: "Spline Sans", size: 13, weight: 400, line: 18 },
   body_strong: { family: "Spline Sans", size: 13, weight: 500, line: 18 },
   label: { family: "Spline Sans", size: 12, weight: 400, line: 16 },
@@ -30,6 +31,7 @@ export const space = {
   group: 16,
   block: 20,
   gutter: 24,
+  part: 28,
   section: 32,
 };
 

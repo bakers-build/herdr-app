@@ -4,7 +4,7 @@ import { perform } from "../core/actions.js";
 import { nextLeft } from "../core/left.js";
 import { define } from "../core/registry.js";
 import { openUrl } from "../ui/open-url.js";
-import { loadProject } from "./detail.js";
+import { choosePeriod, loadProject } from "./detail.js";
 import { actions, head } from "./presenter/head.js";
 import { NO_ADDRESS } from "./presenter/detail.js";
 import { webUrl } from "./repository.js";
@@ -58,6 +58,7 @@ export function register() {
   define("action", "project.web", {
     run: (/** @type {string} */ uuid) => openUrl(addressOf(uuid) ?? ""),
   });
+  define("action", "project.period", { run: choosePeriod });
   define("route", "project.properties", { view: Properties });
   define("side.tab", "project-properties", {
     of: "project",

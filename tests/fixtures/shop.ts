@@ -305,9 +305,11 @@ function resources(
               : null,
         },
         parent_id: {
-          data: extra.parent
-            ? ref("bb_ticket--bb_ticket", `parent-${extra.parent.identifier}`)
-            : null,
+          data: t.parent
+            ? ref("bb_ticket--bb_ticket", t.parent)
+            : extra.parent
+              ? ref("bb_ticket--bb_ticket", `parent-${extra.parent.identifier}`)
+              : null,
         },
         assignee_user_id: { data: extra.assignee ? ref("user--user", extra.assignee) : null },
         reviewers: { data: (extra.reviewers ?? []).map((u: string) => ref("user--user", u)) },
@@ -455,14 +457,14 @@ export function backend(extra: Record<string, any> = {}) {
   cli(tools);
   // hide: resource types the server does not serve; omit: types it leaves out of `included`
   // (Drupal drops includes the reader may not view).
-  const { hide = [], omit = [], ...data } = jsonapi ?? {};
+  const { hide = [], omit = [], figures, ...data } = jsonapi ?? {};
   // Built per request, so a test may change the data between requests.
   env.fetch = (url: string, opts?: any) =>
     jsonapiServer(
       resources(data).filter((r) => !hide.includes(r.type)),
       undefined,
       "u-me",
-      { omit },
+      { omit, figures },
     )(url, opts);
 }
 

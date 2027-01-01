@@ -78,6 +78,7 @@ type:
   page_title: { token: semantic.typography.page-title, size: 18, line: 24 }
   section_title: { token: semantic.typography.section-title, size: 15, line: 20 }
   item_title: { token: semantic.typography.item-title, size: 13, line: 18 }
+  figure: { token: semantic.typography.item-title, size: 22, line: 28 }
   body: { token: semantic.typography.body, size: 13, line: 18 }
   body_strong: { token: semantic.typography.body-strong, size: 13, line: 18 }
   label: { token: semantic.typography.label, size: 12, line: 16 }
@@ -99,6 +100,7 @@ space:
   group: semantic.spacing.group
   block: component.section.padding-y
   gutter: semantic.spacing.gutter
+  part: 28 # between the parts of an overview
   section: semantic.spacing.section
 
 radius:
