@@ -31,10 +31,10 @@ export function openRoute(route, params = {}, extra = {}) {
  * Shows a live terminal in a modal, below a route's view as its bar, and gives it the keyboard. The bar
  * has Esc close the overlay (core/escape.js). Closing ends only the overlay, never the terminal.
  * @param {string} route the bar's view @param {Record<string, unknown>} params join its props
- * @param {string} terminal its address @param {"runs" | null} [by] "runs": opened in the list of active
- * runs, which gets the keyboard back @returns {any} the overlay id, or null for an unknown route
+ * @param {string} terminal its address @param {import("./keyboard.js").Origin | null} [from] the list it was
+ * opened in, which gets the keyboard back @returns {any} the overlay id, or null for an unknown route
  */
-export function openTerminal(route, params, terminal, by = null) {
+export function openTerminal(route, params, terminal, from = null) {
   if (!get("route", route)) return null;
   overlayOpens();
   const id = openOverlay({
@@ -62,6 +62,6 @@ export function openTerminal(route, params, terminal, by = null) {
       ],
     },
   });
-  terminalOverlay(id, by); // Herdr gives the terminal the keyboard itself (K17)
+  terminalOverlay(id, from); // Herdr gives the terminal the keyboard itself (K17)
   return id;
 }

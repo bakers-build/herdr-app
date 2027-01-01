@@ -1,5 +1,8 @@
 // thread/operations/thread: opening a thread's terminal in the modal, starting a thread and reopening one.
+import { front } from "../../core/front.js";
 import { openTerminal } from "../../core/router.js";
+import { chosenTab, sideShows } from "../../core/side.js";
+import { selectedProject } from "../../project/state.js";
 import { resume, start } from "../commands.js";
 import { whyNotOpen } from "../rules.js";
 import { requestThreads, reveal, threadOf } from "../store.js";
@@ -7,13 +10,23 @@ import { threadTerminal } from "../terminal.js";
 import { lookAfter } from "../watch.js";
 import { moves } from "./moves.js";
 
-/** Shows the thread's live terminal. Checked again here: since the row was drawn the thread may
- *  have ended; then nothing opens and the list is read again. @param {string} uuid */
+/** Whether the tab Threads, the only place a thread is opened from, is on screen. */
+function listShows() {
+  const project = front() === "project" ? selectedProject() : null;
+  return project !== null && sideShows("side") && chosenTab("project", project)?.id === "threads";
+}
+
+/** Shows the thread's live terminal; the list gets the keyboard back after it. Checked again here: since
+ *  the row was drawn the thread may have ended; then nothing opens and the list is read again.
+ *  @param {string} uuid */
 export function openThread(uuid) {
   const thread = threadOf(uuid);
   const terminal = threadTerminal(uuid);
   if (!thread || !terminal || whyNotOpen(thread)) return requestThreads();
-  openTerminal("thread.bar", { thread: uuid }, terminal.address);
+  openTerminal("thread.bar", { thread: uuid }, terminal.address, {
+    by: "threads",
+    shown: listShows,
+  });
 }
 
 const starts = moves(start, "new");

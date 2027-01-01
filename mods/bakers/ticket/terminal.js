@@ -148,14 +148,14 @@ export const large = (id) => openRun(id, shownShell(id)?.address);
 
 /** Shows the ticket's live run terminal in the overlay, or another one of the ticket's (a shell, or that of
  *  a certain run). @param {string} id @param {string} [address]
- *  @param {"runs" | null} [by] "runs": from the list of active runs (core/keyboard.js) */
-export function openRun(id, address, by = null) {
+ *  @param {import("../core/keyboard.js").Origin | null} [from] the list it is opened in */
+export function openRun(id, address, from = null) {
   const terminal = address ?? liveRun(id)?.address;
   if (!terminal) return;
   openTerminal(
     "ticket.run-bar",
     { ticket: id, ...(address ? { terminal: address } : {}) },
     terminal,
-    by,
+    from,
   );
 }

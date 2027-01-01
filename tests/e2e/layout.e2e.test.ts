@@ -1138,6 +1138,51 @@ describe.skipIf(!ON)("the tree layout", () => {
     await until("the group to close", () => !open());
   }, 60_000);
 
+  test("Esc in the overlay of a thread opened with Enter gives the keyboard back to the tab Threads", async () => {
+    const seed = (...args: string[]) =>
+      drushScript(E2E_SERVER.name, "active-runs.php", args.join(" "), args[0]).trim();
+    const thread = seed("thread", "beside");
+    const agent = recorder("beside-thread");
+    const terminal = startTerminal(win, { "bakers.thread": thread }, agent.argv);
+    const open = () =>
+      (readShared(win.home)["bakers.threadGroups"] as { active: boolean } | undefined)?.active ??
+      true;
+    const key = async (name: string) => {
+      xdotool("key", name);
+      await Bun.sleep(300);
+    };
+    try {
+      await openTicket(tickets[0]); // the project is read again once it comes to the front
+      await openProject();
+      await press("side/threads");
+      await boxes(`related-${thread}`);
+      await agent.ready();
+      await press("group-active"); // the press leaves the keyboard on the heading
+      await until("the group to close", () => !open());
+      await key("Right");
+      await until("the group to open", open);
+      await key("Down"); // its only thread: the conversation is not in the list
+      await key("Return");
+      await until("the overlay", () => overlays().includes("layout"));
+      await Bun.sleep(900);
+      type("ab");
+      await until("the text typed in the overlay", () => agent.typed() === "ab");
+      await key("Escape");
+      await until("the overlay to close", () => !overlays().includes("layout"));
+      await Bun.sleep(900);
+      await key("Up"); // in the list: to the heading, and Enter closes the group
+      await key("Return");
+      await until("the group to close by keyboard", () => !open());
+      expect(activeChild(win.home, "center")).toBe("detail-project");
+      expect(agent.typed()).toBe("ab");
+      await key("Right"); // as it was
+      await until("the group to open again", open);
+    } finally {
+      run("terminal.kill", { terminal });
+      seed("drop-thread", thread);
+    }
+  }, 60_000);
+
   test("the conversation's terminal goes on while Overview shows, and takes keys again after", async () => {
     const [thread] = await listedThreads(server, "running");
     const talk = recorder("covered");

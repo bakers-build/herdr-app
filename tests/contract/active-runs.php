@@ -10,6 +10,9 @@
  *   drush php:script active-runs.php -- start <runner> <ticket>    a run of the ticket; prints it likewise
  *   drush php:script active-runs.php -- end <run uuid>             it is done
  *   drush php:script active-runs.php -- drop <run uuid>            it never was
+ *   drush php:script active-runs.php -- thread <title>             a running thread beside the one of threads.php;
+ *                                                                  prints its uuid
+ *   drush php:script active-runs.php -- drop-thread <thread uuid>  it never was, nor its run
  */
 
 [$what, $which, $identifier] = [$extra[0] ?? '', $extra[1] ?? '', $extra[2] ?? ''];
@@ -50,6 +53,37 @@ switch ($what) {
 
   case 'drop':
     $one('bb_run', ['uuid' => $which])->delete();
+    break;
+
+  case 'thread':
+    $beside = $one('bb_thread', ['title' => 'Contract thread']);
+    $thread = $etm->getStorage('bb_thread')->create([
+      'type' => 'bb_thread',
+      'uid' => $beside->getOwnerId(),
+      'title' => $which,
+      'project_id' => $beside->get('project_id')->target_id,
+      'conductor_id' => $beside->get('conductor_id')->target_id,
+      'state' => 'running',
+    ]);
+    $thread->save();
+    $runs->create([
+      'type' => 'thread',
+      'uid' => $beside->getOwnerId(),
+      'thread_id' => $thread->id(),
+      'conductor_id' => $beside->get('conductor_id')->target_id,
+      'state' => 'running',
+      'executor' => 'herdr-core',
+      'runtime' => 'host',
+      'started_at' => $now,
+      'claim_expires_at' => $now + 3600,
+    ])->save();
+    print $thread->uuid() . "\n";
+    break;
+
+  case 'drop-thread':
+    $thread = $one('bb_thread', ['uuid' => $which]);
+    $runs->delete($runs->loadByProperties(['thread_id' => $thread->id()]));
+    $thread->delete();
     break;
 
   default:

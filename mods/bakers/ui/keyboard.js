@@ -2,7 +2,8 @@
 // init and on its first layout can both come before it holds the keyboard (the first one after a
 // Herdr start or after R), and Esc then goes elsewhere. Herdr's picker claims once more after
 // 600 ms; the mod's overlays do the same. And the keyboard a hidden terminal still has when a detail
-// comes to the front: the tree or the detail takes it.
+// comes to the front: the tree or the detail takes it; after an overlay with a terminal the list it was
+// opened in does.
 
 import { keyboardAsked, openedSince, standing } from "../core/keyboard.js";
 
@@ -10,7 +11,7 @@ import { keyboardAsked, openedSince, standing } from "../core/keyboard.js";
 const WISH_MS = 5000;
 
 /** Takes the keyboard once each time `by` is asked to (core/keyboard.js).
- *  @param {"tree" | "detail" | "runs"} by @returns {(handle: { focus(): void }) => void} */
+ *  @param {import("../core/keyboard.js").Taker} by @returns {(handle: { focus(): void }) => void} */
 export function keyboardTaker(by) {
   /** @type {number | null} */
   let done = null;

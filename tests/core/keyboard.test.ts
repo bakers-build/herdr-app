@@ -135,8 +135,9 @@ const state = (more: object = {}) => ({
 const over = { id: "f", tab: "a", panes: ["p"] };
 
 /** An overlay with a terminal, opened while the terminal t1 beside the ticket had the keyboard. */
-const large = { id: "l", by: null, block: "t1", tab: "a", panes: ["p"] };
-const fromRuns = { ...large, by: "runs" };
+const large = { id: "l", from: null, block: "t1", tab: "a", panes: ["p"] };
+const fromRuns = { ...large, from: { by: "runs" } };
+const fromThreads = { ...large, from: { by: "threads" } };
 const T1 = { terminal: "t1" };
 
 const cases: [string, object, object, string | object | null][] = [
@@ -173,9 +174,16 @@ const cases: [string, object, object, string | object | null][] = [
   [
     "K18 the list, also with Herdr's terminals in front",
     { large: fromRuns },
-    { closed: "l", detail: false },
+    { closed: "l", detail: false, shown: true },
     "runs",
   ],
+  [
+    "K18 opened in the tab Threads",
+    { large: fromThreads },
+    { closed: "l", shown: true },
+    "threads",
+  ],
+  ["K18 that tab no longer shows", { large: fromThreads }, { closed: "l" }, "object"],
   ["K18 the terminal that had it", { large }, { closed: "l", shown: true }, T1],
   ["K18 also when something is due", { large, due: true }, { closed: "l", shown: true }, T1],
   ["K18 that terminal is no longer on screen", { large }, { closed: "l" }, "object"],
@@ -418,9 +426,9 @@ test("K17 a terminal opened in an overlay of its own gets it from Herdr, which w
 });
 
 /** Opens a terminal in an overlay of its own; returns what a key that closes it does. */
-async function largeTerminal(by: string | null = null) {
+async function largeTerminal(from: object | null = null) {
   define("route", "x.bar", { view: class {} });
-  const id = openTerminal("x.bar", {}, "t9", by);
+  const id = openTerminal("x.bar", {}, "t9", from);
   const Bakers = await load("bakers/main.js");
   asCopy(id, () => mount(Bakers, { view: "x.bar", overlay: id }));
   env.focused = { pane: null, terminal: "t9" };
@@ -469,18 +477,31 @@ test("K18 a terminal that is covered by then gives way to the object", async () 
   expect(given()).toBe("tree");
 });
 
-test("K18 opened in the list of runs it goes back there, whatever had it before", async () => {
-  env.focused = { pane: null, terminal: "t1" };
-  const close = await largeTerminal("runs");
+test.each(["runs", "threads"])(
+  "K18 opened in a list (%s) it goes back there, whatever had it before",
+  async (by) => {
+    env.focused = { pane: null, terminal: "t1" };
+    const close = await largeTerminal({ by, shown: () => true });
+    forget();
+    close();
+    f.returnKeyboard();
+    expect(given()).toBe(by);
+    expect(focuses()).toEqual([]);
+  },
+);
+
+test("K18 a list that is gone by then gives way to the object", async () => {
+  let shows = true;
+  const close = await largeTerminal({ by: "threads", shown: () => shows });
   forget();
+  shows = false;
   close();
   f.returnKeyboard();
-  expect(given()).toBe("runs");
-  expect(focuses()).toEqual([]);
+  expect(given()).toBe("tree");
 });
 
 test("K18 an object shown meanwhile has it instead", async () => {
-  const close = await largeTerminal("runs");
+  const close = await largeTerminal({ by: "runs", shown: () => true });
   f.showDetail("ticket");
   forget();
   close();

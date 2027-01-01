@@ -2,7 +2,7 @@
 // groups, but for the conversation, which has a tab in the middle. A click on a running one opens its
 // terminal in the overlay. Clicked into, the tab takes the keyboard: Up and Down move through headings and
 // rows, Enter opens or closes a group or opens a terminal, Left and Right close and open a group, "." opens
-// the row's menu, and the project's own keys work too.
+// the row's menu, and the project's own keys work too. After a thread's overlay it has the keyboard again.
 import { ScrollHandle } from "gpui-base";
 import { perform } from "../../core/actions.js";
 import { front } from "../../core/front.js";
@@ -19,6 +19,7 @@ import {
 } from "../../ui/components/related.js";
 import { Cursor } from "../../ui/cursor.js";
 import { Hover } from "../../ui/hover.js";
+import { keyboardTaker } from "../../ui/keyboard.js";
 import { Places } from "../../ui/places.js";
 import { threadGroups } from "../presenter/groups.js";
 import { whyNoNew } from "../rules.js";
@@ -67,12 +68,13 @@ export default class Threads {
   scroll = /** @type {any} */ (null);
   /** @type {string | null} the project whose threads are on screen */
   drawn = null;
+  takeKeyboard = keyboardTaker("threads");
 
   /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
     this.handle = cx.focus_handle();
     this.scroll = ScrollHandle.new();
-    follow(cx);
+    follow(cx, () => this.takeKeyboard(this.handle));
     poll(cx, () => {
       const project = front() === "project" ? selectedProject() : null;
       // the view stays while it is not drawn, and hears nothing of the pointer that left
