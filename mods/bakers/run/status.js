@@ -17,16 +17,17 @@ const ORDER = ["blocked", "waiting", "unknown", "working", "starting", "idle"];
 
 /** Whether an agent in this state rests: "done" is an "idle" nobody has looked at.
  *  @param {string | null | undefined} status */
-const rests = (status) => status === "idle" || status === "done";
+export const rests = (status) => status === "idle" || status === "done";
+
+/** Whether an agent that rests since then waits for somebody. @param {number | null} since null: unknown
+ *  @param {number} now */
+export const waits = (since, now) => since !== null && now - since > WAITING_AFTER_MS;
 
 /** @param {import("./model.js").Run} run @param {Seen | null} seen @param {number} now
  *  @returns {Status["name"]} */
 function nameOf(run, seen, now) {
   if (seen?.status === "working") return "working";
-  if (rests(seen?.status)) {
-    const since = seen?.since ?? now;
-    return now - since > WAITING_AFTER_MS ? "waiting" : "idle";
-  }
+  if (rests(seen?.status)) return waits(seen?.since ?? null, now) ? "waiting" : "idle";
   // silence: a claimed run's agent is only coming up
   return run.state === "claimed" ? "starting" : "unknown";
 }
