@@ -76,7 +76,7 @@ const ids = (copy: any) => {
   const out: string[] = [];
   walk(copy.render(), (n) => {
     const id = String(n.calls.id?.[0] ?? "");
-    if (id.startsWith("run-r")) out.push(id);
+    if (id.startsWith("active-r") && !id.startsWith("active-runs")) out.push(id);
   });
   return out;
 };
@@ -88,7 +88,7 @@ const press = (copy: any, k: string) => key(copy.render(), k);
 
 test("the heading has the number of runs, each row its dot, identifier and title", async () => {
   const copy = await opened();
-  expect(ids(copy)).toEqual(["run-r3", "run-r2", "run-r1"]);
+  expect(ids(copy)).toEqual(["active-r3", "active-r2", "active-r1"]);
   expect(texts(copy.render())).toEqual([
     "Active runs",
     "3",
@@ -100,14 +100,14 @@ test("the heading has the number of runs, each row its dot, identifier and title
     "Title SHOP-1",
     "No live run terminal",
   ]);
-  expect(find(find(copy.render(), "run-r3"), "run-dot-working")).toBeDefined();
+  expect(find(find(copy.render(), "active-r3"), "run-dot-working")).toBeDefined();
 });
 
 test("a run that waits for you says what it needs", async () => {
   const copy = await opened();
   env.terminals = [at("t2", "SHOP-2", 2, { status: "blocked", report: { kind: "permission" } })];
-  expect(ids(copy)[0]).toBe("run-r2");
-  expect(texts(find(copy.render(), "run-r2"))).toContain("needs you · Asks for permission");
+  expect(ids(copy)[0]).toBe("active-r2");
+  expect(texts(find(copy.render(), "active-r2"))).toContain("needs you · Asks for permission");
 });
 
 test("without any it says so; before the first read it loads", async () => {
@@ -148,7 +148,7 @@ test("a failed read says so with Retry, never that there is none; rows that are 
 
 test("a click opens the run's terminal in the overlay and leaves the middle as it is", async () => {
   const copy = await opened();
-  click(find(copy.render(), "run-r2"));
+  click(find(copy.render(), "active-r2"));
   await flush(2);
   expect(overlays().map(terminalIn)).toEqual(["t2"]);
   expect(overlays()[0].layout.children[0].content.props).toEqual({
@@ -158,7 +158,7 @@ test("a click opens the run's terminal in the overlay and leaves the middle as i
   });
   expect(runs()).toEqual([["pane.focus", { terminal: "t2" }]]); // no layout command
   expect(env.shared["bakers.selected"] ?? null).toBe(null);
-  expect(selected(copy)).toEqual(["run-r2"]);
+  expect(selected(copy)).toEqual(["active-r2"]);
   expect(fetched()).toEqual([]);
 });
 
@@ -167,7 +167,7 @@ test("Up and Down select, Enter opens the selected run; nothing is opened before
   press(copy, "enter");
   expect(overlays()).toEqual([]);
   for (const k of ["down", "down", "up", "up"]) press(copy, k);
-  expect(selected(copy)).toEqual(["run-r3"]);
+  expect(selected(copy)).toEqual(["active-r3"]);
   press(copy, "down");
   press(copy, "enter");
   await flush(2);
@@ -178,24 +178,24 @@ test("Up and Down select, Enter opens the selected run; nothing is opened before
 
 test("a run that cannot open is only selected, by mouse and by Enter", async () => {
   const copy = await opened();
-  click(find(copy.render(), "run-r1"));
+  click(find(copy.render(), "active-r1"));
   press(copy, "enter");
   await flush(2);
   expect(overlays()).toEqual([]);
   expect(runs()).toEqual([]);
-  expect(selected(copy)).toEqual(["run-r1"]);
+  expect(selected(copy)).toEqual(["active-r1"]);
 });
 
 test("the selection stays on its run when the order changes", async () => {
   const copy = await opened();
   press(copy, "down");
-  expect(selected(copy)).toEqual(["run-r3"]);
+  expect(selected(copy)).toEqual(["active-r3"]);
   env.terminals = [at("t2", "SHOP-2", 2, { status: "blocked" }), at("t3", "SHOP-3", 3)];
   press(copy, "enter"); // no draw in between
   await flush(2);
   expect(overlays().map(terminalIn)).toEqual(["t3"]);
-  expect(ids(copy)).toEqual(["run-r2", "run-r3", "run-r1"]);
-  expect(selected(copy)).toEqual(["run-r3"]);
+  expect(ids(copy)).toEqual(["active-r2", "active-r3", "active-r1"]);
+  expect(selected(copy)).toEqual(["active-r3"]);
 });
 
 test("when the selected run ended, the one now in its place is selected", async () => {
@@ -205,9 +205,9 @@ test("when the selected run ended, the one now in its place is selected", async 
   const ended = (n: number) => store.getStore().tickets.splice(n, 1);
   const index = (id: string) => store.getStore().tickets.findIndex((t: any) => t.identifier === id);
   ended(index("SHOP-2"));
-  expect(selected(copy)).toEqual(["run-r1"]);
+  expect(selected(copy)).toEqual(["active-r1"]);
   ended(index("SHOP-1"));
-  expect(selected(copy)).toEqual(["run-r3"]);
+  expect(selected(copy)).toEqual(["active-r3"]);
 });
 
 test("it takes the keyboard when it is given to the runs, and with a press", async () => {
@@ -232,7 +232,7 @@ test("it draws anew when a run's status changed, without a request", async () =>
   const before = env.timers.length;
   fireTimers(300);
   expect(env.timers.length).toBe(before);
-  expect(texts(find(copy.render(), "run-r3"))).toContain("No live run terminal");
+  expect(texts(find(copy.render(), "active-r3"))).toContain("No live run terminal");
   expect(fetched()).toEqual([]);
 });
 

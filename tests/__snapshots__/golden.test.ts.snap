@@ -2201,11 +2201,6 @@ exports[`golden: ticket.tree 1`] = `
         "[fn]",
       ],
     ],
-    "on_mouse_down_out": [
-      [
-        "[fn]",
-      ],
-    ],
     "size_full": [
       [],
     ],

@@ -2,7 +2,7 @@
 // stubbed tests see neither where the keyboard goes nor how wide a block is drawn. The window has a
 // copy of the mod that shares where some parts lie, as every pointer move reports them. Runs only
 // from tests/e2e/run.ts, against its server, where xdotool is installed.
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import {
   cpSync,
@@ -16,6 +16,8 @@ import {
 import { join } from "node:path";
 import { beforeHeader21 } from "../fixtures/before-header-layout";
 import { olderLayout } from "../fixtures/older-layout";
+import { E2E_SERVER } from "../server/bakers-server";
+import { drushScript } from "../server/prepare";
 import {
   activeChild,
   type Box,
@@ -728,7 +730,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     expect(ours()).toBe(true);
   }, 40_000);
 
-  test("a press in or beside a comment, over the agents, leaves the ticket in front", async () => {
+  test("a press in or beside a comment, over the active runs, leaves the ticket in front", async () => {
     const shell = recorder("beneath");
     run("tab.new", { name: "beneath", argv: shell.argv });
     await shell.ready();
@@ -855,29 +857,134 @@ describe.skipIf(!ON)("the tree layout", () => {
     for (const r of runs) run("terminal.kill", { terminal: r.terminal });
   }, 120_000);
 
-  // Herdr reports no change for the agent whose pane had the keyboard last.
-  test("a press on the agent that had the keyboard last brings the terminals", async () => {
-    const agent = recorder("agent", "\\033]7501;state=idle:app=claude\\007");
-    run("tab.new", { name: "agent", argv: agent.argv });
-    await inFront("main");
-    await agent.ready();
-    await openTicket(tickets[0]);
-    await Bun.sleep(1500); // the agent's row is drawn, the keyboard taken
-    click(100, 646); // the first row below "Agents"
-    await inFront("main");
-    type("ef");
-    await until("the typed text", () => agent.typed() === "ef");
+  describe("your active runs", () => {
+    /** The seed's runner of the user with two running tickets. */
+    const RUNNER = "bakers-e2e-node";
+    type Active = { number: string; uuid: string; ticket: string };
+    const seed = (...args: string[]): Active[] =>
+      drushScript(E2E_SERVER.name, "active-runs.php", args.join(" "), args[0])
+        .split("\n")
+        .filter((line) => /^\d+ \S+ \S+$/.test(line))
+        .map((line) => {
+          const [number, uuid, ticket] = line.split(" ");
+          return { number, uuid, ticket };
+        });
+    const labels = (r: Active) => ({ "bakers.ticket": r.ticket, "bakers.run": r.number });
+    const row = (r: Active) => `active-${r.uuid}`;
+    /** The rows from the top down. */
+    const rows = async () =>
+      Object.entries(await boxes("tree"))
+        .filter(([name]) => name.startsWith("active-"))
+        .sort(([, a], [, b]) => a.y - b.y)
+        .map(([name]) => name);
+    const shows = (what: string, wanted: string[], ms = 15_000) =>
+      waitFor(
+        async () => {
+          const now = (await rows()).join();
+          if (now !== wanted.join()) throw new Error(`the rows are ${now}`);
+          return true;
+        },
+        ms,
+        what,
+        200,
+      );
+    /** The runs of the seed, the newest first. */
+    let seeded: Active[] = [];
+    const left: { terminals: string[]; runs: string[] } = { terminals: [], runs: [] };
+    const starts = (r: Active, argv: string[]) => {
+      const terminal = startTerminal(win, labels(r), argv);
+      left.terminals.push(terminal);
+      return terminal;
+    };
 
-    // past the palette, which closes on the press
-    await openTicket(tickets[0]);
-    await Bun.sleep(1500);
-    run("bakers.actions");
-    await until("the palette", () => overlays().includes("bakers"));
-    await Bun.sleep(900);
-    click(100, 646);
-    await inFront("main");
-    expect(overlays()).not.toContain("bakers");
-  }, 60_000);
+    beforeAll(async () => {
+      seeded = seed("online", RUNNER).sort((a, b) => Number(a.number) - Number(b.number));
+      expect(seeded).toHaveLength(2);
+      await close(); // a window that starts reads the runners, one that runs does so once a minute
+      await start();
+      await shows("the runs of the seed", seeded.map(row), 20_000);
+    }, 60_000);
+
+    afterEach(() => {
+      for (const terminal of left.terminals.splice(0))
+        cli("do", "terminal.kill", JSON.stringify({ terminal }));
+      for (const uuid of left.runs.splice(0)) seed("drop", uuid);
+    });
+    afterAll(() => {
+      seed("offline", RUNNER);
+    });
+
+    test("a click opens a run in the overlay, Esc closes it, and Enter opens it without the mouse", async () => {
+      const agent = recorder("active");
+      const terminal = starts(seeded[0], agent.argv);
+      await openTicket(tickets.find((t) => t !== seeded[0].ticket) ?? "");
+      await agent.ready();
+      await press(row(seeded[0]));
+      const shown = async () => {
+        await until("the overlay", () => overlays().includes("layout"));
+        await Bun.sleep(900);
+        expect(activeChild(win.home, "center")).toBe("detail-ticket");
+      };
+      await shown();
+      type("ab");
+      await until("the text typed in the overlay", () => agent.typed() === "ab");
+      xdotool("key", "Escape");
+      await until("the overlay to close", () => !overlays().includes("layout"));
+      await Bun.sleep(900);
+      xdotool("key", "Down"); // the next one, which has no terminal
+      xdotool("key", "Return");
+      await Bun.sleep(900);
+      expect(overlays()).not.toContain("layout");
+      xdotool("key", "Up");
+      xdotool("key", "Return");
+      await shown();
+      type("cd");
+      await until("the text typed after Enter", () => agent.typed() === "abcd"); // no Esc, no arrow
+      xdotool("key", "Escape");
+      await until("the overlay to close", () => !overlays().includes("layout"));
+      const live = JSON.stringify(herdrCli(win.core, win.env, "ls", "--json").json ?? "");
+      expect(live).toContain(`"${terminal}"`);
+      expect(statusErrors(cli("status").json)).toEqual([]);
+    }, 60_000);
+
+    test("a run without a terminal has its reason in the row and opens nothing", async () => {
+      const agent = recorder("beside");
+      starts(seeded[0], agent.argv);
+      await agent.ready();
+      await Bun.sleep(700);
+      const b = await boxes(...seeded.map(row));
+      expect(b[row(seeded[1])].height).toBeGreaterThan(b[row(seeded[0])].height + 8); // a line more
+      await press(row(seeded[1]));
+      await Bun.sleep(1200);
+      expect(overlays()).not.toContain("layout");
+    }, 40_000);
+
+    test("a run that begins to wait comes to the top, without Refresh", async () => {
+      const signal = join(win.home, "ask");
+      const ask = `while [ ! -e '${signal}' ]; do sleep 0.2; done`;
+      const report = (state: string) => `printf '\\033]7501;state=${state}:app=claude\\007'`;
+      starts(seeded[1], [
+        "sh",
+        "-c",
+        `${report("working")}; ${ask}; ${report("blocked")}; exec cat`,
+      ]);
+      await Bun.sleep(2000);
+      expect(await rows()).toEqual(seeded.map(row));
+      writeFileSync(signal, "");
+      await shows("the waiting run on top", [...seeded].reverse().map(row), 5000);
+    }, 40_000);
+
+    test("a run that starts comes, and goes when it ends, without Refresh", async () => {
+      const ticket = tickets.find((t) => !seeded.some((r) => r.ticket === t)) ?? "";
+      const [fresh] = seed("start", RUNNER, ticket);
+      left.runs.push(fresh.uuid);
+      const terminal = starts(fresh, recorder("fresh").argv);
+      await shows("the new run on top", [row(fresh), ...seeded.map(row)]);
+      seed("end", fresh.uuid);
+      run("terminal.kill", { terminal });
+      await shows("the ended run to go", seeded.map(row));
+    }, 60_000);
+  });
 
   test("a ticket opens half and half, a project with a narrower panel; dragged widths stay", async () => {
     await openTicket(tickets[0]);

@@ -53,7 +53,7 @@ const note = (text) => div().min_w(0).truncate().map(type.meta).child(text);
 /** @param {ActiveRun} r @param {import("./tree-rows.js").Line} o */
 function runLine(r, o) {
   const t = tokens();
-  return line(`run-${r.key}`, o)
+  return line(`active-${r.key}`, o)
     .p(space.inline)
     .gap(space.inline)
     .tooltip(`${r.ticket} ${r.title}`)
