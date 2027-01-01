@@ -133,10 +133,10 @@ What looks different from its board, and stays so:
 | Agents, tab `1`, status bar | Herdr's own content; no list of agents in the shots | these blocks are Herdr's, and a terminal without a pane is not in its list |
 | Terminals | another font, left edge and line height; the prompt stands in the text, not in a box | Herdr's terminal, by the user's own setting; the box is the agent's own |
 | A running dot | its ring grows and comes back; on the board it starts again small | Herdr's loop swings a value there and back |
-| Preview tab | dashed, not slanted | the font has no italic |
+| Preview tab | not slanted; its dashes are shorter and finer, in dark hard to see | the font has no italic; Herdr sets the length of a dash |
 | Status bar | no *My runs* | it is only a filter now, as agreed |
 | Project picture | always letters | Herdr draws no picture from outside the app |
-| Lists in Markdown, inline code | smaller dots, paler numbers, a ground behind code, some pixels between lines | Herdr's own Markdown view |
+| Lists in Markdown, inline code | smaller dots, paler numbers, a ground behind code that covers only the lower part of its text and a gap after it, some pixels between lines | Herdr's own Markdown view |
 | New ticket | 29 px lower | Herdr puts a dialog in the middle of the window |
 | Placeholders | a little darker in light, clearly lighter in dark | Herdr's text field takes the muted color, the boards the browser's gray |
 | Edit... | Parent holds SHOP-40, on the board nothing | SHOP-41 belongs to that epic on every other board |
@@ -149,4 +149,5 @@ What looks different from its board, and stays so:
 | *Spent* | None | the server does not give it to an API client |
 | Comments | the writer's name, also for your own | the same name as on the web |
 | Spaces | one machine in the shots, two on the board | a second machine needs a second Herdr |
-| Palette | more actions than drawn | every action that was there stays |
+| Palette | more actions than drawn, so the last row in sight is cut | every action that was there stays; the list scrolls |
+| Windows | the line between the columns, *Actions* and *Filter* 1 px further left, tabs 1 px higher, titles 1 px lower | not established; seen only side by side |

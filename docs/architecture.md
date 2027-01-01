@@ -299,7 +299,7 @@ such as `at`, and wins over `open`. Herdr's own `menu` mod (the tab context menu
 | `ticket.run` | `ticket/view/run.js` | the block `run-header` over the live run's terminal, in the panel's child `run`; the area hides it without a shell beside the run (`header` in `core/areas.js`) |
 | `ticket.run-bar` | `ticket/view/run-bar.js` | the bar of the modal `openTerminal` opens on a run's terminal; props `ticket` |
 | `ticket.comment` | `ticket/view/comment.js` | a dialog: one comment's full text; props `ticket`, `comment` |
-| `ticket.actions` | `ticket/view/actions.js` | a window Herdr centres (Esc reaches the mod): takes the keyboard on its first layout, after 600 ms (`ui/keyboard.js`) and on a press inside; a press outside closes it. cmd-K, cmd-shift-O (`page: "tickets"`), Move to (`page: "move"`) |
+| `ticket.actions` | `ticket/view/actions.js` | a window Herdr centres (Esc reaches the mod): takes the keyboard on its first layout, after 600 ms (`ui/keyboard.js`) and on a press inside; a press outside closes it. It binds Tab in a key context of its own, as Herdr otherwise takes the key for its focus after a start and the palette hears none. cmd-K, cmd-shift-O (`page: "tickets"`), Move to (`page: "move"`) |
 | `ticket.status` | `ticket/view/status.js` | what the ticket module contributes to the status block |
 | `ticket.field-picker` | `ticket/view/field-picker.js` | a popup: the choices of one property, asked of the ticket's own project |
 | `ticket.filter` | `ticket/view/filter.js` | a popup: the tree's filter, the kinds and then the values of one |
