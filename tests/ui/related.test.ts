@@ -1,8 +1,8 @@
-// ui/components/related: the lists other modules add to an object's detail, in their four states.
+// ui/components/related: a list that belongs to an open object, in its four states.
 import { beforeEach, expect, test } from "bun:test";
-import { click, env, find, flush, reset, texts } from "../harness";
+import { click, find, flush, reset, texts } from "../harness";
 
-const { related }: any = await import("../../mods/bakers/ui/components/related.js");
+const { relatedList }: any = await import("../../mods/bakers/ui/components/related.js");
 const registry: any = await import("../../mods/bakers/core/registry.js");
 
 const performed: any[] = [];
@@ -16,15 +16,14 @@ beforeEach(() => {
 
 const row = { id: "g1", label: "Gadget one", note: "on" };
 function gadgets(def: any) {
-  registry.define("manage.related", "gadgets", {
-    of: "boxes",
+  const list = {
+    id: "gadgets",
     label: "Gadgets",
     open: (id: string) => ["gadget.open", id],
     rows: () => [row],
     ...def,
-  });
-  const [el] = related("boxes", "b1");
-  return el;
+  };
+  return relatedList(list, "b1");
 }
 const broken = { loaded: true, error: new Error("HTTP 500") };
 
@@ -60,33 +59,16 @@ test("an error shows with Retry, never as None, and keeps the rows read before",
   expect(performed).toEqual([["gadget.refresh"]]);
 });
 
+test("a long label is cut", () => {
+  expect(find(gadgets({}), "related-g1").nodes[0].calls.truncate).toEqual([]);
+});
+
 test("a row of a list without open is no link", () => {
   const el = gadgets({ open: undefined });
   expect(texts(el)).toEqual(["Gadgets", "Gadget one", "on"]);
   const drawn = find(el, "related-g1");
   expect(drawn.calls.on_click).toBeUndefined();
   expect(drawn.calls.cursor_pointer).toBeUndefined();
-});
-
-test("lists stand in their order, a long label is cut", () => {
-  registry.define("manage.related", "last", {
-    of: "boxes",
-    label: "Last",
-    order: 2,
-    rows: () => [],
-  });
-  registry.define("manage.related", "first", {
-    of: "boxes",
-    label: "First",
-    order: 1,
-    open: (id: string) => ["gadget.open", id],
-    rows: () => [row],
-  });
-  registry.define("manage.related", "other", { of: "bags", label: "Other", rows: () => [] });
-  const all = related("boxes", "b1");
-  expect(all.map((el: any) => texts(el)[0])).toEqual(["First", "Last"]);
-  expect(find(all[0], "related-g1").nodes[0].calls.truncate).toEqual([]);
-  expect(env.calls).toEqual([]);
 });
 
 const tool = (o: any = {}) => ({
@@ -142,9 +124,4 @@ test("state gets the object's id", () => {
     },
   });
   expect(asked).toEqual(["b1"]);
-});
-
-test("an optional list without rows is not drawn; with rows it is", () => {
-  expect(gadgets({ optional: true, rows: () => [] })).toBeUndefined();
-  expect(texts(gadgets({ optional: true }))).toEqual(["Gadgets", "Gadget one", "on"]);
 });

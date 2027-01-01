@@ -20,11 +20,11 @@ test("AC8: E opens the Edit... dialog, as the web's e does", async () => {
   expect(writes()).toEqual([]);
 });
 
-test("AC8: on a closed ticket E opens nothing", async () => {
+test("on a done ticket E opens the dialog too, for its estimate", async () => {
   const copy = await ticketPanel("SHOP-49", {});
   env.calls.length = 0;
   key(copy.render(), "e");
-  expect(opened()).toEqual([]);
+  expect(opened()).toEqual([{ view: "dialog", form: "edit", ticket: "SHOP-49" }]);
 });
 
 test("AC8: X asks to cancel the ticket, F to freeze it, Y copies its identifier", async () => {

@@ -4,7 +4,7 @@ import { perform } from "../core/actions.js";
 import { nextLeft } from "../core/left.js";
 import { define } from "../core/registry.js";
 import { openUrl } from "../ui/open-url.js";
-import { refreshProject } from "./detail.js";
+import { loadProject } from "./detail.js";
 import { actions, head } from "./presenter/head.js";
 import { NO_ADDRESS } from "./presenter/detail.js";
 import { webUrl } from "./repository.js";
@@ -21,7 +21,7 @@ function addressOf(uuid) {
 /** The open project's keys: R reads it again, D goes to its next tab, A opens its actions; true when one
  *  acted. @param {string} uuid @param {string} k @param {import("gpui-kit").Context} cx */
 function projectKey(uuid, k, cx) {
-  if (k === "r") cx.spawn(() => refreshProject(uuid));
+  if (k === "r") cx.spawn(() => loadProject(uuid));
   else if (k === "d") nextLeft("project", uuid);
   else if (k === "a") void perform(["object.actions"]);
   else return false;

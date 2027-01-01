@@ -84,6 +84,8 @@ test("the ticket's actions in the web's order, then the bakers commands, with th
     "action-state",
     "action-move",
     "action-cancel",
+    "action-blockers",
+    "action-origin",
     "action-spaces",
     "cmd-goto",
     "cmd-new",
@@ -258,6 +260,7 @@ test("Tab on a ticket opens its actions page; Backspace in the empty field goes 
     "action-state",
     "action-move",
     "action-cancel",
+    "action-blockers",
     "action-spaces",
   ]);
   key(root, "backspace");

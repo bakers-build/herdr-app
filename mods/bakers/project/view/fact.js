@@ -9,7 +9,7 @@ import { space, tokens } from "../../ui/theme.js";
 import { loadProject } from "../detail.js";
 
 /** @param {string} id @param {string} title @param {any[]} children */
-export const section = (id, title, children) =>
+const section = (id, title, children) =>
   v_flex().id(`project-${id}`).gap(space.inline_xs).child(heading(title)).children(children);
 
 /** A part that says in words when it holds nothing. @param {string} id @param {string} title

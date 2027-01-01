@@ -5,6 +5,7 @@ import "../harness";
 const { agentLine } = await import("../../mods/bakers/ticket/presenter/field/agent-line.js");
 const { comments } = await import("../../mods/bakers/ticket/presenter/full.js");
 const { context } = await import("../../mods/bakers/ticket/presenter/context.js");
+const { propertyParts }: any = await import("../../mods/bakers/ticket/presenter/properties.js");
 const { statusParts } = await import("../../mods/bakers/ticket/presenter/counts.js");
 const { search } = await import("../../mods/bakers/ticket/presenter/search.js");
 const { stateItems } = await import("../../mods/bakers/ticket/operations/state.js");
@@ -85,8 +86,6 @@ const detail = {
   runs: [running],
 };
 
-const asks = { text: "Asked a question", since: min(35) };
-
 test("comments: who, type and age, and the first line", () => {
   expect(comments(detail, NOW).map((c: any) => [c.type, c.meta, c.firstLine])).toEqual([
     ["plan", ["Claude Code", "plan", "2h"], "Plan"],
@@ -95,47 +94,7 @@ test("comments: who, type and age, and the first line", () => {
 });
 
 test("context: the panel's sections", () => {
-  const vm = context(detail, {
-    terminal: null,
-    reason: "No live run terminal",
-    now: NOW,
-    needs: asks,
-  });
-  expect(vm.sub).toBe("working, frozen");
-  expect(vm.agent).toMatchObject({
-    text: "Claude Code needs you",
-    rest: "35m",
-    show: "No live run terminal",
-    cancel: null,
-    hint: "R moves, G shows the agent.",
-  });
-  const none = { empty: true, locked: false, reason: null, base: null };
-  const set = { empty: false, locked: false, reason: null };
-  expect(vm.properties).toEqual([
-    { field: "assignee_user_id", label: "Assignee", value: "cw", ...set, base: null },
-    { field: "reviewers", label: "Reviewers", value: "None", ...none, base: [] },
-    { field: "ticket_type", label: "Type", value: "bug", ...set, base: "bug" },
-    { field: "priority", label: "Priority", value: "None", ...none },
-    { field: "labels", label: "Labels", value: ["Question"], ...set, base: ["Question"] },
-    { field: "conductor_id", label: "Runner", value: "None", ...none, base: "c1" },
-    { field: "recipe", label: "Recipe", value: "matt", ...set, base: "matt" },
-    { field: "time_estimate", label: "Estimate", value: "None", ...none },
-    { field: "time_logged", label: "Spent", value: "None", ...none },
-  ]);
-  expect(vm.relations).toEqual({
-    summary: "0 set",
-    fields: [
-      { field: "parent_id", label: "Parent", value: "None", ...none },
-      { field: "blocked_by", label: "Blocked by", value: "None", ...none, base: [] },
-      { field: "origin", label: "Origin", value: "None", url: null, ...none },
-    ],
-  });
-  expect(vm.code).toEqual({
-    summary: "b",
-    rows: [{ field: "branch_name", label: "Branch", value: "b" }],
-  });
-  expect(vm.links).toEqual([{ title: "MR !91", uri: "u" }]);
-  expect(vm.status).toEqual({ text: "Yes, 35m", form: "unfreeze", label: "Unfreeze..." });
+  const vm = context(detail, { reason: "No live run terminal", now: NOW });
   expect(vm.text).toMatchObject({
     description: "D",
     acceptance: null,
@@ -147,7 +106,7 @@ test("context: the panel's sections", () => {
   ]);
 });
 
-const o = { terminal: null, reason: null, now: NOW };
+const o = { reason: null, now: NOW };
 const run = (state: string, m: number) => ({ state, agent: "claude", started_at: min(m) / 1000 });
 
 test("context: the runs, the newest start first, whatever the server's order", () => {
@@ -179,67 +138,46 @@ test("context: a run's facts leave out what is not known", () => {
   ]);
 });
 
-test("context: properties read like the web; an older server's missing values are None", () => {
-  const value = (ticket: any, field: string) => {
-    const vm = context({ ...detail, ticket: { ...detail.ticket, ...ticket } }, o);
-    const row = [...vm.properties, ...vm.relations.fields].find((p: any) => p.field === field);
-    if (!row) throw new Error(`no row for ${field}`);
-    return row;
-  };
-  expect(value({ priority: 1 }, "priority").value).toBe("High");
-  expect(value({ priority: 2 }, "priority").value).toBe("Medium");
-  expect(value({ priority: 3 }, "priority").value).toBe("Low");
-  expect(value({ priority: 7 }, "priority").value).toBe("7");
-  expect(value({ time_estimate: 28800 }, "time_estimate").value).toBe("8h");
-  expect(value({ time_estimate: 1800 }, "time_estimate").value).toBe("30m");
-  expect(value({ time_estimate: 5400 }, "time_estimate").value).toBe("1h 30m");
-  expect(value({ runnerInfo: { label: "studio-mac" } }, "conductor_id").value).toBe("studio-mac");
-  expect(value({ reviewers: ["pg", "cw"] }, "reviewers").value).toBe("pg, cw");
+test("properties read like the web; an older server's missing values are None", () => {
+  const shown = { runs: [], now: NOW, runner: null, since: null, dot: null };
+  const rowsOf = (ticket: any, more: any = {}) =>
+    propertyParts(ticket, { ...shown, ...more }).flatMap((p: any) => p.rows);
+  const row = (ticket: any, field: string, more: any = {}): any =>
+    rowsOf({ ...detail.ticket, ...ticket }, more).find((p: any) => p.field === field);
+  const value = (ticket: any, field: string) => row(ticket, field).value;
+  expect([1, 2, 3, 7].map((priority) => value({ priority }, "priority"))).toEqual([
+    "High",
+    "Medium",
+    "Low",
+    "7",
+  ]);
   expect(
-    value({ reviewerUsers: [{ uuid: "a", name: "Kim" }], reviewers: ["kim"] }, "reviewers").value,
-  ).toBe("Kim");
-  expect(value({ assigneeUser: { uuid: "a", name: "Kim Lee" } }, "assignee_user_id").value).toBe(
-    "Kim Lee",
-  );
-  expect(value({ time_logged: 5400 }, "time_logged").value).toBe("1h 30m");
-  expect(value({ blockedBy: [{ uuid: "u7", identifier: "SHOP-7" }] }, "blocked_by").value).toBe(
-    "SHOP-7",
-  );
-  expect(value({ parent: "SHOP-7" }, "parent_id").value).toBe("SHOP-7");
-  expect(value({ origin: "https://x.example/1" }, "origin")).toMatchObject({
-    value: "https://x.example/1",
-    url: "https://x.example/1",
+    [28800, 1800, 5400].map((time_estimate) => value({ time_estimate }, "time_estimate")),
+  ).toEqual(["8h", "30m", "1h 30m"]);
+  expect(value({ time_logged: 5400 }, "time_logged")).toBe("1h 30m");
+  expect(value({ reviewers: ["pg", "cw"] }, "reviewers")).toBe("pg, cw");
+  const kim = { uuid: "a", name: "Kim Lee" };
+  expect(value({ reviewerUsers: [kim], reviewers: ["kim"] }, "reviewers")).toBe("Kim Lee");
+  expect(value({ assigneeUser: kim }, "assignee_user_id")).toBe("Kim Lee");
+  expect(row({ parent: "SHOP-7" }, "parent_id")).toMatchObject({ name: "SHOP-7", empty: false });
+  expect(row({ state: "done" }, "labels")).toMatchObject({
+    pick: false,
+    reason: "A closed ticket can no longer be edited.",
   });
-  expect(value({ origin: "Support call" }, "origin")).toMatchObject({
-    value: "Support call",
-    url: null,
-  });
-  expect(value({ state: "done" }, "labels").locked).toBe(true);
-  const bare = context(
-    { ...detail, ticket: { identifier: "OLD-1", state: "working" }, runs: undefined },
-    o,
-  );
-  expect(bare.properties.filter((p: any) => p.field !== "labels").map((p: any) => p.value)).toEqual(
-    Array(8).fill("None"),
-  );
-  expect(bare.relations.fields.map((p: any) => p.value)).toEqual(Array(3).fill("None"));
-  expect(bare.code).toEqual({ summary: "", rows: [] });
-  expect(bare.links).toEqual([]);
-  expect(bare.status).toEqual({ text: "No", form: "freeze", label: "Freeze..." });
+  const bare = rowsOf({ identifier: "OLD-1", state: "working" });
+  expect(bare.filter((r: any) => r.value !== "None").map((r: any) => [r.label, r.value])).toEqual([
+    ["Frozen", "No"],
+  ]);
+  expect(bare.every((r: any) => r.empty === (r.field !== "frozen"))).toBe(true);
 });
 
-test("context: every link, titled by its uri when it has no title", () => {
-  const vm = context(
-    {
-      ...detail,
-      ticket: { ...detail.ticket, links: [{ uri: "a", title: "A" }, { uri: "https://b" }] },
-    },
-    o,
-  );
-  expect(vm.links).toEqual([
-    { title: "A", uri: "a" },
-    { title: "https://b", uri: "https://b" },
-  ]);
+test("Agent: since when it needs somebody, else since when it runs", () => {
+  const age = (since: number | null) =>
+    propertyParts(detail.ticket, { runs: [running], now: NOW, runner: null, since, dot: null })
+      .flatMap((p: any) => p.rows)
+      .find((r: any) => r.field === "agent")?.beside;
+  expect(age(min(35))).toBe("35m");
+  expect(age(null)).toBe("1h");
 });
 
 test("counts: the status", () => {
@@ -288,19 +226,17 @@ test("ticketActions: the web's actions in its order, then the panel's own, with 
     "Change state...",
     "Move to...",
     "Cancel run...",
+    "Blocked by...",
     "Spaces...",
   ]);
+  const keyless = null;
   expect(a.map((x: any) => x.keys ?? null)).toEqual([
-    "E",
-    "X",
-    "F",
-    null,
-    "Y",
-    "G",
-    null,
+    ..."EXF",
+    keyless,
+    ..."YG",
+    keyless,
     "R",
-    null,
-    null,
+    ...[keyless, keyless, keyless],
   ]);
   expect(a.every((x: any) => !x.reason)).toBe(true);
   const by = (k: string): any => a.find((x: any) => x.key === k);
@@ -320,6 +256,23 @@ test("ticketActions: the web's actions in its order, then the panel's own, with 
   expect(by("spaces").action).toEqual(["spaces.open", "ticket", "SHOP-41"]);
 });
 
+test("Blocked by... opens the picker on what blocks it; Open origin is there only with an address", () => {
+  const by = (o: any, k: string): any =>
+    ticketActions(withRuns(o), null).find((x: any) => x.key === k);
+  expect(by({ blockedBy: [{ uuid: "u7", identifier: "SHOP-7" }] }, "blockers").action).toEqual([
+    "ticket.pick",
+    "SHOP-41",
+    "blocked_by",
+    ["SHOP-7"],
+  ]);
+  expect(by({ origin: "https://x.example/1" }, "origin")).toMatchObject({
+    label: "Open origin",
+    action: ["web.open", "https://x.example/1"],
+  });
+  for (const origin of [null, "Support call", "file:///etc"])
+    expect(by({ origin }, "origin")).toBeUndefined();
+});
+
 test("ticketActions: frozen gives Unfreeze and no restart; no active run and no terminal give reasons", () => {
   const a = ticketActions(
     withRuns({ frozen: true, runs: [{ closed: true }] }),
@@ -336,12 +289,13 @@ test("ticketActions: frozen gives Unfreeze and no restart; no active run and no 
   expect(by("edit").reason).toBeFalsy();
 });
 
-test("ticketActions: a closed ticket can be neither edited, cancelled nor restarted", () => {
+test("ticketActions: a closed ticket can be neither cancelled nor restarted; its estimate only once it is done or cancelled", () => {
   for (const o of [{ state: "done" }, { state: "cancelled" }, { closed: true }]) {
     const a = ticketActions(withRuns(o), null);
     const by = (k: string): any => a.find((x: any) => x.key === k);
-    for (const k of ["edit", "cancelTicket", "restart"])
+    for (const k of ["cancelTicket", "restart", "blockers"])
       expect(by(k).reason).toBe("A closed ticket cannot be changed any more.");
+    expect(Boolean(by("edit").reason)).toBe(!o.state);
   }
 });
 
@@ -350,7 +304,7 @@ test("AC7: a closed ticket has no Spaces..., and its menu says what is off", () 
     expect(ticketActions(withRuns(o), null).some((a: any) => a.key === "spaces")).toBe(false);
     const off = ticketMenu(withRuns(o), null).filter((i: any) => i.reason);
     expect(off.map((i: any) => i.label)).toEqual([
-      "Edit...",
+      ...(o.state ? [] : ["Edit..."]),
       "Restart runs...",
       "Cancel run...",
       "Cancel ticket...",
@@ -371,6 +325,7 @@ test("ticketActions follow the panel's placement of actions", async () => {
     state: "Change state",
     move: "Move to",
     cancel: "Cancel run",
+    blockers: "Blocked by",
     spaces: "Spaces",
   };
   const keys = ticketActions(withRuns(), null).map((x: any) => NAMES[x.key]);

@@ -72,7 +72,7 @@ and *Open on the web*, the project's page in bakers.
   `herdr-core`; without one the button is off and says why.
 - **Tab Runs:** the project's tickets with an active run. A press opens the run's terminal in the overlay,
   *Ticket* leads to its ticket.
-- **Tab Properties:** repository, environments and the machines Herdr does not have. The project itself is
+- **Tab Properties:** repository, default branch and environments. The project itself is
   only read here, and the names and values of its variables are never shown.
 
 cmd-K has *Spaces...*, see [Spaces](#spaces).
@@ -91,7 +91,7 @@ tabs beside it, half and half:
   Shells belong to their ticket and come back with it. When the run ends they keep running unseen and return
   with the next run; Close or their own exit ends them. Without a live run the tab lists the earlier runs; a
   click on one shows its result, agent, start, end and duration.
-- **Properties:** every field, relation, link and the agent and runner, edited in place.
+- **Properties:** its fields, its run and its code; a click on a value that can be chosen opens its picker.
 - **Comments:** all of them, by their first line; a click opens the whole text.
 - **Testing**, only with the label `ready-to-test`: the testing instruction and the test links.
 
@@ -132,8 +132,7 @@ This works for your own runners; start and stop also need Herdr to be connected 
 machine. Otherwise the button is off and says why, and another person's settings are text. A runner
 whose project you cannot open is managed on the web or with the `bakers` CLI.
 
-A ticket shows its runner under *Agent and runner* in the tab Properties: a click on the name opens the runner's project.
-While the runner is offline, *Start runner* stands there, and the ticket says when it waits for it.
+A ticket shows its runner in the tab Properties, online or offline, and says when it waits for it.
 cmd-K offers *Start runner* for your offline runners once you type.
 
 ## Machines
@@ -143,8 +142,8 @@ never on its own:
 
 - **From Herdr's list.** *Add a machine* lists every machine you see in bakers with an SSH address, as
   `bb-<name>`; click Add.
-- **From a ticket or a project.** When a runner is on a machine Herdr does not have, *Add <name> to
-  Herdr* stands beside it. If it fails, the reason shows there.
+- **From cmd-K.** Once you type, *Add <name> to Herdr* stands there for each machine Herdr does not
+  have. A message says how it ended.
 
 Herdr's name for a machine may differ from the one in bakers: the mod compares the `machine_id` in the
 machine's `~/.bakers/machine.config.js`, and only that value leaves the machine. A machine's name,
@@ -296,29 +295,26 @@ shows it.
 
 The ticket places its content where the web ticket page does: the canvas zones
 (Description with the Acceptance criteria, Plan, Summary) in the middle, one tab at a time, the
-inspector (Properties with one field per line, Relations and Code, both collapsed under
-a rule with their summary) in the tab Properties, each in the web's order. The web's placement is a copy of
+inspector in the tab Properties, one field per line in three parts (without a heading, Run, Code). The web's placement is a copy of
 bakers-build `next` 5b8874c1 (`tests/fixtures/web-placement.ts`): herdr-app cannot read
 bakers-build in CI, so a later web redesign passes here until that copy is refreshed. Herdr has no
 hover and works by keyboard: D moves to the next tab of the text, as a click on it does, A opens the
 Actions menu, and T moves to the next tab beside the ticket, since Tab moves Herdr's focus. The ticket's actions follow the web's order and keys (E, X, F, Y),
 except Restart runs..., which has no key because R stays Move to...; the panel's own actions
 come after the web's. No text is edited in the mod: title, description and every comment are read-only. The
-inspector's properties are edited as on the web, each pick saved at once: a click on Assignee,
-Reviewers, Type, Priority, Labels, Runner, Recipe, Parent or Blocked by opens its picker (Up,
-Down, Enter, Esc); a list field (Reviewers, Labels, Blocked by) toggles and stays open. The
-field then says Saved, or the server's reason. Runner, Type and Recipe have no clear row: the
-bakers tools cannot empty them. The Labels picker offers the workspace's labels and makes no new
-one. Estimate and Origin are edited in place: a click turns the value into a field, Enter or
-leaving it saves, Esc cancels; the estimate reads 4 (hours), 4:30 or 8h 30m, the origin a full
-http or https URL, and an empty one clears it. Rows are not reached by keyboard: Herdr's
-panel has no focus per row, so a click opens them. Origin opens with Open beside its value; Spent is
-read-only. Before a save the ticket is read again: when the field changed
-meanwhile, nothing is written and the field says so, showing the new value. This is a read,
-then a write, not one atomic step: a change landing between the two is still overwritten. The
-field's note shows for ten seconds. A closed ticket
-takes only Estimate and Origin, once it is done or cancelled, as the server does; its other
-rows are read-only and say why.
+rows under Properties are chosen, never typed: a click on Assignee, Reviewers, Type, Priority,
+Labels, Runner or Recipe opens its picker (Up, Down, Enter, Esc), and each pick is saved at once;
+a list field (Reviewers, Labels) toggles and stays open. The field then says Saved, or the server's
+reason, for ten seconds. Runner, Type and Recipe have no clear row: the bakers tools cannot empty
+them. The Labels picker offers the workspace's labels and makes no new one. Estimate and the parent
+are changed in Edit... (the estimate reads 4 (hours), 4:30 or 8h 30m, an empty one clears it); the
+other rows are only read. Blocked by... in cmd-K opens its picker, and a refused save of it is a
+message, since it has no row. Rows are not reached by keyboard: Herdr's panel has no focus per row,
+so a click opens them. Before a save the ticket is read again: when the field changed meanwhile,
+nothing is written and the field says so, showing the new value. This is a read, then a write, not
+one atomic step: a change landing between the two is still overwritten. Of a closed ticket only the
+estimate can be changed, in Edit..., once it is done or cancelled, as the server takes it; its rows
+say why they are read-only.
 
 Every other difference, one line each (`tests/ticket/placement.test.ts` fails on one that is
 missing here or no longer true):
@@ -333,9 +329,20 @@ missing here or no longer true):
 - `inspector:reviews` — the inspector has no Reviews group: a review is read under Comments
 - `inspector:ticket-overview-sidebar` — the web's addon slot; the mod draws no addons
 - `inspector:billing` — the mod does not read billing
-- `inspector:links` — the web shows links elsewhere; the panel lists every link to open it
-- `inspector:status` — Frozen with Freeze... or Unfreeze..., which the web has in its header
-- `inspector:agent-and-runner` — the live agent's line and Show agent, Move to..., Cancel run...; the ticket's runner, online or offline, with Start runner
+- `inspector:relations` — the epic is a row of Properties; *Blocked by...* and *Open origin* are in cmd-K
+- `inspector:run` — what runs the ticket is a part of its own: Runner, Agent, Recipe, Frozen
+- `inspector:interleaved` — the part Run stands before Code
+- `properties:conductor-id` — the Runner is a row of the part Run
+- `properties:recipe` — the Recipe is a row of the part Run
+- `properties:parent-id` — the Epic, or another parent, is a row of Properties
+- `properties:interleaved` — the Epic stands between Labels and Estimate
+- `run:conductor-id` — see `properties:conductor-id`
+- `run:agent` — the panel's own: the agent of the active run and since when it runs or needs somebody
+- `run:recipe` — see `properties:recipe`
+- `run:frozen` — the web has it in its header
+- `relations:parent-id` — see `properties:parent-id`; it changes in *Edit...*
+- `relations:blocked-by` — *Blocked by...* in cmd-K opens its picker
+- `relations:origin` — *Open origin* in cmd-K; it is set on the web
 - `property-rows:assignee-user-id-reviewers` — one property per line: Assignee and Reviewers do not share a row
 - `property-rows:ticket-type-priority-labels` — one property per line: Type, Priority and Labels do not share a row
 - `property-rows:conductor-id-recipe` — one property per line: Runner and Recipe do not share a row
@@ -360,12 +367,13 @@ missing here or no longer true):
 - `actions:change-state` — the panel's own: the web changes state from its state pill
 - `actions:move-to` — the panel's own: another runner runs the ticket
 - `actions:cancel-run` — the panel's own: cancels the active run only
+- `actions:blocked-by` — the panel's own: its relation has no row
 - `actions:spaces` — the panel's own: opens the worktrees of the ticket's runs as Herdr spaces
 - `edit:assignee` — the inspector's Assignee row sets it; the Edit... dialog has no user picker
 - `edit:reviewers` — the inspector's Reviewers row sets them; the Edit... dialog has no user picker
 - `edit:runner` — Move to... sets the runner
 - `edit:spent` — the bakers tool writes no time spent
-- `edit:labels` — labels are removed with × and added with + under Properties
+- `edit:labels` — the Labels row under Properties opens their picker
 
 ## Data
 

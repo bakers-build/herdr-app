@@ -327,7 +327,14 @@ function resources(
       out.push({
         type: "bb_ticket--bb_ticket",
         id: `parent-${parent.identifier}`,
-        attributes: { identifier: parent.identifier },
+        attributes: { identifier: parent.identifier, title: parent.title ?? null },
+        ...(parent.type
+          ? {
+              relationships: {
+                ticket_type: { data: term("type", parent.type) },
+              },
+            }
+          : {}),
       });
   }
   out.push(...terms.values());

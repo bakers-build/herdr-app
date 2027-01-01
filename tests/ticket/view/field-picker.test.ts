@@ -334,9 +334,7 @@ test("a label toggled in a popup closed before the write answers is written and 
     expect(writes()).toEqual([]);
     expect(ticketRequests()).toBe(1);
     expect(texts(find(list.render(), "row-SHOP-41"))).not.toContain("checkout");
-    expect(find(panel.render(), "label-x-checkout")).toBeUndefined();
-    expect(find(panel.render(), "label-x-Question")).toBeDefined();
-    expect(texts(panel.render())).toContain("Saved");
+    expect(texts(find(panel.render(), "prop-labels"))).toEqual(["Labels", "Question", "Saved"]);
   } finally {
     shop41.labels = LABELS.base;
   }
@@ -372,8 +370,12 @@ test("a save refused after its popup closed says so at the field; the server's v
   await flush();
   await close();
   expect(ticketRequests()).toBe(1);
-  expect(texts(panel.render())).toContain("Labels are locked.");
-  expect(find(panel.render(), "label-x-checkout")).toBeDefined();
+  expect(texts(find(panel.render(), "prop-labels"))).toEqual([
+    "Labels",
+    "Question",
+    "checkout",
+    "Labels are locked.",
+  ]);
 });
 
 test("a refused save closes its own popup, whichever copy ran it", async () => {

@@ -92,173 +92,18 @@ function onTicket() {
   findNode(env.layout, "center").active = "detail-ticket";
 }
 
-test("Agent and runner: the line, three actions and the key hint", async () => {
-  env.terminals = [live("t7", "SHOP-41", { status: "blocked" })];
-  env.agents = [{ address: "t7", since: NOW - 35 * 60000 }];
-  const root = (await panel()).render();
-  const s = find(root, "agent-section");
-  expect(texts(s)).toEqual([
-    "AGENT AND RUNNER",
-    "Claude Code needs you",
-    "on this computer, 35m",
-    "studio-mac runner",
-    "online",
-    "Show agent",
-    "Move to...",
-    "Cancel run...",
-    "R moves, G shows the agent.",
-  ]);
-  for (const id of ["show-agent", "move-to", "cancel-run"]) {
-    expect(find(s, id).calls.h).toEqual([24]);
-    expect(find(s, id).calls.text_size).toEqual([12]);
-  }
-  onTicket();
-  env.calls.length = 0;
-  click(find(s, "show-agent"));
-  expect(await settled()).toEqual(["t7"]);
-});
-
 test("Show agent never opens a tab; it shows the run beside the ticket, also a hidden one, and focuses it", async () => {
   env.shared["bakers.selected"] = "SHOP-56";
   env.shared["bakers.sideHidden"] = true;
   env.terminals = [live("t9", "SHOP-56")];
   const copy = await panel();
   env.calls.length = 0;
-  click(find(copy.render(), "show-agent"));
+  await actions.perform(["ticket.showAgent", "SHOP-56"]);
   expect(runs().some(([c]) => c === "tab.new")).toBe(false);
   expect(await settled()).toEqual(["t9"]);
   expect(findNode(env.layout, "panel").hidden).toBe(false);
   expect(findNode(env.layout, "panel-body").active).toBe("run");
   expect(findNode(env.layout, "center").active).toBe("detail-ticket");
-});
-
-test("without a live run Show agent is disabled and says where the run is", async () => {
-  const tickets = list.map((t) => (t.id === "u41" ? { ...t, claim_machine: "studio-mac" } : t));
-  const away = find((await panel(true, { jsonapi: { tickets } })).render(), "show-agent");
-  expect(away.calls.disabled).toEqual([true]);
-  expect(away.calls.tooltip).toEqual(["The run is on studio-mac, which Herdr is not connected to"]);
-  reset();
-  resetMod();
-  env.terminals = [live("t7", "SHOP-41", { state: "exited" })];
-  const ended = find((await panel()).render(), "show-agent");
-  expect(ended.calls.disabled).toEqual([true]);
-  expect(ended.calls.tooltip).toEqual(["No live run terminal"]);
-});
-
-test("Properties as drawn, one per line; assignee and reviewers come from JSON:API", async () => {
-  const copy = await panel();
-  expect(texts(find(copy.render(), "properties"))).toEqual([
-    "PROPERTIES",
-    "Assignee",
-    "None",
-    "Reviewers",
-    "None",
-    "Type",
-    "bug",
-    "Priority",
-    "Medium",
-    "Labels",
-    "Question",
-    "×",
-    "checkout",
-    "×",
-    "+",
-    "Runner",
-    "studio-mac runner",
-    "Recipe",
-    "matt",
-    "Estimate",
-    "8h",
-    "Spent",
-    "None",
-  ]);
-  click(find(copy.render(), "code-toggle"));
-  expect(findText(copy.render(), "shop-41-checkout-empty-cart").calls.font_family).toEqual([
-    "Spline Sans Mono",
-  ]);
-});
-
-test("an origin with a web address opens with the system's opener", async () => {
-  const copy = await panel();
-  click(find(copy.render(), "relations-toggle"));
-  env.calls.length = 0;
-  click(find(copy.render(), "origin-open"));
-  expect(env.calls.find((c) => c.fn === "exec")?.args).toEqual([
-    "open",
-    ["https://support.example/cases/812"],
-  ]);
-});
-
-test("Type and Recipe open their picker on the value shown", async () => {
-  const copy = await panel();
-  env.calls.length = 0;
-  click(find(copy.render(), "value-ticket_type"));
-  click(find(copy.render(), "value-recipe"));
-  const opened = env.calls.filter((c) => c.fn === "openOverlay").map((c: any) => c.args[0].props);
-  expect(opened).toEqual([
-    { view: "ticket.field-picker", ticket: "SHOP-41", field: "ticket_type", base: "bug" },
-    { view: "ticket.field-picker", ticket: "SHOP-41", field: "recipe", base: "matt" },
-  ]);
-  expect(writes()).toEqual([]);
-});
-
-// Developer live check: the server refuses label changes on a closed ticket, so its panel offers none.
-test("a closed ticket's labels have no × and no +", async () => {
-  const tickets = list.map((t) =>
-    t.identifier === "SHOP-41" ? { ...t, state: "done", closed: true } : t,
-  );
-  const copy = await panel(true, { jsonapi: { tickets } });
-  const root = copy.render();
-  expect(findText(root, "Question")).toBeDefined();
-  expect(find(root, "label-add")).toBeUndefined();
-  expect(find(root, "label-x-Question")).toBeUndefined();
-});
-
-test("a label's × removes it at once; + opens the Labels picker", async () => {
-  const copy = await panel();
-  env.calls.length = 0;
-  click(find(copy.render(), "label-x-checkout"));
-  await flush();
-  expect(writes()).toEqual([
-    ["bakers_ticket_update", { ticket: "SHOP-41", labels_remove: ["checkout"] }],
-  ]);
-  env.calls.length = 0;
-  click(find(copy.render(), "label-add"));
-  expect(env.calls.find((c) => c.fn === "openOverlay")?.args[0]).toEqual({
-    mod: "bakers",
-    props: {
-      view: "ticket.field-picker",
-      ticket: "SHOP-41",
-      field: "labels",
-      base: ["Question", "checkout"],
-    },
-    kind: "popup",
-    width: 280,
-  });
-  env.calls.length = 0;
-  await actions.perform(["ticket.labels", "SHOP-41", { labels_add: ["ui"] }]);
-  expect(writes()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", labels_add: ["ui"] }]]);
-});
-
-test("Unfreeze..., Move to... and Cancel run... ask first and send nothing", async () => {
-  const copy = await panel();
-  env.calls.length = 0;
-  click(find(copy.render(), "unfreeze"));
-  click(find(copy.render(), "cancel-run"));
-  click(find(copy.render(), "move-to"));
-  const opened = env.calls.filter((c) => c.fn === "openOverlay").map((c: any) => c.args[0].props);
-  expect(opened[0]).toMatchObject({ view: "dialog", form: "unfreeze", ticket: "SHOP-41" });
-  expect(opened[1]).toMatchObject({ view: "dialog", form: "cancel", ticket: "SHOP-41" });
-  expect(opened[2]).toMatchObject({ view: "ticket.actions", ticket: "SHOP-41", page: "move" });
-  expect(env.calls.filter((c) => c.fn === "openOverlay")[2].args[0]).toEqual({
-    mod: "bakers",
-    props: { view: "ticket.actions", ticket: "SHOP-41", page: "move" },
-    kind: "window",
-    key: "bakers.actions",
-    width: 480,
-    height: 490,
-  });
-  expect(writes()).toEqual([]);
 });
 
 const markdownOf = (node: any) => {
@@ -289,16 +134,6 @@ test("AC4: after a refresh, the panel shows the newest acceptance", async () => 
   } finally {
     read.u41.comments = before;
   }
-});
-
-test("a click on a link opens it with the system's opener", async () => {
-  const copy = await panel();
-  env.calls.length = 0;
-  click(find(copy.render(), "link-0"));
-  expect(env.calls.find((c) => c.fn === "exec")?.args).toEqual([
-    "open",
-    ["https://git.example/acme/shop/merge_requests/91"],
-  ]);
 });
 
 /** Holds the answers to reads of one ticket (by UUID) until `release` runs; the rest is served as before. */
@@ -432,7 +267,7 @@ async function withDocuments<T>(fn: () => Promise<T>) {
   }
 }
 
-test("the tabs draw the canvas zones in the placement's order, then the inspector its groups", async () => {
+test("the tabs draw the canvas zones in the placement's order, each once", async () => {
   await withDocuments(async () => {
     const copy = await panel();
     const drawn: string[] = [];
@@ -440,16 +275,14 @@ test("the tabs draw the canvas zones in the placement's order, then the inspecto
       left.chooseLeft("ticket", tab);
       walk(copy.render(), (n: any) => {
         const id = n?.calls?.id?.[0];
-        if (/^(zone|group)-/.test(id ?? "") && !drawn.includes(id)) drawn.push(id);
+        if (/^zone-/.test(id ?? "") && !drawn.includes(id)) drawn.push(id);
       });
     }
     const zones = drawn.filter((id) => id.startsWith("zone-"));
-    const groups = drawn.filter((id) => id.startsWith("group-"));
-    expect([...zones, ...groups]).toEqual([
+    expect(zones).toEqual([
       ...[...PANEL_PLACEMENT.canvas, ...PANEL_PLACEMENT.documents].map(
         (i: string) => `zone-${slug(i)}`,
       ),
-      ...PANEL_PLACEMENT.inspector.map((i: string) => `group-${slug(i)}`),
     ]);
   });
 });
@@ -470,34 +303,6 @@ test("the middle holds no input and no button that edits", async () => {
   const kinds: string[] = [];
   walk((await panel()).render(), (n) => kinds.push(n.kind));
   expect(kinds.filter((k) => /input|textarea/i.test(k))).toEqual([]);
-});
-
-test("Code shows branch and base; every link opens; Status says Frozen", async () => {
-  await withDocuments(async () => {
-    const root = (await panel()).render();
-    expect(texts(find(root, "group-code"))).toEqual(["CODE", "shop-41-checkout-empty-cart · main"]);
-    expect(texts(find(root, "group-links"))).toEqual(["LINKS", "MR !91"]);
-    expect(texts(find(root, "group-status"))).toEqual([
-      "STATUS",
-      "Frozen",
-      "Yes, 35m",
-      "Unfreeze...",
-    ]);
-  });
-});
-
-test("F4: Properties are drawn in the placement's order of fields", async () => {
-  const { context } = await import("../../../mods/bakers/ticket/presenter/context.js");
-  const copy = await panel();
-  const props = context(copy.inner.doc.detail, {
-    terminal: null,
-    reason: null,
-    now: Date.now(),
-  }).properties;
-  expect(props.map((p: any) => p.field)).toEqual(PANEL_PLACEMENT.properties);
-  const labels = props.map((p: any) => p.label);
-  const drawn = texts(find(copy.render(), "properties")).filter((t) => labels.includes(t));
-  expect(drawn).toEqual(labels);
 });
 
 test("a change made elsewhere in the mod shows in the panel once its ticket is read", async () => {
@@ -638,22 +443,4 @@ test("the panel rests while nothing changes", async () => {
   signals.signal();
   await flush();
   expect(signals.version()).toBe(v + 1);
-});
-
-test("a label's removal is over only once the ticket was read after it", async () => {
-  const copy = await panel();
-  let release = () => {};
-  const gate = new Promise<void>((r) => (release = r));
-  const serve = env.fetch;
-  env.fetch = async (url: string, opts?: any) => {
-    if (writes().length && url.includes("/bb_ticket/bb_ticket/u41")) await gate;
-    return serve(url, opts);
-  };
-  click(find(copy.render(), "label-x-checkout"));
-  await flush();
-  expect(writes()).toHaveLength(1);
-  expect(copy.inner.saving.has("labels")).toBe(true);
-  release();
-  await flush();
-  expect(copy.inner.saving.size).toBe(0);
 });

@@ -18,8 +18,6 @@ export class TicketDocument {
   failure = null;
   /** @type {import("../../core/errors.js").Failure | null} why the last body could not be read */
   bodyFailure = null;
-  /** @type {Set<string>} the inspector's collapsed groups shown open (relations, code) */
-  disclosed = new Set();
 
   /** @param {string} id */
   constructor(id) {

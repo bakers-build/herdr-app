@@ -192,6 +192,10 @@ export function register() {
   define("form", "restart", { build: restartForm });
   define("form", "edit", { build: ticketEditForm });
   define("action", "ticket.open", { run: (/** @type {string} */ id) => openTicket(id) });
+  define("action", "ticket.pick", {
+    run: (/** @type {string} */ ticket, /** @type {string} */ field, /** @type {any} */ base) =>
+      openRoute("ticket.field-picker", { ticket, field, base }),
+  });
   define("action", "ticket.classify", { run: classify });
   define("action", "ticket.labels", { run: labels });
   // the "..." entry and the other menus: like the tree's R, nothing while a refresh is open

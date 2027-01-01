@@ -48,7 +48,7 @@ export function actions(id) {
 }
 
 /** Whether its run needs somebody or goes on; null without one. @param {string} id @param {any} d */
-function dotOf(id, d) {
+export function dotOf(id, d) {
   const needs = needsYou(id, d.ticket.id);
   const run = activeRun(d.runs ?? []);
   if (!needs && !run) return null;

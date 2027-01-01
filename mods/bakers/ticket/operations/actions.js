@@ -1,12 +1,12 @@
 // ticket/operations/actions: a ticket's actions, the one list its Actions menu (presenter/head.js), the ticket view's
 // keys and the actions palette read: the web ticket page's actions in its order (Edit, Cancel
 // ticket, Freeze, Restart runs, Copy), then the panel's own (Show agent, Change state, Move to,
-// Cancel run, and Spaces, which a closed ticket does not have); ticket/placement.js names the order. A reason says why an action cannot run now.
-import { activeRun, CLOSED_REASON, isClosed } from "../rules.js";
+// Cancel run, Blocked by, Open origin when there is one, and Spaces, which a closed ticket does not have); ticket/placement.js names the order. A reason says why an action cannot run now.
+import { activeRun, CLOSED_REASON, fieldEditable, fieldValue, isClosed } from "../rules.js";
 
 /**
  * @typedef {{ key: "edit" | "cancelTicket" | "freeze" | "restart" | "copy" | "agent" | "state"
- *   | "move" | "cancel" | "spaces", label: string, keys?: string, reason?: string | null, step?: "state",
+ *   | "move" | "cancel" | "blockers" | "origin" | "spaces", label: string, keys?: string, reason?: string | null, step?: "state",
  *   action?: any[] }} TicketAction
  */
 
@@ -24,7 +24,7 @@ export function ticketActions(detail, showReason) {
       key: "edit",
       label: "Edit...",
       keys: "E",
-      reason: closed,
+      reason: fieldEditable(tk, "time_estimate") && CLOSED_REASON, // a done one still takes an estimate
       action: ["form.open", "edit", { ticket: id }],
     },
     {
@@ -67,6 +67,21 @@ export function ticketActions(detail, showReason) {
       reason: activeRun(detail.runs) ? null : "No active run",
       action: ["form.open", "cancel", { ticket: id }],
     },
+    {
+      key: "blockers",
+      label: "Blocked by...",
+      reason: closed,
+      action: ["ticket.pick", id, "blocked_by", fieldValue(tk, "blocked_by")],
+    },
+    ...(/^https?:\/\//.test(tk.origin ?? "")
+      ? [
+          {
+            key: /** @type {const} */ ("origin"),
+            label: "Open origin",
+            action: ["web.open", tk.origin],
+          },
+        ]
+      : []),
     ...(closed
       ? []
       : [

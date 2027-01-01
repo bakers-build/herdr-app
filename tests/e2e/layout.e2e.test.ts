@@ -49,6 +49,7 @@ const SIZE = { width: 1240, height: 900 };
  *  a copy of the mod, so each part has a key of its own. */
 const PROBE_JS = `import { setShared } from "herdr";
 export { setShared };
+export const stripName = (id) => (id === "side-tabs" ? "side" : id.replace("-tabs", "-left"));
 export const probe = (name) => (e) =>
   setShared("${PROBE}/" + name, {
     at: Math.round(e.position.x) + "/" + Math.round(e.position.y),
@@ -73,10 +74,13 @@ const PATCHES: Record<string, [string, string][]> = {
     [".id(`space-${r.runner}`)", at('"space-" + r.label + (there ? "-show" : "-open")')],
   ],
   "shell/view/head.js": [['.id("head")', at('"head"')]],
-  "ui/components/actions-button.js": [['.id("actions")', at('"actions"')]],
+  // one element has one such listener: the button's own shares its box too
+  "ui/components/actions-button.js": [
+    ["buttonAt(/** @type {any} */ (e.bounds))", ' || probe("actions")(e)'],
+  ],
   "ui/components/tab-strip.js": [
-    [".id(id)", at('id === "side-tabs" ? "side" : id.replace("-tabs", "-left")')],
-    [".id(`${part}-${tab.id}`)", at('(part === "side-tab" ? "side/" : "left/") + tab.id')],
+    [".id(id)", at("stripName(id)")],
+    [".id(`${part}-${tab.id}`)", at('stripName(id) + "/" + tab.id')],
   ],
   "shell/view/tabs.js": [
     [`.id(\`object-\${o.kind}-\${o.id}\`)`, at('"tab-" + o.id')],
@@ -121,7 +125,11 @@ function patchedTree(): string {
       code = parts.join(text + more);
     }
     const up = "../".repeat(file.split("/").length - 1);
-    writeFileSync(path, `import { probe, setShared } from "${up}probe.js";\n${code}`);
+    // only what the patches name: a file may have a setShared of its own
+    const names = ["probe", "setShared", "stripName"].filter((name) =>
+      patches.some(([, more]) => more.includes(`${name}(`)),
+    );
+    writeFileSync(path, `import { ${names.join(", ")} } from "${up}probe.js";\n${code}`);
   }
   return tree;
 }
@@ -872,14 +880,14 @@ describe.skipIf(!ON)("the tree layout", () => {
     click(560, 600);
     type("ab");
     await until("the typed text", () => talk.typed() === "ab");
-    await press("left/overview");
+    await press("project-left/overview");
     await shows("project-overview");
     await boxes("project-panel");
     await Bun.sleep(700);
     type("12"); // the covered terminal hears nothing
     await Bun.sleep(800);
     expect(talk.typed()).toBe("ab");
-    await press("left/conversation");
+    await press("project-left/conversation");
     await shows("thread-stack");
     await Bun.sleep(700);
     expect(terminalsIn(win.home, "thread-stack")).toContain(terminal); // it was live all the time

@@ -3,7 +3,7 @@
 // (request): Herdr ends a closed copy's tasks, so the other window task runs `hc machine add`. Every
 // change moves shared bakers.machineAdds, so every copy redraws. Without a click nothing is added to
 // Herdr's machines, and nothing is ever removed.
-import { checking, hc, setShared, shared } from "herdr";
+import { checking, hc, notify, setShared, shared } from "herdr";
 import { perform } from "../core/actions.js";
 import { sshHosts } from "./address.js";
 import { addLine, hasLine, hostNames, LINE, writeHosts } from "./ssh.js";
@@ -59,7 +59,7 @@ export async function follow() {
 }
 
 /**
- * The button that adds a machine; null when Herdr has it, it is this computer, it has no usable
+ * What adds a machine (cmd-K); null when Herdr has it, it is this computer, it has no usable
  * address, or that is not known yet.
  * @param {string | null | undefined} uuid
  */
@@ -79,6 +79,12 @@ export function offer(uuid) {
   };
 }
 
+/** Every machine that can be added. */
+export const offers = () =>
+  getMachines()
+    .machines.map((m) => offer(m.uuid))
+    .filter((o) => o !== null);
+
 /** Whether the ssh config still lacks the line, with machines to show. */
 export const lineMissing = () => line === false && sshHosts(getMachines().machines).size > 0;
 
@@ -88,7 +94,7 @@ export async function allow() {
   line = true;
 }
 
-/** The click on the button: asks for the line first when it is missing. @param {string} uuid */
+/** The row was chosen: asks for the line first when it is missing. @param {string} uuid */
 export function request(uuid) {
   if (line !== true) return perform(["form.open", "machine-include", { machine: uuid }]);
   if (adds.get(uuid)?.error === null) return;
@@ -125,6 +131,13 @@ async function run(uuid) {
   }
 }
 
+/** The palette it was asked in is gone by then. @param {string} uuid @param {string | null} error */
+function tell(uuid, error) {
+  const name = machineOf(uuid)?.name ?? "The machine";
+  if (error === null) notify({ title: `${name} was added to Herdr`, level: "success" });
+  else notify({ title: `${name} was not added to Herdr`, body: error, level: "error" });
+}
+
 /** The window task: starts what was asked for, side by side: a machine may be slow to answer. */
 export async function serveAdds() {
   const now = Date.now();
@@ -135,6 +148,7 @@ export async function serveAdds() {
         if (error === null) adds.delete(uuid);
         else add.error = error;
         touch();
+        tell(uuid, error);
       };
       if (add.error !== null) return;
       if (add.at === null) {

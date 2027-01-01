@@ -60,7 +60,7 @@ mods/bakers/
                                   filter, sort, group, pager), query (a server list's query),
                                   lookup (findList: a list by key, "id:arg" passes args)
   ui/        framework drawing  generic drawing, knows no entity
-    components/                   button, chip, dot, pill, text, status-line, pager, markdown,
+    components/                   button, chip, dot, pill, text, property, pager, markdown,
                                   menu, state, related, terminal-bar
     form/                         drawing forms: inputs, the inline form, the dialog frame,
                                   field (an object's fields edited in place, one at a time)
@@ -118,7 +118,7 @@ mods/bakers/
                                   state menu, the "..." menu
     view/                         tree (the sidebar), filter (its dropdown), context (the middle),
                                   follower (what the views of the open ticket share), document (its document and keys),
-                                  canvas; the tabs: runs, properties (inspector, inline-field),
+                                  canvas; the tabs: runs, properties (inspector),
                                   comments, testing, project-runs; run (the run area's header),
                                   run-bar and comment (overlays), status,
                                   actions (the cmd-K palette, also cmd-shift-O and Move to),
@@ -210,7 +210,6 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `left.tab` | e.g. `conversation`, `overview`, `description`, `plan`, `summary` | `{ of, order, label(id), shown?(id), child? }`: a tab above the open object's own content (`core/left.js`); `child` is the block that shows it in the kind's stack `<kind>-body`, without one the kind's own view draws what is chosen | `thread`, `project`, `ticket` |
 | `side.tab` | e.g. `threads`, `runs`, `run`, `properties` | `{ of, order, label(id), count?(id), route, shown?(id), child?(id) }`: a tab beside an open object of the kind `of`; `count` is its badge, none for 0; `route` is drawn below the tabs, unless `child(id)` names another child of the panel's stack (`run`: the live terminal) | `thread`, `ticket`, `project` (`project-properties`) |
 | `layout.area` | `ticket.run`, `thread.main` | `{ label, stack, parent, column?(), fixed?, want() }`: a place in the layout for live terminals (`core/areas.js`) | `ticket`, `thread` |
-| `manage.related` | `project-machines` | `{ of, label, rows(id), order?, optional?, state?(id) → { loaded, error }, open?(id), retry?, tool?(id) → { label, action, reason } }`: a list another module adds to the details of `of` (`projects`: the open project); an `optional` one is not drawn without rows; a row opens with the action `open(id)` and is no link without it; with `state` it says Loading…, None or the failure, whose Retry performs the action `retry`; `tool` is the button in the section's head, and a row may carry `tools` (buttons) and a `reason`; a button with a `reason` is off and says it | `runner` |
 | `project.action` | `new-ticket`, `new-thread`, `web` | `{ order, label, keys?, separator?, of(uuid) → { action, reason } }`: an entry of the open project's Actions menu, which performs `action`; with a `reason` (else null) it is off and says it | `ticket`, `thread`, `project` |
 | `spaces.of` | `project`, `ticket` | `{ title(id), rows(id) → SpaceRow[], empty(id), controls, read?(id, first), failed?(id), opening?(id) }`: the rows of the modal Spaces for one kind of object (`runner/presenter/spaces.js`); `empty` says why there is none; with `controls` a row also starts, stops and sets up its runner; `read` has the object read when what is known of it is old, as the modal opens (`first`) and after every change; `failed` says why that read failed; `opening` runs before a space is made or shown, not when it is refused | `runner`, `ticket` |
 | `palette.rows` | e.g. `runner.start`, `machine.include`, `shell.spaces` | `{ group?, rows(query) → { key, label, reason?, action }[] }`: rows of the actions palette under `group`, else under Bakers | `runner`, `machine`, `shell` |
@@ -232,11 +231,10 @@ A type is any string. The registry knows none of them. The types the mod uses:
   starts it with `init`, draws it with `render` (an element or an array of them) and stops it with
   `close`. A click on the status block runs the first item whose view has `click()`. `shell.head` draws the
   header of the open object, `shell.left` the tabs above its content, `shell.side` and `shell.side-body` the tabs beside the open object and the chosen one's view.
-- `project/presenter/head.js` lists every `project.action`, `project/view/properties.js` draws every
-  `manage.related` of `projects` (`ui/components/related.js`). So the project module names neither tickets
+- `project/presenter/head.js` lists every `project.action`. So the project module names neither tickets
   nor runners.
-- **A later module joins a project** through these: `side.tab` (a tab beside it), `manage.related` (a
-  list in its Properties), `project.action` (an entry of its Actions menu), `left.tab` (a tab above its content) and `layout.area` (a live terminal).
+- **A later module joins a project** through these: `side.tab` (a tab beside it),
+  `project.action` (an entry of its Actions menu), `left.tab` (a tab above its content) and `layout.area` (a live terminal).
 - `shell.status` also starts every `window.task` (now, and every `every` ms if it has one) and runs
   the key commands through `command`. One command is its own, `bakers.work`: it takes the work an
   overlay left (see Who loads, and when).
@@ -560,8 +558,8 @@ alone. The address comes from the server and reaches the file only through `pars
 `~/.ssh/config` gets one line, `Include bakers-machines`, on top (below a `Host` it would belong to that
 one), and only from the dialog that shows it; `writeTextFile` refuses when the file changed since it was
 read, and a link is not touched. A missing file is made with `umask 077`, since ssh refuses a config
-others may write. `offer(uuid)` is the one answer to "is there a button": the ticket and the project's
-list *Machines not in Herdr* draw it.
+others may write. `offer(uuid)` is the one answer to "can it be added"; cmd-K lists them (`offers`), and a
+message says how it ended.
 
 ## The rules
 

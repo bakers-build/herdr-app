@@ -158,27 +158,18 @@ test("Properties without a project says so; R there reads the project again", as
   expect(environmentReads()).toBe(before + 1);
 });
 
-test("AC14: repository and environments in Properties; no runners, no tickets", async () => {
+test("Properties: repository, default branch and the environments; no runners, no tickets", async () => {
   const copy = await opened();
   const root = copy.side();
-  expect(find(root, "project-description")).toBeUndefined();
-  expect(section(root, "project-repository")).toEqual([
-    "REPOSITORY",
-    "git@git.example:acme/shop.git",
-    "Default branch: main",
-  ]);
-  expect(section(root, "project-environments")).toEqual([
-    "ENVIRONMENTS",
-    "live",
-    "production",
-    "main",
+  expect(section(root, "prop-repository")).toEqual(["Repository", "git@git.example:acme/shop.git"]);
+  expect(section(root, "prop-branch")).toEqual(["Default branch", "main"]);
+  expect(section(root, "part-environments")).toEqual(["Environments"]);
+  expect(section(root, "environment-e1")).toEqual([
+    "live · production · main",
     "https://shop.example",
-    "stage",
   ]);
-  expect(find(root, "related-project-runners")).toBeUndefined();
-  expect(texts(root).join()).not.toMatch(/runner|cw-macbook/i);
-  expect(find(root, "related-project-tickets")).toBeUndefined();
-  expect(texts(root)).not.toContain("Show tickets");
+  expect(section(root, "environment-e2")).toEqual(["stage"]);
+  expect(texts(root).join()).not.toMatch(/runner|cw-macbook|Show tickets|The shop of acme/i);
   expect(JSON.stringify(texts(root))).not.toContain("hush");
 });
 
@@ -204,8 +195,9 @@ test("AC6: nothing held reads None", async () => {
   const copy = await opened({ projects: [bare], environments: [], tickets: [], runners: [] });
   const root = copy.side();
   expect(section(copy.middle(), "project-description")).toEqual(["DESCRIPTION", "None"]);
-  expect(section(root, "project-repository")).toEqual(["REPOSITORY", "None"]);
-  expect(section(root, "project-environments")).toEqual(["ENVIRONMENTS", "None that you can see"]);
+  expect(section(root, "prop-repository")).toEqual(["Repository", "None"]);
+  expect(section(root, "prop-branch")).toEqual(["Default branch", "None"]);
+  expect(section(root, "project-environments")).toEqual(["None that you can see"]);
 });
 
 test("AC6: a field the server leaves out reads Not readable for you", async () => {
@@ -215,10 +207,7 @@ test("AC6: a field the server leaves out reads Not readable for you", async () =
     "DESCRIPTION",
     "Not readable for you",
   ]);
-  expect(section(copy.side(), "project-repository")).toEqual([
-    "REPOSITORY",
-    "Not readable for you",
-  ]);
+  expect(section(copy.side(), "prop-repository")).toEqual(["Repository", "Not readable for you"]);
 });
 
 test("AC10: Open on the web opens the project's page", async () => {
@@ -249,7 +238,7 @@ test("AC11: the project's read fails alone, with Retry", async () => {
   expect(texts(root)).not.toContain("None");
   const side = copy.side();
   expect(section(side, "project-failure")).toEqual(["HTTP 500: bb_project/bb_project/p1", "Retry"]);
-  expect(section(side, "project-environments")).toContain("live");
+  expect(section(side, "project-environments")).toContain("live · production · main");
   heal();
   click(find(find(side, "project-failure"), "retry"));
   await flush();
@@ -265,7 +254,6 @@ test("AC11: the environments' read fails alone, keeping what was read before", a
   await show();
   let root = copy.side();
   expect(section(root, "project-environments")).toEqual([
-    "ENVIRONMENTS",
     "HTTP 500: bb_environment/bb_environment",
     "Retry",
   ]);
@@ -273,16 +261,15 @@ test("AC11: the environments' read fails alone, keeping what was read before", a
   heal();
   click(find(find(root, "project-environments"), "retry"));
   await flush();
-  expect(section(copy.side(), "project-environments")).toContain("live");
+  expect(section(copy.side(), "project-environments")).toContain("live · production · main");
   intercept("/bb_environment/", broken);
   key(copy.middle(), "r");
   await flush();
   root = copy.side();
-  expect(section(root, "project-environments").slice(0, 4)).toEqual([
-    "ENVIRONMENTS",
+  expect(section(root, "project-environments").slice(0, 3)).toEqual([
     "HTTP 500: bb_environment/bb_environment",
     "Retry",
-    "live",
+    "live · production · main",
   ]);
 });
 
@@ -355,55 +342,6 @@ test("AC5: the panel follows the list's selection; a project moved on from does 
   expect(texts(copy.middle())).not.toContain("The shop of acme");
 });
 
-test("the poll redraws when another module's rows change", async () => {
-  const copy = await opened();
-  const { define }: any = await import("../../mods/bakers/core/registry.js");
-  const rows: any[] = [];
-  define("manage.related", "gadgets", { of: "projects", label: "Gadgets", rows: () => rows });
-  let notified = 0;
-  const poll = () => {
-    for (const timer of env.timers.filter((x) => x.every && x.ms === 300))
-      timer.fn({ notify: () => notified++, spawn() {} });
-  };
-  poll();
-  notified = 0;
-  poll();
-  expect(notified).toBe(0);
-  rows.push({ id: "g1", label: "Gadget one", note: "on" });
-  poll();
-  expect(notified).toBe(1);
-  expect(section(copy.side(), "related-gadgets")).toContain("Gadget one");
-});
-
-test("a machine of its runners that Herdr does not have shows once, with its button", async () => {
-  const FW = "0b7c1f0e-1111-4222-8333-444455556666";
-  const on = { machineId: FW, project: "p1" };
-  const copy = await opened({
-    runners: [
-      { ...RUNNERS[0], ...on },
-      { ...RUNNERS[1], ...on },
-      { ...RUNNERS[2], project: "p2" },
-    ],
-    machines: [{ ...MACHINES[0], id: FW, address: "ssh://cw@fw" }, MACHINES[2]],
-  });
-  const row = () => section(copy.side(), "related-project-machines");
-  expect(find(copy.side(), "related-project-machines")).toBeUndefined(); // worker is it
-  env.machines = [{ name: null, layout: "ready" }];
-  const h = sshHome();
-  h.put(h.config, "Include bakers-machines\n");
-  await adds.follow();
-  const shown = ["Machines not in Herdr", "cw-framework", "Not in Herdr"];
-  expect(row()).toEqual([...shown, "Add cw-framework to Herdr"]);
-  expect(find(copy.side(), `related-${FW}`).calls.on_click).toBeUndefined(); // opens nothing
-  env.hc = () => ({ code: 1, stdout: "", stderr: '{"error":{"message":"cannot reach it"}}' });
-  click(find(copy.side(), `related-${FW}-add`));
-  await flush();
-  expect(row()).toEqual([...shown, "Connecting…"]);
-  await adds.serveAdds();
-  expect(row()).toEqual([...shown, "cannot reach it", "Add cw-framework to Herdr"]);
-  h.remove();
-});
-
 // What modules let one do with a project (project.action) stands in the header's Actions menu.
 const NO_RUNNER = "You have no runner in this project whose executor is herdr-core";
 test("the menu holds what modules add, with the reason where it cannot run", async () => {
@@ -431,16 +369,6 @@ test("Spaces... of the project in front stands in cmd-K, also without a runner",
     "project",
     "p1",
   ]);
-});
-
-test("R in Properties also reads the runners again, whose machines stand there", async () => {
-  const copy = await opened();
-  const reads = () => fetched().filter((u) => u.includes("/bb_conductor/")).length;
-  const before = reads();
-  key(copy.side(), "r");
-  await flush();
-  await runners.serveRequested();
-  expect(reads()).toBeGreaterThan(before);
 });
 
 test("the project's tabs take the keyboard when it is asked to, once, and only in front", async () => {

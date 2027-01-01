@@ -1,7 +1,7 @@
 // The Edit... dialog (the web edit form's fields the panel can write: Estimate, Parent, Type,
 // Recipe) and the Restart runs... dialog (HERDRAPP-50 AC8).
 import { beforeEach, expect, test } from "bun:test";
-import { activeSpace, backend, read, resetMod } from "../../fixtures/shop";
+import { activeSpace, backend, list, read, resetMod } from "../../fixtures/shop";
 import {
   click,
   env,
@@ -59,13 +59,20 @@ test("Edit... opens with the ticket's estimate, parent, type and recipe, in the 
   expect(find(root, "recipe-matt").calls.font_weight).toEqual([600]);
 });
 
-test("Edit... on a closed ticket says it cannot be changed and writes nothing", async () => {
+test("Edit... on a done ticket has only the estimate, which the server still takes", async () => {
   const copy = await open({ view: "dialog", form: "edit", ticket: "SHOP-49" });
   const root = copy.render();
-  expect(texts(root).join(" ")).toContain("A closed ticket cannot be changed any more.");
-  expect(copy.inner.inputs?.input?.("estimate")).toBeFalsy();
-  key(root, "escape");
-  await flush();
+  expect(copy.inner.inputs.input("parent")).toBeUndefined();
+  expect(find(root, "type-bug")).toBeUndefined();
+  copy.inner.inputs.input("estimate").type("2h");
+  await save(copy);
+  expect(writes()).toEqual([["bakers_ticket_update", { ticket: "SHOP-49", time_estimate: 7200 }]]);
+});
+
+test("Edit... on a ticket closed in another state says it cannot be changed", async () => {
+  const tickets = list.map((t: any) => (t.id === "u41" ? { ...t, closed: true } : t));
+  const copy = await edit({ jsonapi: { tickets } });
+  expect(texts(copy.render()).join(" ")).toContain("A closed ticket cannot be changed any more.");
   expect(writes()).toEqual([]);
 });
 

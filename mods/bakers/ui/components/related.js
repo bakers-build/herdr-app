@@ -1,7 +1,6 @@
-// ui/components/related: the lists other modules add to an object's detail, in their order
-// (registry type manage.related: { of, label, order?, rows(id), open?(id), state?(id), retry?,
-// tool?(id), optional? }). A click performs open(row id); without `open` a row is no link.
-// An `optional` list without rows is not drawn. `state` is { loaded, error }: with it a list still loading or failed says so, never "None"; Retry
+// ui/components/related: a list that belongs to an open object, such as its runs: { id, label, rows(id),
+// open?(id), state?(id), retry?, tool?(id) }. A click performs open(row id); without `open` a row is no
+// link. `state` is { loaded, error }: with it a list still loading or failed says so, never "None"; Retry
 // performs `retry`, and rows read before stay below the error. `tool` is a button beside the label,
 // { label, action, reason }: with a reason it is disabled and says it. A row is { id, label, note,
 // reason?, tools? }: with a reason it is no link and shows it; its `tools` are buttons of its own,
@@ -10,7 +9,6 @@ import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
-import { all } from "../../core/registry.js";
 import { row, space, tokens, type } from "../theme.js";
 import { button } from "./button.js";
 import { failureView } from "./state.js";
@@ -124,10 +122,3 @@ export function relatedPage(list) {
     .bg(t.surface)
     .when(Boolean(list), (el) => el.child(list.flex_none()));
 }
-
-/** The related lists of an object. @param {string} of the object's list @param {string} id
- *  @returns {any[]} */
-export const related = (of, id) =>
-  all("manage.related")
-    .filter((r) => r.of === of && !(r.optional && !r.rows(id).length))
-    .map((r) => relatedList(r, id));

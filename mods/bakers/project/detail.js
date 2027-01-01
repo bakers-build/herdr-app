@@ -1,8 +1,6 @@
 // project/detail: what the open project reads beyond the list: the project itself and its
 // environments. The two reads are apart, so each lands and fails on its own. What an earlier read
 // gave stays during a reload and beside its error. The middle and the tab Properties draw the same reads.
-import { perform } from "../core/actions.js";
-import { all } from "../core/registry.js";
 import { signal } from "../core/signal.js";
 import { asDetail } from "./model.js";
 import { listEnvironments, readProject } from "./repository.js";
@@ -93,13 +91,4 @@ export function loadProject(uuid) {
   const read = getDetails().load(uuid, signal);
   signal(); // its parts say Loading…
   return read;
-}
-
-/** The lists other modules add to a project. */
-export const contributed = () => all("manage.related").filter((r) => r.of === "projects");
-
-/** Reads the project and what the other modules show of it again. @param {string} uuid */
-export async function refreshProject(uuid) {
-  for (const r of contributed()) if (r.retry) void perform(r.retry);
-  await loadProject(uuid);
 }

@@ -1,17 +1,15 @@
-// ticket/fields: the inspector's fields edited in place, as the web edits them: what each picker
+// ticket/fields: the fields of a ticket one chooses, as the web does: what each picker
 // offers (PICKS, fieldOptions), and saveField, which writes one change at once. Before writing it
 // reads the ticket fresh and refuses when the field's server value is no longer the one shown
 // (R10). Its outcome, "Saved" or why not, is published as shared bakers.fieldNote
 // ({ ticket, field, text, error, at }) for the panel to show at the field: a picker is its own
 // mod copy (an overlay), so the note crosses copies. Then the ticket is read again, which
 // reloads the panel. No drawing.
-import { shared } from "herdr";
+import { notify, shared } from "herdr";
 import { classify } from "../core/errors.js";
 import { share } from "../core/signal.js";
 import * as commands from "./commands.js";
 import { byName, noValues } from "./filter.js";
-import { parseEstimate } from "./form/edit.js";
-import { estimateText } from "./presenter/context.js";
 import { listRunners, searchTickets } from "./repository.js";
 import { CLOSING, fieldValue, RECIPES, TYPES } from "./rules.js";
 import { getStore, ready, requestTicket } from "./store.js";
@@ -118,40 +116,6 @@ export async function fieldOptions(field, o) {
   return { options: [], note: null };
 }
 
-/** Why an estimate or origin typed in place cannot be saved. */
-const INLINE_ERRORS = {
-  time_estimate: "Write the estimate like 4, 4:30 or 8h 30m.",
-  origin: "Enter a full http or https URL.",
-};
-
-/**
- * What a text typed in place saves: { value } (null clears) or { error } when unreadable.
- * Estimate: 4, 4:30 or 8h 30m in seconds; origin: a full http or https URL.
- * @param {string} field @param {string} text @returns {{ value: any } | { error: string }}
- */
-export function readInline(field, text) {
-  const t = String(text ?? "").trim();
-  if (field === "time_estimate") {
-    const s = parseEstimate(t);
-    return s === null ? { error: INLINE_ERRORS.time_estimate } : { value: s || null };
-  }
-  if (!t) return { value: null };
-  let ok = false;
-  try {
-    ok = /^https?:$/.test(new URL(t).protocol) && /^https?:\/\/[^\s/]+/i.test(t);
-  } catch {
-    ok = false;
-  }
-  return ok ? { value: t } : { error: INLINE_ERRORS.origin };
-}
-
-/** The text an estimate or origin starts from when edited in place. @param {string} field @param {any} base */
-export function inlineText(field, base) {
-  if (field !== "time_estimate") return base ?? "";
-  const text = estimateText(base);
-  return text === "-" ? "" : text;
-}
-
 /** @param {any[]} add @param {any[]} remove @param {string} added @param {string} removed */
 const listChange = (add, remove, added, removed) =>
   add?.length ? { [added]: add } : { [removed]: remove };
@@ -171,8 +135,6 @@ const WRITES = {
   parent_id: (t, c) => commands.setFields(t, { parent: c.value ?? "" }),
   blocked_by: (t, c) =>
     commands.setFields(t, listChange(c.add, c.remove, "blocked_by_add", "blocked_by_remove")),
-  time_estimate: (t, c) => commands.setFields(t, { time_estimate: c.value ?? 0 }),
-  origin: (t, c) => commands.setFields(t, { origin: c.value ?? "" }),
 };
 
 /** @param {unknown} a @param {unknown} b */
@@ -236,6 +198,13 @@ export async function saveField(ticket, field, base, change) {
     outcome = "error";
     publishNote(ticket, field, classify(e)?.message ?? String(e), true);
   }
+  // no row shows its note
+  if (field === "blocked_by" && outcome !== "saved")
+    notify({
+      title: `${ticket}: Blocked by was not saved`,
+      body: lastNote(ticket)?.text,
+      level: "error",
+    });
   requestTicket(ticket);
   return outcome;
 }

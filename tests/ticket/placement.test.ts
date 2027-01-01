@@ -26,19 +26,18 @@ test("an item on one side only is reported unless the README names it", () => {
   ).toEqual(["canvas:billing"]);
 });
 
-test("shared items in another order are reported, named or not", () => {
+test("shared items in another order are reported unless the README names it", () => {
   const web = { canvas: ["Description", "Runs"] };
   const panel = { canvas: ["Runs", "Description"] };
-  expect(placementDrift(web, panel, ["canvas:order"])).toEqual([
-    "canvas:order",
-    "stale canvas:order",
-  ]);
+  expect(placementDrift(web, panel, [])).toEqual(["canvas:order"]);
+  expect(placementDrift(web, panel, ["canvas:order"])).toEqual([]);
 });
 
-test("a panel-only item before the last shared item is interleaved, named or not", () => {
+test("a panel-only item before the last shared item is interleaved unless the README names it", () => {
   const web = { canvas: ["Description", "Runs"] };
   const panel = { canvas: ["Description", "Comments", "Runs"] };
   expect(placementDrift(web, panel, ["canvas:comments"])).toEqual(["canvas:interleaved"]);
+  expect(placementDrift(web, panel, ["canvas:comments", "canvas:interleaved"])).toEqual([]);
 });
 
 test("a README line that is no longer a difference is stale", () => {

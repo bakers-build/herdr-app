@@ -1,11 +1,8 @@
 // ticket/presenter/context: a ticket as the views of the open ticket show it, in the places of the web
 // ticket page (ticket/placement.js): its text (description, and the newest acceptance, plan and summary
-// comment), the inspector groups (Properties, Relations, Code, Links, Status, Agent and runner), the
-// comments and the runs.
+// comment), the comments and the runs. Its properties: presenter/properties.js.
 import { age, agentName, dateTime, duration, toMs } from "../../core/format.js";
-import { PANEL_PLACEMENT } from "../placement.js";
-import { activeRun, fieldEditable, fieldValue } from "../rules.js";
-import { agentLine } from "./field/agent-line.js";
+import { activeRun } from "../rules.js";
 import { comments } from "./full.js";
 
 /** The web's link kinds (bb_core LinkKind::KINDS). */
@@ -67,20 +64,6 @@ export function testing(detail) {
 /** The label a ticket is tested with. */
 export const READY_TO_TEST = "ready-to-test";
 
-/** bb_ticket priority: 1 High, 2 Medium, 3 Low; another number as itself. @param {unknown} p */
-function priorityText(p) {
-  if (p == null) return "-";
-  return { 1: "High", 2: "Medium", 3: "Low" }[/** @type {1|2|3} */ (p)] ?? String(p);
-}
-
-/** An estimate in seconds as hours and minutes: 8h, 30m, 1h 30m. @param {unknown} s */
-export function estimateText(s) {
-  if (typeof s !== "number" || s <= 0) return "-";
-  const m = Math.round(s / 60);
-  const h = Math.floor(m / 60);
-  return [h ? `${h}h` : "", m % 60 ? `${m % 60}m` : ""].filter(Boolean).join(" ") || "-";
-}
-
 /**
  * Every run, the newest first: its line and what a click unfolds.
  * @param {any[] | undefined} runs @param {number} now @param {string | null} reason why a run that
@@ -126,130 +109,16 @@ function textOf(list) {
   return { acceptance: newest("acceptance"), plan: newest("plan"), summary: newest("summary") };
 }
 
-/** What an empty field shows, muted. */
-const NONE = "None";
-
-/** The row label of each inspector field, as the web names it. */
-const FIELD_LABELS = {
-  assignee_user_id: "Assignee",
-  reviewers: "Reviewers",
-  ticket_type: "Type",
-  priority: "Priority",
-  labels: "Labels",
-  conductor_id: "Runner",
-  recipe: "Recipe",
-  time_estimate: "Estimate",
-  time_logged: "Spent",
-  parent_id: "Parent",
-  blocked_by: "Blocked by",
-  origin: "Origin",
-};
-
-/**
- * One inspector field as shown: its label, its text ("None" and empty when unset; labels as a
- * list) and, for origin, the web address it opens.
- * @param {any} tk @param {string} field
- */
-function propertyOf(tk, field) {
-  const text = (/** @type {unknown} */ v) => (v == null || v === "" || v === "-" ? "" : String(v));
-  const origin = tk.origin ?? null;
-  /** @type {Record<string, () => any>} */
-  const values = {
-    assignee_user_id: () => text(tk.assigneeUser?.name ?? tk.assignee),
-    reviewers: () =>
-      (tk.reviewerUsers?.length
-        ? tk.reviewerUsers.map((/** @type {any} */ u) => u.name)
-        : (tk.reviewers ?? [])
-      ).join(", "),
-    ticket_type: () => text(tk.type),
-    priority: () =>
-      text(tk.priority == null || tk.priority === 0 ? null : priorityText(tk.priority)),
-    labels: () => tk.labels ?? [],
-    conductor_id: () => text(tk.runnerInfo?.label),
-    recipe: () => text(tk.recipe),
-    time_estimate: () => text(estimateText(tk.time_estimate)),
-    time_logged: () => text(estimateText(tk.time_logged)),
-    parent_id: () => text(tk.parent),
-    blocked_by: () =>
-      (tk.blockedBy ?? []).map((/** @type {any} */ b) => b.identifier ?? b.uuid).join(", "),
-    origin: () => text(origin),
-  };
-  const value = values[field]?.() ?? "";
-  const empty = Array.isArray(value) ? !value.length : !value;
-  return {
-    field,
-    label: /** @type {Record<string, string>} */ (FIELD_LABELS)[field] ?? field,
-    base: fieldValue(tk, field),
-    value: Array.isArray(value) ? value : value || NONE,
-    empty,
-    ...(field === "origin" ? { url: /^https?:\/\//.test(origin ?? "") ? origin : null } : {}),
-  };
-}
-
-/** A field with whether it can be changed: reason null when it can (rules.js fieldEditable).
- *  @param {any} tk @param {string} field */
-function editable(tk, field) {
-  const reason = fieldEditable(tk, field);
-  return { ...propertyOf(tk, field), locked: Boolean(reason), reason };
-}
-
-/**
- * The inspector's fields: Properties and Relations in the placement's order, Code with
- * its summary (only the parts present) and its present rows.
- * @param {any} tk the ticket
- */
-function inspector(tk) {
-  const props = PANEL_PLACEMENT.properties.map((f) => editable(tk, f));
-  const relations = PANEL_PLACEMENT.relations.map((f) => editable(tk, f));
-  const code = [
-    { field: "branch_name", label: "Branch", value: tk.branch_name ?? "" },
-    { field: "base_branch", label: "Base branch", value: tk.base_branch ?? "" },
-  ].filter((r) => r.value);
-  return {
-    properties: props,
-    relations: {
-      fields: relations,
-      summary: `${relations.filter((r) => !r.empty).length} set`,
-    },
-    code: { rows: code, summary: code.map((r) => r.value).join(" · ") },
-  };
-}
-
 /**
  * @param {any} detail
- * @param {{ terminal: any, reason: string | null, now: number,
- *   needs?: { text: string, since: number | null } | null }} o
+ * @param {{ reason: string | null, now: number }} o reason: why a run that goes on has no terminal here
  */
 export function context(detail, o) {
-  const tk = detail.ticket;
-  const run = activeRun(detail.runs);
-  const agent = agentLine({ run, runner: tk.runner }, o.terminal, o.now, o.needs);
-  const frozenSince = toMs(tk.frozen_at);
   const list = comments(detail, o.now);
   return {
-    id: tk.identifier,
-    sub: tk.frozen ? `${tk.state}, frozen` : tk.state,
-    agent: {
-      ...agent,
-      show: o.reason,
-      cancel: run ? null : "No run is active",
-      hint: "R moves, G shows the agent.",
-    },
-    // a closed ticket takes only estimate and origin (rules.js fieldEditable)
-    ...inspector(tk),
-    links: (tk.links ?? []).map((/** @type {any} */ l) => ({
-      title: l.title ?? l.uri,
-      uri: l.uri,
-    })),
-    status: tk.frozen
-      ? {
-          text: `Yes${frozenSince ? `, ${age(o.now - frozenSince)}` : ""}`,
-          form: "unfreeze",
-          label: "Unfreeze...",
-        }
-      : { text: "No", form: "freeze", label: "Freeze..." },
+    id: detail.ticket.identifier,
     testing: testing(detail),
-    text: { description: (tk.description ?? "").trim(), ...textOf(list) },
+    text: { description: (detail.ticket.description ?? "").trim(), ...textOf(list) },
     comments: list,
     runs: runList(detail.runs, o.now, o.reason),
   };

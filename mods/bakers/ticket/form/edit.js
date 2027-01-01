@@ -2,8 +2,8 @@
 // ticket picker, Estimate, Parent, Type and Recipe; only what changed is written. Title and description
 // change on the web.
 import * as actions from "../commands.js";
-import { estimateText } from "../presenter/context.js";
-import { CLOSED_REASON, isClosed, RECIPES, TYPES } from "../rules.js";
+import { estimateText } from "../presenter/properties.js";
+import { CLOSED_REASON, fieldEditable, isClosed, RECIPES, TYPES } from "../rules.js";
 import { getStore, requestTicket } from "../store.js";
 
 /** The Edit... dialog's fields, in the web edit form's order (ticket/placement.js `edit`). */
@@ -30,11 +30,13 @@ export function parseEstimate(text) {
 /** The choices with the current value, also one the list does not know. @param {string[]} list @param {string | null} v */
 const choices = (list, v) => (!v || list.includes(v) ? list : [...list, v]);
 
-/** The Edit... dialog; a closed ticket refuses it, as its action says. @param {{ ticket: string }} p */
+/** The Edit... dialog; on a done or cancelled ticket the server takes only the estimate, on one closed in
+ *  another state nothing, as its action says. @param {{ ticket: string }} p */
 export const ticketEditForm = async (p) => {
   const tk = (await getStore().peek(p.ticket)).ticket;
-  if (isClosed(tk)) throw new Error(CLOSED_REASON);
-  return ticketEditDef(p, tk);
+  if (fieldEditable(tk, "time_estimate")) throw new Error(CLOSED_REASON);
+  const def = ticketEditDef(p, tk);
+  return isClosed(tk) ? { ...def, fields: def.fields.slice(0, 1) } : def;
 };
 
 /** @param {{ ticket: string }} p @param {any} tk */
@@ -61,7 +63,9 @@ export function ticketEditDef(p, tk) {
       const s = parseEstimate(v.estimate);
       if (s !== null && s !== (tk.time_estimate ?? 0)) fields.time_estimate = s;
     }
-    const parent = String(v.parent).trim().toUpperCase();
+    const parent = String(v.parent ?? was.parent)
+      .trim()
+      .toUpperCase();
     if (parent !== was.parent) fields.parent = parent;
     if (v.type && v.type !== was.type) terms.type = v.type;
     if (v.recipe && v.recipe !== was.recipe) terms.recipe = v.recipe;
