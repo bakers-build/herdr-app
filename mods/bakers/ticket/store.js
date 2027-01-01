@@ -597,6 +597,9 @@ export function createStore(api, options = {}) {
     /** Whether the newest round of changes failed. */
     isBehind: () => behind !== null,
 
+    /** Why the list may not be what the server has; a single ticket's failure is none of it. */
+    listError: () => store.error ?? behind?.error ?? null,
+
     /** Keeps why the changes could not be read, until a later answer.
      *  @param {any} error @param {number} [seq] the round's number; without it the newest one's, which
      *  did not answer in time */

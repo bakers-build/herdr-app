@@ -45,7 +45,8 @@ mods/bakers/
     opened.js                     the open objects, a tab of the tab bar each, one of them the preview
     side.js                       the tabs beside an open object, the chosen one, hidden or not
     areas.js                      the one writer of live terminals into the layout
-    overlays.js                   which overlays of the mod are open, and whose a press beside one is
+    escape.js                     Esc for an overlay with a terminal: closes it, and is the terminal's again after
+    overlays.js                   which overlays of the mod are open, and how one closed
     liveness.js, fuzzy.js         whether a process is online; matching for search fields
     signal.js                     how a view learns that something it draws changed (see Who loads,
                                   and when)
@@ -313,6 +314,7 @@ such as `at`, and wins over `open`. Herdr's own `menu` mod (the tab context menu
 | Route (`props.view`) | View | Herdr shows it as |
 |---|---|---|
 | `ticket.tree` | `ticket/view/tree.js` | the sidebar's block `spaces`: projects and tickets |
+| `ticket.active-runs` | `ticket/view/active-runs.js` | the sidebar's block `agents`: the user's active runs |
 | `ticket.context` | `ticket/view/context.js` | the middle's child `detail-ticket`: the open ticket's text, documents and Testing, one tab at a time |
 | `ticket.runs`, `ticket.properties`, `ticket.comments` | `ticket/view/…` | the tabs beside a ticket (`side.tab`); `ticket.runs` while it has no live run |
 | `ticket.project-runs` | `ticket/view/project-runs.js` | the tab Runs beside a project |
@@ -400,7 +402,7 @@ These ids are stored in layout files, so none is ever renamed.
 A hidden terminal keeps Herdr's keyboard, so what is typed would reach it, and after an overlay of the mod
 Herdr gives the keyboard to nobody. So the mod has to give it, and `core/keyboard.js` alone does. The others
 only report what happened: `core/front.js` what is shown, `core/areas.js` which terminals are on screen,
-`core/overlays.js` which overlay closed, and how. The tree and the detail take what they are given
+`core/overlays.js` which overlay closed, and how. The tree, the detail and the list of active runs take what they are given
 (`bakers.keyboard`, `ui/keyboard.js`); a terminal gets it by `pane.focus`.
 
 It holds one state: `next`, who had the keyboard, or is to have it, under an overlay ("object", "form" or
@@ -452,7 +454,7 @@ These times stay, each for a reason:
 |---|---|
 | `LAG_MS`, `OWN_MS` in `core/front.js` | they tell what is in front, not who has the keyboard: `layout()` lags |
 | 600 ms (K16) | Herdr's own picker does the same: the first focus after a start can miss |
-| 5 s for what the tree or the detail is given (`ui/keyboard.js`) and for a terminal (K11) | both are stored, so one from before a restart must not act |
+| 5 s for what the tree, the detail or the list of active runs is given (`ui/keyboard.js`) and for a terminal (K11) | both are stored, so one from before a restart must not act |
 
 While a popup is open, Herdr leaves it the keyboard also when a tab is opened; closed by Esc it leaves it to that
 tab.

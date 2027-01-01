@@ -1300,9 +1300,8 @@ describe.skipIf(!ON)("the tree layout", () => {
     await back();
     await large();
     run("terminal.kill", { terminal });
-    await Bun.sleep(1500);
-    if (overlays().includes("layout")) esc();
-    await until("the overlay to go", () => !overlays().includes("layout"));
+    await until("the overlay to go by itself", () => !overlays().includes("layout"));
+    await Bun.sleep(900);
     await toTab();
     await reaches("Esc after the run ended in its overlay", esc, "\x1b");
     expect(agent.typed()).toBe("");

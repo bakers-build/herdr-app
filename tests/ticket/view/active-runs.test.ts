@@ -146,6 +146,51 @@ test("a failed read says so with Retry, never that there is none; rows that are 
   expect(ids(copy)).toHaveLength(3);
 });
 
+test("who you are could not be read: it says so with Retry, and Retry brings the runs", async () => {
+  world({ jsonapi: { tickets: TICKETS } });
+  const good = env.fetch;
+  env.fetch = async (url: any, ...more: any[]) => {
+    if (/\/jsonapi\/?\??$/.test(String(url?.url ?? url))) throw new Error("network down");
+    return (good as any)(url, ...more);
+  };
+  await store.ready();
+  await runners.load();
+  expect(runners.getRunners().me).toBe(null);
+  const copy = await shown();
+  expect(texts(copy.render()).join(" ")).toContain("Who you are in bakers is not known");
+  env.fetch = good;
+  click(find(copy.render(), "retry"));
+  await runners.serveRequested();
+  expect(ids(copy)).toHaveLength(3);
+});
+
+test("a round of changes that failed: no claim that there is none", async () => {
+  const copy = await opened([]);
+  expect(texts(copy.render())).toContain("No active runs");
+  store.getStore().fallBehind(new Error("bakers offline"), 99);
+  const said = texts(copy.render()).join(" ");
+  expect(said).not.toContain("No active runs");
+  expect(said).toContain("bakers offline");
+});
+
+test("Enter on a run that has just ended opens no other one", async () => {
+  const copy = await opened();
+  press(copy, "down"); // SHOP-3
+  const drawn = copy.render();
+  const { tickets } = store.getStore();
+  tickets.splice(
+    tickets.findIndex((t: any) => t.identifier === "SHOP-3"),
+    1,
+  );
+  key(drawn, "enter"); // no draw in between
+  await flush(2);
+  expect(overlays()).toEqual([]);
+  expect(selected(copy)).toEqual(["active-r2"]);
+  press(copy, "enter"); // now it was seen
+  await flush(2);
+  expect(overlays().map(terminalIn)).toEqual(["t2"]);
+});
+
 test("a click opens the run's terminal in the overlay and leaves the middle as it is", async () => {
   const copy = await opened();
   click(find(copy.render(), "active-r2"));
@@ -190,8 +235,9 @@ test("the selection stays on its run when the order changes", async () => {
   const copy = await opened();
   press(copy, "down");
   expect(selected(copy)).toEqual(["active-r3"]);
+  const drawn = copy.render();
   env.terminals = [at("t2", "SHOP-2", 2, { status: "blocked" }), at("t3", "SHOP-3", 3)];
-  press(copy, "enter"); // no draw in between
+  key(drawn, "enter"); // no draw in between
   await flush(2);
   expect(overlays().map(terminalIn)).toEqual(["t3"]);
   expect(ids(copy)).toEqual(["active-r2", "active-r3", "active-r1"]);

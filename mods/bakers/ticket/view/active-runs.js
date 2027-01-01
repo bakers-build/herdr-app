@@ -9,6 +9,7 @@ import { classify } from "../../core/errors.js";
 import { treeNarrow } from "../../core/herdr.js";
 import { follow, poll } from "../../core/signal.js";
 import { invalidate } from "../../core/stale.js";
+import { UNKNOWN_USER } from "../../machine/model.js";
 import { getRunners, requestLoad } from "../../runner/store.js";
 import { count } from "../../ui/components/count.js";
 import { runDot } from "../../ui/components/dot.js";
@@ -36,8 +37,9 @@ function result() {
     now: Date.now(),
   });
   if (rows.length) return { rows, failure: null, empty: null };
-  const failure = classify(store.error ?? error);
   const read = store.updated !== null && updated !== null;
+  const unknown = read && !me ? new Error(UNKNOWN_USER) : null; // that read tells no failure of its own
+  const failure = classify(store.listError() ?? error ?? unknown);
   return { rows, failure, empty: failure ? null : read ? "No active runs" : "Loading…" };
 }
 
@@ -120,6 +122,12 @@ export default class ActiveRuns {
     if (r.terminal) void perform(["ticket.openActiveRun", r.ticket, r.terminal]);
   }
 
+  /** Opens the selected run; when it has ended meanwhile, its place has another one the user has not seen. */
+  openSelected() {
+    const wanted = this.selected;
+    this.open(this.rows().find((r) => r.key === wanted));
+  }
+
   /** @param {number} delta */
   move(delta) {
     const rows = this.rows();
@@ -133,7 +141,7 @@ export default class ActiveRuns {
   onKey(e, cx) {
     const k = e.keystroke;
     if (k === "down" || k === "up") this.move(k === "down" ? 1 : -1);
-    else if (k === "enter") this.open(this.rows().find((r) => r.key === this.selected));
+    else if (k === "enter") this.openSelected();
     else return;
     cx.stop_propagation();
     cx.notify();
