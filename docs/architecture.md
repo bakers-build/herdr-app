@@ -60,8 +60,10 @@ mods/bakers/
                                   filter, sort, group, pager), query (a server list's query),
                                   lookup (findList: a list by key, "id:arg" passes args)
   ui/        framework drawing  generic drawing, knows no entity
+    open-url.js                   a web address, opened by the system
     components/                   button, chip, dot, pill, text, property, pager, markdown,
-                                  menu, state, list-row, related, terminal-bar
+                                  menu, state, list-row, related, terminal-bar, tab-strip (the tabs
+                                  of both columns), actions-button (Actions in the header)
     form/                         drawing forms: inputs, the inline form, the dialog frame,
                                   field (an object's fields edited in place, one at a time)
     register.js                   the routes menu and dialog, the action form.open
@@ -116,7 +118,7 @@ mods/bakers/
     operations/                   what one can do with a ticket: its actions (one list for the
                                   "..." menu, the keys G and R and the actions palette), the
                                   state menu, the "..." menu
-    view/                         tree (the sidebar), filter (its dropdown), context (the middle),
+    view/                         tree and tree-rows (the sidebar), filter (its dropdown), context (the middle),
                                   follower (what the views of the open ticket share), document (its document and keys),
                                   canvas; the tabs: runs, properties (inspector),
                                   comments, testing, project-runs; run (the run area's header),
@@ -156,7 +158,8 @@ mods/bakers/
     state.js                      the readable projects by workspace, the open one (bakers.project)
     detail.js                     the open project's reads, each part with its own failure, shared by
                                   its two views
-    presenter/                    detail (what an empty field says), overview (figures and epics in words)
+    presenter/                    detail (what an empty field says), overview (figures and epics in words),
+                                  head (the header's line and Actions), tile (a project's letters)
     view/                         context (the overview), overview (its figures and epics), properties
                                   (the tab), fact (why the project could not be read)
   thread/    module             a thread: an agent conversation in a project, without a ticket
@@ -316,13 +319,20 @@ with it.
 `scripts/layout.js` makes it from Herdr's own `main` layout:
 
 ```
-sidebar (280 px)          center (a stack)                          panel (a column)
-  spaces: ticket.tree       main            Herdr's tabs              side-tabs: shell.side
-  agents: Herdr's           detail-project  a column:                 panel-body (a stack):
-                              project-overview: project.context         files, changes: Herdr's
-                              thread-stack: thread.main,                side: shell.side-body
-                                or the main thread's terminal           run: run-header, run-stack
-                            detail-ticket: ticket.context
+sidebar (280 px)       work, below the tab bar: detail-frame (a column)
+  spaces: ticket.tree    detail-head: shell.head, 71 px, hidden while Herdr's tabs are in front
+  agents: Herdr's        detail-body (a row with a line between its two children)
+                           center (a stack)                        panel (a column)
+                             main            Herdr's tabs            side-tabs: shell.side
+                             detail-project  a column:               panel-body (a stack):
+                               project-tabs: shell.left                files, changes: Herdr's
+                               project-body (a stack):                 side: shell.side-body
+                                 thread-stack: thread.main,            run: run-header, run-stack
+                                   or the main thread's terminal
+                                 project-overview: project.context
+                             detail-ticket   a column:
+                               ticket-tabs: shell.left
+                               ticket-body: ticket.context
 ```
 
 These ids are stored in layout files, so none is ever renamed.
@@ -344,7 +354,7 @@ These ids are stored in layout files, so none is ever renamed.
   cannot be read keeps its tab, which can be closed.
 - **The selection.** `bakers.selected` (a ticket) and `bakers.project` are apart. `ticket/tabs.js`
   `openTicket` and `project/state.js` `openProject` set one and show it; opening a ticket leaves the project
-  alone, and the link `‹ <project>` leads back.
+  alone, and the project's name in the header leads back.
 - **The sidebar beside it.** `core/side.js` shows the tab chosen for the kind (`bakers.sideTab`), or
   nothing while the user keeps it hidden. It switches the panel once per change, so Herdr's own commands
   on the panel are not fought.

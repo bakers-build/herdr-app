@@ -6,7 +6,7 @@ import { perform } from "../../core/actions.js";
 import { isDetail } from "../../core/front.js";
 import { headOf, menuOf } from "../../core/side.js";
 import { follow, poll } from "../../core/signal.js";
-import { actionsButton } from "../../ui/components/actions-button.js";
+import { actionsButton, actionsOpen } from "../../ui/components/actions-button.js";
 import { runDot } from "../../ui/components/dot.js";
 import { pill } from "../../ui/components/pill.js";
 import { canOpen, openUrl } from "../../ui/open-url.js";
@@ -140,7 +140,8 @@ export default class Head {
   /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
     follow(cx);
-    poll(cx, () => [shown(), isDetail() ? menuOf().length : 0]); // a run's terminal comes and goes
+    // a run's terminal comes and goes, and so does the menu
+    poll(cx, () => [shown(), isDetail() ? menuOf().length : 0, actionsOpen()]);
   }
 
   render() {

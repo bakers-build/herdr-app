@@ -177,10 +177,10 @@ const RUN = [
   `${GREEN} I can reproduce it: POST /checkout with an empty cart returns 500.`,
   "",
   `${GREEN} Read(src/checkout/total.ts)`,
-  `  ${DIM}⎿  Read 84 lines${PLAIN}`,
+  `  ${DIM}└  Read 84 lines${PLAIN}`,
   "",
   `${GREEN} Update(src/checkout/total.ts)`,
-  `  ${DIM}⎿  Added 3 lines${PLAIN}`,
+  `  ${DIM}└  Added 3 lines${PLAIN}`,
   "",
   `${GREEN} Should an empty cart show an error or go back to the cart page?`,
   "",
@@ -305,10 +305,10 @@ export const SCENES: Scene[] = [
   },
   {
     name: "project-spaces",
-    title: "The modal Spaces of a project",
+    title: "The modal Spaces of a project, from cmd-K",
     board: "spaces",
     at: { x: 440, y: 372 }, // one machine, not two
-    only: SPACES,
+    only: NEW,
     show: openSpaces,
   },
   {

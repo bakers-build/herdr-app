@@ -1,7 +1,18 @@
 // The header over the middle and the panel: what the open object's kind says of it, and its Actions.
 import { beforeEach, expect, test } from "bun:test";
 import { resetMod } from "../fixtures/shop";
-import { click, env, find, fireTimers, load, mount, reset, texts } from "../harness";
+import {
+  asCopy,
+  click,
+  env,
+  find,
+  fireTimers,
+  load,
+  mount,
+  reset,
+  retire,
+  texts,
+} from "../harness";
 
 const registry: any = await import("../../mods/bakers/core/registry.js");
 const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
@@ -133,4 +144,22 @@ test("the command Actions... opens the open object's menu, and none when it has 
   env.calls.length = 0;
   command.run();
   expect(opened()).toEqual([]);
+});
+
+test("Actions looks pressed while its menu is open", async () => {
+  const back = () => find(copy.render(), "actions").calls.bg;
+  const copy = await draw();
+  const rest = back();
+  registry.get("command", "menu").run();
+  expect(back()).toEqual(rest); // no other overlay is open either
+  const Bakers = await load("bakers/main.js");
+  const overlay = `overlay-${env.overlays}`;
+  asCopy("menu", () => mount(Bakers, { view: "menu", overlay, items: ITEMS }));
+  expect(back()).not.toEqual(rest);
+  let drawn = 0;
+  for (const timer of env.timers.filter((x: any) => x.every && x.ms === 300))
+    timer.fn({ notify: () => drawn++, spawn() {} });
+  expect(drawn).toBe(1);
+  retire("menu");
+  expect(back()).toEqual(rest);
 });

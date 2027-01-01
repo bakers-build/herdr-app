@@ -41,6 +41,8 @@ function opened() {
 
 /** Whether an overlay of the mod is open. */
 export const overlayOpen = () => opened().length > 0;
+/** Whether this one is. @param {string} id as openOverlay gave it */
+export const isOpen = (id) => opened().some((o) => o.id === id);
 
 /** The last overlay that closed since this was last asked, by a key or a choice in it, else null: a press
  *  outside puts the keyboard somewhere itself. */
