@@ -602,6 +602,26 @@ test("a held thread that fails or stops is revealed, one that is resolved is not
   expect(revealed()).toEqual([]);
 });
 
+test("a thread whose run is read as failed only after its end is revealed", async () => {
+  // threads and runs are two requests: the first may show the end before the run's
+  const end = (id: string, state: string, closed: boolean) =>
+    thread(id, "ended", { runs: [{ id: `r-${id}`, n: 1, state, closed }] });
+  const threads = [end("fails", "running", false), end("resolved", "running", false)];
+  await read(threads);
+  threads[0] = end("fails", "failed", true);
+  threads[1] = end("resolved", "cancelled", true);
+  await signalled(1);
+  expect(threads.map((t) => store.isRevealed(t.id))).toEqual([true, false]);
+});
+
+test("a thread resolved long ago is not revealed when its runner is deleted", async () => {
+  const threads = [thread("a", "ended", { runs: [{ id: "r1", n: 1, state: "done" }] })];
+  await read(threads);
+  threads[0] = { ...threads[0], runner: null };
+  await signalled(1);
+  expect(store.isRevealed("a")).toBe(false);
+});
+
 test("a thread revealed by its reopening hides again once it is resolved", async () => {
   const threads = [thread("a", "ended")];
   await read(threads);

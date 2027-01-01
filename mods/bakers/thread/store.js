@@ -14,6 +14,7 @@ import {
   selectedProject,
   workspaceOf,
 } from "../project/state.js";
+import { ACTIVE_RUN_STATES } from "../runner/model.js";
 import { reasonOf } from "./commands.js";
 import { inOrder, outcomeOf } from "./model.js";
 import { changedThreads, listLabels, listThreads, newestChange } from "./repository.js";
@@ -88,14 +89,25 @@ export const reveal = (uuid) => void revealed.add(uuid);
 export const isRevealed = (uuid) => revealed.has(uuid);
 export const hideRevealed = () => revealed.clear();
 
+/** @type {(() => void)[]} */
+const readers = [];
+/** Has `fn` called with every read of threads, before anything is drawn from it. @param {() => void} fn */
+export const onRead = (fn) => void readers.push(fn);
+
+/** Whether a thread has come to its end since: it went on, it ended in another run, or its run was still
+ *  shown going on, as the threads and the runs are two requests. @param {Thread} was @param {Thread} is */
+const endedSince = (was, is) =>
+  was.state !== "ended" ||
+  was.run?.uuid !== is.run?.uuid ||
+  (was.run?.state !== is.run?.state && ACTIVE_RUN_STATES.includes(was.run?.state ?? ""));
+
 /** Reveals what has just failed or stopped, also in a run no read showed going on; what was resolved needs
  *  no look. What the first read finds is no news. @param {Thread[]} before @param {Thread[]} after */
 function revealEnded(before, after) {
   const held = new Map(before.map((t) => [t.uuid, t]));
   for (const t of after) {
     const was = held.get(t.uuid);
-    const went = was && (was.state !== "ended" || was.run?.uuid !== t.run?.uuid);
-    const outcome = went ? outcomeOf(t) : null;
+    const outcome = was && endedSince(was, t) ? outcomeOf(t) : null;
     if (outcome === "resolved") revealed.delete(t.uuid);
     else if (outcome) reveal(t.uuid);
   }
@@ -237,6 +249,7 @@ export async function readThreads(project, changed = null) {
     const news = threads !== entry.threads || !entry.loaded || entry.error !== null;
     revealEnded(entry.threads, threads);
     Object.assign(entry, { threads, since: newest, loaded: true, error: null, started: null });
+    for (const fn of readers) fn();
     if (news) signal();
   } catch (e) {
     if (seq !== entry.seq) return; // the newer read tells

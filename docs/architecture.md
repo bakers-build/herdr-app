@@ -167,7 +167,7 @@ mods/bakers/
                                   (the tab), fact (why the project could not be read)
   thread/    module             a thread: an agent conversation in a project, without a ticket
     register.js                   the main thread in the middle, the tab Threads, the modal's bar, the
-                                  two forms, the actions, how the threads are read, the window
+                                  three forms, the actions, how the threads are read, the window
                                   tasks thread.opened and thread.watch
     main.js                       which thread is a project's main one (it stays so until it ends), and its
                                   area in the middle

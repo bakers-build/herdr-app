@@ -1,5 +1,5 @@
-// thread/view/bar (route thread.bar): the bar above a thread's terminal in the modal. Ending a thread
-// is on its row, so nobody ends one meaning to close it.
+// thread/view/bar (route thread.bar): the bar above a thread's terminal in the modal. Resolve
+// is in the menu of the thread's row, so nobody resolves one meaning to close the modal.
 import { props } from "herdr";
 import { terminalBar } from "../../ui/components/terminal-bar.js";
 import { runnerName } from "../presenter/list.js";

@@ -6,6 +6,8 @@ import { cx, env, flush, reset, retire, tools } from "../harness";
 
 const { perform }: any = await import("../../mods/bakers/core/actions.js");
 const { takeWork }: any = await import("../../mods/bakers/core/signal.js");
+const { threadGroups }: any = await import("../../mods/bakers/thread/presenter/groups.js");
+const { threadMenu }: any = await import("../../mods/bakers/thread/presenter/menu.js");
 const ops: any = await import("../../mods/bakers/thread/operations/thread.js");
 const store: any = await import("../../mods/bakers/thread/store.js");
 
@@ -87,6 +89,55 @@ test("resolved and reopened a second time, it is sent again", async () => {
   await reread();
   await perform(["thread.reopen", "a"]);
   expect(sent()).toHaveLength(2);
+});
+
+// Nobody asks isReopening in between: the read itself has to end the move. A resume makes no run until the
+// runner claims it, so the thread ends with the run it had.
+test("resolved before a run was claimed: it is resolved, and can be reopened and deleted", async () => {
+  // the oldest is the conversation in the middle, which stands in no group
+  const main = thread("main", "running", { created: "2026-01-01T00:00:00Z" });
+  const threads = [ended(run(1, "cancelled")), main];
+  await read(threads, taken);
+  await perform(["thread.reopen", "a"]);
+  threads[0] = thread("a", "waiting", { runs: [run(1, "cancelled")] });
+  await reread();
+  threads[0] = ended(run(1, "cancelled"));
+  await reread();
+  const groups = threadGroups("p1").map((g: any) => [g.id, g.count]);
+  expect(groups).toEqual([["resolved", 1]]);
+  const reasons = threadMenu(store.threadOf("a")).map((i: any) => [i.label, i.reason]);
+  expect(reasons).toEqual([
+    ["Reopen", null],
+    ["Delete...", null],
+  ]);
+  await perform(["thread.reopen", "a"]);
+  expect(sent()).toHaveLength(2);
+});
+
+test("shown waiting and resolved before bakers' answer came: it is not under way again", async () => {
+  const answer = Promise.withResolvers<any>();
+  const threads = [ended(run(1, "cancelled"))];
+  await read(threads, { bakers_thread_resume: () => answer.promise });
+  const pressed = perform(["thread.reopen", "a"]);
+  threads[0] = thread("a", "waiting", { runs: [run(1, "cancelled")] });
+  await reread();
+  threads[0] = ended(run(1, "cancelled"));
+  await reread();
+  expect(ops.isReopening("a")).toBe(true); // the call is still open
+  answer.resolve({ uuid: "a", state: "waiting" });
+  await pressed;
+  expect(ops.isReopening("a")).toBe(false);
+});
+
+test("a refusal stays forgotten when the thread ends again with the run it had", async () => {
+  const threads = [ended(run(1, "cancelled"))];
+  await read(threads, { bakers_thread_resume: new Error("A ticket took over its branch.") });
+  await perform(["thread.reopen", "a"]);
+  threads[0] = thread("a", "waiting", { runs: [run(1, "cancelled")] }); // reopened elsewhere
+  await reread();
+  threads[0] = ended(run(1, "cancelled"));
+  await reread();
+  expect(ops.whyNotReopened("a")).toBeNull();
 });
 
 test("what the list never shows can be tried again after 60 s", async () => {
