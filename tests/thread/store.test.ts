@@ -430,6 +430,20 @@ test("a reason that could not be read is not asked again until requestThreads()"
   expect(store.reasonFor("t1")).toBe("No agent x");
 });
 
+test("a second failure after a reopen shows its own reason", async () => {
+  const threads = [failed("t1")];
+  const reasons = ["No agent x", "Update the runner"];
+  await opened(threads, { bakers_thread_read: () => ({ reason: reasons.shift() }) });
+  await tick(0);
+  expect(store.reasonFor("t1")).toBe("No agent x");
+  const second = { id: "r2", n: 2, state: "failed" };
+  threads[0] = thread("t1", "ended", { runs: [...threads[0].runs, second] });
+  await signalled(1);
+  await flush(4);
+  expect(store.reasonFor("t1")).toBe("Update the runner");
+  expect(asked()).toHaveLength(2);
+});
+
 test("labels: read once per project, again when asked; a failure is told", async () => {
   await opened([], { jsonapi: { catalog: { labels: ["agent:claude", "idea"] } } });
   const labelReads = () => fetched().filter((u) => u.includes("/bb_term/label?")).length;

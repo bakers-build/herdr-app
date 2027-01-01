@@ -543,8 +543,11 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
       state: "running",
       owner: { uuid: await api.me() },
       run: { state: "running", executor: "herdr-core", runtime: "host" },
+      kept: null,
     });
     expect(t.created).toBeString();
+    expect(t.run.uuid).toBeString();
+    expect(t.run.closed).toBe(false);
     const runner = (await runners.listRunners()).find((r: any) => r.uuid === t.runner);
     expect(runner).toMatchObject({ executor: "herdr-core", label: t.runnerLabel });
   });

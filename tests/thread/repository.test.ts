@@ -43,7 +43,14 @@ test("a thread carries its runner, the runner's owner and its run", async () => 
       runner: "c1",
       runnerLabel: "studio-mac · acme-shop",
       owner: { uuid: "u-me", name: "Pascal Glass" },
-      run: { state: "running", executor: "herdr-core", runtime: "host" },
+      run: {
+        uuid: "r1",
+        state: "running",
+        executor: "herdr-core",
+        runtime: "host",
+        closed: null,
+      },
+      kept: null,
     },
   ]);
 });
@@ -63,6 +70,61 @@ test("a thread without a run has none, one whose runner was deleted has no runne
     owner: null,
     run: null,
   });
+});
+
+test("a run says whether it is closed; null when the server leaves it out", async () => {
+  const of = (id: string, closed?: boolean) => ({
+    id,
+    state: "ended",
+    runner: "c1",
+    runs: [run(`r-${id}`, 1, { state: "cancelled", closed })],
+  });
+  serve([of("a", true), of("b", false), of("c")]);
+  const all = await repository.listThreads("p1");
+  expect(["a", "b", "c"].map((id) => all.find((t: any) => t.uuid === id).run)).toMatchObject([
+    { uuid: "r-a", closed: true },
+    { uuid: "r-b", closed: false },
+    { uuid: "r-c", closed: null },
+  ]);
+});
+
+test("without a runner the thread's own owner counts, else the runner's", async () => {
+  serve(
+    [
+      { id: "t1", state: "ended", owner: "u-me" },
+      { id: "t2", state: "ended", runner: "c1", owner: "u-pg" },
+    ],
+    {
+      users: [
+        { id: "u-me", display_name: "Pascal Glass" },
+        { id: "u-pg", display_name: "pg" },
+      ],
+    },
+  );
+  const all = await repository.listThreads("p1");
+  const owner = (id: string) => all.find((t: any) => t.uuid === id).owner;
+  expect(owner("t1")).toEqual({ uuid: "u-me", name: "Pascal Glass" });
+  expect(owner("t2")).toEqual({ uuid: "u-me", name: "Pascal Glass" });
+});
+
+test("the kept worktree is the newest run's with a folder, also when a later run has none", async () => {
+  const ended = (id: string, runs: any[]) => ({ id, state: "ended", runner: "c1", runs });
+  serve([
+    ended("kept", [
+      run("r1", 1, { folder: "/old", kept: "old" }),
+      run("r2", 2, { folder: "/wt", kept: "It has uncommitted changes" }),
+      run("r3", 3, { kept: null }),
+    ]),
+    ended("removed", [run("r4", 1, { folder: "/wt", kept: null })]),
+    ended("untold", [run("r5", 1, { folder: "/wt" })]),
+    ended("none", [run("r6", 1)]),
+  ]);
+  const all = await repository.listThreads("p1");
+  const kept = (id: string) => all.find((t: any) => t.uuid === id).kept;
+  expect(kept("kept")).toEqual({ path: "/wt", reason: "It has uncommitted changes" });
+  expect(kept("removed")).toBeNull();
+  expect(kept("untold")).toBe("unknown");
+  expect(kept("none")).toBeNull();
 });
 
 test("every page is read", async () => {

@@ -41,7 +41,7 @@ const REASON_MS = 60_000;
 let entries = new Map();
 /** @type {Map<string, Labels>} by project */
 let labels = new Map();
-/** @type {Map<string, Reason>} by thread */
+/** @type {Map<string, Reason>} by run: a thread that is reopened may fail again for another reason */
 let reasons = new Map();
 
 export function _resetForTests() {
@@ -77,7 +77,7 @@ export function stateOf(project) {
 
 /** Why a thread failed; null when it did not, bakers has no reason, or it is not read yet.
  *  @param {string} uuid */
-export const reasonFor = (uuid) => reasons.get(uuid)?.text ?? null;
+export const reasonFor = (uuid) => reasons.get(threadOf(uuid)?.run?.uuid ?? "")?.text ?? null;
 
 /** The labels a new thread of the project may carry. @param {string} project
  *  @returns {{ labels: string[], error: any, loaded: boolean }} */
@@ -94,7 +94,7 @@ export function requestThreads(project = selectedProject()) {
   if (!project) return;
   const l = labels.get(project);
   if (l?.error) l.due = true;
-  for (const [uuid, r] of reasons) if (r.state === "failed") reasons.delete(uuid);
+  for (const [run, r] of reasons) if (r.state === "failed") reasons.delete(run);
   invalidate("threads", project);
 }
 
@@ -105,18 +105,22 @@ async function askReasons(project) {
     (r) => r.state === "asking" && Date.now() - r.at < REASON_MS,
   ).length;
   const next = threadsOf(project)
-    .filter((t) => t.state === "ended" && t.run?.state === "failed" && !reasons.has(t.uuid))
+    .flatMap(({ uuid, state, run }) =>
+      state === "ended" && run?.state === "failed" && !reasons.has(run.uuid)
+        ? [{ uuid, run: run.uuid }]
+        : [],
+    )
     .slice(0, REASONS - asking);
   await Promise.all(
-    next.map(async ({ uuid }) => {
+    next.map(async ({ uuid, run }) => {
       /** @type {Reason} */
       const mine = { state: "asking", text: null, at: Date.now() };
-      reasons.set(uuid, mine);
+      reasons.set(run, mine);
       try {
         mine.text = await reasonOf(uuid);
         mine.state = "read";
       } catch {
-        mine.state = "failed"; // the thread reads "Ended"
+        mine.state = "failed"; // the thread reads "Failed"
       }
       await askReasons(project);
     }),

@@ -5,6 +5,7 @@ import { broken, CORE, intercept, opened, read, terminalOf, thread } from "../fi
 import { env, reset } from "../harness";
 
 const rules: any = await import("../../mods/bakers/thread/rules.js");
+const model: any = await import("../../mods/bakers/thread/model.js");
 const store: any = await import("../../mods/bakers/thread/store.js");
 const runners: any = await import("../../mods/bakers/runner/store.js");
 
@@ -21,6 +22,7 @@ async function why(state: string, o: any = {}, extra: any = {}) {
 const inExecutor = (executor: string | null) => ({
   runs: [{ id: "r1", n: 1, state: "running", executor }],
 });
+const closedAs = (state: string, closed = true) => ({ runs: [{ id: "r1", n: 1, state, closed }] });
 const failed = { runs: [{ id: "r1", n: 1, state: "failed" }] };
 
 test("new", async () => expect(await why("new")).toBe("Not started"));
@@ -30,12 +32,40 @@ test("waiting, and waiting for a runner that is offline", async () => {
   expect(await why("waiting", { runner: "c1" })).toBe("Waiting for its runner, which is offline");
 });
 
-test("ended, with bakers' reason when it has one", async () => {
-  const bakers_thread_read = () => ({ reason: "The runner has no agent x" });
-  expect(await why("ended")).toBe("Ended");
-  expect(await why("ended", failed, { bakers_thread_read })).toBe(
-    "Ended: The runner has no agent x",
-  );
+test("resolved, failed with bakers' reason when it has one, or stopped", async () => {
+  const bakers_thread_read = () => ({ reason: "No agent x" });
+  expect(await why("ended", closedAs("cancelled"))).toBe("Resolved");
+  expect(await why("ended", failed)).toBe("Failed");
+  resetMod();
+  expect(await why("ended", failed, { bakers_thread_read })).toBe("Failed: No agent x");
+  expect(await why("ended", { runner: null, runs: [] })).toBe("Stopped: Its runner was deleted");
+});
+
+test("outcomeOf: what an ended thread came to, by its newest run and its runner", async () => {
+  const gone = "Its runner was deleted";
+  const table: [string, any, string | null, string | null][] = [
+    ["running", {}, null, null],
+    ["ended", closedAs("failed"), "failed", null],
+    ["ended", closedAs("expired"), "stopped", "Its runner did not start it in time"],
+    ["ended", { runner: null, runs: [] }, "stopped", gone],
+    ["ended", { runner: null, ...closedAs("cancelled", false) }, "stopped", gone],
+    ["ended", { runner: null, ...closedAs("cancelled") }, "resolved", null],
+    ["ended", closedAs("cancelled"), "resolved", null],
+    ["ended", closedAs("cancelled", false), "resolved", null],
+    ["ended", closedAs("done"), "resolved", null],
+    ["ended", { runs: [] }, "resolved", null],
+  ];
+  for (const [state, o, outcome, reason] of table) {
+    await read([thread("t1", state, o)]);
+    const t = store.threadOf("t1");
+    expect([state, o, model.outcomeOf(t), model.whyStopped(t)]).toEqual([
+      state,
+      o,
+      outcome,
+      reason,
+    ]);
+    resetMod();
+  }
 });
 
 test("someone else's running thread with a live terminal here still does not open", async () => {
@@ -76,16 +106,18 @@ test("an unknown executor without a terminal: No live terminal", async () => {
   expect(await why("running", inExecutor(null))).toBe("No live terminal");
 });
 
-test("isMine: the runner's owner decides; without a runner it is nobody's", async () => {
+test("isMine: the runner's owner decides; without a runner the thread's own", async () => {
   await read([
     thread("a"),
     thread("b", "running", { runner: "c3" }),
     thread("c", "new", { runner: null }),
+    thread("d", "ended", { runner: null, owner: "u-me" }),
   ]);
-  expect(["a", "b", "c"].map((id) => rules.isMine(store.threadOf(id)))).toEqual([
+  expect(["a", "b", "c", "d"].map((id) => rules.isMine(store.threadOf(id)))).toEqual([
     true,
     false,
     false,
+    true,
   ]);
 });
 
