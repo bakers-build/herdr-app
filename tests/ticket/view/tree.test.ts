@@ -687,7 +687,7 @@ test("a closed page that fails, or hangs for 30 s, offers Retry", async () => {
   const good = env.fetch;
   for (const broken of [down, () => new Promise(() => {})] as any[]) {
     env.fetch = broken;
-    void store.refresh();
+    void store.getStore().refresh();
     await flush();
     fireTimers(30_000);
     await flush();
@@ -715,6 +715,42 @@ test("narrower than 120 px it is one button that widens the sidebar", async () =
   env.calls.length = 0;
   click(find(root, "tree-widen"));
   expect(runs()).toEqual([["layout.resize", { id: "sidebar", px: 280 }]]);
+});
+
+/** The full reads: the list without a time to start from. */
+const fullReads = () =>
+  fetched().filter((u) => u.includes("/bb_run/ticket") && !u.includes("page[limit]=1&")).length;
+
+test("R asks for one full read, a second one while it is open for none", async () => {
+  const copy = await tree();
+  env.calls.length = 0;
+  const serve = env.fetch;
+  let release = () => {};
+  const gate = new Promise<void>((ok) => {
+    release = ok;
+  });
+  env.fetch = async (url: string, o?: any) => {
+    await gate;
+    return serve(url, o);
+  };
+  key(copy.render(), "r");
+  await flush();
+  key(copy.render(), "r");
+  await flush();
+  expect(fullReads()).toBe(1);
+  release();
+  await flush(20);
+  expect(fullReads()).toBe(1);
+});
+
+test("a refresh that fails keeps the rows and offers Retry", async () => {
+  const copy = await tree();
+  const before = rows(copy);
+  env.fetch = async () => new Response("down", { status: 500 }) as any;
+  key(copy.render(), "r");
+  await flush(20);
+  expect(rows(copy)).toEqual(before);
+  expect(find(copy.render(), "retry")).toBeDefined();
 });
 
 test("it takes the keyboard when a detail comes to the front, not after Show agent", async () => {

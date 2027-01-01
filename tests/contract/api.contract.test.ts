@@ -2,6 +2,8 @@
 // seeded with its e2e test world. Runs only from tests/contract/run.ts (bun run
 // test:contract), which sets BAKERS_CONTRACT_*; a plain `bun test` skips it.
 import { beforeAll, describe, expect, test } from "bun:test";
+import { CONTRACT_SERVER } from "../server/bakers-server";
+import { drushScript } from "../server/prepare";
 
 const URL = process.env.BAKERS_CONTRACT_URL ?? "";
 const KEY = process.env.BAKERS_CONTRACT_KEY ?? "";
@@ -11,11 +13,13 @@ const TICKET = process.env.BAKERS_CONTRACT_TICKET ?? "";
 // The harness replaces the global fetch with a stub; keep the real one for the server.
 const realFetch = globalThis.fetch;
 const { env } = await import("../harness");
+const list: any = await import("../../mods/bakers/core/changes.js");
 const api: any = await import("../../mods/bakers/core/api.js");
 const tickets: any = await import("../../mods/bakers/ticket/repository.js");
 const projects: any = await import("../../mods/bakers/project/repository.js");
 const runners: any = await import("../../mods/bakers/runner/repository.js");
 const machines: any = await import("../../mods/bakers/machine/repository.js");
+const { sameRow }: any = await import("../../mods/bakers/ticket/changes.js");
 const threads: any = await import("../../mods/bakers/thread/repository.js");
 const { asDetail, asProject }: any = await import("../../mods/bakers/project/model.js");
 
@@ -35,6 +39,28 @@ async function token() {
   return { base_url: URL, token: t.access_token, token_type: "Bearer" };
 }
 
+/** What `bakers tools <tool> --data <json>` does: a session at the server's MCP endpoint and one call. */
+async function tool(name: string, json: string) {
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${(await token()).token}`,
+    "Content-Type": "application/json",
+    Accept: "application/json, text/event-stream",
+  };
+  const post = async (method: string, params: any) => {
+    const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method, params });
+    const r = await realFetch(`${URL}/mcp`, { method: "POST", headers, body });
+    headers["Mcp-Session-Id"] ??= r.headers.get("Mcp-Session-Id") ?? "";
+    return (await r.json()) as any;
+  };
+  const clientInfo = { name: "contract", version: "1" };
+  await post("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo });
+  const params = { name: `tool_api__${name}`, arguments: JSON.parse(json) };
+  const { result, error } = await post("tools/call", params);
+  if (error || result.isError)
+    return { code: 4, stdout: "", stderr: JSON.stringify({ error: error ?? result.content[0] }) };
+  return { code: 0, stdout: JSON.stringify(result.structuredContent), stderr: "" };
+}
+
 /** What the stubbed `bakers --version` prints; null: the version cannot be read. */
 let cliVersion: string | null = "0.36.0";
 
@@ -47,6 +73,7 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
         return { code: 0, stdout: JSON.stringify(await token()), stderr: "" };
       if (argv[0] === "--version" && cliVersion)
         return { code: 0, stdout: `${cliVersion}\n`, stderr: "" };
+      if (argv[0] === "tools") return tool(argv[1], argv[3]);
       return { code: 1, stdout: "", stderr: `unexpected bakers ${argv.join(" ")}` };
     };
   });
@@ -493,6 +520,112 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
     const labels = await threads.listLabels(workspace);
     expect(labels).toContain("agent:contract");
     for (const l of labels) expect(l).toMatch(/^(agent|runtime):/);
+  });
+
+  // HERDRAPP-71: what a round of changes asks. Far in the future nothing changed yet.
+  const NEVER = 4_000_000_000;
+
+  test("every type is filtered by its change time", async () => {
+    const types: [string, string][] = [
+      ["bb_ticket", "bb_ticket"],
+      ["bb_run", "ticket"],
+      ["bb_run", "thread"],
+      ["bb_thread", "bb_thread"],
+      ["bb_comment", "bb_comment"],
+    ];
+    const count = async ([type, bundle]: [string, string], since: number | string) =>
+      (await api.search(type, bundle, { filter: [["changed", ">=", since]], limit: 5 })).length;
+    for (const type of types) {
+      expect([type, (await count(type, 0)) > 0]).toEqual([type, true]);
+      expect([type, await count(type, NEVER)]).toEqual([type, 0]);
+    }
+  });
+
+  test("an ISO time finds nothing, which is why seconds are sent", async () => {
+    const filter = [["changed", ">=", "2000-01-01T00:00:00+00:00"]];
+    expect(await api.search("bb_ticket", "bb_ticket", { filter, limit: 5 })).toEqual([]);
+  });
+
+  test("newestChange is the newest row's time", async () => {
+    const newest = await tickets.newestChange();
+    const rows = await api.search("bb_ticket", "bb_ticket", { limit: 50, all: true });
+    const seconds = rows.map((t: any) => Math.floor(Date.parse(t.changed) / 1000));
+    expect(newest.tickets).toBe(Math.max(...seconds));
+    expect(newest.runs).toBeGreaterThan(0);
+    const its = await threads.newestChange(PROJECT);
+    expect(its.threads).toBeGreaterThan(0);
+    expect(its.runs).toBeGreaterThan(0);
+  });
+
+  test("changedTickets since 0 gives the rows and runs a full read gives", async () => {
+    const [open, runs] = await Promise.all([tickets.listOpen(), tickets.listRuns()]);
+    const all = await tickets.changedTickets({ tickets: 0, runs: 0 });
+    const byId = new Map(all.tickets.map((t: any) => [t.id, t]));
+    expect(open.length).toBeGreaterThan(0);
+    const order = (t: any) => ({
+      ...t,
+      labels: [...t.labels].sort(),
+      blockers: [...t.blockers].sort(),
+      runs: [...t.runs].sort((a: any, b: any) => (a.uuid < b.uuid ? -1 : 1)),
+    });
+    for (const t of open)
+      expect(order(byId.get(t.id))).toEqual(order({ ...t, runs: runs.get(t.id) ?? [] }));
+    expect(all.newest).toEqual(await tickets.newestChange());
+    const none = { tickets: NEVER, runs: NEVER };
+    expect(await tickets.changedTickets(none)).toEqual({ tickets: [], newest: none });
+  });
+
+  test("a ticket read on its own draws the row a round draws", async () => {
+    const { tickets: rows } = await tickets.changedTickets({ tickets: 0, runs: 0 });
+    const some = rows.filter((t: any) => t.runs.length).slice(0, 5);
+    expect(some.length).toBeGreaterThan(0);
+    for (const row of [...some, rows.find((t: any) => t.id === TICKET)])
+      expect([row.identifier, sameRow(await tickets.readTicket(row.id), row)]).toEqual([
+        row.identifier,
+        true,
+      ]);
+  });
+
+  test("changedThreads since 0 gives what listThreads gives, changedComments the ticket's", async () => {
+    const all = await threads.changedThreads(PROJECT, { threads: 0, runs: 0 });
+    const by = (a: any, b: any) => (a.uuid < b.uuid ? -1 : 1);
+    expect(all.threads.sort(by)).toEqual((await threads.listThreads(PROJECT)).sort(by));
+    const comments = await tickets.changedComments(TICKET, 0);
+    const held = (await tickets.readTicket(TICKET)).comments;
+    expect(comments.length).toBeGreaterThan(0);
+    expect(comments.map((c: any) => c.id).sort()).toEqual(held.map((c: any) => c.id).sort());
+    expect(comments.every((c: any) => c.loaded)).toBe(true);
+    expect(await tickets.changedComments(TICKET, NEVER)).toEqual([]);
+  });
+
+  test("the server's list names a ticket made, changed and deleted, and only what came since", async () => {
+    list._resetForTests();
+    (await list.changes()).done();
+    expect(await list.changes()).toMatchObject({ full: false, changed: {}, gone: {} });
+    const before = new Set((await tickets.listOpen()).map((t: any) => t.id));
+    const fields = { project: PROJECT, workflow: "bb_work", title: "Listed", type: "chore" };
+    expect(await tool("bakers_ticket_create", JSON.stringify(fields))).toMatchObject({ code: 0 });
+    const made = (await tickets.listOpen()).find((t: any) => !before.has(t.id));
+    const added = await list.changes();
+    expect(added.changed.tickets).toContain(made.id);
+    // the names are all a round needs to read the rows
+    const read = await tickets.changedTickets({ tickets: NEVER, runs: NEVER }, added.changed);
+    expect(read.tickets.map((t: any) => t.id)).toContain(made.id);
+    added.done();
+    drushScript(CONTRACT_SERVER.name, "delete.php", made.id, "delete");
+    expect((await list.changes()).gone.tickets).toEqual([made.id]);
+  });
+
+  test("changedTickets and changedThreads read the runs and threads named", async () => {
+    const [[id, runs]] = [...(await tickets.listRuns())];
+    const since = { tickets: NEVER, runs: NEVER };
+    const named = await tickets.changedTickets(since, { runs: [runs[0].uuid] });
+    expect(named.tickets.map((t: any) => t.id)).toEqual([id]);
+    const [thread] = await threads.listThreads(PROJECT);
+    const from = { threads: NEVER, runs: NEVER };
+    const its = await threads.changedThreads(PROJECT, from, { threads: [thread.uuid] });
+    expect(its.threads).toEqual([thread]);
+    expect((await threads.changedThreads(PROJECT, from, {})).threads).toEqual([]);
   });
 
   test("listRunners and listMachines: the server takes both reads, includes and filters", async () => {

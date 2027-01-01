@@ -522,3 +522,104 @@ test("a ticket's detail carries each run's executor, null while unknown", async 
   const t = await repository.readTicket("SHOP-1");
   expect(t.runs.map((r: any) => r.executor)).toEqual([null, "orca"]);
 });
+
+const T = Date.parse("2026-12-31T10:00:00Z");
+const S = T / 1000;
+const iso = (s: number) => new Date(T + s * 1000).toISOString();
+/** A ticket changed `s` seconds after T, with its runs. */
+const changedAt = (id: string, s: number, o: any = {}) => ({
+  id,
+  identifier: id.toUpperCase(),
+  title: `Title ${id}`,
+  state: "working",
+  changed: iso(s),
+  ...o,
+});
+const runAt = (id: string, s: number, o: any = {}) => ({
+  id,
+  state: "running",
+  closed: false,
+  runner: "c1",
+  changed: iso(s),
+  ...o,
+});
+const only = (tickets: any[]) => backend({ jsonapi: { tickets } });
+const SINCE = { tickets: S + 100, runs: S + 100 };
+
+test("a time is sent in Unix seconds", async () => {
+  only([changedAt("a1", 0), changedAt("a2", 100)]);
+  const { tickets } = await repository.changedTickets(SINCE);
+  expect(tickets.map((t: any) => t.identifier)).toEqual(["A2"]);
+  const asked = fetched().filter((u) => u.includes("[operator]=>="));
+  expect(asked).toHaveLength(2);
+  for (const u of asked) expect(u).toContain(`[value]=${S + 100}`);
+});
+
+test("a ticket whose run changed comes with all its runs", async () => {
+  only([
+    changedAt("a1", 0, {
+      runs: [runAt("r1", 0, { state: "done", closed: true }), runAt("r2", 200)],
+    }),
+    changedAt("a2", 0, { runs: [runAt("r3", 0)] }),
+    changedAt("a3", 300, { closed: true, labels: ["idea"], type: "bug" }),
+  ]);
+  const { tickets, newest } = await repository.changedTickets(SINCE);
+  expect(tickets.map((t: any) => t.id).sort()).toEqual(["a1", "a3"]);
+  const [a1, a3] = ["a1", "a3"].map((id) => tickets.find((t: any) => t.id === id));
+  expect(a1.runs.map((r: any) => [r.uuid, r.owner])).toEqual([
+    ["r1", "u-me"],
+    ["r2", "u-me"],
+  ]);
+  expect(a3).toMatchObject({ closed: true, labels: ["idea"], type: "bug", runs: [] });
+  expect(newest).toEqual({ tickets: S + 300, runs: S + 200 });
+});
+
+test("without a change only the two questions are sent", async () => {
+  only([changedAt("a1", 0, { runs: [runAt("r1", 0)] })]);
+  expect(await repository.changedTickets(SINCE)).toEqual({ tickets: [], newest: SINCE });
+  expect(fetched().filter((u) => u.includes("/jsonapi/bb_"))).toHaveLength(2);
+});
+
+test("51 changed tickets are asked for in two parts", async () => {
+  only(
+    Array.from({ length: 51 }, (_, i) => changedAt(`a${i}`, 100, { runs: [runAt(`r${i}`, 0)] })),
+  );
+  const { tickets } = await repository.changedTickets(SINCE);
+  expect(new Set(tickets.map((t: any) => t.id)).size).toBe(51);
+  expect(tickets.every((t: any) => t.runs.length === 1)).toBe(true);
+  const rows = fetched().filter((u) => /\/bb_ticket\/bb_ticket\?.*\[path\]=id&/.test(u));
+  expect(rows).toHaveLength(2);
+});
+
+test("newestChange: the newest change of tickets and of runs in any state, 0 without one", async () => {
+  only([
+    changedAt("a1", 5, { closed: true, runs: [runAt("r1", 7, { state: "done", closed: true })] }),
+    changedAt("a2", 1),
+  ]);
+  expect(await repository.newestChange()).toEqual({ tickets: S + 5, runs: S + 7 });
+  for (const u of fetched().filter((u) => u.includes("/jsonapi/bb_"))) {
+    expect(u).toContain("page[limit]=1");
+    expect(u).toMatch(/fields\[[^\]]+\]=changed&/);
+  }
+  only([]);
+  expect(await repository.newestChange()).toEqual({ tickets: 0, runs: 0 });
+});
+
+test("changed comments come with their body, those of the ticket only", async () => {
+  const before = read.u56.comments;
+  read.u56.comments = [
+    { id: "p1", type: "plan", author: "A", created: iso(0), body: "old" },
+    { id: "p2", type: "plan", author: "A", created: iso(200), body: "## New" },
+    { id: "p3", type: "plan", author: "A", created: iso(0), changed: iso(300), body: "edited" },
+  ];
+  try {
+    const found = await repository.changedComments("u56", S + 100);
+    expect(found.map((c: any) => [c.id, c.type, c.body, c.loaded])).toEqual([
+      ["p2", "plan", "## New", true],
+      ["p3", "plan", "edited", true],
+    ]);
+    expect(await repository.changedComments("u57", 0)).toEqual([]);
+  } finally {
+    read.u56.comments = before;
+  }
+});

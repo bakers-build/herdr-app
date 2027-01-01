@@ -1,13 +1,12 @@
 // The form New thread: what it offers, what it sends and what it says when bakers refuses.
 import { beforeEach, expect, test } from "bun:test";
 import { resetMod } from "../fixtures/shop";
-import { broken, CORE, intercept, opened, read } from "../fixtures/threads";
+import { broken, CORE, intercept, opened, read, reread } from "../fixtures/threads";
 import { click, env, fetched, find, flush, load, mount, reset, texts, tools } from "../harness";
 
 const { createForm }: any = await import("../../mods/bakers/thread/form/create.js");
 const { FormState }: any = await import("../../mods/bakers/form/state.js");
 const { submit }: any = await import("../../mods/bakers/form/submit.js");
-const store: any = await import("../../mods/bakers/thread/store.js");
 const { get }: any = await import("../../mods/bakers/core/registry.js");
 
 beforeEach(() => {
@@ -109,7 +108,7 @@ test("sends create, then start, then asks for a read", async () => {
   ]);
   def.after?.(r.results);
   const before = fetched().length;
-  await store.serve();
+  await reread();
   expect(fetched().length).toBeGreaterThan(before);
 });
 
@@ -140,7 +139,7 @@ test("a refused start says so, and sending again only starts, also after the tit
   expect(state.message.message).toBe("Thread created; not started: The runner is gone");
   // the thread exists now, so the list is asked for it even when the form is only closed
   const before = fetched().length;
-  await store.serve();
+  await reread();
   expect(fetched().length).toBeGreaterThan(before);
   refuse = false;
   state.set("title", "Hello");
@@ -155,7 +154,7 @@ test("a refused start says so, and sending again only starts, also after the tit
 test("labels that could not be read: the form says so and offers none", async () => {
   await opened([], { jsonapi: LABELS });
   intercept("/bb_term/label", broken);
-  await store.serve();
+  await reread();
   const def = createForm({ project: "p1" });
   expect(field(def, "labels")).toBeUndefined();
   expect(def.text).toBe(

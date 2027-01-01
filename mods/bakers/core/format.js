@@ -36,6 +36,12 @@ export function toMs(v) {
   return Number.isNaN(n) ? null : n;
 }
 
+/** The same as whole Unix seconds, in which the server compares times; null when absent. @param {unknown} v */
+export function seconds(v) {
+  const ms = toMs(v);
+  return ms === null ? null : Math.floor(ms / 1000);
+}
+
 /** The first non-empty line of a text, without Markdown heading marks. @param {string} text */
 export function firstLine(text) {
   const line = String(text ?? "")

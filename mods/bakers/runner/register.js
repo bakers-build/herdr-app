@@ -1,5 +1,5 @@
 // runner/register: what the runner module contributes to the registry: the window tasks that load
-// the runners and machines and run the starts and stops, the modal Spaces with a project's rows and
+// the runners and machines, run the starts and stops and follow the runners' signal, the modal Spaces with a project's rows and
 // its entry in the project's "..." menu, the machines of a project's runners that Herdr does not have,
 // and the palette's Start runner rows.
 import { define } from "../core/registry.js";
@@ -9,6 +9,7 @@ import { projectOf } from "../project/state.js";
 import { spaceRows, whyNoRows } from "./checkout.js";
 import { showSpace } from "./operations/space.js";
 import { startRows } from "./presenter/palette.js";
+import { forgetWatches, signalTask } from "./signal.js";
 import { enqueue, getRunners, load, requestLoad, serveJobs, serveRequested } from "./store.js";
 import Spaces from "./view/spaces.js";
 
@@ -16,6 +17,10 @@ export function register() {
   define("window.task", "runner.load", { every: 60000, run: load });
   define("window.task", "runner.requested", { every: 1000, run: serveRequested });
   define("window.task", "runner.jobs", { every: 1000, run: serveJobs });
+  // once per status block, before the first look
+  define("window.task", "runner.signal.start", { run: forgetWatches });
+  const { every, run } = signalTask();
+  define("window.task", "runner.signal", { every, run: () => run() });
   // one object's runners, each with the space of its folder; props.of (a kind in spaces.of), props.id
   define("route", "runner.spaces", {
     view: Spaces,

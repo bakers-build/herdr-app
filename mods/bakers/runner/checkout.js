@@ -1,6 +1,14 @@
 // runner/checkout: a project's rows in the modal Spaces: its runners, whoever's they are, on the
-// machines Herdr is connected to, online or not; and why there is none.
-import { connectionTexts, inOrder, ownerName, rowAt, whyUnread } from "./presenter/spaces.js";
+// machines Herdr is connected to, online or not; and why there is none. Also the folders on this computer that signal.js watches.
+import { connectionTo } from "../machine/state.js";
+import {
+  connectionTexts,
+  inOrder,
+  normalized,
+  ownerName,
+  rowAt,
+  whyUnread,
+} from "./presenter/spaces.js";
 import { getRunners } from "./store.js";
 
 /** @param {string} project */
@@ -34,4 +42,17 @@ export function whyNoRows(project) {
     connectionTexts(its.map((r) => r.machine)) ||
     "The machine of a runner in this project is not known"
   );
+}
+
+/** The folders of your own runners on this computer, of every project, each once. @returns {string[]} */
+export function localFolders() {
+  const { runners, me } = getRunners();
+  /** @type {Set<string>} */
+  const found = new Set();
+  for (const r of me ? runners : []) {
+    if (!r.folder || r.owner?.uuid !== me?.uuid) continue;
+    const c = connectionTo(r.machine);
+    if (c?.state === "connected" && c.herdr === null) found.add(normalized(r.folder, null));
+  }
+  return [...found].sort();
 }

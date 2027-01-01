@@ -10,6 +10,7 @@ import { h_flex } from "gpui-base";
 import { setShared } from "herdr";
 import { perform } from "../../core/actions.js";
 import { lasting, share } from "../../core/signal.js";
+import { invalidate } from "../../core/stale.js";
 import { projectOf } from "../../project/state.js";
 import { failureView, loading } from "../../ui/components/state.js";
 import { keyboardTaker } from "../../ui/keyboard.js";
@@ -44,7 +45,8 @@ function projectLink(ticket) {
 }
 
 export default class Panel extends Follower {
-  /** @type {string | null} what the last read was for: ticket and refresh (the store's epoch) */
+  /** @type {string | null} what the last read was for: ticket, refresh (the store's epoch) and how often
+   *  a round told that the ticket had changed */
   key = null;
   /** @type {import("../store.js").Activity | null} the activity asked for since the ticket was selected */
   asked = null;
@@ -52,8 +54,9 @@ export default class Panel extends Follower {
   shown = null;
   takeKeyboard = keyboardTaker("detail");
 
-  /** Takes what the store has of the followed ticket. Asks for the ticket when it was selected or
-   *  the tickets were refreshed and it was not read since: a failure is not read again until then.
+  /** Takes what the store has of the followed ticket. Asks for the ticket when it was selected, the
+   *  tickets were refreshed or it changed, and it was not read since: a failure is not read again until
+   *  then. With nothing but its comments stale it asks for those, once it is in front.
    *  Asks for its activity when none is known for the content it now has; one that could not be read
    *  is asked for again when the ticket is selected again.
    *  @param {import("gpui-kit").Context} cx */
@@ -66,9 +69,10 @@ export default class Panel extends Follower {
     const id = this.id;
     if (!id) return selected;
     const store = getStore();
-    const key = `${id}|${store.epoch()}`;
+    const key = this.readFor(id);
     const stale = key !== this.key && !store.isFresh(id);
     this.key = key;
+    if (this.inFront && store.staleOf(id) === "comments") invalidate("comments", id);
     const has = this.asked ?? store.activity(id);
     const wanted = !has || (selected && has.failed) || (!has.beside && has.rev !== store.rev(id));
     const asked = wanted ? store.newActivity(id, selected && stale) : null;
@@ -85,12 +89,18 @@ export default class Panel extends Follower {
     return selected;
   }
 
+  /** What a read of the ticket now is for. @param {string} id */
+  readFor(id) {
+    const store = getStore();
+    return `${id}|${store.epoch()}|${store.outdated(id)}`;
+  }
+
   /** Has the ticket read, unless that is under way. @param {string} id
    *  @param {import("../store.js").Activity | null} [activity] what is read beside it */
   read(id, activity = null) {
     if (needsLoad()) {
       void ready();
-      this.key = `${id}|${getStore().epoch()}`; // that load reads the selected ticket too
+      this.key = this.readFor(id); // that load reads the selected ticket too
     }
     const over = () => {
       if (!activity?.beside) return;

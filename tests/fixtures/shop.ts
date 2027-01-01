@@ -242,6 +242,7 @@ function resources(
           bb_comment_type: c.type,
           body: { value: c.body, format: "bb_rich" },
           created: c.created,
+          changed: c.changed ?? c.created,
           author_name: c.author,
         },
         relationships: { ticket_id: { data: ref("bb_ticket--bb_ticket", t.id) } },
@@ -259,6 +260,7 @@ function resources(
           closed_date: r.ended_at ?? null,
           closed: r.closed,
           executor: r.executor ?? null,
+          changed: r.changed ?? iso(NOW - 60000),
           worktree_path: r.folder ?? null,
           runtime: r.runtime ?? null,
         },
@@ -279,7 +281,7 @@ function resources(
         frozen_at: t.frozen_at ?? null,
         closed: Boolean(t.closed),
         closed_date: t.closed ? iso(NOW - 2 * 86400000) : null,
-        changed: iso(NOW - 60000),
+        changed: t.changed ?? iso(NOW - 60000),
         description: { value: extra.description ?? "", format: "bb_rich" },
         branch_name: extra.branch_name ?? null,
         base_branch: extra.base_branch ?? null,
@@ -391,6 +393,7 @@ function resources(
         title: t.title ?? t.id,
         state: t.state,
         created: t.created ?? iso(NOW - 60000),
+        changed: t.changed ?? iso(NOW - 60000),
       },
       relationships: {
         project_id: { data: ref("bb_project--bb_project", t.project ?? "p1") },
@@ -406,6 +409,7 @@ function resources(
           state: r.state,
           executor: r.executor ?? null,
           runtime: r.runtime ?? null,
+          changed: r.changed ?? iso(NOW - 60000),
         },
         relationships: { thread_id: { data: ref("bb_thread--bb_thread", t.id) } },
       });
@@ -570,8 +574,12 @@ const sideData: any = await import("../../mods/bakers/core/side.js");
 const herdrMain = await Bun.file(new URL("./herdr-main.json", import.meta.url)).json();
 const watchData: any = await import("../../mods/bakers/ticket/watch.js");
 const threadData: any = await import("../../mods/bakers/thread/store.js");
+const threadWatchData: any = await import("../../mods/bakers/thread/watch.js");
+const runnerSignal: any = await import("../../mods/bakers/runner/signal.js");
 const conversationData: any = await import("../../mods/bakers/thread/operations/conversation.js");
 const signalData: any = await import("../../mods/bakers/core/signal.js");
+const changesData: any = await import("../../mods/bakers/core/changes.js");
+const staleData: any = await import("../../mods/bakers/core/stale.js");
 
 /** Forgets the window's project, store, pending tabs and API session between tests; the layout is the
  *  installed one. */
@@ -591,8 +599,12 @@ export function resetMod() {
   env.layout = bakersLayout(herdrMain);
   watchData._resetForTests();
   threadData._resetForTests();
+  runnerSignal.forgetWatches();
+  threadWatchData._resetForTests();
   conversationData._resetForTests();
   signalData._resetForTests();
+  staleData._resetForTests();
+  changesData._resetForTests();
 }
 
 /** Herdr takes what was sent and the window's ticks run, a few times over.

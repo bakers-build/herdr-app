@@ -3,7 +3,9 @@
 // selected one (also when closed), and their runs, and derives from them since when each runs and
 // whose runners the active runs are on. Beside them it reads the catalogs
 // (labels and ticket types) of every readable workspace, for the menus and the label picker, in the background: the tickets never wait for them, a failed read is kept as its error, and onCatalog tells when
-// one lands. After a change one ticket is read on its own (ticket), into the list and the details.
+// one lands. After a change one ticket is read on its own (ticket), into the list and the details;
+// after a signal only what changed since the server's newest known change is (readChanges,
+// readComments). What is held of other tickets is then marked stale and read when it is opened.
 // Every list and ticket read takes a number when it begins; for each ticket the one that began
 // last wins, whatever order they answer in. A ticket has one read under way at a time.
 // A ticket's activity is kept with the content (rev) it was read for; the middle, which alone shows
@@ -23,11 +25,23 @@ import {
 import * as repository from "./repository.js";
 import { named } from "./model.js";
 import { classify } from "../core/errors.js";
-import { toMs } from "../core/format.js";
-import { lasting, share, signal } from "../core/signal.js";
+import { seconds, toMs } from "../core/format.js";
+import { share, signal } from "../core/signal.js";
+import { anyAsked, asked, invalidate, serveAsked, serveIn } from "../core/stale.js";
+import { createGone, mergeComments, sameRow, without } from "./changes.js";
 import { activeRun, isClosed, onMyRunner, runOwners, since, waitsForRunner } from "./rules.js";
 
 export { LOAD_TIMEOUT_MS };
+
+/** A write can become visible after a later one: changes are asked for from this much earlier, in s. */
+const OVERLAP_S = 60;
+
+/** The later of two points to ask from. @param {import("./repository.js").Since} a
+ *  @param {import("./repository.js").Since} b */
+const later = (a, b) => ({
+  tickets: Math.max(a.tickets, b.tickets),
+  runs: Math.max(a.runs, b.runs),
+});
 
 /** The failure of what did not answer within LOAD_TIMEOUT_MS. @param {string} what */
 const noAnswer = (what) =>
@@ -41,6 +55,16 @@ const about = (id, error) => {
   const message = String(error?.message ?? error);
   return message.includes(id) ? error : Object.assign(new Error(`${id}: ${message}`), error);
 };
+
+/** What a refresh tells once its tickets landed; its failure needs nobody to hear it.
+ *  @returns {{ promise: Promise<void>, ok: () => void, no: (error: unknown) => void }} */
+function toLand() {
+  /** @type {any} */
+  const own = {};
+  own.promise = new Promise((ok, no) => Object.assign(own, { ok, no }));
+  own.promise.catch(() => undefined);
+  return own;
+}
 
 /** A ticket read as what a panel shows. @param {any} ticket */
 const detailOf = (ticket) => ({
@@ -116,7 +140,8 @@ const NO_CATALOG = () => ({
 const unlisted = () => (projectError() ? { ...NO_CATALOG(), error: projectError() } : null);
 
 /**
- * @param {any} api the loaders (listOpen, listRuns, readTicket; listCatalog when served)
+ * @param {any} api the loaders (listOpen, listRuns, readTicket, newestChange, changedTickets,
+ *   changedComments; listCatalog when served)
  * @param {{ now?: () => number, tabs?: () => string[], onCatalog?: (workspace: string) => void,
  *   workspaces?: () => Promise<string[]> | string[],
  *   workspacesOf?: (projects: string[]) => Promise<string[]> | string[] }} [options]
@@ -148,8 +173,33 @@ export function createStore(api, options = {}) {
   const activities = new Map();
   /** @type {Set<Read>} the ticket reads under way */
   const reading = new Set();
-  /** @type {Map<string, { at: number, error: any }>} uuid (or identifier while unknown) -> why its last read failed */
+  /** @type {Map<string, { at: number, error: any }>} uuid (or identifier while unknown) -> why its last
+   *  read failed */
   const failures = new Map();
+  /** @type {Map<string, { at: number, error: any }>} uuid -> why reading its new comments alone failed: a
+   *  read of the ticket that began before does not end it */
+  const commentFailures = new Map();
+  /** @type {import("./repository.js").Since | null} the newest changes the server told of; null before */
+  let known = null;
+  /** The newest round of changes, and why it failed; a later answer ends the failure. */
+  let round = 0;
+  /** @type {{ at: number, error: any } | null} */
+  let behind = null;
+  /** @type {Map<string, "all" | "comments">} uuid -> what of its detail is stale until it is opened */
+  const marks = new Map();
+  /** @type {Map<string, number>} uuid -> how often all of it became stale */
+  const outdated = new Map();
+  /** @type {Map<string, number>} uuid -> the newest read of its new comments that answered */
+  const commentsAt = new Map();
+  /** The deleted runs and comments, which an older answer may still hold. */
+  const gone = createGone();
+  const { left } = gone;
+  /** @type {{ seq: number, tickets: Map<string, any> }} what rounds brought since the newest refresh for
+   *  the closed tickets: those closed or opened again; seq: how often */
+  let turned = { seq: 0, tickets: new Map() };
+  /** @type {{ promise: Promise<void>, ok: () => void, no: (error: unknown) => void } | null} the newest
+   *  refresh's tickets */
+  let landing = null;
   /** @type {(() => void)[]} who waits for the newest refresh to answer or expire */
   let waiting = [];
   /** The newest refresh and its user read are over: the deadline goes, whoever waits is released. */
@@ -242,36 +292,128 @@ export function createStore(api, options = {}) {
       });
   };
 
-  /** Puts a ticket read into the list: a new one joins, a closed one is held only while it is
-   *  selected, as a refresh holds it. @param {any} ticket */
-  const place = (ticket) => {
-    const { comments: _comments, description: _description, ...row } = ticket;
-    if (isClosed(row) && !tabs().includes(row.identifier))
-      list(store.tickets.filter((/** @type {any} */ t) => t.id !== row.id));
-    else if (store.tickets.some((/** @type {any} */ t) => t.id === row.id))
-      list(store.tickets.map((/** @type {any} */ t) => (t.id === row.id ? row : t)));
-    else list([...store.tickets, row]);
+  /** Whether the list holds no such ticket: a closed one stays only while it is selected, as a
+   *  refresh holds it. @param {any} ticket */
+  const leaves = (ticket) => isClosed(ticket) && !tabs().includes(ticket.identifier);
+
+  /** Puts tickets read into the list, each in its place, so that no row moves under the mouse; the
+   *  others stay the same objects. @param {any[]} tickets */
+  const place = (tickets) => {
+    const rows = new Map(
+      tickets.map(({ comments: _comments, description: _description, ...row }) => [row.id, row]),
+    );
+    const read = new Set(rows.keys());
+    const held = store.tickets.map((/** @type {any} */ t) => {
+      const row = rows.get(t.id);
+      rows.delete(t.id);
+      return row ?? t;
+    });
+    list([...held, ...rows.values()].filter((t) => !read.has(t.id) || !leaves(t)));
+  };
+
+  /** What of a detail, held or being read, is stale until it is opened. @param {string} key
+   *  @param {"all" | "comments"} what @param {string} [id] its identifier: a first read may know no more */
+  const mark = (key, what, id = key) => {
+    if (!details.has(key) && !underWay(key) && !underWay(id)) return;
+    if (marks.get(key) === "all") return;
+    marks.set(key, what);
+    if (what === "all") outdated.set(key, (outdated.get(key) ?? 0) + 1);
+  };
+
+  /** Why the ticket's last read failed, all of it. @param {string} id */
+  const failed = (id) => failures.get(keyOf(id)) ?? failures.get(id);
+
+  /** Notes a ticket that closed or opened again for the closed tickets' pages.
+   *  @param {any} ticket @param {boolean} listed whether the list held it
+   *  @returns {boolean} whether that is news */
+  const turn = (ticket, listed) => {
+    const before = turned.tickets.get(ticket.id);
+    if (!isClosed(ticket) && listed && !before) return false;
+    if (before && sameRow(before, ticket)) return false;
+    turned.tickets.set(ticket.id, ticket);
+    return true;
+  };
+
+  /** Has a changed ticket's detail read: the selected one's now, another held one's when it is opened.
+   *  @param {any} ticket */
+  const outdate = (ticket) => {
+    if (tabs().includes(ticket.identifier)) store.ticket(ticket.id).catch(() => undefined);
+    else mark(ticket.id, "all", ticket.identifier);
+  };
+
+  /** Takes the tickets of a round. One that is as it was changes nothing, but it is as new as this
+   *  read. @param {any[]} answer @param {number} seq the round's number */
+  const take = (answer, seq) => {
+    const news = answer
+      .map((t) => named({ ...t, runs: left(t.runs, seq) }, names()))
+      .filter((t) => seq > Math.max(rowAt.get(t.id) ?? 0, listed));
+    const placed = [];
+    let turns = 0;
+    for (const ticket of news) {
+      rowAt.set(ticket.id, seq);
+      const held = store.tickets.find((/** @type {any} */ t) => t.id === ticket.id);
+      if (turn(ticket, Boolean(held))) turns += 1;
+      const before = held ?? details.get(ticket.id)?.ticket;
+      const same = Boolean(before) && sameRow(before, ticket);
+      if (!same) outdate(ticket);
+      if (!same || Boolean(held) === leaves(ticket)) placed.push(ticket);
+    }
+    if (turns) turned.seq += 1;
+    const drawn = placed.filter((t) => store.byId(t.id) || !leaves(t));
+    if (drawn.length) {
+      place(drawn);
+      readNewCatalogs(drawn.filter((t) => !store.catalogs.has(workspaceOf(t.project))));
+    }
+    if (turns || drawn.length) signal();
+  };
+
+  /** Takes a refresh's answer. A ticket whose own read or round began after it keeps what that brought.
+   *  @param {any[]} tickets @param {Map<string, any[]>} runs @param {number} seq */
+  const landAll = (tickets, runs, seq) => {
+    const terms = names();
+    const newer = (/** @type {any} */ t) => (rowAt.get(t.id) ?? 0) > seq;
+    listed = seq;
+    list([
+      // The runs are read apart: every consumer still sees each ticket's runs on the ticket.
+      ...tickets
+        .filter((t) => !newer(t))
+        .map((t) => named({ ...t, runs: left(runs.get(t.id) ?? [], seq) }, terms)),
+      ...store.tickets.filter(newer),
+    ]);
+    if (behind && behind.at < seq) behind = null;
+    for (const held of [failures, commentFailures])
+      for (const [key, f] of held) if (f.at < seq) held.delete(key);
   };
 
   /** Takes a ticket's answer into the details and the list, each unless it holds a later read's.
    *  @param {any} answer @param {number} seq the read's number */
   const land = (answer, seq) => {
-    const ticket = named(answer, names());
+    const its = { comments: left(answer.comments, seq), runs: left(answer.runs, seq) };
+    const ticket = named({ ...answer, ...its }, names());
     const uuid = ticket.id;
     if (seq > Math.max(rowAt.get(uuid) ?? 0, listed)) {
       rowAt.set(uuid, seq);
-      place(ticket);
+      place([ticket]);
     }
     const before = details.get(uuid);
     if (seq < (detailAt.get(uuid) ?? 0)) return before;
     keepBodies(ticket, before);
+    // Comments read after this read began know more than its answer.
+    if (before && seq < (commentsAt.get(uuid) ?? 0)) {
+      const read = before.comments.filter((/** @type {any} */ c) => c.loaded !== false);
+      ticket.comments = mergeComments(ticket.comments ?? [], read);
+    }
     const detail = detailOf(ticket);
     details.set(uuid, detail);
     detailAt.set(uuid, seq);
+    // marked while only its identifier was known
+    const early = marks.get(ticket.identifier);
+    if (early && marks.delete(ticket.identifier)) mark(uuid, early);
     if (JSON.stringify(detail) !== JSON.stringify(before))
       revs.set(uuid, (revs.get(uuid) ?? 0) + 1);
-    for (const key of [uuid, ticket.identifier])
-      if ((failures.get(key)?.at ?? seq) <= seq) failures.delete(key);
+    for (const held of [failures, commentFailures])
+      for (const key of [uuid, ticket.identifier])
+        if ((held.get(key)?.at ?? seq) <= seq) held.delete(key);
     if (!store.catalogs.has(workspaceOf(ticket.project))) readNewCatalogs([ticket]);
     signal();
     return detail;
@@ -311,16 +453,19 @@ export function createStore(api, options = {}) {
 
   /** @param {Read} read */
   const begin = (read) => {
+    marks.delete(keyOf(read.id)); // now, not with the answer: a failure starts no loop
     read.seq = ++begun;
     read.started = now();
     reading.add(read);
+    gone.begin(read.seq);
     ask(read.id)
       // An answer past the deadline still counts where no later read has answered.
       .then((answer) => land(answer, read.seq))
       .then(
         (detail) => end(read) && read.ok(detail),
         (error) => failRead(read, error),
-      );
+      )
+      .finally(() => gone.end(read.seq));
   };
 
   /** The read of the ticket under way. @param {string} id */
@@ -355,16 +500,30 @@ export function createStore(api, options = {}) {
       await store.refresh();
     },
 
+    /** A refresh, for who waits for the tickets only: rejects when they fail, do not answer in time or
+     *  a newer refresh took over. @returns {Promise<void>} */
+    readAll() {
+      void store.refresh();
+      return /** @type {NonNullable<typeof landing>} */ (landing).promise;
+    },
+
     /** Reads the open tickets and the selected one's detail, then the signed-in user while it is
      *  unknown (a failed read is retried). A refresh answering after a newer one is dropped; a
      *  ticket whose own read began after it keeps what that read brought. */
     async refresh() {
       const seq = ++begun;
+      gone.begin(seq);
       epoch = seq;
       store.loading = true;
       store.started = now();
+      landing?.no(new Error("A newer refresh took over."));
+      const own = toLand();
+      landing = own;
+      turned = { seq: turned.seq, tickets: new Map() };
       const open = tabs();
-      const reads = Promise.all([api.listOpen(open), api.listRuns(open)]);
+      // Without its answer the next round asks from the point known before, and finds the same twice.
+      const point = Promise.resolve(api.newestChange?.()).catch(() => null);
+      const reads = Promise.all([api.listOpen(open), api.listRuns(open), point]);
       // The list does not wait for it; its failure is told by failure().
       for (const id of open) store.ticket(id).catch(() => undefined);
       signal();
@@ -372,31 +531,170 @@ export function createStore(api, options = {}) {
         .catch(() => [])
         .then((list) => readCatalogs(list));
       try {
-        const [tickets, runs] = await reads;
+        const [tickets, runs, newest] = await reads;
         if (seq !== epoch) return;
-        const known = names();
-        const later = (/** @type {any} */ t) => (rowAt.get(t.id) ?? 0) > seq;
-        listed = seq;
-        list([
-          // The runs are read apart: every consumer still sees each ticket's runs on the ticket.
-          ...tickets
-            .filter((/** @type {any} */ t) => !later(t))
-            .map((/** @type {any} */ t) => named({ ...t, runs: runs.get(t.id) ?? [] }, known)),
-          ...store.tickets.filter(later),
-        ]);
-        for (const [key, f] of failures) if (f.at < seq) failures.delete(key);
+        landAll(tickets, runs, seq);
+        if (newest) known = newest;
         store.error = null;
         store.updated = now();
         readNewCatalogs(store.tickets);
       } catch (e) {
         if (seq !== epoch) return;
         store.error = e;
+        own.no(e);
+      } finally {
+        gone.end(seq);
       }
+      own.ok(); // settled already when it failed
       store.loading = false;
       signal();
       await readUser();
       if (seq === epoch) over();
     },
+
+    /** Reads what changed since the newest change known, of tickets and of runs, or those named. Before a
+     *  refresh has told that time, the one under way comes first; without one a refresh is all there is.
+     *  @param {import("../core/changes.js").Uuids | null} [named]
+     *  @returns {Promise<void>} rejects when it fails; the next one then asks from the same time */
+    async readChanges(named = null) {
+      if (!known && store.loading) await landing?.promise;
+      const from = known;
+      if (!from) return store.readAll();
+      const seq = ++begun;
+      round = seq;
+      gone.begin(seq);
+      const ago = (/** @type {number} */ s) => Math.max(0, s - OVERLAP_S);
+      try {
+        const since = { tickets: ago(from.tickets), runs: ago(from.runs) };
+        const { tickets, newest } = await api.changedTickets(since, named);
+        // what is known may have grown meanwhile, and an old answer never takes it back
+        known = later(known ?? from, newest);
+        const cleared = behind !== null && behind.at <= seq;
+        if (cleared) behind = null;
+        take(tickets, seq);
+        if (cleared) signal();
+      } catch (e) {
+        store.fallBehind(e, seq);
+        throw e;
+      } finally {
+        gone.end(seq);
+      }
+    },
+
+    /** Whether the newest round of changes failed. */
+    isBehind: () => behind !== null,
+
+    /** Keeps why the changes could not be read, until a later answer.
+     *  @param {any} error @param {number} [seq] the round's number; without it the newest one's, which
+     *  did not answer in time */
+    fallBehind(error, seq = round) {
+      if (error === store.error || seq <= listed || (behind && behind.at >= seq)) return;
+      behind = { at: seq, error };
+      signal();
+    },
+
+    /** Reads the comments written or edited since the newest one held, into the ticket's detail. Without
+     *  a detail its first read comes first, which may have begun before they were written. @param {string} id @returns {Promise<void>} */
+    async readComments(id) {
+      if (!store.cached(id)) await store.readsOver(id);
+      const held = store.cached(id);
+      const uuid = held?.ticket?.id;
+      if (!held || marks.get(uuid) === "all") return;
+      marks.delete(uuid);
+      const seq = ++begun;
+      const newest = Math.max(
+        0,
+        ...held.comments.map((/** @type {any} */ c) => seconds(c.created) ?? 0),
+      );
+      /** @type {any[]} */
+      let found;
+      gone.begin(seq);
+      try {
+        found = left(await api.changedComments(uuid, Math.max(0, newest - OVERLAP_S)), seq) ?? [];
+      } catch (e) {
+        if (seq > Math.max(detailAt.get(uuid) ?? 0, listed)) {
+          commentFailures.set(uuid, { at: seq, error: about(nameOf(uuid), e) });
+          signal();
+        }
+        throw e;
+      } finally {
+        gone.end(seq);
+      }
+      if (seq < Math.max(detailAt.get(uuid) ?? 0, commentsAt.get(uuid) ?? 0)) return;
+      commentsAt.set(uuid, seq);
+      // that of the whole ticket stays until all of it is read
+      const healed = (commentFailures.get(uuid)?.at ?? seq) < seq;
+      if (healed) commentFailures.delete(uuid);
+      const { ticket, comments: before, ...rest } = details.get(uuid);
+      const comments = mergeComments(before, found);
+      if (comments !== before) {
+        details.set(uuid, { ...rest, ticket: { ...ticket, comments }, comments });
+        revs.set(uuid, (revs.get(uuid) ?? 0) + 1);
+        signal();
+      } else if (healed) signal();
+    },
+
+    /** Drops what is gone from the server; a read under way that began before does not bring a ticket
+     *  back. The selected one is asked for once more, which tells why it is gone.
+     *  @param {import("../core/changes.js").Uuids} gone */
+    drop({ tickets = [], runs = [], comments = [] }) {
+      const seq = ++begun;
+      gone.add([...runs, ...comments], seq);
+      const open = tabs().filter((tab) => tickets.includes(keyOf(tab)));
+      const kept = open.map(keyOf).filter((id) => details.has(id));
+      for (const id of tickets) {
+        rowAt.set(id, seq);
+        // closed lists drop what is not closed any more
+        turned.tickets.set(id, { id, closed: false });
+        if (kept.includes(id)) continue;
+        for (const held of [details, marks, failures, commentFailures]) held.delete(id);
+      }
+      if (tickets.length) turned.seq += 1;
+      const rest = store.tickets
+        .filter((/** @type {any} */ t) => !tickets.includes(t.id))
+        .map((/** @type {any} */ t) => {
+          const its = without(t.runs, runs);
+          return its === t.runs ? t : { ...t, runs: its };
+        });
+      const moved = (/** @type {any} */ t, /** @type {number} */ i) => t !== store.tickets[i];
+      let hit = tickets.length > 0 || rest.some(moved);
+      if (hit) list(rest);
+      for (const [id, d] of details) {
+        const its = { comments: without(d.comments, comments), runs: without(d.runs, runs) };
+        if (its.comments === d.comments && its.runs === d.runs) continue;
+        details.set(id, { ...d, ...its, ticket: { ...d.ticket, ...its } });
+        revs.set(id, (revs.get(id) ?? 0) + 1);
+        hit = true;
+      }
+      // By the tab's identifier: without a detail nothing tells the uuid any more, nor its failure.
+      for (const tab of open) store.ticket(tab).catch(() => undefined);
+      if (hit) signal();
+    },
+
+    /** Marks the comments of every detail held or being read as stale: nobody asked for theirs. */
+    markStale() {
+      const keys = [...details.keys(), ...[...reading].map((r) => keyOf(r.id))];
+      for (const key of new Set(keys)) mark(key, "comments");
+    },
+
+    /** What of the ticket's detail is stale and is read when it is opened. Comments alone are only with a
+     *  detail held: before, there is nothing to read them into, and who asks for them would ask again
+     *  with every redraw. @param {string} id @returns {"all" | "comments" | null} */
+    staleOf(id) {
+      const what = marks.get(keyOf(id)) ?? null;
+      return what === "comments" && !store.cached(id) ? null : what;
+    },
+
+    /** How often all of the ticket's detail became stale: a higher number asks for a read.
+     *  @param {string} id */
+    outdated: (id) => outdated.get(keyOf(id)) ?? 0,
+
+    /** Records of the tickets that closed or opened again in the rounds since the newest refresh; seq is
+     *  a higher number once there are more. @returns {{ seq: number, rows: any[] }} */
+    closedChanges: () => ({
+      seq: turned.seq,
+      rows: [...turned.tickets.values()].map((t) => store.row(t)),
+    }),
 
     /** Resolves when the newest refresh is over or expires, also one begun after this call.
      *  @returns {Promise<void>} */
@@ -412,7 +710,10 @@ export function createStore(api, options = {}) {
       const refresh = store.started !== null && late(store.started);
       const reads = [...reading].filter((r) => late(r.started));
       if (refresh) {
-        if (store.loading) store.error = noAnswer("the tickets");
+        if (store.loading) {
+          store.error = noAnswer("the tickets");
+          landing?.no(store.error);
+        }
         store.loading = false;
         readingUser = null; // a hanging user read holds no later refresh: that one reads anew
         over();
@@ -434,14 +735,19 @@ export function createStore(api, options = {}) {
     failure() {
       const shown = (/** @type {string} */ key) =>
         store.byId(key) || tabs().some((id) => id === key || keyOf(id) === key);
-      return store.error ?? [...failures].find(([key]) => shown(key))?.[1].error ?? null;
+      const own = [...failures, ...commentFailures].find(([key]) => shown(key));
+      return store.error ?? behind?.error ?? own?.[1].error ?? null;
     },
 
     /** Why the ticket's last read failed; null once it was read or refreshed.
      *  @param {string} id */
     failureOf(id) {
-      return (failures.get(keyOf(id)) ?? failures.get(id))?.error ?? null;
+      return (failed(id) ?? commentFailures.get(keyOf(id)))?.error ?? null;
     },
+
+    /** The number of the ticket's own read when it failed and none has answered since: all of it is to be
+     *  read again. Else null, also when only its comments failed. @param {string} id */
+    owed: (id) => failed(id)?.at ?? null,
 
     /** The union of the given workspaces' catalogs; null while none of them is read.
      *  @param {string[]} list workspace uuids */
@@ -497,7 +803,8 @@ export function createStore(api, options = {}) {
     ensure(idOrUuid) {
       if (store.isFresh(idOrUuid)) return Promise.resolve(store.cached(idOrUuid));
       const read = underWay(idOrUuid);
-      return read && read.seq > epoch ? read.promise : store.ticket(idOrUuid);
+      const joins = read && read.seq > epoch && store.staleOf(idOrUuid) !== "all";
+      return joins ? read.promise : store.ticket(idOrUuid);
     },
 
     /** The ticket as the server has it now, its terms named, kept nowhere: for an overlay, whose
@@ -507,11 +814,13 @@ export function createStore(api, options = {}) {
       return detailOf(named(await ask(idOrUuid), names()));
     },
 
-    /** Whether the detail held was read since the newest refresh began, and no read failed since.
+    /** Whether the detail held was read since the newest refresh began, no read failed since and its row
+     *  has not changed; its comments may still be stale (staleOf).
      *  @param {string} idOrUuid */
     isFresh(idOrUuid) {
       const key = keyOf(idOrUuid);
-      return (detailAt.get(key) ?? 0) > epoch && !failures.has(key);
+      const whole = !failures.has(key) && !commentFailures.has(key) && marks.get(key) !== "all";
+      return (detailAt.get(key) ?? 0) > epoch && whole;
     },
 
     /** The newest refresh: a higher number once one begins. */
@@ -638,14 +947,8 @@ export function createStore(api, options = {}) {
 
 /** @type {any} */
 let store = null;
-/** An overlay asked for a refresh that no long-lived copy has begun yet. */
-let requested = false;
-/** @type {Set<string>} the tickets asked for likewise */
-const asked = new Set();
 export function _resetForTests() {
   store = null;
-  requested = false;
-  asked.clear();
 }
 
 /** Every readable workspace: its catalog names the terms of any ticket the list or the panel
@@ -711,61 +1014,30 @@ export function menuCatalog() {
 /** The failure to show: the last refresh's, else the first failed ticket's, listed or selected. */
 export const loadError = () => getStore().failure();
 
-/** Reads the tickets again and shares the My runs count with every copy (tab bar,
- *  status). It reads anew rather than wait for a load under way, which may never answer. */
-export async function refresh() {
-  await getStore().refresh();
-  publishMyRuns();
-}
-
-/** Asks for a refresh, for the overlays (dialogs, menus, pickers) and what they run: a read
- *  started in their copy may end with it, unanswered, and pass for an offline server. The window
- *  task or the list reads instead (serve). */
-export function requestRefresh() {
-  requested = true;
-  signal();
-}
+/** Asks for a full read (core/stale.js), also for the overlays (dialogs, menus, pickers) and what they
+ *  run: a read started in their copy may end with it, unanswered, and pass for an offline server.
+ *  The window task or the list reads instead (serve). */
+export const requestRefresh = () => invalidate();
 
 /** Asks for one ticket to be read again after a change to it, likewise.
  *  @param {string} id identifier or uuid */
-export function requestTicket(id) {
-  asked.add(id);
-  signal();
-}
+export const requestTicket = (id) => invalidate("tickets", id);
 
-/** Whether a refresh or a ticket was asked for and nobody has begun to read it. */
-export const refreshRequested = () => requested || asked.size > 0;
+/** Whether a refresh or an entry was asked for and nobody has begun to read it. */
+export const refreshRequested = anyAsked;
 
 /** Whether a read of the ticket was asked for and has not answered yet. @param {string} id */
 export function readPending(id) {
   const s = getStore();
-  return s.isReading(id) || [...asked].some((other) => s.keyOf(other) === s.keyOf(id));
+  const names = [id, s.keyOf(id), s.byId(id)?.id ?? s.cached(id)?.ticket?.identifier];
+  return s.isReading(id) || names.some((name) => name && asked("tickets", name));
 }
 
-/** Has what was asked for read, if anything was. @param {import("gpui-kit").Context} cx */
-export function serve(cx) {
-  if (refreshRequested()) lasting(cx, () => void serveRequested());
-}
+/** Has what was asked for read, if anything was. */
+export const serve = serveIn;
 
 /** Reads once what was asked for, all of it at the same time; only for the long-lived copies. */
-export async function serveRequested() {
-  const all = requested;
-  const ids = [...asked];
-  requested = false;
-  asked.clear();
-  const s = getStore();
-  const reads = [];
-  if (all) reads.push(refresh());
-  // The refresh has just begun to read the selected ticket: asked for too, it is not read twice.
-  for (const id of ids)
-    reads.push(
-      (all ? s.ensure(id) : s.ticket(id)).then(
-        publishMyRuns,
-        publishMyRuns, // the failure is the store's to tell (loadError)
-      ),
-    );
-  await Promise.all(reads);
-}
+export const serveRequested = serveAsked;
 
 /** Shares My runs; the views are told only of a difference.
  *  Before the first answer nothing is known: what was shared last stays. */

@@ -14,6 +14,7 @@ import { pressedOutside, widenTree } from "../../core/front.js";
 import { treeNarrow } from "../../core/herdr.js";
 import { openObject } from "../../core/side.js";
 import { follow, lasting, share, signal } from "../../core/signal.js";
+import { invalidate } from "../../core/stale.js";
 import { toQuery } from "../../list/query.js";
 import {
   listState,
@@ -32,6 +33,7 @@ import { openForm } from "../../ui/form/dialog.js";
 import { keyboardTaker } from "../../ui/keyboard.js";
 import { icons, radius, row, space, tokens, type } from "../../ui/theme.js";
 import { counts, currentFilter, isActive, listForFilter, projectNames } from "../filter.js";
+import { mergeClosed } from "../changes.js";
 import { emptyText } from "../list/index.js";
 import { needsYou } from "../needs.js";
 import { filterChips } from "../presenter/filter.js";
@@ -43,7 +45,6 @@ import {
   loadError,
   needsLoad,
   ready,
-  refresh,
   serve,
 } from "../store.js";
 import { openTicket } from "../tabs.js";
@@ -107,6 +108,8 @@ export default class Tree {
   /** @type {string | null} the row last scrolled to */
   scrolled = null;
   pages = noPages();
+  /** Which of the store's closed and reopened tickets the pages have (closedChanges). */
+  closed = 0;
   /** @type {number | null} the refresh the projects were last listed for */
   epoch = null;
   takeKeyboard = keyboardTaker("tree");
@@ -152,7 +155,18 @@ export default class Tree {
       this.epoch = epoch;
       this.listProjects(cx, first ? loadChoices : reloadChoices);
     }
+    const { seq } = getStore().closedChanges();
+    if (seq !== this.closed) {
+      this.closed = seq;
+      this.pages.rows = this.withTurned(this.pages.rows, this.pages);
+    }
     this.checkPages(cx, 0);
+  }
+
+  /** The closed tickets read, with those that closed or opened again since: their pages are not read
+   *  again. @param {any[]} rows @param {{ project?: string, more: boolean }} pages */
+  withTurned(rows, { project, more }) {
+    return mergeClosed(rows, getStore().closedChanges().rows, project, more);
   }
 
   /** @param {import("gpui-kit").Context} cx @param {() => Promise<unknown>} read */
@@ -194,11 +208,13 @@ export default class Tree {
       const rows = (await def.load(toQuery(def, { project }, next))).map((/** @type {any} */ t) =>
         getStore().row(t),
       );
-      land({
-        rows: next ? [...at.rows, ...rows] : rows,
-        more: rows.length === def.pager.limit,
-        page: next,
-      });
+      const more = rows.length === def.pager.limit;
+      // One that closed meanwhile moved the server's pages: it may come twice.
+      const held = new Set(next ? at.rows.map((/** @type {any} */ r) => r.uuid) : []);
+      const all = next
+        ? [...at.rows, ...rows.filter((/** @type {any} */ r) => !held.has(r.uuid))]
+        : rows;
+      land({ rows: this.withTurned(all, { project, more }), more, page: next });
     };
     lasting(cx, (cx) => {
       cx.timer.after(LOAD_TIMEOUT_MS, () => land({ failure: classify(offline("tickets")) }));
@@ -301,7 +317,7 @@ export default class Tree {
    *  open but for such a page. @param {import("gpui-kit").Context} cx */
   refresh(cx) {
     if (this.pages.failure) this.pages.key = null;
-    if (!getStore().loading) lasting(cx, () => void refresh());
+    if (!getStore().loading) invalidate();
     this.check(cx);
   }
 

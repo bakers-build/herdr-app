@@ -1,6 +1,6 @@
 // A small JSON:API server for the tests: answers the mod's fetch with documents shaped like
 // Drupal's JSON:API (the real bb_ticket read in jsonapi/bb_ticket-read.json). It understands
-// condition filters (=, <>, CONTAINS, STARTS_WITH, IN, NOT IN, IS NULL, IS NOT NULL) on attributes
+// condition filters (=, <>, >= on times, CONTAINS, STARTS_WITH, IN, NOT IN, IS NULL, IS NOT NULL) on attributes
 // and on relationship paths (ticket_id.project_id.id), sort, include (also dotted), sparse fieldsets (fields[type]=a,b) and paging.
 // Strict like Drupal: a boolean matches only 1 or 0, and IN takes a list (value[]=a&value[]=b).
 
@@ -54,6 +54,12 @@ export function jsonapiServer(
       case "NOT IN":
         // as in SQL: a NULL value matches neither IN nor NOT IN
         return has.length > 0 && !has.some((v) => list.includes(String(v)));
+      case ">=":
+        // as the server compares a time: with Unix seconds only, an ISO date matches nothing
+        return (
+          /^\d+$/.test(String(value)) &&
+          has.some((v) => Math.floor(Date.parse(String(v)) / 1000) >= Number(value))
+        );
       case "IS NULL":
         return has.length === 0;
       case "IS NOT NULL":

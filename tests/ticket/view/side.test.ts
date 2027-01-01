@@ -143,7 +143,7 @@ test("Testing shows the instruction and the test links; when the label goes, the
   });
   expect(drawn).toEqual(PANEL_PLACEMENT.testing);
   row("SHOP-41").labels = labels;
-  await store.refresh();
+  await store.getStore().refresh();
   await flush();
   expect(shown()).toBe("run");
 });
@@ -229,7 +229,7 @@ test("a refresh landing while a body is read keeps the body the user opened", as
     return serve(url, opts);
   };
   const copy = await overlay(w, "p0");
-  void store.refresh();
+  void store.getStore().refresh();
   await flush();
   release();
   await flush();

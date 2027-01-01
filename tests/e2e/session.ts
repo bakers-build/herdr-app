@@ -27,6 +27,11 @@ export type HerdrWindow = {
 
 type Log = (line: string) => void;
 
+/** The checkout on this computer of a runner of the seed, and the machine the window says to be
+ *  (tests/contract/threads.php). Every window of the tests shares it. */
+export const CHECKOUT = "/tmp/herdr-checkout";
+export const MACHINE_ID = "claim-capacity-host";
+
 function bakers(env: Record<string, string>, cwd: string, ...args: string[]) {
   const r = Bun.spawnSync(["bakers", ...args], { env, cwd, stderr: "pipe" });
   return { code: r.exitCode ?? 1, out: r.stdout.toString(), err: r.stderr.toString() };
@@ -139,6 +144,9 @@ export async function startWindow(o: {
   const home = env.HERDR_APP_HOME;
   for (const dir of [env.HOME, home, env.BAKERS_HOME]) mkdirSync(dir, { recursive: true });
   mkdirSync(env.XDG_RUNTIME_DIR, { recursive: true, mode: 0o700 });
+  mkdirSync(join(CHECKOUT, ".bakers"), { recursive: true });
+  const machine = `export default {\n  machine_id: "${MACHINE_ID}",\n};\n`;
+  writeFileSync(join(env.BAKERS_HOME, "machine.config.js"), machine);
   let app: Bun.Subprocess | null = null;
   let bin = "";
   const stop = async () => {

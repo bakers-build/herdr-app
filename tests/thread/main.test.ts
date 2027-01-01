@@ -2,11 +2,19 @@
 // is, what stands there without its terminal, and Start conversation.
 import { beforeEach, expect, test } from "bun:test";
 import { refuseLayouts, resetMod, settled } from "../fixtures/shop";
-import { broken, CORE, intercept, opened, read, terminalOf, thread } from "../fixtures/threads";
+import {
+  broken,
+  CORE,
+  intercept,
+  opened,
+  read,
+  terminalOf,
+  thread,
+  reread,
+} from "../fixtures/threads";
 import { click, env, find, fireTimers, flush, load, mount, reset, texts, tools } from "../harness";
 
 const { mainThread }: any = await import("../../mods/bakers/thread/main.js");
-const store: any = await import("../../mods/bakers/thread/store.js");
 const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
 const { perform }: any = await import("../../mods/bakers/core/actions.js");
 
@@ -52,7 +60,7 @@ test("its live terminal stands in the middle; when it ends, the next one follows
   expect(inStack()).toEqual(["thread-main", "t7"]);
   expect(stack().active).toBe("thread-terminal");
   threads[0] = thread("a", "ended", { created: at(1) });
-  await store.serve(Date.now() + 6000);
+  await reread();
   await settled();
   expect(inStack()).toEqual(["thread-main", "t8"]);
   expect(stack().active).toBe("thread-terminal");
@@ -79,7 +87,7 @@ test("one without a terminal here says why; a new one offers Start", async () =>
     "No live terminal",
   ]);
   threads[0] = thread("a", "new", { title: "Fix the build" });
-  await store.serve(Date.now() + 6000);
+  await reread();
   expect(texts(copy.render())).toEqual([
     "Fix the build",
     "cw-macbook · acme-shop · new",
@@ -113,7 +121,7 @@ test("one runner: Start conversation creates and starts at once; a second click 
   expect(texts(find(copy.render(), "thread-main-new"))).toEqual(["Starting…"]);
   expect(find(copy.render(), "thread-main-new").calls.disabled).toEqual([true]);
   threads.push(thread("t1", "waiting", { title: "Main thread" }));
-  await store.serve();
+  await reread();
   expect(texts(copy.render())[0]).toBe("Main thread");
 });
 
@@ -154,7 +162,7 @@ test("created but not started: the thread stays and offers Start", async () => {
   click(find(copy.render(), "thread-main-new"));
   await flush();
   threads.push(thread("t1", "new", { title: "Main thread" }));
-  await store.serve();
+  await reread();
   expect(find(copy.render(), "thread-main-start")).toBeDefined();
   expect(written()).toHaveLength(2);
 });
@@ -172,11 +180,11 @@ test("before the threads are read, and when they cannot be, nothing can be start
   const copy = await view();
   expect(texts(copy.render())).toEqual(["Loading…"]);
   const heal = intercept("/bb_thread/", broken);
-  await store.serve();
+  await reread();
   expect(texts(copy.render())).toEqual(["HTTP 500: bb_thread/bb_thread", "Retry"]);
   heal();
   click(find(copy.render(), "retry"));
-  await store.serve();
+  await reread();
   expect(texts(copy.render())[0]).toBe("Start conversation");
 });
 
