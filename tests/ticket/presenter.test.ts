@@ -138,6 +138,23 @@ test("context: a run's facts leave out what is not known", () => {
   ]);
 });
 
+test("an expired run has ended", () => {
+  const expired = {
+    uuid: "r1",
+    state: "expired",
+    agent: "codex",
+    started_at: min(60) / 1000,
+    ended_at: null,
+    closed: false,
+  };
+  const { all, reason } = context({ ...detail, runs: [expired] }, { ...o, reason: "On vps" }).runs;
+  const facts = all[0].facts.map(([name]: any) => name);
+  expect(facts).toContain("Started");
+  expect(facts).not.toContain("Ended");
+  expect(facts).not.toContain("Duration");
+  expect(reason).toBeNull();
+});
+
 test("properties read like the web; an older server's missing values are None", () => {
   const shown = { runs: [], now: NOW, runner: null, since: null, dot: null };
   const rowsOf = (ticket: any, more: any = {}) =>
@@ -202,7 +219,10 @@ const withRuns = (o: any = {}) => ({
 });
 
 test("ticketActions: the web's actions in its order, then the panel's own, with keys and actions", () => {
-  const a = ticketActions(withRuns({ state: "working", runs: [{ closed: false }] }), null);
+  const a = ticketActions(
+    withRuns({ state: "working", runs: [{ state: "running", closed: false }] }),
+    null,
+  );
   expect(a.map((x: any) => x.label)).toEqual([
     "Edit...",
     "Cancel ticket...",
