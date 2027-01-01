@@ -2,18 +2,19 @@
 // project in front. An entry is a project, so one started or ended here is read at once.
 import { front } from "../core/front.js";
 import { selectedProject } from "../project/state.js";
-import { markStale, readThreads } from "./store.js";
+import { drop, markStale, readThreads } from "./store.js";
 
 export const reads = {
   types: ["threads"],
   onScreen: () => front() === "project" && selectedProject() !== null,
   /** @param {string} _type @param {boolean} full */
   stale: (_type, full) => markStale({ full }),
-  /** @param {{ full: boolean }} o */
-  async read({ full }) {
+  drop,
+  /** @param {{ full: boolean, changed: import("../core/changes.js").Uuids | null }} o */
+  async read({ full, changed }) {
     const project = selectedProject();
     markStale({ full, but: project });
-    if (project) await readThreads(project);
+    if (project) await readThreads(project, changed);
   },
   /** @param {string} _type @param {string} project */
   one: (_type, project) => readThreads(project),

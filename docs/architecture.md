@@ -24,7 +24,7 @@ mods/bakers/
                                 registerAll() calls every register()
 
   core/      framework logic    technique, knows no module
-    cli.js                        the bakers CLI: tools (writes), auth token, dropsh, version
+    cli.js                        the bakers CLI: tools (writes, the list of changes), auth token, dropsh, version
     api.js                        reading JSON:API with the CLI's short-lived token (fetch);
                                   bakers dropsh for an older CLI; a new token after a 401;
                                   names the CLI's version in X-Bakers-Client when readable
@@ -49,6 +49,7 @@ mods/bakers/
     liveness.js, fuzzy.js         whether a process is online; matching for search fields
     signal.js                     how a view learns that something it draws changed (see Who loads,
                                   and when)
+    changes.js                    what the server's list of changes names since the last answer
     stale.js                      what is stale and has to be read: invalidate, the rounds of
                                   reads, the full read and its time
     watch.js                      which labelled terminals started, ended or stopped working
@@ -206,7 +207,7 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `project.action` | e.g. `space` | `{ order, label, of(uuid) → { action, reason } }`: a button in the open project's header, after Open on the web, which performs `action`; with a `reason` (else null) it is off and the reason stands below the header | `runner` |
 | `palette.rows` | e.g. `runner.start`, `machine.include`, `shell.spaces` | `{ group?, rows(query) → { key, label, reason?, action }[] }`: rows of the actions palette under `group`, else under Bakers | `runner`, `machine`, `shell` |
 | `status.item` | e.g. `ticket` | `{ order, route }` | `ticket` |
-| `reads` | `ticket`, `thread` | `{ types, onScreen(type), stale(type, full), read({ full, types }), one(type, id, { full }), failed(e) }`: what a module reads of its types when something is stale; `onScreen`: whether a view shows them, else `stale` only marks them; `read`: what changed, or everything when `full`; `one`: a single entry; `failed`: a read that did not succeed in time or was refused (see Who loads, and when) | `ticket`, `thread` |
+| `reads` | `ticket`, `thread` | `{ types, onScreen(type), stale(type, full), read({ full, types, changed }), drop(gone), one(type, id, { full }), failed(e) }`: what a module reads of its types when something is stale; `onScreen`: whether a view shows them, else `stale` only marks them; `read`: what changed (`changed`: the uuids by type, null: ask by time), or everything when `full`, false when not all of it could be read; `drop`: the entries deleted on the server; `one`: a single entry; `failed`: a read that did not succeed in time or was refused (see Who loads, and when) | `ticket`, `thread` |
 | `window.task` | `ticket.refresh`, `ticket.leftover`, `ticket.watch`, `runner.load`, `runner.requested`, `runner.jobs`, `runner.signal.start`, `runner.signal`, `machine.follow`, `machine.adds`, `thread.opened`, `thread.watch`, `shell.front`, `shell.reads`, `shell.asked`, `shell.areas` | `{ every?, run(cx) }`: run when the status block starts and then every `every` ms; without `every` only once (`ticket.refresh`, `runner.signal.start`, `shell.asked`) | `ticket`, `runner`, `machine`, `thread`, `shell` |
 | `command` | a key command's name (`goto`, `new`, `tickets`, `panel`, `open`, `actions`, `project`) | `{ label?, run(arg, ctx) }`: `arg` is the text after the name, `ctx = { width, left }` (the status bar width, the x of its left edge); a command with a `label` is listed in the actions palette, in registry order | `ticket`, `project` (`project:<uuid>`, a toast's click) |
 | `tabs.decorate` | none today | `{ decorate(tab, info) → { label?, dot? } \| null }`: `info = { kind, key, rest }` (`kind`, `key` and `rest` are null on a plain tab); `dot` is a theme token | none |
@@ -522,7 +523,7 @@ does several things atomically, such as creating a label and linking it, where J
 several requests that are not committed together. From bakers 1.0 beta on, server entity and
 field names are not renamed, so the JSON:API coupling is a stable contract.
 
-**Reads** happen only in `repository.js`. They go to the server's JSON:API with the
+**Reads** happen only in `repository.js`; only the list of changes, which holds no entries, is a tool (`core/changes.js`). They go to the server's JSON:API with the
 developer's own sign-in:
 - `bakers auth token` (CLI ≥ 0.10.1-next.11, BAKERS-264) hands out a short-lived token;
 - the mod keeps it in memory only;
@@ -685,10 +686,18 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
   after 30 s. A single entry and a full read do not wait for a round.
 - **Only what is on screen is read:** the open tickets and their runs always, comments with a ticket in front, threads
   with a project in front. The rest is marked and read when it is opened.
-- **What changed** is asked for as `changed >= <Unix seconds>`, 60 s before the newest time the server told, since a
+- **What changed** tells the server's numbered list (`core/changes.js`, the tool `bakers_change_list`): a round sends one
+  question with the last number and gets the uuids of what was added, changed or deleted, of every type. Only those are
+  read, and a round without any reads nothing. The number moves once all of it was read, so a failed round is asked for
+  again. It is first asked for beside the start's load; the round after that still asks by time, since the load may have
+  begun before the number. When the server answers that its list can not tell what was missed (after an update of the
+  server, after 30 days), everything is read in full. The question goes through the CLI, about 1 s.
+- **By time** is asked when the server has no such tool (then it is tried again with a full read), the question failed or no
+  number is known: `changed >= <Unix seconds>`, 60 s before the newest time the server told, since a
   write can become visible after a later one. The app's own clock is never used. What comes twice changes nothing: rows
   are compared, and only one that differs is replaced and redrawn; the others stay the same objects.
-- **What is gone** (deleted, or no longer readable) is not told by such a question. It leaves with a full read.
+- **What is gone** (deleted, or moved out of your projects) is named by the list and leaves with the round, on screen or not.
+  By time nobody tells; then it leaves with a full read.
 - **The row below the tree** shows the time of the last full read in which everything answered (`fullAt`). A round does
   not change it.
 - **The ticket's activity** is kept per ticket with the content it was read for (`store.rev`). It is read

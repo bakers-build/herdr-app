@@ -1,5 +1,6 @@
 // thread/store: when the open project's threads are read, and what stays when a read fails.
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
+import { changeList } from "../fixtures/change-list";
 import { resetMod } from "../fixtures/shop";
 import { broken, intercept, opened, read, thread } from "../fixtures/threads";
 import { env, fetched, flush, reset, tools } from "../harness";
@@ -26,6 +27,7 @@ const lists = () =>
       u.includes("/bb_thread/bb_thread?") &&
       u.includes("[path]=project_id.id") &&
       !u.includes("[path]=changed") &&
+      !u.includes("[path]=id&") &&
       !u.includes("page[limit]=1&"),
   ).length;
 /** The questions what changed. */
@@ -457,4 +459,34 @@ test("the threads are read by the window's own tasks", async () => {
   await flush(4);
   expect(uuids("p1")).toEqual(["t1"]);
   expect(all("window.task").some((t: any) => t.id === "thread.refresh")).toBe(false);
+});
+
+test("with the server's list only the named threads are read, and a deleted one goes", async () => {
+  const threads = [thread("t1"), thread("t2"), thread("t3")];
+  await opened(threads);
+  const names = changeList();
+  await tick(0);
+  await signalled(1); // learns the number
+  const t1 = store.threadOf("t1");
+  Object.assign(threads[1], { title: "renamed" });
+  names.push(["bb_thread", "t2"], ["bb_thread", "t3", "deleted"]);
+  env.calls.length = 0;
+  await signalled(2);
+  expect([lists(), rounds()]).toEqual([0, 0]);
+  expect(uuids("p1").sort()).toEqual(["t1", "t2"]);
+  expect(store.threadOf("t2").title).toBe("renamed");
+  expect(store.threadOf("t1")).toBe(t1);
+});
+
+test("a deleted thread goes from a project not in front too, and is told once", async () => {
+  await opened([thread("t1"), thread("t2")]);
+  await tick(0);
+  show(null);
+  const before = version();
+  store.drop({ threads: ["t2", "other"] });
+  expect(uuids("p1")).toEqual(["t1"]);
+  expect(version()).toBe(before + 1);
+  store.drop({ threads: ["t2"] });
+  store.drop({ tickets: ["t1"] });
+  expect(version()).toBe(before + 1);
 });

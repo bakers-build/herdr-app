@@ -1,6 +1,7 @@
 // What is read of tickets, runs and comments after a signal, after a change here and on Refresh:
 // the window's tasks over the fake server, whose requests are counted.
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { changeList } from "../fixtures/change-list";
 import { activeSpace, backend, read, resetMod } from "../fixtures/shop";
 import { cx, env, fetched, find, flush, load, mount, reset, texts } from "../harness";
 
@@ -52,14 +53,16 @@ afterEach(() => {
 /** The server's tickets: a test changes the list between two reads. */
 let server: any[];
 /** The window with its tasks, the first load done; `selected` is in front. */
-async function start(list: any[], selected: string | null = null) {
+async function start(list: any[], selected: string | null = null, listed = false) {
   server = list;
   activeSpace();
   backend({ jsonapi: { tickets: server } });
+  const names = listed ? changeList() : [];
   open(selected);
   for (const task of ["ticket.refresh", "shell.asked"]) void get("window.task", task).run(cx());
   await flush();
   env.calls.length = 0;
+  return names;
 }
 /** The user has this ticket in front, or none. */
 function open(id: string | null) {
@@ -508,4 +511,95 @@ test("a ticket read on its own keeps its place among those that changed at the s
   const before = order();
   await tickets.getStore().ticket(before[0]);
   expect(order()).toEqual(before);
+});
+
+/** The window with the number of the server's list known; what is pushed is named from now on. */
+async function startListed(list: any[], selected: string | null = null) {
+  const names = await start(list, selected, true);
+  await signalled();
+  return names;
+}
+const mergeClosed = async (rows: any[]) => {
+  const changes: any = await import("../../mods/bakers/ticket/changes.js");
+  return changes.mergeClosed(rows, tickets.getStore().closedChanges().rows);
+};
+
+test("with the server's list only the named tickets and those of named runs are read", async () => {
+  const names = await startListed([ticket(1), ticket(2), ticket(3, { runs: [run("r3")] })]);
+  // moved to a project of yours: new here, but changed long ago
+  server.push(ticket(4, { changed: iso(-9_000_000) }));
+  put(3, { runs: [run("r3", { state: "done", closed: true })] });
+  names.push(["bb_ticket", "w4", "added"], ["bb_run", "r3"]);
+  await signalled();
+  expect(shown()).toEqual(["SHOP-1", "SHOP-2", "SHOP-3", "SHOP-4"]);
+  expect(tickets.getStore().byId("SHOP-3").run).toBeNull();
+  expect(sent().filter((u) => u.includes("[path]=changed"))).toEqual([]);
+  expect(comments()).toEqual([]);
+});
+
+test("a signal without a change sends nothing but the one question", async () => {
+  await startListed([ticket(1)], "SHOP-1");
+  await signalled();
+  expect(sent()).toEqual([]);
+});
+
+test("a deleted ticket, run and comment go without a Refresh", async () => {
+  bodies.w2 = { ...ticket(2), comments: [comment("c1", 1), comment("c2", 2)] };
+  const two = ticket(2, { runs: [run("r1"), run("r2")] });
+  const names = await startListed([ticket(1), two], "SHOP-2");
+  const held = () => tickets.getStore().cached("SHOP-2");
+  expect(held().comments.map((c: any) => c.id)).toEqual(["c1", "c2"]);
+  names.push(
+    ["bb_ticket", "w1", "deleted"],
+    ["bb_comment", "c2", "deleted"],
+    ["bb_run", "r2", "deleted"],
+  );
+  await signalled();
+  expect(shown()).toEqual(["SHOP-2"]);
+  expect(held().comments.map((c: any) => c.id)).toEqual(["c1"]);
+  expect(held().ticket.comments).toHaveLength(1);
+  expect(tickets.getStore().tickets[0].runs.map((r: any) => r.uuid)).toEqual(["r1"]);
+  expect(sent()).toEqual([]);
+});
+
+test("the open ticket that was deleted leaves the tree and says so", async () => {
+  const names = await startListed([ticket(1), ticket(2)], "SHOP-2");
+  server.splice(1, 1);
+  names.push(["bb_ticket", "w2", "deleted"]);
+  await signalled();
+  expect(shown()).toEqual(["SHOP-1"]);
+  expect(tickets.loadError()).not.toBeNull();
+});
+
+test("a closed ticket that was deleted leaves Recently closed", async () => {
+  await start([ticket(1)]);
+  tickets.getStore().drop({ tickets: ["w9"] });
+  const kept = { uuid: "w8", closed: true };
+  expect(await mergeClosed([{ uuid: "w9", closed: true }, kept])).toEqual([kept]);
+});
+
+test("a refresh that began before a ticket was deleted does not bring it back", async () => {
+  await start([ticket(1), ticket(2)]);
+  const refresh = tickets.getStore().refresh();
+  tickets.getStore().drop({ tickets: ["w2"] });
+  await refresh;
+  expect(shown()).toEqual(["SHOP-1"]);
+});
+
+test("failed comments are named again by the next signal", async () => {
+  bodies.w1 = { ...ticket(1), comments: [comment("c1", 1)] };
+  const names = await startListed([ticket(1)], "SHOP-1");
+  names.push(["bb_comment", "c2"]);
+  bodies.w1.comments.push(comment("c2", 200));
+  const real = env.fetch;
+  env.fetch = async (url: string, o?: any) => {
+    if (url.includes("/bb_comment/")) throw new Error("down");
+    return real(url, o);
+  };
+  await signalled();
+  expect(tickets.getStore().failureOf("SHOP-1")).not.toBeNull();
+  env.fetch = real;
+  await signalled();
+  expect(tickets.getStore().failureOf("SHOP-1")).toBeNull();
+  expect(tickets.getStore().cached("SHOP-1").comments).toHaveLength(2);
 });

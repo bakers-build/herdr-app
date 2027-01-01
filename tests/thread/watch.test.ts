@@ -50,7 +50,7 @@ test("a thread's stop, also on a connected machine, asks for what changed", asyn
   rounds.length = 0;
   env.terminals = [working("t1"), terminalOf("t2", "vps/t8", { status: "blocked" })];
   expect(await look(1000)).toBe(false);
-  expect(rounds).toEqual([{ full: false, types: ["spied"] }]);
+  expect(rounds).toEqual([{ full: false, types: ["spied"], changed: null }]);
   for (const ms of [2000, 4000, 11_000]) expect(await look(ms)).toBe(false);
   expect(rounds).toHaveLength(1);
 });

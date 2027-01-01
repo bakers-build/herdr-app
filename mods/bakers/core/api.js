@@ -214,21 +214,31 @@ export async function search(type, bundle, q = {}) {
 }
 
 /**
- * What changed of a type since a time: the entities, with only these fields, and the newest change
- * found, else the time given. The time is the server's, in Unix seconds: an ISO date is answered
+ * What changed of a type since a time, or the entities named: with only these fields, and the newest
+ * change found, else the time given. The time is the server's, in Unix seconds: an ISO date is answered
  * with no rows and no error.
  * @param {string} type @param {string} bundle @param {number} since
- * @param {{ filter?: Condition[], fields?: string[] }} [q]
+ * @param {{ filter?: Condition[], fields?: string[], named?: string[] | null }} [q] named: uuids, read
+ *   instead of what changed since then
  * @returns {Promise<{ rows: any[], newest: number }>}
  */
-export async function changedSince(type, bundle, since, { filter = [], fields = [] } = {}) {
-  const rows = await search(type, bundle, {
-    filter: [...filter, ["changed", ">=", since]],
-    fields: { [`${type}--${bundle}`]: ["changed", ...fields] },
-    sort: "id",
-    limit: 50,
-    all: true,
-  });
+export async function changedSince(
+  type,
+  bundle,
+  since,
+  { filter = [], fields = [], named = null } = {},
+) {
+  const find = (/** @type {Condition} */ which) =>
+    search(type, bundle, {
+      filter: [...filter, which],
+      fields: { [`${type}--${bundle}`]: ["changed", ...fields] },
+      sort: "id",
+      limit: 50,
+      all: true,
+    });
+  const rows = named
+    ? await inParts(named, (part) => find(["id", "IN", part]))
+    : await find(["changed", ">=", since]);
   return { rows, newest: Math.max(since, ...rows.map((r) => seconds(r.changed) ?? 0)) };
 }
 

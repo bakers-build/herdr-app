@@ -151,7 +151,7 @@ test("a run that stops has its ticket read and the types asked, once per look", 
   expect(asked).toEqual([]);
   env.terminals = [live("t1", "SHOP-1", { status: "blocked" })]; // one stopped, one ended
   expect(await look(1000)).toBe(1);
-  expect(asked).toEqual([{ full: false, types: ["spied"] }]);
+  expect(asked).toEqual([{ full: false, types: ["spied"], changed: null }]);
   await look(2000);
   expect(asked).toHaveLength(1);
 });

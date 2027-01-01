@@ -1,23 +1,29 @@
 // core/stale: the one way to ask for a read. invalidate() notes what is stale; the modules, which
 // register what they can read (registry type "reads"), read it: a full read and one entry at once, the
-// changes of a type in rounds, one round at a time. Nothing here sends a request by the clock:
+// changes of a type in rounds, one round at a time: each asks the server's list first (core/changes.js). Nothing here sends a request by the clock:
 // serve() only looks at what was noted. What is not on screen is marked stale and read when opened.
+import { changes, startList } from "./changes.js";
 import { all } from "./registry.js";
 import { lasting, signal } from "./signal.js";
 
+/** @typedef {import("./changes.js").Uuids} Uuids */
 /**
  * What a module reads.
  * @typedef {{ id: string, types: string[], onScreen(type: string): boolean,
  *   stale(type: string, full: boolean): void,
- *   read(o: { full: boolean, types: string[] }): Promise<void>,
+ *   read(o: { full: boolean, types: string[], changed: Uuids | null }): Promise<unknown>,
+ *   drop(gone: Uuids): void,
  *   one(type: string, id: string, o: { full: boolean }): Promise<unknown>,
  *   failed(error: unknown): void }} Reads
  *   stale: a type not on screen; full: its later read must be a full one
- *   read: the types on screen; it also marks what it holds of them but does not show
+ *   read: the types on screen; it also marks what it holds of them but does not show. changed: the
+ *     entries to read, null: ask by time. False: not all was read, name it again
+ *   drop: entries gone from the server, on screen or not
  *   one: full: begun together with a full read
  *   failed: `read` rejected or did not answer in time
- * @typedef {{ full: boolean, began: number, open: Set<Reads>, failed: boolean, over: () => void }} Round
- *   open: who has not answered yet
+ * @typedef {{ full: boolean, began: number, open: Set<Reads>, failed: boolean, done: () => void,
+ *   over: () => void }} Round
+ *   open: who has not answered yet; done: all that the server's list named was read
  */
 
 /** How long a round gathers what is signalled in quick succession, in ms. */
@@ -100,6 +106,7 @@ export function fullDone(at) {
 function end(own) {
   if (round === own) {
     round = null;
+    if (!own.failed) own.done();
     if (own.full) {
       if (!own.failed) done = Date.now();
       signal(); // the age, and that it is over
@@ -147,13 +154,46 @@ function begin(all, now) {
     over = ok;
   });
   /** @type {Round} */
-  const own = { full: all, began: now, open: new Set(), failed: false, over };
+  const own = {
+    full: all,
+    began: now,
+    open: new Set(modules()),
+    failed: false,
+    done: () => {},
+    over,
+  };
   round = own;
   overtaken?.over();
+  if (all) {
+    void startList();
+    spread(own, () => true, null);
+  } else void list(own, types);
+  return promise;
+}
+
+/** Asks the server's list what the round has to read. @param {Round} own @param {Set<string>} types those
+ *  asked for */
+async function list(own, types) {
+  const { full, every, changed, gone, done } = await changes();
+  if (round !== own) return; // expired, or a full read came over it
+  if (full) {
+    end(own);
+    return invalidate();
+  }
+  own.done = done;
+  if (Object.keys(gone).length) for (const module of modules()) module.drop(gone);
+  spread(own, (type) => (changed ? type in changed : every || types.has(type)), changed);
+}
+
+/** Has the modules read the round's types. @param {Round} own @param {(type: string) => boolean} has
+ *  @param {Uuids | null} changed */
+function spread(own, has, changed) {
+  const all = own.full;
+  own.open.clear();
   /** @type {[Reads, string[]][]} */
   const reads = [];
   for (const module of modules()) {
-    const its = module.types.filter((type) => all || types.has(type));
+    const its = module.types.filter(has);
     const shown = its.filter((type) => module.onScreen(type));
     for (const type of its) if (!shown.includes(type)) module.stale(type, all);
     if (!shown.length) continue;
@@ -161,18 +201,18 @@ function begin(all, now) {
     reads.push([module, shown]);
   }
   for (const [module, shown] of reads)
-    guarded(() => module.read({ full: all, types: shown })).then(
-      () => landed(own, module),
+    guarded(() => module.read({ full: all, types: shown, changed })).then(
+      (whole) => {
+        if (whole === false) own.done = () => {};
+        landed(own, module);
+      },
       (error) => landed(own, module, error ?? new Error("The read failed.")),
     );
   if (!reads.length) end(own);
-  return promise;
 }
 
 /** `fn` called now; what it throws is a rejection. @param {() => Promise<unknown>} fn */
-const guarded = async (fn) => {
-  await fn();
-};
+const guarded = async (fn) => await fn();
 
 /** Reads the entries and the full read asked for, all at the same time; never waits for a round of
  *  changes. Only for the long-lived copies. */

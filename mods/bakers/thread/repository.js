@@ -62,16 +62,19 @@ export async function newestChange(project) {
 }
 
 /** The project's threads that changed since then, and those with a changed run.
- *  @param {string} project @param {Since} since
+ *  @param {string} project @param {Since} since @param {import("../core/changes.js").Uuids | null} [named]
+ *    the threads and runs to read instead, as far as they are the project's
  *  @returns {Promise<{ threads: import("./model.js").Thread[], newest: Since }>} */
-export async function changedThreads(project, since) {
+export async function changedThreads(project, since, named = null) {
   const [threads, runs] = await Promise.all([
     changedSince("bb_thread", "bb_thread", since.threads, {
       filter: [["project_id.id", "=", project]],
+      named: named && (named.threads ?? []),
     }),
     changedSince("bb_run", "thread", since.runs, {
       filter: [["thread_id.project_id.id", "=", project]],
       fields: ["thread_id"],
+      named: named && (named.runs ?? []),
     }),
   ]);
   const ids = new Set([...threads.rows.map((t) => t.id), ...runs.rows.map((r) => r.thread_id?.id)]);

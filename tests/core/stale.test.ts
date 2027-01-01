@@ -2,13 +2,19 @@
 import { afterAll, afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { cx, env, flush, reset } from "../harness";
 
+const list: any = await import("../../mods/bakers/core/changes.js");
+
 const stale: any = await import("../../mods/bakers/core/stale.js");
 const registry: any = await import("../../mods/bakers/core/registry.js");
 const signals: any = await import("../../mods/bakers/core/signal.js");
 const { invalidate, serve, serveAsked } = stale;
 
 const T0 = 1_000_000_000_000;
-type Read = { o: { full: boolean; types: string[] }; ok: () => void; no: (e: Error) => void };
+type Read = {
+  o: { full: boolean; types: string[]; changed: any };
+  ok: (whole?: boolean) => void;
+  no: (e: Error) => void;
+};
 
 /** A module whose reads the test settles. */
 function fake(id: string, types: string[]) {
@@ -17,6 +23,7 @@ function fake(id: string, types: string[]) {
     reads: [] as Read[],
     ones: [] as any[][],
     marked: [] as any[][],
+    dropped: [] as any[],
     failures: [] as string[],
     last: () => m.reads.at(-1) as Read,
   };
@@ -24,8 +31,9 @@ function fake(id: string, types: string[]) {
     types,
     onScreen: (type: string) => !m.off.has(type),
     stale: (...args: any[]) => void m.marked.push(args),
-    read: (o: any) => new Promise<void>((ok, no) => void m.reads.push({ o, ok: () => ok(), no })),
+    read: (o: any) => new Promise<any>((ok, no) => void m.reads.push({ o, ok, no })),
     one: async (...args: any[]) => void m.ones.push(args),
+    drop: (gone: any) => void m.dropped.push(gone),
     failed: (e: any) => void m.failures.push(e.message),
   });
   return m;
@@ -37,6 +45,7 @@ beforeEach(() => {
   reset();
   registry._resetForTests();
   stale._resetForTests();
+  list._resetForTests();
   signals._resetForTests();
   setSystemTime(new Date(T0));
   a = fake("a", ["x", "y"]);
@@ -58,7 +67,7 @@ test("three signals within 250 ms make one round", async () => {
   setSystemTime(new Date(T0 + 200));
   invalidate("x");
   await at(250);
-  expect(a.reads.map((r) => r.o)).toEqual([{ full: false, types: ["x", "y"] }]);
+  expect(a.reads.map((r) => r.o)).toEqual([{ full: false, types: ["x", "y"], changed: null }]);
   expect(b.reads).toEqual([]);
   a.last().ok();
   await at(600);
@@ -130,8 +139,8 @@ test("invalidate() reads at once over an open round and drops what waited", asyn
   expect(stale.refreshing()).toBe(true);
   await at(251);
   expect(a.reads.map((r) => r.o)).toEqual([
-    { full: false, types: ["x"] },
-    { full: true, types: ["x", "y"] },
+    { full: false, types: ["x"], changed: null },
+    { full: true, types: ["x", "y"], changed: null },
   ]);
   a.reads[0].no(new Error("late")); // the round overtaken: its end tells nothing
   a.reads[1].ok();
@@ -336,4 +345,93 @@ test("one entry that cannot be read holds back no other", async () => {
   invalidate("x", "1");
   await serveAsked();
   expect(a.ones).toHaveLength(1);
+});
+
+/** The server's list answers these, one after the other; returns the numbers it was asked from. */
+function listed(...answers: any[]) {
+  const from: any[] = [];
+  env.exec = async (_cmd, argv) => {
+    from.push(JSON.parse(argv[3]).last ?? null);
+    return { code: 0, stdout: JSON.stringify(await answers.shift()), stderr: "" };
+  };
+  return from;
+}
+const change = (type: string, uuid: string, operation = "changed") => ({ type, uuid, operation });
+/** Modules of the listed types, with a number to ask from. */
+async function withNumber(...answers: any[]) {
+  registry._resetForTests();
+  a = fake("a", ["tickets", "comments"]);
+  b = fake("b", ["threads"]);
+  const from = listed({ last: 1, full_read: true }, ...answers);
+  (await list.changes()).done();
+  return from;
+}
+
+test("a round reads only what the list names, of every type", async () => {
+  await withNumber({ last: 2, changes: [change("bb_thread", "h1"), change("bb_ticket", "t1")] });
+  invalidate("tickets");
+  await at(250);
+  const changed = { tickets: ["t1"], threads: ["h1"] };
+  expect(a.reads.map((r) => r.o)).toEqual([{ full: false, types: ["tickets"], changed }]);
+  expect(b.reads.map((r) => r.o)).toEqual([{ full: false, types: ["threads"], changed }]);
+});
+
+test("a list without changes reads nothing, and the next round begins", async () => {
+  const from = await withNumber({ last: 1 }, { last: 1 });
+  stale.written();
+  await at(250);
+  stale.written();
+  await at(600);
+  expect([a.reads, b.reads]).toEqual([[], []]);
+  expect(from).toEqual([null, 1, 1]);
+});
+
+test("what is gone is dropped everywhere, on screen or not", async () => {
+  await withNumber({ last: 2, changes: [change("bb_thread", "h1", "deleted")] });
+  b.off.add("threads");
+  stale.written();
+  await at(250);
+  expect([a.dropped, b.dropped]).toEqual([[{ threads: ["h1"] }], [{ threads: ["h1"] }]]);
+  expect([b.reads, b.marked]).toEqual([[], []]);
+});
+
+test("changes that were not all read are named again", async () => {
+  const answer = { last: 2, changes: [change("bb_ticket", "t1")] };
+  const from = await withNumber(answer, answer, answer, { last: 2 });
+  const rounds: [number, () => void][] = [
+    [250, () => a.last().no(new Error("no"))],
+    [600, () => a.last().ok(false)],
+    [900, () => a.last().ok()],
+  ];
+  for (const [ms, end] of rounds) {
+    stale.written();
+    await at(ms);
+    end();
+    await flush(1);
+  }
+  stale.written();
+  await at(1300);
+  expect(from).toEqual([null, 1, 1, 1, 2]);
+  expect(a.failures).toEqual(["no"]);
+});
+
+test("a log that cannot tell what was missed has everything read in full", async () => {
+  await withNumber({ last: 9, full_read: true });
+  stale.written();
+  await at(250);
+  await at(500);
+  expect(a.reads.map((r) => r.o.full)).toEqual([true]);
+});
+
+test("a list that never answers fails its round after 30 s; a full read does not wait for it", async () => {
+  await withNumber(new Promise(() => {}), new Promise(() => {}));
+  stale.written();
+  await at(250);
+  await at(30_250);
+  expect(a.failures).toHaveLength(1);
+  stale.written();
+  await at(30_600);
+  invalidate();
+  await at(30_601);
+  expect(a.reads.map((r) => r.o.full)).toEqual([true]);
 });

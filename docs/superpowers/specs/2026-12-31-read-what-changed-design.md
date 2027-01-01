@@ -94,3 +94,25 @@ first success there is no time. The narrow tree has no row. `...` keeps Refresh.
 - Folders are compared every 5 s with the known runners, a missing `.bakers` is tried again after 30 s. Both are local.
 - The project list and the label catalogs are read as today, on a full read only.
 - If a Mac turns out not to report the touch, the terminals' events and Refresh still work. The delivery says so as long as nobody tried it.
+
+## Changed on 2027-01-01: the server's list of changes
+
+The server got a tool meanwhile, `bakers_change_list`: a numbered list of what was added, changed or deleted, of all four types. The user
+decided to use it in this ticket. It replaces *Since when* as the first question of a round; what is written there stays the way for a
+server without the tool. It also replaces the consequence that deleted entries leave only with a Refresh.
+
+| Tried (image `php:next` of 2026-12-31 14:53, CLI 0.36.0 and 0.37.0) | Answer |
+|---|---|
+| `bakers tools bakers_change_list` | Works with both, in about 1 s, most of it the CLI's own start and its list of tools. |
+| A deleted comment and a deleted run | Named as `deleted` in the next answer. |
+| A server without a tool | `unknown tool`, exit 4, as the CLI reports every unknown tool. |
+| The signal file | Unchanged in 0.37.0: it says that something was written, not what. |
+
+- **A round** asks the list once and reads only what it names, for every type, whatever type was asked for: the number moves for all.
+- **The number moves only when all named was read.** Else the next signal names the same again.
+- **Which comments are new** the list tells only by uuid, without their ticket. So it decides whether the open ticket's comments are asked
+  for, and they are asked for by time as before.
+- **The first number** comes beside the start's load, which does not wait for it. The round after it asks by time once, so nothing falls
+  between the load and the number.
+- **`full_read`** from the server is the one full read nobody pressed for: the list can not tell what was missed.
+- **Through the CLI**, not straight to the server's MCP endpoint: that needs a session of its own, and a second that nobody waits for is not worth it.

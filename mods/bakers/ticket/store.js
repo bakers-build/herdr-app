@@ -28,7 +28,7 @@ import { classify } from "../core/errors.js";
 import { seconds, toMs } from "../core/format.js";
 import { share, signal } from "../core/signal.js";
 import { anyAsked, asked, invalidate, serveAsked, serveIn } from "../core/stale.js";
-import { mergeComments, sameRow } from "./changes.js";
+import { mergeComments, sameRow, without } from "./changes.js";
 import { activeRun, isClosed, onMyRunner, runOwners, since, waitsForRunner } from "./rules.js";
 
 export { LOAD_TIMEOUT_MS };
@@ -530,10 +530,11 @@ export function createStore(api, options = {}) {
       if (seq === epoch) over();
     },
 
-    /** Reads what changed since the newest change known, of tickets and of runs. Before a
+    /** Reads what changed since the newest change known, of tickets and of runs, or those named. Before a
      *  refresh has told that time, the one under way comes first; without one a refresh is all there is.
+     *  @param {import("../core/changes.js").Uuids | null} [named]
      *  @returns {Promise<void>} rejects when it fails; the next one then asks from the same time */
-    async readChanges() {
+    async readChanges(named = null) {
       if (!known && store.loading) await landing?.promise;
       const from = known;
       if (!from) return store.readAll();
@@ -541,10 +542,8 @@ export function createStore(api, options = {}) {
       round = seq;
       const ago = (/** @type {number} */ s) => Math.max(0, s - OVERLAP_S);
       try {
-        const { tickets, newest } = await api.changedTickets({
-          tickets: ago(from.tickets),
-          runs: ago(from.runs),
-        });
+        const since = { tickets: ago(from.tickets), runs: ago(from.runs) };
+        const { tickets, newest } = await api.changedTickets(since, named);
         // what is known may have grown meanwhile, and an old answer never takes it back
         known = later(known ?? from, newest);
         const cleared = behind !== null && behind.at <= seq;
@@ -601,6 +600,40 @@ export function createStore(api, options = {}) {
         revs.set(uuid, (revs.get(uuid) ?? 0) + 1);
         signal();
       } else if (healed) signal();
+    },
+
+    /** Drops what is gone from the server; a read under way that began before does not bring a ticket
+     *  back. The selected one is asked for once more, which tells why it is gone.
+     *  @param {import("../core/changes.js").Uuids} gone */
+    drop({ tickets = [], runs = [], comments = [] }) {
+      const seq = ++begun;
+      const open = tickets.filter((id) => tabs().some((tab) => tab === id || keyOf(tab) === id));
+      for (const id of tickets) {
+        rowAt.set(id, seq);
+        // closed lists drop what is not closed any more
+        turned.tickets.set(id, { id, closed: false });
+        if (open.includes(id)) continue;
+        for (const held of [details, marks, failures]) held.delete(id);
+      }
+      if (tickets.length) turned.seq += 1;
+      const left = store.tickets
+        .filter((/** @type {any} */ t) => !tickets.includes(t.id))
+        .map((/** @type {any} */ t) => {
+          const its = without(t.runs, runs);
+          return its === t.runs ? t : { ...t, runs: its };
+        });
+      const moved = (/** @type {any} */ t, /** @type {number} */ i) => t !== store.tickets[i];
+      let hit = tickets.length > 0 || left.some(moved);
+      if (hit) list(left);
+      for (const [id, d] of details) {
+        const its = { comments: without(d.comments, comments), runs: without(d.runs, runs) };
+        if (its.comments === d.comments && its.runs === d.runs) continue;
+        details.set(id, { ...d, ...its, ticket: { ...d.ticket, ...its } });
+        revs.set(id, (revs.get(id) ?? 0) + 1);
+        hit = true;
+      }
+      for (const id of open) store.ticket(id).catch(() => undefined);
+      if (hit) signal();
     },
 
     /** Marks the comments of every detail held as stale: nobody asked for theirs. */

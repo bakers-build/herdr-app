@@ -2,6 +2,8 @@
 // seeded with its e2e test world. Runs only from tests/contract/run.ts (bun run
 // test:contract), which sets BAKERS_CONTRACT_*; a plain `bun test` skips it.
 import { beforeAll, describe, expect, test } from "bun:test";
+import { CONTRACT_SERVER } from "../server/bakers-server";
+import { drushScript } from "../server/prepare";
 
 const URL = process.env.BAKERS_CONTRACT_URL ?? "";
 const KEY = process.env.BAKERS_CONTRACT_KEY ?? "";
@@ -11,6 +13,7 @@ const TICKET = process.env.BAKERS_CONTRACT_TICKET ?? "";
 // The harness replaces the global fetch with a stub; keep the real one for the server.
 const realFetch = globalThis.fetch;
 const { env } = await import("../harness");
+const list: any = await import("../../mods/bakers/core/changes.js");
 const api: any = await import("../../mods/bakers/core/api.js");
 const tickets: any = await import("../../mods/bakers/ticket/repository.js");
 const projects: any = await import("../../mods/bakers/project/repository.js");
@@ -36,6 +39,28 @@ async function token() {
   return { base_url: URL, token: t.access_token, token_type: "Bearer" };
 }
 
+/** What `bakers tools <tool> --data <json>` does: a session at the server's MCP endpoint and one call. */
+async function tool(name: string, json: string) {
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${(await token()).token}`,
+    "Content-Type": "application/json",
+    Accept: "application/json, text/event-stream",
+  };
+  const post = async (method: string, params: any) => {
+    const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method, params });
+    const r = await realFetch(`${URL}/mcp`, { method: "POST", headers, body });
+    headers["Mcp-Session-Id"] ??= r.headers.get("Mcp-Session-Id") ?? "";
+    return (await r.json()) as any;
+  };
+  const clientInfo = { name: "contract", version: "1" };
+  await post("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo });
+  const params = { name: `tool_api__${name}`, arguments: JSON.parse(json) };
+  const { result, error } = await post("tools/call", params);
+  if (error || result.isError)
+    return { code: 4, stdout: "", stderr: JSON.stringify({ error: error ?? result.content[0] }) };
+  return { code: 0, stdout: JSON.stringify(result.structuredContent), stderr: "" };
+}
+
 /** What the stubbed `bakers --version` prints; null: the version cannot be read. */
 let cliVersion: string | null = "0.36.0";
 
@@ -48,6 +73,7 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
         return { code: 0, stdout: JSON.stringify(await token()), stderr: "" };
       if (argv[0] === "--version" && cliVersion)
         return { code: 0, stdout: `${cliVersion}\n`, stderr: "" };
+      if (argv[0] === "tools") return tool(argv[1], argv[3]);
       return { code: 1, stdout: "", stderr: `unexpected bakers ${argv.join(" ")}` };
     };
   });
@@ -566,6 +592,36 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
     expect(comments.map((c: any) => c.id).sort()).toEqual(held.map((c: any) => c.id).sort());
     expect(comments.every((c: any) => c.loaded)).toBe(true);
     expect(await tickets.changedComments(TICKET, NEVER)).toEqual([]);
+  });
+
+  test("the server's list names a ticket made, changed and deleted, and only what came since", async () => {
+    list._resetForTests();
+    (await list.changes()).done();
+    expect(await list.changes()).toMatchObject({ full: false, changed: {}, gone: {} });
+    const before = new Set((await tickets.listOpen()).map((t: any) => t.id));
+    const fields = { project: PROJECT, workflow: "bb_work", title: "Listed", type: "chore" };
+    expect(await tool("bakers_ticket_create", JSON.stringify(fields))).toMatchObject({ code: 0 });
+    const made = (await tickets.listOpen()).find((t: any) => !before.has(t.id));
+    const added = await list.changes();
+    expect(added.changed.tickets).toContain(made.id);
+    // the names are all a round needs to read the rows
+    const read = await tickets.changedTickets({ tickets: NEVER, runs: NEVER }, added.changed);
+    expect(read.tickets.map((t: any) => t.id)).toContain(made.id);
+    added.done();
+    drushScript(CONTRACT_SERVER.name, "delete.php", made.id, "delete");
+    expect((await list.changes()).gone.tickets).toEqual([made.id]);
+  });
+
+  test("changedTickets and changedThreads read the runs and threads named", async () => {
+    const [[id, runs]] = [...(await tickets.listRuns())];
+    const since = { tickets: NEVER, runs: NEVER };
+    const named = await tickets.changedTickets(since, { runs: [runs[0].uuid] });
+    expect(named.tickets.map((t: any) => t.id)).toEqual([id]);
+    const [thread] = await threads.listThreads(PROJECT);
+    const from = { threads: NEVER, runs: NEVER };
+    const its = await threads.changedThreads(PROJECT, from, { threads: [thread.uuid] });
+    expect(its.threads).toEqual([thread]);
+    expect((await threads.changedThreads(PROJECT, from, {})).threads).toEqual([]);
   });
 
   test("listRunners and listMachines: the server takes both reads, includes and filters", async () => {

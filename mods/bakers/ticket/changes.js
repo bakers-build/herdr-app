@@ -76,3 +76,10 @@ export function mergeComments(before, found) {
   for (const c of news) byId.set(c.id, c);
   return [...byId.values()].sort((a, b) => String(a.created).localeCompare(String(b.created)));
 }
+
+/** The runs or comments without those of `gone`; the same array when it holds none of them.
+ *  @param {any[] | undefined} held @param {string[]} gone uuids */
+export function without(held, gone) {
+  const left = held?.filter((x) => !gone.includes(x.id ?? x.uuid));
+  return left?.length === held?.length ? held : left;
+}

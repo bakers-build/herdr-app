@@ -148,12 +148,16 @@ export async function newestChange() {
 /**
  * The tickets that changed since then, closed ones too, and those with a changed run (a run does not
  * move its ticket's time), as listOpen gives them, with all their runs.
- * @param {Since} since @returns {Promise<{ tickets: import("./model.js").Ticket[], newest: Since }>}
+ * @param {Since} since @param {import("../core/changes.js").Uuids | null} [named] the tickets and runs
+ *   to read instead @returns {Promise<{ tickets: import("./model.js").Ticket[], newest: Since }>}
  */
-export async function changedTickets(since) {
+export async function changedTickets(since, named = null) {
   const [tickets, runs] = await Promise.all([
-    changedSince(...TICKET, since.tickets),
-    changedSince("bb_run", "ticket", since.runs, { fields: ["ticket_id"] }),
+    changedSince(...TICKET, since.tickets, { named: named && (named.tickets ?? []) }),
+    changedSince("bb_run", "ticket", since.runs, {
+      fields: ["ticket_id"],
+      named: named && (named.runs ?? []),
+    }),
   ]);
   const newest = { tickets: tickets.newest, runs: runs.newest };
   const ids = new Set([...tickets.rows.map((t) => t.id), ...runs.rows.map((r) => r.ticket_id?.id)]);

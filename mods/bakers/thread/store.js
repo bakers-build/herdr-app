@@ -159,8 +159,9 @@ function merged(held, changed) {
   return inOrder([...byId.values()]);
 }
 
-/** All threads of the project, or those that changed. @param {string} project @param {Entry} entry */
-async function ask(project, { threads: held, since }) {
+/** All threads of the project, or those that changed. @param {string} project @param {Entry} entry
+ *  @param {import("../core/changes.js").Uuids | null} changed */
+async function ask(project, { threads: held, since }, changed) {
   if (!since) {
     // Without the point to ask from, the next read is a full one again.
     const point = newestChange(project).catch(() => null);
@@ -168,10 +169,8 @@ async function ask(project, { threads: held, since }) {
     return { threads, newest };
   }
   const ago = (/** @type {number} */ s) => Math.max(0, s - OVERLAP_S);
-  const { threads, newest } = await changedThreads(project, {
-    threads: ago(since.threads),
-    runs: ago(since.runs),
-  });
+  const from = { threads: ago(since.threads), runs: ago(since.runs) };
+  const { threads, newest } = await changedThreads(project, from, changed);
   return {
     threads: merged(held, threads),
     newest: {
@@ -182,15 +181,17 @@ async function ask(project, { threads: held, since }) {
 }
 
 /** Reads the project's threads, beside a read under way: the older answer is dropped, the newer read
- *  asked from the same time. @param {string} project @returns {Promise<void>} rejects when it fails */
-export async function readThreads(project) {
+ *  asked from the same time. @param {string} project
+ *  @param {import("../core/changes.js").Uuids | null} [changed] the threads and runs to read; null: what
+ *    changed since the newest change known @returns {Promise<void>} rejects when it fails */
+export async function readThreads(project, changed = null) {
   const entry = entryOf(project);
   const seq = ++entry.seq;
   // The mark goes now, not with the answer: a failure starts no loop.
   Object.assign(entry, { stale: false, started: Date.now(), opened: shared("bakers.projectAt") });
   void readLabels(project);
   try {
-    const { threads, newest } = await ask(project, entry);
+    const { threads, newest } = await ask(project, entry, changed);
     if (seq !== entry.seq) return;
     const news = threads !== entry.threads || !entry.loaded || entry.error !== null;
     Object.assign(entry, { threads, since: newest, loaded: true, error: null, started: null });
@@ -202,6 +203,19 @@ export async function readThreads(project) {
     throw e;
   }
   void askReasons(project);
+}
+
+/** Drops threads gone from the server, whatever project they were of.
+ *  @param {import("../core/changes.js").Uuids} gone */
+export function drop({ threads: gone = [] }) {
+  let hit = false;
+  for (const entry of entries.values()) {
+    const left = entry.threads.filter((t) => !gone.includes(t.uuid));
+    if (left.length === entry.threads.length) continue;
+    entry.threads = left;
+    hit = true;
+  }
+  if (hit) signal();
 }
 
 /** Marks the threads held as stale. @param {{ full: boolean, but?: string | null }} o full: their next

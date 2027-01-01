@@ -1,11 +1,13 @@
 // What changed elsewhere shows by itself, in the real Herdr window against the seeded server: after the
-// file a runner touches in its checkout, and after the end of a run's terminal. The tree's search
+// file a runner touches in its checkout, also what was deleted, and after the end of a run's terminal. The tree's search
 // finds only what the window has read, so Enter in it tells whether a ticket is there. Runs only from
 // tests/e2e/run.ts, where xdotool is installed.
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { herdrCli, readShared, statusErrors, waitFor, xdotool } from "./herdr";
+import { E2E_SERVER } from "../server/bakers-server";
+import { drushScript } from "../server/prepare";
 import { CHECKOUT, MACHINE_ID, openTickets, startTerminal } from "./session";
 
 const HOME = process.env.BAKERS_E2E_HOME ?? "";
@@ -69,23 +71,38 @@ describe.skipIf(!HOME || !Bun.which("xdotool"))("what changed elsewhere", () => 
     expect(statusErrors(herdr("status").json)).toEqual([]);
   });
 
-  /** The ticket is not known, and is at most 5 s after `cause`. */
+  /** The ticket is not known, and is some 5 s after `cause`. */
   async function comesWith(id: string, title: string, cause: () => void) {
     await Bun.sleep(3000);
     await search(title);
     expect(selected()).not.toBe(id);
     cause();
-    await Bun.sleep(3500);
+    await Bun.sleep(5000);
     await search(title);
     expect(selected()).toBe(id);
   }
 
+  /** What a runner does after a write. */
+  const touch = () => writeFileSync(join(CHECKOUT, ".bakers", "ui-refresh"), String(Date.now()));
+
   test("a ticket created elsewhere shows after the runner's signal", async () => {
     const title = "signalled zebra";
     const id = await createElsewhere(title);
-    await comesWith(id, title, () =>
-      writeFileSync(join(CHECKOUT, ".bakers", "ui-refresh"), String(Date.now())),
-    );
+    await comesWith(id, title, touch);
+  });
+
+  test("a ticket deleted elsewhere goes after the runner's signal, without Refresh", async () => {
+    const [stays, goes] = ["lasting heron", "deleted walrus"];
+    const other = await createElsewhere(stays);
+    const id = await createElsewhere(goes);
+    await comesWith(id, goes, touch);
+    await search(stays);
+    expect(selected()).toBe(other);
+    drushScript(E2E_SERVER.name, "delete.php", id, "delete");
+    touch();
+    await Bun.sleep(5000);
+    await search(goes);
+    expect(selected()).toBe(other);
   });
 
   test("a run's terminal that ends has the tickets asked", async () => {

@@ -3,6 +3,7 @@
 import { getStore, loadError, publishMyRuns, ready } from "./store.js";
 import { loadChoices } from "../project/state.js";
 import { follow, signal } from "../core/signal.js";
+import { startList } from "../core/changes.js";
 import { fullDone } from "../core/stale.js";
 
 /** The window task; without an interval it runs once. */
@@ -14,6 +15,7 @@ export function windowTask() {
       follow(cx, publishMyRuns);
       // New ticket draws its project choice from the project list in its first frame
       loadChoices().catch(() => null);
+      void startList(); // beside the load: what changes from now on is named
       await ready();
       publishMyRuns();
       if (loadError()) return;
