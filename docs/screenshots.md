@@ -122,7 +122,7 @@ panel; what still follows them is below.
 | Status bar | "updated 1m ago" only |
 | Go to ticket | 480 px wide, 120 px from the top, field with a 2 px accent border |
 | Document | at most 760 px |
-| Sidebar beside a ticket or project | half beside a ticket, a third beside a project (min 280 px) |
+| Sidebar beside a ticket or project | half beside a ticket, 368 px beside a project (min 280 px) |
 
 The annotations in the frames (region numbers, "sidebar hidden", "popup, drawn open", "toast, Herdr",
 "follows the focused tab" and the like) are notes for the reader and are not built. Colors, text, spacing

@@ -31,7 +31,7 @@ function projectKey(uuid, k, cx) {
 export function register() {
   define("route", "project.context", { view: Context }); // the block project-overview
   define("front.object", "project", {
-    width: { weight: 1 }, // a third beside the middle
+    width: { px: 368 },
     id: selectedProject,
     label: (/** @type {string} */ uuid) => projectOf(uuid)?.name ?? "Project",
     open: openProject,

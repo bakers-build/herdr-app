@@ -104,6 +104,7 @@ test("New thread stands below, opens its form, and is off with its reason", asyn
   await read([], { jsonapi: { runners: [CORE[2]] } });
   const off = find((await panel()).render(), "related-add");
   expect(texts(off)).toEqual(["New thread"]);
+  expect(off.calls.h).toEqual([40]);
   expect(off.calls.on_click).toBeUndefined();
   expect(off.calls.tooltip).toEqual([
     "You have no runner in this project whose executor is herdr-core",

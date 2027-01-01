@@ -101,7 +101,7 @@ test("the middle holds only text and documents", async () => {
     const id = n?.calls?.id?.[0];
     if (/^(zone|group)-/.test(id ?? "")) ids.push(id);
   });
-  expect(ids).toEqual(["zone-description"]);
+  expect(ids).toEqual(["zone-description", "zone-acceptance-criteria"]);
   for (const id of ["ticket-tabs", "comments", "runs", "testing", "properties"])
     expect(find(root, id)).toBeUndefined();
 });
@@ -156,6 +156,7 @@ test("an instruction that is a numbered list shows as its steps", async () => {
   });
   expect(steps).toEqual(["Open the shop.", "Go to `/checkout`."]);
   expect(texts(find(root, "testing-steps")).filter((t) => /^\d$/.test(t))).toEqual(["1", "2"]);
+  expect(find(root, "testing-steps").calls.gap).toEqual([4]);
 });
 
 test("Testing without an instruction says so", async () => {

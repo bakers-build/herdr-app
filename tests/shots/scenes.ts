@@ -1,6 +1,7 @@
 // The views the shots of a UI change show, in the order they are opened, each before and after the
 // change. A ticket adds the view or the state it changes here, and the entry stays
-// (docs/screenshots.md). Scenes only read: both sides use the same seeded server.
+// (docs/screenshots.md). The world is that of the boards in design/redesign/ (tests/contract/shop.php), and a
+// scene that shows a board names it. A place that is pressed is the one the board has it at.
 
 export type SceneWindow = {
   /** Runs a command of Herdr or a mod (`herdr-app do`); throws when Herdr refuses it. */
@@ -20,12 +21,10 @@ export type SceneWindow = {
   /** Starts a live terminal with these labels, as the runner does for a run or a thread, that prints
    *  the text and waits. One that is there already stays. */
   terminal(labels: Record<string, string>, text: string): void;
-  /** The seeded project's uuid. */
+  /** The uuid of the project acme-shop. */
   project: string;
-  /** Its open tickets: identifier → state. */
-  tickets: Map<string, string>;
-  /** Its running threads, the main one first. */
-  threads: string[];
+  /** Goes on to a step of the world (tests/contract/shop.php); gives the uuids it prints. */
+  seed(step: "threads"): Record<string, string>;
 };
 
 export type Side = "before" | "after";
@@ -34,6 +33,10 @@ export type Scene = {
   /** Names the files: a-z, 0-9 and "-". */
   name: string;
   title: string;
+  /** The board it shows, by the name its light and its dark one share. */
+  board?: string;
+  /** Where the board's overlay stands when that is not the middle of the window. */
+  at?: { x: number; y: number };
   /** For a view the ticket adds ("after") or removes ("before"): it exists on that side only. For
    *  every other ticket the added view is on both sides and the removed one on neither. */
   only?: { ticket: string; side: Side };
@@ -50,14 +53,10 @@ export const scenesOf = (scenes: Scene[], side: Side, ticket: string): Scene[] =
 
 const ok = (yes: boolean) => (yes ? true : null);
 
-/** A project of the seed with open tickets and a runner of the user, but no thread
- *  (tests/contract/threads.php). */
-const EMPTY = "dbf00000-0000-4000-8000-000000000001";
-/** A ticket of it with ended runs, labels, comments and ready-to-test. */
-const FULL = "BB-142";
-const AFTER = { ticket: "HERDRAPP-68", side: "after" } as const;
-const BEFORE = { ticket: "HERDRAPP-68", side: "before" } as const;
+const NEW = { ticket: "HERDRAPP-75", side: "after" } as const;
 const SPACES = { ticket: "HERDRAPP-69", side: "after" } as const;
+
+const BUG = "SHOP-41";
 
 /** Herdr may refuse a command of the mod right after the install: it has not found its folder yet.
  *  Before the mod's first read there is nothing to open. */
@@ -67,18 +66,18 @@ async function opened(w: SceneWindow, command: string, there: () => boolean, wha
     "bakers.myRuns.updated",
   );
   await w.wait(async () => {
-    if (there()) return true;
     w.do(command);
     await Bun.sleep(500);
     return ok(there());
   }, what);
+  await Bun.sleep(1500); // the panel has its width, and what it shows is read
 }
-const openProject = (w: SceneWindow, uuid: string) =>
+const openProject = (w: SceneWindow) =>
   opened(
     w,
-    `bakers.project:${uuid}`,
-    () => w.shared()["bakers.project"] === uuid && w.shared()["bakers.detail"] === "project",
-    `the project ${uuid}`,
+    `bakers.project:${w.project}`,
+    () => w.shared()["bakers.project"] === w.project && w.shared()["bakers.detail"] === "project",
+    "the project",
   );
 const openTicket = (w: SceneWindow, id: string) =>
   opened(
@@ -88,311 +87,431 @@ const openTicket = (w: SceneWindow, id: string) =>
     `bakers.panelTicket to be ${id}`,
   );
 
-/** Opens the dropdown of the tree's filter, which then has the keyboard. */
-async function openFilter(w: SceneWindow) {
-  w.click(125, 98); // the button Filter
-  await w.wait(async () => ok((w.status()?.overlays ?? []).includes("bakers")), "the dropdown");
+async function overlayOpen(w: SceneWindow, what = "the overlay") {
+  await w.wait(async () => ok((w.status()?.overlays ?? []).includes("bakers")), what);
+  await Bun.sleep(900); // it has the keyboard
+}
+
+/** Types into what has the keyboard. */
+function type(w: SceneWindow, word: string) {
+  for (const letter of word) w.key(letter === " " ? "space" : letter);
+}
+
+/** Chooses an action of cmd-K by its name. */
+async function choose(w: SceneWindow, name: string) {
+  w.do("bakers.actions");
+  await overlayOpen(w, "cmd-K");
+  type(w, name);
+  await Bun.sleep(400);
+  w.key("Return");
   await Bun.sleep(900);
 }
 
-const overlayOpen = (w: SceneWindow, what = "the overlay") =>
-  w.wait(async () => ok((w.status()?.overlays ?? []).includes("bakers")), what);
-
-/** Opens the modal Spaces of the seeded project. */
-async function openSpaces(w: SceneWindow) {
-  await openProject(w, w.project);
-  await Bun.sleep(1500); // the panel has its width
-  w.click(1022, 63); // the header's "..."
-  await overlayOpen(w);
-  await Bun.sleep(900);
-  w.key("Return"); // Spaces...
-}
-
-/** Opens the ticket FULL and presses this tab of its sidebar. */
-async function openSide(w: SceneWindow, tab: string, x: number) {
-  await openTicket(w, FULL);
-  await Bun.sleep(1500); // the panel has its width
-  w.click(x, 58);
+/** Presses a tab beside an object: where the boards have it. */
+async function side(w: SceneWindow, kind: "project" | "ticket", tab: string, x: number) {
+  w.click(x, 129);
   await w.wait(
-    async () => ok((w.shared()["bakers.sideTab"] as any)?.ticket === tab),
+    async () => ok((w.shared()["bakers.sideTab"] as any)?.[kind] === tab),
     `the tab ${tab}`,
   );
 }
+const PROJECT_TABS = { threads: 1102, runs: 1180, "project-properties": 1261 };
+const TICKET_TABS = { properties: 942, comments: 1020, testing: 1111 };
+async function openProjectAt(w: SceneWindow, tab: keyof typeof PROJECT_TABS) {
+  await openProject(w);
+  await side(w, "project", tab, PROJECT_TABS[tab]);
+}
+async function openTicketAt(w: SceneWindow, id: string, tab: keyof typeof TICKET_TABS) {
+  await openTicket(w, id);
+  await side(w, "ticket", tab, TICKET_TABS[tab]);
+}
 
+/** What an agent tells Herdr of itself. */
+const says = (app: string, state: string, title: string) =>
+  `\x1b]7501;state=${state}:app=${app}\x07\x1b]2;${title}\x07`;
+
+/** The live terminals of the boards' two runs. */
+function runs(w: SceneWindow) {
+  const run = (id: string, text: string) => w.terminal({ "bakers.ticket": id }, text);
+  run(BUG, says("claude-code", "blocked:kind=question", BUG) + RUN);
+  run("SHOP-56", `${says("claude-code", "working", "SHOP-56")}> Plan SHOP-56\n`);
+}
+
+/** Goes on to the project with a conversation, and starts its terminals. */
+async function converse(w: SceneWindow) {
+  const { thread, build } = w.seed("threads");
+  w.terminal({ "bakers.thread": thread }, CONVERSATION);
+  w.terminal({ "bakers.thread": build }, says("codex", "idle", "Fix the build"));
+  w.do("bakers.refresh");
+  await Bun.sleep(63_000); // the runners are read once a minute
+}
+
+/** Opens the dialog New ticket over the ticket's comments. */
+async function create(w: SceneWindow) {
+  await openTicket(w, BUG);
+  w.do("bakers.new");
+  await overlayOpen(w, "the dialog");
+}
+
+async function edit(w: SceneWindow) {
+  await openTicket(w, BUG);
+  await choose(w, "edit");
+}
+
+async function openSpaces(w: SceneWindow) {
+  await openProject(w);
+  await choose(w, "spaces");
+  await Bun.sleep(1500); // its rows are read
+}
+
+/** Opens the dropdown of the tree's filter, which then has the keyboard. */
+async function openFilter(w: SceneWindow) {
+  w.do("bakers.filter");
+  await overlayOpen(w, "the filter");
+}
+
+const GREEN = "\x1b[32m●\x1b[0m";
+const DIM = "\x1b[2m";
+const PLAIN = "\x1b[0m";
+const RUN = [
+  `${GREEN} I can reproduce it: POST /checkout with an empty cart returns 500.`,
+  "",
+  `${GREEN} Read(src/checkout/total.ts)`,
+  `  ${DIM}⎿  Read 84 lines${PLAIN}`,
+  "",
+  `${GREEN} Update(src/checkout/total.ts)`,
+  `  ${DIM}⎿  Added 3 lines${PLAIN}`,
+  "",
+  `${GREEN} Should an empty cart show an error or go back to the cart page?`,
+  "",
+  "❯ 1. Go back to the cart page",
+  "  2. Show an error",
+  "  3. Type something",
+].join("\n");
+const CONVERSATION = [
+  "❯ What is open before the release on Friday?",
+  "",
+  `${GREEN} Six tickets are open. Two of them have a run:`,
+  "",
+  "  SHOP-41  Checkout fails with an empty cart        waits for your answer",
+  "  SHOP-56  Show delivery date on the product page   plan is running",
+  "",
+  "  Checkout without an account (SHOP-40) is at 5 of 7. I would answer SHOP-41 first,",
+  "  it blocks the checkout.",
+  "",
+  "❯ What is left in SHOP-40 after that?",
+  "",
+  `${GREEN} One ticket without a run:`,
+  "",
+  "  SHOP-59  Remember the cart for signed-in customers   in review",
+  "",
+  "❯ ",
+].join("\n");
+
+/** Everything from here on is in one window, in this order: what a scene opened stays open, and the tab a
+ *  sidebar was left on is the one the next object has. */
 export const SCENES: Scene[] = [
   {
-    name: "tickets",
-    title: "Tickets",
-    only: BEFORE,
-    async show(w) {
-      // Right after the install Herdr may not have found the mod's folder yet, and refuses.
-      await w.wait(async () => {
-        w.do("tab.new", { mod: "bakers", props: { view: "ticket.list" }, name: "Tickets" });
-        return true;
-      }, "Herdr to open a tab of the mod");
-      await w.wait(async () => ok(w.tabs().includes("Tickets")), "the Tickets tab");
-      await w.wait(
-        async () => ok(Boolean(w.shared()["bakers.selected"])),
-        "bakers.selected to be a ticket",
-      );
-      await w.wait(
-        async () => ok(typeof (w.shared()["bakers.myRuns"] as any)?.updated === "number"),
-        "bakers.myRuns.updated",
-      );
-    },
-  },
-  {
     name: "ticket",
-    title: "An open ticket",
-    only: BEFORE,
+    title: "A ticket",
     async show(w) {
-      const [id] = [...w.tickets.keys()].sort();
-      w.do(`bakers.open:${id}`);
-      await w.wait(
-        async () => ok((w.shared()["bakers.panelTicket"] as any)?.id === id),
-        `bakers.panelTicket to be ${id}`,
-      );
-    },
-  },
-  {
-    name: "projects",
-    title: "Projects",
-    only: BEFORE,
-    async show(w) {
-      w.do("tab.new", { mod: "bakers", props: { view: "project.list" }, name: "Projects" });
-      await w.wait(async () => ok(w.tabs().includes("Projects")), "the Projects tab");
-      await w.wait(
-        async () => ok(/^[0-9a-f-]{36}$/.test(String(w.shared()["bakers.project"]))),
-        "bakers.project to be a project's uuid",
-      );
+      runs(w);
+      await openTicket(w, BUG);
     },
   },
   {
     name: "project",
-    title: "An open project",
-    only: BEFORE,
-    async show(w) {
-      w.do(`bakers.project:${w.project}`);
-      await w.wait(async () => ok(w.shared()["bakers.project"] === w.project), "the project");
-    },
+    title: "A project",
+    show: openProject,
   },
+  // The first step of the world: nobody to hold a conversation with.
   {
-    name: "project-thread",
-    title: "A project with its main thread",
-    only: AFTER,
+    name: "project-runs",
+    title: "Project, Runs",
+    board: "p1-runs",
+    only: NEW,
     async show(w) {
-      w.terminal(
-        { "bakers.thread": w.threads[0] },
-        "> What is open in this project?\n\nSix tickets are open. Two of them wait for a review.\n\n> ",
-      );
-      await openProject(w, w.project);
-      w.key("Right"); // the tree has the keyboard: unfolds the project
+      w.do("bakers.tickets"); // the keyboard to the tree
+      await Bun.sleep(700);
+      w.key("Right"); // unfolds the project
       await w.wait(
         async () => ok(((w.shared()["bakers.unfolded"] as string[]) ?? []).includes(w.project)),
         "the project to be unfolded",
       );
+      for (const _ of [1, 2, 3]) w.key("Down"); // SHOP-56, which no one opened: the preview
+      await w.wait(
+        async () => ok((w.shared()["bakers.openTabs"] as any[])?.some((o) => o.preview)),
+        "the preview",
+      );
+      await openProjectAt(w, "runs");
     },
   },
   {
-    name: "project-empty",
-    title: "A project without a main thread",
-    only: AFTER,
-    show: (w) => openProject(w, EMPTY),
+    name: "project-threads",
+    title: "Project, Threads",
+    board: "p1-threads",
+    only: NEW,
+    async show(w) {
+      await converse(w);
+      await openProjectAt(w, "threads");
+    },
   },
   {
-    name: "project-properties",
-    title: "A project's Properties",
-    only: AFTER,
+    name: "project-actions",
+    title: "Project, its Actions",
+    board: "open-project-actions",
+    only: NEW,
     async show(w) {
-      await openProject(w, EMPTY);
-      await Bun.sleep(1500); // the panel has its width
-      w.click(1200, 62); // the sidebar's tab Properties
-      await w.wait(
-        async () => ok((w.shared()["bakers.sideTab"] as any)?.project === "project-properties"),
-        "the tab Properties",
-      );
+      await openProject(w);
+      w.do("bakers.menu");
+      await overlayOpen(w, "the menu");
+    },
+  },
+  {
+    name: "thread-new",
+    title: "New thread",
+    board: "dialog-thread-create",
+    only: NEW,
+    async show(w) {
+      await openProject(w);
+      w.do("bakers.menu");
+      await overlayOpen(w, "the menu");
+      for (const key of ["Down", "Return"]) w.key(key);
+      await Bun.sleep(900);
+    },
+  },
+  {
+    name: "thread-end",
+    title: "End a thread",
+    board: "dialog-thread-end",
+    only: NEW,
+    async show(w) {
+      await openProject(w);
+      await side(w, "project", "threads", PROJECT_TABS.threads);
+      w.click(1396, 187); // End of the first thread, "Fix the build"
+      await overlayOpen(w, "the dialog");
+    },
+  },
+  {
+    name: "project-overview",
+    title: "Project, Overview and Properties",
+    board: "p1-project-properties",
+    only: NEW,
+    async show(w) {
+      await openProjectAt(w, "project-properties");
+      w.click(417, 129); // Overview
+      await Bun.sleep(1500);
     },
   },
   {
     name: "project-spaces",
     title: "The modal Spaces of a project",
+    board: "spaces",
+    at: { x: 440, y: 372 }, // one machine, not two
     only: SPACES,
     show: openSpaces,
   },
   {
-    name: "project-spaces-settings",
-    title: "The modal Spaces of a project, a runner's settings unfolded",
-    only: SPACES,
+    name: "ticket-run",
+    title: "Ticket, Run",
+    board: "SHOP-41-run",
+    only: NEW,
+    show: (w) => openTicket(w, BUG),
+  },
+  {
+    name: "ticket-properties",
+    title: "Ticket, Properties and Plan",
+    board: "SHOP-41-properties",
+    only: NEW,
     async show(w) {
-      await openSpaces(w);
-      await Bun.sleep(1500); // the modal is there, with its rows
-      w.click(550, 505); // the name of the second runner
+      await openTicketAt(w, BUG, "properties");
+      w.click(393, 129); // Plan
+      await Bun.sleep(500);
     },
   },
+  {
+    name: "ticket-labels",
+    title: "Choosing a ticket's labels",
+    board: "picker-labels",
+    at: { x: 1153, y: 316 },
+    only: NEW,
+    async show(w) {
+      await openTicketAt(w, BUG, "properties");
+      w.click(1200, 315);
+      await overlayOpen(w, "the list");
+    },
+  },
+  {
+    name: "ticket-testing",
+    title: "Ticket, Testing",
+    board: "SHOP-41-testing",
+    only: NEW,
+    async show(w) {
+      await openTicketAt(w, BUG, "testing");
+      w.click(328, 129); // Description
+      await Bun.sleep(500);
+    },
+  },
+  {
+    name: "ticket-comments",
+    title: "Ticket, Comments",
+    board: "SHOP-41-comments",
+    only: NEW,
+    show: (w) => openTicketAt(w, BUG, "comments"),
+  },
+  {
+    name: "ticket-menu",
+    title: "Ticket, its Actions",
+    board: "open-palette",
+    only: NEW,
+    async show(w) {
+      await openTicket(w, BUG);
+      w.do("bakers.menu");
+      await overlayOpen(w, "the menu");
+    },
+  },
+  {
+    name: "ticket-new-window",
+    title: "New ticket over the window",
+    board: "open-dialog-create",
+    only: NEW,
+    show: create,
+  },
+  {
+    name: "ticket-new",
+    title: "New ticket",
+    board: "dialog-create",
+    show: create,
+  },
+  {
+    name: "ticket-actions",
+    title: "cmd-K",
+    board: "palette",
+    at: { x: 481, y: 140 },
+    async show(w) {
+      await openTicket(w, BUG);
+      w.do("bakers.actions");
+      await overlayOpen(w, "cmd-K");
+    },
+  },
+  {
+    name: "goto",
+    title: "Go to ticket",
+    board: "goto",
+    at: { x: 481, y: 140 }, // the list is longer than the board's
+    async show(w) {
+      w.do("bakers.goto");
+      await overlayOpen(w, "Go to ticket");
+    },
+  },
+  {
+    name: "ticket-edit",
+    title: "Edit a ticket",
+    board: "dialog-edit",
+    only: NEW,
+    show: edit,
+  },
+  {
+    name: "ticket-edit-type",
+    title: "Edit a ticket, Type open",
+    board: "dialog-edit-type",
+    at: { x: 490, y: 295 },
+    only: NEW,
+    async show(w) {
+      await edit(w);
+      w.click(612, 522);
+      await Bun.sleep(500);
+    },
+  },
+  {
+    name: "ticket-state",
+    title: "Change a ticket's state",
+    board: "dialog-state",
+    only: NEW,
+    async show(w) {
+      await openTicket(w, BUG);
+      await choose(w, "change state");
+      type(w, "review");
+      await Bun.sleep(400);
+      w.key("Return");
+      await Bun.sleep(900);
+    },
+  },
+  {
+    name: "ticket-cancel-run",
+    title: "Cancel a run",
+    board: "dialog-cancel",
+    only: NEW,
+    async show(w) {
+      await openTicket(w, BUG);
+      await choose(w, "cancel run");
+    },
+  },
+  {
+    name: "ticket-freeze",
+    title: "Freeze a ticket",
+    board: "dialog-freeze",
+    only: NEW,
+    async show(w) {
+      await openTicket(w, BUG);
+      await choose(w, "freeze");
+    },
+  },
+  {
+    name: "ticket-review",
+    title: "A ticket in review, Properties",
+    board: "SHOP-59-properties",
+    only: NEW,
+    show: (w) => openTicketAt(w, "SHOP-59", "properties"),
+  },
+  // No board shows these.
   {
     name: "ticket-spaces",
     title: "The modal Spaces of a ticket",
     only: SPACES,
     async show(w) {
-      await openTicket(w, FULL);
-      await Bun.sleep(1500); // its runs are read
-      w.do("bakers.actions");
-      await overlayOpen(w);
-      await Bun.sleep(900);
-      for (const letter of "spaces") w.key(letter);
-      await Bun.sleep(400);
-      w.key("Return");
-    },
-  },
-  {
-    name: "ticket-idle",
-    title: "A ticket without a live run",
-    only: AFTER,
-    show: (w) => openTicket(w, FULL),
-  },
-  {
-    name: "ticket-review",
-    title: "A ticket in review",
-    async show(w) {
-      const id = [...w.tickets].find(([, state]) => state === "review")?.[0];
-      if (!id) throw new Error("the seed has no ticket in review");
-      await openTicket(w, id);
-    },
-  },
-  {
-    name: "ticket-run",
-    title: "A ticket with a live run",
-    only: AFTER,
-    async show(w) {
-      w.terminal(
-        { "bakers.ticket": FULL, "bakers.run": "12" },
-        "> Working on BB-142\n\n  Read the ticket and its spec.\n  Writing the first test.\n\n> ",
-      );
-      await openTicket(w, FULL);
-    },
-  },
-  {
-    name: "open-tabs",
-    title: "Several open tabs and the preview",
-    only: AFTER,
-    async show(w) {
-      for (const id of [...w.tickets.keys()].sort().slice(0, 3)) await openTicket(w, id);
-      await openProject(w, w.project);
-      w.do("bakers.tickets"); // the keyboard to the tree
-      await Bun.sleep(700);
-      w.key("Up"); // the project above, which has no tab
-      await w.wait(
-        async () => ok((w.shared()["bakers.openTabs"] as any[])?.some((o) => o.preview)),
-        "the preview",
-      );
+      await openTicket(w, BUG);
+      await choose(w, "spaces");
     },
   },
   {
     name: "tree-filter",
-    title: "The tree's filter, open, with what is on",
-    only: AFTER,
-    async show(w) {
-      const chosen = (part: string) =>
-        w.wait(
-          async () => ok((w.shared()["bakers.filter"] as any)?.[part] === "feature"),
-          `the ${part}`,
-        );
-      await openFilter(w);
-      for (const key of ["Down", "Down", "Return"]) w.key(key); // Type
-      await Bun.sleep(300);
-      for (const letter of "feat") w.key(letter);
-      w.key("Return");
-      await chosen("type");
-      await Bun.sleep(500);
-      await openFilter(w);
-      w.key("Return"); // State and its values
-    },
+    title: "The tree's filter",
+    board: "filter",
+    at: { x: 198, y: 90 },
+    only: NEW,
+    show: openFilter,
   },
   {
-    name: "tree-filter-project",
-    title: "The tree's filter at its projects, one of them on",
-    only: AFTER,
+    name: "tree-filter-values",
+    title: "The tree's filter, a value of Type on and its values shown",
+    only: NEW,
     async show(w) {
-      const projects = async () => {
+      const values = async () => {
         await openFilter(w);
-        for (const key of ["Down", "Down", "Down", "Down", "Return"]) w.key(key); // Project
+        for (const key of ["Down", "Down", "Return"]) w.key(key); // Type
         await Bun.sleep(300);
       };
-      await projects();
-      for (const letter of "platform") w.key(letter);
+      await values();
+      type(w, "feat");
       w.key("Return");
       await w.wait(
-        async () => ok(Boolean((w.shared()["bakers.filter"] as any)?.project)),
-        "the project",
+        async () => ok((w.shared()["bakers.filter"] as any)?.type === "feature"),
+        "the type",
       );
       await Bun.sleep(500);
-      await projects();
+      await values();
     },
   },
   {
     name: "tree-filtered",
-    title: "The tree narrowed by a search",
-    only: AFTER,
+    title: "The tree narrowed by a filter and a search",
+    only: NEW,
     async show(w) {
       w.do("bakers.tickets"); // the keyboard to the tree
       await Bun.sleep(700);
       w.key("slash");
-      for (const letter of "pager") w.key(letter);
-    },
-  },
-  // These leave the sidebar on another tab, and the last one the form open.
-  {
-    name: "ticket-properties",
-    title: "A ticket's Properties",
-    show: (w) => openSide(w, "properties", 944),
-  },
-  {
-    name: "ticket-comments",
-    title: "A ticket's Comments",
-    show: (w) => openSide(w, "comments", 1030),
-  },
-  {
-    name: "ticket-actions",
-    title: "The actions of a ticket",
-    async show(w) {
-      w.do("bakers.actions");
-      await overlayOpen(w, "the actions");
-    },
-  },
-  {
-    name: "ticket-new",
-    title: "The dialog for a new ticket",
-    async show(w) {
-      w.do("bakers.new");
-      await overlayOpen(w, "the dialog");
-    },
-  },
-  {
-    name: "ticket-edit",
-    title: "The dialog that edits a ticket",
-    async show(w) {
-      w.click(787, 95); // the header's Edit...
-      await overlayOpen(w, "the dialog");
-    },
-  },
-  {
-    name: "ticket-edit-text",
-    title: "A ticket's title and description, edited in place",
-    async show(w) {
-      w.click(500, 131); // the title
-      await Bun.sleep(700);
-    },
-  },
-  {
-    name: "manage",
-    title: "Manage bakers",
-    only: { ticket: "HERDRAPP-64", side: "before" },
-    async show(w) {
-      w.do("bakers.manage");
-      await w.wait(
-        async () => ok((w.status()?.overlays ?? []).includes("bakers")),
-        "bakers among the overlays",
-      );
+      type(w, "cart");
     },
   },
 ];

@@ -114,7 +114,7 @@ export function projectLine(r, o) {
                 .id(`fold-${r.uuid}`)
                 .flex_none()
                 .h(row.bar)
-                .px(space.inline_xs)
+                .pl(space.inline_xs)
                 .items_center()
                 .accessibility_label(`${r.unfolded ? "Fold" : "Unfold"} ${r.name}`)
                 .on_click(onlyHere(o.fold))

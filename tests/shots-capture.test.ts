@@ -37,6 +37,5 @@ test("the scenes have names of their own that make file names", () => {
   const names = SCENES.map((s) => s.name);
   expect(new Set(names).size).toBe(names.length);
   for (const name of names) expect(name).toMatch(/^[a-z0-9-]+$/);
-  for (const name of ["tickets", "ticket", "projects", "project", "manage"])
-    expect(names).toContain(name);
+  for (const name of ["ticket", "project"]) expect(names).toContain(name);
 });

@@ -158,7 +158,13 @@ for (const [name, source] of LAYOUTS) {
       hidden: true,
     });
     const { children, ...body } = find(l, "detail-body");
-    expect(body).toEqual({ id: "detail-body", type: "row", size: { weight: 1 } });
+    // the line between both, which Herdr's own row draws in the original
+    expect(body).toEqual({
+      id: "detail-body",
+      type: "row",
+      size: { weight: 1 },
+      divider: { width: 1, color: "border" },
+    });
     expect(children.map((c: any) => c.id)).toEqual(["center", "panel"]);
   });
 
@@ -166,6 +172,7 @@ for (const [name, source] of LAYOUTS) {
     const l = bakersLayout(source);
     const panel = find(l, "panel");
     expect(panel.children.map((c: any) => c.id)).toEqual(["side-tabs", "panel-body"]);
+    expect(panel.padding).toBeUndefined(); // the tabs stand as high as the middle's
     expect(find(l, "side-tabs")).toEqual({
       ...view("side-tabs", "shell.side"),
       size: { px: 36 },

@@ -3,9 +3,11 @@
 import { join } from "node:path";
 
 /**
- * @typedef {{ name: string, title: string, before: string | null, after: string | null,
- *   changed: boolean }} ShotScene
- *   before and after are file names; null when the view does not exist on that side. changed: the
+ * @typedef {{ name: string, title: string, board?: string | null,
+ *   cut?: { x: number, y: number, width: number, height: number } | null,
+ *   before: string | null, after: string | null, changed: boolean }} ShotScene
+ *   board: the picture of the board the view follows; cut: the part of the window that board shows, null
+ *   for the whole. before and after are file names; null when the view does not exist on that side. changed: the
  *   two sides do not look the same
  * @typedef {{ ticket: string, before: string, after: string, taken: string, width: number,
  *   height: number, scenes: ShotScene[] }} Manifest
@@ -48,9 +50,11 @@ dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margi
 dt, figcaption { color: var(--dim); }
 dd { margin: 0; overflow-wrap: anywhere; }
 .pair { display: grid; gap: 16px; }
+.pair + .pair { margin-top: 16px; }
 @media (min-width: 900px) { .pair { grid-template-columns: 1fr 1fr; } }
 figure { margin: 0; }
-img { display: block; width: 100%; height: auto; box-sizing: border-box; border: 1px solid var(--line); }
+img, .cut { display: block; width: 100%; height: auto; box-sizing: border-box; border: 1px solid var(--line); }
+.part img, .part .cut { width: auto; max-width: 100%; }
 .mark { margin-left: 6px; padding: 2px 8px; border-radius: 10px; background: #1f5fd0; color: #fff;
   font-size: 12px; vertical-align: 2px; }
 details { margin-top: 48px; border-top: 1px solid var(--line); padding-top: 16px; }
@@ -67,6 +71,20 @@ function figure(scene, side, m) {
   return `<figure><figcaption>${side === "before" ? "Before" : "After"}</figcaption>${shot}</figure>`;
 }
 
+/** The board beside the same part of the window after the change. @param {ShotScene} s @param {Manifest} m */
+function comparison(s, m) {
+  if (!s.board) return "";
+  const { width, height } = s.cut ?? m;
+  const board = `<figure><figcaption>Board</figcaption><a href="${esc(s.board)}"><img src="${esc(s.board)}" width="${width}" height="${height}" alt="${esc(s.title)}, the board"></a></figure>`;
+  if (!s.after) return `<div class="pair">${board}</div>`;
+  const file = esc(s.after);
+  const shot = s.cut
+    ? `<svg class="cut" viewBox="${s.cut.x} ${s.cut.y} ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${esc(s.title)}, the window"><image href="${file}" width="${m.width}" height="${m.height}"/></svg>`
+    : `<img src="${file}" width="${width}" height="${height}" alt="${esc(s.title)}, the window">`;
+  const window = `<figure><figcaption>Window</figcaption><a href="${file}">${shot}</a></figure>`;
+  return `<div class="pair${s.cut ? " part" : ""}">${board}${window}</div>`;
+}
+
 /** What the reviewer has to look at: the word beside a changed view's title. */
 function mark(/** @type {ShotScene} */ s) {
   if (!s.changed) return "";
@@ -77,7 +95,7 @@ function mark(/** @type {ShotScene} */ s) {
 /** The changed views first; the others, which only show that nothing else moved, folded below. */
 function views(/** @type {Manifest} */ m) {
   const section = (/** @type {ShotScene} */ s) =>
-    `<section><h2>${esc(s.title)}${mark(s)}</h2><div class="pair">${figure(s, "before", m)}${figure(s, "after", m)}</div></section>`;
+    `<section><h2>${esc(s.title)}${mark(s)}</h2>${comparison(s, m)}<div class="pair">${figure(s, "before", m)}${figure(s, "after", m)}</div></section>`;
   const changed = m.scenes.filter((s) => s.changed);
   const rest = m.scenes.filter((s) => !s.changed);
   const parts = changed.length > 0 ? changed.map(section) : ["<h2>No view changed.</h2>"];

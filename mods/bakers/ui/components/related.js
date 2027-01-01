@@ -31,7 +31,7 @@ function addRow({ label, action, reason }) {
   const t = tokens();
   const el = h_flex()
     .id("related-add")
-    .h(row.control)
+    .h(row.bar)
     .px(space.inline)
     .gap(space.inline)
     .items_center()

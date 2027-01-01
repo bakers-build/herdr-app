@@ -47,7 +47,7 @@ export function staleReason(/** @type {string} */ root, /** @type {string} */ si
 /** The file a request path names, or null; only the page and the manifest's pictures count. */
 function fileOf(/** @type {string} */ path, /** @type {string} */ site) {
   if (path === "/") return "index.html";
-  const pictures = (manifest(site)?.scenes ?? []).flatMap((s) => [s.before, s.after]);
+  const pictures = (manifest(site)?.scenes ?? []).flatMap((s) => [s.board, s.before, s.after]);
   const name = path.slice(1);
   return /^[a-z0-9-]+\.png$/.test(name) && pictures.includes(name) ? name : null;
 }

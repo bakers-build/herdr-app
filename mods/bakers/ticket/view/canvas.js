@@ -2,9 +2,8 @@
 // draws the chosen one): Description with the Acceptance criteria, Plan and Summary, each the newest
 // comment of its type. It is read here and written nowhere: title and description change on the web.
 import { div } from "gpui-kit";
-import { v_flex } from "gpui-base";
+import { h_flex, v_flex } from "gpui-base";
 import { markdown } from "../../ui/components/markdown.js";
-import { facts } from "../../ui/components/list-row.js";
 import { failureView } from "../../ui/components/state.js";
 import { space, tokens, type } from "../../ui/theme.js";
 
@@ -25,32 +24,34 @@ function body(panel, c) {
 
 /** @param {any} panel @param {any} vm */
 function description(panel, { text }) {
-  const t = tokens();
+  const none = () => div().text_color(tokens().muted).child("None yet.");
   return [
     zone("description", [
-      text.description
-        ? markdown("text-md-description", text.description)
-        : div().text_color(t.muted).child("None yet."),
+      text.description ? markdown("text-md-description", text.description) : none(),
     ]),
-    ...(text.acceptance
-      ? [
-          zone("acceptance-criteria", [
-            div().map(type.item_title).child("Acceptance criteria"),
-            body(panel, text.acceptance),
-          ]),
-        ]
-      : []),
+    zone("acceptance-criteria", [
+      div().map(type.item_title).child("Acceptance criteria"),
+      text.acceptance ? body(panel, text.acceptance) : none(),
+    ]),
   ];
 }
 
-/** What it is, who wrote it and when, then the comment. @param {string} id @returns {(panel: any, vm: any) => any[]} */
+/** Who wrote it, what it is and when. @param {any} c */
+function byline(c) {
+  const [, author, age] = c.meta;
+  return h_flex()
+    .gap(space.inline)
+    .map(type.meta)
+    .text_color(tokens().muted)
+    .children([author, c.type, age].filter(Boolean).map((text) => div().child(text)));
+}
+
+/** Who wrote it and when, then the comment. @param {string} id @returns {(panel: any, vm: any) => any[]} */
 const comment = (id) => (panel, vm) => {
   const c = vm.text[id];
   if (!c) return [];
   const failure = panel.doc?.bodyFailure;
-  return [
-    zone(id, [facts(c.meta), ...(failure ? [failureView(failure, null)] : []), body(panel, c)]),
-  ];
+  return [zone(id, [byline(c), ...(failure ? [failureView(failure, null)] : []), body(panel, c)])];
 };
 
 /** What each tab draws, by its id (left.tab). @type {Record<string, (panel: any, vm: any) => any[]>} */

@@ -2849,7 +2849,7 @@ exports[`golden: ticket.tree 1`] = `
                             "[fn]",
                           ],
                         ],
-                        "px": [
+                        "pl": [
                           [
                             4,
                           ],
@@ -3512,6 +3512,67 @@ exports[`golden: ticket.context, the ticket in the middle 1`] = `
                   "calls": {},
                   "kind": "markdown",
                   "nodes": [],
+                },
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "gap": [
+                  [
+                    4,
+                  ],
+                ],
+                "id": [
+                  [
+                    "zone-acceptance-criteria",
+                  ],
+                ],
+              },
+              "kind": "v_flex",
+              "nodes": [
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "font_family": [
+                      [
+                        "Spline Sans",
+                      ],
+                    ],
+                    "font_weight": [
+                      [
+                        600,
+                      ],
+                    ],
+                    "line_height": [
+                      [
+                        1.3846153846153846,
+                      ],
+                    ],
+                    "text_size": [
+                      [
+                        13,
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "Acceptance criteria",
+                  ],
+                },
+                {
+                  "arg": undefined,
+                  "calls": {
+                    "text_color": [
+                      [
+                        "muted",
+                      ],
+                    ],
+                  },
+                  "kind": "div",
+                  "nodes": [
+                    "None yet.",
+                  ],
                 },
               ],
             },

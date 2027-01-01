@@ -151,7 +151,9 @@ export function jsonapiServer(
             measurements: measurements.map((id) => ({
               id,
               unit: id === "job_rating" ? "of 5" : "tickets",
-              total: totals[id] ?? null,
+              // as the real server: no total of what is not a whole number
+              values: { total: totals[id] ?? null },
+              total: Number.isInteger(totals[id]) ? totals[id] : null,
             })),
           },
         },

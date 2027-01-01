@@ -168,7 +168,13 @@ function placeHead(l) {
     resizable: false,
     children: [
       block("detail-head", "shell.head", { size: { px: 71 }, hidden: true }),
-      { id: "detail-body", type: "row", size: { weight: 1 }, children: body },
+      {
+        id: "detail-body",
+        type: "row",
+        size: { weight: 1 },
+        divider: { width: 1, color: "border" },
+        children: body,
+      },
     ],
   });
 }
@@ -184,6 +190,7 @@ function placePanel(l) {
   panel.size = { px: 368 };
   panel.min = 280;
   delete panel.max;
+  delete panel.padding;
   panel.hidden = true;
   panel.children.unshift(block("side-tabs", "shell.side", { size: { px: 36 }, resizable: false }));
   body.children.push(block("side", "shell.side-body"), {

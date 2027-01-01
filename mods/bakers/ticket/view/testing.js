@@ -23,6 +23,7 @@ export function testable(id) {
 const steps = (list) =>
   v_flex()
     .id("testing-steps")
+    .gap(space.inline_xs)
     .children(
       list.map((text, i) =>
         h_flex()

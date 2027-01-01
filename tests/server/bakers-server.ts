@@ -38,6 +38,11 @@ export type Server = {
   stop(): void;
 };
 
+/** A server that can go on with the boards' world (tests/contract/shop.php): gives what a step prints. */
+export type SeedServer = Server & {
+  seed(step: "runs" | "threads"): Record<string, string>;
+};
+
 /** Waits until the server answers, at most `ms` (the server starts in the background). */
 async function healthy(url: string, ms: number) {
   const until = Date.now() + ms;
@@ -72,8 +77,8 @@ function ensurePrepared(name: string, log: (line: string) => void): string {
   return prepare({ name, image: IMAGE, stamp, log });
 }
 
-/** Renews what ages in a prepared server; returns a new API key. */
-function renew(name: string, log: (line: string) => void): string {
+/** Renews what ages in a prepared server. */
+function renew(name: string, log: (line: string) => void) {
   const seed = "scripts/e2e/seed-test-world.sh";
   const dates = execIn(
     name,
@@ -82,14 +87,15 @@ function renew(name: string, log: (line: string) => void): string {
   );
   log(dates.trim());
   log(`renewed the leases of ${drushScript(name, "refresh.php", "", "leases")} runs`);
-  return drushScript(name, "key.php", "fixture-agent", "API key");
 }
 
 export async function startServer(o: {
   name: string;
   port: number;
+  /** The boards' world with a user of its own, instead of the user and project of the seed. */
+  seed?: "shop";
   log?: (line: string) => void;
-}): Promise<Server> {
+}): Promise<SeedServer> {
   const { name } = o;
   const url = `http://127.0.0.1:${o.port}`;
   const step = o.log ?? (() => {});
@@ -102,8 +108,15 @@ export async function startServer(o: {
     () => ensurePrepared(name, step),
     (id) => runIdle(name, id, ["-p", `127.0.0.1:${o.port}:8080`]),
   );
-  const key = renew(name, step);
-  const fixtures = JSON.parse(execIn(name, `cat ${FIXTURES}`, "fixtures"));
+  renew(name, step);
+  const seed = (part: string) =>
+    JSON.parse(drushScript(name, "shop.php", part, `the boards' world, ${part}`));
+  const fixtures = o.seed ? null : JSON.parse(execIn(name, `cat ${FIXTURES}`, "fixtures"));
+  const { project, ticket } = fixtures
+    ? { project: String(fixtures.project_uuid), ticket: String(fixtures.ticket_uuid) }
+    : seed("runs");
+  const user = fixtures ? "fixture-agent" : "'Pascal Glass'";
+  const key = drushScript(name, "key.php", user, "API key");
   sh(
     [
       "docker",
@@ -124,8 +137,9 @@ export async function startServer(o: {
   return {
     url,
     key,
-    project: String(fixtures.project_uuid),
-    ticket: String(fixtures.ticket_uuid),
+    project,
+    ticket,
+    seed,
     stop,
   };
 }

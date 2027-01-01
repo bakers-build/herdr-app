@@ -104,7 +104,10 @@ const markdownOf = (node: any) => {
 
 test("AC4: after a refresh, the panel shows the newest acceptance", async () => {
   const copy = await panel();
-  expect(find(copy.render(), "zone-acceptance-criteria")).toBeUndefined();
+  expect(texts(find(copy.render(), "zone-acceptance-criteria"))).toEqual([
+    "Acceptance criteria",
+    "None yet.",
+  ]);
   const before = read.u41.comments;
   read.u41.comments = [
     ...before,
@@ -279,7 +282,7 @@ test("Plan and Summary show the newest comment of their type, with who wrote it 
   await withDocuments(async () => {
     const copy = await panel();
     left.chooseLeft("ticket", "plan");
-    expect(texts(find(copy.render(), "zone-plan"))).toEqual(["Plan · Claude Code · 30m"]);
+    expect(texts(find(copy.render(), "zone-plan"))).toEqual(["Claude Code", "plan", "30m"]);
     expect(markdownOf(find(copy.render(), "zone-plan"))).toBe("New plan.");
     expect(find(copy.render(), "zone-description")).toBeUndefined();
     left.chooseLeft("ticket", "summary");

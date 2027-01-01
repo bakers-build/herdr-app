@@ -63,6 +63,38 @@ describe("the page", () => {
     }
   });
 
+  const drawn = (name: string, cut: object | null) => ({
+    name,
+    title: name,
+    board: `${name}-board.png`,
+    cut,
+    before: null,
+    after: `${name}-after.png`,
+    changed: true,
+  });
+
+  test("shows a board and the window side by side, above before and after, in each mode", () => {
+    const page = renderSite(manifest([drawn("run", null), drawn("run-dark", null)]));
+    for (const name of ["run", "run-dark"]) {
+      const section = page.split("<section>").find((s) => s.includes(`${name}-board.png`)) ?? "";
+      const [board, window, before] = section.split("<figure>").slice(1);
+      expect(board).toContain("<figcaption>Board</figcaption>");
+      expect(board).toContain(`<img src="${name}-board.png"`);
+      expect(window).toContain("<figcaption>Window</figcaption>");
+      expect(window).toContain(`<img src="${name}-after.png"`);
+      expect(before).toContain("<figcaption>Before</figcaption>");
+    }
+    expect(renderSite(manifest())).not.toContain("<figcaption>Board</figcaption>");
+  });
+
+  test("shows only the board's part of the window beside the board of an overlay", () => {
+    const cut = { x: 490, y: 279, width: 460, height: 342 };
+    const page = renderSite(manifest([drawn("new", cut)]));
+    expect(page).toContain('<svg class="cut" viewBox="490 279 460 342" width="460" height="342"');
+    expect(page).toContain('<image href="new-after.png" width="1440" height="900"/>');
+    expect(page).toContain('<img src="new-board.png" width="460" height="342"');
+  });
+
   test("says when a view exists on one side only", () => {
     const added = renderSite(
       manifest([

@@ -27,7 +27,13 @@ function commitFile(path: string, text: string): string {
 
 function writeSite() {
   mkdirSync(site, { recursive: true });
-  const scene = { name: "tickets", title: "Tickets", before: null, after: "tickets-after.png" };
+  const scene = {
+    name: "tickets",
+    title: "Tickets",
+    before: null,
+    after: "tickets-after.png",
+    board: "tickets-board.png",
+  };
   writeFileSync(
     join(site, "shots.json"),
     JSON.stringify({
@@ -42,6 +48,7 @@ function writeSite() {
   );
   writeFileSync(join(site, "index.html"), "<!doctype html>the page");
   writeFileSync(join(site, "tickets-after.png"), PNG, "latin1");
+  writeFileSync(join(site, "tickets-board.png"), PNG, "latin1");
   writeFileSync(join(site, "stray.png"), PNG, "latin1");
   writeFileSync(join(site, "..", "server.json"), "{}");
 }
@@ -147,6 +154,7 @@ describe("a request", () => {
     expect(page.header("x-robots-tag")).toBe("noindex");
     expect(page.header("x-shots")).toBe(TICKET);
     expect(page.text).toContain("the page");
+    expect((await ask(`${base}/tickets-board.png`)).status).toBe(200);
     const picture = await ask(`${base}/tickets-after.png`);
     expect(picture.status).toBe(200);
     expect(picture.header("content-type")).toBe("image/png");
@@ -173,7 +181,7 @@ describe("a request", () => {
     commitFile("docs/guide.md", "text");
     expect((await ask(`${base}/`)).status).toBe(200);
     commitFile("mods/bakers/main.js", "two");
-    for (const path of ["/", "/tickets-after.png"]) {
+    for (const path of ["/", "/tickets-after.png", "/tickets-board.png"]) {
       const r = await ask(base + path);
       expect(r.status).toBe(410);
       expect(r.text).toContain(

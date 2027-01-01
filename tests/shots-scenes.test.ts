@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { waitFor } from "./e2e/herdr";
+import { BOARDS, boardOf } from "./shots/boards";
 import { SCENES, type Scene, type SceneWindow, scenesOf } from "./shots/scenes";
 
 const show = async () => {};
@@ -28,10 +29,26 @@ test("the first scene opens its tab again when Herdr refuses right after the ins
       calls++;
       if (calls === 1) throw new Error("unknown mod");
     },
-    tabs: () => ["Tickets"],
-    shared: () => ({ "bakers.selected": "APP-1", "bakers.myRuns": { updated: 1 } }),
+    terminal() {},
+    shared: () => ({
+      "bakers.panelTicket": { id: "SHOP-41" },
+      "bakers.myRuns": { updated: 1 },
+    }),
     wait: (probe: any, what: string) => waitFor(probe, 2000, what, 1),
   } as unknown as SceneWindow;
   await SCENES[0].show(w);
   expect(calls).toBe(2);
+});
+
+test("every screen of the boards has one scene", () => {
+  expect(BOARDS).toHaveLength(24);
+  expect(SCENES.flatMap((s) => s.board ?? []).sort()).toEqual([...BOARDS].sort());
+});
+
+test("a board of the whole window is not cut, one of an overlay is around it", () => {
+  const window = { width: 1440, height: 900 };
+  expect(boardOf("SHOP-41-run", false).cut(window)).toBeNull();
+  const create = boardOf("dialog-create", true);
+  expect(create.cut(window)).toEqual({ x: 490, y: 279, width: 460, height: 342 });
+  expect(create.cut(window, { x: 1, y: 2 })).toEqual({ x: 1, y: 2, width: 460, height: 342 });
 });

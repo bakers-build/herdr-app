@@ -56,7 +56,7 @@ beforeEach(() => {
   reset();
   f._resetForTests();
   define("front.object", "ticket", { width: { weight: 2 } });
-  define("front.object", "project", { width: { weight: 1 } });
+  define("front.object", "project", { width: { px: 368 } });
   clock = NOW;
   Date.now = () => clock;
   env.layout = tree();
@@ -631,8 +631,8 @@ test("each front gets its own width back", () => {
   expect(resized()).toEqual([]);
   f.showDetail("project");
   f.syncWidth(NOW + 100);
-  expect(resized()).toEqual([["layout.resize", { id: "panel", weight: 1 }]]);
-  env.layout = tree({ center: "detail-project", panel: { weight: 1 } });
+  expect(resized()).toEqual([["layout.resize", { id: "panel", px: 368 }]]);
+  env.layout = tree({ center: "detail-project", panel: { px: 368 } });
   clock = NOW + 3000;
   f.syncWidth(clock);
   f.showDetail("ticket");
@@ -640,7 +640,7 @@ test("each front gets its own width back", () => {
   expect(resized().at(-1)).toEqual(["layout.resize", { id: "panel", px: 420 }]);
 });
 
-test("without a kept width: a ticket half, a project a third, the terminals 368 px", () => {
+test("without a kept width: a ticket half, a project and the terminals 368 px", () => {
   env.layout = tree({ center: "main", panel: { px: 368 } });
   f.syncWidth(NOW);
   f.showDetail("ticket");
@@ -651,7 +651,7 @@ test("without a kept width: a ticket half, a project a third, the terminals 368 
   f.syncWidth(NOW + 3);
   expect(resized().map(([, a]) => a)).toEqual([
     { id: "panel", weight: 2 },
-    { id: "panel", weight: 1 },
+    { id: "panel", px: 368 },
     { id: "panel", px: 368 },
   ]);
 });
@@ -662,10 +662,10 @@ test("a width layout() still tells from the front before is not stored for the n
   f.showDetail("project");
   f.syncWidth(NOW + 100);
   f.syncWidth(NOW + 1000); // layout() still tells 420
-  env.layout = tree({ center: "detail-project", panel: { weight: 1 } });
+  env.layout = tree({ center: "detail-project", panel: { px: 368 } });
   clock = NOW + 3000;
   f.syncWidth(clock);
-  expect(env.shared["bakers.widths"]).toEqual({ ticket: { px: 420 }, project: { weight: 1 } });
+  expect(env.shared["bakers.widths"]).toEqual({ ticket: { px: 420 }, project: { px: 368 } });
 });
 
 test("a dragged width is stored for the front it was dragged on", () => {
@@ -728,6 +728,7 @@ const middle = (weight: number) => {
 };
 
 test("a dragged divider changes the middle's weight too: every front keeps its share", () => {
+  env.shared["bakers.widths"] = { project: { weight: 1 } };
   env.layout = tree({ center: "detail-ticket", panel: { weight: 2 } });
   middle(2);
   f.syncWidth(NOW);
@@ -735,7 +736,10 @@ test("a dragged divider changes the middle's weight too: every front keeps its s
   middle(2.35);
   f.syncWidth(NOW + 5000);
   // as beside a middle of 2
-  expect(env.shared["bakers.widths"]).toEqual({ ticket: { weight: 1.404 } });
+  expect(env.shared["bakers.widths"]).toEqual({
+    ticket: { weight: 1.404 },
+    project: { weight: 1 },
+  });
   // a project's third is a third also beside a middle of 2.35
   env.layout.children[1].children[0].active = "detail-project";
   f.syncWidth(NOW + 5100);

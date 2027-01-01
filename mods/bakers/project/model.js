@@ -49,7 +49,8 @@ export const asEnvironment = (e) => ({
 export function asFigures(answer) {
   const of = (/** @type {string} */ id) =>
     (answer.measurements ?? []).find((/** @type {any} */ m) => m.id === id);
-  const total = (/** @type {string} */ id) => of(id)?.total ?? null;
+  // `total` is empty for a number with decimals
+  const total = (/** @type {string} */ id) => of(id)?.values?.total ?? null;
   return {
     created: total("created_tickets"),
     closed: total("closed_tickets"),
