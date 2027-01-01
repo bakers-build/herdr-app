@@ -45,10 +45,10 @@ const tile = ({ label, value, unit }) =>
     .child(muted(label))
     .child(
       h_flex()
-        .items_baseline()
+        .items_end()
         .gap(space.inline_xs)
         .child(div().map(type.figure).child(value))
-        .children(unit ? [muted(unit)] : []),
+        .children(unit ? [muted(unit).pb(space.hair)] : []), // brings both lines of letters level,
     );
 
 /** The figures; nothing for a reader who may not see them. @param {string} uuid @param {Part} part */

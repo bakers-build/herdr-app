@@ -67,9 +67,9 @@ beforeEach(async () => {
 
 const draw = async () => mount(await load("bakers/main.js"), { view: "shell.head" });
 
-test("a fact in the mono font is no bolder than the text around it", async () => {
+test("a fact in the mono font has the weight of its board", async () => {
   const root = (await draw()).render();
-  expect(findText(root, "SHOP").calls.font_weight).toEqual([400]);
+  expect(findText(root, "SHOP").calls.font_weight).toEqual([500]);
 });
 
 test("two rows: where it belongs, name, dot, title and Actions; state, facts and links", async () => {

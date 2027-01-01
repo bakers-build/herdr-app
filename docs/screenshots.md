@@ -127,6 +127,7 @@ What looks different from its board, and stays so:
 
 | Where | Difference | Reason |
 |---|---|---|
+| Small icons | the lines look a little stronger | the same shape, size and color; Herdr smooths edges in another way |
 | Everywhere | letters are some tenths of a pixel wider or narrower | Herdr draws its text itself; the boards are a browser's |
 | Top left | *Search or run* instead of the macOS buttons | the shots are taken on Linux; Herdr places them |
 | Agents, tab `1`, status bar | Herdr's own content; no list of agents in the shots | these blocks are Herdr's, and a terminal without a pane is not in its list |
@@ -134,8 +135,9 @@ What looks different from its board, and stays so:
 | Logo | jagged edges | Herdr draws an image without smoothing it |
 | A running dot | its ring grows and comes back; on the board it starts again small | Herdr's loop swings a value there and back |
 | Preview tab | dashed, not slanted | the font has no italic |
+| Status bar | no *My runs* | it is only a filter now, as agreed |
 | Project picture | always letters | Herdr draws no picture from outside the app |
-| Lists in Markdown, inline code | smaller dots, a ground behind code, some pixels between lines | Herdr's own Markdown view |
+| Lists in Markdown, inline code | smaller dots, paler numbers, a ground behind code, some pixels between lines | Herdr's own Markdown view |
 | New ticket | 29 px lower | Herdr puts a dialog in the middle of the window |
 | Placeholders | a little darker | Herdr's text field takes the muted color, the boards the browser's gray |
 | Edit... | Parent holds SHOP-40, on the board nothing | SHOP-41 belongs to that epic on every other board |

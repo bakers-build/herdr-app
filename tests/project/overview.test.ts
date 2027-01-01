@@ -4,6 +4,7 @@ import { bakersLayout } from "../../scripts/layout.js";
 import { world } from "../fixtures/runners";
 import { activeSpace, applies, live, resetMod } from "../fixtures/shop";
 import {
+  findText,
   click,
   env,
   fetched,
@@ -113,6 +114,11 @@ test("the figures of this month, open tickets counted here without the epics", a
   ]);
   expect(figureReads()).toHaveLength(1);
   expect(figureReads()[0]).toContain("project_overview?project_id=p1&filter[period]=month");
+});
+
+test("the rating's unit stands on the figure's line, 2 px above its lower edge", async () => {
+  const unit = findText((await opened())(), "of 5");
+  expect(unit.calls.pb).toEqual([2]);
 });
 
 test("a figure without a value is a dash", async () => {
