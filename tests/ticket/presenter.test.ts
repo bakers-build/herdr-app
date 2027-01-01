@@ -283,9 +283,11 @@ test("Blocked by... opens the picker on what blocks it; Open origin is there onl
 test("what blocks a closed ticket can still be read, not changed", () => {
   const by = (o: any): any =>
     ticketActions(withRuns({ state: "done", ...o }), null).find((x: any) => x.key === "blockers");
-  expect(by({ blockedBy: [{ uuid: "u7", identifier: "SHOP-7" }] })).toMatchObject({
+  // with the blockers: one only the search found is held nowhere the action could look
+  const blockedBy = [{ uuid: "u7", identifier: "SHOP-7" }];
+  expect(by({ blockedBy })).toMatchObject({
     reason: null,
-    action: ["ticket.blockers", "SHOP-41"],
+    action: ["ticket.blockers", blockedBy],
   });
   expect(by({}).reason).not.toBe(null);
 });

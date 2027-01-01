@@ -561,6 +561,7 @@ export default class Actions {
         .p(space.inline)
         .gap(space.inline_xs)
         .bg(t.popover)
+        .rounded(radius.sm) // as its frame, which a square ground would cover at the corners
         .map(type.body)
         .track_focus(this.handle)
         .on_size_change(() => {

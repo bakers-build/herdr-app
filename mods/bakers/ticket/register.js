@@ -206,8 +206,8 @@ export function register() {
       openRoute("ticket.field-picker", { ticket, field, base }),
   });
   define("action", "ticket.blockers", {
-    run: (/** @type {string} */ id) =>
-      openMenu(blockerRows(getStore().cached(id)?.ticket?.blockedBy ?? []), { width: 360 }),
+    run: (/** @type {Parameters<typeof blockerRows>[0]} */ blockers) =>
+      openMenu(blockerRows(blockers), { width: 360 }),
   });
   define("action", "ticket.classify", { run: classify });
   define("action", "ticket.labels", { run: labels });

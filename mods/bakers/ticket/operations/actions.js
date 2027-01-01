@@ -95,7 +95,7 @@ export function ticketActions(detail, showReason) {
       // what blocks a closed ticket can only be read
       reason: tk.blockedBy?.length ? null : closed,
       action: closed
-        ? ["ticket.blockers", id]
+        ? ["ticket.blockers", tk.blockedBy]
         : ["ticket.pick", id, "blocked_by", fieldValue(tk, "blocked_by")],
     },
     ...(tk.origin ? [originAction(tk.origin)] : []),

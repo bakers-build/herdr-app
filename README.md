@@ -94,9 +94,11 @@ one tab at a time: **Description** with the Acceptance criteria, **Plan** and **
 such a comment. It is only read here: title, description and comments change on the web. The rest stands in the
 tabs beside it, half and half:
 
-- **Run:** the live run's terminal, ready to type into. *Large* opens it in an overlay over the whole
-  window; Close there leaves the run alone. *Execute* (with a known folder) starts the machine's own shell in
-  the run's folder, here or on the run's machine, as a tab `Shell 1`, `Shell 2`, ... with a close control.
+- **Run:** the live run's terminal, ready to type into. cmd-K has *Large*, which opens it in an overlay over the
+  whole window (Close there leaves the run alone), and *Execute* (with a known folder), which starts the machine's
+  own shell in the run's folder, here or on the run's machine. It shows here as a tab `Shell 1`, `Shell 2`, ...
+  with a close control, and the ticket opens if another one was open. With such a tab, *Execute* and *Large* stand
+  above the run too.
   Shells belong to their ticket and come back with it. When the run ends they keep running unseen and return
   with the next run; Close or their own exit ends them. Without a live run the tab lists the earlier runs; a
   click on one shows its result, agent, start, end and duration.

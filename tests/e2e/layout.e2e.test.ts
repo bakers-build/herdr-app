@@ -1010,6 +1010,33 @@ describe.skipIf(!ON)("the tree layout", () => {
     run("terminal.kill", { terminal });
   }, 40_000);
 
+  test("Execute from cmd-K on a ticket that is not open opens it on its shell", async () => {
+    const agent = recorder("executing-other");
+    const labels = { "bakers.ticket": tickets[1], "bakers.run": "11" };
+    const terminal = startTerminal(win, labels, agent.argv);
+    await openTicket(tickets[0]);
+    await agent.ready();
+    run("bakers.actions");
+    await until("the palette", () => overlays().includes("bakers"));
+    await Bun.sleep(900);
+    type(tickets[1]);
+    await Bun.sleep(600);
+    xdotool("key", "Tab");
+    await Bun.sleep(1500); // its details are read
+    type("execute");
+    await Bun.sleep(300);
+    xdotool("key", "Return");
+    await until("the other ticket", () => readShared(win.home)["bakers.selected"] === tickets[1]);
+    await until("its run and the shell", () => terminalsIn(win.home, "run-stack").length === 2);
+    await until("the shell in front", () =>
+      (activeChild(win.home, "run-stack") ?? "").startsWith("run-x-"),
+    );
+    expect(activeChild(win.home, "panel-body")).toBe("run");
+    const [shell] = terminalsIn(win.home, "run-stack").filter((t) => t !== terminal);
+    run("terminal.kill", { terminal: shell });
+    run("terminal.kill", { terminal });
+  }, 40_000);
+
   test("another period of a project's figures is read after the menu closed", async () => {
     const figures = (period: string) => () => readShared(win.home)[`${PROBE}-figures`] === period;
     await openProject();

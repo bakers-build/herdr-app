@@ -6,9 +6,9 @@
 // the ticket (ticket/exec), one of them shown.
 import { notify, terminals } from "herdr";
 import { focusTerminal, isRefused, syncAreas } from "../core/areas.js";
-import { front, isDetail, showDetail } from "../core/front.js";
+import { front } from "../core/front.js";
 import { openTerminal } from "../core/router.js";
-import { showSide, sideShows } from "../core/side.js";
+import { openObject, showSide, sideShows } from "../core/side.js";
 import { herdrHas } from "../machine/state.js";
 import { childId, selectTab, shells, shownShell, startShell } from "./exec.js";
 import { activeRun } from "./rules.js";
@@ -117,9 +117,11 @@ export function showAgent(id) {
   if (live) focusTerminal(live.address);
 }
 
-/** Execute: a shell in the folder of the ticket's live run, beside it in the tab Run, which then shows:
- *  not when another ticket was selected or a project opened meanwhile, nor over the terminals the user
- *  went to since.
+/** What the user is on: what is in front, the selected ticket and the open object. */
+const place = () => JSON.stringify([front(), selectedTicket(), openObject()]);
+
+/** Execute: a shell in the folder of the ticket's live run, beside it in the tab Run. The ticket then opens
+ *  there, also when another one was open; not when the user went elsewhere since.
  *  @param {string} id */
 export async function execute(id) {
   const run = liveRun(id);
@@ -129,12 +131,12 @@ export async function execute(id) {
       body: run ? "Herdr does not tell the folder of its run" : NO_TERMINAL,
       level: "error",
     });
-  const before = front();
+  const before = place();
   const started = await startShell(id, run);
-  const waits = front() === "ticket" || (!isDetail() && front() === before);
-  if (started && waits && selectedTicket() === id) {
+  const there = front() === "ticket" && selectedTicket() === id;
+  if (started && (there || place() === before)) {
+    if (!there) openTicket(id, { as: "same" });
     showSide("ticket", "run");
-    if (!isDetail()) showDetail("ticket");
   }
   syncAreas();
 }

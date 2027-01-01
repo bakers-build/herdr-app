@@ -451,13 +451,15 @@ in `run-stack`. Nothing here starts, ends, moves or relabels a terminal.
   refused tree with several areas is written area by area. The place may still hold another object's
   terminal, so the view shows instead (`isRefused`): the tab Run lists the runs, the middle tells of the
   main thread. A terminal that was to get the keyboard leaves it to the object (K13).
-- **The run's header** is a tab bar: the agent's `Run <n>` first (no close), `Shell 1...` with a close
+- **The run's header** shows only with a shell beside the run. It is a tab bar: the agent's `Run <n>` first (no close), `Shell 1...` with a close
   control, the shown terminal's address and machine, Execute (only with a known folder) and Large.
   `shared("bakers.runTab")` is `{[identifier]: tab key}`, the shell's `bakers.opened` label, else its
   address; absent means the agent's tab.
-- **Execute** (`ticket/exec.js`) starts the machine's own shell with
+- **Execute** (cmd-K, and the run's header; `ticket/terminal.js`, `ticket/exec.js`) starts the machine's own shell with
   `hc run --json --bg --no-parent --cwd <run cwd> [--on <machine>]`, labelled `bakers.exec=<id>` and
-  `bakers.opened=<ms>`, and changes no focus; a failure toasts. Shells are found by label,
+  `bakers.opened=<ms>`; a failure toasts. Then the ticket shows its tab Run with the shell, unless the user
+  went elsewhere while it started. A ticket that was not in front is opened for that and gets the keyboard (K7),
+  not the shell; with the ticket in front the keyboard stays where it is. Shells are found by label,
   ordered by opened. They belong to their ticket, survive ticket switches and leave when they
   end. When the run ends they keep running unseen and come back with the next run; Close or
   their own exit ends them.

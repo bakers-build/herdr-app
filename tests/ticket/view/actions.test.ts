@@ -602,3 +602,36 @@ test("the ticket's links close its actions, as the header may have no room for t
   expect(closed()).toHaveLength(1);
   expect(JSON.stringify(env.calls)).toContain("https://git.example/acme/shop/merge_requests/91");
 });
+
+test("Blocked by... of a closed ticket only the search found lists what blocked it", async () => {
+  const tickets = withClosed.map((t) => (t.id === "u38" ? { ...t, blocked_by: ["u56"] } : t));
+  const copy = await palette("SHOP-41", true, { jsonapi: { tickets } });
+  copy.inner.input.type("shop-38");
+  fireTimers(200);
+  await flush();
+  key(copy.render(), "tab");
+  await flush();
+  env.calls.length = 0;
+  click(row(copy.render(), "action-blockers"));
+  await flush();
+  expect(JSON.stringify(opened())).toContain("SHOP-56");
+});
+
+test("Execute of a ticket the palette found opens it on the tab Run with its shell", async () => {
+  env.shared["bakers.sideTab"] = { ticket: "properties" };
+  env.terminals = [live("t9", "SHOP-56", { cwd: "/w" })];
+  const copy = await palette();
+  copy.inner.input.type("shop-56");
+  key(copy.render(), "tab");
+  await flush();
+  click(row(copy.render(), "action-execute"));
+  await flush();
+  expect(env.calls.filter((c) => c.fn === "hc")).toHaveLength(1);
+  expect(env.shared["bakers.selected"]).toBe("SHOP-56");
+  expect(env.shared["bakers.sideTab"]).toEqual({ ticket: "run" });
+});
+
+test("the palette's ground is round as its frame, so nothing shows outside the corners", async () => {
+  const root = (await palette()).render();
+  expect(find(root, "actions")?.calls.rounded).toEqual([7]);
+});
