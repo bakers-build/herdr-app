@@ -195,7 +195,7 @@ export function register() {
   define("form", "restart", { build: restartForm });
   define("form", "edit", { build: ticketEditForm });
   define("action", "ticket.open", { run: (/** @type {string} */ id) => openTicket(id) });
-  define("action", "ticket.execute", { run: execute });
+  define("action", "ticket.execute", { lasts: true, run: execute });
   define("action", "ticket.large", { run: large });
   define("action", "ticket.pick", {
     run: (/** @type {string} */ ticket, /** @type {string} */ field, /** @type {any} */ base) =>

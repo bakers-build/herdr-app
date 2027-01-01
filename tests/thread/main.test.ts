@@ -111,6 +111,15 @@ test("one without a terminal here says why; a new one offers Start", async () =>
   expect(written()).toEqual([["bakers_thread_start", { thread: "a" }]]);
 });
 
+test("a new main thread's Start says Starting… and is off once pressed", async () => {
+  await read([thread("a", "new", { title: "Fix the build" })], { bakers_thread_start: {} });
+  const copy = await view();
+  click(find(copy.render(), "thread-main-start"));
+  await flush();
+  expect(texts(copy.render()).at(-1)).toBe("Starting…");
+  expect(find(copy.render(), "thread-main-start").calls.disabled).toEqual([true]);
+});
+
 test("one runner: Start conversation creates and starts at once; a second click sends nothing", async () => {
   const threads: any[] = [];
   await read(threads, { ...started, ...one });

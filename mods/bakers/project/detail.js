@@ -2,10 +2,11 @@
 // epics and its figures in the chosen period. The reads are apart, so each lands and fails on its own.
 // What an earlier read gave stays during a reload and beside its error. The middle and the tab Properties
 // draw the same reads.
+import { front } from "../core/front.js";
 import { signal } from "../core/signal.js";
 import { asDetail } from "./model.js";
 import { listEnvironments, listEpics, readFigures, readProject } from "./repository.js";
-import { LOAD_TIMEOUT_MS, offline } from "./state.js";
+import { LOAD_TIMEOUT_MS, offline, selectedProject } from "./state.js";
 
 /** @typedef {{ data: any, error: any, loading: boolean }} Part */
 /** @typedef {Part & { started: number, seq: number }} Read seq: its newest read; an older answer is dropped */
@@ -128,6 +129,23 @@ export function loadProject(uuid) {
   signal(); // its parts say Loading…
   return read;
 }
+
+/** What a Refresh reads here: the project in front. Any other is read when it is opened. The Refresh does
+ *  not wait for it: its parts tell their own failures. @type {import("../core/stale.js").Reads} */
+export const reads = {
+  id: "project",
+  types: ["projects"],
+  onScreen: () => front() === "project" && selectedProject() !== null,
+  stale() {},
+  async read({ full }) {
+    const uuid = selectedProject();
+    if (full && uuid) void loadProject(uuid);
+  },
+  drop() {},
+  behind: () => [],
+  async one() {},
+  failed() {},
+};
 
 /** The period the figures are of: a key of PERIODS (presenter/overview.js). */
 export const chosenPeriod = () => getDetails().period;

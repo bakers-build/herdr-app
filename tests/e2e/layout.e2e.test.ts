@@ -68,7 +68,15 @@ const at = (name: string) => `.on_window_mouse_move(probe(${name}))`;
 /** What the copy's files get: [the text, which occurs once, what follows it]. */
 const PATCHES: Record<string, [string, string][]> = {
   "ticket/view/follower.js": [[".id(id)", at("id")]],
-  "project/view/context.js": [['.id("project-panel")', at('"project-panel"')]],
+  "project/view/context.js": [
+    ['.id("project-panel")', at('"project-panel"')],
+    // which period the figures on screen are of
+    [
+      "const failure = projectFailure(project, uuid);",
+      ` setShared("${PROBE}-figures", figures.data?.period ?? null);`,
+    ],
+  ],
+  "project/view/overview.js": [['.id("project-period")', at('"project-period"')]],
   // the row says in its name which button it has
   "runner/view/spaces.js": [
     [".id(`space-${r.runner}`)", at('"space-" + r.label + (there ? "-show" : "-open")')],
@@ -979,6 +987,40 @@ describe.skipIf(!ON)("the tree layout", () => {
     await until("the earlier runs", () => activeChild(win.home, "panel-body") === "side");
     expect(statusErrors(cli("status").json)).toEqual([]);
   }, 60_000);
+
+  test("Execute from cmd-K starts a shell beside the run and shows it", async () => {
+    const agent = recorder("executing");
+    const labels = { "bakers.ticket": tickets[0], "bakers.run": "10" };
+    const terminal = startTerminal(win, labels, agent.argv);
+    await openTicket(tickets[0]);
+    await until("the run's terminal", () => terminalsIn(win.home, "run-stack").includes(terminal));
+    await agent.ready();
+    run("bakers.actions");
+    await until("the palette", () => overlays().includes("bakers"));
+    await Bun.sleep(900);
+    type("execute");
+    await Bun.sleep(300);
+    xdotool("key", "Return");
+    await until("the shell", () => terminalsIn(win.home, "run-stack").length === 2);
+    const [shell] = terminalsIn(win.home, "run-stack").filter((t) => t !== terminal);
+    await until("the shell in front", () =>
+      (activeChild(win.home, "run-stack") ?? "").startsWith("run-x-"),
+    );
+    run("terminal.kill", { terminal: shell });
+    run("terminal.kill", { terminal });
+  }, 40_000);
+
+  test("another period of a project's figures is read after the menu closed", async () => {
+    const figures = (period: string) => () => readShared(win.home)[`${PROBE}-figures`] === period;
+    await openProject();
+    await press("project-left/overview");
+    await until("the figures", figures("month"));
+    await press("project-period");
+    await until("the menu", () => overlays().includes("bakers"));
+    await Bun.sleep(900);
+    await press("pick-1");
+    await until("the figures of this week", figures("week"));
+  }, 40_000);
 
   test("nothing in the tree's head or the sidebar's tabs is cut off", async () => {
     await openTicket(tickets[0]);

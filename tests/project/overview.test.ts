@@ -17,6 +17,7 @@ import {
 } from "../harness";
 
 const { perform }: any = await import("../../mods/bakers/core/actions.js");
+const { invalidate, serveAsked }: any = await import("../../mods/bakers/core/stale.js");
 const state: any = await import("../../mods/bakers/project/state.js");
 const tickets: any = await import("../../mods/bakers/ticket/store.js");
 const main = await Bun.file(new URL("../fixtures/herdr-main.json", import.meta.url)).json();
@@ -146,6 +147,17 @@ test("figures that cannot be read say why with Retry; the epics stay", async () 
   await flush();
   expect(part(root(), "statistics")).toContain("9");
   expect(part(root(), "statistics")).not.toContain("Retry");
+});
+
+test("Refresh reads the open project's figures and epics again", async () => {
+  const root = await opened();
+  const before = figureReads().length;
+  env.timers = []; // only the Refresh may read
+  invalidate();
+  await serveAsked();
+  await flush();
+  expect(figureReads()).toHaveLength(before + 1);
+  expect(part(root(), "epics")).toContain("S-9");
 });
 
 test("a period is chosen from a menu and read once; an older answer landing later is dropped", async () => {

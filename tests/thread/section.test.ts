@@ -76,6 +76,15 @@ test("Start only on my new threads, End only on my threads not yet ended", async
   expect(row(copy, "e")).toEqual(["vps · host", "Title e", "Only pg can open it"]);
 });
 
+test("an ended thread says why in a line of its own, where it is not cut off", async () => {
+  const why = "The runner has no agent for this thread, and its checkout is gone";
+  const runs = [{ id: "r1", n: 1, state: "failed" }];
+  await read([TALK, thread("c", "ended", { runs })], {
+    bakers_thread_read: () => ({ reason: why }),
+  });
+  expect(row(await panel(), "c")).toEqual(["cw-macbook · ended", "Title c", why]);
+});
+
 test("a deleted runner is said", async () => {
   await read([thread("t1", "ended", { runner: null })]);
   expect(row(await panel(), "t1")).toEqual(["runner deleted · ended", "Title t1"]);
@@ -180,6 +189,20 @@ test("Start says it starts and sends one; refused it says why in the row and can
   await flush(1);
   expect(starts()).toBe(2);
   expect(row(copy, "a")).not.toContain("Not started: bakers offline: The runner is gone");
+});
+
+test("a started thread says Starting… until the list shows it under way", async () => {
+  const threads = [TALK, thread("a", "new")];
+  await read(threads, { bakers_thread_start: {} });
+  const copy = await panel();
+  await perform(["thread.start", "a"]);
+  // the command is through, the list not read yet
+  expect(row(copy, "a")).toContain("Starting…");
+  await perform(["thread.start", "a"]);
+  expect(tools().filter(([t]) => t === "bakers_thread_start")).toHaveLength(1);
+  threads[1] = thread("a", "waiting");
+  await reread();
+  expect(row(copy, "a")).toEqual(["cw-macbook · waiting for its runner", "Title a", "End"]);
 });
 
 test("Threads, Runs and Properties are the tabs beside a project; there is none for comments", async () => {

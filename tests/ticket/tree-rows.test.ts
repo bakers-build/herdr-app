@@ -157,3 +157,13 @@ test("an epic is no row and counts nowhere; the search and the filter Type: epic
   const only = { records: [ticket("X-1", "p1"), { ...epic, id: "X-2", title: "Checkout" }] };
   expect(short({ unfolded, more: only, query: "shop" })).toEqual(["▾ shop 1", "X-1"]);
 });
+
+test("a project with nothing open but epics stays in the tree, to reach its overview", () => {
+  const epic = ticket("NIL-1", "p3", "plan", { type: "epic" });
+  const done = ticket("API-9", "p2", "done", { type: "epic" });
+  const more = { records: [epic, done] };
+  expect(short({ more, unfolded: ["p3"] })).toEqual(["▾ empty 0"]);
+  // a filter or a search leaves what matches
+  expect(short({ more, filter: { label: "ui" } })).toEqual([]);
+  expect(short({ more, query: "shop" })).toEqual(["▸ shop 0"]);
+});

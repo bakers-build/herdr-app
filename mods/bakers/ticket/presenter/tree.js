@@ -1,7 +1,8 @@
 // ticket/presenter/tree: the rows of the tree in the sidebar: the projects by name, below an unfolded
-// one its tickets in workflow order. An epic is no row, unless the search or the filter Type names it. A filter or a search leaves what matches; it folds and unfolds
-// nothing.
-import { applyFilter, byName, matches } from "../filter.js";
+// one its tickets in workflow order. An epic is no row, unless the search or the filter Type names it; its
+// project is one, for its overview lists it. A filter or a search leaves what matches; it folds and
+// unfolds nothing.
+import { applyFilter, byName, isActive, matches } from "../filter.js";
 import { ALL_STATES, EPIC } from "../rules.js";
 
 /**
@@ -48,6 +49,10 @@ export function treeRows({ projects, records, filter, query, user, unfolded }) {
     const key = known.has(r.project) ? r.project : OTHER;
     by.set(key, [...(by.get(key) ?? []), r]);
   }
+  const resting = !q && !isActive(filter, user);
+  const withEpics = new Set(
+    resting ? records.filter((r) => r.type === EPIC && !r.closed).map((r) => r.project) : [],
+  );
   const groups = [
     ...[...projects]
       .sort((a, b) => byName(a.name, b.name))
@@ -67,7 +72,7 @@ export function treeRows({ projects, records, filter, query, user, unfolded }) {
     if (filter.project && uuid !== filter.project) continue; // the search may have found it by its name
     const all = by.get(uuid) ?? [];
     const hits = q ? all.filter((r) => matches(r, q)) : all;
-    if (!hits.length && !named) continue;
+    if (!hits.length && !named && !withEpics.has(uuid)) continue;
     // found by its name alone it lists what it does without the search
     const shown = hits.length ? hits : all.filter((r) => filter.type || r.type !== EPIC);
     const open = unfolded.includes(uuid);

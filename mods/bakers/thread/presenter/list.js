@@ -4,6 +4,7 @@ import { machineOf } from "../../machine/state.js";
 import { getRunners } from "../../runner/store.js";
 import { isStartingThread, whyNotStarted } from "../operations/thread.js";
 import { isMine, whyNotOpen } from "../rules.js";
+import { reasonFor } from "../store.js";
 import { threadTerminal } from "../terminal.js";
 
 /** @typedef {import("../model.js").Thread} Thread */
@@ -49,15 +50,18 @@ function toolsOf(t) {
 export function threadRow(t) {
   const why = whyNotOpen(t);
   const running = t.state === "running";
-  // one that does not run says its state in its line, in small letters
-  const state = running ? (t.run?.runtime ?? "running") : (why ?? t.state);
-  const refused = whyNotStarted(t.uuid);
+  const ended = t.state === "ended";
+  // one that does not run says its state in its line, in small letters; what may be a sentence stands below,
+  // where it is not cut off
+  const state = running ? (t.run?.runtime ?? "running") : ended ? "ended" : (why ?? t.state);
+  const refused = t.state === "new" ? whyNotStarted(t.uuid) : null;
+  const below = refused ? `Not started: ${refused}` : null;
   return {
     id: t.uuid,
     meta: [machineName(t), running ? state : state.charAt(0).toLowerCase() + state.slice(1)],
     title: t.title,
     dot: dotOf(t),
-    reason: running ? why : t.state === "new" && refused ? `Not started: ${refused}` : null,
+    reason: running ? why : ended ? reasonFor(t.uuid) : below,
     open: why ? null : ["thread.open", t.uuid],
     tools: toolsOf(t),
   };

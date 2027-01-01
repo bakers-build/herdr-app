@@ -18,7 +18,7 @@ import {
   sendConversations,
   startConversation,
 } from "../operations/conversation.js";
-import { startThread, whyNotStarted } from "../operations/thread.js";
+import { isStartingThread, startThread, whyNotStarted } from "../operations/thread.js";
 import { threadNote } from "../presenter/list.js";
 import { offeredRunners, ONLY_READS, whyNoNew, whyNotOpen } from "../rules.js";
 import { requestThreads, stateOf } from "../store.js";
@@ -57,6 +57,7 @@ export default class MainThread {
         classify(error)?.message,
         whyNoNew(project),
         isStarting(project),
+        thread && isStartingThread(thread.uuid),
       ];
     });
   }
@@ -67,6 +68,7 @@ export default class MainThread {
     const muted = (/** @type {string} */ text) => div().text_color(t.muted).child(text);
     const why = whyNotOpen(thread);
     const again = why === null && mainRefused();
+    const starts = isStartingThread(thread.uuid);
     const refused = thread.state === "new" ? whyNotStarted(thread.uuid) : null;
     return [
       div().map(type.item_title).child(thread.title),
@@ -75,7 +77,14 @@ export default class MainThread {
       ...(refused ? [muted(refused)] : []),
       ...(again ? [button("thread-main-again", "Try again", () => focusMain(thread.uuid))] : []),
       ...(thread.state === "new"
-        ? [button("thread-main-start", "Start", () => void startThread(thread.uuid))]
+        ? [
+            button(
+              "thread-main-start",
+              starts ? "Starting…" : "Start",
+              () => void startThread(thread.uuid),
+              { disabled: starts },
+            ),
+          ]
         : []),
     ];
   }
