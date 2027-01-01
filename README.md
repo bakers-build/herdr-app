@@ -63,22 +63,29 @@ An open project shows its name, group and ticket key in the header and, below it
 its main thread, and **Overview**. *Actions* in the header (A) has *New ticket*, *New thread* and *Open on
 the web*, the project's page in bakers.
 
-- **Main thread:** the live terminal of an agent conversation without a ticket, ready to type into. It is
-  the oldest of your own threads in the project that has not ended; when it ends, the next one takes its
-  place. Without one, *Start conversation* makes it and asks for a runner only when you have several. When
+- **Main thread:** the live terminal of an agent conversation without a ticket, ready to type into. It stays
+  the same thread until it is resolved, also when you reopen an older one; then the oldest of your own
+  threads that goes on takes its place. Without one, *Start conversation* makes it and asks for a runner only when you have several. When
   the terminal cannot be shown here, the middle says why.
 - **Overview:** the figures of a period (*This month* at first; a press on it offers the others), the open
   epics with how many of their tickets are closed, and the description. An epic's dot is red when one of
   its runs waits for you, green while one goes on; a press opens the epic. The open tickets are counted
   without the epics. Who may not see the project's figures in bakers sees none here. All of it is read
   when the project opens and on R; a new period reads the figures alone.
-- **Tab Threads:** the project's other threads, with the machine each runs on and a dot while it runs, red
-  when it waits for you; *New thread* stands below. The conversation is not among them, nor in the tab's
-  number, which leaves out the ended ones; cmd-K ends it with *End conversation...*. A press on one of your
-  running threads opens its terminal in a large overlay: there Esc goes to the agent, and Close leaves the
-  thread running. End shows in the row under the pointer, asks first and is final: an ended thread cannot
-  start again. A new thread needs a runner of your own in that project whose executor is `herdr-core`;
-  without one the button is off and says why.
+- **Tab Threads:** the project's other threads in two groups, **Active threads** and **Resolved threads**,
+  each with its number. A press on a heading opens or closes the group; *Resolved threads* is closed at
+  first. A row has the machine the thread runs on and a dot while it runs, red when it waits for you; one
+  that failed or stopped says so, with the reason. One of yours that has just failed shows below the closed
+  heading too. *New thread* stands below. The conversation is not among them, nor in the tab's number, which
+  counts the active ones; cmd-K resolves it with *Resolve conversation...*. A press on one of your running
+  threads opens its terminal in a large overlay: there Esc goes to the agent, and Close leaves the thread
+  running. A new thread needs a runner of your own in that project whose executor is `herdr-core`; without
+  one the button is off and says why.
+- **A thread's menu:** `...` shows in the row under the pointer or the keyboard, for your own threads.
+  *Resolve...* asks first and closes the terminal. *Reopen* has the runner go on with a resolved thread's
+  conversation; the row says *reopening…*, and why when it was refused. Which agents and runners can do that
+  is up to bakers. *Delete...* asks first and is final; a worktree the runner kept is named. What is not
+  possible now is off and says why.
 - **Tab Runs:** the project's tickets with an active run. A press opens the run's terminal in the overlay, or
   its ticket when the terminal is not here.
 - **Tab Properties:** repository, default branch and environments. The project itself is
@@ -293,6 +300,7 @@ Good to know:
 | cmd-K | Actions of the ticket in front, the bakers commands, and Herdr's spaces and their tabs |
 | Tree | Up/Down open the row above or below in the dashed tab, Right unfolds and Left folds a project (from a ticket, Left goes to its project), Enter keeps the tab, `/` search (there Left and Right fold once Up or Down went to a row), Esc clears it, F filter (Up/Down, Enter or Right goes in, Left back, Esc closes), N new ticket, R refresh |
 | Project (once clicked into) | R reads the project again, D next tab (Conversation, Overview), A its Actions |
+| Tab Threads (once clicked into) | Up/Down move through headings and rows, Enter opens or closes a group or opens the thread's terminal, Left closes and Right opens a group, `.` opens the thread's menu, and the project's keys |
 | Ticket (once clicked into) | T next tab (Run, Properties, Comments, Testing), D next tab of its text, A its Actions, G shows the agent and focuses its run, E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, R moves the run. Restart runs... is in Actions and cmd-K |
 
 Every change of
@@ -320,8 +328,8 @@ reason, for ten seconds. Runner, Type and Recipe have no clear row: the bakers t
 them. The Labels picker offers the workspace's labels and makes no new one. Estimate and the parent
 are changed in Edit... (the estimate reads 4 (hours), 4:30 or 8h 30m, an empty one clears it); the
 other rows are only read. Blocked by... in cmd-K opens its picker, and a refused save of it is a
-message, since it has no row. Rows are not reached by keyboard: Herdr's panel has no focus per row,
-so a click opens them. Before a save the ticket is read again: when the field changed meanwhile,
+message, since it has no row. These rows are not reached by keyboard: Herdr's panel has no focus per row,
+so a click opens them (the tab Threads moves a mark of its own instead). Before a save the ticket is read again: when the field changed meanwhile,
 nothing is written and the field says so, showing the new value. This is a read, then a write, not
 one atomic step: a change landing between the two is still overwritten. Of a closed ticket only the
 estimate can be changed, in Edit..., once it is done or cancelled, as the server takes it; its rows
