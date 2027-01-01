@@ -6,10 +6,10 @@ ticket's state next to the agent terminals, so a developer does not switch to th
 ## Status
 
 One mod, `bakers`, gives Herdr a layout for tickets. The sidebar shows a **tree of your projects and
-their open tickets** in place of Herdr's Spaces; Herdr's Agents stay below it. A click opens a project or
+their open tickets** in place of Herdr's Spaces, and below it **your active runs** in place of the list of agents. A click opens a project or
 a ticket in the **middle**, and the **sidebar on the right** shows, tab by tab, what belongs to it.
 Herdr's own tabs and terminals are still there behind it and go on running; a new tab, another space or
-a press on an agent brings them to the front again. Each project and ticket you open has a **tab** in the
+*Show* under Spaces brings them to the front again. Each project and ticket you open has a **tab** in the
 tab bar.
 
 Herdr places the mod in several blocks and overlays; each copy gets a route (`ticket.tree`,
@@ -55,6 +55,21 @@ nothing: a folded project shows how many of its tickets match, and what you fold
 open in the middle stays. Enter in the search opens the first match. Up and Down go to a row while the field
 keeps the keyboard; then Left and Right fold, until you type again or press Enter.
 
+## Your active runs
+
+Below the tree stand the runs going on now on **your own runners that are online**, one row each: the mark of what the
+run does, the ticket's identifier and its title. The heading has their number. A run that waits for you stands on top and
+says *needs you* and what it asks for; the others follow, the newest first. The list follows by itself when a run
+starts, ends or begins to wait; a runner that comes online or goes offline shows within a minute.
+
+A click on a row, or Up, Down and Enter once you clicked into the list, opens the run's terminal large in an
+overlay, ready to type into. What is in the middle stays as it is. A run whose terminal cannot be opened here says
+why in its row, for example *The run is on vps, which Herdr is not connected to*.
+
+**In such an overlay Esc closes it**, and the run goes on; the keyboard goes back to where it was. To send Esc to the
+agent, press *Send Esc* in the overlay's bar. In the tab *Run* and in Herdr's own tabs Esc goes to
+the agent as ever. Esc closes every other overlay of the mod too, the top one first.
+
 *Refresh* in cmd-K and the key `R` read everything again. You rarely need it. The app reads what changed when a runner on this computer wrote to bakers, when a run's
 or a thread's terminal starts, ends or stops working, also on a connected machine, and after your own changes. No ticket, run,
 comment or thread is read on a timer. What someone changes on the web shows with the next of these, or after Refresh; so does what was
@@ -90,8 +105,8 @@ the web*, the project's page in bakers.
   that failed or stopped says so, with the reason. One of yours that has just failed shows below the closed
   heading too. *New thread* stands below. The conversation is not among them, nor in the tab's number, which
   counts the active ones; cmd-K resolves it with *Resolve conversation...*. A press on one of your running
-  threads opens its terminal in a large overlay: there Esc goes to the agent, and Close leaves the thread
-  running. A new thread needs a runner of your own in that project whose executor is `herdr-core`; without
+  threads opens its terminal in a large overlay: Esc and Close leave the thread running, and *Send Esc* sends Esc to
+  the agent. A new thread needs a runner of your own in that project whose executor is `herdr-core`; without
   one the button is off and says why.
 - **A thread's menu:** `...` shows in the row under the pointer or the keyboard, for your own threads.
   *Resolve...* asks first and closes the terminal. *Reopen* has the runner go on with a resolved thread's
@@ -304,13 +319,15 @@ Good to know:
 
 | Key | What it does |
 |---|---|
-| cmd-B | Herdr's sidebar with the tree and the agents |
+| cmd-B | Herdr's sidebar with the tree and your active runs |
 | cmd-shift-B | The tree: shows the sidebar and gives the tree the keyboard |
 | cmd-shift-T | Shows the open ticket or project; when it is in front, hides or shows its sidebar |
 | cmd-shift-O | Go to ticket |
 | cmd-shift-N | New ticket |
 | cmd-K | Actions of the ticket in front, the bakers commands, and Herdr's spaces and their tabs |
 | Tree | Up/Down open the row above or below in the dashed tab, Right unfolds and Left folds a project (from a ticket, Left goes to its project), Enter keeps the tab, `/` search (there Left and Right fold once Up or Down went to a row), Esc clears it, F filter (Up/Down, Enter or Right goes in, Left back, Esc closes), N new ticket, R refresh |
+| Active runs (once clicked into) | Up/Down select a run, Enter opens its terminal in the overlay |
+| Overlay with a terminal | Esc closes it; *Send Esc* in its bar sends Esc to the agent |
 | Project (once clicked into) | R reads the project again, D next tab (Conversation, Overview), A its Actions |
 | Tab Threads (once clicked into) | Up/Down move through headings and rows, Enter opens or closes a group or opens the thread's terminal, Left closes and Right opens a group, `.` opens the thread's menu, and the project's keys |
 | Ticket (once clicked into) | T next tab (Run, Properties, Comments), D next tab of its text (Description, Plan, Summary, Testing), A its Actions, G shows the agent and focuses its run, E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, R moves the run. Restart runs... is in Actions and cmd-K |
@@ -319,8 +336,7 @@ Every change of
 state, freeze, move, cancel, restart or edit asks first; Esc writes nothing.
 
 **Known limit.** Herdr's keys that go to an agent bring its terminal to the front, except for the agent whose
-terminal had the keyboard last: Herdr reports no change then. A click on that agent, cmd-K or *Show* under Spaces
-shows it.
+terminal had the keyboard last: Herdr reports no change then. cmd-K or *Show* under Spaces shows it.
 
 ## Terminal deviations
 

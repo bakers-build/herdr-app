@@ -7,11 +7,11 @@
  * acme-api, acme-shop and customer-portal-frontend. `-- threads` adds what the board "Projekt, Runs" does
  * not have yet: the executor of the user's runner in acme-shop, its threads, which before are another
  * person's, the conversation, and two ended threads. `-- states`, after it, gives three more tickets of acme-shop a run, one of them only
- * claimed. Prints the project and a ticket, or the main thread and the other running one. What the statistics count of this month is of this month also on its
+ * claimed. `-- done` ends every run of a ticket on the user's runner in acme-shop. Prints the project and a ticket, or the main thread and the other running one. What the statistics count of this month is of this month also on its
  * first day.
  */
 
-$step = $extra[0] ?? throw new \RuntimeException('No step: runs, threads or states.');
+$step = $extra[0] ?? throw new \RuntimeException('No step: runs, threads, states or done.');
 $etm = \Drupal::entityTypeManager();
 $now = \Drupal::time()->getRequestTime();
 $first = function (string $type, array $by) use ($etm) {
@@ -108,6 +108,19 @@ if ($step === 'states') {
     ], 'ticket')->uuid();
   }
   print json_encode($runs) . "\n";
+  return;
+}
+
+if ($step === 'done') {
+  $me = $one('user', ['name' => 'Pascal Glass']);
+  $mine = $etm->getStorage('bb_conductor')->getQuery()->accessCheck(FALSE)->condition('owner_user_id', $me->id())->execute();
+  $active = ['type' => 'ticket', 'conductor_id' => $mine, 'state' => ['claimed', 'running']];
+  $ended = [];
+  foreach ($etm->getStorage('bb_run')->loadByProperties($active) as $run) {
+    $run->set('state', 'done')->set('closed', TRUE)->set('closed_date', $now)->save();
+    $ended[$run->id()] = $run->uuid();
+  }
+  print json_encode($ended) . "\n";
   return;
 }
 

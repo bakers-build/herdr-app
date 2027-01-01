@@ -293,8 +293,15 @@ openRoute(route, params = {}, extra = {})
 ```
 
 `openTerminal(route, params, terminal)` is the second way: a dialog with a layout of its own, the
-route's view as a 40 px bar and the live terminal below it. Its Esc goes to the terminal and a
-press beside it does not close it, so the bar must offer Close. Closing it never ends the terminal.
+route's view as a 40 px bar and the live terminal below it. A press beside it does not close it, so the bar
+offers Close. Closing it never ends the terminal. A fourth argument `"runs"` tells that the list of active runs opened it (K18).
+
+**Esc in it.** Herdr binds Esc for its own overlays in the key context `Overlay`, which an overlay with a layout does not
+have: its terminal would get the key. So the bar's view calls `holdEscape` when it starts and `releaseEscape` when it
+closes (`core/escape.js`): as long as one is open, Esc in a `Terminal` closes the top one instead. Herdr cannot take a
+binding back; the last one that closes binds Esc to Herdr's own `terminal.send_key` again, so a terminal in a tab
+gets it as before. The bar (`ui/components/terminal-bar.js`) says what Esc does, and has *Send Esc*, which sends it to the
+terminal (`sendEscape`).
 
 A link is data: `{ route, params }`. `params` join the view's props. `open` (in the route's
 definition) holds the fixed fields of the route; `extra` holds the fields computed per call,
@@ -336,7 +343,7 @@ with it.
 ```
 sidebar (280 px)       work, below the tab bar: detail-frame (a column)
   spaces: ticket.tree    detail-head: shell.head, 71 px, hidden while Herdr's tabs are in front
-  agents: Herdr's        detail-body (a row with a line between its two children)
+  agents: ticket.active-runs  detail-body (a row with a line between its two children)
                            center (a stack)                        panel (a column)
                              main            Herdr's tabs            side-tabs: shell.side
                              detail-project  a column:               panel-body (a stack):
@@ -355,7 +362,11 @@ These ids are stored in layout files, so none is ever renamed.
 - **What is in front** is the stack `center`'s shown child. All children live on while hidden, so Herdr's
   terminals keep running. `core/front.js` `showDetail(kind)` and `showTerminals()` are the only ways
   to change it. `followTerminals` (every 250 ms) brings the terminals when Herdr showed another tab or
-  space by itself, or an agent was pressed; the mod's own tab commands go through `ownRun`, which does not.
+  space by itself; the mod's own tab commands go through `ownRun`, which does not.
+- **Your active runs** (`ticket/view/active-runs.js`) stand in the node `agents`, which keeps Herdr's id, and so the height the
+  user gave it. `ticket/presenter/active-runs.js` makes the rows from what the stores hold: the tickets' active
+  runs, those whose runner is online and the user's own. A row's terminal is the one with the run's number.
+  The view reads nothing itself. Herdr's list of agents stands nowhere in the layout.
 - **The keyboard** has rules of its own, see The keyboard. While the tree's search is typed into, the
   field takes what is given to the tree. The field takes Left and Right for its caret before any `on_key_down` hears them. So `ticket/view/tree.js`
   binds both in a key context around the field, which stands from an arrow to a row until
@@ -381,11 +392,8 @@ These ids are stored in layout files, so none is ever renamed.
   Tabs of older versions are looked for in each space for 10 s after it came (`ticket.leftover`).
 - **The panel's width** is kept for each front (`bakers.widths`), as a weight beside the middle's 2:
   Herdr changes both weights when the divider is dragged.
-- **Known gap.** Herdr reports no change for the agent whose pane had the keyboard last. A press on it is
-  known by its place below the tree. An overlay of the mod may lie over that place: so a press counts only
-  when no dialog is open and each open menu, or the palette, closed on it within 500 ms because it lay
-  outside (`core/overlays.js`). An overlay of Herdr's own is not known to the mod. Herdr's keys that go to the agent
-  are not known either, so they do not bring it.
+- **Known gap.** Herdr reports no change for the agent whose pane had the keyboard last. So Herdr's keys that go
+  to that agent do not bring its terminal to the front.
 
 ### The keyboard
 
@@ -442,8 +450,7 @@ These times stay, each for a reason:
 
 | Time | Reason |
 |---|---|
-| `LAG_MS`, `OWN_MS`, `pressed` in `core/front.js` | they tell what is in front, not who has the keyboard: `layout()` lags, and Herdr reports no press on an agent |
-| `PRESS_MS`, `CLOSE_MS` in `core/overlays.js` | Herdr tells a mod nothing of overlays; a press reaches every copy separately |
+| `LAG_MS`, `OWN_MS` in `core/front.js` | they tell what is in front, not who has the keyboard: `layout()` lags |
 | 600 ms (K16) | Herdr's own picker does the same: the first focus after a start can miss |
 | 5 s for what the tree or the detail is given (`ui/keyboard.js`) and for a terminal (K11) | both are stored, so one from before a restart must not act |
 

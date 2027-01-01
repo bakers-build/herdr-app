@@ -19,6 +19,17 @@ decided a design choice, the choice is named.
 | `scripts/picker.test.ts` | The test pattern: real mod source over stubbed globals, recorded element calls |
 | `vendor/gpui-kit/crates/shell/src/typings.rs` | Source of the generated `gpui-kit.d.ts`: `InputState`, `TextareaState`, `Textarea`, `TextView.markdown`, `KeyEvent` (`keystroke` spells the platform key `cmd` everywhere), `ClickEvent.click_count`. Vendored from an installed Herdr as `types/gpui-kit.d.ts` (see `docs/conventions.md`) |
 
+## Keys in overlays (Herdr 0.1.21)
+
+Tried in a real window (`tests/e2e/layout.e2e.test.ts`).
+
+| Fact | Used for |
+|---|---|
+| Herdr has four key contexts: `Herdr` around the window, `Mod` around a mod's block, `Overlay` around an overlay, `Terminal` around a terminal | Which binding hears a key |
+| Esc closes an overlay through a binding in `Overlay`. An overlay with a `layout` has no `Overlay`: Esc goes to its terminal | `core/escape.js` binds Esc in `Terminal && !Input` while such an overlay is open |
+| A key that is bound cannot be unbound, only bound again; the last binding wins | The last overlay that closes binds Esc to `terminal.send_key` |
+| `pane.focus` does not know a terminal that stands only in an overlay (`no such pane`) | The bar stops its own presses, so the terminal keeps the keyboard |
+
 ## Machines (Herdr 0.1.21, herdr-core 0.1.23)
 
 Read in Herdr's `defaults/mods/machine-add/main.js` and `src/mod_files.rs`; `hc` tried against a local
