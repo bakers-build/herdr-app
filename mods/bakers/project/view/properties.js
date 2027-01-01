@@ -6,6 +6,7 @@ import { v_flex } from "gpui-base";
 import { classify } from "../../core/errors.js";
 import { get } from "../../core/registry.js";
 import { follow } from "../../core/signal.js";
+import { ruled } from "../../ui/components/list-row.js";
 import { part, property, propertyList } from "../../ui/components/property.js";
 import { failureView, loading } from "../../ui/components/state.js";
 import { mono } from "../../ui/components/text.js";
@@ -39,8 +40,6 @@ function environment(e) {
     );
 }
 
-const rule = () => div().h(1).flex_none().mx(space.inline).bg(tokens().border);
-
 /** @param {import("../detail.js").Part} part @param {string} uuid */
 function environments(part, uuid) {
   const failure = classify(part.error);
@@ -51,7 +50,7 @@ function environments(part, uuid) {
     .children(failure ? [failureView(failure, retry(uuid))] : [])
     .children(
       rows.length || failure
-        ? rows.flatMap((e, i) => (i ? [rule(), environment(e)] : [environment(e)]))
+        ? ruled(rows.map(environment))
         : [
             div()
               .px(space.inline)

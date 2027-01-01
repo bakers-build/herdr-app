@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
-import { bakersLayout } from "../../../scripts/layout.js";
 import {
   activeSpace,
   backend,
@@ -17,7 +16,6 @@ import {
   env,
   fetched,
   find,
-  findText,
   fireTimers,
   flush,
   hostCall,
@@ -26,7 +24,6 @@ import {
   retire,
   runs,
   texts,
-  tools,
   walk,
 } from "../../harness";
 
@@ -36,9 +33,6 @@ const left: any = await import("../../../mods/bakers/core/left.js");
 const actions: any = await import("../../../mods/bakers/core/actions.js");
 const store: any = await import("../../../mods/bakers/ticket/store.js");
 const { findNode }: any = await import("../../../mods/bakers/core/herdr.js");
-const main = await Bun.file(new URL("../../fixtures/herdr-main.json", import.meta.url)).json();
-
-const writes = () => tools().filter(([t]) => !/_(read|list|search)$/.test(t));
 
 beforeEach(() => {
   reset();
@@ -86,17 +80,11 @@ test("nothing selected says so", async () => {
   expect(texts(copy.render())).toEqual(["No ticket selected", "No ticket selected"]);
 });
 
-/** Herdr's layout with the panel shown on its ticket child. */
-function onTicket() {
-  env.layout = bakersLayout(main);
-  findNode(env.layout, "center").active = "detail-ticket";
-}
-
 test("Show agent never opens a tab; it shows the run beside the ticket, also a hidden one, and focuses it", async () => {
   env.shared["bakers.selected"] = "SHOP-56";
   env.shared["bakers.sideHidden"] = true;
   env.terminals = [live("t9", "SHOP-56")];
-  const copy = await panel();
+  await panel();
   env.calls.length = 0;
   await actions.perform(["ticket.showAgent", "SHOP-56"]);
   expect(runs().some(([c]) => c === "tab.new")).toBe(false);
@@ -291,7 +279,7 @@ test("Plan and Summary show the newest comment of their type, with who wrote it 
   await withDocuments(async () => {
     const copy = await panel();
     left.chooseLeft("ticket", "plan");
-    expect(texts(find(copy.render(), "zone-plan"))).toEqual(["Claude Code", "plan", "30m"]);
+    expect(texts(find(copy.render(), "zone-plan"))).toEqual(["Plan · Claude Code · 30m"]);
     expect(markdownOf(find(copy.render(), "zone-plan"))).toBe("New plan.");
     expect(find(copy.render(), "zone-description")).toBeUndefined();
     left.chooseLeft("ticket", "summary");

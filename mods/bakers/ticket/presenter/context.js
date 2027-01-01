@@ -40,6 +40,14 @@ function hostOf(href) {
   }
 }
 
+/** The steps of an instruction that is a numbered list and nothing else, else null.
+ *  @param {string | null} text */
+function stepsOf(text) {
+  const lines = (text ?? "").split("\n").filter((l) => l.trim());
+  const steps = lines.map((l) => /^\d+[.)]\s+(.+)$/.exec(l.trimEnd())?.[1]);
+  return lines.length && steps.every((s) => s) ? /** @type {string[]} */ (steps) : null;
+}
+
 /**
  * The Testing tab, there while the ticket carries ready-to-test: the newest testing_instruction
  * and the test links (report, ddev, entry), each named by its title, host or URL.
@@ -52,6 +60,7 @@ export function testing(detail) {
     null;
   return {
     instruction,
+    steps: stepsOf(instruction),
     empty: instruction ? null : "Nothing to test yet.",
     links: (tk.links ?? []).flatMap((/** @type {any} */ l) => {
       const href = String(l.uri ?? l.url ?? "");
@@ -88,10 +97,12 @@ function runList(runs, now, reason) {
       ];
       return {
         key: r.uuid,
-        title: r.number ? `Run ${r.number}` : "Run",
-        step: r.step ?? null,
+        meta: [
+          r.number ? `Run ${r.number}` : "Run",
+          r.step ?? null,
+          start === null ? "" : age(now - start),
+        ],
         state: r.state,
-        age: start === null ? "" : age(now - start),
         facts: facts.filter(([, value]) => value),
       };
     });

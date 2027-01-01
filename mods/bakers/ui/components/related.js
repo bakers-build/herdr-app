@@ -1,111 +1,72 @@
-// ui/components/related: a list that belongs to an open object, such as its runs: { id, label, rows(id),
-// open?(id), state?(id), retry?, tool?(id) }. A click performs open(row id); without `open` a row is no
-// link. `state` is { loaded, error }: with it a list still loading or failed says so, never "None"; Retry
-// performs `retry`, and rows read before stay below the error. `tool` is a button beside the label,
-// { label, action, reason }: with a reason it is disabled and says it. A row is { id, label, note,
-// reason?, tools? }: with a reason it is no link and shows it; its `tools` are buttons of its own,
-// { id, label, action }. An `action` is what perform (core/actions.js) takes.
-import { div } from "gpui-kit";
+// ui/components/related: a list beside an open object: { rows(id),
+// state?(id), retry?, add?(id) }. `state` is { loaded, error }: with it a list still loading or failed
+// says so, never "None"; Retry performs `retry`, and rows read before stay below the error. `add` is
+// the button below the rows, { label, action, reason }: with a reason it is off and says it. A row is
+// { id, meta, title, name?, dot?, reason?, open?, tools? } (list-row.js): a click performs `open`, its
+// `tools` are buttons of their own, { id, label, action }, off without an action. An action is what
+// perform (core/actions.js) takes. Rows are plain data, so that relatedSeen can compare them.
+import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
-import { row, space, tokens, type } from "../theme.js";
-import { button } from "./button.js";
+import { icons, radius, row, space, tokens, type } from "../theme.js";
+import { listRow, ruled } from "./list-row.js";
 import { failureView } from "./state.js";
 
-const SMALL = { h: row.tag };
+/** @typedef {import("../../core/side.js").Row} Row */
 
-/**
- * @typedef {{ id: string, label: string, note: string, reason?: string | null,
- *   tools?: { id: string, label: string, action: any[] }[] }} Row
- */
+/** What performs the action, or nothing. @param {any[] | null | undefined} action */
+const doing = (action) => (action ? () => void perform(action) : null);
 
-/** The label, with the list's button beside it. @param {any} r @param {string} id */
-function head(r, id) {
+/** @param {Row} r */
+const line = ({ id, open, tools, ...shown }) =>
+  listRow(`related-${id}`, {
+    ...shown,
+    onClick: doing(open),
+    tools: tools?.map(({ action, ...tool }) => ({ ...tool, onClick: doing(action) })),
+  });
+
+/** @param {{ label: string, action: any[], reason: string | null }} o */
+function addRow({ label, action, reason }) {
   const t = tokens();
-  const label = div().map(type.label).text_color(t.muted).child(r.label);
-  const tool = r.tool?.(id);
-  if (!tool) return label;
-  return h_flex()
-    .items_center()
-    .justify_between()
+  const el = h_flex()
+    .id("related-add")
+    .h(row.control)
+    .px(space.inline)
     .gap(space.inline)
-    .child(label)
-    .child(
-      button(`related-tool-${r.id}`, tool.label, () => void perform(tool.action), {
-        ...SMALL,
-        disabled: Boolean(tool.reason),
-        reason: tool.reason ?? undefined,
-      }),
-    );
-}
-
-/** A row; one with a reason or buttons has its note, and the reason, below its label.
- *  @param {any} r @param {Row} row */
-function line(r, row) {
-  const t = tokens();
-  const link = Boolean(r.open) && !row.reason;
-  const label = div()
-    .min_w(0)
-    .truncate()
-    .text_color(link ? t.accent : t.foreground)
-    .child(row.label);
-  const note = div().map(type.meta).text_color(t.muted).child(row.note);
-  const el = h_flex().id(`related-${row.id}`).min_w(0).gap(space.inline);
-  if (link)
-    el.cursor_pointer()
-      .hover((s) => s.bg(t.hover))
-      .on_click(() => void perform(r.open(row.id)));
-  if (link && !row.tools) return el.child(label).child(note.flex_none());
-  return el
-    .child(
-      v_flex()
-        .flex_1()
-        .min_w(0)
-        .child(label)
-        .child(note.min_w(0).truncate())
-        .when(Boolean(row.reason), (e) =>
-          e.child(
-            div()
-              .map(type.meta)
-              .text_color(t.muted)
-              .child(row.reason ?? ""),
-          ),
-        ),
-    )
-    .children(
-      (row.tools ?? []).map((tool) =>
-        button(
-          `related-${row.id}-${tool.id}`,
-          tool.label,
-          (_e, cx) => {
-            cx.stop_propagation(); // the row's own click stays out
-            void perform(tool.action);
-          },
-          SMALL,
-        ),
-      ),
-    );
+    .items_center()
+    .rounded(radius.sm)
+    .text_color(t.muted)
+    .child(svg(icons.plus).size(14))
+    .child(label);
+  return reason
+    ? el.opacity(0.5).tooltip(reason)
+    : el
+        .cursor_pointer()
+        .hover((s) => s.bg(t.hover))
+        .on_click(() => void perform(action));
 }
 
 /** What a list shows now, to compare: a view that draws it redraws when this changes.
  *  @param {any} r a list @param {string} id */
 export function relatedSeen(r, id) {
   const state = r.state?.(id);
-  return [r.rows(id), r.tool?.(id), state?.loaded, classify(state?.error)?.message];
+  return [r.rows(id), r.add?.(id), state?.loaded, classify(state?.error)?.message];
 }
 
 /** One list of an object. @param {any} r @param {string} id */
 export function relatedList(r, id) {
-  const muted = (/** @type {string} */ text) => div().text_color(tokens().muted).child(text);
+  const muted = (/** @type {string} */ text) =>
+    div().p(space.inline).text_color(tokens().muted).child(text);
   const { loaded, error } = r.state?.(id) ?? { loaded: true, error: null };
   const failure = classify(error);
   const rows = r.rows(id);
-  const el = v_flex().id(`related-${r.id}`).gap(space.hair).child(head(r, id));
-  if (failure) el.child(failureView(failure, r.retry ? () => void perform(r.retry) : null));
+  const add = r.add?.(id);
+  const el = v_flex().flex_none().gap(space.inline_xs);
+  if (failure) el.child(failureView(failure, doing(r.retry)));
   else if (!loaded) el.child(muted("Loading…"));
   else if (!rows.length) el.child(muted("None"));
-  return el.children(rows.map((/** @type {Row} */ row) => line(r, row)));
+  return el.children(ruled(rows.map(line))).children(add ? [addRow(add)] : []);
 }
 
 /** A list that is a tab of its own. @param {any} list */
@@ -115,10 +76,10 @@ export function relatedPage(list) {
     .id("related-page")
     .size_full()
     .min_h(0)
-    .p(space.stack)
+    .p(space.inline)
     .overflow_y_scrollbar()
     .map(type.body)
     .text_color(t.foreground)
     .bg(t.surface)
-    .when(Boolean(list), (el) => el.child(list.flex_none()));
+    .when(Boolean(list), (el) => el.child(list));
 }

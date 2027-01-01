@@ -15,12 +15,13 @@ const WORDS = /** @type {Record<string, string>} */ ({
 /**
  * Why the ticket needs you and since when (null when Herdr does not tell), or null when it does
  * not. @param {string} id identifier @param {string} [uuid]
- * @returns {{ text: string, since: number | null } | null}
+ * @returns {{ kind: string | null, text: string, since: number | null } | null}
  */
 export function needsYou(id, uuid) {
   const waiting = runTerminal(id, uuid);
   if (waiting?.status !== "blocked") return null;
   return {
+    kind: waiting.report?.kind ?? null,
     text: WORDS[waiting.report?.kind] ?? "Waits for you",
     since: agents().find((a) => a.address === waiting.address)?.since ?? null,
   };

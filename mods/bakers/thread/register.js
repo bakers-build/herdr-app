@@ -6,14 +6,15 @@ import { define } from "../core/registry.js";
 import { createForm } from "./form/create.js";
 import { endForm } from "./form/end.js";
 import { openThread, startThread } from "./operations/thread.js";
-import { focusMain, mainArea } from "./main.js";
+import { mainArea } from "./main.js";
 import { startConversation } from "./operations/conversation.js";
+import { conversationRows } from "./presenter/palette.js";
 import { reads } from "./reads.js";
 import { whyNoNew } from "./rules.js";
 import { openStale, requestThreads } from "./store.js";
 import ThreadBar from "./view/bar.js";
 import MainThread from "./view/main.js";
-import Threads from "./view/threads.js";
+import Threads, { threadCount } from "./view/threads.js";
 import { watchTask } from "./watch.js";
 
 export function register() {
@@ -44,12 +45,13 @@ export function register() {
     of: "project",
     order: 0,
     label: () => "Threads",
+    count: threadCount,
     route: "thread.list",
   });
+  define("palette.rows", "thread.conversation", { rows: conversationRows });
   define("form", "thread-create", { build: createForm });
   define("form", "thread-end", { build: endForm });
   define("action", "thread.open", { run: openThread });
-  define("action", "thread.focus", { run: focusMain });
   define("action", "thread.converse", { run: startConversation }); // a runner chosen in the menu
   define("action", "thread.start", { run: startThread });
   define("action", "thread.end", {

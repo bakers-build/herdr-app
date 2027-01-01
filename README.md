@@ -65,13 +65,14 @@ and *Open on the web*, the project's page in bakers.
   the oldest of your own threads in the project that has not ended; when it ends, the next one takes its
   place. Without one, *Start conversation* makes it and asks for a runner only when you have several. When
   the terminal cannot be shown here, the middle says why.
-- **Tab Threads:** every thread of the project, with *New thread*. The main one is marked, and a press on
-  it goes to the middle. A press on another of your running threads opens its terminal in a large overlay:
-  there Esc goes to the agent, and Close leaves the thread running. End asks first and is final: an ended
+- **Tab Threads:** the project's other threads, with the machine each runs on and a dot while it runs, red
+  when it waits for you; *New thread* stands below. The conversation is not among them, nor in the tab's
+  number, which leaves out the ended ones; cmd-K ends it with *End conversation...*. A press on one of your
+  running threads opens its terminal in a large overlay: there Esc goes to the agent, and Close leaves the thread running. End asks first and is final: an ended
   thread cannot start again. A new thread needs a runner of your own in that project whose executor is
   `herdr-core`; without one the button is off and says why.
-- **Tab Runs:** the project's tickets with an active run. A press opens the run's terminal in the overlay,
-  *Ticket* leads to its ticket.
+- **Tab Runs:** the project's tickets with an active run. A press opens the run's terminal in the overlay, or
+  its ticket when the terminal is not here.
 - **Tab Properties:** repository, default branch and environments. The project itself is
   only read here, and the names and values of its variables are never shown.
 
@@ -367,6 +368,8 @@ missing here or no longer true):
 - `actions:change-state` — the panel's own: the web changes state from its state pill
 - `actions:move-to` — the panel's own: another runner runs the ticket
 - `actions:cancel-run` — the panel's own: cancels the active run only
+- `actions:execute` — the panel's own: a shell beside the run
+- `actions:large` — the panel's own: the run's terminal in an overlay
 - `actions:blocked-by` — the panel's own: its relation has no row
 - `actions:spaces` — the panel's own: opens the worktrees of the ticket's runs as Herdr spaces
 - `edit:assignee` — the inspector's Assignee row sets it; the Edit... dialog has no user picker

@@ -4,12 +4,12 @@
 // connected to (vps/t7). The area ticket.run (core/areas.js writes it) is the panel's child "run": a
 // header above the stack "run-stack" with the run ("run-terminal") and one block per Execute shell of
 // the ticket (ticket/exec), one of them shown.
-import { terminals } from "herdr";
-import { focusTerminal, isRefused } from "../core/areas.js";
+import { notify, terminals } from "herdr";
+import { focusTerminal, isRefused, syncAreas } from "../core/areas.js";
 import { openTerminal } from "../core/router.js";
 import { showSide, sideShows } from "../core/side.js";
 import { herdrHas } from "../machine/state.js";
-import { childId, selectTab, shells, shownShell } from "./exec.js";
+import { childId, selectTab, shells, shownShell, startShell } from "./exec.js";
 import { activeRun } from "./rules.js";
 import { getStore } from "./store.js";
 import { openTicket, selectedTicket } from "./tabs.js";
@@ -85,6 +85,14 @@ export const runArea = () => ({
       },
     ],
   }),
+  // it has something to say only with a shell beside the run
+  header: {
+    id: "run-header",
+    shown: () => {
+      const id = selectedTicket();
+      return id !== null && shells(id).length > 0;
+    },
+  },
   want: () => {
     const id = selectedTicket();
     const live = id ? liveRun(id) : null;
@@ -107,6 +115,22 @@ export function showAgent(id) {
   showSide("ticket", "run");
   if (live) focusTerminal(live.address);
 }
+
+/** Execute: a shell in the folder of the ticket's live run, beside it in the tab Run. @param {string} id */
+export async function execute(id) {
+  const run = liveRun(id);
+  if (!run?.cwd)
+    return notify({
+      title: "Execute failed",
+      body: run ? "Herdr does not tell the folder of its run" : NO_TERMINAL,
+      level: "error",
+    });
+  await startShell(id, run);
+  syncAreas();
+}
+
+/** Large: what the tab Run shows, the run or one of its shells, in the overlay. @param {string} id */
+export const large = (id) => openRun(id, shownShell(id)?.address);
 
 /** Shows the ticket's live run terminal in the overlay, or another one of the ticket's (a shell).
  *  @param {string} id @param {string} [address] */

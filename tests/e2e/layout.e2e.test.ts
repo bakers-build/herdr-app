@@ -403,7 +403,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     await opens();
     await boxes("pick-0");
     xdotool("key", "Return"); // the first: Edit...
-    await boxes("field-time_estimate");
+    await boxes("field-estimate");
     await Bun.sleep(900);
     xdotool("key", "Escape");
     await closes();

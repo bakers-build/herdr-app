@@ -1,5 +1,5 @@
 // ticket/view/run: the run area's header (the layout block "run-header" over the run's terminal
-// block): the tab bar (the agent's run, then the ticket's shells, each shell with a close), the
+// block, hidden without a shell beside the run): the tab bar (the agent's run, then the ticket's shells, each shell with a close), the
 // address and machine of the shown tab, Execute (a shell beside the run) and Large (the shown
 // terminal in an overlay). A click calls herdr, then syncs the layout. Close ends a shell,
 // never the run. It only reads while it renders.
@@ -11,10 +11,10 @@ import { findNode, machineOf } from "../../core/herdr.js";
 import { row, space, strong, tokens, type } from "../../ui/theme.js";
 import { button } from "../../ui/components/button.js";
 import { mono } from "../../ui/components/text.js";
-import { closeShell, selectTab, shells, shownShell, startShell, tabKey } from "../exec.js";
+import { closeShell, selectTab, shells, shownShell, tabKey } from "../exec.js";
 import { getStore } from "../store.js";
 import { selectedTicket } from "../tabs.js";
-import { openRun, runTerminal, TERMINAL } from "../terminal.js";
+import { execute, large, runTerminal, TERMINAL } from "../terminal.js";
 
 /** A tab: the active one is highlighted; a shell's tab carries its close.
  *  @param {string} id element id @param {string} label @param {boolean} active
@@ -106,24 +106,16 @@ export default class RunHeader {
       )
       .when(Boolean(id && run?.cwd), (el) =>
         el.child(
-          button(
-            "run-execute",
-            "Execute",
-            () => {
-              void startShell(/** @type {string} */ (id), run).then(() => syncAreas());
-            },
-            { h: row.control_sm },
-          ),
+          button("run-execute", "Execute", () => void execute(/** @type {string} */ (id)), {
+            h: row.control_sm,
+          }),
         ),
       )
       .when(Boolean(id && run), (el) =>
         el.child(
-          button(
-            "run-large",
-            "Large",
-            () => openRun(/** @type {string} */ (id), shown ? shown.address : undefined),
-            { h: row.control_sm },
-          ),
+          button("run-large", "Large", () => large(/** @type {string} */ (id)), {
+            h: row.control_sm,
+          }),
         ),
       );
   }

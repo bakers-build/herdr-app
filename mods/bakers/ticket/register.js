@@ -19,7 +19,7 @@ import Testing, { testable } from "./view/testing.js";
 import * as commands from "./view/commands.js";
 import { windowTask } from "./window.js";
 import { leftoverCloser, openTicket, selectedTicket, selectTicket } from "./tabs.js";
-import { openRun, runArea, runChild, showAgent } from "./terminal.js";
+import { execute, large, openRun, runArea, runChild, showAgent } from "./terminal.js";
 import { watchTask } from "./watch.js";
 import { noteOpen } from "../core/opened.js";
 import { openRoute } from "../core/router.js";
@@ -192,6 +192,8 @@ export function register() {
   define("form", "restart", { build: restartForm });
   define("form", "edit", { build: ticketEditForm });
   define("action", "ticket.open", { run: (/** @type {string} */ id) => openTicket(id) });
+  define("action", "ticket.execute", { run: execute });
+  define("action", "ticket.large", { run: large });
   define("action", "ticket.pick", {
     run: (/** @type {string} */ ticket, /** @type {string} */ field, /** @type {any} */ base) =>
       openRoute("ticket.field-picker", { ticket, field, base }),

@@ -646,6 +646,7 @@ const TOKEN = {
   expires_at: "2099-01-01T00:00:00Z",
 };
 
+/** What a tool answers; a function may answer with a promise. */
 type Reply = unknown | Error | ((args: any) => unknown);
 
 /** Answers `bakers tools <tool> --data <json>` as the CLI does: ["message", "<json>"]. */
@@ -663,7 +664,7 @@ export function cli(replies: Record<string, Reply>) {
         }),
       };
     let r = replies[tool];
-    if (typeof r === "function") r = (r as (a: any) => unknown)(JSON.parse(argv[3]));
+    if (typeof r === "function") r = await (r as (a: any) => unknown)(JSON.parse(argv[3]));
     if (r instanceof Error)
       return {
         code: 1,

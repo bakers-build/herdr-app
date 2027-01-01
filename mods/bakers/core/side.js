@@ -15,6 +15,12 @@ import { focusedBlock, giveObject } from "./keyboard.js";
 import { all, get } from "./registry.js";
 import { share } from "./signal.js";
 
+/** A row of a list beside an open object: its facts, its title, a dot for its run, why it cannot be opened,
+ *  what a click performs and its buttons (off without an action).
+ *  @typedef {{ state: "running" | "attention", title: string }} RowDot
+ *  @typedef {{ id: string, meta: (string | null)[], title: string, name?: string, dot?: RowDot | null,
+ *   reason?: string | null, open?: any[] | null,
+ *   tools?: { id: string, label: string, action: any[] | null }[] }} Row */
 /** @typedef {{ id: string, of: string, label: (id: string) => string, count?: (id: string) => number, route: string, shown?: (id: string) => boolean, child?: (id: string) => string }} Tab */
 /**
  * An object as the header over the middle and the panel shows it; a part that is absent or empty is not drawn. stateAction: what a click on the state does, null while nothing can.

@@ -1,6 +1,6 @@
 // thread/operations/thread: opening a thread's terminal in the modal, and starting a thread.
-import { notify } from "herdr";
 import { classify } from "../../core/errors.js";
+import { signal } from "../../core/signal.js";
 import { openTerminal } from "../../core/router.js";
 import { start } from "../commands.js";
 import { whyNotOpen } from "../rules.js";
@@ -18,21 +18,33 @@ export function openThread(uuid) {
 
 /** The threads whose start is under way: a second press sends nothing. @type {Set<string>} */
 const starting = new Set();
+/** Why a thread's last start was refused. @type {Map<string, string>} */
+const refused = new Map();
+
+export function _resetForTests() {
+  starting.clear();
+  refused.clear();
+}
+
+/** @param {string} uuid */
+export const isStartingThread = (uuid) => starting.has(uuid);
+
+/** Why the thread's last start was refused; null when it was not. @param {string} uuid */
+export const whyNotStarted = (uuid) => refused.get(uuid) ?? null;
 
 /** @param {string} uuid */
 export async function startThread(uuid) {
   if (starting.has(uuid)) return;
   starting.add(uuid);
+  refused.delete(uuid);
+  signal();
   try {
     await start(uuid);
   } catch (e) {
-    notify({
-      title: "Thread not started",
-      body: classify(e)?.message ?? String(e),
-      level: "error",
-    });
+    refused.set(uuid, classify(e)?.message ?? String(e));
   } finally {
     starting.delete(uuid);
+    signal();
     requestThreads();
   }
 }

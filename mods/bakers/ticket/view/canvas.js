@@ -4,9 +4,9 @@
 import { div } from "gpui-kit";
 import { v_flex } from "gpui-base";
 import { markdown } from "../../ui/components/markdown.js";
+import { facts } from "../../ui/components/list-row.js";
 import { failureView } from "../../ui/components/state.js";
 import { space, tokens, type } from "../../ui/theme.js";
-import { byline } from "./comments.js";
 
 /** A zone of the text, `zone-<id>`. @param {string} id @param {any[]} content */
 const zone = (id, content) => v_flex().id(`zone-${id}`).gap(space.inline_xs).children(content);
@@ -43,13 +43,13 @@ function description(panel, { text }) {
   ];
 }
 
-/** Who wrote it and when, then the comment. @param {string} id @returns {(panel: any, vm: any) => any[]} */
+/** What it is, who wrote it and when, then the comment. @param {string} id @returns {(panel: any, vm: any) => any[]} */
 const comment = (id) => (panel, vm) => {
   const c = vm.text[id];
   if (!c) return [];
   const failure = panel.doc?.bodyFailure;
   return [
-    zone(id, [byline(c.meta), ...(failure ? [failureView(failure, null)] : []), body(panel, c)]),
+    zone(id, [facts(c.meta), ...(failure ? [failureView(failure, null)] : []), body(panel, c)]),
   ];
 };
 

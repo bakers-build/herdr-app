@@ -4,11 +4,11 @@ import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, props } from "herdr";
 import { button } from "../../ui/components/button.js";
+import { facts } from "../../ui/components/list-row.js";
 import { markdown } from "../../ui/components/markdown.js";
 import { failureView, loading } from "../../ui/components/state.js";
 import { row, space, tokens, type } from "../../ui/theme.js";
 import { comments } from "../presenter/full.js";
-import { byline } from "./comments.js";
 import { TicketDocument } from "./document.js";
 import { scrolled } from "./follower.js";
 
@@ -60,7 +60,7 @@ export default class Comment {
           .items_center()
           .border_b(1)
           .border_color(t.border)
-          .child(byline(c?.meta ?? ["Comment"]))
+          .child(facts(c?.meta ?? ["Comment"]))
           .child(div().flex_1())
           .child(
             button("comment-close", "Close", () => closeOverlay(props().overlay), {

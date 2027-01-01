@@ -84,6 +84,8 @@ test("the ticket's actions in the web's order, then the bakers commands, with th
     "action-state",
     "action-move",
     "action-cancel",
+    "action-execute",
+    "action-large",
     "action-blockers",
     "action-origin",
     "action-spaces",
@@ -260,6 +262,8 @@ test("Tab on a ticket opens its actions page; Backspace in the empty field goes 
     "action-state",
     "action-move",
     "action-cancel",
+    "action-execute",
+    "action-large",
     "action-blockers",
     "action-spaces",
   ]);
@@ -324,7 +328,7 @@ test("Copy identifier copies", async () => {
 test("typing matches fuzzily and sorts by the best match", async () => {
   const copy = await palette();
   copy.inner.input.type("chst");
-  expect(rows(copy.render()).filter((r) => !r.startsWith("ticket-"))).toEqual(["action-state"]);
+  expect(rows(copy.render()).filter((r) => !r.startsWith("ticket-"))[0]).toBe("action-state");
   copy.inner.input.type("can");
   const actions = rows(copy.render()).filter((r) => r.startsWith("action-"));
   expect(actions.slice(0, 3)).toEqual(["action-cancel", "action-cancelTicket", "action-state"]);

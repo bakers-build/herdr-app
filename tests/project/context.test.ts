@@ -1,8 +1,7 @@
 // The open project: its overview (route project.context), its Actions menu, and the tab Properties beside it (route project.properties).
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { bakersLayout } from "../../scripts/layout.js";
-import { MACHINES, RUNNERS, world } from "../fixtures/runners";
-import { sshHome } from "../fixtures/ssh-home";
+import { RUNNERS, world } from "../fixtures/runners";
 import { activeSpace, applies, resetMod } from "../fixtures/shop";
 import {
   click,
@@ -25,7 +24,6 @@ const { share }: any = await import("../../mods/bakers/core/signal.js");
 const state: any = await import("../../mods/bakers/project/state.js");
 const tickets: any = await import("../../mods/bakers/ticket/store.js");
 const runners: any = await import("../../mods/bakers/runner/store.js");
-const adds: any = await import("../../mods/bakers/machine/store.js");
 const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
 const main = await Bun.file(new URL("../fixtures/herdr-main.json", import.meta.url)).json();
 

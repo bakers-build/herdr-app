@@ -1,6 +1,6 @@
 // The tab Threads beside the open project (route thread.list).
 import { beforeEach, expect, test } from "bun:test";
-import { resetMod, settled } from "../fixtures/shop";
+import { resetMod } from "../fixtures/shop";
 import {
   broken,
   CORE,
@@ -11,8 +11,22 @@ import {
   thread,
   reread,
 } from "../fixtures/threads";
-import { click, env, find, fireTimers, flush, load, mount, reset, runs, texts } from "../harness";
+import {
+  click,
+  env,
+  find,
+  fireTimers,
+  flush,
+  load,
+  mount,
+  reset,
+  runs,
+  texts,
+  tools,
+} from "../harness";
 
+const { perform }: any = await import("../../mods/bakers/core/actions.js");
+const { all }: any = await import("../../mods/bakers/core/registry.js");
 const { sideTabs }: any = await import("../../mods/bakers/core/side.js");
 
 beforeEach(() => {
@@ -27,27 +41,24 @@ async function panel() {
   await flush();
   return copy;
 }
-const section = (copy: any) => find(copy.render(), "related-project-threads");
 const row = (copy: any, id: string) => texts(find(copy.render(), `related-${id}`));
 
-test("a running row: title, runner, state and runtime, and End", async () => {
-  env.terminals = [terminalOf("t1"), terminalOf("t2", "t8")];
-  const runs = [{ id: "r2", n: 1, state: "running", executor: "herdr-core" }];
-  await read([
-    thread("t1", "running", { title: "Fix the build", created: "2026-07-01T10:00:00+00:00" }),
-    thread("t2", "running", { runs }),
-  ]);
+/** The conversation: the oldest of mine that goes on. It is no row here. */
+const TALK = thread("talk", "running", { created: "2026-06-01T10:00:00+00:00" });
+
+test("a running row: where it runs, its green dot, its title, and End", async () => {
+  env.terminals = [terminalOf("t1"), terminalOf("t2", "t8", { status: "blocked" })];
+  await read([TALK, thread("t1", "running", { title: "Fix the build" }), thread("t2")]);
   const copy = await panel();
-  expect(row(copy, "t1")).toEqual([
-    "Fix the build",
-    "Main thread · cw-macbook · acme-shop · running · host",
-    "End",
-  ]);
-  expect(row(copy, "t2")).toEqual(["Title t2", "cw-macbook · acme-shop · running", "End"]);
+  expect(row(copy, "t1")).toEqual(["cw-macbook · host", "Fix the build", "End"]);
+  expect(find(find(copy.render(), "related-t1"), "run-dot-running")).toBeDefined();
+  // its agent waits
+  expect(find(find(copy.render(), "related-t2"), "run-dot-attention")).toBeDefined();
 });
 
 test("Start only on my new threads, End only on my threads not yet ended", async () => {
   await read([
+    TALK,
     thread("a", "new"),
     thread("b", "waiting"),
     thread("c", "ended"),
@@ -56,35 +67,62 @@ test("Start only on my new threads, End only on my threads not yet ended", async
   ]);
   const copy = await panel();
   const buttons = (id: string) => row(copy, id).filter((x) => x === "Start" || x === "End");
-  expect(["a", "b", "c", "d", "e"].map(buttons)).toEqual([["Start", "End"], ["End"], [], [], []]);
-  expect(row(copy, "a")).toContain("Not started");
+  expect(["a", "b", "c", "d", "e"].map(buttons)).toEqual([["End", "Start"], ["End"], [], [], []]);
+  expect(["a", "b", "c"].map((id) => row(copy, id)[0])).toEqual([
+    "cw-macbook · not started",
+    "cw-macbook · waiting for its runner",
+    "cw-macbook · ended",
+  ]);
+  expect(row(copy, "e")).toEqual(["vps · host", "Title e", "Only pg can open it"]);
 });
 
 test("a deleted runner is said", async () => {
   await read([thread("t1", "ended", { runner: null })]);
-  expect(row(await panel(), "t1")).toEqual(["Title t1", "runner deleted · ended · host", "Ended"]);
+  expect(row(await panel(), "t1")).toEqual(["runner deleted · ended", "Title t1"]);
 });
 
-test("New thread is off with its reason, and on with a runner in herdr-core", async () => {
+const sidebar = () => sideTabs("project", "p1").find((t: any) => t.id === "threads");
+
+test("the conversation is in neither the rows nor the number, which leaves out the ended ones", async () => {
+  await read([TALK, thread("a", "new"), thread("b"), thread("c", "ended")]);
+  expect(find((await panel()).render(), "related-talk")).toBeUndefined();
+  expect([sidebar().label("p1"), sidebar().count("p1")]).toEqual(["Threads", 2]);
+});
+
+test("End conversation... is in cmd-K while there is one and its project is in front", async () => {
+  const rows = () =>
+    all("palette.rows")
+      .flatMap((p: any) => p.rows(""))
+      .filter((r: any) => r.label === "End conversation...");
+  await read([thread("c", "ended")]);
+  expect(rows()).toEqual([]);
+  await read([TALK]);
+  expect(rows()).toMatchObject([{ action: ["thread.end", "talk"] }]);
+});
+
+test("New thread stands below, opens its form, and is off with its reason", async () => {
   await read([], { jsonapi: { runners: [CORE[2]] } });
-  const off = find(section(await panel()), "related-tool-project-threads");
+  const off = find((await panel()).render(), "related-add");
   expect(texts(off)).toEqual(["New thread"]);
-  expect(off.calls.disabled).toEqual([true]);
+  expect(off.calls.on_click).toBeUndefined();
   expect(off.calls.tooltip).toEqual([
     "You have no runner in this project whose executor is herdr-core",
   ]);
   resetMod();
   await read([]);
-  const on = find(section(await panel()), "related-tool-project-threads");
-  expect(on.calls.disabled).toBeUndefined();
+  env.calls.length = 0;
+  click(find((await panel()).render(), "related-add"));
+  await flush(2);
+  const [form]: any = env.calls.filter((c) => c.fn === "openOverlay").map((c) => c.args[0]);
+  expect(form.props).toEqual({ view: "dialog", form: "thread-create", project: "p1" });
 });
 
 test("no threads reads None only once they were read", async () => {
   await opened([]);
   const copy = await panel();
-  expect(texts(section(copy))).toEqual(["Threads", "New thread", "Loading…"]);
+  expect(texts(copy.render())).toEqual(["Loading…", "New thread"]);
   await reread();
-  expect(texts(section(copy))).toEqual(["Threads", "New thread", "None"]);
+  expect(texts(copy.render())).toEqual(["None", "New thread"]);
 });
 
 test("a failed read shows Retry, never None, and keeps the rows", async () => {
@@ -92,32 +130,55 @@ test("a failed read shows Retry, never None, and keeps the rows", async () => {
   const heal = intercept("/bb_thread/", broken);
   await reread();
   const copy = await panel();
-  expect(texts(section(copy))).toEqual([
-    "Threads",
-    "New thread",
-    "HTTP 500: bb_thread/bb_thread",
-    "Retry",
-  ]);
+  expect(texts(copy.render())).toEqual(["HTTP 500: bb_thread/bb_thread", "Retry", "New thread"]);
   heal();
-  find(section(copy), "retry").calls.on_click[0]({}, { notify() {} });
+  find(copy.render(), "retry").calls.on_click[0]({}, { notify() {} });
   await flush(2);
   await reread();
-  expect(texts(section(copy))).toEqual(["Threads", "New thread", "None"]);
+  expect(texts(copy.render())).toEqual(["None", "New thread"]);
 });
 
 test("a thread's new state shows without opening the project again", async () => {
-  const threads = [thread("t1", "waiting")];
+  const threads = [TALK, thread("t1", "waiting")];
   await read(threads);
   const copy = await panel();
-  expect(row(copy, "t1")).toContain("Waiting for its runner");
-  threads[0] = thread("t1", "running");
+  expect(row(copy, "t1")[0]).toBe("cw-macbook · waiting for its runner");
+  threads[1] = thread("t1", "running");
   env.terminals = [terminalOf("t1")];
   await reread();
-  expect(row(copy, "t1")).toEqual([
-    "Title t1",
-    "Main thread · cw-macbook · acme-shop · running · host",
+  expect(row(copy, "t1")).toEqual(["cw-macbook · host", "Title t1", "End"]);
+});
+
+test("Start says it starts and sends one; refused it says why in the row and can be tried again", async () => {
+  let refuse: (e: Error) => void = () => {};
+  await read([TALK, thread("a", "new")], {
+    bakers_thread_start: () =>
+      new Promise((_ok, no) => {
+        refuse = no;
+      }),
+  });
+  const copy = await panel();
+  const press = () => click(find(copy.render(), "related-a-start"));
+  const starts = () => tools().filter(([t]) => t === "bakers_thread_start").length;
+  press();
+  await flush(1);
+  expect(row(copy, "a")).toContain("Starting…");
+  expect(find(copy.render(), "related-a-start").calls.on_click).toBeUndefined();
+  await perform(["thread.start", "a"]);
+  expect(starts()).toBe(1);
+  refuse(new Error("The runner is gone"));
+  await flush(2);
+  expect(row(copy, "a")).toEqual([
+    "cw-macbook · not started",
+    "Title a",
+    "Not started: bakers offline: The runner is gone",
     "End",
+    "Start",
   ]);
+  press();
+  await flush(1);
+  expect(starts()).toBe(2);
+  expect(row(copy, "a")).not.toContain("Not started: bakers offline: The runner is gone");
 });
 
 test("Threads, Runs and Properties are the tabs beside a project; there is none for comments", async () => {
@@ -129,22 +190,13 @@ test("Threads, Runs and Properties are the tabs beside a project; there is none 
   ]);
 });
 
-test("a click on the main thread focuses the middle, one on another opens the overlay", async () => {
-  env.terminals = [terminalOf("a", "t7"), terminalOf("b", "t8")];
-  await read([
-    thread("a", "running", { created: "2026-07-01T10:00:00+00:00" }),
-    thread("b", "running", { created: "2026-07-02T10:00:00+00:00" }),
-  ]);
+test("a click on a running thread opens its terminal in the overlay", async () => {
+  env.terminals = [terminalOf("talk", "t7"), terminalOf("b", "t8")];
+  await read([TALK, thread("b")]);
   const copy = await panel();
-  const overlays = () => env.calls.filter((c) => c.fn === "openOverlay").length;
-  env.calls.length = 0;
-  click(find(copy.render(), "related-a"));
-  await flush(2);
-  expect(overlays()).toBe(0);
-  expect(await settled()).toEqual(["t7"]);
   env.calls.length = 0;
   click(find(copy.render(), "related-b"));
   await flush(2);
-  expect(overlays()).toBe(1);
+  expect(env.calls.filter((c) => c.fn === "openOverlay").length).toBe(1);
   expect(runs()).toEqual([["pane.focus", { terminal: "t8" }]]);
 });

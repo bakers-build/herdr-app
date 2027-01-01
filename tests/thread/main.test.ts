@@ -12,7 +12,19 @@ import {
   thread,
   reread,
 } from "../fixtures/threads";
-import { click, env, find, fireTimers, flush, load, mount, reset, texts, tools } from "../harness";
+import {
+  click,
+  env,
+  find,
+  fireTimers,
+  flush,
+  load,
+  mount,
+  reset,
+  sent,
+  texts,
+  tools,
+} from "../harness";
 
 const { mainThread }: any = await import("../../mods/bakers/thread/main.js");
 const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
@@ -232,7 +244,8 @@ test("a main thread whose terminal Herdr refused says so", async () => {
   await read([thread("a")]);
   await settled();
   const copy = await view();
-  expect(texts(copy.render())).toContain(
-    "Herdr could not show its terminal; a click on it in Threads tries again",
-  );
+  expect(texts(copy.render())).toContain("Herdr could not show its terminal");
+  env.calls.length = 0;
+  click(find(copy.render(), "thread-main-again"));
+  expect(sent().some(([c]: any) => c === "layout.set")).toBe(true);
 });

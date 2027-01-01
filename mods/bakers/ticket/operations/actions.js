@@ -1,12 +1,12 @@
 // ticket/operations/actions: a ticket's actions, the one list its Actions menu (presenter/head.js), the ticket view's
 // keys and the actions palette read: the web ticket page's actions in its order (Edit, Cancel
 // ticket, Freeze, Restart runs, Copy), then the panel's own (Show agent, Change state, Move to,
-// Cancel run, Blocked by, Open origin when there is one, and Spaces, which a closed ticket does not have); ticket/placement.js names the order. A reason says why an action cannot run now.
+// Cancel run, Execute, Large, Blocked by, Open origin when there is one, and Spaces, which a closed ticket does not have); ticket/placement.js names the order. A reason says why an action cannot run now.
 import { activeRun, CLOSED_REASON, fieldEditable, fieldValue, isClosed } from "../rules.js";
 
 /**
  * @typedef {{ key: "edit" | "cancelTicket" | "freeze" | "restart" | "copy" | "agent" | "state"
- *   | "move" | "cancel" | "blockers" | "origin" | "spaces", label: string, keys?: string, reason?: string | null, step?: "state",
+ *   | "move" | "cancel" | "execute" | "large" | "blockers" | "origin" | "spaces", label: string, keys?: string, reason?: string | null, step?: "state",
  *   action?: any[] }} TicketAction
  */
 
@@ -66,6 +66,18 @@ export function ticketActions(detail, showReason) {
       label: "Cancel run...",
       reason: activeRun(detail.runs) ? null : "No active run",
       action: ["form.open", "cancel", { ticket: id }],
+    },
+    {
+      key: "execute",
+      label: "Execute: a shell beside the run",
+      reason: showReason,
+      action: ["ticket.execute", id],
+    },
+    {
+      key: "large",
+      label: "Large: the run in an overlay",
+      reason: showReason,
+      action: ["ticket.large", id],
     },
     {
       key: "blockers",

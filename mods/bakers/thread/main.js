@@ -27,9 +27,6 @@ export function mainThread(project) {
     );
 }
 
-/** Whether a thread is the main one of the open project. @param {string} uuid */
-export const isMain = (uuid) => mainThread(selectedProject())?.uuid === uuid;
-
 /** The main thread's live terminal in the stack, or nothing. */
 function kids() {
   const thread = mainThread(selectedProject());

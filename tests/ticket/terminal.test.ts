@@ -157,6 +157,27 @@ test("the run area wants the selected ticket's live run, then its shells, oldest
   expect(area().active).toBe("run-x-vps-t21");
 });
 
+test("the header over the run shows only with a shell beside it", async () => {
+  await ticketPanel();
+  env.layout = bakersLayout(structuredClone(main));
+  select("SHOP-41");
+  const hidden = () => Boolean(findNode(env.layout, "run-header").hidden);
+  env.terminals = [live("t7")];
+  await settled();
+  expect(hidden()).toBe(true);
+  env.terminals = [live("t7"), shell("t20", "1000")];
+  await settled();
+  expect(kids()).toEqual(["t7", "t20"]);
+  expect(hidden()).toBe(false);
+  env.terminals = [live("t7")];
+  await settled();
+  expect(hidden()).toBe(true);
+  // a layout of an older version has it shown over the same terminal
+  delete findNode(env.layout, "run-header").hidden;
+  await settled();
+  expect(hidden()).toBe(true);
+});
+
 test("without a ticket or a live run the area is left alone", () => {
   select(null);
   env.terminals = [live("t7")];

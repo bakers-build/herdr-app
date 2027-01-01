@@ -14,15 +14,16 @@ import { runReason, runRefused, runTerminal } from "../terminal.js";
 import { TicketDocument } from "./document.js";
 
 /** A column that keeps its height: children of a scrolling flex would shrink instead.
- *  @param {string} id @param {any[]} items */
-export const scrolled = (id, items) =>
+ *  @param {string} id @param {any[]} items @param {number} [pad] around it
+ *  @param {number} [gap] between them */
+export const scrolled = (id, items, pad = space.stack, gap = space.stack) =>
   v_flex()
     .id(`${id}-scroll`)
     .flex_1()
     .min_h(0)
     .overflow_y_scrollbar()
-    .p(space.stack)
-    .child(v_flex().id(`${id}-content`).flex_none().gap(space.stack).children(items));
+    .p(pad)
+    .child(v_flex().id(`${id}-content`).flex_none().gap(gap).children(items));
 
 export class Follower {
   /** @type {string | null} the followed ticket */
@@ -108,7 +109,8 @@ export class Follower {
     const root = this.frame(`side-${name}`);
     const id = this.id;
     if (!id) return root.child(loading("No ticket selected"));
-    if (this.ready) return root.child(scrolled(name, draw(this.view())));
+    if (this.ready)
+      return root.child(scrolled(name, draw(this.view()), space.inline, space.inline_xs));
     const failure = this.doc?.failure;
     return root.child(
       failure ? failureView(failure, () => requestTicket(id)) : loading("Loading..."),

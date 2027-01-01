@@ -68,8 +68,6 @@ const MEMBERS = {
 const WRITE_TOOLS = ["bakers_ticket_update", "bakers_ticket_classify"];
 const sent = () => tools().filter(([t]) => WRITE_TOOLS.includes(t));
 const closed = () => env.calls.some((c) => c.fn === "closeOverlay");
-const opened = () =>
-  env.calls.filter((c) => c.fn === "openOverlay").map((c: any) => c.args[0].props);
 
 /** The field picker on SHOP-41 as Herdr mounts its popup copy. */
 async function picker(props: Record<string, unknown>, extra: Record<string, unknown> = {}) {

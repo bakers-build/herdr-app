@@ -36,6 +36,8 @@ export const PANEL_PLACEMENT = {
     "Change state",
     "Move to",
     "Cancel run",
+    "Execute",
+    "Large",
     "Blocked by",
     "Spaces",
   ],

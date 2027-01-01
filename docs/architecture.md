@@ -61,7 +61,7 @@ mods/bakers/
                                   lookup (findList: a list by key, "id:arg" passes args)
   ui/        framework drawing  generic drawing, knows no entity
     components/                   button, chip, dot, pill, text, property, pager, markdown,
-                                  menu, state, related, terminal-bar
+                                  menu, state, list-row, related, terminal-bar
     form/                         drawing forms: inputs, the inline form, the dialog frame,
                                   field (an object's fields edited in place, one at a time)
     register.js                   the routes menu and dialog, the action form.open
@@ -173,9 +173,11 @@ mods/bakers/
                                   terminal starts, ends or stops working
     rules.js                      the runners one may start a thread on, why one cannot be opened
     terminal.js                   its live terminal, found by the label bakers.thread
-    presenter/list                a row: runner, state, buttons, reasons
+    presenter/                    list (a row: machine, state, dot, buttons, reasons), palette (End
+                                  conversation... in cmd-K)
     form/                         create (New thread), end (asked first)
-    operations/                   thread (opening its terminal in the modal, starting it),
+    operations/                   thread (opening its terminal in the modal, starting it;
+                                  a refusal is kept and shown where the thread stands),
                                   conversation (Start conversation)
     view/                         main (why there is no terminal, Start conversation), threads (the
                                   tab), bar (above the terminal in the modal)
@@ -288,7 +290,7 @@ such as `at`, and wins over `open`. Herdr's own `menu` mod (the tab context menu
 | `ticket.context` | `ticket/view/context.js` | the middle's child `detail-ticket`: the open ticket's text and documents |
 | `ticket.runs`, `ticket.properties`, `ticket.comments`, `ticket.testing` | `ticket/view/…` | the tabs beside a ticket (`side.tab`); `ticket.runs` while it has no live run |
 | `ticket.project-runs` | `ticket/view/project-runs.js` | the tab Runs beside a project |
-| `ticket.run` | `ticket/view/run.js` | the block `run-header` over the live run's terminal, in the panel's child `run` |
+| `ticket.run` | `ticket/view/run.js` | the block `run-header` over the live run's terminal, in the panel's child `run`; the area hides it without a shell beside the run (`header` in `core/areas.js`) |
 | `ticket.run-bar` | `ticket/view/run-bar.js` | the bar of the modal `openTerminal` opens on a run's terminal; props `ticket` |
 | `ticket.comment` | `ticket/view/comment.js` | a dialog: one comment's full text; props `ticket`, `comment` |
 | `ticket.actions` | `ticket/view/actions.js` | a window Herdr centres (Esc reaches the mod): takes the keyboard on its first layout, after 600 ms (`ui/keyboard.js`) and on a press inside; a press outside closes it. cmd-K, cmd-shift-O (`page: "tickets"`), Move to (`page: "move"`) |

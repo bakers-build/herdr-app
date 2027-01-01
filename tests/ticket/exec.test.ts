@@ -117,6 +117,23 @@ test("startShell selects the new shell; a failed hc toasts and selects nothing",
   expect(await exec.startShell("SHOP-41", { address: "t7", cwd: "" })).toBe(false);
 });
 
+test("Execute from cmd-K starts a shell beside the live run; without its folder it says so", async () => {
+  const { perform }: any = await import("../../mods/bakers/core/actions.js");
+  const main: any = await import("../../mods/bakers/main.js");
+  expect(main).toBeDefined(); // it registers the actions
+  env.terminals = [live("t7", "SHOP-41", { cwd: "/w" })];
+  await perform(["ticket.execute", "SHOP-41"]);
+  const started = () => env.calls.filter((c) => c.fn === "hc");
+  expect(started()).toHaveLength(1);
+  env.calls.length = 0;
+  env.terminals = [live("t7", "SHOP-41", { cwd: "" })];
+  await perform(["ticket.execute", "SHOP-41"]);
+  expect(started()).toEqual([]);
+  expect(env.calls.filter((c) => c.fn === "notify").map((c: any) => c.args[0].body)).toEqual([
+    "Herdr does not tell the folder of its run",
+  ]);
+});
+
 test("startShell toasts once and writes nothing when hc rejects", async () => {
   env.shared = {};
   env.hc = () => Promise.reject(new Error("hc unreachable"));

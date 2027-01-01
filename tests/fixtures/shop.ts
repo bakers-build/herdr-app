@@ -585,6 +585,7 @@ const threadData: any = await import("../../mods/bakers/thread/store.js");
 const threadWatchData: any = await import("../../mods/bakers/thread/watch.js");
 const runnerSignal: any = await import("../../mods/bakers/runner/signal.js");
 const conversationData: any = await import("../../mods/bakers/thread/operations/conversation.js");
+const threadStarts: any = await import("../../mods/bakers/thread/operations/thread.js");
 const signalData: any = await import("../../mods/bakers/core/signal.js");
 const changesData: any = await import("../../mods/bakers/core/changes.js");
 const staleData: any = await import("../../mods/bakers/core/stale.js");
@@ -594,6 +595,7 @@ const staleData: any = await import("../../mods/bakers/core/stale.js");
 export function resetMod() {
   api._resetForTests();
   projectData._resetForTests();
+  threadStarts._resetForTests();
   projectDetails._resetForTests();
   ticketData._resetForTests();
   runnerData._resetForTests();

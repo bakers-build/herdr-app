@@ -115,10 +115,8 @@ test("Start sends the thread's start and asks for a read; a second press meanwhi
   expect(await asksForRead()).toBe(true);
 });
 
-test("a refused start says why in a toast and can be tried again", async () => {
+test("a refused start is no message: the row and the middle say why", async () => {
   await read([thread("a", "new")], { bakers_thread_start: new Error("The runner is gone") });
   await act("thread.start", "a");
-  await act("thread.start", "a");
-  const toast = { title: "Thread not started", body: "The runner is gone", level: "error" };
-  expect(env.calls.filter((c) => c.fn === "notify").map((c) => c.args[0])).toEqual([toast, toast]);
+  expect(env.calls.filter((c) => c.fn === "notify")).toEqual([]);
 });

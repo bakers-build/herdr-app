@@ -88,8 +88,8 @@ const detail = {
 
 test("comments: who, type and age, and the first line", () => {
   expect(comments(detail, NOW).map((c: any) => [c.type, c.meta, c.firstLine])).toEqual([
-    ["plan", ["Claude Code", "plan", "2h"], "Plan"],
-    ["question", ["Claude Code", "question", "35m"], "Redirect or page?"],
+    ["plan", ["Plan", "Claude Code", "2h"], "More."],
+    ["question", ["Question", "Claude Code", "35m"], "Redirect or page?"],
   ]);
 });
 
@@ -101,8 +101,8 @@ test("context: the panel's sections", () => {
     plan: { key: "p1", body: "## Plan\n\nMore." },
     summary: null,
   });
-  expect(vm.runs.all.map((r: any) => [r.title, r.state, r.age])).toEqual([
-    ["Run", "running", "1h"],
+  expect(vm.runs.all.map((r: any) => [...r.meta, r.state])).toEqual([
+    ["Run", null, "1h", "running"],
   ]);
 });
 
@@ -226,6 +226,8 @@ test("ticketActions: the web's actions in its order, then the panel's own, with 
     "Change state...",
     "Move to...",
     "Cancel run...",
+    "Execute: a shell beside the run",
+    "Large: the run in an overlay",
     "Blocked by...",
     "Spaces...",
   ]);
@@ -236,7 +238,7 @@ test("ticketActions: the web's actions in its order, then the panel's own, with 
     ..."YG",
     keyless,
     "R",
-    ...[keyless, keyless, keyless],
+    ...[keyless, keyless, keyless, keyless, keyless],
   ]);
   expect(a.every((x: any) => !x.reason)).toBe(true);
   const by = (k: string): any => a.find((x: any) => x.key === k);
@@ -254,6 +256,15 @@ test("ticketActions: the web's actions in its order, then the panel's own, with 
   expect(by("move").action).toEqual(["ticket.move", "SHOP-41"]);
   expect(by("cancel").action).toEqual(["form.open", "cancel", { ticket: "SHOP-41" }]);
   expect(by("spaces").action).toEqual(["spaces.open", "ticket", "SHOP-41"]);
+});
+
+test("Execute and Large need a live run's terminal and say why there is none", () => {
+  const by = (why: string | null, k: string): any =>
+    ticketActions(withRuns(), why).find((x: any) => x.key === k);
+  for (const k of ["execute", "large"]) {
+    expect(by("No live run terminal", k).reason).toBe("No live run terminal");
+    expect(by(null, k)).toMatchObject({ reason: null, action: [`ticket.${k}`, "SHOP-41"] });
+  }
 });
 
 test("Blocked by... opens the picker on what blocks it; Open origin is there only with an address", () => {
@@ -325,6 +336,8 @@ test("ticketActions follow the panel's placement of actions", async () => {
     state: "Change state",
     move: "Move to",
     cancel: "Cancel run",
+    execute: "Execute",
+    large: "Large",
     blockers: "Blocked by",
     spaces: "Spaces",
   };
@@ -419,6 +432,7 @@ test("testing: offered only with ready-to-test; the newest instruction and the t
   };
   expect(testing(base)).toEqual({
     instruction: "Open the cart.",
+    steps: null,
     empty: null,
     links: [
       { title: "shop-41.ddev.site", href: "https://shop-41.ddev.site/cart" },
