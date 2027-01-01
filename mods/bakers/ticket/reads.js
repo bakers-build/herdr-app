@@ -15,9 +15,11 @@ export const reads = {
     if (!full && type === "comments") getStore().markStale();
   },
   behind() {
+    const store = getStore();
     const open = selectedTicket();
-    const failed = open !== null && getStore().failureOf(open) !== null;
-    return [...(getStore().isBehind() ? ["tickets"] : []), ...(failed ? ["comments"] : [])];
+    const owed = open !== null && store.owed(open) !== null;
+    const failed = open !== null && !owed && store.failureOf(open) !== null;
+    return [...(store.isBehind() || owed ? ["tickets"] : []), ...(failed ? ["comments"] : [])];
   },
   /** @param {import("../core/changes.js").Uuids} gone */
   drop(gone) {
@@ -34,13 +36,19 @@ export const reads = {
     }
     const work = [];
     const open = selectedTicket();
+    const owed = open && store.owed(open);
+    /** Makes the open ticket's failed read again, unless the changes just had it read. */
+    const again = () => {
+      if (!open || owed === null || store.owed(open) !== owed || store.isReading(open)) return;
+      store.ticket(open).catch(() => undefined); // its failure is kept with the ticket, as before
+    };
     if (types.includes("comments") && open) {
       store.markStale();
       // its failure is kept with the ticket (failureOf): the tickets read beside it did not fail
       work.push(store.readComments(open).catch(() => undefined));
     }
     if (types.includes("tickets") || types.includes("runs"))
-      work.push(store.readChanges(changed).then(publishMyRuns));
+      work.push(store.readChanges(changed).then(publishMyRuns).then(again));
     await Promise.all(work);
   },
   /** The refresh begun with it reads the selected ticket too: that one is not read twice.

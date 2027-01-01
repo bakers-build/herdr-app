@@ -628,3 +628,184 @@ test("a comment written during the ticket's first read is read after it", async 
   await flush();
   expect(tickets.getStore().cached("SHOP-1").comments).toHaveLength(2);
 });
+
+/** Requests whose address holds `part` fail until the returned function is called. */
+function breaking(part: string) {
+  const real = env.fetch;
+  env.fetch = (async (url: string, o?: any) =>
+    url.includes(part) ? new Response("down", { status: 500 }) : real(url, o)) as any;
+  return () => {
+    env.fetch = real;
+  };
+}
+/** Requests that answer with what the server has now, but only once the returned function is called. */
+function holding(match: (url: string) => boolean = () => true) {
+  const real = env.fetch;
+  let release = () => {};
+  const gate = new Promise<void>((ok) => {
+    release = ok;
+  });
+  env.fetch = async (url: string, o?: any) => {
+    const answer = await real(url, o);
+    const body = await answer.json();
+    if (match(decodeURIComponent(url))) await gate;
+    return { ...answer, ok: answer.ok, status: answer.status, json: async () => body } as any;
+  };
+  return () => {
+    env.fetch = real;
+    release();
+  };
+}
+const ONE = "/bb_ticket/bb_ticket/w1";
+
+for (const listed of [false, true]) {
+  const how = listed ? "with the server's list" : "by time";
+
+  /** SHOP-1 is open, has changed, and its own read failed once. */
+  const failedOnce = async () => {
+    bodies.w1 = { comments: [comment("c1", 0)] };
+    const names = await start([ticket(1)], "SHOP-1", listed);
+    await signalled();
+    const mend = breaking(ONE);
+    put(1, { title: "Newer", state: "review", changed: iso(100) });
+    names.push(["bb_ticket", "w1"]);
+    await signalled();
+    const store = tickets.getStore();
+    expect(store.byId("SHOP-1").title).toBe("Newer");
+    expect(store.cached("SHOP-1").ticket.title).toBe("Title 1");
+    expect(store.failureOf("SHOP-1")?.message).toContain("500");
+    return { names, mend, store };
+  };
+
+  test(`the open ticket's failed read is made again once by the next signal, ${how}`, async () => {
+    const { mend, store } = await failedOnce();
+    mend();
+    await signalled();
+    expect(wholes("w1")).toHaveLength(1);
+    expect(store.cached("SHOP-1").ticket).toMatchObject({ title: "Newer", state: "review" });
+    expect(store.failureOf("SHOP-1")).toBeNull();
+    await signalled();
+    expect(wholes("w1")).toEqual([]);
+  });
+
+  test(`it is made once also when the ticket changed again, ${how}`, async () => {
+    const { names, mend, store } = await failedOnce();
+    mend();
+    put(1, { title: "Newest", changed: iso(200) });
+    names.push(["bb_ticket", "w1"]);
+    await signalled();
+    expect(wholes("w1")).toHaveLength(1);
+    expect(store.cached("SHOP-1").ticket.title).toBe("Newest");
+    expect(store.failureOf("SHOP-1")).toBeNull();
+  });
+
+  test(`the failure stays while the read fails, and nothing is sent without a signal, ${how}`, async () => {
+    const { store } = await failedOnce();
+    await signalled();
+    expect(wholes("w1")).toHaveLength(1);
+    expect(store.failureOf("SHOP-1")).not.toBeNull();
+    env.calls.length = 0;
+    for (let s = 1; s <= 10; s++) await tick(s * 1000);
+    expect(sent()).toEqual([]);
+    expect(store.isFresh("SHOP-1")).toBe(false);
+  });
+
+  test(`reading its comments alone does not end the failure of the whole ticket, ${how}`, async () => {
+    const { store } = await failedOnce();
+    await store.readComments("SHOP-1");
+    expect(store.failureOf("SHOP-1")).not.toBeNull();
+    const mend = breaking("/bb_comment/");
+    await store.readComments("SHOP-1").catch(() => undefined);
+    mend();
+    await store.readComments("SHOP-1");
+    expect(store.failureOf("SHOP-1")).not.toBeNull();
+  });
+}
+
+test("the failed read is made again also while the ticket is not in front", async () => {
+  bodies.w1 = { comments: [] };
+  const names = await startListed([ticket(1)], "SHOP-1");
+  const mend = breaking(ONE);
+  put(1, { title: "Newer", changed: iso(100) });
+  names.push(["bb_ticket", "w1"]);
+  await signalled();
+  mend();
+  open(null);
+  env.shared["bakers.selected"] = "SHOP-1"; // still selected, behind Herdr's terminals
+  await signalled();
+  expect(wholes("w1")).toHaveLength(1);
+  expect(tickets.loadError()).toBeNull();
+});
+
+test("a deleted open ticket still says so after another signal", async () => {
+  const names = await startListed([ticket(1), ticket(2)], "SHOP-2");
+  server.splice(1, 1);
+  names.push(["bb_ticket", "w2", "deleted"]);
+  await signalled();
+  for (let i = 0; i < 2; i++) {
+    expect(tickets.loadError()?.message).toMatch(/SHOP-2.* does not exist/);
+    await signalled();
+  }
+  expect(tickets.loadError()?.message).toMatch(/SHOP-2.* does not exist/);
+});
+
+test("a comment and a run deleted while their ticket is read stay gone", async () => {
+  bodies.w1 = { comments: [comment("c1", 1), comment("c2", 2)] };
+  const names = await startListed([ticket(1, { runs: [run("r1"), run("r2")] })], "SHOP-1");
+  const release = holding((url) => !url.includes("[path]=changed"));
+  const read = tickets.getStore().ticket("SHOP-1");
+  await flush();
+  names.push(["bb_comment", "c2", "deleted"], ["bb_run", "r2", "deleted"]);
+  await signalled();
+  release();
+  await read;
+  await flush();
+  const { comments: left, runs, ticket: own } = tickets.getStore().cached("SHOP-1");
+  expect(left.map((c: any) => c.id)).toEqual(["c1"]);
+  expect(own.comments).toEqual(left);
+  expect(runs.map((r: any) => r.uuid)).toEqual(["r1"]);
+  expect(tickets.getStore().tickets[0].runs.map((r: any) => r.uuid)).toEqual(["r1"]);
+});
+
+test("a refresh that began before a run was deleted does not bring it back", async () => {
+  await start([ticket(1, { runs: [run("r1"), run("r2")] })]);
+  const release = holding();
+  const refresh = tickets.getStore().refresh();
+  await flush();
+  tickets.getStore().drop({ runs: ["r2"] });
+  release();
+  await refresh;
+  expect(tickets.getStore().tickets[0].runs.map((r: any) => r.uuid)).toEqual(["r1"]);
+});
+
+test("a ticket that changed during its first read is read again when it is opened", async () => {
+  await start([ticket(1), ticket(2)], "SHOP-1");
+  const store = tickets.getStore();
+  const release = holding((url) => url.includes("/bb_ticket/bb_ticket/w2"));
+  const first = store.ticket("SHOP-2");
+  await flush();
+  put(2, { title: "Newer", changed: iso(100) });
+  await signalled();
+  release();
+  await first;
+  expect(store.cached("SHOP-2").ticket.title).toBe("Title 2");
+  expect(store.isFresh("SHOP-2")).toBe(false);
+  env.calls.length = 0;
+  await store.ensure("SHOP-2");
+  expect(wholes("w2")).toHaveLength(1);
+  expect(store.cached("SHOP-2").ticket.title).toBe("Newer");
+  expect(store.isFresh("SHOP-2")).toBe(true);
+});
+
+test("a closed ticket's comments that became stale during its first read are read when it is opened", async () => {
+  const closed = { state: "done", closed: true, changed: iso(-9_000_000) };
+  await start([ticket(1), ticket(2, closed)], "SHOP-1");
+  const store = tickets.getStore();
+  const release = holding((url) => url.includes("SHOP-2"));
+  const first = store.ticket("SHOP-2"); // known by its identifier only
+  await flush();
+  await signalled();
+  release();
+  await first;
+  expect(store.staleOf("SHOP-2")).toBe("comments");
+});

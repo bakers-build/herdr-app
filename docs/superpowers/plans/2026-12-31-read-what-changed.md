@@ -192,6 +192,9 @@ store.closedChanges(): { seq: number, rows: any[] }   // records of the last rou
 
 ### Task 7: The row below the tree
 
+> Void since 2027-01-01, with the visible button in the goal above: see the last section of the spec,
+> `docs/superpowers/specs/2026-12-31-read-what-changed-design.md`.
+
 **Files:** Create `mods/bakers/ticket/presenter/fresh.js`, `tests/ticket/fresh.test.ts`. Modify `mods/bakers/ticket/view/tree.js`, `tests/ticket/view/tree.test.ts`.
 
 **Interfaces, produced:** `freshness({ busy, at, now }: { busy: boolean, at: number | null, now: number }): { label: string, age: string | null, disabled: boolean }`; ids `tree-foot`, `tree-refresh`, `tree-updated`. `busy` = `refreshing() || getStore().loading`.

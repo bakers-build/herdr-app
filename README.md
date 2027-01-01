@@ -42,8 +42,8 @@ open in the middle stays. Enter in the search opens the first match. Up and Down
 keeps the keyboard; then Left and Right fold, until you type again or press Enter. `+` makes a new ticket.
 
 Refresh in `...` and the key `R` read everything again. You rarely need it. The app reads what changed when a runner on this computer wrote to bakers, when a run's
-or a thread's terminal starts, ends or stops working, also on a connected machine, and after your own changes. Nothing is
-read on a timer. What someone changes on the web shows with the next of these, or after Refresh; so does what was
+or a thread's terminal starts, ends or stops working, also on a connected machine, and after your own changes. No ticket, run,
+comment or thread is read on a timer. What someone changes on the web shows with the next of these, or after Refresh; so does what was
 deleted. On a bakers server without the list of changes a deleted ticket or thread goes only with Refresh.
 
 ## The tabs

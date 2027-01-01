@@ -717,7 +717,8 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
 - **A failure waits.** The old data stays, and it shows with Retry: above the rows, in the middle when it is
   the shown ticket's, in the list of threads. No timer tries a failed read again. The one exception is the read after a
   start or an end: 3 s and 10 s after that event, then never. A failed entry is also read when something else asks for
-  it, such as a change or a new event.
+  it, such as a change or a new event. When the open ticket's own read failed, the next signal reads all of it once more;
+  its comments alone do not end that failure (`store.owed`).
 - **Changes made on the web or by others** show with the next signal, whatever caused it, otherwise after a
   Refresh.
 - **The runners' signal** (`runner/signal.js`). Every 5 s, locally, the checkouts of your runners on this computer

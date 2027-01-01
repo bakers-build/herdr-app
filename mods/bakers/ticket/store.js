@@ -173,7 +173,8 @@ export function createStore(api, options = {}) {
   const activities = new Map();
   /** @type {Set<Read>} the ticket reads under way */
   const reading = new Set();
-  /** @type {Map<string, { at: number, error: any }>} uuid (or identifier while unknown) -> why its last read failed */
+  /** @type {Map<string, { at: number, what: "all" | "comments", error: any }>} uuid (or identifier while unknown)
+   *  -> why its last read failed, and what that read was of */
   const failures = new Map();
   /** @type {import("./repository.js").Since | null} the newest changes the server told of; null before */
   let known = null;
@@ -187,6 +188,8 @@ export function createStore(api, options = {}) {
   const outdated = new Map();
   /** @type {Map<string, number>} uuid -> the newest read of its new comments that answered */
   const commentsAt = new Map();
+  /** @type {Map<string, number>} uuid of a deleted run or comment -> when: an older answer may still hold it */
+  const goneAt = new Map();
   /** @type {{ seq: number, tickets: Map<string, any> }} what rounds brought since the newest refresh for
    *  the closed tickets: those closed or opened again; seq: how often */
   let turned = { seq: 0, tickets: new Map() };
@@ -304,13 +307,22 @@ export function createStore(api, options = {}) {
     list([...held, ...rows.values()].filter((t) => !read.has(t.id) || !leaves(t)));
   };
 
-  /** What of a held detail is stale until it is opened. @param {string} uuid
-   *  @param {"all" | "comments"} what */
-  const mark = (uuid, what) => {
-    if (!details.has(uuid) || marks.get(uuid) === "all") return;
-    marks.set(uuid, what);
-    if (what === "all") outdated.set(uuid, (outdated.get(uuid) ?? 0) + 1);
+  /** What of a detail, held or being read, is stale until it is opened. @param {string} key
+   *  @param {"all" | "comments"} what @param {string} [id] its identifier: a first read may know no more */
+  const mark = (key, what, id = key) => {
+    if (!details.has(key) && !underWay(key) && !underWay(id)) return;
+    if (marks.get(key) === "all") return;
+    marks.set(key, what);
+    if (what === "all") outdated.set(key, (outdated.get(key) ?? 0) + 1);
   };
+
+  /** The runs or comments without those deleted after the read began. @param {any[] | undefined} held
+   *  @param {number} seq the read's number */
+  const left = (held, seq) =>
+    without(
+      held,
+      [...goneAt].filter(([, at]) => at > seq).map(([id]) => id),
+    );
 
   /** Notes a ticket that closed or opened again for the closed tickets' pages.
    *  @param {any} ticket @param {boolean} listed whether the list held it
@@ -327,14 +339,14 @@ export function createStore(api, options = {}) {
    *  @param {any} ticket */
   const outdate = (ticket) => {
     if (tabs().includes(ticket.identifier)) store.ticket(ticket.id).catch(() => undefined);
-    else mark(ticket.id, "all");
+    else mark(ticket.id, "all", ticket.identifier);
   };
 
   /** Takes the tickets of a round. One that is as it was changes nothing, but it is as new as this
    *  read. @param {any[]} answer @param {number} seq the round's number */
   const take = (answer, seq) => {
     const news = answer
-      .map((t) => named(t, names()))
+      .map((t) => named({ ...t, runs: left(t.runs, seq) }, names()))
       .filter((t) => seq > Math.max(rowAt.get(t.id) ?? 0, listed));
     const placed = [];
     let turns = 0;
@@ -366,7 +378,7 @@ export function createStore(api, options = {}) {
       // The runs are read apart: every consumer still sees each ticket's runs on the ticket.
       ...tickets
         .filter((t) => !newer(t))
-        .map((t) => named({ ...t, runs: runs.get(t.id) ?? [] }, terms)),
+        .map((t) => named({ ...t, runs: left(runs.get(t.id) ?? [], seq) }, terms)),
       ...store.tickets.filter(newer),
     ]);
     if (behind && behind.at < seq) behind = null;
@@ -376,7 +388,8 @@ export function createStore(api, options = {}) {
   /** Takes a ticket's answer into the details and the list, each unless it holds a later read's.
    *  @param {any} answer @param {number} seq the read's number */
   const land = (answer, seq) => {
-    const ticket = named(answer, names());
+    const its = { comments: left(answer.comments, seq), runs: left(answer.runs, seq) };
+    const ticket = named({ ...answer, ...its }, names());
     const uuid = ticket.id;
     if (seq > Math.max(rowAt.get(uuid) ?? 0, listed)) {
       rowAt.set(uuid, seq);
@@ -393,6 +406,9 @@ export function createStore(api, options = {}) {
     const detail = detailOf(ticket);
     details.set(uuid, detail);
     detailAt.set(uuid, seq);
+    // marked while only its identifier was known
+    const early = marks.get(ticket.identifier);
+    if (early && marks.delete(ticket.identifier)) mark(uuid, early);
     if (JSON.stringify(detail) !== JSON.stringify(before))
       revs.set(uuid, (revs.get(uuid) ?? 0) + 1);
     for (const key of [uuid, ticket.identifier])
@@ -429,7 +445,7 @@ export function createStore(api, options = {}) {
     if (!end(read)) return;
     const key = keyOf(read.id);
     if (read.seq > Math.max(listed, detailAt.get(key) ?? 0))
-      failures.set(key, { at: read.seq, error: about(nameOf(read.id), error) });
+      failures.set(key, { at: read.seq, what: "all", error: about(nameOf(read.id), error) });
     read.no(error);
     signal();
   };
@@ -584,10 +600,10 @@ export function createStore(api, options = {}) {
       /** @type {any[]} */
       let found;
       try {
-        found = await api.changedComments(uuid, Math.max(0, newest - OVERLAP_S));
+        found = left(await api.changedComments(uuid, Math.max(0, newest - OVERLAP_S)), seq) ?? [];
       } catch (e) {
-        if (seq > Math.max(detailAt.get(uuid) ?? 0, listed)) {
-          failures.set(uuid, { at: seq, error: about(nameOf(uuid), e) });
+        if (seq > Math.max(detailAt.get(uuid) ?? 0, listed) && !store.owed(uuid)) {
+          failures.set(uuid, { at: seq, what: "comments", error: about(nameOf(uuid), e) });
           signal();
         }
         throw e;
@@ -595,7 +611,8 @@ export function createStore(api, options = {}) {
       if (seq < Math.max(detailAt.get(uuid) ?? 0, commentsAt.get(uuid) ?? 0)) return;
       commentsAt.set(uuid, seq);
       const failed = failures.get(uuid);
-      const healed = failed !== undefined && failed.at < seq;
+      // that of the whole ticket stays until all of it is read
+      const healed = failed?.what === "comments" && failed.at < seq;
       if (healed) failures.delete(uuid);
       const { ticket, comments: before, ...rest } = details.get(uuid);
       const comments = mergeComments(before, found);
@@ -611,6 +628,7 @@ export function createStore(api, options = {}) {
      *  @param {import("../core/changes.js").Uuids} gone */
     drop({ tickets = [], runs = [], comments = [] }) {
       const seq = ++begun;
+      for (const id of [...runs, ...comments]) goneAt.set(id, seq);
       const open = tickets.filter((id) => tabs().some((tab) => tab === id || keyOf(tab) === id));
       for (const id of tickets) {
         rowAt.set(id, seq);
@@ -620,15 +638,15 @@ export function createStore(api, options = {}) {
         for (const held of [details, marks, failures]) held.delete(id);
       }
       if (tickets.length) turned.seq += 1;
-      const left = store.tickets
+      const rest = store.tickets
         .filter((/** @type {any} */ t) => !tickets.includes(t.id))
         .map((/** @type {any} */ t) => {
           const its = without(t.runs, runs);
           return its === t.runs ? t : { ...t, runs: its };
         });
       const moved = (/** @type {any} */ t, /** @type {number} */ i) => t !== store.tickets[i];
-      let hit = tickets.length > 0 || left.some(moved);
-      if (hit) list(left);
+      let hit = tickets.length > 0 || rest.some(moved);
+      if (hit) list(rest);
       for (const [id, d] of details) {
         const its = { comments: without(d.comments, comments), runs: without(d.runs, runs) };
         if (its.comments === d.comments && its.runs === d.runs) continue;
@@ -640,9 +658,10 @@ export function createStore(api, options = {}) {
       if (hit) signal();
     },
 
-    /** Marks the comments of every detail held as stale: nobody asked for theirs. */
+    /** Marks the comments of every detail held or being read as stale: nobody asked for theirs. */
     markStale() {
-      for (const uuid of details.keys()) mark(uuid, "comments");
+      const keys = [...details.keys(), ...[...reading].map((r) => keyOf(r.id))];
+      for (const key of new Set(keys)) mark(key, "comments");
     },
 
     /** What of the ticket's detail is stale and is read when it is opened. @param {string} id
@@ -690,7 +709,7 @@ export function createStore(api, options = {}) {
     /** Keeps why a ticket could not be read, until it is read or refreshed.
      *  @param {string} id @param {unknown} error */
     fail(id, error) {
-      failures.set(keyOf(id), { at: begun, error: about(nameOf(id), error) });
+      failures.set(keyOf(id), { at: begun, what: "all", error: about(nameOf(id), error) });
       signal();
     },
 
@@ -708,6 +727,13 @@ export function createStore(api, options = {}) {
      *  @param {string} id */
     failureOf(id) {
       return (failures.get(keyOf(id)) ?? failures.get(id))?.error ?? null;
+    },
+
+    /** The number of the ticket's own read when it failed and none has answered since: all of it is to be
+     *  read again. Else null, also when only its comments failed. @param {string} id */
+    owed(id) {
+      const failed = failures.get(keyOf(id)) ?? failures.get(id);
+      return failed?.what === "all" ? failed.at : null;
     },
 
     /** The union of the given workspaces' catalogs; null while none of them is read.
