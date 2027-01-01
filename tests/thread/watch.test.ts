@@ -7,6 +7,7 @@ import { env, flush, reset } from "../harness";
 const { watchTask, lookAfter }: any = await import("../../mods/bakers/thread/watch.js");
 const { define }: any = await import("../../mods/bakers/core/registry.js");
 const stale: any = await import("../../mods/bakers/core/stale.js");
+const { openStale }: any = await import("../../mods/bakers/thread/store.js");
 const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
 
 let rounds: any[];
@@ -174,4 +175,23 @@ test("after a terminal's end the run that is not closed yet is asked for too", a
   env.terminals = [];
   await look(1000);
   expect(await askedAt(look, [4000, 5000, 11_000, 12_000])).toEqual([4000, 11_000]);
+});
+
+test("a failure after a reopen that came while something else was in front is read on return", async () => {
+  const threads = [thread("t1", "ended", withRun("cancelled", true))];
+  await opened(threads);
+  await read(threads);
+  const look = looker();
+  await look(0);
+  after("t1", "reopened");
+  const middle = findNode(env.layout, "center");
+  const front = env.shared["bakers.front"];
+  env.shared["bakers.front"] = null;
+  middle.active = "main"; // Herdr's tabs
+  threads[0] = thread("t1", "ended", withRun("failed", true, "r2"));
+  expect(await askedAt(look, TIMES)).toEqual([]); // only what is on screen is read
+  env.shared["bakers.front"] = front;
+  middle.active = "detail-project";
+  openStale();
+  expect(stale.asked("threads", "p1")).toBe(true);
 });

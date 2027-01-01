@@ -110,3 +110,14 @@ test("chosen in a menu, which closes at once, the call still comes to its end", 
   await flush(4);
   expect(sent()).toHaveLength(1);
 });
+
+test("one that failed between two reads is in sight, also after its group was closed meanwhile", async () => {
+  const threads = [ended(run(1, "cancelled"))];
+  await read(threads, taken);
+  await perform(["thread.reopen", "a"]);
+  await perform(["thread.group", "resolved"]);
+  expect(store.isRevealed("a")).toBe(false);
+  threads[0] = ended(run(1, "cancelled"), run(2, "failed"));
+  await reread();
+  expect(store.isRevealed("a")).toBe(true);
+});

@@ -88,12 +88,14 @@ export const reveal = (uuid) => void revealed.add(uuid);
 export const isRevealed = (uuid) => revealed.has(uuid);
 export const hideRevealed = () => revealed.clear();
 
-/** Reveals what has just failed or stopped; what was resolved needs no look. What the first read finds is
- *  no news. @param {Thread[]} before @param {Thread[]} after */
+/** Reveals what has just failed or stopped, also in a run no read showed going on; what was resolved needs
+ *  no look. What the first read finds is no news. @param {Thread[]} before @param {Thread[]} after */
 function revealEnded(before, after) {
-  const went = new Set(before.filter((t) => t.state !== "ended").map((t) => t.uuid));
+  const held = new Map(before.map((t) => [t.uuid, t]));
   for (const t of after) {
-    const outcome = went.has(t.uuid) ? outcomeOf(t) : null;
+    const was = held.get(t.uuid);
+    const went = was && (was.state !== "ended" || was.run?.uuid !== t.run?.uuid);
+    const outcome = went ? outcomeOf(t) : null;
     if (outcome === "resolved") revealed.delete(t.uuid);
     else if (outcome) reveal(t.uuid);
   }
@@ -277,6 +279,12 @@ export function markStale({ full, but = null }) {
     if (project !== but) Object.assign(entry, { seq: entry.seq + 1, started: null });
   }
   if (full) for (const l of labels.values()) l.due = true;
+}
+
+/** Has one project's threads read once it is in front. @param {string} project */
+export function readLater(project) {
+  const entry = entries.get(project);
+  if (entry) entry.stale = true;
 }
 
 /** The window's look at the project in front, however it came there: one unread or stale is asked for,

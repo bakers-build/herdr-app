@@ -1,15 +1,16 @@
 // thread/watch: when a thread's terminal starts, ends or its agent stops working (core/watch.js), what
 // changed is asked for: the agent may have written anything. Once a second, local data, no request.
 // The server may learn of a start or an end a moment later, and a runner on another computer
-// signals nothing here: while the thread known does not fit the event, the open project's threads are
-// asked for again 3 s and 10 s after it, then never. So they are after a thread was resolved, until its run
+// signals nothing here: while the thread known does not fit the event, its project's threads are
+// asked for again 3 s and 10 s after it, then never; while something else is in front they are read once
+// the project is opened again. So they are after a thread was resolved, until its run
 // is closed, and, for up to a minute, after one was reopened: what fails on the runner has no terminal.
 import { machines, terminals } from "herdr";
 import { front } from "../core/front.js";
 import { invalidate, written } from "../core/stale.js";
 import { observe } from "../core/watch.js";
 import { selectedProject } from "../project/state.js";
-import { threadOf } from "./store.js";
+import { projectOfThread, readLater, threadOf } from "./store.js";
 import { threadTerminal } from "./terminal.js";
 
 /** When the threads are asked for again after an event the server contradicts, in ms. */
@@ -55,8 +56,10 @@ function readAgain(now) {
     if (later.length === check.due.length) return true;
     check.due = later;
     if (!unsettled(check)) return false;
-    const project = selectedProject();
-    if (project && front() === "project") invalidate("threads", project);
+    const shown = front() === "project" ? selectedProject() : null;
+    const project = projectOfThread(check.id) ?? shown; // one not listed yet may be the shown project's
+    if (project && project === shown) invalidate("threads", project);
+    else if (project) readLater(project);
     return later.length > 0;
   });
 }

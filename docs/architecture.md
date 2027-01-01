@@ -703,7 +703,7 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
 | a runner touches `.bakers/ui-refresh` in a checkout on this computer (`runner.signal`) | `written()` | what changed |
 | a run's or a thread's terminal starts, ends or stops working, on any connected machine (`ticket.watch`, `thread.watch`) | `written()`; for a run also its ticket | what changed; that ticket |
 | 3 s and 10 s after a start or an end that the server does not confirm yet | `invalidate("tickets", id)`, `invalidate("threads", project)` | that ticket; the project's threads |
-| 3, 10, 30 and 60 s after a thread was reopened, until its new run has its terminal or has ended | `invalidate("threads", project)` | the project's threads |
+| 3, 10, 30 and 60 s after a thread was reopened, until its new run has its terminal or has ended | `invalidate("threads", project)`; with something else in front it is marked | the project's threads, then or once it is opened again |
 | a change made in the mod | the same | that ticket; the project's threads |
 | a ticket created in the mod | the same; `invalidate("tickets")` when the answer does not name it | that ticket; what changed |
 | a ticket selected and not read since the last refresh, or marked; Retry in the ticket | `store.ensure(id)`; Retry: `invalidate("tickets", id)` | that ticket |
