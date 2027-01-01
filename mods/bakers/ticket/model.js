@@ -21,6 +21,7 @@ import { isOnline } from "../core/liveness.js";
  *   runner: string | null, project: string | null, type: string | null, runs: Run[],
  *   blockers: string[],
  *   unnamed?: { labels: string[], type: string | null } }} Ticket
+ *   runs: in the lists the active ones only, in a ticket read on its own every one
  *   unnamed: the uuids of label and type terms the server related without their names (it
  *   leaves out of `included` what the reader may not view); the catalog names them (named)
  * @typedef {Ticket & { workflow: string | null, description: string, branch_name: string | null,

@@ -11,6 +11,7 @@ const { ticketSpaces, whyNoTicketSpace }: any = await import(
   "../../mods/bakers/ticket/presenter/spaces.js"
 );
 const { openTicket }: any = await import("../../mods/bakers/ticket/tabs.js");
+const { version }: any = await import("../../mods/bakers/core/signal.js");
 const { get }: any = await import("../../mods/bakers/core/registry.js");
 
 beforeEach(() => {
@@ -275,6 +276,47 @@ test("AC6: after a Refresh, a ticket read at an older run opens the newest run's
   expect(runs().filter(([c]: any) => c === "space.new")).toEqual([
     ["space.new", { name: ID, folder: "/work/tree-2", machine: "" }],
   ]);
+});
+
+/** A run that came and went, and a round of changes that names it. */
+async function cameAndWent(its: any[]) {
+  const late = new Date(Date.now() + 86_400_000).toISOString();
+  its.push(run(2, "c2", { changed: late, ended_at: late }));
+  env.calls.length = 0;
+  await getStore().readChanges();
+  await flush();
+}
+const ownReads = () =>
+  env.calls.filter(
+    (c) => c.fn === "fetch" && String(c.args[0]).includes("/bb_ticket/bb_ticket/u7"),
+  );
+
+test("a run that came and went since the ticket was read gives the modal its folder", async () => {
+  const its = [run(1, "c2")];
+  await served(its);
+  await cameAndWent(its);
+  expect(ownReads()).toEqual([]);
+  modal();
+  await serveRequested();
+  expect(ownReads()).toHaveLength(1);
+  expect(ticketSpaces(ID)).toMatchObject([{ folder: "/work/tree-2", reason: null }]);
+});
+
+test("an open modal hears of a run that came and went", async () => {
+  const its = [run(1, "c2")];
+  await served(its);
+  const view = modal();
+  await serveRequested();
+  const before = version();
+  await cameAndWent(its);
+  expect(version()).toBeGreaterThan(before);
+  const told = version();
+  await getStore().readChanges();
+  expect(version()).toBe(told);
+  view.render();
+  await serveRequested();
+  expect(ownReads()).toHaveLength(1);
+  expect(ticketSpaces(ID)).toMatchObject([{ folder: "/work/tree-2" }]);
 });
 
 test("AC6: when that read fails the older rows open again, under the reason", async () => {

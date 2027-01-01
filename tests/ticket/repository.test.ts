@@ -555,20 +555,38 @@ test("a time is sent in Unix seconds", async () => {
   for (const u of asked) expect(u).toContain(`[value]=${S + 100}`);
 });
 
-test("a ticket whose run changed comes with all its runs", async () => {
+test("no list of runs is asked for without the active states", async () => {
   only([
     changedAt("a1", 0, {
-      runs: [runAt("r1", 0, { state: "done", closed: true }), runAt("r2", 200)],
+      runs: [runAt("r1", 200, { state: "done", closed: true }), runAt("r2", 0)],
+    }),
+  ]);
+  await repository.listRuns(["SHOP-49"]);
+  await repository.changedTickets(SINCE);
+  const lists = fetched().filter(
+    (u) => u.includes("/bb_run/ticket?") && u.includes("include=conductor_id"),
+  );
+  expect(lists).toHaveLength(3);
+  for (const u of lists)
+    expect(u).toMatch(
+      /\[path\]=state&filter\[(f\d)\]\[condition\]\[operator\]=IN&filter\[\1\]\[condition\]\[value\]\[\]=claimed&filter\[\1\]\[condition\]\[value\]\[\]=running/,
+    );
+});
+
+test("a ticket whose run changed comes with its active runs, and the ended ones are named", async () => {
+  only([
+    changedAt("a1", 0, {
+      runs: [runAt("r1", 200, { state: "done", closed: true, ended_at: iso(190) }), runAt("r2", 0)],
     }),
     changedAt("a2", 0, { runs: [runAt("r3", 0)] }),
     changedAt("a3", 300, { closed: true, labels: ["idea"], type: "bug" }),
   ]);
-  const { tickets, newest } = await repository.changedTickets(SINCE);
+  const { tickets, ended, newest } = await repository.changedTickets(SINCE);
   expect(tickets.map((t: any) => t.id).sort()).toEqual(["a1", "a3"]);
   const [a1, a3] = ["a1", "a3"].map((id) => tickets.find((t: any) => t.id === id));
-  expect(a1.runs.map((r: any) => [r.uuid, r.owner])).toEqual([
-    ["r1", "u-me"],
-    ["r2", "u-me"],
+  expect(a1.runs.map((r: any) => [r.uuid, r.owner])).toEqual([["r2", "u-me"]]);
+  expect([...ended]).toEqual([
+    ["a1", [{ uuid: "r1", state: "done", closed: true, ended_at: iso(190) }]],
   ]);
   expect(a3).toMatchObject({ closed: true, labels: ["idea"], type: "bug", runs: [] });
   expect(newest).toEqual({ tickets: S + 300, runs: S + 200 });
@@ -576,7 +594,11 @@ test("a ticket whose run changed comes with all its runs", async () => {
 
 test("without a change only the two questions are sent", async () => {
   only([changedAt("a1", 0, { runs: [runAt("r1", 0)] })]);
-  expect(await repository.changedTickets(SINCE)).toEqual({ tickets: [], newest: SINCE });
+  expect(await repository.changedTickets(SINCE)).toEqual({
+    tickets: [],
+    ended: new Map(),
+    newest: SINCE,
+  });
   expect(fetched().filter((u) => u.includes("/jsonapi/bb_"))).toHaveLength(2);
 });
 

@@ -2,6 +2,8 @@
 // (core/api.js), the only place in the module that reads. Returns model objects.
 import { changedSince, inParts, lastChange, me, read, search } from "../core/api.js";
 import { isOnline } from "../core/liveness.js";
+import { ACTIVE_RUN_STATES } from "../runner/model.js";
+import { isActiveRun } from "./rules.js";
 import { nameOf, toComment, toDetail, toRun, toTicket } from "./model.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -95,10 +97,10 @@ export async function listOpen(tabs = []) {
   return [...open, ...tabbed].filter((t) => !seen.has(t.id) && seen.add(t.id)).map(toTicket);
 }
 
-/** Every run of the tickets a condition names. @param {import("../core/api.js").Condition} its */
+/** The active runs of the tickets a condition names; only readTicket reads ended ones. @param {import("../core/api.js").Condition} its */
 const findRuns = (its) =>
   search("bb_run", "ticket", {
-    filter: [its],
+    filter: [its, ["state", "IN", ACTIVE_RUN_STATES]],
     include: RUN_INCLUDE,
     fields: RUN_FIELDS,
     sort: "id",
@@ -121,9 +123,9 @@ function byTicket(runs) {
 }
 
 /**
- * The runs of the open tickets and of the tickets of open tabs, all of them (the newest start
- * counts), by ticket uuid, each with the owner of its runner. A search of their own: reading
- * them with the tickets is by far the slowest part of the list.
+ * The active runs of the open tickets and of the tickets of open tabs, by ticket uuid, each with
+ * the owner of its runner. The ended ones are many times as many and only an open ticket shows them
+ * (readTicket). A search of their own: reading them with the tickets is by far the slowest part.
  * @param {string[]} [tabs] identifiers, as for listOpen
  * @returns {Promise<Map<string, any[]>>}
  */
@@ -133,6 +135,23 @@ export async function listRuns(tabs = []) {
     tabs.length ? findRuns(["ticket_id.identifier", "IN", tabs]) : [],
   ]);
   return byTicket([...open, ...tabbed]);
+}
+
+/** What a round tells of a run that has ended: enough to see whether a ticket read before has it so.
+ *  @typedef {{ uuid: string, state: string, closed: boolean, ended_at: string | null }} Ended */
+
+/** The ended ones of changed runs, by the uuid of their ticket. @param {any[]} rows
+ *  @returns {Map<string, Ended[]>} */
+function endedOf(rows) {
+  /** @type {Map<string, Ended[]>} */
+  const found = new Map();
+  for (const r of rows) {
+    const ticket = r.ticket_id?.id;
+    if (!ticket || !r.state || isActiveRun(r)) continue;
+    const { uuid, state, closed, ended_at } = toRun(r);
+    found.set(ticket, [...(found.get(ticket) ?? []), { uuid, state, closed, ended_at }]);
+  }
+  return found;
 }
 
 /** When a ticket and when a run last changed, in any state: the point to ask from.
@@ -148,15 +167,17 @@ export async function newestChange() {
 
 /**
  * The tickets that changed since then, closed ones too, and those with a changed run (a run does not
- * move its ticket's time), as listOpen gives them, with all their runs.
+ * move its ticket's time), as listOpen gives them, with their active runs. The changed runs are asked
+ * for in any state, since that is how an end is noticed; the ended ones are named by ticket.
  * @param {Since} since @param {import("../core/changes.js").Uuids | null} [named] the tickets and runs
- *   to read instead @returns {Promise<{ tickets: import("./model.js").Ticket[], newest: Since }>}
+ *   to read instead @returns {Promise<{ tickets: import("./model.js").Ticket[],
+ *   ended: Map<string, Ended[]>, newest: Since }>}
  */
 export async function changedTickets(since, named = null) {
   const [tickets, runs] = await Promise.all([
     changedSince(...TICKET, since.tickets, { named: named && (named.tickets ?? []) }),
     changedSince("bb_run", "ticket", since.runs, {
-      fields: ["ticket_id"],
+      fields: ["ticket_id", "state", "closed", "closed_date"],
       named: named && (named.runs ?? []),
     }),
   ]);
@@ -175,7 +196,11 @@ export async function changedTickets(since, named = null) {
     inParts([...ids], (part) => findRuns(["ticket_id.id", "IN", part])),
   ]);
   const runsOf = byTicket(its);
-  return { tickets: rows.map((t) => ({ ...toTicket(t), runs: runsOf.get(t.id) ?? [] })), newest };
+  return {
+    tickets: rows.map((t) => ({ ...toTicket(t), runs: runsOf.get(t.id) ?? [] })),
+    ended: endedOf(runs.rows),
+    newest,
+  };
 }
 
 /** The comments of a ticket written or edited since then, every one with its body.

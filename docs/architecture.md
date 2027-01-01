@@ -84,7 +84,7 @@ mods/bakers/
     rules.js                      what a ticket means: closed, its active run, since when,
                                   whose runners its active runs are on, whether it waits for its
                                   runner
-    repository.js                 reads (JSON:API): open tickets, their runs, one ticket,
+    repository.js                 reads (JSON:API): open tickets, their active runs, one ticket,
                                   search, runners, a list's server query
     commands.js                   writes (bakers tools): comment, edit, transition,
                                   freeze, cancel run, runner, create, classify, labels
@@ -92,8 +92,8 @@ mods/bakers/
                                   refresh, what changed since, the read of one ticket, derived
                                   facts, the workspace catalogs
     reads.js                      what is read of the types tickets, runs and comments
-    changes.js                    whether a row differs; closed tickets and comments that changed; what was
-                                  deleted while a read was under way
+    changes.js                    whether a row differs or a ticket lacks an ended run; closed
+                                  tickets and comments that changed; what was deleted while a read was under way
     filter.js                     the tree's filter (My runs, Mine, State, Label, Type, Project; shared as
                                   bakers.filter), applied to the records
     fields.js                     the properties edited in place: choices, one checked save
@@ -691,7 +691,7 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
 
 | Cause | Call | Reads |
 |---|---|---|
-| the window starts (`ticket.refresh`, once) | none | the open tickets, their runs, the workspace catalogs, the signed-in user, the selected ticket |
+| the window starts (`ticket.refresh`, once) | none | the open tickets, their active runs, the workspace catalogs, the signed-in user, the selected ticket |
 | R and Retry in the tree, *Refresh* in cmd-K; the project alone on R in it | `invalidate()` | the same, the user only while unknown; the project in front and its threads; Recently closed starts over |
 | a runner touches `.bakers/ui-refresh` in a checkout on this computer (`runner.signal`) | `written()` | what changed |
 | a run's or a thread's terminal starts, ends or stops working, on any connected machine (`ticket.watch`, `thread.watch`) | `written()`; for a run also its ticket | what changed; that ticket |
@@ -705,7 +705,7 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
 - **A round** (`written()`, or a type without an id) begins 250 ms after the first cause, so that several become one.
   One round is open at a time; what is noted meanwhile makes the next. A read that does not answer ends as a failure
   after 30 s. A single entry and a full read do not wait for a round.
-- **Only what is on screen is read:** the open tickets and their runs always, comments with a ticket in front, threads
+- **Only what is on screen is read:** the open tickets and their active runs (`claimed`, `running`) always, comments with a ticket in front, threads
   with a project in front. The rest is marked and read when it is opened.
 - **What changed** tells the server's numbered list (`core/changes.js`, the tool `bakers_change_list`): a round sends one
   question with the last number and gets the uuids of what was added, changed or deleted, of every type. Only those are
@@ -714,6 +714,10 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
   beside the start's load; the round after that still asks by time, since the load may have begun before the number.
   When the server answers that its list can not tell what was missed (after an update of the server, after 30 days),
   everything is read in full. The question goes through the CLI, about 1 s.
+- **Ended runs** are many times as many as the active ones, so only a ticket's own read brings them (its tab Run, its
+  Spaces dialog). An expired run has ended, although the server may leave it open. A round names the runs that ended: a
+  ticket read before that lacks one, or has it as it was before its end, is stale, also when its row did not change. The
+  open one is read at once, another when it or its Spaces dialog is opened.
 - **By time** is asked when the server has no such tool (then it is tried again with a full read), the question failed or no
   number is known: `changed >= <Unix seconds>`, 60 s before the newest time the server told, since a
   write can become visible after a later one. The app's own clock is never used. What comes twice changes nothing: rows

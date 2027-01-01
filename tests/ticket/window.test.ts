@@ -252,6 +252,38 @@ test("after the first load nothing is read while nothing happens", async () => {
   expect(ticketReads()).toEqual([]);
 });
 
+test("the start asks for active runs only, whatever has ended", async () => {
+  activeSpace();
+  const run = (id: string, state: string) => ({
+    id,
+    state,
+    agent: "claude",
+    closed: state === "done",
+    runner: "c1",
+  });
+  const ended = Array.from({ length: 120 }, (_, i) => run(`d${i}`, "done"));
+  const ticket = { id: "w1", identifier: "SHOP-1", title: "One", state: "working", labels: [] };
+  backend({ jsonapi: { tickets: [{ ...ticket, runs: [...ended, run("r1", "running")] }] } });
+  const asked = () => {
+    const urls = fetched().filter((u) => u.includes("/bb_run/ticket?"));
+    const newest = urls.filter((u) => u.includes("page[limit]=1&"));
+    const lists = urls.filter((u) => !newest.includes(u));
+    expect([lists.length, newest.length]).toEqual([1, 1]);
+    expect(lists[0]).toContain("[path]=state&");
+    expect(lists[0]).toContain("[value][]=claimed&");
+    expect(lists[0]).toContain("[value][]=running");
+    expect(newest[0]).toMatch(/fields\[bb_run--ticket\]=changed&/);
+  };
+  await startWindow();
+  asked();
+  const stale: any = await import("../../mods/bakers/core/stale.js");
+  env.calls.length = 0;
+  stale.invalidate();
+  await stale.serve(Date.now() + 1000);
+  await flush();
+  asked();
+});
+
 test("the ages on screen move while nothing else happens", async () => {
   activeSpace();
   backend();

@@ -926,3 +926,131 @@ test("comments asked for before one was deleted do not bring it back after a Ref
   await late;
   expect(store.cached("SHOP-2").comments.map((c: any) => c.id)).toEqual(["c1"]);
 });
+
+/** A run that has ended, its newest change `s` seconds after the start. */
+const done = (id: string, s = 0, o: any = {}) =>
+  run(id, { state: "done", closed: true, changed: iso(s), ended_at: iso(s), ...o });
+
+// Lists and rounds read the active runs only; an open ticket has all of its own.
+for (const listed of [false, true]) {
+  const how = listed ? "with the server's list" : "by time";
+
+  /** The window, one signal later: with the list its number is known then. */
+  const begin = async (list: any[], selected: string | null = null) => {
+    const names = await start(list, selected, listed);
+    await signalled();
+    return { names, store: tickets.getStore() };
+  };
+  const has = (id: string) =>
+    (tickets.getStore().cached(id)?.runs ?? []).map((r: any) => r.uuid).sort();
+
+  test(`a run that ended leaves dot, number and My runs, ${how}`, async () => {
+    const { names, store } = await begin([ticket(1, { runs: [run("r1")] })]);
+    expect(store.byId("SHOP-1").run?.uuid).toBe("r1");
+    expect(env.shared["bakers.myRuns"]).toMatchObject({ count: 1 });
+    put(1, { runs: [done("r1", 100)] });
+    names.push(["bb_run", "r1"]);
+    await signalled();
+    expect(store.byId("SHOP-1").run).toBeNull();
+    expect(env.shared["bakers.myRuns"]).toMatchObject({ count: 0 });
+    expect(lists()).toEqual([]);
+  });
+
+  test(`a run that starts shows without a Refresh, ${how}`, async () => {
+    const { names, store } = await begin([ticket(1, { runs: [done("r1")] })]);
+    expect(store.byId("SHOP-1").run).toBeNull();
+    put(1, { runs: [done("r1"), run("r2", { state: "claimed", changed: iso(100) })] });
+    names.push(["bb_run", "r2", "added"]);
+    await signalled();
+    expect(store.byId("SHOP-1").run?.uuid).toBe("r2");
+    expect(env.shared["bakers.myRuns"]).toMatchObject({ count: 1 });
+    expect(lists()).toEqual([]);
+  });
+
+  test(`a signal without a change does not read the open ticket with ended runs again, ${how}`, async () => {
+    const runs = [done("r1"), done("r2"), run("r3")];
+    const { names, store } = await begin([ticket(1, { runs })], "SHOP-1");
+    const [rev, drawn] = [store.rev("SHOP-1"), version()];
+    for (const id of ["r1", "r2", "r3"]) names.push(["bb_run", id]);
+    await signalled();
+    expect(sent().length).toBeGreaterThan(0);
+    expect(wholes("w1")).toEqual([]);
+    expect([store.rev("SHOP-1"), version()]).toEqual([rev, drawn]);
+  });
+
+  test(`the open ticket lists a run that began and ended between two signals, ${how}`, async () => {
+    const { names } = await begin([ticket(1, { runs: [done("r1")] })], "SHOP-1");
+    put(1, { runs: [done("r1"), done("r2", 100)] });
+    names.push(["bb_run", "r2", "added"]);
+    await signalled();
+    expect(wholes("w1")).toHaveLength(1);
+    expect(has("SHOP-1")).toEqual(["r1", "r2"]);
+    names.push(["bb_run", "r2"]);
+    await signalled();
+    expect(wholes("w1")).toEqual([]);
+  });
+
+  test(`a run that begins and ends during the open ticket's first read is listed, ${how}`, async () => {
+    const { names, store } = await begin([ticket(1), ticket(2)], "SHOP-2");
+    const release = holding((url) => url.includes(ONE));
+    open("SHOP-1");
+    void store.ticket("SHOP-1");
+    await flush();
+    put(1, { runs: [done("r1", 100)] });
+    names.push(["bb_run", "r1", "added"]);
+    await signalled();
+    expect(store.byId("SHOP-1").run).toBeNull();
+    release();
+    await flush();
+    expect(wholes("w1")).toHaveLength(1);
+    expect(has("SHOP-1")).toEqual(["r1"]);
+    expect(store.byId("SHOP-1").run).toBeNull();
+  });
+
+  test(`an expired run that the server closes later gets its end time, ${how}`, async () => {
+    const expired = { state: "expired" };
+    const { names, store } = await begin([ticket(1, { runs: [run("r1", expired)] })], "SHOP-1");
+    expect(store.cached("SHOP-1").runs).toMatchObject([{ closed: false, ended_at: null }]);
+    put(1, { runs: [done("r1", 100, expired)] });
+    names.push(["bb_run", "r1"]);
+    await signalled();
+    expect(wholes("w1")).toHaveLength(1);
+    expect(store.cached("SHOP-1").runs).toMatchObject([{ closed: true, ended_at: iso(100) }]);
+  });
+
+  test(`a closed ticket with ended runs stays fresh when a round names it again, ${how}`, async () => {
+    const closed = ticket(2, { state: "done", closed: true, runs: [done("r1"), done("r2")] });
+    const { names, store } = await begin([ticket(1), closed], "SHOP-1");
+    await store.ticket("SHOP-2");
+    expect(shown()).toEqual(["SHOP-1"]);
+    for (let i = 0; i < 2; i++) {
+      names.push(["bb_run", "r1"], ["bb_ticket", "w2"]);
+      await signalled();
+      expect(sent().length).toBeGreaterThan(0);
+      expect(store.staleOf("SHOP-2")).not.toBe("all");
+    }
+    expect(wholes("w2")).toEqual([]);
+  });
+
+  test(`opening and leaving a ticket with ended runs leaves its row alone, ${how}`, async () => {
+    // the ended one began last
+    const runs = [run("r1"), done("r2", 0, { started_at: iso(50) })];
+    const { names, store } = await begin([ticket(1, { runs }), ticket(2)], "SHOP-2");
+    const row = () => {
+      const { run: its, since, runOwners } = store.byId("SHOP-1");
+      return { run: its?.uuid, since, runOwners };
+    };
+    const before = row();
+    expect(before).toEqual({ run: "r1", since: T, runOwners: ["u-me"] });
+    open("SHOP-1");
+    await store.ticket("SHOP-1");
+    expect(has("SHOP-1")).toEqual(["r1", "r2"]);
+    expect(row()).toEqual(before);
+    names.push(["bb_run", "r1"]);
+    await signalled();
+    expect(row()).toEqual(before);
+    open("SHOP-2");
+    await signalled();
+    expect(row()).toEqual(before);
+  });
+}
