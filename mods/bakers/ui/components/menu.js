@@ -8,37 +8,62 @@ import { perform } from "../../core/actions.js";
 import { pressedPast } from "../../core/overlays.js";
 import { openRoute } from "../../core/router.js";
 import { claimLater } from "../keyboard.js";
-import { radius, row, space, strong, tokens, type } from "../theme.js";
+import { own, radius, row, space, strong, tokens, type } from "../theme.js";
 import { chip } from "./chip.js";
 
 /**
  * @typedef {{ label: string, action?: any[], hint?: string, current?: boolean, disabled?: boolean,
- *   separator?: boolean, sub?: boolean, heading?: boolean, api?: boolean }} MenuItem
- * heading: a group's title above its rows (muted, smaller, not choosable)
+ *   separator?: boolean, sub?: boolean, heading?: boolean, api?: boolean, keys?: string,
+ *   danger?: boolean, reason?: string | null }} MenuItem
+ * heading: a group's title above its rows (muted, smaller, not choosable); keys: its key, on the right;
+ * danger: it ends something, in red; reason: why it is off now, said below its label; null while it is on
  */
 
 /**
  * @param {MenuItem[]} items
- * @param {{ footer?: string, footerApi?: boolean, at?: { x: number, y: number } }} [o]
+ * @param {{ footer?: string, footerApi?: boolean, width?: number, tall?: boolean,
+ *   at?: { x: number, y: number } | null }} [o] tall: rows of 30 px with lines between the groups
  */
 export function openMenu(items, o = {}) {
   return openRoute(
     "menu",
-    { items, footer: o.footer, footerApi: o.footerApi },
-    o.at ? { at: o.at } : {},
+    {
+      items,
+      ...(o.footer ? { footer: o.footer, footerApi: o.footerApi } : {}),
+      ...(o.width ? { width: o.width } : {}),
+      ...(o.tall ? { tall: true } : {}),
+    },
+    { ...(o.at ? { at: o.at } : {}), ...(o.width ? { width: o.width } : {}) },
   );
+}
+
+/** A row's label with the reason it is off below it. @param {any} t @param {any} it */
+function label(t, it) {
+  const name = h_flex()
+    .gap(space.inline_xs)
+    .items_center()
+    .when(Boolean(it.danger) && !it.disabled, (el) => el.text_color(own().danger))
+    .child(it.label)
+    .when(Boolean(it.api), (el) => el.child(chip()));
+  if (!it.reason) return name;
+  return v_flex()
+    .min_w(0)
+    .child(name)
+    .child(div().map(type.meta).text_color(t.muted).child(it.reason));
 }
 
 /** Draws one menu row; shared with the pickers of the slices. @param {any} t @param {any} it @param {boolean} hot @param {(cx: any) => void} choose */
 function menuRow(t, it, hot, choose) {
-  return h_flex()
+  const line = Boolean(it.separator);
+  const el = h_flex()
     .id(`pick-${it.key}`)
     .px(space.inline)
     .py(space.inline_xs)
     .gap(space.inline)
     .rounded(radius.xs)
     .justify_between()
-    .when(Boolean(it.separator), (el) => el.border_t(1).border_color(t.border))
+    .when(Boolean(it.tall), (el) => el.min_h(row.menu).items_center())
+    .when(line && !it.tall, (el) => el.border_t(1).border_color(t.border))
     .when(Boolean(it.sub), (el) => el.pl(space.group))
     .when(Boolean(it.heading), (el) => el.pt(space.inline).pb(space.hair).map(type.meta))
     .when(hot, (el) => el.bg(t.selected))
@@ -53,16 +78,16 @@ function menuRow(t, it, hot, choose) {
           cx.notify(); // the choice may keep the popup open and show other rows
         }),
     )
-    .child(
-      h_flex()
-        .gap(space.inline_xs)
-        .items_center()
-        .child(it.label)
-        .when(Boolean(it.api), (el) => el.child(chip())),
-    )
+    .child(label(t, it))
     .when(Boolean(it.hint), (el) =>
       el.child(div().map(type.body).text_color(t.muted).child(it.hint)),
+    )
+    .when(Boolean(it.keys), (el) =>
+      el.child(div().flex_none().map(type.data).text_color(t.muted).child(it.keys)),
     );
+  if (!line || !it.tall) return el;
+  // one child of the scroll area with its line, or reveal() would count wrong
+  return v_flex().child(div().h(1).flex_none().my(space.inline_xs).bg(t.border)).child(el);
 }
 
 /** The search field above a popup's rows. @param {import("gpui-base").InputState} input
@@ -261,6 +286,8 @@ export default class Menu extends PopupList {
     const p = props() ?? {};
     return (p.items ?? []).map((/** @type {any} */ it, /** @type {number} */ i) => ({
       ...it,
+      tall: p.tall,
+      disabled: Boolean(it.disabled || it.reason),
       key: it.key ?? String(i),
       choose: (/** @type {any} */ cx) => {
         this.close();

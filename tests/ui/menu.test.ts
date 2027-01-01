@@ -1,6 +1,20 @@
 import { beforeEach, expect, test } from "bun:test";
 import { activeSpace, backend, resetMod } from "../fixtures/shop";
-import { click, cx, env, find, fireTimers, flush, key, load, mount, reset, walk } from "../harness";
+import {
+  click,
+  cx,
+  env,
+  find,
+  findText,
+  fireTimers,
+  flush,
+  key,
+  load,
+  mount,
+  reset,
+  texts,
+  walk,
+} from "../harness";
 
 const writeTools = {
   bakers_comment_publish: { id: "c9" },
@@ -256,4 +270,49 @@ test("the menu is as wide as its props say, else 220", async () => {
   expect(find(wide.render(), "picker").calls.w).toEqual([420]);
   const usual = await open({ view: "menu", items });
   expect(find(usual.render(), "picker").calls.w).toEqual([220]);
+});
+
+// HERDRAPP-75: what the Actions dropdown needs of a menu.
+const REASONED = [
+  { label: "A", action: ["ticket.filter", { mine: true }] },
+  { label: "B", action: ["ticket.filter", { mine: true }], reason: "No active run" },
+  { label: "C", action: ["ticket.filter", { myRuns: true }], danger: true, keys: "X" },
+];
+
+test("an item with a reason is off, says it, and the arrows skip it", async () => {
+  const copy = await open({ view: "menu", items: REASONED });
+  expect(texts(find(copy.render(), "pick-1"))).toEqual(["B", "No active run"]);
+  expect(find(copy.render(), "pick-1").calls.on_click).toBeUndefined();
+  key(copy.render(), "down");
+  key(copy.render(), "enter");
+  await flush();
+  expect(env.shared["bakers.filter"]).toMatchObject({ myRuns: true });
+});
+
+test("an item without a reason (null) stays on", async () => {
+  const copy = await open({ view: "menu", items: [{ ...REASONED[0], reason: null }] });
+  expect(find(copy.render(), "pick-0").calls.on_click).toBeDefined();
+});
+
+test("a red item draws its label in the error color", async () => {
+  const { ownColors } = await import("../../mods/bakers/ui/tokens.js");
+  env.theme = { background: "#fffdf8" };
+  const copy = await open({ view: "menu", items: REASONED });
+  expect(findText(copy.render(), "C").calls.text_color).toEqual([ownColors.light.danger]);
+  expect(findText(copy.render(), "A").calls.text_color).toBeUndefined();
+});
+
+test("an item's key stands on the right, in the mono font", async () => {
+  const copy = await open({ view: "menu", items: REASONED });
+  const row = find(copy.render(), "pick-2");
+  expect(texts(row)).toEqual(["C", "X"]);
+  expect(findText(row, "X").calls.font_family).toEqual(["Spline Sans Mono"]);
+});
+
+test("a tall menu's rows are 30 px and its separator is a line of its own", async () => {
+  const items = [REASONED[0], { ...REASONED[2], separator: true }];
+  const copy = await open({ view: "menu", tall: true, items });
+  expect(find(copy.render(), "pick-0").calls.min_h).toEqual([30]);
+  const low = await open({ view: "menu", items });
+  expect(find(low.render(), "pick-0").calls.min_h).toBeUndefined();
 });
