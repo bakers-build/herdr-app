@@ -89,3 +89,36 @@ export function without(held, gone) {
   const left = held?.filter((x) => !gone.includes(x.id ?? x.uuid));
   return left?.length === held?.length ? held : left;
 }
+
+/** What was deleted on the server, as long as a read that began before may still bring it back.
+ *  Reads and deletions are numbered by one count. */
+export function createGone() {
+  /** @type {Map<string, number>} uuid -> when it was gone */
+  const goneAt = new Map();
+  /** @type {Set<number>} the reads that have not answered, also those past their deadline */
+  const open = new Set();
+  const forget = () => {
+    const oldest = Math.min(...open); // Infinity without one
+    for (const [id, at] of goneAt) if (at < oldest) goneAt.delete(id);
+  };
+  return {
+    /** @param {number} seq the number of a read that begins */
+    begin: (seq) => void open.add(seq),
+    /** The read has answered and its answer was taken. @param {number} seq */
+    end(seq) {
+      if (open.delete(seq)) forget();
+    },
+    /** @param {string[]} ids @param {number} seq */
+    add(ids, seq) {
+      for (const id of ids) goneAt.set(id, seq);
+      forget();
+    },
+    /** The runs or comments without those deleted after the read began. @param {any[] | undefined} held
+     *  @param {number} seq the read's number */
+    left: (held, seq) =>
+      without(
+        held,
+        [...goneAt].filter(([, at]) => at > seq).map(([id]) => id),
+      ),
+  };
+}

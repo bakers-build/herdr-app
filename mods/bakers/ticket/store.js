@@ -28,7 +28,7 @@ import { classify } from "../core/errors.js";
 import { seconds, toMs } from "../core/format.js";
 import { share, signal } from "../core/signal.js";
 import { anyAsked, asked, invalidate, serveAsked, serveIn } from "../core/stale.js";
-import { mergeComments, sameRow, without } from "./changes.js";
+import { createGone, mergeComments, sameRow, without } from "./changes.js";
 import { activeRun, isClosed, onMyRunner, runOwners, since, waitsForRunner } from "./rules.js";
 
 export { LOAD_TIMEOUT_MS };
@@ -173,9 +173,12 @@ export function createStore(api, options = {}) {
   const activities = new Map();
   /** @type {Set<Read>} the ticket reads under way */
   const reading = new Set();
-  /** @type {Map<string, { at: number, what: "all" | "comments", error: any }>} uuid (or identifier while unknown)
-   *  -> why its last read failed, and what that read was of */
+  /** @type {Map<string, { at: number, error: any }>} uuid (or identifier while unknown) -> why its last
+   *  read failed */
   const failures = new Map();
+  /** @type {Map<string, { at: number, error: any }>} uuid -> why reading its new comments alone failed: a
+   *  read of the ticket that began before does not end it */
+  const commentFailures = new Map();
   /** @type {import("./repository.js").Since | null} the newest changes the server told of; null before */
   let known = null;
   /** The newest round of changes, and why it failed; a later answer ends the failure. */
@@ -188,8 +191,9 @@ export function createStore(api, options = {}) {
   const outdated = new Map();
   /** @type {Map<string, number>} uuid -> the newest read of its new comments that answered */
   const commentsAt = new Map();
-  /** @type {Map<string, number>} uuid of a deleted run or comment -> when: an older answer may still hold it */
-  const goneAt = new Map();
+  /** The deleted runs and comments, which an older answer may still hold. */
+  const gone = createGone();
+  const { left } = gone;
   /** @type {{ seq: number, tickets: Map<string, any> }} what rounds brought since the newest refresh for
    *  the closed tickets: those closed or opened again; seq: how often */
   let turned = { seq: 0, tickets: new Map() };
@@ -316,13 +320,8 @@ export function createStore(api, options = {}) {
     if (what === "all") outdated.set(key, (outdated.get(key) ?? 0) + 1);
   };
 
-  /** The runs or comments without those deleted after the read began. @param {any[] | undefined} held
-   *  @param {number} seq the read's number */
-  const left = (held, seq) =>
-    without(
-      held,
-      [...goneAt].filter(([, at]) => at > seq).map(([id]) => id),
-    );
+  /** Why the ticket's last read failed, all of it. @param {string} id */
+  const failed = (id) => failures.get(keyOf(id)) ?? failures.get(id);
 
   /** Notes a ticket that closed or opened again for the closed tickets' pages.
    *  @param {any} ticket @param {boolean} listed whether the list held it
@@ -382,7 +381,8 @@ export function createStore(api, options = {}) {
       ...store.tickets.filter(newer),
     ]);
     if (behind && behind.at < seq) behind = null;
-    for (const [key, f] of failures) if (f.at < seq) failures.delete(key);
+    for (const held of [failures, commentFailures])
+      for (const [key, f] of held) if (f.at < seq) held.delete(key);
   };
 
   /** Takes a ticket's answer into the details and the list, each unless it holds a later read's.
@@ -411,8 +411,9 @@ export function createStore(api, options = {}) {
     if (early && marks.delete(ticket.identifier)) mark(uuid, early);
     if (JSON.stringify(detail) !== JSON.stringify(before))
       revs.set(uuid, (revs.get(uuid) ?? 0) + 1);
-    for (const key of [uuid, ticket.identifier])
-      if ((failures.get(key)?.at ?? seq) <= seq) failures.delete(key);
+    for (const held of [failures, commentFailures])
+      for (const key of [uuid, ticket.identifier])
+        if ((held.get(key)?.at ?? seq) <= seq) held.delete(key);
     if (!store.catalogs.has(workspaceOf(ticket.project))) readNewCatalogs([ticket]);
     signal();
     return detail;
@@ -445,7 +446,7 @@ export function createStore(api, options = {}) {
     if (!end(read)) return;
     const key = keyOf(read.id);
     if (read.seq > Math.max(listed, detailAt.get(key) ?? 0))
-      failures.set(key, { at: read.seq, what: "all", error: about(nameOf(read.id), error) });
+      failures.set(key, { at: read.seq, error: about(nameOf(read.id), error) });
     read.no(error);
     signal();
   };
@@ -456,13 +457,15 @@ export function createStore(api, options = {}) {
     read.seq = ++begun;
     read.started = now();
     reading.add(read);
+    gone.begin(read.seq);
     ask(read.id)
       // An answer past the deadline still counts where no later read has answered.
       .then((answer) => land(answer, read.seq))
       .then(
         (detail) => end(read) && read.ok(detail),
         (error) => failRead(read, error),
-      );
+      )
+      .finally(() => gone.end(read.seq));
   };
 
   /** The read of the ticket under way. @param {string} id */
@@ -509,6 +512,7 @@ export function createStore(api, options = {}) {
      *  ticket whose own read began after it keeps what that read brought. */
     async refresh() {
       const seq = ++begun;
+      gone.begin(seq);
       epoch = seq;
       store.loading = true;
       store.started = now();
@@ -538,6 +542,8 @@ export function createStore(api, options = {}) {
         if (seq !== epoch) return;
         store.error = e;
         own.no(e);
+      } finally {
+        gone.end(seq);
       }
       own.ok(); // settled already when it failed
       store.loading = false;
@@ -556,6 +562,7 @@ export function createStore(api, options = {}) {
       if (!from) return store.readAll();
       const seq = ++begun;
       round = seq;
+      gone.begin(seq);
       const ago = (/** @type {number} */ s) => Math.max(0, s - OVERLAP_S);
       try {
         const since = { tickets: ago(from.tickets), runs: ago(from.runs) };
@@ -569,6 +576,8 @@ export function createStore(api, options = {}) {
       } catch (e) {
         store.fallBehind(e, seq);
         throw e;
+      } finally {
+        gone.end(seq);
       }
     },
 
@@ -599,21 +608,23 @@ export function createStore(api, options = {}) {
       );
       /** @type {any[]} */
       let found;
+      gone.begin(seq);
       try {
         found = left(await api.changedComments(uuid, Math.max(0, newest - OVERLAP_S)), seq) ?? [];
       } catch (e) {
-        if (seq > Math.max(detailAt.get(uuid) ?? 0, listed) && !store.owed(uuid)) {
-          failures.set(uuid, { at: seq, what: "comments", error: about(nameOf(uuid), e) });
+        if (seq > Math.max(detailAt.get(uuid) ?? 0, listed)) {
+          commentFailures.set(uuid, { at: seq, error: about(nameOf(uuid), e) });
           signal();
         }
         throw e;
+      } finally {
+        gone.end(seq);
       }
       if (seq < Math.max(detailAt.get(uuid) ?? 0, commentsAt.get(uuid) ?? 0)) return;
       commentsAt.set(uuid, seq);
-      const failed = failures.get(uuid);
       // that of the whole ticket stays until all of it is read
-      const healed = failed?.what === "comments" && failed.at < seq;
-      if (healed) failures.delete(uuid);
+      const healed = (commentFailures.get(uuid)?.at ?? seq) < seq;
+      if (healed) commentFailures.delete(uuid);
       const { ticket, comments: before, ...rest } = details.get(uuid);
       const comments = mergeComments(before, found);
       if (comments !== before) {
@@ -628,14 +639,15 @@ export function createStore(api, options = {}) {
      *  @param {import("../core/changes.js").Uuids} gone */
     drop({ tickets = [], runs = [], comments = [] }) {
       const seq = ++begun;
-      for (const id of [...runs, ...comments]) goneAt.set(id, seq);
-      const open = tickets.filter((id) => tabs().some((tab) => tab === id || keyOf(tab) === id));
+      gone.add([...runs, ...comments], seq);
+      const open = tabs().filter((tab) => tickets.includes(keyOf(tab)));
+      const kept = open.map(keyOf).filter((id) => details.has(id));
       for (const id of tickets) {
         rowAt.set(id, seq);
         // closed lists drop what is not closed any more
         turned.tickets.set(id, { id, closed: false });
-        if (open.includes(id)) continue;
-        for (const held of [details, marks, failures]) held.delete(id);
+        if (kept.includes(id)) continue;
+        for (const held of [details, marks, failures, commentFailures]) held.delete(id);
       }
       if (tickets.length) turned.seq += 1;
       const rest = store.tickets
@@ -654,7 +666,8 @@ export function createStore(api, options = {}) {
         revs.set(id, (revs.get(id) ?? 0) + 1);
         hit = true;
       }
-      for (const id of open) store.ticket(id).catch(() => undefined);
+      // By the tab's identifier: without a detail nothing tells the uuid any more, nor its failure.
+      for (const tab of open) store.ticket(tab).catch(() => undefined);
       if (hit) signal();
     },
 
@@ -664,9 +677,13 @@ export function createStore(api, options = {}) {
       for (const key of new Set(keys)) mark(key, "comments");
     },
 
-    /** What of the ticket's detail is stale and is read when it is opened. @param {string} id
-     *  @returns {"all" | "comments" | null} */
-    staleOf: (id) => marks.get(keyOf(id)) ?? null,
+    /** What of the ticket's detail is stale and is read when it is opened. Comments alone are only with a
+     *  detail held: before, there is nothing to read them into, and who asks for them would ask again
+     *  with every redraw. @param {string} id @returns {"all" | "comments" | null} */
+    staleOf(id) {
+      const what = marks.get(keyOf(id)) ?? null;
+      return what === "comments" && !store.cached(id) ? null : what;
+    },
 
     /** How often all of the ticket's detail became stale: a higher number asks for a read.
      *  @param {string} id */
@@ -709,7 +726,7 @@ export function createStore(api, options = {}) {
     /** Keeps why a ticket could not be read, until it is read or refreshed.
      *  @param {string} id @param {unknown} error */
     fail(id, error) {
-      failures.set(keyOf(id), { at: begun, what: "all", error: about(nameOf(id), error) });
+      failures.set(keyOf(id), { at: begun, error: about(nameOf(id), error) });
       signal();
     },
 
@@ -718,23 +735,19 @@ export function createStore(api, options = {}) {
     failure() {
       const shown = (/** @type {string} */ key) =>
         store.byId(key) || tabs().some((id) => id === key || keyOf(id) === key);
-      return (
-        store.error ?? behind?.error ?? [...failures].find(([key]) => shown(key))?.[1].error ?? null
-      );
+      const own = [...failures, ...commentFailures].find(([key]) => shown(key));
+      return store.error ?? behind?.error ?? own?.[1].error ?? null;
     },
 
     /** Why the ticket's last read failed; null once it was read or refreshed.
      *  @param {string} id */
     failureOf(id) {
-      return (failures.get(keyOf(id)) ?? failures.get(id))?.error ?? null;
+      return (failed(id) ?? commentFailures.get(keyOf(id)))?.error ?? null;
     },
 
     /** The number of the ticket's own read when it failed and none has answered since: all of it is to be
      *  read again. Else null, also when only its comments failed. @param {string} id */
-    owed(id) {
-      const failed = failures.get(keyOf(id)) ?? failures.get(id);
-      return failed?.what === "all" ? failed.at : null;
-    },
+    owed: (id) => failed(id)?.at ?? null,
 
     /** The union of the given workspaces' catalogs; null while none of them is read.
      *  @param {string[]} list workspace uuids */
@@ -806,7 +819,8 @@ export function createStore(api, options = {}) {
      *  @param {string} idOrUuid */
     isFresh(idOrUuid) {
       const key = keyOf(idOrUuid);
-      return (detailAt.get(key) ?? 0) > epoch && !failures.has(key) && marks.get(key) !== "all";
+      const whole = !failures.has(key) && !commentFailures.has(key) && marks.get(key) !== "all";
+      return (detailAt.get(key) ?? 0) > epoch && whole;
     },
 
     /** The newest refresh: a higher number once one begins. */

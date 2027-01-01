@@ -89,7 +89,8 @@ mods/bakers/
                                   refresh, what changed since, the read of one ticket, derived
                                   facts, the workspace catalogs
     reads.js                      what is read of the types tickets, runs and comments
-    changes.js                    whether a row differs; closed tickets and comments that changed
+    changes.js                    whether a row differs; closed tickets and comments that changed; what was
+                                  deleted while a read was under way
     filter.js                     the tree's filter (My runs, Mine, State, Label, Type, Project; shared as
                                   bakers.filter), applied to the records
     fields.js                     the properties edited in place: choices, one checked save
@@ -718,7 +719,8 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
   the shown ticket's, in the list of threads. No timer tries a failed read again. The one exception is the read after a
   start or an end: 3 s and 10 s after that event, then never. A failed entry is also read when something else asks for
   it, such as a change or a new event. When the open ticket's own read failed, the next signal reads all of it once more;
-  its comments alone do not end that failure (`store.owed`).
+  its comments alone do not end that failure (`store.owed`). A failure of its comments alone stays until they are read, also
+  when a read of the ticket that began before answers. Comments stale before a first read has answered are not asked for.
 - **Changes made on the web or by others** show with the next signal, whatever caused it, otherwise after a
   Refresh.
 - **The runners' signal** (`runner/signal.js`). Every 5 s, locally, the checkouts of your runners on this computer

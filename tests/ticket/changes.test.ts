@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import "../harness";
 
-const { mergeClosed, mergeComments, sameRow }: any = await import(
+const { createGone, mergeClosed, mergeComments, sameRow }: any = await import(
   "../../mods/bakers/ticket/changes.js"
 );
 
@@ -120,4 +120,26 @@ test("what only a ticket's own read knows of a run makes no other row", () => {
   const own = { executor: "herdr-core", folder: "/work/shop", runtime: "host", machine: "m1" };
   expect(sameRow(row, { id: "w1", runs: [{ ...run, ...own }] })).toBe(true);
   expect(sameRow(row, { id: "w1", runs: [{ ...run, runner: "c2" }] })).toBe(false);
+});
+
+test("what is gone is kept out of the answers of reads that began before, and then forgotten", () => {
+  const gone = createGone();
+  const held = [{ id: "c1" }, { id: "c2" }];
+  gone.begin(1);
+  gone.begin(2);
+  gone.add(["c2"], 3);
+  gone.begin(4);
+  expect(gone.left(held, 2)).toEqual([{ id: "c1" }]);
+  expect(gone.left(held, 4)).toBe(held);
+  gone.end(2);
+  expect(gone.left(held, 1)).toEqual([{ id: "c1" }]); // the first may still answer
+  gone.end(1);
+  expect(gone.left(held, 1)).toBe(held);
+});
+
+test("what is gone while nothing is read is not kept", () => {
+  const gone = createGone();
+  const held = [{ id: "c1" }];
+  gone.add(["c1"], 1);
+  expect(gone.left(held, 0)).toBe(held);
 });

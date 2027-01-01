@@ -647,7 +647,7 @@ function holding(match: (url: string) => boolean = () => true) {
   });
   env.fetch = async (url: string, o?: any) => {
     const answer = await real(url, o);
-    const body = await answer.json();
+    const body = await answer.json().catch(() => null); // an error has none
     if (match(decodeURIComponent(url))) await gate;
     return { ...answer, ok: answer.ok, status: answer.status, json: async () => body } as any;
   };
@@ -808,4 +808,121 @@ test("a closed ticket's comments that became stale during its first read are rea
   release();
   await first;
   expect(store.staleOf("SHOP-2")).toBe("comments");
+});
+
+/** The ticket panel over SHOP-1, which is read; the next first read is SHOP-2's. */
+async function panel(listed: boolean) {
+  bodies.w1 = { comments: [comment("c1", 0)] };
+  bodies.w2 = { comments: [comment("c2", 0)] };
+  const names = await start([ticket(1), ticket(2)], "SHOP-1", listed);
+  await signalled();
+  mount(await load("bakers/main.js"), { view: "ticket.context" });
+  await flush();
+  return names;
+}
+/** How often the window still redraws, once what was under way has settled. */
+const redraws = async () => {
+  await flush();
+  await flush();
+  const before = version();
+  await flush();
+  return version() - before;
+};
+const TWO = "/bb_ticket/bb_ticket/w2";
+
+// A panel that asks on every redraw, and is redrawn by asking, never rests: these hang then.
+for (const listed of [false, true]) {
+  const how = listed ? "with the server's list" : "by time";
+
+  test(`a signal during the shown ticket's first read leaves the window at rest, ${how}`, async () => {
+    const names = await panel(listed);
+    const release = holding((url) => url.includes(TWO));
+    open("SHOP-2");
+    await flush();
+    put(1, { title: "Newer", changed: iso(100) }); // the round redraws the window
+    bodies.w2.comments.push(comment("c9", 100));
+    names.push(["bb_ticket", "w1"], ["bb_comment", "c9"]);
+    await signalled();
+    expect(await redraws()).toBe(0);
+    release();
+    expect(await redraws()).toBe(0);
+    expect(tickets.getStore().cached("SHOP-2").comments).toHaveLength(2);
+    expect(tickets.getStore().staleOf("SHOP-2")).toBeNull();
+  });
+
+  test(`a first read that fails after a signal rests with its failure, ${how}`, async () => {
+    const names = await panel(listed);
+    const mend = breaking(TWO);
+    const release = holding((url) => url.includes(TWO));
+    open("SHOP-2");
+    await flush();
+    names.push(["bb_comment", "c9"]);
+    await signalled();
+    release();
+    expect(await redraws()).toBe(0);
+    expect(tickets.getStore().failureOf("SHOP-2")).not.toBeNull();
+    env.calls.length = 0;
+    await tick();
+    expect(sent()).toEqual([]);
+    mend();
+  });
+}
+
+test("comments that fail while the whole ticket is read again keep their failure until they are read", async () => {
+  bodies.w1 = { comments: [comment("c1", 0)] };
+  const names = await startListed([ticket(1)], "SHOP-1");
+  const store = tickets.getStore();
+  const mend = breaking(ONE);
+  await store.ticket("SHOP-1").catch(() => undefined);
+  mend();
+  const release = holding((url) => url.includes(ONE));
+  const retry = store.ticket("SHOP-1"); // answers as it was before the new comment
+  await flush();
+  bodies.w1.comments.push(comment("c2", 100));
+  names.push(["bb_comment", "c2"]);
+  const mendComments = breaking("/bb_comment/");
+  await signalled();
+  mendComments();
+  release();
+  await retry;
+  await flush();
+  expect(store.cached("SHOP-1").comments).toHaveLength(1);
+  expect(store.owed("SHOP-1")).toBeNull();
+  expect(store.failureOf("SHOP-1")?.message).toContain("500");
+  expect(tickets.loadError()?.message).toContain("500");
+  expect(store.isFresh("SHOP-1")).toBe(false);
+  await signalled();
+  expect(store.cached("SHOP-1").comments).toHaveLength(2);
+  expect(store.failureOf("SHOP-1")).toBeNull();
+  expect(store.isFresh("SHOP-1")).toBe(true);
+});
+
+test("an open ticket whose first read failed and that is then deleted says so", async () => {
+  const names = await startListed([ticket(1), ticket(2)], "SHOP-1");
+  const store = tickets.getStore();
+  const mend = breaking(TWO);
+  open("SHOP-2");
+  await store.ticket("SHOP-2").catch(() => undefined);
+  mend();
+  server.splice(1, 1);
+  names.push(["bb_ticket", "w2", "deleted"]);
+  for (let i = 0; i < 2; i++) {
+    await signalled();
+    expect(store.failureOf("SHOP-2")?.message).toMatch(/SHOP-2.* does not exist/);
+  }
+});
+
+test("comments asked for before one was deleted do not bring it back after a Refresh", async () => {
+  bodies.w2 = { comments: [comment("c1", 0), comment("c2", 1)] };
+  await start([ticket(1), ticket(2)], "SHOP-1");
+  const store = tickets.getStore();
+  await store.ticket("SHOP-2");
+  const release = holding((url) => url.includes("/bb_comment/"));
+  const late = store.readComments("SHOP-2");
+  await flush();
+  store.drop({ comments: ["c2"] });
+  await store.refresh();
+  release();
+  await late;
+  expect(store.cached("SHOP-2").comments.map((c: any) => c.id)).toEqual(["c1"]);
 });
