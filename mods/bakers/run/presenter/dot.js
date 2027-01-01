@@ -8,13 +8,19 @@ const ASKS = /** @type {Record<string, string>} */ ({
   auth: "Needs you to sign in",
 });
 
+/** What a blocked run asks for; null for one that is not. @param {import("../state.js").Status | null} status
+ *  @returns {string | null} */
+export const asksFor = (status) =>
+  status?.name === "blocked" ? (ASKS[status.kind ?? ""] ?? "Waits for you") : null;
+
 /** What a status says besides its name. @param {import("../state.js").Status} status @param {number} now
  *  @param {string | null | undefined} why @returns {(string | null | undefined)[]} */
-function detailsOf({ name, kind, since, seen }, now, why) {
+function detailsOf(status, now, why) {
+  const { name, since, seen } = status;
   const ago = since === null ? null : age(now - since);
   switch (name) {
     case "blocked":
-      return [ASKS[kind ?? ""] ?? "Waits for you", ago];
+      return [asksFor(status), ago];
     case "waiting":
       return [`idle for ${ago}`];
     case "unknown":

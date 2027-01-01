@@ -442,7 +442,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     await Bun.sleep(900);
   }
   /** One Esc leaves so many of the mod's overlays, and what is in front stays there. */
-  async function escape(left: number) {
+  async function leaves(left: number) {
     const front = activeChild(win.home, "center");
     xdotool("key", "Escape");
     await until(`${left} overlays after Esc`, () => open() === left);
@@ -495,7 +495,7 @@ describe.skipIf(!ON)("the tree layout", () => {
       await before();
       await Bun.sleep(700);
       await opens(how);
-      await escape(0);
+      await leaves(0);
     },
     40_000,
   );
@@ -503,8 +503,8 @@ describe.skipIf(!ON)("the tree layout", () => {
   test("Esc closes cmd-K one page deep only after it went back a page", async () => {
     await openTicket(tickets[0]);
     await opens(() => run("bakers.goto")); // the page of the tickets, over the first
-    await escape(1);
-    await escape(0);
+    await leaves(1);
+    await leaves(0);
   }, 40_000);
 
   test("Esc closes a form with a list open as a whole", async () => {
@@ -516,15 +516,15 @@ describe.skipIf(!ON)("the tree layout", () => {
     await Bun.sleep(900);
     await press("type-select");
     await boxes("type-list");
-    await escape(0);
+    await leaves(0);
   }, 40_000);
 
   test("Esc closes a menu over a form first, then the form", async () => {
     await openTicket(tickets[0]);
     await opens(() => run("bakers.new"));
     await opens(() => run("bakers.menu"));
-    await escape(1);
-    await escape(0);
+    await leaves(1);
+    await leaves(0);
   }, 40_000);
 
   test("a terminal opened over the filter keeps the keyboard after Esc", async () => {

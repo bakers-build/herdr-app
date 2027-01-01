@@ -10,7 +10,7 @@ import { keyboardAsked, openedSince, standing } from "../core/keyboard.js";
 const WISH_MS = 5000;
 
 /** Takes the keyboard once each time `by` is asked to (core/keyboard.js).
- *  @param {"tree" | "detail"} by @returns {(handle: { focus(): void }) => void} */
+ *  @param {"tree" | "detail" | "runs"} by @returns {(handle: { focus(): void }) => void} */
 export function keyboardTaker(by) {
   /** @type {number | null} */
   let done = null;
