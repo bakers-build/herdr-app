@@ -79,6 +79,7 @@ const PATCHES: Record<string, [string, string][]> = {
   "project/view/overview.js": [['.id("project-period")', at('"project-period"')]],
   // the row says in its name which button it has
   "runner/view/spaces.js": [
+    ['.id("spaces")', at('"spaces"')],
     [".id(`space-${r.runner}`)", at('"space-" + r.label + (there ? "-show" : "-open")')],
   ],
   "shell/view/head.js": [['.id("head")', at('"head"')]],
@@ -102,6 +103,7 @@ const PATCHES: Record<string, [string, string][]> = {
     [".id(`${f.name}-list`)", at('f.name + "-list"')],
   ],
   "ui/components/related.js": [[".id(groupKey(g))", at("groupKey(g)")]],
+  "ui/components/property.js": [[".id(`prop-${id}`)", at('"prop-" + id')]],
   "ui/components/list-row.js": [[".id(id)", at('id.replace(/^comment-.*/, "comment")')]],
   "ticket/view/tree.js": [
     [
@@ -429,6 +431,101 @@ describe.skipIf(!ON)("the tree layout", () => {
     xdotool("key", "Escape");
     await closes();
   }, 60_000);
+
+  /** How many overlays of the mod are open. */
+  const open = () => overlays().filter((o) => o === "bakers").length;
+  /** Opens one more overlay as a user does, and waits until it has the keyboard. */
+  async function opens(how: () => unknown) {
+    const n = open() + 1;
+    await how();
+    await until(`overlay ${n}`, () => open() === n);
+    await Bun.sleep(900);
+  }
+  /** One Esc leaves so many of the mod's overlays, and what is in front stays there. */
+  async function escape(left: number) {
+    const front = activeChild(win.home, "center");
+    xdotool("key", "Escape");
+    await until(`${left} overlays after Esc`, () => open() === left);
+    await Bun.sleep(700);
+    expect(open()).toBe(left);
+    expect(activeChild(win.home, "center")).toBe(front);
+  }
+
+  // The overlays by route; those with a terminal have tests of their own.
+  const ROUTES: [string, () => Promise<unknown>, () => unknown][] = [
+    ["dialog, a form", () => openTicket(tickets[0]), () => run("bakers.new")],
+    ["menu", () => openTicket(tickets[0]), () => run("bakers.menu")],
+    ["ticket.filter", () => openTicket(tickets[0]), () => run("bakers.filter")],
+    [
+      "ticket.field-picker",
+      async () => {
+        await openTicket(tickets[0]);
+        await press("side/properties");
+      },
+      () => press("prop-labels"),
+    ],
+    [
+      "ticket.comment",
+      async () => {
+        await openTicket(await identifierOf(server, process.env.BAKERS_E2E_TICKET ?? ""));
+        await press("side/comments");
+      },
+      () => press("comment"),
+    ],
+    [
+      "runner.spaces",
+      async () => {
+        await openProject();
+      },
+      async () => {
+        run("bakers.actions");
+        await until("the palette", () => open() === 1);
+        await Bun.sleep(900);
+        type("spaces");
+        await Bun.sleep(400);
+        xdotool("key", "Return"); // the dialog comes in place of the palette
+        await boxes("spaces");
+      },
+    ],
+    ["ticket.actions, cmd-K", () => openTicket(tickets[0]), () => run("bakers.actions")],
+  ];
+  test.each(ROUTES)(
+    "Esc closes %s",
+    async (_route, before, how) => {
+      await before();
+      await Bun.sleep(700);
+      await opens(how);
+      await escape(0);
+    },
+    40_000,
+  );
+
+  test("Esc closes cmd-K one page deep only after it went back a page", async () => {
+    await openTicket(tickets[0]);
+    await opens(() => run("bakers.goto")); // the page of the tickets, over the first
+    await escape(1);
+    await escape(0);
+  }, 40_000);
+
+  test("Esc closes a form with a list open as a whole", async () => {
+    await openTicket(tickets[0]);
+    await opens(() => run("bakers.menu"));
+    await boxes("pick-0");
+    xdotool("key", "Return"); // Edit...
+    await until("the form in place of the menu", () => open() === 1);
+    await Bun.sleep(900);
+    await press("type-select");
+    await boxes("type-list");
+    await escape(0);
+  }, 40_000);
+
+  test("Esc closes a menu over a form first, then the form", async () => {
+    await openTicket(tickets[0]);
+    await opens(() => run("bakers.new"));
+    await opens(() => run("bakers.menu"));
+    await escape(1);
+    await escape(0);
+  }, 40_000);
 
   test("a terminal opened over the filter keeps the keyboard after Esc", async () => {
     await openTicket(tickets[0]);
