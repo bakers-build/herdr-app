@@ -105,7 +105,7 @@ test("a run whose terminal is here opens it in the overlay", async () => {
     { mod: "bakers", props: { view: "ticket.run-bar", ticket: "SHOP-1" } },
     { terminal: "vps/t7" },
   ]);
-  expect(runs()).toEqual([["pane.focus", { terminal: "vps/t7" }]]);
+  expect(runs()).toEqual([]);
 });
 
 test("the bar names the ticket and its machine and offers Close", async () => {

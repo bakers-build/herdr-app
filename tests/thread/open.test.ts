@@ -56,7 +56,7 @@ test.each(["t7", "worker/t7"])(
       { mod: "bakers", props: { view: "thread.bar", thread: "a" } },
       { terminal: address },
     ]);
-    expect(runs()).toEqual([["pane.focus", { terminal: address }]]);
+    expect(runs()).toEqual([]);
   },
 );
 

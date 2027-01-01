@@ -923,6 +923,7 @@ describe.skipIf(!ON)("the tree layout", () => {
       const shown = async () => {
         await until("the overlay", () => overlays().includes("layout"));
         await Bun.sleep(900);
+        expect(overlays()).not.toContain("toast"); // Herdr tells a refused command there
         expect(activeChild(win.home, "center")).toBe("detail-ticket");
       };
       await shown();

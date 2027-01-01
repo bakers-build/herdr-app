@@ -410,10 +410,10 @@ test("K16 an overlay takes it again after 600 ms, unless a tab or a pane was ope
   expect(claim(() => tabs([], ""))).toBe(2); // the tab of then is only gone
 });
 
-test("K17 a terminal opened in an overlay of its own gets it at once", () => {
+test("K17 a terminal opened in an overlay of its own gets it from Herdr, which would refuse the mod's wish", () => {
   define("route", "x.bar", { view: class {} });
   openTerminal("x.bar", {}, "t9");
-  expect(focuses()).toEqual([["pane.focus", { terminal: "t9" }]]);
+  expect(focuses()).toEqual([]);
   expect(env.shared["bakers.focus"] ?? null).toBe(null);
 });
 

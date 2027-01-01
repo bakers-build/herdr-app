@@ -348,7 +348,7 @@ test("a click on a running thread opens its terminal in the overlay", async () =
   click(find(copy.render(), "related-b"));
   await flush(2);
   expect(env.calls.filter((c) => c.fn === "openOverlay").length).toBe(1);
-  expect(runs()).toEqual([["pane.focus", { terminal: "t8" }]]);
+  expect(runs()).toEqual([]);
 });
 
 const LATER = { created: "2099-01-01T10:00:00+00:00" };
@@ -500,7 +500,7 @@ test("the keyboard moves through headings and rows, opens a group and a terminal
   expect(lines(copy)).toEqual(["group-active", "b", "group-resolved"]);
   env.calls.length = 0;
   await press(copy, "down", "enter");
-  expect(runs()).toEqual([["pane.focus", { terminal: "t8" }]]);
+  expect(runs()).toEqual([]);
   await press(copy, "down", "right", "down");
   expect(marked(copy)).toBe("related-c");
   await press(copy, "up", "left");

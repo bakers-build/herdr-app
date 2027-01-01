@@ -2,7 +2,7 @@
 // docs/architecture.md, "The keyboard"; each has a test named after it. A hidden terminal keeps Herdr's
 // keyboard, and after an overlay Herdr gives it to nobody, so it has to be given. The others only report
 // what happened: core/front.js what is shown, core/areas.js which terminals are on screen,
-// core/overlays.js which overlay closed and how. Some of it gives the keyboard at once (K7 to K17), the
+// core/overlays.js which overlay closed and how. Some of it gives the keyboard at once (K7 to K16; at K17 Herdr does), the
 // rest is decided by decide() on a tick (K1 to K6, K18).
 //
 // The tree, the detail and the list of active runs take it themselves (ui/keyboard.js), as `bakers.keyboard` tells them.
@@ -122,7 +122,7 @@ export const giveObject = () => ask(treeShown() ? "tree" : "detail");
 /** The tree was asked for and is shown (K10). */
 export const giveTree = () => ask("tree");
 
-/** Has a pane or a terminal of the layout that is on screen take the keyboard (K9, K15, K17).
+/** Has a pane or a terminal of the layout that is on screen take the keyboard (K9, K15, K18).
  *  @param {{ pane: string } | { terminal: string }} target */
 export const focusPane = (target) => run("pane.focus", target);
 

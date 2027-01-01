@@ -45,6 +45,9 @@ async function open() {
   const opened = herdrCli(BIN, process.env, "do", "mod.open", "--name", MOD);
   if (opened.code !== 0) throw new Error(`mod.open ${MOD}: ${opened.text}`);
   await until("the modal to open", isOpen);
+  await Bun.sleep(500);
+  // Herdr tells a refused command in a toast
+  expect(herdrCli(BIN, process.env, "status").json?.overlays).not.toContain("toast");
 }
 
 describe.skipIf(!HOME || !Bun.which("xdotool"))("a thread's terminal in the modal", () => {

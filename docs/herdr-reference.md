@@ -28,7 +28,7 @@ Tried in a real window (`tests/e2e/layout.e2e.test.ts`).
 | Herdr has four key contexts: `Herdr` around the window, `Mod` around a mod's block, `Overlay` around an overlay, `Terminal` around a terminal | Which binding hears a key |
 | Esc closes an overlay through a binding in `Overlay`. An overlay with a `layout` has no `Overlay`: Esc goes to its terminal | `core/escape.js` binds Esc in `Terminal && !Input` while such an overlay is open |
 | A key that is bound cannot be unbound, only bound again; the last binding wins | The last overlay that closes binds Esc to `terminal.send_key` |
-| `pane.focus` does not know a terminal that stands only in an overlay (`no such pane`) | The bar stops its own presses, so the terminal keeps the keyboard |
+| `pane.focus` does not know a terminal that stands only in an overlay (`no such pane`, and a toast says so). The overlay gives its terminal the keyboard by itself | The mod gives it none there (K17); the bar stops its own presses, so the terminal keeps it |
 
 ## Machines (Herdr 0.1.21, herdr-core 0.1.23)
 

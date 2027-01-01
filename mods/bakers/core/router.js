@@ -2,7 +2,7 @@
 // register.js registers its routes as { view, open? }; `open` holds the route's fixed
 // openOverlay fields (kind, width, height, modal, frame, key, keep).
 import { openOverlay } from "herdr";
-import { focusPane, overlayOpens, terminalOverlay } from "./keyboard.js";
+import { overlayOpens, terminalOverlay } from "./keyboard.js";
 import { get } from "./registry.js";
 
 /**
@@ -62,7 +62,6 @@ export function openTerminal(route, params, terminal, by = null) {
       ],
     },
   });
-  terminalOverlay(id, by);
-  focusPane({ terminal });
+  terminalOverlay(id, by); // Herdr gives the terminal the keyboard itself (K17)
   return id;
 }

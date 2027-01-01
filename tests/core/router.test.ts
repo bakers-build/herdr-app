@@ -50,7 +50,7 @@ test("openRoute for an unknown route opens nothing and returns null", () => {
   expect(env.calls.filter((c: any) => c.fn === "openOverlay")).toEqual([]);
 });
 
-test("openTerminal shows a terminal below the route's bar in a modal and gives it the keyboard", () => {
+test("openTerminal shows a terminal below the route's bar in a modal, where Herdr gives it the keyboard", () => {
   registry.define("route", "gadget.bar", { view: class {} });
   expect(openTerminal("gadget.bar", { gadget: "g1" }, "vps/t7")).toBe("overlay-1");
   expect(env.calls.filter((c: any) => c.fn === "openOverlay").map((c: any) => c.args[0])).toEqual([
@@ -80,7 +80,7 @@ test("openTerminal shows a terminal below the route's bar in a modal and gives i
       },
     },
   ]);
-  expect(runs()).toEqual([["pane.focus", { terminal: "vps/t7" }]]);
+  expect(runs()).toEqual([]);
 });
 
 test("openTerminal for an unknown route opens nothing and returns null", () => {

@@ -201,7 +201,7 @@ test("a click opens the run's terminal in the overlay and leaves the middle as i
     ticket: "SHOP-2",
     terminal: "t2",
   });
-  expect(runs()).toEqual([["pane.focus", { terminal: "t2" }]]); // no layout command
+  expect(runs()).toEqual([]); // no layout command
   expect(env.shared["bakers.selected"] ?? null).toBe(null);
   expect(selected(copy)).toEqual(["active-r2"]);
   expect(fetched()).toEqual([]);

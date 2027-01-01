@@ -438,7 +438,7 @@ At once, when it happens, also while an overlay is open:
 | K14 | the terminal of the sidebar that has it is hidden, by another tab or with the side | the object |
 | K15 | with an object in front, the active tab is gone and Herdr gave the keyboard to another pane | the terminal beside the detail that had it, else the object |
 | K16 | 600 ms after an overlay opened | the overlay, unless it closed, a tab or pane was opened or chosen since, or (menus and dialogs, not the palette) it was pressed in |
-| K17 | a terminal is opened in an overlay of its own | that terminal, at once; the areas do not know it |
+| K17 | a terminal is opened in an overlay of its own | that terminal, by Herdr itself: the mod asks for nothing, as `pane.focus` refuses a terminal that stands only there and a toast would say so |
 
 On the tick too, before K2 to K6:
 
