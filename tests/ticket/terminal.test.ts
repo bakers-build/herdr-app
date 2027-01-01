@@ -303,3 +303,37 @@ test("a refused Show agent has the keyboard taken from the hidden terminal", asy
   expect(keyboardAsked()).not.toBe(null);
   expect(inPanel()).toBe("side");
 });
+
+/** Runs Execute on SHOP-41's live run while its tab Properties is in front; `during` runs before the
+ *  shell is there. */
+async function executed(during = () => {}) {
+  await ticketPanel();
+  select("SHOP-41");
+  env.terminals = [live("t7", "SHOP-41", { cwd: "/w" })];
+  env.shared["bakers.sideTab"] = { ticket: "properties" };
+  await settled();
+  const going = terminal.execute("SHOP-41");
+  during();
+  await going;
+}
+
+test("Execute shows the tab Run, and a hidden side, with its shell", async () => {
+  await executed(() => {
+    env.shared["bakers.sideHidden"] = true;
+  });
+  expect(env.shared["bakers.sideTab"]).toEqual({ ticket: "run" });
+  expect(env.shared["bakers.sideHidden"]).toBe(false);
+});
+
+test("Execute leaves the tab alone once another ticket is selected", async () => {
+  await executed(() => tabs.selectTicket("SHOP-56"));
+  expect(env.shared["bakers.sideTab"]).toEqual({ ticket: "properties" });
+});
+
+test("Execute over the terminals brings the ticket, unless the user went there meanwhile", async () => {
+  const { showTerminals, front }: any = await import("../../mods/bakers/core/front.js");
+  await executed(() => showTerminals());
+  expect(front()).toBe("terminals");
+  await terminal.execute("SHOP-41");
+  expect(front()).toBe("ticket");
+});

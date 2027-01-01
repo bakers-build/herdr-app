@@ -837,3 +837,11 @@ test("project, terminals, ticket within a tick while a tree is written: the head
     expect(shown).toBe(f.isDetail());
   }
 });
+
+test("the header hides in the same call that brings the terminals, and shows with a detail", () => {
+  env.layout = withHead("detail-ticket", false);
+  f.showTerminals();
+  expect(headRuns()).toEqual(["layout.hide"]);
+  f.showDetail("ticket");
+  expect(headRuns()).toEqual(["layout.hide", "layout.show"]);
+});

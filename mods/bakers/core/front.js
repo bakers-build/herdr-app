@@ -95,6 +95,7 @@ function show(next) {
   if (!center()) return false;
   share("bakers.front", { front: next, at: Date.now() });
   run("layout.select", { stack: CENTER, child: childOf(next) });
+  syncHead(); // not only with the next tick: its empty band would stand over the terminals until then
   return true;
 }
 

@@ -6,6 +6,7 @@
 // the ticket (ticket/exec), one of them shown.
 import { notify, terminals } from "herdr";
 import { focusTerminal, isRefused, syncAreas } from "../core/areas.js";
+import { front, isDetail, showDetail } from "../core/front.js";
 import { openTerminal } from "../core/router.js";
 import { showSide, sideShows } from "../core/side.js";
 import { herdrHas } from "../machine/state.js";
@@ -116,7 +117,9 @@ export function showAgent(id) {
   if (live) focusTerminal(live.address);
 }
 
-/** Execute: a shell in the folder of the ticket's live run, beside it in the tab Run. @param {string} id */
+/** Execute: a shell in the folder of the ticket's live run, beside it in the tab Run, which then shows:
+ *  not when another ticket was selected meanwhile, nor over the terminals the user went to since.
+ *  @param {string} id */
 export async function execute(id) {
   const run = liveRun(id);
   if (!run?.cwd)
@@ -125,7 +128,11 @@ export async function execute(id) {
       body: run ? "Herdr does not tell the folder of its run" : NO_TERMINAL,
       level: "error",
     });
-  await startShell(id, run);
+  const before = front();
+  if ((await startShell(id, run)) && selectedTicket() === id) {
+    showSide("ticket", "run");
+    if (!isDetail() && front() === before) showDetail("ticket");
+  }
   syncAreas();
 }
 

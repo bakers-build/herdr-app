@@ -120,3 +120,28 @@ test("a refused start is no message: the row and the middle say why", async () =
   await act("thread.start", "a");
   expect(env.calls.filter((c) => c.fn === "notify")).toEqual([]);
 });
+
+test("the dialog New thread marks its start: Start in the list sends no second one", async () => {
+  const { createForm }: any = await import("../../mods/bakers/thread/form/create.js");
+  const { isStartingThread }: any = await import("../../mods/bakers/thread/operations/thread.js");
+  await read([thread("a", "new")], {
+    bakers_thread_create: { uuid: "a", state: "new" },
+    bakers_thread_start: {},
+  });
+  const def = createForm({ project: "p1" });
+  await def.steps[0].run({ runner: def.fields[1].options[0], title: "Hi" });
+  const sending = def.steps[1].run({});
+  expect(isStartingThread("a")).toBe(true);
+  await Promise.all([sending, act("thread.start", "a")]);
+  expect(tools().filter(([t]) => t === "bakers_thread_start")).toHaveLength(1);
+});
+
+test("after a start the thread's own project is read, also when another one is open by then", async () => {
+  const project: any = await import("../../mods/bakers/project/state.js");
+  const { asked }: any = await import("../../mods/bakers/core/stale.js");
+  await read([thread("a", "new")], { bakers_thread_start: {} });
+  const sending = act("thread.start", "a");
+  project.openProject("p2");
+  await sending;
+  expect(asked("threads", "p1")).toBe(true);
+});

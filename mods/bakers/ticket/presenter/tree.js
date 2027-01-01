@@ -49,7 +49,8 @@ export function treeRows({ projects, records, filter, query, user, unfolded }) {
     const key = known.has(r.project) ? r.project : OTHER;
     by.set(key, [...(by.get(key) ?? []), r]);
   }
-  const resting = !q && !isActive(filter, user);
+  // the project filter alone leaves its project, whatever it lists
+  const resting = !q && !isActive({ ...filter, project: null }, user);
   const withEpics = new Set(
     resting ? records.filter((r) => r.type === EPIC && !r.closed).map((r) => r.project) : [],
   );

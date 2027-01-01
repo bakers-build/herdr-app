@@ -4,7 +4,7 @@
 import * as actions from "../commands.js";
 import { estimateText } from "../presenter/properties.js";
 import { CLOSED_REASON, fieldEditable, isClosed, RECIPES, TYPES } from "../rules.js";
-import { getStore, requestTicket } from "../store.js";
+import { getStore, ready, requestTicket } from "../store.js";
 
 /** The Edit... dialog's fields, in the web edit form's order (ticket/placement.js `edit`). */
 export const ticketEditFields = [
@@ -46,6 +46,23 @@ function editOf(p, tk) {
   if (fieldEditable(tk, "time_estimate")) throw new Error(CLOSED_REASON);
   const def = ticketEditDef(p, tk);
   return isClosed(tk) ? { ...def, fields: def.fields.slice(0, 1) } : def;
+}
+
+/** Where a field the dialog writes stands in the ticket, and its words in a refusal.
+ *  @type {Record<string, string>} */
+const WRITTEN = { time_estimate: "Estimate", parent: "Parent", type: "Type", recipe: "Recipe" };
+
+/** Refuses to write over what somebody changed since the dialog opened: the ticket is read fresh and its
+ *  fields compared with those the dialog shows. @param {string} id @param {any} shown
+ *  @param {Record<string, unknown>} fields what is to be written */
+async function unchanged(id, shown, fields) {
+  await ready();
+  const fresh = (await getStore().peek(id)).ticket;
+  const other = Object.keys(fields).filter((f) => (fresh[f] ?? null) !== (shown[f] ?? null));
+  if (!other.length) return;
+  requestTicket(id);
+  const names = other.map((f) => WRITTEN[f]).join(" and ");
+  throw new Error(`${names} changed meanwhile. Open Edit... again to see the new value.`);
 }
 
 /** @param {{ ticket: string }} p @param {any} tk */
@@ -130,6 +147,7 @@ export function ticketEditDef(p, tk) {
       {
         when: (/** @type {any} */ v) => Object.keys(changes(v).fields).length > 0,
         run: async (/** @type {any} */ v) => {
+          await unchanged(id, tk, changes(v).fields);
           await actions.setFields(id, changes(v).fields);
           requestTicket(id); // it stands although the next step fails
         },
@@ -137,7 +155,10 @@ export function ticketEditDef(p, tk) {
       },
       {
         when: (/** @type {any} */ v) => Object.keys(changes(v).terms).length > 0,
-        run: (/** @type {any} */ v) => actions.classify(id, changes(v).terms),
+        run: async (/** @type {any} */ v) => {
+          await unchanged(id, tk, changes(v).terms);
+          await actions.classify(id, changes(v).terms);
+        },
         failed: "Type and recipe not saved",
       },
     ],

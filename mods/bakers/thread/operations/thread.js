@@ -4,7 +4,7 @@ import { signal } from "../../core/signal.js";
 import { openTerminal } from "../../core/router.js";
 import { start } from "../commands.js";
 import { whyNotOpen } from "../rules.js";
-import { requestThreads, threadOf } from "../store.js";
+import { projectOfThread, requestThreads, threadOf } from "../store.js";
 import { threadTerminal } from "../terminal.js";
 
 /** Shows the thread's live terminal. Checked again here: since the row was drawn the thread may
@@ -43,8 +43,9 @@ export function isStartingThread(uuid) {
 /** Why the thread's last start was refused; null when it was not. @param {string} uuid */
 export const whyNotStarted = (uuid) => refused.get(uuid) ?? null;
 
-/** @param {string} uuid */
-export async function startThread(uuid) {
+/** Starts a thread once, whoever asks, and has its project's threads read again; a refusal is noted for the
+ *  list and thrown. @param {string} uuid @param {string} [project] its project, while it is not listed */
+export async function beginThread(uuid, project) {
   if (isStartingThread(uuid)) return;
   starting.set(uuid, null);
   refused.delete(uuid);
@@ -55,8 +56,13 @@ export async function startThread(uuid) {
   } catch (e) {
     starting.delete(uuid);
     refused.set(uuid, classify(e)?.message ?? String(e));
+    throw e;
   } finally {
     signal();
-    requestThreads();
+    requestThreads(project ?? projectOfThread(uuid) ?? undefined);
   }
 }
+
+/** The same for a button: the list and the middle say why it was refused.
+ *  @param {string} uuid @param {string} [project] */
+export const startThread = (uuid, project) => beginThread(uuid, project).catch(() => undefined);

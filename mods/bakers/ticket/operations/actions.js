@@ -10,6 +10,13 @@ import { activeRun, CLOSED_REASON, fieldEditable, fieldValue, isClosed } from ".
  *   action?: any[] }} TicketAction
  */
 
+/** What can be done with an origin: one that is no web address is words to read and copy.
+ *  @param {string} origin @returns {TicketAction} */
+const originAction = (origin) =>
+  /^https?:\/\//.test(origin)
+    ? { key: "origin", label: "Open origin", action: ["web.open", origin] }
+    : { key: "origin", label: `Copy origin: ${origin}`, action: ["copy", origin] };
+
 /**
  * @param {{ ticket: any, runs: any[] }} detail
  * @param {string | null} showReason why Show agent cannot run (runReason), null when it can
@@ -82,18 +89,13 @@ export function ticketActions(detail, showReason) {
     {
       key: "blockers",
       label: "Blocked by...",
-      reason: closed,
-      action: ["ticket.pick", id, "blocked_by", fieldValue(tk, "blocked_by")],
+      // what blocks a closed ticket can only be read
+      reason: tk.blockedBy?.length ? null : closed,
+      action: closed
+        ? ["ticket.blockers", id]
+        : ["ticket.pick", id, "blocked_by", fieldValue(tk, "blocked_by")],
     },
-    ...(/^https?:\/\//.test(tk.origin ?? "")
-      ? [
-          {
-            key: /** @type {const} */ ("origin"),
-            label: "Open origin",
-            action: ["web.open", tk.origin],
-          },
-        ]
-      : []),
+    ...(tk.origin ? [originAction(tk.origin)] : []),
     ...(closed
       ? []
       : [

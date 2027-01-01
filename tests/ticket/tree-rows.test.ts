@@ -167,3 +167,9 @@ test("a project with nothing open but epics stays in the tree, to reach its over
   expect(short({ more, filter: { label: "ui" } })).toEqual([]);
   expect(short({ more, query: "shop" })).toEqual(["▸ shop 0"]);
 });
+
+test("the project filter keeps a project that has only epics", () => {
+  const more = { records: [ticket("NIL-1", "p3", "working", { type: "epic" })] };
+  expect(short({ filter: { project: "p3" }, more })).toEqual(["▸ empty 0"]);
+  expect(short({ filter: { project: "p3", label: "ui" }, more })).toEqual([]);
+});

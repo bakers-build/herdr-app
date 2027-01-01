@@ -61,7 +61,7 @@ export async function sendConversations() {
         });
         return signal();
       }
-      await startThread(w.thread); // refused, the thread stays and offers Start
+      await startThread(w.thread, project); // refused, the thread stays and offers Start
     }),
   );
 }

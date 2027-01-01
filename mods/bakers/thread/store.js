@@ -62,6 +62,13 @@ export function threadOf(uuid) {
   return null;
 }
 
+/** The project a thread is listed in. @param {string} uuid @returns {string | null} */
+export function projectOfThread(uuid) {
+  for (const [project, { threads }] of entries)
+    if (threads.some((t) => t.uuid === uuid)) return project;
+  return null;
+}
+
 /** Whether the threads were read, and why the last read failed. @param {string} project */
 export function stateOf(project) {
   const { loaded, error } = entries.get(project) ?? { loaded: false, error: null };
@@ -81,10 +88,9 @@ export function labelsOf(project) {
   return { labels: l.labels, error: l.error, loaded: l.loaded };
 }
 
-/** Asks for a read of the open project's threads, and again for the labels and the reasons that could not
- *  be read; the window's tasks do it. */
-export function requestThreads() {
-  const project = selectedProject();
+/** Asks for a read of a project's threads, else the open one's, and again for the labels and the reasons
+ *  that could not be read; the window's tasks do it. @param {string | null} [project] */
+export function requestThreads(project = selectedProject()) {
   if (!project) return;
   const l = labels.get(project);
   if (l?.error) l.due = true;

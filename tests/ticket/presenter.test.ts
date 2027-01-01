@@ -267,8 +267,22 @@ test("Blocked by... opens the picker on what blocks it; Open origin is there onl
     label: "Open origin",
     action: ["web.open", "https://x.example/1"],
   });
-  for (const origin of [null, "Support call", "file:///etc"])
-    expect(by({ origin }, "origin")).toBeUndefined();
+  expect(by({ origin: null }, "origin")).toBeUndefined();
+  for (const origin of ["Support call", "file:///etc"])
+    expect(by({ origin }, "origin")).toMatchObject({
+      label: `Copy origin: ${origin}`,
+      action: ["copy", origin],
+    });
+});
+
+test("what blocks a closed ticket can still be read, not changed", () => {
+  const by = (o: any): any =>
+    ticketActions(withRuns({ state: "done", ...o }), null).find((x: any) => x.key === "blockers");
+  expect(by({ blockedBy: [{ uuid: "u7", identifier: "SHOP-7" }] })).toMatchObject({
+    reason: null,
+    action: ["ticket.blockers", "SHOP-41"],
+  });
+  expect(by({}).reason).not.toBe(null);
 });
 
 test("ticketActions: frozen gives Unfreeze and no restart; no active run and no terminal give reasons", () => {

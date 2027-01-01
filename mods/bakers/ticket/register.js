@@ -124,7 +124,10 @@ export function register() {
     order: 0,
     label: "New ticket",
     keys: "cmd-shift-N",
-    of: () => ({ action: ["form.open", "create"], reason: null }),
+    of: (/** @type {string} */ project) => ({
+      action: ["form.open", "create", { project }],
+      reason: null,
+    }),
   });
   // the tabs beside the ticket; Run is the live terminal's block, else the earlier runs
   define("route", "ticket.runs", { view: Runs });
@@ -200,6 +203,16 @@ export function register() {
   define("action", "ticket.pick", {
     run: (/** @type {string} */ ticket, /** @type {string} */ field, /** @type {any} */ base) =>
       openRoute("ticket.field-picker", { ticket, field, base }),
+  });
+  define("action", "ticket.blockers", {
+    run: (/** @type {string} */ id) =>
+      openMenu(
+        (getStore().cached(id)?.ticket?.blockedBy ?? []).map((/** @type {any} */ b) => ({
+          label: [b.identifier, b.title].filter(Boolean).join(" · "),
+          action: ["ticket.open", b.identifier],
+          disabled: !b.identifier, // one the reader may not see has none
+        })),
+      ),
   });
   define("action", "ticket.classify", { run: classify });
   define("action", "ticket.labels", { run: labels });

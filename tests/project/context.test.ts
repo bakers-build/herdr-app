@@ -156,6 +156,16 @@ test("Properties without a project says so; R there reads the project again", as
   expect(environmentReads()).toBe(before + 1);
 });
 
+test("R in Properties also reads the runners again", async () => {
+  const copy = await opened();
+  const reads = () => fetched().filter((u) => u.includes("/bb_conductor/")).length;
+  const before = reads();
+  key(copy.side(), "r");
+  await flush();
+  await runners.serveRequested();
+  expect(reads()).toBeGreaterThan(before);
+});
+
 test("Properties: repository, default branch and the environments; no runners, no tickets", async () => {
   const copy = await opened();
   const root = copy.side();

@@ -239,3 +239,26 @@ test("a created ticket is asked for before it is selected, and is the only one r
   await store.serveRequested();
   expect(ticketReads()).toEqual(["u58"]);
 });
+
+/** Sends the form Edit..., opened before somebody set the estimate to 999 minutes. */
+async function editedLate(values: any) {
+  await shop();
+  const def = await ticketEditForm(SHOP);
+  let r: any;
+  await withRead({ time_estimate: 999 * 60 }, async () => {
+    const state = new FormState(def);
+    Object.assign(state.values, values);
+    r = await submit(def, state);
+  });
+  return r;
+}
+
+test("Edit... refuses a field somebody changed since it opened", async () => {
+  expect((await editedLate({ estimate: "2h" })).ok).toBe(false);
+  expect(tools()).toEqual([]);
+});
+
+test("Edit... saves one field although another one was changed meanwhile", async () => {
+  expect((await editedLate({ type: "chore" })).ok).toBe(true);
+  expect(tools()).toEqual([["bakers_ticket_classify", { ticket: "SHOP-41", type: "chore" }]]);
+});

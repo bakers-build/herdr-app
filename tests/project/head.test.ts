@@ -52,7 +52,7 @@ test("New ticket and New thread, then Open on the web", async () => {
   expect(items.map((i: any) => i.label)).toEqual(["New ticket", "New thread", "Open on the web"]);
   expect(items.map((i: any) => i.keys ?? null)).toEqual(["cmd-shift-N", null, null]);
   expect(items.map((i: any) => Boolean(i.separator))).toEqual([false, false, true]);
-  expect(items[0].action).toEqual(["form.open", "create"]);
+  expect(items[0].action).toEqual(["form.open", "create", { project: "p1" }]);
   expect(items[1].action).toEqual(["thread.new", "p1"]);
   env.calls.length = 0;
   await perform(items[2].action);
