@@ -68,7 +68,7 @@ const PATCHES: Record<string, [string, string][]> = {
   "project/view/context.js": [
     ['.id("project-panel")', at('"project-panel"')],
     [
-      'button("project-more", "...", () => openMenu(moreItems(uuid)), { h: 24, px: 0 })',
+      'button("project-more", "...", () => openMenu(moreItems(uuid)), { ...small, px: 0 })',
       at('"project-more"'),
     ],
   ],
