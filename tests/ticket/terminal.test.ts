@@ -378,3 +378,18 @@ test("Execute of another ticket leaves what the user went to meanwhile", async (
   expect(tabs.selectedTicket()).toBe("SHOP-7");
   expect(env.shared["bakers.sideTab"]).toEqual({ ticket: "properties" });
 });
+
+test("Execute over the terminals leaves another tab the user went to meanwhile", async () => {
+  const { showTerminals, front }: any = await import("../../mods/bakers/core/front.js");
+  await ticketPanel();
+  select("SHOP-41");
+  env.terminals = [live("t9", "SHOP-56", { cwd: "/w" })];
+  await settled();
+  showTerminals();
+  const going = terminal.execute("SHOP-56");
+  const tab = { id: "t1", name: "zsh", index: 2, active: true };
+  env.spaces = env.spaces.map((s: any) => ({ ...s, tabs: [{ ...s.tabs[0], active: false }, tab] }));
+  await going;
+  expect(front()).toBe("terminals");
+  expect(tabs.selectedTicket()).toBe("SHOP-41");
+});

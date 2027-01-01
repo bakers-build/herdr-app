@@ -7,6 +7,7 @@
 import { notify, terminals } from "herdr";
 import { focusTerminal, isRefused, syncAreas } from "../core/areas.js";
 import { front } from "../core/front.js";
+import { standing } from "../core/keyboard.js";
 import { openTerminal } from "../core/router.js";
 import { openObject, showSide, sideShows } from "../core/side.js";
 import { herdrHas } from "../machine/state.js";
@@ -117,8 +118,11 @@ export function showAgent(id) {
   if (live) focusTerminal(live.address);
 }
 
-/** What the user is on: what is in front, the selected ticket and the open object. */
-const place = () => JSON.stringify([front(), selectedTicket(), openObject()]);
+/** What the user is on: what is in front, the active tab of Herdr's, the selected ticket and the open object. */
+const place = () => {
+  const open = openObject();
+  return JSON.stringify([front(), standing().tab, selectedTicket(), open?.kind, open?.id]);
+};
 
 /** Execute: a shell in the folder of the ticket's live run, beside it in the tab Run. The ticket then opens
  *  there, also when another one was open; not when the user went elsewhere since.

@@ -58,7 +58,11 @@ const WRITTEN = { time_estimate: "Estimate", parent: "Parent", type: "Type", rec
 async function unchanged(id, shown, fields) {
   await ready();
   const fresh = (await getStore().peek(id)).ticket;
-  const other = Object.keys(fields).filter((f) => (fresh[f] || null) !== (shown[f] || null));
+  const same = (/** @type {any} */ a, /** @type {any} */ b) => (a || null) === (b || null);
+  // what it is to become is no conflict: the answer to an earlier try may have been lost
+  const other = Object.keys(fields).filter(
+    (f) => !same(fresh[f], shown[f]) && !same(fresh[f], fields[f]),
+  );
   if (!other.length) return;
   requestTicket(id);
   const names = other.map((f) => WRITTEN[f]).join(" and ");

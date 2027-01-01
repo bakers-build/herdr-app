@@ -312,3 +312,7 @@ test("Edit... sends a saved estimate once, also when the refused type is taken b
   expect((await editedAgain({ type: "bug" })).ok).toBe(true);
   expect(tools()).toEqual([]);
 });
+
+test("Edit... sent again after its answer was lost takes its own value for no conflict", async () => {
+  expect((await editedLate({ estimate: "2h" }, { time_estimate: 7200 })).ok).toBe(true);
+});
