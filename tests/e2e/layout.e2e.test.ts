@@ -1010,7 +1010,10 @@ describe.skipIf(!ON)("the tree layout", () => {
     run("terminal.kill", { terminal });
   }, 40_000);
 
+  // Started again: Herdr takes Tab for itself then, and not right after an installation.
   test("Execute from cmd-K on a ticket that is not open opens it on its shell", async () => {
+    await close();
+    await start();
     const agent = recorder("executing-other");
     const labels = { "bakers.ticket": tickets[1], "bakers.run": "11" };
     const terminal = startTerminal(win, labels, agent.argv);
@@ -1035,7 +1038,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     const [shell] = terminalsIn(win.home, "run-stack").filter((t) => t !== terminal);
     run("terminal.kill", { terminal: shell });
     run("terminal.kill", { terminal });
-  }, 40_000);
+  }, 60_000);
 
   test("another period of a project's figures is read after the menu closed", async () => {
     const figures = (period: string) => () => readShared(win.home)[`${PROBE}-figures`] === period;

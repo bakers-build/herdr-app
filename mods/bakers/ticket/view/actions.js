@@ -62,6 +62,11 @@ function filter(rows, q) {
     .map((x) => x.r);
 }
 
+/** Once Herdr was started anew it takes Tab to go to its next field, before any listener hears it, and the
+ *  palette is deaf. In this key context around the field Tab is the palette's: the later binding wins. */
+const PALETTE = "BakersPalette";
+const TAB = "bakers.palette.tab";
+
 /** How far outside the palette a press still lands on the frame Herdr draws around a window. */
 const FRAME_PX = 8;
 
@@ -109,6 +114,7 @@ export default class Actions {
   /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
     this.handle = cx.focus_handle();
+    cx.bind_keys([{ keystroke: "tab", action: TAB, context: `${PALETTE} > Input` }]);
     const p = /** @type {any} */ (props()) ?? {};
     const id = p.ticket ?? null;
     this.stack = [{ page: "root", id, input: this.field("root") }];
@@ -433,6 +439,13 @@ export default class Actions {
     this.moved = true;
   }
 
+  /** Opens the actions of the highlighted ticket, on Tab and Right; false on any other row. @param {any} cx */
+  ticketActions(cx) {
+    const id = this.hotRow()?.ticket?.id;
+    if (id) this.push({ page: "ticket", id }, cx);
+    return Boolean(id);
+  }
+
   /** @returns {Row | undefined} the highlighted row, built afresh */
   hotRow() {
     return this.sections()
@@ -564,6 +577,10 @@ export default class Actions {
         .rounded(radius.sm) // as its frame, which a square ground would cover at the corners
         .map(type.body)
         .track_focus(this.handle)
+        .key_context(PALETTE)
+        .on_action(TAB, (_e, cx) => {
+          if (this.ticketActions(cx)) cx.notify();
+        })
         .on_size_change(() => {
           if (this.mounted) return;
           this.mounted = true;
@@ -590,10 +607,8 @@ export default class Actions {
           } else if (e.key === "down") this.move(1);
           else if (e.key === "up") this.move(-1);
           else if (e.key === "enter") this.choose(cx);
-          else if (e.key === "tab" || e.key === "right") {
-            const r = this.hotRow();
-            if (!r?.ticket) return;
-            this.push({ page: "ticket", id: r.ticket.id }, cx);
+          else if (e.key === "right") {
+            if (!this.ticketActions(cx)) return;
           } else if (e.key === "backspace" && !this.input.value() && this.pop()) {
             // went back a page
           } else return;

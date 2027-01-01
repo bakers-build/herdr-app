@@ -68,6 +68,19 @@ function rows(root: any): string[] {
 }
 
 const row = (root: any, id: string) => find(root, id);
+/** Tab as Herdr hands it on: no key listener hears it, only the action bound to it in the palette. */
+function tab(copy: any) {
+  const bound: any = env.calls
+    .filter((c) => c.fn === "bind_keys")
+    .flatMap((c) => c.args[0] as any[])
+    .find((b) => b.keystroke === "tab");
+  const root = find(copy.render(), "actions") as any;
+  expect(bound?.context).toBe(`${root.calls.key_context?.[0]} > Input`);
+  root.all.on_action.find(([name]: any) => name === bound.action)[1](
+    { action: bound.action },
+    cx(),
+  );
+}
 const opened = () => env.calls.filter((c) => c.fn === "openOverlay").map((c) => c.args[0] as any);
 const closed = () => env.calls.filter((c) => c.fn === "closeOverlay").map((c) => c.args[0]);
 
@@ -251,7 +264,7 @@ test("Tab on a ticket opens its actions page; Backspace in the empty field goes 
   const copy = await palette();
   copy.inner.input.type("shop-56");
   expect(texts(copy.render())).toContain("↵ Open ticket · Tab Actions · Esc Close");
-  key(copy.render(), "tab");
+  tab(copy);
   await flush();
   const root = copy.render();
   expect(texts(find(root, "actions-target"))).toContain("SHOP-56");
@@ -609,7 +622,7 @@ test("Blocked by... of a closed ticket only the search found lists what blocked 
   copy.inner.input.type("shop-38");
   fireTimers(200);
   await flush();
-  key(copy.render(), "tab");
+  tab(copy);
   await flush();
   env.calls.length = 0;
   click(row(copy.render(), "action-blockers"));
@@ -622,7 +635,7 @@ test("Execute of a ticket the palette found opens it on the tab Run with its she
   env.terminals = [live("t9", "SHOP-56", { cwd: "/w" })];
   const copy = await palette();
   copy.inner.input.type("shop-56");
-  key(copy.render(), "tab");
+  tab(copy);
   await flush();
   click(row(copy.render(), "action-execute"));
   await flush();
@@ -634,4 +647,12 @@ test("Execute of a ticket the palette found opens it on the tab Run with its she
 test("the palette's ground is round as its frame, so nothing shows outside the corners", async () => {
   const root = (await palette()).render();
   expect(find(root, "actions")?.calls.rounded).toEqual([7]);
+});
+
+test("Tab on a row that is no ticket leaves the palette as it is", async () => {
+  const copy = await palette();
+  copy.inner.input.type("change state");
+  tab(copy);
+  expect(copy.inner.input.value()).toBe("change state");
+  expect(closed()).toEqual([]);
 });
