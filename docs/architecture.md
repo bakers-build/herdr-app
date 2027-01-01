@@ -815,11 +815,12 @@ words. `run/status.js` decides it, `run/state.js` reads what it takes, `run/pres
 | `waiting` | the terminal rests (`idle` or `done`) for more than 10 minutes | yellow pause sign | *Waiting · idle for 12m* |
 | `unknown` | it runs, and there is no live terminal here, or one that reports nothing | grey hollow ring | *Unknown · No live run terminal* |
 | `working` | the terminal reports `working` | green disc with a growing ring | *Working* |
-| `starting` | it is `claimed` and has no terminal yet | three grey points | *Starting* |
+| `starting` | it is `claimed`, and its terminal is not there yet or reports nothing | three grey points | *Starting* |
 | `idle` | the terminal rests for up to 10 minutes, or nobody knows since when | green ring with a core | *Idle* |
 
 - **Which terminal** is a run's: those with the label of its ticket or thread whose `bakers.run` is its number. One
-  that an earlier run left is not this run's; one without a number, from an older bakers, counts for any.
+  that an earlier run left is not this run's; one without a number, from an older bakers, or while a run's own number is unknown,
+  counts for the newest active run.
 - **`blocked` needs no run.** The agent's own report counts while the server shows no active run. Apart from that
   a dot is there only for an active run, and for a thread only while it is `running`.
 - **The words of `blocked`** follow the report's `kind`: *Asks for permission*, *Asked a question*, *Needs you to sign
@@ -829,7 +830,8 @@ words. `run/status.js` decides it, `run/state.js` reads what it takes, `run/pres
   afterwards, so it counts only when it is new, as after a restart of Herdr; the look at which the change was seen.
 - **The watcher** `run.watch` compares the labelled terminals every 500 ms. That is local data and sends nothing. It
   signals when a status changed or a rest passed 10 minutes, so every view with a dot follows without a timer of
-  its own. A terminal that is gone is remembered for ten looks, since a machine may drop for a moment.
+  its own. A terminal that is gone is remembered while its machine is away, and for ten looks
+  after that, since Herdr calls a machine ready a moment before it lists its terminals.
 - **One terminal of several.** `runTerminal` (`ticket/terminal.js`) prefers the one that reports `blocked`, so the
   header, Show agent (G) and the run area are about the same agent.
 - The mod posts no toast for it: Herdr posts its own.

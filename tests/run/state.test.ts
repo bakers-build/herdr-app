@@ -73,6 +73,18 @@ describe("since when an agent rests", () => {
     expect(statusAt(T0 + MIN)).toMatchObject({ name: "waiting", since: T0 - 11 * MIN });
   });
 
+  test("a machine Herdr no longer lists is away too", () => {
+    const vps = { ...term("idle"), address: "vps/t7" };
+    const here = { name: null, layout: "ready" };
+    env.machines = [here, { name: "vps", layout: "ready" }];
+    seenAt(T0, vps);
+    env.machines = [here];
+    for (let i = 1; i <= 20; i++) seenAt(T0 + i * 500);
+    env.machines = [here, { name: "vps", layout: "ready" }];
+    seenAt(T0 + 11 * MIN, vps);
+    expect(statusAt(T0 + 11 * MIN)).toMatchObject({ name: "waiting", since: T0 });
+  });
+
   test("after a restart of Herdr the time herdr-core kept counts", () => {
     seenAt(T0, term("idle", { status_ms: T0 - 11 * MIN }));
     expect(statusAt(T0)).toMatchObject({ name: "waiting", since: T0 - 11 * MIN });

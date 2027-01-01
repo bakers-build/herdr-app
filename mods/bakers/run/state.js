@@ -91,13 +91,18 @@ export function statusOfRuns(runs, its, now = Date.now()) {
 
 /** Remembers since when each terminal's agent does what it does. @param {any[]} live @param {number} now */
 function remember(live, now) {
-  const away = machines()
-    .filter((m) => m.name !== null && m.layout !== "ready")
+  const ready = machines()
+    .filter((m) => m.layout === "ready")
     .map((m) => m.name);
+  /** Whether its computer could tell of it, were it there. @param {string} address */
+  const reached = (address) => {
+    const machine = machineIn(address);
+    return machine === null || ready.includes(machine);
+  };
   const there = new Set(live.map((t) => t.address));
   for (const [address, entry] of memory) {
     if (there.has(address)) continue;
-    entry.gone = away.includes(machineIn(address)) ? 0 : entry.gone + 1;
+    entry.gone = reached(address) ? entry.gone + 1 : 0;
     if (entry.gone > GONE_LOOKS) memory.delete(address);
   }
   for (const t of live) {
