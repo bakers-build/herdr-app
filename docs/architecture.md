@@ -77,11 +77,19 @@ mods/bakers/
   fonts/     no code            the web's fonts with their licenses; Herdr loads them from here
   themes/    no code            Herdr's two themes, generated; the installer copies them
 
+  run/       module             a run: of a ticket or a thread, and what state it is in
+    register.js                   the window task run.watch
+    model.js                      its shape, the mapping from JSON:API, which one is active
+    status.js                     the six statuses: which one a run has, and the most urgent of several
+    state.js                      its live terminals by their labels, since when they rest, the status of
+                                  a ticket's or thread's runs, the watcher's look
+    presenter/dot                 a status in words
+
   ticket/    module
     register.js                   what the module puts in the registry (see below)
-    model.js                      the Ticket, Run, Comment shapes (JSDoc) and the mapping from
+    model.js                      the Ticket and Comment shapes (JSDoc) and the mapping from
                                   JSON:API entities
-    rules.js                      what a ticket means: closed, its active run, since when,
+    rules.js                      what a ticket means: closed, since when it runs,
                                   whose runners its active runs are on, whether it waits for its
                                   runner
     repository.js                 reads (JSON:API): open tickets, their active runs, one ticket,
@@ -103,14 +111,13 @@ mods/bakers/
     terminal.js                   a ticket's live run terminal, its area in the panel, the overlay
     exec.js                       Execute: a shell beside the run (`hc run --bg`), found again
                                   by its labels, ordered by opened
-    needs.js                      whether a ticket needs you, and why: its run terminal says so
     watch.js                      the window task that has a ticket read when a terminal of its
                                   run starts, ends or stops working
     window.js                     the window task that loads the tickets once and keeps the My
                                   runs count
     presenter/                    view modes, one ticket → props: full, context, search, counts;
                                   tree (the sidebar's rows), filter (its menu in words and how many kinds are on), runs (a
-                                  project's), runner, spaces (its rows in the modal Spaces), field/agent-line
+                                  project's), runner, spaces (its rows in the modal Spaces), dot (its run's status)
     list/                         list definitions: my-runs, open, closed;
                                   index (lookup, empty text)
     form/                         form definitions: comment, edit, confirm (state, freeze,
@@ -217,13 +224,13 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `side.tab` | e.g. `threads`, `runs`, `run`, `properties` | `{ of, order, label(id), count?(id), route, shown?(id), child?(id) }`: a tab beside an open object of the kind `of`; `count` is its badge, none for 0; `route` is drawn below the tabs, unless `child(id)` names another child of the panel's stack (`run`: the live terminal) | `thread`, `ticket`, `project` (`project-properties`) |
 | `layout.area` | `ticket.run`, `thread.main` | `{ label, stack, parent, column?(), fixed?, want() }`: a place in the layout for live terminals (`core/areas.js`) | `ticket`, `thread` |
 | `project.action` | `new-ticket`, `new-thread`, `web` | `{ order, label, keys?, separator?, of(uuid) → { action, reason } }`: an entry of the open project's Actions menu, which performs `action`; with a `reason` (else null) it is off and says it | `ticket`, `thread`, `project` |
-| `project.stats` | `ticket` | `{ open(project) → number, dot(tickets) → RowDot \| null }`: what a project's overview asks of its tickets: how many are open, and the strongest run dot of several | `ticket` |
+| `project.stats` | `ticket` | `{ open(project) → number, dot(tickets) → RowDot \| null }`: what a project's overview asks of its tickets: how many are open, and the dot of the most urgent one of several | `ticket` |
 | `project.refresh` | `runners` | `{ run(project) }`: what R on the open project has read besides the project itself | `runner` |
 | `spaces.of` | `project`, `ticket` | `{ title(id), rows(id) → SpaceRow[], empty(id), controls, read?(id, first), failed?(id), opening?(id) }`: the rows of the modal Spaces for one kind of object (`runner/presenter/spaces.js`); `empty` says why there is none; with `controls` a row also starts, stops and sets up its runner; `read` has the object read when what is known of it is old, as the modal opens (`first`) and after every change; `failed` says why that read failed; `opening` runs before a space is made or shown, not when it is refused | `runner`, `ticket` |
 | `palette.rows` | e.g. `runner.start`, `machine.include`, `shell.spaces` | `{ group?, rows(query) → { key, label, reason?, action }[] }`: rows of the actions palette under `group`, else under Bakers | `runner`, `machine`, `shell` |
 | `status.item` | e.g. `ticket` | `{ order, route }` | `ticket` |
 | `reads` | `ticket`, `thread`, `project` (only the one in front, on Refresh) | `{ types, onScreen(type), stale(type, full), read({ full, types, changed }), drop(gone), behind(), one(type, id, { full }), failed(e) }`: what a module reads of its types when something is stale; `onScreen`: whether a view shows them, else `stale` only marks them; `read`: what changed (`changed`: the uuids by type, null: ask by time), or everything when `full`; `drop`: the entries deleted on the server; `behind`: the types whose last read failed; `one`: a single entry; `failed`: a read that did not succeed in time or was refused (see Who loads, and when) | `ticket`, `thread` |
-| `window.task` | `ticket.refresh`, `ticket.leftover`, `ticket.watch`, `runner.load`, `runner.requested`, `runner.jobs`, `runner.signal.start`, `runner.signal`, `machine.follow`, `machine.adds`, `thread.opened`, `thread.watch`, `shell.front`, `shell.reads`, `shell.asked`, `shell.areas` | `{ every?, run(cx) }`: run when the status block starts and then every `every` ms; without `every` only once (`ticket.refresh`, `runner.signal.start`, `shell.asked`) | `ticket`, `runner`, `machine`, `thread`, `shell` |
+| `window.task` | `ticket.refresh`, `ticket.leftover`, `ticket.watch`, `runner.load`, `runner.requested`, `runner.jobs`, `runner.signal.start`, `runner.signal`, `run.watch`, `machine.follow`, `machine.adds`, `thread.opened`, `thread.watch`, `shell.front`, `shell.reads`, `shell.asked`, `shell.areas` | `{ every?, run(cx) }`: run when the status block starts and then every `every` ms; without `every` only once (`ticket.refresh`, `runner.signal.start`, `shell.asked`) | `ticket`, `runner`, `run`, `machine`, `thread`, `shell` |
 | `command` | a key command's name (`goto`, `new`, `tickets`, `panel`, `open`, `actions`, `project`) | `{ label?, run(arg, ctx) }`: `arg` is the text after the name, `ctx = { width, left }` (the status bar width, the x of its left edge); a command with a `label` is listed in the actions palette, in registry order | `ticket`, `project` (`project:<uuid>`, a toast's click) |
 | `tabs.decorate` | none today | `{ decorate(tab, info) → { label?, dot? } \| null }`: `info = { kind, key, rest }` (`kind`, `key` and `rest` are null on a plain tab); `dot` is a theme token | none |
 | `tabs.panel` | panel child id (`files`, `changes`) | `{ order, label, bordered, enabled?() }`: the panel's children while Herdr's tabs are in front | `shell` |
@@ -583,7 +590,7 @@ message says how it ended.
 `tests/architecture.test.ts` checks, one test each:
 
 1. **The mod is `main.js`, the framework and the modules.** The top level is `core`, `form`,
-   `list`, `machine`, `main.js`, `mod.json`, `project`, `runner`, `shell`, `thread`, `ticket`, `ui`.
+   `list`, `machine`, `main.js`, `mod.json`, `project`, `run`, `runner`, `shell`, `thread`, `ticket`, `ui`.
 2. **The framework never imports a module, and its layers point down.** core ← form, list ←
    ui. The logic (core, form, list) never imports ui.
 3. **Module logic draws nothing: no gpui, no ui, no views.** Model, rules, repository,
@@ -600,7 +607,7 @@ message says how it ended.
 8. **Only `core/router.js` opens a bakers overlay.** No other file calls `openOverlay` with
    `mod: "bakers"`; they call `openRoute`.
 9. **No `routes.js` exists.** Routes are defined in `register.js`.
-10. **The framework names no module,** not even in strings or comments.
+10. **The framework names no module,** not even in strings or comments. `run` is left out: the word is an everyday one.
 11. **The shell imports no other module.** It draws what they contribute through the registry.
 12. **One registry.** No file other than `core/registry.js` exports `define…` or `register…`,
     except each `register.js` (`register`) and `main.js` (`registerAll`). `define(` is called
@@ -773,6 +780,9 @@ move; that is a redraw and sends nothing.
 - `follow(cx, fn)` is a copy's loop: after each change it runs `fn`, which does what the change asks of
   this copy, and redraws. The tree, the middle, the tabs beside it and the status block follow. What
   `fn` throws is told once in a toast and does not end the loop.
+- **Herdr's terminals.** When the status of a terminal changes, Herdr draws every view that read `terminals()` again
+  by itself, without a signal. Time that passes does not: for that, and for what a view keeps from an earlier
+  drawing, `run.watch` signals. `poll(cx, look)` is a copy's own look at what neither tells.
 - **Asking.** `invalidate()` and `invalidate(type, id)` only note the wish and signal. The window task
   `shell.asked`, the tree or the open ticket, whichever wakes first, has it read (`serveIn`). A type alone does not
   signal: nothing on screen has changed yet, and `shell.reads` finds it.
@@ -793,17 +803,35 @@ move; that is a redraw and sends nothing.
 One-time timers do the rest: a page of Recently closed fails 30 s after it was asked for, and a
 field's note goes after 10 s.
 
-### Where "needs you" comes from
+### Where a run's status comes from
 
-A ticket needs you while a live terminal labelled with it reports `blocked`. herdr-core is the only
-source; no ticket state, label or comment counts. `needsYou` (`ticket/needs.js`) reads it from
-`terminals()` when a view draws, so it comes and goes with the agent's own report, without a request.
-- The row's reason follows the report's `kind`: *Asks for permission*, *Asked a question*, *Needs you
-  to sign in*, else *Waits for you*. The ticket's header names the run's agent: "Claude Code needs you",
-  "Codex needs you" ("The agent needs you" while the server shows no run), with the time since when Herdr knows it
-  (`agents()`).
-- With several live terminals of one ticket, `runTerminal` (`ticket/terminal.js`) prefers the one
-  that reports `blocked`, so the header, Show agent (G) and the run area are about the same agent.
+Only a run has a status. A ticket, a thread and an epic show the most urgent one of their runs, as a dot and its
+words. `run/status.js` decides it, `run/state.js` reads what it takes, `run/presenter/dot.js` has the words and
+`ui/components/dot.js` the marks. The most urgent first:
+
+| status | the run is active, and | mark | under the pointer |
+|---|---|---|---|
+| `blocked` | its terminal reports `blocked` | red disc | *Blocked · Asked a question · 5m* |
+| `waiting` | the terminal rests (`idle` or `done`) for more than 10 minutes | yellow pause sign | *Waiting · idle for 12m* |
+| `unknown` | it runs, and there is no live terminal here, or one that reports nothing | grey hollow ring | *Unknown · No live run terminal* |
+| `working` | the terminal reports `working` | green disc with a growing ring | *Working* |
+| `starting` | it is `claimed` and has no terminal yet | three grey points | *Starting* |
+| `idle` | the terminal rests for up to 10 minutes, or nobody knows since when | green ring with a core | *Idle* |
+
+- **Which terminal** is a run's: those with the label of its ticket or thread whose `bakers.run` is its number. One
+  that an earlier run left is not this run's; one without a number, from an older bakers, counts for any.
+- **`blocked` needs no run.** The agent's own report counts while the server shows no active run. Apart from that
+  a dot is there only for an active run, and for a thread only while it is `running`.
+- **The words of `blocked`** follow the report's `kind`: *Asks for permission*, *Asked a question*, *Needs you to sign
+  in*, else *Waits for you*. `unknown` says why there is no terminal here (`runReason`, `whyNotOpen`).
+- **Since when it rests** is the first that is known of: what Herdr's `agents()` says, which lists only terminals with a
+  pane; herdr-core's own time (`status_ms`), which Herdr 0.1.21 reads once as it connects and leaves as it is
+  afterwards, so it counts only when it is new, as after a restart of Herdr; the look at which the change was seen.
+- **The watcher** `run.watch` compares the labelled terminals every 500 ms. That is local data and sends nothing. It
+  signals when a status changed or a rest passed 10 minutes, so every view with a dot follows without a timer of
+  its own. A terminal that is gone is remembered for ten looks, since a machine may drop for a moment.
+- **One terminal of several.** `runTerminal` (`ticket/terminal.js`) prefers the one that reports `blocked`, so the
+  header, Show agent (G) and the run area are about the same agent.
 - The mod posts no toast for it: Herdr posts its own.
 
 ## Tests
@@ -818,7 +846,7 @@ The tests mirror the structure:
 | `tests/ui/` | generic drawing; that no view writes a color, size or gap by hand (`fixed-values.test.ts`) |
 | `tests/tokens/` | the generator, that its output is current and the copy unchanged, 4.5:1 for every text |
 | `tests/ticket/` | store, presenters (pure), list definitions, form definitions; `view/` drives each route over stubbed Herdr and a JSON:API test server (`tests/fixtures/jsonapi-server.ts`), pins the frames' copy and px, and ties clicks and keys to Herdr commands and bakers calls |
-| `tests/runner/`, `tests/machine/`, `tests/project/`, `tests/thread/`, `tests/shell/` | the same for those modules |
+| `tests/run/`, `tests/runner/`, `tests/machine/`, `tests/project/`, `tests/thread/`, `tests/shell/` | the same for those modules |
 | `tests/architecture.test.ts`, `main.test.ts`, `install.test.ts` | the rules, the router, the layout transform and installer |
 
 ## Outside the mod

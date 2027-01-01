@@ -6,11 +6,12 @@
  * for a user of its own, Pascal Glass, who sees nothing else: the workspace Acme Inc with the projects
  * acme-api, acme-shop and customer-portal-frontend. `-- threads` adds what the board "Projekt, Runs" does
  * not have yet: the executor of the user's runner in acme-shop, its threads, which before are another
- * person's, and the conversation. Prints the project and a ticket, or the main thread and the other running one. What the statistics count of this month is of this month also on its
+ * person's, and the conversation. `-- states`, after it, gives three more tickets of acme-shop a run, one of them only
+ * claimed. Prints the project and a ticket, or the main thread and the other running one. What the statistics count of this month is of this month also on its
  * first day.
  */
 
-$step = $extra[0] ?? throw new \RuntimeException('No step: runs or threads.');
+$step = $extra[0] ?? throw new \RuntimeException('No step: runs, threads or states.');
 $etm = \Drupal::entityTypeManager();
 $now = \Drupal::time()->getRequestTime();
 $first = function (string $type, array $by) use ($etm) {
@@ -59,6 +60,29 @@ if ($step === 'threads') {
   ], 'thread');
   $build = $one('bb_thread', ['title' => 'Fix the build']);
   print json_encode(['thread' => $thread->uuid(), 'build' => $build->uuid()]) . "\n";
+  return;
+}
+
+if ($step === 'states') {
+  \Drupal::service('account_switcher')->switchTo($one('user', ['name' => 'Pascal Glass']));
+  $runner = $one('bb_conductor', ['conductor_id' => 'cw-macbook-acme-shop']);
+  $project = $one('bb_project', ['name' => 'acme-shop']);
+  $runs = [];
+  foreach ([57 => 'running', 58 => 'claimed', 59 => 'running'] as $number => $state) {
+    $ticket = $one('bb_ticket', ['project_id' => $project->id(), 'number' => $number]);
+    $runs["SHOP-$number"] = $create('bb_run', [
+      'ticket_id' => $ticket->id(),
+      'conductor_id' => $runner->id(),
+      'state' => $state,
+      'state_at_start' => $ticket->get('state')->value,
+      'agent' => 'claude',
+      'started_at' => $now - 300,
+      'created' => $now - 300,
+      'claim_expires_at' => $seen,
+      'runtime' => 'host',
+    ], 'ticket')->uuid();
+  }
+  print json_encode($runs) . "\n";
   return;
 }
 

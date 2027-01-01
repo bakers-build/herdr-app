@@ -25,7 +25,19 @@ Each project shows the number of its open tickets and, after a green dot, how ma
 The arrow beside its name unfolds it, and it stays unfolded over a restart; a click on the row opens the
 project. `+` makes a new ticket in that project; it stands at an unfolded project, and at another one under the
 pointer or with the keys on it. `N` does the same for the row the keys are on. A ticket's row has its identifier
-and its title, with a green dot while a run is active and a red one when its agent needs you; the pointer on the dot says why.
+and its title, and while a run is active the mark of what it does. The pointer on the mark says more:
+
+| mark | the run |
+|---|---|
+| red disc | is blocked: its agent asks for something and waits for you |
+| yellow pause sign | waits: its agent has been idle for more than 10 minutes |
+| grey hollow ring | is unknown: this Herdr sees no terminal of it, or the terminal reports nothing |
+| green disc with a growing ring | works |
+| three grey points | starts |
+| green ring with a core | is idle: its agent has finished its turn |
+
+The same marks stand in the ticket's header, on a project's tabs Runs and Threads, and at its epics.
+
 A project without open tickets is found by the search only. So is an epic: it holds other tickets and is no row
 of its own. The project's *Overview*, the search, the filter *Type: epic* and cmd-K lead to it.
 
@@ -68,12 +80,12 @@ the web*, the project's page in bakers.
   place. Without one, *Start conversation* makes it and asks for a runner only when you have several. When
   the terminal cannot be shown here, the middle says why.
 - **Overview:** the figures of a period (*This month* at first; a press on it offers the others), the open
-  epics with how many of their tickets are closed, and the description. An epic's dot is red when one of
-  its runs waits for you, green while one goes on; a press opens the epic. The open tickets are counted
+  epics with how many of their tickets are closed, and the description. An epic has the mark
+  of its most urgent run; a press opens the epic. The open tickets are counted
   without the epics. Who may not see the project's figures in bakers sees none here. All of it is read
   when the project opens and on R; a new period reads the figures alone.
-- **Tab Threads:** the project's other threads, with the machine each runs on and a dot while it runs, red
-  when it waits for you; *New thread* stands below. The conversation is not among them, nor in the tab's
+- **Tab Threads:** the project's other threads, with the machine each runs on and, while it runs, the
+  mark of what it does; *New thread* stands below. The conversation is not among them, nor in the tab's
   number, which leaves out the ended ones; cmd-K ends it with *End conversation...*. A press on one of your
   running threads opens its terminal in a large overlay: there Esc goes to the agent, and Close leaves the
   thread running. End shows in the row under the pointer, asks first and is final: an ended thread cannot
