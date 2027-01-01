@@ -19,6 +19,5 @@ export function missing(project, field) {
   return value === undefined ? HIDDEN : value === null ? NONE : null;
 }
 
-/** What an environment says beside its name. @param {import("../model.js").Environment} e
- *  @returns {string[]} */
-export const environmentFacts = (e) => [e.tier, e.branch].filter((v) => v !== null);
+/** An environment in one line. @param {import("../model.js").Environment} e */
+export const environmentLine = (e) => [e.name, e.tier, e.branch].filter(Boolean).join(" · ");

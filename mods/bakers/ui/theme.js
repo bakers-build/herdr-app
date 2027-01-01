@@ -17,7 +17,11 @@ export const icons = {
   down: "mods/bakers/ui/icons/chevron-down.svg",
   right: "mods/bakers/ui/icons/chevron-right.svg",
   arrow: "mods/bakers/ui/icons/arrow-right.svg",
+  external: "mods/bakers/ui/icons/external.svg",
   folders: "mods/bakers/ui/icons/folders.svg",
+  plus: "mods/bakers/ui/icons/plus.svg",
+  stub: "mods/bakers/ui/icons/stub.svg",
+  bakers: "mods/bakers/ui/icons/bakers.svg", // in its own colors: image(), not svg(); as large as it is drawn
 };
 
 /** Herdr's theme colors. herdr.d.ts types them as plain strings, gpui-kit's style methods
@@ -48,6 +52,17 @@ export const strong = (el) => /** @type {any} */ (el).font_weight(styles.item_ti
 function channels(color) {
   const hex = /^#([0-9a-f]{6})(?:[0-9a-f]{2})?$/i.exec(color)?.[1];
   return hex ? [0, 2, 4].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255) : null;
+}
+
+/** `color` at half strength over `behind`. Herdr gives each part of an element its opacity, so a pale
+ *  button's ground would shine through its text. @param {Color} color @param {Color} behind */
+export function half(color, behind) {
+  const [a, b] = [channels(color), channels(behind)];
+  if (!a || !b) return color;
+  const part = (color.length > 7 ? Number.parseInt(color.slice(7), 16) / 255 : 1) / 2;
+  const mixed = a.map((c, i) => Math.round((c * part + b[i] * (1 - part)) * 255));
+  const hex = mixed.map((c) => c.toString(16).padStart(2, "0")).join("");
+  return /** @type {Color} */ (`#${hex}`);
 }
 
 /** The weighted sum both measures of brightness use. @param {number[]} rgb */

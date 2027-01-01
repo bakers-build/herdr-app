@@ -2,9 +2,7 @@
 // registered under props().form (core/registry.js): the title, from and to in pills, the consequence, the
 // fields, the message, then the buttons. The primary names the action and its target,
 // the other names what stays and is the default. Keys follow form/keys: a key never writes
-// in a dialog, unless the definition sets keys: "inline" (an editor in a popup), where
-// cmd-Enter sends like the primary button, Esc closes and Enter types a newline. Sending
-// follows form/submit (steps, partial failures, conflict).
+// in a dialog. Sending follows form/submit (steps, partial failures, conflict).
 // On success: close, a toast with the definition's text, then its after(). All of it runs to its end
 // also when the dialog is closed meanwhile (core/signal.js finishing).
 // The opener (the cmd-K palette, a menu) closes itself and opens the dialog in one call. Live, the
@@ -21,13 +19,13 @@ import { get } from "../../core/registry.js";
 import { openRoute } from "../../core/router.js";
 import { finishing } from "../../core/signal.js";
 import { claimLater } from "../keyboard.js";
-import { icons, space, tokens, type } from "../theme.js";
-import { formKey } from "../../form/keys.js";
+import { icons, radius, space, tokens, type } from "../theme.js";
+import { closesDialog } from "../../form/keys.js";
 import { FormState } from "../../form/state.js";
 import { submit } from "../../form/submit.js";
 import { button } from "../components/button.js";
 import { pill } from "../components/pill.js";
-import { field, FormInputs, message } from "./inputs.js";
+import { fields, FormInputs, message } from "./inputs.js";
 
 /**
  * @param {string} form a registered form kind @param {Record<string, unknown>} p
@@ -157,6 +155,7 @@ export default class Dialog {
       this.def = def;
       this.state = state;
       this.inputs = inputs;
+      inputs.keys = this.handle ?? null;
       inputs.focus();
     } catch (/** @type {any} */ e) {
       this.error = e?.message ?? String(e);
@@ -217,6 +216,7 @@ export default class Dialog {
       .id("confirm")
       .w_full()
       .bg(t.popover)
+      .rounded(radius.sm) // as its frame, which a square ground would cover at the corners
       .map(type.body)
       .text_color(t.foreground)
       // Propagates, so a field or button under the press still gets it.
@@ -232,7 +232,7 @@ export default class Dialog {
         .when(Boolean(handle), (el) => el.track_focus(/** @type {any} */ (handle)))
         .on_size_change(() => this.laidOut("loading"))
         .on_key_down((e, cx) => {
-          if (formKey(e.keystroke, "inline") !== "cancel") return;
+          if (e.keystroke !== "escape") return;
           this.close();
           cx.stop_propagation();
         })
@@ -262,9 +262,8 @@ export default class Dialog {
       .track_focus(handle)
       .on_size_change(() => this.laidOut("ready"))
       .on_key_down((e, cx) => {
-        const k = formKey(e.keystroke, d.keys === "inline" ? "inline" : "dialog");
-        if (k === "submit") this.send(cx);
-        else if (k === "cancel") this.close();
+        if (inputs.onKey(e.keystroke)) cx.notify();
+        else if (closesDialog(e.keystroke)) this.close();
         else return;
         cx.stop_propagation();
       })
@@ -281,7 +280,7 @@ export default class Dialog {
         ),
       )
       .when(Boolean(d.text), (el) => el.child(div().text_color(t.muted).child(d.text)))
-      .children((d.fields ?? []).map((/** @type {any} */ f) => field(f, inputs)))
+      .children(fields(d.fields ?? [], inputs))
       .when(Boolean(msg), (el) => el.child(msg ?? ""))
       .child(
         h_flex()

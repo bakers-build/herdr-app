@@ -4,27 +4,25 @@
 // placementDrift; every difference is named in README.md under "## Terminal deviations".
 // No drawing, no reads.
 
-/** The panel's regions, each in screen order. properties: the fields under
- *  Properties, one per line, relations: the collapsed Relations block
- *  (view/inspector.js draws from these); side: the tabs beside the
+/** The panel's regions, each in screen order. properties, run, code: the rows
+ *  of the three parts of the tab Properties (presenter/properties.js draws from these); side: the tabs beside the
  *  ticket; testing: what the tab Testing holds; actions: ticketActions (operations/actions.js) in its order;
  *  edit: the fields of the Edit... dialog (form/edit.js ticketEditForm). */
 export const PANEL_PLACEMENT = {
-  canvas: ["Description", "Acceptance criteria", "Documents", "Summary", "Activity"],
-  documents: ["Spec", "Plan", "Test plan", "Review"],
-  inspector: ["Properties", "Relations", "Code", "Links", "Status", "Agent and runner"],
+  canvas: ["Description", "Acceptance criteria", "Summary"],
+  documents: ["Plan"],
+  inspector: ["Properties", "Run", "Code"],
   properties: [
     "assignee_user_id",
     "reviewers",
     "ticket_type",
     "priority",
     "labels",
-    "conductor_id",
-    "recipe",
+    "parent_id",
     "time_estimate",
     "time_logged",
   ],
-  relations: ["parent_id", "blocked_by", "origin"],
+  run: ["conductor_id", "agent", "recipe", "frozen"],
   code: ["branch_name", "base_branch"],
   side: ["Run", "Properties", "Comments", "Testing"],
   testing: ["Instruction", "Test links"],
@@ -38,6 +36,9 @@ export const PANEL_PLACEMENT = {
     "Change state",
     "Move to",
     "Cancel run",
+    "Execute",
+    "Large",
+    "Blocked by",
     "Spaces",
   ],
   edit: ["Estimate", "Parent", "Type", "Recipe"],
@@ -53,8 +54,7 @@ export const slug = (s) =>
 /**
  * The differences between the web's placement and the panel's that the README does not name:
  * `<region>:<slug>` for an item on one side only, `<region>:order` for shared items in another
- * order, `<region>:interleaved` for a panel-only item before the last shared one (both never
- * nameable), `stale <id>` for a named id that is no longer a difference. [] when none.
+ * order, `<region>:interleaved` for a panel-only item before the last shared one, `stale <id>` for a named id that is no longer a difference. [] when none.
  * @param {Record<string, string[]>} web @param {Record<string, string[]>} panel
  * @param {string[]} named the README's deviation ids
  * @returns {string[]}
@@ -63,19 +63,20 @@ export function placementDrift(web, panel, named) {
   const out = [];
   /** @type {Set<string>} */
   const differences = new Set();
+  const differs = (/** @type {string} */ id) => {
+    differences.add(id);
+    if (!named.includes(id)) out.push(id);
+  };
   const regions = [...new Set([...Object.keys(web), ...Object.keys(panel)])];
   for (const region of regions) {
     const w = (web[region] ?? []).map(slug);
     const p = (panel[region] ?? []).map(slug);
-    for (const s of [...w.filter((x) => !p.includes(x)), ...p.filter((x) => !w.includes(x))]) {
-      const id = `${region}:${s}`;
-      differences.add(id);
-      if (!named.includes(id)) out.push(id);
-    }
+    for (const s of [...w.filter((x) => !p.includes(x)), ...p.filter((x) => !w.includes(x))])
+      differs(`${region}:${s}`);
     const shared = p.filter((x) => w.includes(x));
-    if (shared.join() !== w.filter((x) => p.includes(x)).join()) out.push(`${region}:order`);
+    if (shared.join() !== w.filter((x) => p.includes(x)).join()) differs(`${region}:order`);
     const last = p.lastIndexOf(shared.at(-1) ?? "");
-    if (p.some((x, i) => i < last && !w.includes(x))) out.push(`${region}:interleaved`);
+    if (p.some((x, i) => i < last && !w.includes(x))) differs(`${region}:interleaved`);
   }
   for (const id of named) if (!differences.has(id)) out.push(`stale ${id}`);
   return out;

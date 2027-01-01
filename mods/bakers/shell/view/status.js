@@ -69,13 +69,9 @@ export default class Status {
       .bg(t.chrome)
       .border_t(1)
       .border_color(t.border)
-      .cursor_pointer()
       .on_size_change((size, cx) => {
         this.width = size.width;
         cx.notify();
-      })
-      .on_click(() => {
-        this.items.find((c) => c.click)?.click();
       })
       .children(this.items.flatMap((c) => draw(c, cx)));
   }

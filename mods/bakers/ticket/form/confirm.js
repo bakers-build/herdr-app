@@ -73,7 +73,7 @@ function stateDef(p, f) {
       {
         name: "comment",
         type: "textarea",
-        rows: 2,
+        rows: 5,
         label: "Comment, optional, posted with the change",
       },
     ],

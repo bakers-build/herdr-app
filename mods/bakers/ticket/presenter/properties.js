@@ -1,0 +1,127 @@
+// ticket/presenter/properties: the rows of the tab Properties, in the order of ticket/placement.js: what
+// the ticket is, its run and its code. A row that one may choose opens its picker (ticket/fields.js
+// PICKS); Estimate and Epic change in Edit..., the rest is only read.
+import { age, agentName, toMs } from "../../core/format.js";
+import { PANEL_PLACEMENT } from "../placement.js";
+import { activeRun, fieldEditable, fieldValue } from "../rules.js";
+
+/**
+ * @typedef {{ field: string, label: string, value: string | string[], empty: boolean, base?: any,
+ *   pick: boolean, reason: string | null, name?: string | null, mono?: boolean, beside?: string | null,
+ *   below?: string | null, dot?: { state: "running" | "attention", title: string } | null }} Row
+ *   pick: a click opens the field's picker on `base`; reason: why not on a closed ticket; name: an
+ *   identifier before the value; beside: said after it, muted; below: a line under it
+ */
+
+/** What an empty field shows, muted. */
+const NONE = "None";
+
+/** The fields one chooses. */
+const CHOSEN = [
+  "assignee_user_id",
+  "reviewers",
+  "ticket_type",
+  "priority",
+  "labels",
+  "conductor_id",
+  "recipe",
+];
+
+/** bb_ticket priority: 1 High, 2 Medium, 3 Low; another number as itself. @param {unknown} p */
+function priorityText(p) {
+  if (p == null) return "-";
+  return { 1: "High", 2: "Medium", 3: "Low" }[/** @type {1|2|3} */ (p)] ?? String(p);
+}
+
+/** An estimate in seconds as hours and minutes: 8h, 30m, 1h 30m. @param {unknown} s */
+export function estimateText(s) {
+  if (typeof s !== "number" || s <= 0) return "-";
+  const m = Math.round(s / 60);
+  const h = Math.floor(m / 60);
+  return [h ? `${h}h` : "", m % 60 ? `${m % 60}m` : ""].filter(Boolean).join(" ") || "-";
+}
+
+const text = (/** @type {unknown} */ v) => (v == null || v === "" || v === "-" ? "" : String(v));
+
+/** @param {any[] | undefined} users @param {any[] | undefined} names */
+const people = (users, names) =>
+  (users?.length ? users.map((/** @type {any} */ u) => u.name) : (names ?? [])).join(", ");
+
+/** The parent, an epic as a rule. @param {any} tk */
+function epic({ parent, parentTitle, parentType }) {
+  const other = parent && parentType && parentType !== "epic";
+  return { label: other ? "Parent" : "Epic", name: parent ?? null, value: parentTitle || parent };
+}
+
+/** Its age: since when it needs somebody, else since when it runs. @param {Shown} o */
+function agent({ runs, since, dot, now }) {
+  const run = activeRun(runs ?? []);
+  const start = since ?? toMs(run?.started_at);
+  return {
+    label: "Agent",
+    value: run ? agentName(run.agent) : "",
+    beside: start === null ? null : age(now - start),
+    dot,
+  };
+}
+
+/** @param {any} tk @param {number} now */
+function frozen(tk, now) {
+  const since = toMs(tk.frozen_at);
+  return tk.frozen ? `Yes${since ? `, ${age(now - since)}` : ""}` : "No";
+}
+
+/** What each field shows. @type {Record<string, (tk: any, o: Shown) => Partial<Row>>} */
+const FIELDS = {
+  assignee_user_id: (tk) => ({
+    label: "Assignee",
+    value: text(tk.assigneeUser?.name ?? tk.assignee),
+  }),
+  reviewers: (tk) => ({ label: "Reviewers", value: people(tk.reviewerUsers, tk.reviewers) }),
+  ticket_type: (tk) => ({ label: "Type", value: text(tk.type) }),
+  priority: (tk) => ({ label: "Priority", value: text(priorityText(tk.priority || null)) }),
+  labels: (tk) => ({ label: "Labels", value: tk.labels ?? [] }),
+  parent_id: epic,
+  time_estimate: (tk) => ({ label: "Estimate", value: text(estimateText(tk.time_estimate)) }),
+  time_logged: (tk) => ({ label: "Spent", value: text(estimateText(tk.time_logged)) }),
+  conductor_id: (_tk, { runner }) => ({
+    label: "Runner",
+    value: runner?.name,
+    beside: runner?.text,
+    below: runner?.waits ? "The ticket waits until it runs." : null,
+  }),
+  agent: (_tk, o) => agent(o),
+  recipe: (tk) => ({ label: "Recipe", value: text(tk.recipe) }),
+  frozen: (tk, { now }) => ({ label: "Frozen", value: frozen(tk, now) }),
+  branch_name: (tk) => ({ label: "Branch", value: text(tk.branch_name), mono: true }),
+  base_branch: (tk) => ({ label: "Target", value: text(tk.base_branch), mono: true }),
+};
+
+/** since: when the run began to need somebody, null when it does not
+ *  @typedef {{ runs: any[], now: number, since: number | null, runner: { name: string, text: string, waits: boolean } | null,
+ *   dot: { state: "running" | "attention", title: string } | null }} Shown */
+
+/** @param {any} tk @param {string} field @param {Shown} o @returns {Row} */
+function rowOf(tk, field, o) {
+  const shown = /** @type {Row} */ (FIELDS[field](tk, o));
+  const empty = Array.isArray(shown.value) ? !shown.value.length : !shown.value;
+  const chosen = CHOSEN.includes(field);
+  const reason = chosen ? fieldEditable(tk, field) : null;
+  return {
+    ...shown,
+    field,
+    empty,
+    value: empty ? NONE : shown.value,
+    pick: chosen && !reason,
+    reason,
+    ...(chosen ? { base: fieldValue(tk, field) } : {}),
+  };
+}
+
+/** The parts of the tab, each with its rows. @param {any} tk the ticket @param {Shown} o */
+export const propertyParts = (tk, o) =>
+  /** @type {const} */ ([
+    [null, PANEL_PLACEMENT.properties],
+    ["Run", PANEL_PLACEMENT.run],
+    ["Code", PANEL_PLACEMENT.code],
+  ]).map(([title, fields]) => ({ title, rows: fields.map((f) => rowOf(tk, f, o)) }));

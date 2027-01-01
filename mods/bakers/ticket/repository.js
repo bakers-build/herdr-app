@@ -59,6 +59,7 @@ const DETAIL_INCLUDE = [
   "conductor_id.machine",
   "reviewers",
   "parent_id",
+  "parent_id.ticket_type",
   "assignee_user_id",
   "blocked_by",
 ];
@@ -255,24 +256,6 @@ export async function commentBody(id) {
   });
   if (!c) throw new Error("This comment is not readable.");
   return toComment(c).body;
-}
-
-/** The ticket's activity, newest first. @param {string} identifier */
-export async function listActivity(identifier) {
-  const rows = await search("bb_activity", "bb_activity", {
-    filter: [["ticket_id.identifier", "=", identifier]],
-    include: ["actor"],
-    sort: "-created",
-    limit: 20,
-  });
-  return rows.map((a) => ({
-    kind: a.kind,
-    previous: a.previous_state ?? null,
-    next: a.new_state ?? null,
-    step: a.step ?? null,
-    created: a.created,
-    actor: nameOf(a.actor),
-  }));
 }
 
 /**

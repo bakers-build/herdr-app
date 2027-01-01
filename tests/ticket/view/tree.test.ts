@@ -90,22 +90,22 @@ const shown = () =>
     .filter(([c, a]: any) => c === "layout.select" && a.stack === "center")
     .map(([, a]: any) => a.child);
 const selected = (copy: any, id: string) => find(copy.render(), id).calls.selected?.[0] ?? false;
-const menu = () => {
-  const o: any = env.calls.filter((c) => c.fn === "openOverlay").at(-1)?.args[0];
-  return o.props.items as any[];
-};
+/** The props of the dialogs opened. */
+const forms = () =>
+  env.calls.filter((c) => c.fn === "openOverlay").map((c: any) => c.args[0].props);
 
 test("projects with their number of open tickets, folded at first", async () => {
   const copy = await tree();
   expect(rows(copy)).toEqual(["p2", "p1"]);
-  expect(texts(find(copy.render(), "project-p1"))).toEqual(["shop", "2"]);
+  expect(texts(find(copy.render(), "project-p1"))).toEqual(["SH", "shop", "2", "1"]);
+  expect(texts(find(copy.render(), "project-p2"))).toEqual(["AP", "api", "1"]);
 });
 
 test("the arrow only folds; the row opens the project", async () => {
   const copy = await tree();
   click(find(copy.render(), "fold-p1"));
   expect(rows(copy)).toEqual(["p2", "p1", "SHOP-1", "SHOP-2"]);
-  expect(texts(find(copy.render(), "row-SHOP-1"))).toEqual(["SHOP-1", "plan", "Pay by card"]);
+  expect(texts(find(copy.render(), "row-SHOP-1"))).toEqual(["SHOP-1", "Pay by card"]);
   expect(shown()).toEqual([]);
   click(find(copy.render(), "project-p1"));
   expect(shown()).toEqual(["detail-project"]);
@@ -197,21 +197,19 @@ test("Enter and cmd-Enter open the row again, also over Herdr's tabs", async () 
   }
 });
 
-test("/ goes to the search; it counts what matches and folds nothing; Esc clears it", async () => {
+test("/ goes to the search; it folds nothing, and Esc clears it", async () => {
   const copy = await tree();
   key(copy.render(), "/");
   expect(copy.inner.search.focused).toBe(true);
   copy.inner.search.handlers.focus({}, cx());
   copy.inner.search.type("card");
   expect(rows(copy)).toEqual(["p1"]);
-  expect(texts(find(copy.render(), "project-p1"))).toEqual(["shop", "1"]);
-  expect(texts(find(copy.render(), "tree-count"))).toEqual(["1 ticket"]);
+  expect(texts(find(copy.render(), "project-p1"))).toEqual(["SH", "shop", "1"]);
   key(copy.render(), "n"); // a letter in the field is no key
   expect(env.calls.some((c) => c.fn === "openOverlay")).toBe(false);
   key(copy.render(), "escape");
   expect(copy.inner.search.value()).toBe("");
   expect(rows(copy)).toEqual(["p2", "p1"]);
-  expect(find(copy.render(), "tree-count")).toBeUndefined();
   expect(env.shared["bakers.unfolded"]).toBeUndefined();
 });
 
@@ -432,37 +430,6 @@ test("Enter in the search stays on the folded project the arrows went to", async
   expect(env.shared["bakers.selected"]).toBe("SHOP-1");
 });
 
-test("N and + open New ticket; R and ... Refresh read again", async () => {
-  const copy = await tree();
-  key(copy.render(), "n");
-  click(find(copy.render(), "tree-new"));
-  const forms = env.calls.filter((c) => c.fn === "openOverlay").map((c: any) => c.args[0].props);
-  expect(forms).toEqual([
-    { view: "dialog", form: "create" },
-    { view: "dialog", form: "create" },
-  ]);
-  env.calls.length = 0;
-  key(copy.render(), "r");
-  await flush();
-  expect(fetched().some((u) => u.includes("/bb_ticket/bb_ticket?"))).toBe(true);
-  expect(fetched().some((u) => u.includes("/bb_project/bb_project?"))).toBe(true);
-  click(find(copy.render(), "tree-menu"));
-  expect(menu()).toEqual([{ label: "Refresh", action: ["ticket.refresh"] }]);
-});
-
-test("My runs is a button with its number", async () => {
-  env.shared["bakers.unfolded"] = ["p1"];
-  const copy = await tree();
-  expect(texts(find(copy.render(), "tree-my-runs"))).toEqual(["My runs", "1"]);
-  click(find(copy.render(), "tree-my-runs"));
-  await flush();
-  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT, myRuns: true });
-  expect(rows(copy)).toEqual(["p1", "SHOP-2"]);
-  click(find(copy.render(), "tree-my-runs"));
-  await flush();
-  expect(env.shared["bakers.filter"]).toEqual(DEFAULT);
-});
-
 test("Filter opens its dropdown", async () => {
   const copy = await tree();
   click(find(copy.render(), "tree-filter"));
@@ -505,48 +472,88 @@ test("the filter's dropdown stands below its button, wherever the pointer is", a
   expect(at()).toEqual({ x: 90, y: 118 });
 });
 
-test("each active filter is a chip below the head, and × removes that one only", async () => {
+test("the head holds the mark, the search and Filter, which tells how many kinds are on", async () => {
+  const copy = await tree();
+  const head = () => find(copy.render(), "tree-head");
+  const button = () => find(copy.render(), "tree-filter");
+  expect(texts(head())).toEqual(["Filter"]);
+  expect(button().calls.bg).toEqual(["surface"]);
+  share("bakers.filter", { ...DEFAULT, myRuns: true, state: "closed", project: "p1" });
+  await flush();
+  expect(texts(head())).toEqual(["Filter", "3"]);
+  expect(button().calls.bg.at(-1)).toBe("selected");
+  share("bakers.filter", DEFAULT);
+  await flush();
+  expect(texts(head())).toEqual(["Filter"]);
+});
+
+test("a project's name is semibold", async () => {
+  const copy = await tree();
+  expect(findText(find(copy.render(), "project-p1"), "shop").calls.font_weight).toEqual([600]);
+});
+
+test("+ stands at an unfolded project, at another under the pointer and on the keyboard's row", async () => {
   env.shared["bakers.unfolded"] = ["p1"];
   const copy = await tree();
-  expect(find(copy.render(), "tree-chips")).toBeUndefined();
-  const all = {
-    myRuns: true,
-    mine: true,
-    state: "plan",
-    label: "ui",
-    type: "bug",
-    project: "p1",
-  };
-  const chips = {
-    state: ["State: Plan", { state: "open" }],
-    label: ["Label: ui", { label: null }],
-    type: ["Type: bug", { type: null }],
-    mine: ["Mine", { mine: false }],
-    project: ["Project: shop", { project: null }],
-  } as Record<string, [string, any]>;
-  for (const [kind, [text, without]] of Object.entries(chips)) {
-    share("bakers.filter", all);
-    await flush();
-    const root = copy.render();
-    // My runs has its button
-    expect(texts(find(root, "tree-chips"))).toEqual(
-      Object.values(chips).flatMap(([label]) => [label, "×"]),
-    );
-    expect(texts(find(root, `chip-${kind}`))).toEqual([text, "×"]);
-    click(find(root, `chip-${kind}-remove`));
-    await flush();
-    expect(env.shared["bakers.filter"]).toEqual({ ...all, ...without });
-  }
-  share("bakers.filter", { ...DEFAULT, type: "bug" });
+  const plus = () => ["p1", "p2"].filter((p) => find(copy.render(), `new-${p}`));
+  expect(plus()).toEqual(["p1"]);
+  const over = (on: boolean) => find(copy.render(), "project-p2").calls.on_hover[0](on, cx());
+  over(true);
+  expect(plus()).toEqual(["p1", "p2"]);
+  over(false);
+  expect(plus()).toEqual(["p1"]);
+  key(copy.render(), "down"); // p2
+  expect(plus()).toEqual(["p1", "p2"]);
+});
+
+test("the pointer that came to another row first keeps that row's + when the old one is left", async () => {
+  const copy = await tree();
+  const over = (p: string, on: boolean) =>
+    find(copy.render(), `project-${p}`).calls.on_hover[0](on, cx());
+  over("p2", true);
+  over("p1", true);
+  over("p2", false);
+  expect(find(copy.render(), "new-p1")).toBeDefined();
+});
+
+test("+ and N open New ticket with the project they stand at, and open nothing else", async () => {
+  env.shared["bakers.unfolded"] = ["p1"];
+  const copy = await tree();
+  key(copy.render(), "n"); // no row yet: the form finds the project itself
+  click(find(copy.render(), "new-p1"));
+  expect(shown()).toEqual([]);
+  key(copy.render(), "down"); // p2
+  key(copy.render(), "n");
+  key(copy.render(), "down");
+  key(copy.render(), "down"); // SHOP-1
+  key(copy.render(), "n");
+  const form = { view: "dialog", form: "create" };
+  expect(forms()).toEqual([
+    form,
+    { ...form, project: "p1" },
+    { ...form, project: "p2" },
+    { ...form, project: "p1" },
+  ]);
+});
+
+test("tickets without a known project stand under Other, which offers no new ticket", async () => {
+  env.shared["bakers.unfolded"] = ["other"];
+  const lost = { id: "u9", identifier: "GONE-1", title: "Lost", state: "plan", project: "p9" };
+  const copy = await tree({ tickets: [lost] });
+  expect(rows(copy)).toEqual(["other", "GONE-1"]);
+  expect(find(copy.render(), "new-other")).toBeUndefined();
+  key(copy.render(), "down");
+  key(copy.render(), "n");
+  expect(forms()).toEqual([{ view: "dialog", form: "create" }]);
+});
+
+test("R reads tickets and projects again", async () => {
+  const copy = await tree();
+  env.calls.length = 0;
+  key(copy.render(), "r");
   await flush();
-  expect(rows(copy)).toEqual(["p1", "SHOP-1"]);
-  click(find(copy.render(), "chip-type-remove"));
-  await flush();
-  expect(rows(copy)).toEqual(["p2", "p1", "SHOP-1", "SHOP-2"]);
-  expect(find(copy.render(), "tree-chips")).toBeUndefined();
-  share("bakers.filter", { ...DEFAULT, state: "closed" });
-  await flush();
-  expect(texts(find(copy.render(), "chip-state"))).toEqual(["State: Recently closed", "×"]);
+  expect(fetched().some((u) => u.includes("/bb_ticket/bb_ticket?"))).toBe(true);
+  expect(fetched().some((u) => u.includes("/bb_project/bb_project?"))).toBe(true);
 });
 
 test("the detail stays when its ticket is filtered out; Down then starts at the first row", async () => {
@@ -563,24 +570,30 @@ test("the detail stays when its ticket is filtered out; Down then starts at the 
   expect(env.shared["bakers.project"]).toBe("p1");
 });
 
-test("a ticket whose agent waits says why, without a request", async () => {
+test("a ticket's dot is green with a run, red with why when it needs you, else missing", async () => {
   env.shared["bakers.unfolded"] = ["p1"];
   const copy = await tree();
-  expect(find(copy.render(), "needs-SHOP-2")).toBeUndefined();
+  const dot = (id: string, state: string) =>
+    find(find(copy.render(), `row-${id}`), `run-dot-${state}`);
+  expect(dot("SHOP-1", "running")).toBeUndefined();
+  expect(dot("SHOP-1", "attention")).toBeUndefined();
+  expect(dot("SHOP-2", "running")).toBeDefined();
   env.calls.length = 0;
   env.terminals = [live("t7", "SHOP-2", { status: "blocked", report: { kind: "question" } })];
-  expect(texts(find(copy.render(), "needs-SHOP-2"))).toEqual(["Asked a question"]);
+  expect(dot("SHOP-2", "running")).toBeUndefined();
+  expect(dot("SHOP-2", "attention").calls.tooltip).toEqual(["Asked a question"]);
   expect(fetched()).toEqual([]);
 });
 
-test("with two workspaces a project names its own, with one it does not", async () => {
-  expect(texts(find((await tree()).render(), "project-p1"))).toEqual(["shop", "2"]);
+test("under the pointer a project says its name, with two workspaces also its own", async () => {
+  const says = async (extra?: any) =>
+    find((await tree(extra)).render(), "project-p1").calls.tooltip;
+  expect(await says()).toEqual(["shop"]);
   resetMod();
   const two = PROJECTS.map((p) =>
     p.id === "p2" ? { ...p, workspace: { id: "w2", name: "zeta" } } : p,
   );
-  const copy = await tree({ projects: two });
-  expect(texts(find(copy.render(), "project-p1"))).toEqual(["shop", "acme", "2"]);
+  expect(await says({ projects: two })).toEqual(["shop · acme"]);
 });
 
 const closedOf = (n: number) =>

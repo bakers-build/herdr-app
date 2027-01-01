@@ -188,7 +188,7 @@ function resources(
     out.push({
       type: "bb_group--bb_group",
       id: `g-${id}`,
-      attributes: {},
+      attributes: w.group ? { name: w.group } : {},
       relationships: { workspace_id: { data: ref("bb_workspace--bb_workspace", id) } },
     });
     out.push({
@@ -305,9 +305,11 @@ function resources(
               : null,
         },
         parent_id: {
-          data: extra.parent
-            ? ref("bb_ticket--bb_ticket", `parent-${extra.parent.identifier}`)
-            : null,
+          data: t.parent
+            ? ref("bb_ticket--bb_ticket", t.parent)
+            : extra.parent
+              ? ref("bb_ticket--bb_ticket", `parent-${extra.parent.identifier}`)
+              : null,
         },
         assignee_user_id: { data: extra.assignee ? ref("user--user", extra.assignee) : null },
         reviewers: { data: (extra.reviewers ?? []).map((u: string) => ref("user--user", u)) },
@@ -327,7 +329,14 @@ function resources(
       out.push({
         type: "bb_ticket--bb_ticket",
         id: `parent-${parent.identifier}`,
-        attributes: { identifier: parent.identifier },
+        attributes: { identifier: parent.identifier, title: parent.title ?? null },
+        ...(parent.type
+          ? {
+              relationships: {
+                ticket_type: { data: term("type", parent.type) },
+              },
+            }
+          : {}),
       });
   }
   out.push(...terms.values());
@@ -448,14 +457,14 @@ export function backend(extra: Record<string, any> = {}) {
   cli(tools);
   // hide: resource types the server does not serve; omit: types it leaves out of `included`
   // (Drupal drops includes the reader may not view).
-  const { hide = [], omit = [], ...data } = jsonapi ?? {};
+  const { hide = [], omit = [], figures, ...data } = jsonapi ?? {};
   // Built per request, so a test may change the data between requests.
   env.fetch = (url: string, opts?: any) =>
     jsonapiServer(
       resources(data).filter((r) => !hide.includes(r.type)),
       undefined,
       "u-me",
-      { omit },
+      { omit, figures },
     )(url, opts);
 }
 
@@ -570,6 +579,7 @@ const machineAdds: any = await import("../../mods/bakers/machine/store.js");
 const areasData: any = await import("../../mods/bakers/core/areas.js");
 const frontData: any = await import("../../mods/bakers/core/front.js");
 const keyboardData: any = await import("../../mods/bakers/core/keyboard.js");
+const leftData: any = await import("../../mods/bakers/core/left.js");
 const sideData: any = await import("../../mods/bakers/core/side.js");
 const herdrMain = await Bun.file(new URL("./herdr-main.json", import.meta.url)).json();
 const watchData: any = await import("../../mods/bakers/ticket/watch.js");
@@ -577,6 +587,7 @@ const threadData: any = await import("../../mods/bakers/thread/store.js");
 const threadWatchData: any = await import("../../mods/bakers/thread/watch.js");
 const runnerSignal: any = await import("../../mods/bakers/runner/signal.js");
 const conversationData: any = await import("../../mods/bakers/thread/operations/conversation.js");
+const threadStarts: any = await import("../../mods/bakers/thread/operations/thread.js");
 const signalData: any = await import("../../mods/bakers/core/signal.js");
 const changesData: any = await import("../../mods/bakers/core/changes.js");
 const staleData: any = await import("../../mods/bakers/core/stale.js");
@@ -586,6 +597,7 @@ const staleData: any = await import("../../mods/bakers/core/stale.js");
 export function resetMod() {
   api._resetForTests();
   projectData._resetForTests();
+  threadStarts._resetForTests();
   projectDetails._resetForTests();
   ticketData._resetForTests();
   runnerData._resetForTests();
@@ -596,6 +608,7 @@ export function resetMod() {
   frontData._resetForTests();
   keyboardData._resetForTests();
   sideData._resetForTests();
+  leftData._resetForTests();
   env.layout = bakersLayout(herdrMain);
   watchData._resetForTests();
   threadData._resetForTests();
@@ -615,6 +628,7 @@ export async function settled(told: unknown[] = []) {
     told.push(...env.calls.filter((c) => c.fn === "notify").map((c) => c.args[0]));
     await applies();
     sideData.syncSide();
+    leftData.syncLeft();
     areasData.syncAreas();
     for (const [c, a] of sent() as [string, any][])
       if (c === "pane.focus") focused.push(a.terminal);

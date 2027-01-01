@@ -1,11 +1,12 @@
 // core/side: the panel beside an open object: its tabs, which modules add ("side.tab"), which of them
 // is chosen, and whether the side is shown. A tab is
 //   of        the kind of object ("front.object") it belongs to; order sorts them
-//   label(id) its words; shown(id) whether there is one now (absent: always)
+//   label(id) its words; count(id) how many it lists; shown(id) whether there is one now (absent: always)
 //   route     the view drawn below the tabs
 //   child(id) the panel's child that shows it: "side" (that view, the default) or another block
 // A kind registers as "front.object": { id() the selected one or null, label(id), width, open(id),
-// select(id) } (the last two: core/opened.js). With Herdr's tabs in front the panel is Herdr's again
+// select(id) (these two: core/opened.js), head(id) what the header shows, actions(id) the items of its
+// Actions menu, keys(id, key, cx) its keys where no view of its own takes them }. With Herdr's tabs in front the panel is Herdr's again
 // (Files, Changes).
 import { layout, shared } from "herdr";
 import { front, isDetail, showDetail } from "./front.js";
@@ -14,7 +15,21 @@ import { focusedBlock, giveObject } from "./keyboard.js";
 import { all, get } from "./registry.js";
 import { share } from "./signal.js";
 
-/** @typedef {{ id: string, of: string, label: (id: string) => string, route: string, shown?: (id: string) => boolean, child?: (id: string) => string }} Tab */
+/** A row of a list beside an open object: its facts, its title, a dot for its run, why it cannot be opened,
+ *  what a click performs and its buttons (off without an action).
+ *  @typedef {{ state: "running" | "attention", title: string }} RowDot
+ *  @typedef {{ id: string, meta: (string | null)[], title: string, name?: string, dot?: RowDot | null,
+ *   reason?: string | null, open?: any[] | null,
+ *   tools?: { id: string, label: string, action: any[] | null, hover?: boolean }[] }} Row */
+/** @typedef {{ id: string, of: string, label: (id: string) => string, count?: (id: string) => number, route: string, shown?: (id: string) => boolean, child?: (id: string) => string }} Tab */
+/**
+ * An object as the header over the middle and the panel shows it; a part that is absent or empty is not drawn. stateAction: what a click on the state does, null while nothing can.
+ * @typedef {{ parent?: { label: string, action: any[] }, name?: string,
+ *   dot?: { state: "running" | "attention", title: string } | null, title: string,
+ *   state?: string | null, stateAction?: any[] | null,
+ *   facts: { label: string, value: string, mono?: boolean }[],
+ *   links: { label: string, url: string }[] }} Head
+ */
 
 const VIEW = "side";
 /** @type {string | null} what the panel was last switched to: done once, so Herdr's own commands on
@@ -62,6 +77,19 @@ export function openObject() {
   return null;
 }
 
+/** What the header shows of the open object; null without one. @returns {Head | null} */
+export function headOf() {
+  const o = openObject();
+  return o ? (get("front.object", o.kind).head?.(o.id) ?? null) : null;
+}
+
+/** The items of the open object's Actions menu.
+ *  @returns {import("./actions.js").MenuItem[]} */
+export function menuOf() {
+  const o = openObject();
+  return o ? (get("front.object", o.kind).actions?.(o.id) ?? []) : [];
+}
+
 /** The panel's child wanted for what is in front; null with Herdr's tabs in front, for a kind without
  *  tabs, and while the user keeps the side hidden. */
 function wanted() {
@@ -81,11 +109,10 @@ const holds = (node, terminal) =>
   node?.content?.terminal === terminal ||
   (node?.children ?? []).some((/** @type {any} */ c) => holds(c, terminal));
 
-/** Has the keyboard taken from a terminal of the panel that its next child hides: Herdr would leave it
- *  there. @param {string | null} child */
-function leaveTerminal(child) {
+/** Has the keyboard taken from a terminal of a stack that its next child hides: Herdr would leave it
+ *  there. @param {any} body the stack @param {string | null} child */
+export function leaveTerminal(body, child) {
   const terminal = focusedBlock();
-  const body = findNode(layout(), "panel-body");
   if (!terminal || !holds(body, terminal)) return;
   if (!child || !holds(findNode(body, child), terminal)) giveObject();
 }
@@ -100,7 +127,7 @@ export function syncSide() {
   const key = child ? `${front()}|${child}` : "hidden";
   if (applied === key) return;
   applied = key;
-  leaveTerminal(child);
+  leaveTerminal(findNode(layout(), "panel-body"), child);
   if (child) showPanel(child);
   else hidePanel();
 }

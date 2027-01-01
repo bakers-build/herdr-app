@@ -1,54 +1,16 @@
-// ticket/view/document: one ticket's document in the panel (view/context.js): the header (ID, state
-// pill and its menu, Frozen, the agent line, Edit..., ...; cmd-K opens the actions palette), the
-// title or the edit form (a click on the title) and the active document tab. Keys: D shows the next
-// document, T the next tab beside the ticket, and the ticket's action keys (operations/actions.js: E Edit..., X Cancel ticket..., F Freeze...,
-// Y copies the identifier, G shows the agent, R moves the run); cmd-Enter and Esc belong to the
-// edit form while it is open (other keys too). It never takes the focus on its own.
-import { div } from "gpui-kit";
-import { h_flex } from "gpui-base";
-import { notify, shared } from "herdr";
-import { runReason, runTerminal } from "../terminal.js";
-import { ticketActions } from "../operations/actions.js";
+// ticket/view/document: one ticket as the views of the open ticket hold it (view/follower.js): its detail,
+// why it could not be read, and its keys: D shows the next tab of its text, T the next one beside it, A
+// opens its Actions menu, and the actions' own keys (operations/actions.js: E Edit..., X Cancel ticket...,
+// F Freeze..., Y copies the identifier, G shows the agent, R moves the run).
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
-import { giveObject } from "../../core/keyboard.js";
+import { nextLeft } from "../../core/left.js";
 import { nextSideTab } from "../../core/side.js";
-import { share } from "../../core/signal.js";
-import { formKey } from "../../form/keys.js";
-import { FormState } from "../../form/state.js";
-import { submit } from "../../form/submit.js";
-import { button } from "../../ui/components/button.js";
-import { inlineForm } from "../../ui/form/inline.js";
-import { FormInputs } from "../../ui/form/inputs.js";
-import { openMenu } from "../../ui/components/menu.js";
-import { pill } from "../../ui/components/pill.js";
-import { statusLine } from "../../ui/components/status-line.js";
-import { mono } from "../../ui/components/text.js";
+import { ticketActions } from "../operations/actions.js";
 import { commentBody } from "../repository.js";
-import { getStore, requestTicket } from "../store.js";
-import { editForm } from "../form/edit.js";
-import { DOCUMENT_KINDS } from "../presenter/context.js";
-import { moreItems } from "../operations/more.js";
-import { STATE_MENU_FOOTER, stateItems } from "../operations/state.js";
-import { row, space, type } from "../../ui/theme.js";
+import { getStore } from "../store.js";
+import { runReason, runTerminal } from "../terminal.js";
 
-/** A form in place: its definition, state and inputs. */
-class Inline {
-  /** @param {any} def */
-  constructor(def) {
-    this.def = def;
-    this.state = new FormState(def);
-    this.inputs = new FormInputs(def, this.state);
-  }
-}
-
-/** @type {TicketDocument | null} whose edit form was opened last */
-let edited = null;
-/** Whether the open ticket's edit form has the keyboard; null without a form. */
-export const typing = () => edited?.editor?.inputs.focused ?? null;
-
-/** One ticket's document: its detail, the open edit form and the keys. The panel
- *  (view/context.js) makes one per followed ticket and draws its parts. */
 export class TicketDocument {
   /** @type {any} */
   detail = null;
@@ -56,12 +18,6 @@ export class TicketDocument {
   failure = null;
   /** @type {import("../../core/errors.js").Failure | null} why the last body could not be read */
   bodyFailure = null;
-  /** @type {Inline | null} the open edit form */
-  editor = null;
-  /** @type {Set<string>} the long sections shown whole (More) */
-  sectionsOpen = new Set();
-  /** @type {Set<string>} the inspector's collapsed groups shown open (relations, code) */
-  disclosed = new Set();
 
   /** @param {string} id */
   constructor(id) {
@@ -75,11 +31,6 @@ export class TicketDocument {
     const store = getStore();
     this.detail = store.cached(this.id) ?? store.partial(this.id) ?? this.detail;
     this.failure = classify(store.failureOf(this.id));
-  }
-
-  /** The detail is the list's row only: nothing edits or moves the ticket yet. */
-  get partial() {
-    return Boolean(this.detail?.partial);
   }
 
   /**
@@ -109,172 +60,27 @@ export class TicketDocument {
     });
   }
 
-  /** The document kinds this ticket has, in the web's order. */
-  docKinds() {
-    const present = new Set((this.detail?.comments ?? []).map((/** @type {any} */ c) => c.type));
-    return DOCUMENT_KINDS.map(([type]) => type).filter((type) => present.has(type));
-  }
-
-  /** The document tab chosen for this ticket (a comment type), shared: D works in every view of the
-   *  ticket, the middle draws it. @returns {string | null} */
-  get docKind() {
-    const at = /** @type {{ ticket: string, kind: string } | undefined} */ (
-      shared("bakers.docTab")
-    );
-    return at?.ticket === this.id ? at.kind : null;
-  }
-
-  /** @param {string} kind */
-  chooseDoc(kind) {
-    share("bakers.docTab", { ticket: this.id, kind });
-  }
-
-  /** The active document tab: the chosen kind while present, else the first present. @param {{ type: string }[]} [docs] */
-  docTab(docs) {
-    const kinds = docs ? docs.map((d) => d.type) : this.docKinds();
-    return this.docKind && kinds.includes(this.docKind) ? this.docKind : (kinds[0] ?? null);
-  }
-
-  /** D: the next document tab, wrapping; false when the ticket has none. */
-  nextDoc() {
-    const kinds = this.docKinds();
-    if (!kinds.length) return false;
-    const at = kinds.indexOf(/** @type {string} */ (this.docTab()));
-    this.chooseDoc(kinds[(at + 1) % kinds.length]);
-    return true;
-  }
-
-  terminal() {
-    return runTerminal(this.id, this.detail?.ticket?.id);
-  }
-
-  runInfo() {
-    return { runs: this.detail?.runs ?? [], claim_machine: this.detail?.ticket?.claim_machine };
-  }
-
-  /** The ticket action a single key (E, X, F, Y, G, R) runs, from the one list of actions. @param {string} k */
+  /** The ticket action a single key runs, from the one list of actions. @param {string} k */
   keyAction(k) {
-    if (!this.detail || this.partial) return null;
-    const reason = runReason(this.runInfo(), this.terminal());
+    const { ticket, runs } = this.detail;
+    const terminal = runTerminal(this.id, ticket.id);
+    const reason = runReason({ runs: runs ?? [], claim_machine: ticket.claim_machine }, terminal);
     return ticketActions(this.detail, reason).find((a) => a.keys?.toLowerCase() === k) ?? null;
   }
 
-  edit() {
-    if (this.detail && !this.partial && !this.editor) {
-      this.editor = new Inline(editForm(this.detail.ticket));
-      this.editor.inputs.focus("title");
-      edited = this;
-    }
-  }
-
-  /** Another ticket takes its place: its form is gone. */
-  leave() {
-    if (edited === this) edited = null;
-  }
-
-  /** Sends the edit form with a variant, then closes it. @param {Inline} f @param {string} variant @param {import("gpui-kit").Context} cx */
-  send(f, variant, cx) {
-    f.state.values.variant = variant;
-    cx.spawn(async (cx) => {
-      const r = await submit(f.def, f.state);
-      if (r.ok) {
-        if (r.success) notify({ title: r.success, level: "success" });
-        if (f === this.editor) {
-          this.editor = null;
-          if (f.inputs.focused) giveObject();
-        }
-        requestTicket(this.id);
-      }
-      cx.notify();
-    });
-  }
-
-  /** The panel's keys; true when one acted. @param {any} e @param {any} cx @returns {boolean} */
+  /** The ticket's keys; true when one acted. None while only the list's row is there.
+   *  @param {any} e @param {any} cx @returns {boolean} */
   onKey(e, cx) {
     const k = e.keystroke;
-    if (this.partial) return false;
-    const active = this.editor;
-    if (active) {
-      const what = formKey(k, "inline");
-      if (what === "submit") this.send(active, active.def.defaultVariant, cx);
-      else if (what === "cancel") {
-        this.editor = null;
-        giveObject(); // the field that had it is gone
-      } else return false;
-    } else if (k === "d") return this.nextDoc();
+    if (!this.detail || this.detail.partial) return false;
+    if (k === "d") nextLeft("ticket", this.id);
     else if (k === "t") nextSideTab("ticket", this.id);
+    else if (k === "a") void perform(["object.actions"]);
     else {
       const op = this.keyAction(k);
       if (!op) return false;
       if (!op.reason && op.action) void perform(op.action, cx);
     }
     return true;
-  }
-
-  /** @param {any} vm */
-  header(vm) {
-    const wait = this.partial;
-    return h_flex()
-      .id("doc-header")
-      .items_center()
-      .gap(space.inline)
-      .flex_wrap()
-      .child(mono(vm.id))
-      .child(
-        pill(vm.state ?? "No state", {
-          id: "state-pill",
-          chevron: true,
-          tone: vm.state,
-          onClick: () =>
-            wait ||
-            openMenu(stateItems(vm.id, vm.state), { footer: STATE_MENU_FOOTER, footerApi: true }),
-        }),
-      )
-      .when(vm.frozen, (el) => el.child(pill("Frozen", { strong: true })))
-      .child(
-        statusLine("agent-line", {
-          tone: vm.agent.tone,
-          ring: vm.agent.ring,
-          text: vm.agent.line,
-        }),
-      )
-      .child(div().flex_1())
-      .child(this.editButton(wait))
-      .child(
-        button("more", "...", wait ? null : () => openMenu(moreItems(this.detail)), {
-          h: row.control_sm,
-          px: 0,
-          disabled: wait,
-        })
-          .w(row.control_sm)
-          .justify_center(),
-      );
-  }
-
-  /** The header's Edit..., the ticket's Edit action: disabled with its reason when it cannot run.
-   *  @param {boolean} wait the detail is the list's row only */
-  editButton(wait) {
-    const op = wait ? null : this.keyAction("e");
-    const reason = op?.reason ?? null;
-    const action = reason ? null : op?.action;
-    return button("edit", "Edit...", action ? (_e, cx) => void perform(action, cx) : null, {
-      h: row.control_sm,
-      disabled: wait || Boolean(reason),
-      ...(reason ? { reason } : {}),
-    });
-  }
-
-  /** The title, or the edit form in its place while editing. @param {any} vm */
-  title(vm) {
-    const editor = this.editor;
-    if (editor) return inlineForm("editor", editor.def, editor.inputs);
-    return div()
-      .id("title")
-      .map(type.page_title)
-      .on_click((_e, cx) => {
-        this.edit();
-        cx.notify();
-      })
-      .child(vm.title);
   }
 }

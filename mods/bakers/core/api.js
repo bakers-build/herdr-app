@@ -262,6 +262,14 @@ export async function inParts(ids, read) {
   return (await Promise.all(parts.map(read))).flat();
 }
 
+/** The attributes of a document that is no entity, by its path below /jsonapi; null through dropsh, which
+ *  has no such read. @param {string} path @param {Record<string, string>} query */
+export async function readAttributes(path, query) {
+  /** @type {any} */
+  const doc = await get(path, new URLSearchParams(query));
+  return doc?.data?.attributes ?? null;
+}
+
 /** The signed-in user's UUID, from the JSON:API index; null through dropsh, without one, or on any failure. */
 export async function me() {
   try {

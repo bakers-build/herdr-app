@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { activeSpace, backend, NOW, resetMod, ticketPanel } from "./fixtures/shop";
 import { bakersLayout } from "../scripts/layout.js";
 import { serialise } from "./golden";
-import { click, env, find, flush, load, mount, reset, runs } from "./harness";
+import { env, find, flush, load, mount, reset, runs } from "./harness";
 
 const { findNode }: any = await import("../mods/bakers/core/herdr.js");
 const herdrMain = await Bun.file(new URL("./fixtures/herdr-main.json", import.meta.url)).json();
@@ -174,14 +174,6 @@ function treeHidden() {
   findNode(layout, "sidebar").hidden = true;
   return layout;
 }
-
-test("golden calls: status click", async () => {
-  const root = (await shell("shell.status")).render();
-  env.layout = treeHidden();
-  env.calls.length = 0;
-  click(root);
-  expect(runs()).toMatchSnapshot();
-});
 
 async function command(c: string, layout?: unknown) {
   activeSpace();

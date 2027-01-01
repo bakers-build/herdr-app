@@ -68,6 +68,19 @@ function rows(root: any): string[] {
 }
 
 const row = (root: any, id: string) => find(root, id);
+/** Tab as Herdr hands it on: no key listener hears it, only the action bound to it in the palette. */
+function tab(copy: any) {
+  const bound: any = env.calls
+    .filter((c) => c.fn === "bind_keys")
+    .flatMap((c) => c.args[0] as any[])
+    .find((b) => b.keystroke === "tab");
+  const root = find(copy.render(), "actions") as any;
+  expect(bound?.context).toBe(`${root.calls.key_context?.[0]} > Input`);
+  root.all.on_action.find(([name]: any) => name === bound.action)[1](
+    { action: bound.action },
+    cx(),
+  );
+}
 const opened = () => env.calls.filter((c) => c.fn === "openOverlay").map((c) => c.args[0] as any);
 const closed = () => env.calls.filter((c) => c.fn === "closeOverlay").map((c) => c.args[0]);
 
@@ -84,13 +97,20 @@ test("the ticket's actions in the web's order, then the bakers commands, with th
     "action-state",
     "action-move",
     "action-cancel",
+    "action-execute",
+    "action-large",
+    "action-blockers",
+    "action-origin",
     "action-spaces",
+    "action-link-0",
     "cmd-goto",
     "cmd-new",
     "cmd-tickets",
     "cmd-filter",
     "cmd-my-runs",
+    "cmd-refresh",
     "cmd-panel",
+    "cmd-menu",
   ]);
   expect(texts(row(root, "action-freeze"))).toContain("Unfreeze...");
   expect(texts(row(root, "action-agent"))).toContain("G");
@@ -113,7 +133,9 @@ test("without a ticket only the bakers commands", async () => {
     "cmd-tickets",
     "cmd-filter",
     "cmd-my-runs",
+    "cmd-refresh",
     "cmd-panel",
+    "cmd-menu",
   ]);
 });
 
@@ -242,7 +264,7 @@ test("Tab on a ticket opens its actions page; Backspace in the empty field goes 
   const copy = await palette();
   copy.inner.input.type("shop-56");
   expect(texts(copy.render())).toContain("↵ Open ticket · Tab Actions · Esc Close");
-  key(copy.render(), "tab");
+  tab(copy);
   await flush();
   const root = copy.render();
   expect(texts(find(root, "actions-target"))).toContain("SHOP-56");
@@ -256,6 +278,9 @@ test("Tab on a ticket opens its actions page; Backspace in the empty field goes 
     "action-state",
     "action-move",
     "action-cancel",
+    "action-execute",
+    "action-large",
+    "action-blockers",
     "action-spaces",
   ]);
   key(root, "backspace");
@@ -319,7 +344,7 @@ test("Copy identifier copies", async () => {
 test("typing matches fuzzily and sorts by the best match", async () => {
   const copy = await palette();
   copy.inner.input.type("chst");
-  expect(rows(copy.render()).filter((r) => !r.startsWith("ticket-"))).toEqual(["action-state"]);
+  expect(rows(copy.render()).filter((r) => !r.startsWith("ticket-"))[0]).toBe("action-state");
   copy.inner.input.type("can");
   const actions = rows(copy.render()).filter((r) => r.startsWith("action-"));
   expect(actions.slice(0, 3)).toEqual(["action-cancel", "action-cancelTicket", "action-state"]);
@@ -437,7 +462,9 @@ test("while the ticket loads, and when it fails, the bakers commands still work"
     "cmd-tickets",
     "cmd-filter",
     "cmd-my-runs",
+    "cmd-refresh",
     "cmd-panel",
+    "cmd-menu",
   ]);
   expect(row(root, "cmd-goto").calls.on_click).toBeDefined();
 });
@@ -508,7 +535,7 @@ test("the palette takes the keyboard on its first layout, and a later resize lea
   const copy = await palette();
   copy.inner.input.focused = false;
   const size = find(copy.render(), "actions").calls.on_size_change[0];
-  size({ width: 480, height: 490 }, cx());
+  size({ width: 480, height: 622 }, cx());
   expect(copy.inner.input.focused).toBe(true);
   copy.inner.input.focused = false;
   size({ width: 480, height: 300 }, cx());
@@ -538,7 +565,7 @@ test("a press on Herdr's frame just outside the palette leaves it open; a press 
   const copy = await palette();
   env.calls.length = 0;
   const out = find(copy.render(), "actions").calls.on_mouse_down_out[0];
-  const bounds = { x: 100, y: 100, width: 480, height: 490 };
+  const bounds = { x: 100, y: 100, width: 480, height: 622 };
   out({ local_position: { x: -3, y: 40 }, bounds }, cx());
   out({ local_position: { x: 200, y: 494 }, bounds }, cx());
   expect(closed()).toEqual([]);
@@ -578,4 +605,54 @@ test("a palette closed before its read answers does not hold up the ticket's nex
   await flush();
   env.fetch = serve;
   expect((await getStore().ensure("SHOP-56")).ticket.identifier).toBe("SHOP-56");
+});
+
+test("the ticket's links close its actions, as the header may have no room for them", async () => {
+  const copy = await palette();
+  expect(texts(row(copy.render(), "action-link-0"))).toEqual(["Open MR !91"]);
+  click(row(copy.render(), "action-link-0"));
+  await flush();
+  expect(closed()).toHaveLength(1);
+  expect(JSON.stringify(env.calls)).toContain("https://git.example/acme/shop/merge_requests/91");
+});
+
+test("Blocked by... of a closed ticket only the search found lists what blocked it", async () => {
+  const tickets = withClosed.map((t) => (t.id === "u38" ? { ...t, blocked_by: ["u56"] } : t));
+  const copy = await palette("SHOP-41", true, { jsonapi: { tickets } });
+  copy.inner.input.type("shop-38");
+  fireTimers(200);
+  await flush();
+  tab(copy);
+  await flush();
+  env.calls.length = 0;
+  click(row(copy.render(), "action-blockers"));
+  await flush();
+  expect(JSON.stringify(opened())).toContain("SHOP-56");
+});
+
+test("Execute of a ticket the palette found opens it on the tab Run with its shell", async () => {
+  env.shared["bakers.sideTab"] = { ticket: "properties" };
+  env.terminals = [live("t9", "SHOP-56", { cwd: "/w" })];
+  const copy = await palette();
+  copy.inner.input.type("shop-56");
+  tab(copy);
+  await flush();
+  click(row(copy.render(), "action-execute"));
+  await flush();
+  expect(env.calls.filter((c) => c.fn === "hc")).toHaveLength(1);
+  expect(env.shared["bakers.selected"]).toBe("SHOP-56");
+  expect(env.shared["bakers.sideTab"]).toEqual({ ticket: "run" });
+});
+
+test("the palette's ground is round as its frame, so nothing shows outside the corners", async () => {
+  const root = (await palette()).render();
+  expect(find(root, "actions")?.calls.rounded).toEqual([7]);
+});
+
+test("Tab on a row that is no ticket leaves the palette as it is", async () => {
+  const copy = await palette();
+  copy.inner.input.type("change state");
+  tab(copy);
+  expect(copy.inner.input.value()).toBe("change state");
+  expect(closed()).toEqual([]);
 });

@@ -13,10 +13,11 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { beforeHeader, beforeHeader21 } from "./fixtures/before-header-layout";
 import { olderLayout } from "./fixtures/older-layout";
 import "./harness";
 
-const { bakersLayout, mergeKeys, BAKERS_KEYS } = await import("../scripts/layout.js");
+const { bakersLayout, forgotten, mergeKeys, BAKERS_KEYS } = await import("../scripts/layout.js");
 const { install, herdrApp, withTheme } = await import("../scripts/install");
 
 const main = JSON.parse(
@@ -92,34 +93,86 @@ for (const [name, source] of LAYOUTS) {
       active: "main",
       children: ["main", "detail-project", "detail-ticket"],
     });
-    expect(parentOf(l, "center").id).toBe(parentOf(source, "main").id);
+    expect(parentOf(l, "center").id).toBe("detail-body");
     expect(parentOf(l, "center").children.map((c: any) => c.id)).toEqual(["center", "panel"]);
     const pane = { ...find(source, "main").content.pane, radius: 8 };
     expect(find(l, "main")).toEqual({
       ...find(source, "main"),
       content: { ...find(source, "main").content, pane },
     });
-    expect(find(l, "detail-ticket")).toEqual(view("detail-ticket", "ticket.context"));
+    const tabs = (id: string, kind: string) => ({
+      id,
+      type: "block",
+      size: { px: 36 },
+      resizable: false,
+      content: { mod: "bakers", props: { view: "shell.left", kind } },
+    });
+    expect(find(l, "detail-ticket")).toEqual({
+      id: "detail-ticket",
+      type: "column",
+      resizable: false,
+      children: [
+        tabs("ticket-tabs", "ticket"),
+        { ...view("ticket-body", "ticket.context"), size: { weight: 1 } },
+      ],
+    });
     expect(find(l, "detail-project")).toEqual({
       id: "detail-project",
       type: "column",
+      resizable: false,
       children: [
-        { ...view("project-overview", "project.context"), size: { weight: 1 } },
+        tabs("project-tabs", "project"),
         {
-          id: "thread-stack",
+          id: "project-body",
           type: "stack",
-          size: { weight: 2 },
-          active: "thread-main",
-          children: [view("thread-main", "thread.main")],
+          size: { weight: 1 },
+          active: "thread-stack",
+          children: [
+            {
+              id: "thread-stack",
+              type: "stack",
+              active: "thread-main",
+              children: [view("thread-main", "thread.main")],
+            },
+            view("project-overview", "project.context"),
+          ],
         },
       ],
     });
+  });
+
+  test(`one header of fixed height spans the middle and the panel, hidden at first: ${name}`, () => {
+    const l = bakersLayout(source);
+    const frame = find(l, "detail-frame");
+    expect({ ...frame, children: frame.children.map((c: any) => c.id) }).toEqual({
+      id: "detail-frame",
+      type: "column",
+      size: { weight: 1 },
+      resizable: false, // on the block alone Herdr still let it grow
+      children: ["detail-head", "detail-body"],
+    });
+    expect(parentOf(l, "detail-frame").id).toBe(parentOf(source, "main").id);
+    expect(find(l, "detail-head")).toEqual({
+      ...view("detail-head", "shell.head"),
+      size: { px: 71 },
+      hidden: true,
+    });
+    const { children, ...body } = find(l, "detail-body");
+    // the line between both, which Herdr's own row draws in the original
+    expect(body).toEqual({
+      id: "detail-body",
+      type: "row",
+      size: { weight: 1 },
+      divider: { width: 1, color: "border" },
+    });
+    expect(children.map((c: any) => c.id)).toEqual(["center", "panel"]);
   });
 
   test(`the panel: the tabs above Files, Changes, the side and the run; hidden at first: ${name}`, () => {
     const l = bakersLayout(source);
     const panel = find(l, "panel");
     expect(panel.children.map((c: any) => c.id)).toEqual(["side-tabs", "panel-body"]);
+    expect(panel.padding).toBeUndefined(); // the tabs stand as high as the middle's
     expect(find(l, "side-tabs")).toEqual({
       ...view("side-tabs", "shell.side"),
       size: { px: 36 },
@@ -152,6 +205,31 @@ for (const [name, source] of LAYOUTS) {
     expect(bakersLayout(l)).toEqual(l);
   });
 }
+
+// A clone of the bakers layout may be the source (--from).
+test("a layout from before the header gets it too", () => {
+  expect(bakersLayout(beforeHeader)).toEqual(bakersLayout(main));
+  expect(bakersLayout(beforeHeader21)).toEqual(bakersLayout(main21));
+});
+
+const CHANGED = ["thread-stack", "project-overview", "detail-project", "detail-ticket"];
+
+test("an update forgets the clicks on the blocks whose place changed, and no others", () => {
+  for (const old of [beforeHeader, beforeHeader21]) expect(forgotten(old)).toEqual(CHANGED);
+  expect(forgotten(olderLayout(main))).toEqual([
+    "sidebar",
+    "spaces",
+    "agents",
+    "main",
+    "panel",
+    "panel-body",
+    "run",
+    "run-stack",
+    ...CHANGED,
+  ]);
+  expect(forgotten(bakersLayout(main))).toEqual([]);
+  expect(forgotten(null)).toEqual([]);
+});
 
 test("a layout that already carries the bakers box loses it; other blocks stay", () => {
   const withBox = structuredClone(main);
@@ -391,6 +469,31 @@ test("a second install leaves the layout and the clicks byte for byte", async ()
   expect(await readFile(clicks, "utf8")).toBe(dragged);
 });
 
+test("an install over the layout without the header keeps the clicks on the sidebar and the panel", async () => {
+  await freshHome();
+  await writeFile(join(home, "layouts", "bakers.json"), JSON.stringify(beforeHeader));
+  await mkdir(join(home, "layouts", ".state"));
+  const clicks = join(home, "layouts", ".state", "bakers.json");
+  const kept = {
+    sidebar: { size: { px: 300 } },
+    agents: { size: { weight: 3 } },
+    panel: { size: { px: 611 } },
+    center: { active: "detail-ticket" },
+  };
+  const nodes = {
+    ...kept,
+    "thread-stack": { size: { weight: 5 } },
+    "project-overview": { hidden: true },
+  };
+  await writeFile(clicks, JSON.stringify({ nodes }));
+  await install(quiet());
+  expect(JSON.parse(await readFile(clicks, "utf8"))).toEqual({ nodes: kept });
+  const now = await readFile(clicks, "utf8");
+  const { written } = await install(quiet());
+  expect(written.filter((p: string) => !p.includes("/mods/"))).toEqual([]);
+  expect(await readFile(clicks, "utf8")).toBe(now);
+});
+
 test("--dry-run names the clicks it would forget and writes nothing", async () => {
   const clicks = await olderHome();
   const lines: string[] = [];
@@ -587,7 +690,7 @@ test("install brings both themes and the fonts; a second install changes nothing
   for (const name of ours)
     expect(await text("themes", name)).toBe(await text("mods", "bakers", "themes", name));
   const fonts = await files(join(home, "mods", "bakers", "fonts"));
-  expect(fonts.filter((f) => f.endsWith(".ttf"))).toHaveLength(6);
+  expect(fonts.filter((f) => f.endsWith(".ttf"))).toHaveLength(7);
   expect(JSON.parse(await text("settings.json"))).toEqual({ theme: PAIR });
 
   const before = await text("settings.json");

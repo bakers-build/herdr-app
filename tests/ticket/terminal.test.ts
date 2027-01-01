@@ -157,6 +157,27 @@ test("the run area wants the selected ticket's live run, then its shells, oldest
   expect(area().active).toBe("run-x-vps-t21");
 });
 
+test("the header over the run shows only with a shell beside it", async () => {
+  await ticketPanel();
+  env.layout = bakersLayout(structuredClone(main));
+  select("SHOP-41");
+  const hidden = () => Boolean(findNode(env.layout, "run-header").hidden);
+  env.terminals = [live("t7")];
+  await settled();
+  expect(hidden()).toBe(true);
+  env.terminals = [live("t7"), shell("t20", "1000")];
+  await settled();
+  expect(kids()).toEqual(["t7", "t20"]);
+  expect(hidden()).toBe(false);
+  env.terminals = [live("t7")];
+  await settled();
+  expect(hidden()).toBe(true);
+  // a layout of an older version has it shown over the same terminal
+  delete findNode(env.layout, "run-header").hidden;
+  await settled();
+  expect(hidden()).toBe(true);
+});
+
 test("without a ticket or a live run the area is left alone", () => {
   select(null);
   env.terminals = [live("t7")];
@@ -281,4 +302,94 @@ test("a refused Show agent has the keyboard taken from the hidden terminal", asy
   await settled();
   expect(keyboardAsked()).not.toBe(null);
   expect(inPanel()).toBe("side");
+});
+
+/** Runs Execute on SHOP-41's live run while its tab Properties is in front; `during` runs before the
+ *  shell is there. */
+async function executed(during = () => {}) {
+  await ticketPanel();
+  select("SHOP-41");
+  env.terminals = [live("t7", "SHOP-41", { cwd: "/w" })];
+  env.shared["bakers.sideTab"] = { ticket: "properties" };
+  await settled();
+  const going = terminal.execute("SHOP-41");
+  during();
+  await going;
+}
+
+test("Execute shows the tab Run, and a hidden side, with its shell", async () => {
+  await executed(() => {
+    env.shared["bakers.sideHidden"] = true;
+  });
+  expect(env.shared["bakers.sideTab"]).toEqual({ ticket: "run" });
+  expect(env.shared["bakers.sideHidden"]).toBe(false);
+});
+
+test("Execute leaves the tab alone once another ticket is selected", async () => {
+  await executed(() => tabs.selectTicket("SHOP-56"));
+  expect(env.shared["bakers.sideTab"]).toEqual({ ticket: "properties" });
+});
+
+test("Execute leaves the side as it is once the user went on to a project", async () => {
+  const { showDetail }: any = await import("../../mods/bakers/core/front.js");
+  await executed(() => {
+    showDetail("project");
+    env.shared["bakers.sideHidden"] = true;
+  });
+  expect(env.shared["bakers.sideHidden"]).toBe(true);
+  expect(env.shared["bakers.sideTab"]).toEqual({ ticket: "properties" });
+});
+
+test("Execute over the terminals brings the ticket, unless the user went there meanwhile", async () => {
+  const { showTerminals, front }: any = await import("../../mods/bakers/core/front.js");
+  await executed(() => showTerminals());
+  expect(front()).toBe("terminals");
+  await terminal.execute("SHOP-41");
+  expect(front()).toBe("ticket");
+});
+
+test("Execute of a ticket that is not the open one opens it on its shell", async () => {
+  const { showDetail, showTerminals, front }: any = await import("../../mods/bakers/core/front.js");
+  for (const before of [() => {}, () => showDetail("project"), () => showTerminals()]) {
+    reset();
+    resetMod();
+    await ticketPanel();
+    select("SHOP-41");
+    env.terminals = [live("t9", "SHOP-56", { cwd: "/w" })];
+    env.shared["bakers.sideTab"] = { ticket: "properties" };
+    await settled();
+    before();
+    await terminal.execute("SHOP-56");
+    expect(front()).toBe("ticket");
+    expect(tabs.selectedTicket()).toBe("SHOP-56");
+    expect(env.shared["bakers.sideTab"]).toEqual({ ticket: "run" });
+  }
+});
+
+test("Execute of another ticket leaves what the user went to meanwhile", async () => {
+  await ticketPanel();
+  select("SHOP-41");
+  env.terminals = [live("t9", "SHOP-56", { cwd: "/w" })];
+  env.shared["bakers.sideTab"] = { ticket: "properties" };
+  await settled();
+  const going = terminal.execute("SHOP-56");
+  tabs.selectTicket("SHOP-7");
+  await going;
+  expect(tabs.selectedTicket()).toBe("SHOP-7");
+  expect(env.shared["bakers.sideTab"]).toEqual({ ticket: "properties" });
+});
+
+test("Execute over the terminals leaves another tab the user went to meanwhile", async () => {
+  const { showTerminals, front }: any = await import("../../mods/bakers/core/front.js");
+  await ticketPanel();
+  select("SHOP-41");
+  env.terminals = [live("t9", "SHOP-56", { cwd: "/w" })];
+  await settled();
+  showTerminals();
+  const going = terminal.execute("SHOP-56");
+  const tab = { id: "t1", name: "zsh", index: 2, active: true };
+  env.spaces = env.spaces.map((s: any) => ({ ...s, tabs: [{ ...s.tabs[0], active: false }, tab] }));
+  await going;
+  expect(front()).toBe("terminals");
+  expect(tabs.selectedTicket()).toBe("SHOP-41");
 });

@@ -1,7 +1,17 @@
-// runner/presenter/palette: the rows "Start runner <project> · <machine>" of the actions palette,
-// for your own offline runners, once text is typed.
+// runner/presenter/palette: the runners' rows in the actions palette: "Spaces..." of the project in
+// front, and "Start runner <project> · <machine>" for your own offline runners, once text is typed.
+import { front } from "../../core/front.js";
+import { selectedProject } from "../../project/state.js";
 import { getRunners } from "../store.js";
 import { runnerStatus } from "./detail.js";
+
+/** A ticket in front has its own (ticket/operations/actions.js). */
+export function openSpacesRow() {
+  const project = front() === "project" ? selectedProject() : null;
+  return project
+    ? [{ key: "project-spaces", label: "Spaces...", action: ["spaces.open", "project", project] }]
+    : [];
+}
 
 /** @param {string} query @returns {{ key: string, label: string, reason: string | null, action: any[] }[]} */
 export function startRows(query) {

@@ -81,18 +81,6 @@ export const waitsForRunner = (row, isOpen) =>
   !["plan", "review"].includes(row.state) &&
   !(row.blockers ?? []).some(isOpen);
 
-/** The size limits of the panel's editable sections, in UTF-8 bytes of the text sent. */
-export const SECTION_LIMITS = { description: 6144, acceptance: 3072, summary: 3072 };
-
-/** The newest comment of a type (comments are oldest first), or null. @param {any[] | undefined} comments @param {string} type */
-export function newest(comments, type) {
-  return [...(comments ?? [])].reverse().find((c) => c.type === type) ?? null;
-}
-
-/** The fingerprint the edit form compares to warn about changes made meanwhile. @param {any} tk */
-export const stamp = (tk) =>
-  JSON.stringify([tk?.revision ?? tk?.changed ?? null, tk?.title ?? "", tk?.description ?? ""]);
-
 /**
  * An inspector field's value as the server has it, in a form to compare: a uuid, name, identifier
  * or number, null when unset; a sorted list for the fields that hold several.
@@ -130,3 +118,6 @@ export function fieldValue(tk, field) {
       return null;
   }
 }
+
+/** The type of what holds other tickets and is no work of its own: lists leave it out. */
+export const EPIC = "epic";

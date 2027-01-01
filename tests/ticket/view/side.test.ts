@@ -46,7 +46,10 @@ afterEach(() => {
 });
 
 const at = (min: number) => new Date(NOW - min * 60000).toISOString();
-const tabs = (id = "SHOP-41") => sideTabs("ticket", id).map((t: any) => t.label(id));
+const tabs = (id = "SHOP-41") =>
+  sideTabs("ticket", id).map((t: any) =>
+    [t.label(id), t.count?.(id) || null].filter(Boolean).join(" "),
+  );
 const shown = (id = "SHOP-41") => chosenTab("ticket", id).id;
 const row = (id: string): any => list.find((t: any) => t.identifier === id);
 const markdownOf = (node: any) => {
@@ -98,12 +101,7 @@ test("the middle holds only text and documents", async () => {
     const id = n?.calls?.id?.[0];
     if (/^(zone|group)-/.test(id ?? "")) ids.push(id);
   });
-  expect(ids).toEqual([
-    "zone-description",
-    "zone-acceptance-criteria",
-    "zone-summary",
-    "zone-activity",
-  ]);
+  expect(ids).toEqual(["zone-description", "zone-acceptance-criteria"]);
   for (const id of ["ticket-tabs", "comments", "runs", "testing", "properties"])
     expect(find(root, id)).toBeUndefined();
 });
@@ -148,28 +146,50 @@ test("Testing shows the instruction and the test links; when the label goes, the
   expect(shown()).toBe("run");
 });
 
+test("an instruction that is a numbered list shows as its steps", async () => {
+  toTest();
+  read.u41.comments.at(-1).body = "1. Open the shop.\n2. Go to `/checkout`.\n";
+  const root = (await ticketWindow()).side("ticket.testing");
+  const steps: string[] = [];
+  walk(root, (n: any) => {
+    if (n.kind === "markdown") steps.push(n.arg.text);
+  });
+  expect(steps).toEqual(["Open the shop.", "Go to `/checkout`."]);
+  expect(texts(find(root, "testing-steps")).filter((t) => /^\d$/.test(t))).toEqual(["1", "2"]);
+  expect(find(root, "testing-steps").calls.gap).toEqual([4]);
+});
+
 test("Testing without an instruction says so", async () => {
   toTest(false);
   const w = await ticketWindow();
   expect(texts(w.side("ticket.testing"))).toContain("Nothing to test yet.");
 });
 
-test("Comments lists all of them, newest last, by their first line", async () => {
+test("Comments lists all of them, newest last: type, author and age, then the first line", async () => {
   const root = (await ticketWindow()).side("ticket.comments");
   expect(texts(root)).toEqual([
-    "Claude Code",
-    "qualification",
-    "2h",
+    "Qualification · Claude Code · 2h",
     "Reproduced: POST /checkout with the id of an empty cart returns 500 from CheckoutController::start.",
-    "You",
-    "comment",
-    "1h",
+    "Comment · You · 1h",
     "Agreed, fix it in the checkout controller, not in the cart.",
-    "Claude Code",
-    "question",
-    "35m",
+    "Question · Claude Code · 35m",
     "Should an empty cart redirect to the shop home, or show the empty-cart page with suggestions?",
   ]);
+});
+
+test("the newest question has the red dot while the agent waits for its answer", async () => {
+  const w = await ticketWindow();
+  const dots = () =>
+    read.u41.comments
+      .map((c: any) => c.id)
+      .filter((id: string) =>
+        find(find(w.side("ticket.comments"), `comment-${id}`), "run-dot-attention"),
+      );
+  expect(dots()).toEqual([]);
+  env.terminals = [live("t7", "SHOP-41", { status: "blocked", report: { kind: "question" } })];
+  expect(dots()).toEqual(["c3"]);
+  env.terminals = [live("t7", "SHOP-41", { status: "blocked", report: { kind: "permission" } })];
+  expect(dots()).toEqual([]);
 });
 
 /** Opens a comment as a click does: the overlay's view, mounted. */
@@ -186,7 +206,7 @@ async function overlay(w: any, id: string) {
 test("a click on a comment opens its full text; Close closes it", async () => {
   const copy = await overlay(await ticketWindow("SHOP-56"), "p1");
   const root = copy.render();
-  expect(texts(find(root, "comment-head"))).toEqual(["Claude Code", "plan", "12m", "Close"]);
+  expect(texts(find(root, "comment-head"))).toEqual(["Plan · Claude Code · 12m", "Close"]);
   expect(markdownOf(root)).toContain("Show the date.");
   env.calls.length = 0;
   click(find(root, "comment-close"));
@@ -283,14 +303,10 @@ test("without a live run Run lists the earlier runs, newest first; a click unfol
   const w = await ticketWindow("SHOP-56", withRuns(ENDED));
   const side = () => w.side("ticket.runs");
   expect(texts(find(side(), "runs"))).toEqual([
-    "Run 2",
-    "working",
+    "Run 2 · working · 2h",
     "failed",
-    "2h",
-    "Run 1",
-    "plan",
+    "Run 1 · plan · 5h",
     "done",
-    "5h",
   ]);
   click(find(side(), "run-r7"));
   const facts = texts(find(side(), "run-facts-r7"));
@@ -328,10 +344,8 @@ test("a run that goes on elsewhere says why its terminal is not here; none says 
   const w = await ticketWindow("SHOP-56", withRuns([going]));
   expect(texts(w.side("ticket.runs"))).toEqual([
     "No live run terminal",
-    "Run 3",
-    "working",
+    "Run 3 · working · 5m",
     "running",
-    "5m",
   ]);
   click(find(w.side("ticket.runs"), "run-r9"));
   expect(texts(find(w.side("ticket.runs"), "run-facts-r9"))).toContain("Still running");
@@ -387,27 +401,17 @@ test("the ticket's middle takes the keyboard when asked, only in front", async (
   expect(taken).toBe(1);
 });
 
-test("a ticket the server gives no state shows so in the middle", async () => {
-  const [was, inRow] = [read.u41, row("SHOP-41").state];
-  read.u41 = { ...was, state: null };
-  row("SHOP-41").state = null;
-  try {
-    const { middle } = await ticketWindow("SHOP-41");
-    expect(texts(find(middle(), "state-pill"))).toEqual(["No state"]);
-  } finally {
-    row("SHOP-41").state = inRow;
-  }
-});
-
-test("D pressed in a tab turns the document in the middle", async () => {
+test("D pressed in a tab turns the text in the middle, round and round", async () => {
   const plan = { ...read.u41.comments[0], id: "plan1", type: "plan", body: "The plan" };
-  const spec = { ...plan, id: "spec1", type: "spec", body: "The spec" };
-  read.u41 = { ...read.u41, comments: [spec, plan] };
+  const summary = { ...plan, id: "s1", type: "summary", body: "The summary" };
+  read.u41 = { ...read.u41, comments: [summary, plan] };
   const { middle, side } = await ticketWindow("SHOP-41");
-  const said = () => JSON.stringify(texts(find(middle(), "zone-documents")));
-  const before = said();
-  key(side("ticket.comments"), "d");
-  expect(said()).not.toBe(before);
+  const first = markdownOf(middle());
+  const turned = [1, 2, 3].map(() => {
+    key(side("ticket.comments"), "d");
+    return markdownOf(middle());
+  });
+  expect(turned).toEqual(["The plan", "The summary", first]);
 });
 
 test("a live run whose terminal Herdr refused to show says so above the runs", async () => {

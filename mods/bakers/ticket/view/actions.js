@@ -16,6 +16,7 @@ import { pressedPast } from "../../core/overlays.js";
 import { all, get } from "../../core/registry.js";
 import { ticketActions } from "../operations/actions.js";
 import { STATE_MENU_FOOTER, stateItems } from "../operations/state.js";
+import { linksOf } from "../presenter/head.js";
 import { search } from "../presenter/search.js";
 import { listRunners, searchTickets } from "../repository.js";
 import { loadChoices } from "../../project/state.js";
@@ -26,6 +27,7 @@ import { openForm } from "../../ui/form/dialog.js";
 import { claimLater } from "../../ui/keyboard.js";
 import { pill } from "../../ui/components/pill.js";
 import { mono } from "../../ui/components/text.js";
+import { canOpen } from "../../ui/open-url.js";
 import { radius, row, space, tokens, type } from "../../ui/theme.js";
 
 const DEBOUNCE_MS = 200;
@@ -59,6 +61,11 @@ function filter(rows, q) {
     .sort((a, b) => (b.s ?? 0) - (a.s ?? 0))
     .map((x) => x.r);
 }
+
+/** Once Herdr was started anew it takes Tab to go to its next field, before any listener hears it, and the
+ *  palette is deaf. In this key context around the field Tab is the palette's: the later binding wins. */
+const PALETTE = "BakersPalette";
+const TAB = "bakers.palette.tab";
 
 /** How far outside the palette a press still lands on the frame Herdr draws around a window. */
 const FRAME_PX = 8;
@@ -107,6 +114,7 @@ export default class Actions {
   /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
     this.handle = cx.focus_handle();
+    cx.bind_keys([{ keystroke: "tab", action: TAB, context: `${PALETTE} > Input` }]);
     const p = /** @type {any} */ (props()) ?? {};
     const id = p.ticket ?? null;
     this.stack = [{ page: "root", id, input: this.field("root") }];
@@ -279,7 +287,7 @@ export default class Actions {
     }
     const runs = { runs: d.runs ?? [], claim_machine: d.ticket?.claim_machine ?? null };
     const reason = runReason(runs, runTerminal(id, d.ticket?.id));
-    return ticketActions(d, reason).map((a) => ({
+    const rows = ticketActions(d, reason).map((a) => ({
       key: `action-${a.key}`,
       label: a.label,
       keys: a.keys,
@@ -290,6 +298,16 @@ export default class Actions {
           ? (/** @type {any} */ cx) => this.push({ page: a.step ?? "move", id }, cx)
           : (/** @type {any} */ cx) => this.perform(a.action, cx),
     }));
+    // the header cuts off what has no room
+    const links = linksOf(d.ticket).filter((l) => canOpen(l.url));
+    return [
+      ...rows,
+      ...links.map(({ label, url }, i) => ({
+        key: `action-link-${i}`,
+        label: `Open ${label}`,
+        run: (/** @type {any} */ cx) => this.perform(["web.open", url], cx),
+      })),
+    ];
   }
 
   /** The matching tickets, the store's and the server's, an exact identifier first; on the tickets
@@ -421,6 +439,13 @@ export default class Actions {
     this.moved = true;
   }
 
+  /** Opens the actions of the highlighted ticket, on Tab and Right; false on any other row. @param {any} cx */
+  ticketActions(cx) {
+    const id = this.hotRow()?.ticket?.id;
+    if (id) this.push({ page: "ticket", id }, cx);
+    return Boolean(id);
+  }
+
   /** @returns {Row | undefined} the highlighted row, built afresh */
   hotRow() {
     return this.sections()
@@ -549,8 +574,13 @@ export default class Actions {
         .p(space.inline)
         .gap(space.inline_xs)
         .bg(t.popover)
+        .rounded(radius.sm) // as its frame, which a square ground would cover at the corners
         .map(type.body)
         .track_focus(this.handle)
+        .key_context(PALETTE)
+        .on_action(TAB, (_e, cx) => {
+          if (this.ticketActions(cx)) cx.notify();
+        })
         .on_size_change(() => {
           if (this.mounted) return;
           this.mounted = true;
@@ -577,10 +607,8 @@ export default class Actions {
           } else if (e.key === "down") this.move(1);
           else if (e.key === "up") this.move(-1);
           else if (e.key === "enter") this.choose(cx);
-          else if (e.key === "tab" || e.key === "right") {
-            const r = this.hotRow();
-            if (!r?.ticket) return;
-            this.push({ page: "ticket", id: r.ticket.id }, cx);
+          else if (e.key === "right") {
+            if (!this.ticketActions(cx)) return;
           } else if (e.key === "backspace" && !this.input.value() && this.pop()) {
             // went back a page
           } else return;

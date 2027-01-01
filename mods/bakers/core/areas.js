@@ -6,6 +6,7 @@
 //   stack      the stack that holds the terminals, one of them shown
 //   parent     the node the column goes into (as its last child), or that holds the stack
 //   column()   the column around the stack, for a stack the installed layout does not have
+//   header     { id, shown() }: a block of the column that stands over the stack only when shown() says so
 //   fixed      ids of the stack's own children, kept before the terminals; the first one shows when
 //              Herdr refused the terminals (isRefused; an area without any hides itself then)
 //   want()     { kids: { id, terminal }[], active, visible }: the terminals, the shown child and
@@ -36,7 +37,7 @@ import { signal } from "./signal.js";
 
 /** @typedef {{ id: string, terminal: string }} Kid */
 /** @typedef {{ kids: Kid[], active: string, visible: boolean }} Want */
-/** @typedef {{ id: string, label: string, stack: string, parent: string, column?: () => any, fixed?: string[], want: () => Want | null }} Area */
+/** @typedef {{ id: string, label: string, stack: string, parent: string, column?: () => any, header?: { id: string, shown: () => boolean }, fixed?: string[], want: () => Want | null }} Area */
 
 /** layout() may tell the state before a command for this long. */
 const LAG_MS = 2000;
@@ -125,9 +126,13 @@ function place(root, area, want) {
   const col = findNode(root, fresh.id);
   const base = col?.type === "column" ? col : fresh;
   const { hidden: _hidden, ...rest } = base;
-  const others = base.children.filter(
-    (/** @type {any} */ c) => c.id !== area.stack && !want.kids.some((k) => k.id === c.id),
-  );
+  const others = base.children
+    .filter((/** @type {any} */ c) => c.id !== area.stack && !want.kids.some((k) => k.id === c.id))
+    .map((/** @type {any} */ c) => {
+      if (c.id !== area.header?.id) return c;
+      const { hidden: _hidden, ...header } = c;
+      return area.header?.shown() ? header : { ...header, hidden: true };
+    });
   const node = { ...rest, children: [...others, stack] };
   const inParent = findNode(root, area.parent)?.children?.includes(col);
   return withNode(inParent ? root : withoutNode(root, fresh.id), node, area.parent, null);
@@ -180,6 +185,17 @@ function select(root, area, want, now) {
   run("layout.select", { stack: area.stack, child: want.active });
 }
 
+/** Shows or hides the area's header. @param {any} root @param {Area} area @param {number} now */
+function syncHeader(root, { id, header }, now) {
+  const node = header && findNode(root, header.id);
+  if (!header || !node) return;
+  const shown = header.shown();
+  const what = `header ${id}`;
+  if (shown === !node.hidden || lagging(what, String(shown), now)) return;
+  written.set(what, { key: String(shown), at: now });
+  run(shown ? "layout.show" : "layout.hide", { id: header.id });
+}
+
 /**
  * The window task's tick: every area on screen shows the terminals it wants. The tree is written
  * only when an area's terminals changed (it rewrites the layout file), all in one write and one
@@ -202,6 +218,7 @@ export function syncAreas(now = Date.now()) {
     if (!want?.visible || key === null) continue;
     if (holds(root, area, want)) {
       select(root, area, want, now);
+      syncHeader(root, area, now);
       const kid = want.kids.find((k) => k.id === want.active);
       if (kid) shown.add(kid.terminal);
       continue;

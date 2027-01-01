@@ -1,7 +1,7 @@
 // The Edit... dialog (the web edit form's fields the panel can write: Estimate, Parent, Type,
 // Recipe) and the Restart runs... dialog (HERDRAPP-50 AC8).
 import { beforeEach, expect, test } from "bun:test";
-import { activeSpace, backend, read, resetMod } from "../../fixtures/shop";
+import { activeSpace, backend, list, read, resetMod } from "../../fixtures/shop";
 import {
   click,
   env,
@@ -55,23 +55,31 @@ test("Edit... opens with the ticket's estimate, parent, type and recipe, in the 
   expect(findText(root, "Edit SHOP-41")).toBeDefined();
   expect(copy.inner.inputs.input("estimate").value()).toBe("8h");
   expect(copy.inner.inputs.input("parent").value()).toBe("");
-  expect(find(root, "type-bug").calls.font_weight).toEqual([600]);
-  expect(find(root, "recipe-matt").calls.font_weight).toEqual([600]);
+  expect(texts(find(root, "type-select"))).toEqual(["bug"]);
+  expect(texts(find(root, "recipe-select"))).toEqual(["matt"]);
 });
 
-test("Edit... on a closed ticket says it cannot be changed and writes nothing", async () => {
+test("Edit... on a done ticket has only the estimate, which the server still takes", async () => {
   const copy = await open({ view: "dialog", form: "edit", ticket: "SHOP-49" });
   const root = copy.render();
-  expect(texts(root).join(" ")).toContain("A closed ticket cannot be changed any more.");
-  expect(copy.inner.inputs?.input?.("estimate")).toBeFalsy();
-  key(root, "escape");
-  await flush();
+  expect(copy.inner.inputs.input("parent")).toBeUndefined();
+  expect(find(root, "type-select")).toBeUndefined();
+  copy.inner.inputs.input("estimate").type("2h");
+  await save(copy);
+  expect(writes()).toEqual([["bakers_ticket_update", { ticket: "SHOP-49", time_estimate: 7200 }]]);
+});
+
+test("Edit... on a ticket closed in another state says it cannot be changed", async () => {
+  const tickets = list.map((t: any) => (t.id === "u41" ? { ...t, closed: true } : t));
+  const copy = await edit({ jsonapi: { tickets } });
+  expect(texts(copy.render()).join(" ")).toContain("A closed ticket cannot be changed any more.");
   expect(writes()).toEqual([]);
 });
 
 test("Edit... writes only what changed: the estimate in seconds and the type", async () => {
   const copy = await edit();
   copy.inner.inputs.input("estimate").type("6h 30m");
+  click(find(copy.render(), "type-select"));
   click(find(copy.render(), "type-feature"));
   await save(copy);
   expect(writes()).toEqual([
@@ -162,4 +170,17 @@ test("F3: an estimate below a minute opens empty, so Save is not blocked by an u
   const { ticketEditDef } = await import("../../../mods/bakers/ticket/form/edit.js");
   const def = ticketEditDef({ ticket: "SHOP-41" }, { time_estimate: 20, type: "bug" });
   expect(def.fields.find((f: any) => f.name === "estimate")?.value).toBe("");
+});
+
+test("with a list open Enter takes its row and the dialog stays; Esc closes the dialog, as Herdr does", async () => {
+  const copy = await edit();
+  click(find(copy.render(), "type-select"));
+  expect(copy.inner.handle.focused).toBe(true); // a text field would keep Up and Down
+  key(copy.render(), "down");
+  key(copy.render(), "enter");
+  expect(texts(find(copy.render(), "type-select"))).toEqual(["chore"]);
+  click(find(copy.render(), "type-select"));
+  expect(closed()).toBe(false);
+  key(copy.render(), "escape");
+  expect(closed()).toBe(true);
 });

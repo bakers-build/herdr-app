@@ -1,11 +1,11 @@
 // ticket/view/tree (route ticket.tree, the block spaces in the sidebar): the readable projects with
 // their open tickets, the way into both. A click or Enter opens a row in the middle, the arrow folds;
-// Up and Down move and the middle follows, in the preview tab (core/opened.js). The head has the search, My runs with its number, the
-// filter's dropdown (view/filter.js) with a chip per active filter below it, + and ...; a failed read
-// stands above the rows, which stay. The state Recently closed
+// Up and Down move and the middle follows, in the preview tab (core/opened.js). The head has the search and
+// the filter's button (view/filter.js), which tells how many kinds are on; the rows are drawn by
+// view/tree-rows.js. A failed read stands above the rows, which stay. The state Recently closed
 // lists the server's closed tickets, page by page. The tree takes the keyboard when a detail comes to
 // the front (core/front.js) and tells of presses outside it, below which stand Herdr's agents.
-import { div, svg } from "gpui-kit";
+import { div, image, svg } from "gpui-kit";
 import { h_flex, Input, InputState, ScrollHandle, v_flex } from "gpui-base";
 import { shared } from "herdr";
 import { perform } from "../../core/actions.js";
@@ -25,18 +25,17 @@ import {
   reloadChoices,
 } from "../../project/state.js";
 import { button } from "../../ui/components/button.js";
-import { openMenu } from "../../ui/components/menu.js";
+import { count } from "../../ui/components/count.js";
 import { pager } from "../../ui/components/pager.js";
 import { failureView } from "../../ui/components/state.js";
-import { mono } from "../../ui/components/text.js";
 import { openForm } from "../../ui/form/dialog.js";
+import { Hover } from "../../ui/hover.js";
 import { keyboardTaker } from "../../ui/keyboard.js";
 import { icons, radius, row, space, tokens, type } from "../../ui/theme.js";
-import { counts, currentFilter, isActive, listForFilter, projectNames } from "../filter.js";
+import { currentFilter, isActive, listForFilter } from "../filter.js";
 import { mergeClosed } from "../changes.js";
 import { emptyText } from "../list/index.js";
-import { needsYou } from "../needs.js";
-import { filterChips } from "../presenter/filter.js";
+import { filterCount } from "../presenter/filter.js";
 import { OTHER, treeRows } from "../presenter/tree.js";
 import {
   loadExpired,
@@ -49,6 +48,7 @@ import {
 } from "../store.js";
 import { openTicket } from "../tabs.js";
 import { filterButtonAt, openFilter } from "./commands.js";
+import { projectLine, ticketLine } from "./tree-rows.js";
 
 /** @typedef {import("../presenter/tree.js").Row} Row */
 /**
@@ -103,6 +103,8 @@ export default class Tree {
   scroll = /** @type {any} */ (null);
   /** @type {string | null} the row the keys are on */
   cursor = null;
+  /** the project the pointer is over */
+  hover = new Hover();
   /** @type {string | null} the open object last seen: another one takes the cursor */
   opened = null;
   /** @type {string | null} the row last scrolled to */
@@ -222,7 +224,7 @@ export default class Tree {
     });
   }
 
-  /** What is drawn: the rows, how many tickets match, and what stands in place of missing ones. */
+  /** What is drawn: the rows and what stands in place of missing ones. */
   result() {
     const filter = currentFilter();
     const store = getStore();
@@ -236,8 +238,8 @@ export default class Tree {
       !failure &&
       (!projects.loaded ||
         (closed ? this.pages.page < 0 && !this.pages.rows.length : store.updated === null));
-    const { rows, matches, first } = loading
-      ? { rows: [], matches: null, first: null }
+    const { rows, first } = loading
+      ? { rows: [], first: null }
       : treeRows({
           projects: projectChoices(),
           records: closed ? this.pages.rows : store.records(),
@@ -251,7 +253,7 @@ export default class Tree {
       : rows.length || failure
         ? null
         : emptyText(list, this.search.value(), isActive(filter, store.user));
-    return { rows, matches, first, failure, empty, more: closed && !loading && this.pages.more };
+    return { rows, first, failure, empty, more: closed && !loading && this.pages.more };
   }
 
   /** Opens what a row stands for. @param {Target} r @param {import("../../core/opened.js").As} [as] */
@@ -338,47 +340,23 @@ export default class Tree {
       this.folding = false;
       this.search.focus();
     } else if (k === "f") openFilter();
-    else if (k === "n") openForm("create");
+    else if (k === "n") this.create();
     else if (k === "r") this.refresh(cx);
+    else if (k === "a") void perform(["object.actions"]);
     else return;
     cx.stop_propagation();
     cx.notify();
   }
 
-  /** An active filter with the × that lets go of it.
-   *  @param {ReturnType<typeof filterChips>[number]} c */
-  chip({ kind, label, patch }) {
-    const t = tokens();
-    return h_flex()
-      .id(`chip-${kind}`)
-      .h(row.tag)
-      .max_w_full()
-      .min_w(0)
-      .pl(space.inline)
-      .items_center()
-      .rounded_full()
-      .border(1)
-      .border_color(t.border)
-      .bg(t.raised)
-      .map(type.badge)
-      .child(div().min_w(0).truncate().child(label))
-      .child(
-        div()
-          .id(`chip-${kind}-remove`)
-          .flex_none()
-          .px(space.inline)
-          .text_color(t.muted)
-          .cursor_pointer()
-          .hover((s) => s.text_color(t.foreground))
-          .tooltip("Remove this filter")
-          .accessibility_label(`Remove the filter ${label}`)
-          .on_click(() => void perform(["ticket.filter", patch]))
-          .child("×"),
-      );
+  /** New ticket in the project given, else in that of the keyboard's row. @param {string} [project] */
+  create(project) {
+    const { rows } = this.result();
+    const r = rows[this.at(rows)];
+    const its = project ?? (r?.kind === "ticket" ? r.project : r?.uuid);
+    openForm("create", its && its !== OTHER ? { project: its } : {});
   }
 
-  /** @param {number | null} matches */
-  head(matches) {
+  head() {
     const t = tokens();
     const fold = (/** @type {boolean} */ on) => {
       return (/** @type {unknown} */ _e, /** @type {import("gpui-kit").Context} */ cx) => {
@@ -386,192 +364,69 @@ export default class Tree {
         cx.notify();
       };
     };
-    const filter = currentFilter();
-    const store = getStore();
-    const n = counts(store.records(), store.user, filter);
-    const small = { h: row.control_sm };
-    const chips = filterChips(filter, store.user, projectNames(projectChoices()));
-    const mine = button(
-      "tree-my-runs",
-      "My runs",
-      () => void perform(["ticket.filter", { myRuns: !filter.myRuns }]),
-      small,
-    )
-      .gap(space.inline)
-      .child(div().text_color(t.muted).child(String(n.myRuns)));
-    const filterButton = button("tree-filter", "Filter", openFilter, small)
-      .gap(space.inline_xs)
-      .on_window_mouse_move((e) => {
-        filterButtonAt(/** @type {any} */ (e.bounds));
-      })
-      .child(svg(icons.down).size(10).text_color(t.muted));
-    const lit = (/** @type {any} */ el) => el.border_color(t.accent).bg(t.selected);
-    return v_flex()
+    const on = filterCount(currentFilter(), getStore().user);
+    return h_flex()
       .id("tree-head")
       .flex_none()
-      .gap(space.inline_xs)
-      .p(space.inline)
+      .gap(space.inline)
+      .p(space.stack)
+      .items_center()
       .border_b(1)
       .border_color(t.border)
+      .child(image(icons.bakers).size(28).flex_none())
       .child(
         h_flex()
-          .gap(space.inline)
-          .items_center()
-          .child(
-            h_flex()
-              .id("tree-search")
-              .flex_1()
-              .min_w(0)
-              .h(row.item)
-              .px(space.inline)
-              .items_center()
-              .rounded(radius.sm)
-              .border(1)
-              .border_color(this.searching ? t.accent : t.border)
-              .bg(t.surface)
-              .when(this.folding, (el) => el.key_context(FOLDING))
-              .on_action(FOLD, fold(false))
-              .on_action(UNFOLD, fold(true))
-              .on_mouse_down("left", (_e, cx) => {
-                cx.stop_propagation();
-                this.folding = false;
-                cx.notify();
-              })
-              .child(Input.new(this.search).w_full()),
-          )
-          .child(button("tree-new", "+", () => openForm("create"), small).tooltip("New ticket"))
-          .child(
-            button(
-              "tree-menu",
-              "...",
-              () => openMenu([{ label: "Refresh", action: ["ticket.refresh"] }]),
-              small,
-            ),
-          ),
-      )
-      .child(
-        h_flex()
-          .gap(space.inline)
-          .items_center()
-          .child(filter.myRuns ? lit(mine) : mine)
-          .child(chips.length ? lit(filterButton) : filterButton)
-          .when(matches !== null, (el) =>
-            el.child(
-              div()
-                .id("tree-count")
-                .flex_none()
-                .map(type.meta)
-                .text_color(t.muted)
-                .child(matches === 1 ? "1 ticket" : `${matches} tickets`),
-            ),
-          ),
-      )
-      .children(
-        chips.length
-          ? [
-              h_flex()
-                .id("tree-chips")
-                .min_w(0)
-                .flex_wrap()
-                .gap(space.inline_xs)
-                .children(chips.map((c) => this.chip(c))),
-            ]
-          : [],
-      );
-  }
-
-  /** What both kinds of row share. @param {Row} r @param {string} id */
-  line(r, id) {
-    const t = tokens();
-    const on = keyOf(r) === this.cursor;
-    return h_flex()
-      .id(id)
-      .flex_none()
-      .min_w(0)
-      .mx(space.inline_xs)
-      .pr(space.inline)
-      .gap(space.inline)
-      .items_center()
-      .rounded(radius.xs)
-      .cursor_pointer()
-      .selected(on)
-      .when(on, (el) => el.bg(t.selected))
-      .hover((s) => (on ? s : s.bg(t.hover)))
-      .on_click((_e, cx) => {
-        this.open(r);
-        cx.notify();
-      });
-  }
-
-  /** @param {import("../presenter/tree.js").ProjectRow} r */
-  project(r) {
-    const t = tokens();
-    const muted = (/** @type {string} */ text) => div().text_color(t.muted).child(text);
-    return this.line(r, `project-${r.uuid}`)
-      .h(row.item)
-      .child(
-        div()
-          .id(`fold-${r.uuid}`)
-          .flex_none()
-          .w(22)
-          .h(row.item)
-          .flex()
-          .items_center()
-          .justify_center()
-          .on_click((_e, cx) => {
-            cx.stop_propagation(); // the row's click opens the project
-            setUnfolded(r.uuid, !r.unfolded);
-            cx.notify();
-          })
-          .child(
-            svg(r.unfolded ? icons.down : icons.right)
-              .size(10)
-              .text_color(t.muted),
-          ),
-      )
-      .child(div().min_w(0).truncate().map(type.body_strong).child(r.name))
-      .children(r.workspace ? [muted(r.workspace).min_w(0).truncate().map(type.meta)] : [])
-      .child(div().flex_1())
-      .child(muted(String(r.open)).flex_none().map(type.meta));
-  }
-
-  /** @param {import("../presenter/tree.js").TicketRow} r */
-  ticket(r) {
-    const t = tokens();
-    const needs = needsYou(r.id, r.uuid);
-    return this.line(r, `row-${r.id}`)
-      .py(space.hair)
-      .pl(space.gutter)
-      .child(
-        v_flex()
+          .id("tree-search")
           .flex_1()
           .min_w(0)
-          .child(
-            h_flex()
-              .gap(space.inline)
-              .child(mono(r.id).flex_none())
-              .child(
-                div()
-                  .map(type.meta)
-                  .text_color(t.muted)
-                  .child(r.state ?? ""),
-              ),
-          )
-          .child(div().min_w(0).truncate().child(r.title))
-          .children(
-            needs
-              ? [
-                  div()
-                    .id(`needs-${r.id}`)
-                    .min_w(0)
-                    .truncate()
-                    .map(type.meta)
-                    .text_color(t.blocked)
-                    .child(needs.text),
-                ]
-              : [],
-          ),
+          .h(row.control)
+          .px(space.inline_lg)
+          .items_center()
+          .rounded(radius.sm)
+          .border(1)
+          .border_color(this.searching ? t.accent : t.border)
+          .bg(t.surface)
+          .when(this.folding, (el) => el.key_context(FOLDING))
+          .on_action(FOLD, fold(false))
+          .on_action(UNFOLD, fold(true))
+          .on_mouse_down("left", (_e, cx) => {
+            cx.stop_propagation();
+            this.folding = false;
+            cx.notify();
+          })
+          .child(Input.new(this.search).w_full()),
+      )
+      .child(
+        button("tree-filter", "Filter", openFilter, { px: space.inline_lg })
+          .gap(space.inline)
+          .on_window_mouse_move((e) => {
+            filterButtonAt(/** @type {any} */ (e.bounds));
+          })
+          .when(on > 0, (el) => el.border_color(t.accent).bg(t.selected).child(count(on)))
+          .child(svg(icons.down).size(12).text_color(t.foreground)),
       );
+  }
+
+  /** @param {Row} r @param {number} i */
+  row(r, i) {
+    const on = keyOf(r) === this.cursor;
+    const press = (/** @type {unknown} */ _e, /** @type {import("gpui-kit").Context} */ cx) => {
+      this.open(r);
+      cx.notify();
+    };
+    if (r.kind === "ticket") return ticketLine(r, { on, press }).mt(space.hair);
+    const { uuid } = r;
+    const plus = uuid !== OTHER && (r.unfolded || on || this.hover.at === uuid);
+    return projectLine(r, {
+      on,
+      press,
+      fold: (_e, cx) => {
+        setUnfolded(uuid, !r.unfolded);
+        cx.notify();
+      },
+      hover: (over, cx) => this.hover.set(uuid, over, cx),
+      create: plus ? () => this.create(uuid) : null,
+    }).when(i > 0, (el) => el.mt(space.inline));
   }
 
   /** The cursor follows what was opened elsewhere; the row it reaches comes into view.
@@ -608,24 +463,24 @@ export default class Tree {
           .tooltip("Show projects and tickets")
           .child(svg(icons.folders).size(16)),
       );
-    const { rows, matches, failure, empty, more } = this.result();
+    const { rows, failure, empty, more } = this.result();
     this.follow(rows);
     const retry =
       !getStore().loading || this.pages.failure
         ? (/** @type {any} */ _e, /** @type {import("gpui-kit").Context} */ cx) => this.refresh(cx)
         : null;
     return root
-      .child(this.head(matches))
+      .child(this.head())
       .children(failure ? [div().id("tree-failure").child(failureView(failure, retry))] : [])
       .child(
         v_flex()
           .id("tree-rows")
           .flex_1()
           .min_h(0)
-          .py(space.inline_xs)
+          .p(space.inline)
           .overflow_y_scrollbar()
           .track_scroll(this.scroll)
-          .children(rows.map((r) => (r.kind === "project" ? this.project(r) : this.ticket(r))))
+          .children(rows.map((r, i) => this.row(r, i)))
           .children(
             more
               ? [
@@ -637,7 +492,9 @@ export default class Tree {
               : [],
           )
           .children(
-            empty ? [div().px(space.stack).py(space.inline).text_color(t.muted).child(empty)] : [],
+            empty
+              ? [div().px(space.inline_xs).py(space.inline).text_color(t.muted).child(empty)]
+              : [],
           ),
       );
   }

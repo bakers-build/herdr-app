@@ -1,64 +1,43 @@
 // ticket/view/comments (route ticket.comments): the tab Comments beside the open ticket: all of them,
-// newest last, each by its author, type, age and first line. A click opens the full text in an
-// overlay (view/comment.js). Comments are neither written nor edited from here.
+// newest last, each by its type, author, age and first line; the question the agent waits on has its
+// dot. A click opens the full text in an overlay (view/comment.js). Comments are neither written nor
+// edited from here.
 import { div } from "gpui-kit";
-import { h_flex, v_flex } from "gpui-base";
 import { openRoute } from "../../core/router.js";
-import { radius, space, strong, tokens, type } from "../../ui/theme.js";
+import { listRow, ruled } from "../../ui/components/list-row.js";
+import { space, tokens } from "../../ui/theme.js";
+import { needsYou } from "../needs.js";
 import { getStore } from "../store.js";
 import { Follower } from "./follower.js";
 
-/** The tab's words: how many there are, once they were read. @param {string} id */
-export function commentsLabel(id) {
-  const n = getStore().cached(id)?.comments?.length ?? 0;
-  return n ? `Comments ${n}` : "Comments";
-}
-
-/** Author, type and age. @param {string[]} meta */
-export function byline([author, ...rest]) {
-  const t = tokens();
-  return h_flex()
-    .min_w(0)
-    .gap(space.inline)
-    .map(type.meta)
-    .text_color(t.muted)
-    .child(
-      div()
-        .map(strong)
-        .text_color(t.foreground)
-        .child(author ?? ""),
-    )
-    .children(rest.map((m) => div().child(m)));
-}
+/** How many there are, once they were read. @param {string} id */
+export const commentCount = (id) => getStore().cached(id)?.comments?.length ?? 0;
 
 export default class Comments extends Follower {
-  /** @param {any} c a comment (presenter/full.js comments) */
-  row(c) {
-    const t = tokens();
-    return v_flex()
-      .id(`comment-${c.key}`)
-      .min_w(0)
-      .gap(space.hair)
-      .px(space.inline)
-      .py(space.inline_xs)
-      .rounded(radius.sm)
-      .cursor_pointer()
-      .hover((s) => s.bg(t.hover))
-      .on_click(() => openRoute("ticket.comment", { ticket: this.id, comment: c.key }))
-      .child(byline(c.meta))
-      .child(
-        div()
-          .min_w(0)
-          .truncate()
-          .child(c.loaded ? c.firstLine : "Click to read"),
-      );
+  /** The newest question while the run's agent waits for its answer. @param {any[]} comments */
+  asked(comments) {
+    const id = /** @type {string} */ (this.id);
+    const needs = needsYou(id, this.doc?.detail?.ticket?.id);
+    if (needs?.kind !== "question") return null;
+    const key = comments.filter((c) => c.type === "question").at(-1)?.key;
+    return { key, dot: { state: /** @type {const} */ ("attention"), title: needs.text } };
   }
 
   render() {
-    return this.tab("comments", (vm) =>
-      vm.comments.length
-        ? vm.comments.map((/** @type {any} */ c) => this.row(c))
-        : [div().text_color(tokens().muted).child("No comments yet")],
-    );
+    return this.tab("comments", ({ comments }) => {
+      if (!comments.length)
+        return [div().p(space.inline).text_color(tokens().muted).child("No comments yet")];
+      const asked = this.asked(comments);
+      return ruled(
+        comments.map((/** @type {any} */ c) =>
+          listRow(`comment-${c.key}`, {
+            meta: c.meta,
+            title: c.loaded ? c.firstLine : "Click to read",
+            dot: asked && asked.key === c.key ? asked.dot : null,
+            onClick: () => openRoute("ticket.comment", { ticket: this.id, comment: c.key }),
+          }),
+        ),
+      );
+    });
   }
 }

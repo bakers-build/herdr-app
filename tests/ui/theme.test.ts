@@ -8,7 +8,7 @@ import { ratio } from "../tokens/ratio";
 const { div } = await import("gpui-kit");
 const scales = await import("../../mods/bakers/ui/tokens.js");
 const { fonts, ownColors, type: styles } = scales;
-const { legible, own, radius, row, space, strong, type } = await import(
+const { half, legible, own, radius, row, space, strong, type } = await import(
   "../../mods/bakers/ui/theme.js"
 );
 
@@ -82,7 +82,7 @@ const FONTS = new URL("../../mods/bakers/fonts", import.meta.url).pathname;
 test("every font file has its license beside it and the README's checksum", () => {
   const files = readdirSync(FONTS).filter((f) => f.endsWith(".ttf"));
   const readme = readFileSync(join(FONTS, "README.md"), "utf8");
-  expect(files).toHaveLength(6);
+  expect(files).toHaveLength(7);
   for (const file of files) {
     const sum = createHash("sha256")
       .update(readFileSync(join(FONTS, file)))
@@ -104,4 +104,19 @@ test("every family and weight a style names has its file", () => {
   for (const { family, weight } of Object.values(styles))
     expect(files).toContain(`${family.replaceAll(" ", "")}-${WEIGHT[weight]}.ttf`);
   expect(fonts).toHaveLength(3);
+});
+
+test("a line of an icon ends round, as on the boards", () => {
+  const ICONS = new URL("../../mods/bakers/ui/icons", import.meta.url).pathname;
+  for (const name of ["chevron-down", "chevron-right", "arrow-right", "external"]) {
+    const svg = readFileSync(join(ICONS, `${name}.svg`), "utf8");
+    expect(svg).toContain('stroke-linecap="round" stroke-linejoin="round"');
+  }
+});
+
+test("half a color is the middle between it and what is behind it", () => {
+  expect(half("#2b2116", "#fffdf8")).toBe("#958f87");
+  expect(half("#ffffff", "#FFFDF8")).toBe("#fffefc");
+  expect(half("#ffffff00", "#102030")).toBe("#102030"); // see-through already shows what is behind
+  expect(half("accent" as any, "#fffdf8")).toBe("accent" as any); // no color we can read
 });

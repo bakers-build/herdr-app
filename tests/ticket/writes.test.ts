@@ -1,16 +1,14 @@
-// The writes of ticket/commands.js that the section form sends, and the rules it reads.
+// The writes of ticket/commands.js and what is read after them.
 import { beforeEach, expect, test } from "bun:test";
 import { activeSpace, backend, read, resetMod } from "../fixtures/shop";
 import { cli, env, fetched, reset, tools } from "../harness";
 
 const commands: any = await import("../../mods/bakers/ticket/commands.js");
-const rules: any = await import("../../mods/bakers/ticket/rules.js");
 
 const store: any = await import("../../mods/bakers/ticket/store.js");
 const { CONFLICT, saveField }: any = await import("../../mods/bakers/ticket/fields.js");
 const confirm: any = await import("../../mods/bakers/ticket/form/confirm.js");
 const { ticketEditForm }: any = await import("../../mods/bakers/ticket/form/edit.js");
-const { sectionForm }: any = await import("../../mods/bakers/ticket/form/section.js");
 const { createForm }: any = await import("../../mods/bakers/ticket/form/create.js");
 const { FormState } = await import("../../mods/bakers/form/state.js");
 const { submit } = await import("../../mods/bakers/form/submit.js");
@@ -35,29 +33,6 @@ test("comment is a publish of type comment", async () => {
   expect(tools()).toEqual([
     ["bakers_comment_publish", { ticket: "SHOP-41", type: "comment", body: "Hello" }],
   ]);
-});
-
-test("describe replaces the description alone", async () => {
-  cli({ bakers_ticket_update: {} });
-  await commands.describe("SHOP-41", "New text");
-  expect(tools()).toEqual([
-    ["bakers_ticket_update", { ticket: "SHOP-41", description: "New text" }],
-  ]);
-});
-
-test("newest is the last comment of a type, null when there is none", () => {
-  const comments = [
-    { id: "a1", type: "acceptance", body: "old" },
-    { id: "c1", type: "comment", body: "x" },
-    { id: "a2", type: "acceptance", body: "new" },
-  ];
-  expect(rules.newest(comments, "acceptance").id).toBe("a2");
-  expect(rules.newest(comments, "summary")).toBe(null);
-  expect(rules.newest(undefined, "summary")).toBe(null);
-});
-
-test("the section limits are UTF-8 bytes per section", () => {
-  expect(rules.SECTION_LIMITS).toEqual({ description: 6144, acceptance: 3072, summary: 3072 });
 });
 
 // --- After a write: that one ticket is read, never the list -----------------------------------
@@ -193,7 +168,6 @@ const FORMS: [string, () => any, Record<string, unknown>][] = [
   ["cancel", () => confirm.cancelForm(SHOP), { reason: "" }],
   ["restart", () => confirm.restartForm(SHOP), { reason: "" }],
   ["edit", () => ticketEditForm(SHOP), { estimate: "2h", type: "chore" }],
-  ["section", () => sectionForm({ ...SHOP, section: "description" }), { body: "New text" }],
 ];
 
 for (const [name, build, values] of FORMS) {
@@ -264,4 +238,81 @@ test("a created ticket is asked for before it is selected, and is the only one r
   expect(env.shared["bakers.selected"]).toBe("SHOP-58");
   await store.serveRequested();
   expect(ticketReads()).toEqual(["u58"]);
+});
+
+/** Sends the form Edit..., opened before somebody set the estimate to 999 minutes, or `extra`. */
+async function editedLate(values: any, extra: any = { time_estimate: 999 * 60 }) {
+  await shop();
+  const def = await ticketEditForm(SHOP);
+  let r: any;
+  await withRead(extra, async () => {
+    const state = new FormState(def);
+    Object.assign(state.values, values);
+    r = await submit(def, state);
+  });
+  return r;
+}
+
+test("Edit... refuses a field somebody changed since it opened", async () => {
+  expect((await editedLate({ estimate: "2h" })).ok).toBe(false);
+  expect(tools()).toEqual([]);
+});
+
+test("Edit... writes nothing at all when one of the fields to save was changed meanwhile", async () => {
+  // the type is fine, the estimate is not; and the other way round
+  expect((await editedLate({ estimate: "2h", type: "chore" })).ok).toBe(false);
+  expect(tools()).toEqual([]);
+  expect((await editedLate({ estimate: "2h", type: "chore" }, { type: "ship" })).ok).toBe(false);
+  expect(tools()).toEqual([]);
+});
+
+test("Edit... saves one field although another one was changed meanwhile", async () => {
+  expect((await editedLate({ type: "chore" })).ok).toBe(true);
+  expect(tools()).toEqual([["bakers_ticket_classify", { ticket: "SHOP-41", type: "chore" }]]);
+});
+
+/** Edit... whose estimate was saved and whose type was refused, sent again with `again`. */
+async function editedAgain(again: any) {
+  await shop({ bakers_ticket_classify: new Error("Not allowed") });
+  const def = await ticketEditForm(SHOP);
+  const state = new FormState(def);
+  Object.assign(state.values, { estimate: "2h", type: "chore" });
+  expect((await submit(def, state)).ok).toBe(false);
+  await shop();
+  env.calls.length = 0;
+  let r: any;
+  await withRead({ time_estimate: 7200 }, async () => {
+    Object.assign(state.values, again);
+    r = await submit(def, state);
+  });
+  return r;
+}
+const TYPE: any = ["bakers_ticket_classify", { ticket: "SHOP-41", type: "chore" }];
+
+test("Edit... sends an estimate changed again after the type was refused", async () => {
+  expect((await editedAgain({ estimate: "3h" })).ok).toBe(true);
+  expect(tools()).toEqual([
+    ["bakers_ticket_update", { ticket: "SHOP-41", time_estimate: 10800 }],
+    TYPE,
+  ]);
+});
+
+test("Edit... sends the first estimate again when the saved one is taken back", async () => {
+  expect((await editedAgain({ estimate: "8h" })).ok).toBe(true);
+  expect(tools()).toEqual([
+    ["bakers_ticket_update", { ticket: "SHOP-41", time_estimate: 28800 }],
+    TYPE,
+  ]);
+});
+
+test("Edit... sends a saved estimate once, also when the refused type is taken back", async () => {
+  expect((await editedAgain({})).ok).toBe(true);
+  expect(tools()).toEqual([TYPE]);
+  resetMod();
+  expect((await editedAgain({ type: "bug" })).ok).toBe(true);
+  expect(tools()).toEqual([]);
+});
+
+test("Edit... sent again after its answer was lost takes its own value for no conflict", async () => {
+  expect((await editedLate({ estimate: "2h" }, { time_estimate: 7200 })).ok).toBe(true);
 });

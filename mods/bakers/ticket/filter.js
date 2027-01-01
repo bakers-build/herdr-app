@@ -4,7 +4,7 @@
 import { shared } from "herdr";
 import { share } from "../core/signal.js";
 import { listFor } from "./list/index.js";
-import { onMyRunner, STATES } from "./rules.js";
+import { EPIC, onMyRunner, STATES } from "./rules.js";
 
 /**
  * @typedef {{ myRuns: boolean, mine: boolean, state: string, label: string | null, type: string | null,
@@ -71,17 +71,18 @@ export function listForFilter(f) {
 }
 
 /**
- * The records every part of the filter lets through.
- * @param {any[]} records @param {Filter} f @param {{ user: User | null }} o
+ * The records every part of the filter lets through. An epic passes only as the chosen type, or with
+ * `epics`, as for a search.
+ * @param {any[]} records @param {Filter} f @param {{ user: User | null, epics?: boolean }} o
  */
-export function applyFilter(records, f, { user }) {
+export function applyFilter(records, f, { user, epics = false }) {
   return records.filter(
     (r) =>
       (!f.myRuns || onMyRunner(r, user)) &&
       (!f.mine || user == null || assignedTo(r, user)) &&
       (f.state === "open" || f.state === "closed" || r.state === f.state) &&
       (f.label === null || (r.labels ?? []).includes(f.label)) &&
-      (f.type === null || r.type === f.type) &&
+      (f.type === null ? epics || r.type !== EPIC : r.type === f.type) &&
       (f.project === null || r.project === f.project),
   );
 }

@@ -1,17 +1,26 @@
 // ticket/presenter/runs: a project's tickets with an active run, as rows.
 
 /** The longest run first. @param {any[]} records the store's records @param {string} project
- *  @param {(record: any) => string | null} why why a run's terminal cannot be shown
- *  @returns {{ id: string, label: string, note: string, reason: string | null,
- *    tools: { id: string, label: string, action: any[] }[] }[]} rows of ui/components/related.js */
-export const runRows = (records, project, why) =>
+ *  @param {{ why: (record: any) => string | null, needs: (record: any) => { text: string } | null }} o
+ *    why: why a run's terminal cannot be shown; needs: what its agent waits for
+ *  @returns {import("../../core/side.js").Row[]} */
+export const runRows = (records, project, { why, needs }) =>
   records
     .filter((r) => r.project === project && r.run && !r.closed)
     .sort((a, b) => (a.since ?? 0) - (b.since ?? 0))
-    .map((r) => ({
-      id: r.id,
-      label: `${r.id} ${r.title}`,
-      note: [r.state, r.run.agent].filter(Boolean).join(" · "),
-      reason: why(r),
-      tools: [{ id: "ticket", label: "Ticket", action: ["ticket.open", r.id] }],
-    }));
+    .map((r) => {
+      const reason = why(r);
+      const waits = needs(r);
+      return {
+        id: r.id,
+        name: r.id,
+        meta: [r.state, r.run.agent],
+        title: r.title,
+        dot: {
+          state: /** @type {"attention" | "running"} */ (waits ? "attention" : "running"),
+          title: waits?.text ?? "Run running",
+        },
+        reason,
+        open: [reason ? "ticket.open" : "ticket.openRun", r.id],
+      };
+    });

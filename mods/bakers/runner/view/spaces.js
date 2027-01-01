@@ -16,7 +16,7 @@ import { button } from "../../ui/components/button.js";
 import { dot } from "../../ui/components/dot.js";
 import { mono } from "../../ui/components/text.js";
 import { claimLater } from "../../ui/keyboard.js";
-import { row, space, tokens, type } from "../../ui/theme.js";
+import { radius, row, space, tokens, type } from "../../ui/theme.js";
 import { spaceOf, whyBusy } from "../operations/space.js";
 import { runnerStatus } from "../presenter/detail.js";
 import { whyUnread } from "../presenter/spaces.js";
@@ -180,6 +180,7 @@ export default class Spaces {
       .p(space.block)
       .gap(space.stack)
       .bg(t.popover)
+      .rounded(radius.sm) // as its frame
       .map(type.body)
       .text_color(t.foreground)
       .track_focus(this.handle)

@@ -42,13 +42,15 @@ export function seconds(v) {
   return ms === null ? null : Math.floor(ms / 1000);
 }
 
-/** The first non-empty line of a text, without Markdown heading marks. @param {string} text */
+/** The first line of a Markdown text that is no heading, else the first heading; without the marks of a
+ *  heading or a list. @param {string} text */
 export function firstLine(text) {
-  const line = String(text ?? "")
+  const lines = String(text ?? "")
     .split("\n")
     .map((l) => l.trim())
-    .find((l) => l);
-  return (line ?? "").replace(/^#+\s*/, "");
+    .filter(Boolean);
+  const line = lines.find((l) => !/^#+\s/.test(l)) ?? lines[0] ?? "";
+  return line.replace(/^(#+|[-*+]|\d+[.)])\s+/, "");
 }
 
 /** The UTF-8 bytes of a text, counted by code point (no TextEncoder in Herdr's runtime). @param {string} s */

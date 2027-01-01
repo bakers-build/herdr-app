@@ -22,7 +22,7 @@ export class El {
         if (key in target) return target[key];
         return (...args: any[]) => {
           const self = target.proxy;
-          if (key === "child") target.nodes.push(args[0]);
+          if (key === "child" || key === "content") target.nodes.push(args[0]);
           else if (key === "children") target.nodes.push(...args[0]);
           else if (key === "when") {
             if (args[0]) args[1](self);
@@ -332,6 +332,8 @@ mock.module("gpui-base", () => ({
   Textarea: { new: (state: unknown) => el("Textarea", rendered(state)) },
   TextView: { markdown: (id: string, text: string) => el("markdown", { id, text }) },
   Checkbox: (props?: unknown) => el("Checkbox", props),
+  // an anchored surface: its trigger, and what its content slot holds, drawn after it
+  Popup: { new: (id: string, trigger: unknown) => el("Popup", id).child(trigger) },
 }));
 
 /** Whether an exec is `herdr-app do layout.set`, by name or by path. */
@@ -549,7 +551,7 @@ export function mount(View: any, props: any = env.props): any {
   return view;
 }
 
-const isEl = (n: unknown): n is any => typeof n === "object" && n !== null && "nodes" in n;
+export const isEl = (n: unknown): n is any => typeof n === "object" && n !== null && "nodes" in n;
 
 export function walk(root: any, visit: (n: any) => void) {
   if (!isEl(root)) return;
@@ -582,23 +584,6 @@ export function findText(root: any, text: string): any {
   walk(root, (n) => {
     if (n.nodes.includes(text)) hit = n;
   });
-  return hit;
-}
-
-/** The nearest element (self or ancestor of the text) with a handler named `handler`. */
-export function closest(root: any, text: string, handler = "on_click"): any {
-  let hit: any;
-  const go = (n: any, chain: any[]) => {
-    if (!isEl(n)) return;
-    const path = [...chain, n];
-    if (n.nodes.includes(text)) {
-      for (let i = path.length - 1; i >= 0 && !hit; i--) if (path[i].calls[handler]) hit = path[i];
-    }
-    n.nodes.forEach((c: any) => {
-      go(c, path);
-    });
-  };
-  go(root, []);
   return hit;
 }
 
@@ -663,6 +648,7 @@ const TOKEN = {
   expires_at: "2099-01-01T00:00:00Z",
 };
 
+/** What a tool answers; a function may answer with a promise. */
 type Reply = unknown | Error | ((args: any) => unknown);
 
 /** Answers `bakers tools <tool> --data <json>` as the CLI does: ["message", "<json>"]. */
@@ -680,7 +666,7 @@ export function cli(replies: Record<string, Reply>) {
         }),
       };
     let r = replies[tool];
-    if (typeof r === "function") r = (r as (a: any) => unknown)(JSON.parse(argv[3]));
+    if (typeof r === "function") r = await (r as (a: any) => unknown)(JSON.parse(argv[3]));
     if (r instanceof Error)
       return {
         code: 1,

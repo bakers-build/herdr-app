@@ -1,7 +1,7 @@
-// ticket/form/create: New ticket (N, cmd-shift-N, the header button), a minimal dialog: title,
+// ticket/form/create: New ticket (N, cmd-shift-N, a project's + in the tree), a minimal dialog: title,
 // type, project and description. It offers every readable project as `<workspace> / <project>`, the
-// one in front chosen: the open project, else the selected ticket's. bakers_ticket_create takes the project and the workflow of an
-// existing ticket of it; the new ticket then shows in the panel. Frame 5 is not a pixel target.
+// given one chosen, else the one in front: the open project or the selected ticket's. bakers_ticket_create takes the project and the workflow of an
+// existing ticket of it; the new ticket then shows in the panel.
 import { openTicket, selectedTicket } from "../tabs.js";
 import * as actions from "../commands.js";
 import { invalidate } from "../../core/stale.js";
@@ -56,9 +56,23 @@ function form(options, preferred) {
     title: "New ticket",
     fields: [
       { name: "title", type: "input", placeholder: "Title" },
-      { name: "type", type: "choice", options: ["feature", "bug", "chore"], value: "feature" },
-      { name: "project", type: "choice", options: labels, value: first },
-      { name: "description", type: "textarea", rows: 6, placeholder: "Description (Markdown)" },
+      {
+        name: "type",
+        type: "choice",
+        label: "Type",
+        half: true,
+        options: ["feature", "bug", "chore"],
+        value: "feature",
+      },
+      {
+        name: "project",
+        type: "choice",
+        label: "Project",
+        half: true,
+        options: labels,
+        value: first,
+      },
+      { name: "description", type: "textarea", rows: 5, placeholder: "Description (Markdown)" },
     ],
     hint: "Esc cancels",
     keep: "Cancel",
@@ -96,13 +110,16 @@ function form(options, preferred) {
  * The form, drawn in the dialog's first frame (ui/form/dialog.js) from the project list, which every
  * copy shares and the tree and the window task load early. Only before that list has answered does
  * the build wait for it.
+ * @param {{ project?: string }} [p] project: the one chosen at first, by uuid
  */
-export function createForm() {
-  if (projectChoices().length) return form(projectOptions(projectChoices()), preferredProject());
+export function createForm({ project } = {}) {
+  if (projectChoices().length)
+    return form(projectOptions(projectChoices()), project ?? preferredProject());
   return (async () => {
     const [all, preferred] = await Promise.all([
       loadChoices(),
       (async () => {
+        if (project) return project;
         const id = front() === "project" ? null : selectedTicket();
         return id ? await ticketProject(id).catch(() => null) : preferredProject();
       })(),

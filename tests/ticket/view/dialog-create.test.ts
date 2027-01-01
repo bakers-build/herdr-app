@@ -34,6 +34,7 @@ test("New ticket creates with the project and an existing ticket's workflow, the
   const copy = await open({ view: "dialog", form: "create" });
   copy.inner.inputs.input("title").type("Show stock on the product page");
   copy.inner.inputs.input("description").type("Customers ask.");
+  click(find(copy.render(), "type-select"));
   click(find(copy.render(), "type-feature"));
   click(find(copy.render(), "primary"));
   await flush();
@@ -104,6 +105,7 @@ test("with a project in front that one is chosen; a click picks another", async 
   findNode(env.layout, "center").active = "detail-project";
   const copy = await createDialog("BSHOP-1");
   expect(copy.inner.state.values.project).toBe("acme / acme-shop");
+  click(find(copy.render(), "project-select"));
   click(find(copy.render(), "project-gamma / shop"));
   expect((await submit(copy))?.project).toBe("p3");
 });
@@ -112,10 +114,19 @@ test("two projects with the same workspace and name keep distinct labels", async
   const { projectOptions } = await import("../../../mods/bakers/ticket/form/create.js");
   const acme = { uuid: "w", name: "acme", slug: "acme" };
   const same = [
-    { uuid: "aaaaaaaa-1", name: "shop", key: "SHOP", workspace: acme },
-    { uuid: "bbbbbbbb-2", name: "shop", key: "SHOPB", workspace: acme },
+    { uuid: "aaaaaaaa-1", name: "shop", key: "SHOP", workspace: acme, group: null },
+    { uuid: "bbbbbbbb-2", name: "shop", key: "SHOPB", workspace: acme, group: null },
   ];
   const options = projectOptions(same);
   expect([...options.keys()]).toEqual(["acme / shop", "acme / shop · bbbbbbbb"]);
   expect([...options.values()]).toEqual(["aaaaaaaa-1", "bbbbbbbb-2"]);
+});
+
+test("the project given is chosen first, whatever is in front", async () => {
+  const jsonapi = { projects: PROJECTS };
+  const copy = await open({ view: "dialog", form: "create", project: "p2" }, { jsonapi });
+  copy.inner.inputs.input("title").type("X");
+  click(find(copy.render(), "primary"));
+  await flush();
+  expect(writes()[0]?.[1]).toMatchObject({ project: "p2" });
 });

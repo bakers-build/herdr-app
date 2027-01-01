@@ -21,6 +21,7 @@ const runners: any = await import("../../mods/bakers/runner/repository.js");
 const machines: any = await import("../../mods/bakers/machine/repository.js");
 const { sameRow }: any = await import("../../mods/bakers/ticket/changes.js");
 const threads: any = await import("../../mods/bakers/thread/repository.js");
+const { PERIODS }: any = await import("../../mods/bakers/project/presenter/overview.js");
 const { asDetail, asProject }: any = await import("../../mods/bakers/project/model.js");
 
 /** What `bakers auth token` does: the key's client credentials for an access token. */
@@ -415,22 +416,6 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
       expect(c.loaded).toBe(true);
   });
 
-  test("activity by the ticket's identifier equals the search by its uuid", async () => {
-    const detail = await tickets.readTicket(TICKET);
-    const activity = await tickets.listActivity(detail.identifier);
-    const direct = await api.search("bb_activity", "bb_activity", {
-      filter: [["ticket_id.id", "=", TICKET]],
-      include: ["actor"],
-      sort: "-created",
-      limit: 20,
-    });
-    const key = (a: any) => `${a.created}|${a.kind}`;
-    expect(activity.map(key).sort()).toEqual(direct.map(key).sort());
-    process.stdout.write(`contract: the fixture ticket has ${direct.length} activity rows\n`);
-    const created = activity.map((a: any) => String(a.created));
-    expect(created).toEqual([...created].sort().reverse());
-  });
-
   test("me names the signed-in user, whom currentUser reads", async () => {
     const uuid = await api.me();
     expect(typeof uuid).toBe("string");
@@ -500,6 +485,55 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
         for (const v of [e.tier, e.branch, e.url])
           expect(v === null || typeof v === "string").toBe(true);
       }
+    }
+  });
+
+  test("readFigures: a project's figures in every period, null without a value", async () => {
+    for (const period of Object.keys(PERIODS)) {
+      const figures = await projects.readFigures(PROJECT, period);
+      expect(Object.keys(figures)).toEqual([
+        "created",
+        "closed",
+        "runsPerTicket",
+        "rating",
+        "scale",
+      ]);
+      expect(figures.created).toBeNumber();
+      expect(figures.closed).toBeNumber();
+      for (const v of [figures.runsPerTicket, figures.rating])
+        expect(v === null || typeof v === "number").toBe(true);
+      expect(figures.scale).toBe("of 5");
+    }
+  });
+
+  test("listEpics: an epic with its children, a cancelled one counted as done", async () => {
+    const create = async (fields: any) => {
+      const before = new Set((await tickets.listOpen()).map((t: any) => t.id));
+      const all = { project: PROJECT, workflow: "bb_work", ...fields };
+      expect(await tool("bakers_ticket_create", JSON.stringify(all))).toMatchObject({ code: 0 });
+      return (await tickets.listOpen()).find((t: any) => !before.has(t.id));
+    };
+    const epic = await create({ title: "An epic", type: "epic" });
+    const made = [epic];
+    try {
+      const read = async () =>
+        (await projects.listEpics(PROJECT)).find((e: any) => e.uuid === epic.id);
+      const named = { uuid: epic.id, id: epic.identifier, title: "An epic" };
+      expect(await read()).toEqual({ ...named, done: 0, total: 0, open: [] });
+      const parent = epic.identifier;
+      const [one, two] = [
+        await create({ title: "One", type: "chore", parent }),
+        await create({ title: "Two", type: "chore", parent }),
+      ];
+      made.push(one, two);
+      const cancel = { ticket: two.identifier, state: "cancelled" };
+      expect(await tool("bakers_ticket_transition", JSON.stringify(cancel))).toMatchObject({
+        code: 0,
+      });
+      expect(await read()).toEqual({ ...named, done: 1, total: 2, open: [one.id] });
+    } finally {
+      for (const t of made.reverse())
+        drushScript(CONTRACT_SERVER.name, "delete.php", t.id, "delete");
     }
   });
 

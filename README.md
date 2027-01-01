@@ -21,27 +21,29 @@ repository, commands, store, lists, view modes, forms, operations, views and rou
 
 ## The tree
 
-Each project shows the number of its open tickets. The arrow unfolds it, and it stays unfolded over a
-restart; a click on the name opens the project. A ticket's row has its identifier, its state and its
-title, and a line of its own when its agent needs you. A project without open tickets is found by the search
-only.
+Each project shows the number of its open tickets and, after a green dot, how many of them have an active run.
+The arrow beside its name unfolds it, and it stays unfolded over a restart; a click on the row opens the
+project. `+` makes a new ticket in that project; it stands at an unfolded project, and at another one under the
+pointer or with the keys on it. `N` does the same for the row the keys are on. A ticket's row has its identifier
+and its title, with a green dot while a run is active and a red one when its agent needs you; the pointer on the dot says why.
+A project without open tickets is found by the search only. So is an epic: it holds other tickets and is no row
+of its own. The project's *Overview*, the search, the filter *Type: epic* and cmd-K lead to it.
 
 - **Search** (`/`) looks in the tickets' identifiers and titles and in the projects' names, keys and
   workspaces.
-- **My runs** leaves the tickets with an active run on one of your runners; the button carries their
-  number. *My runs on or off* in cmd-K does the same by keyboard.
-- **Filter** (`F`, or *Filter projects and tickets...* in cmd-K) opens in two steps: State, Label, Type, Mine or Project, then its values, with a search for
+- **Filter** (`F`, or *Filter projects and tickets...* in cmd-K) opens in two steps: State, Label, Type, Mine, My runs or Project, then its values, with a search for
   labels, types and projects. Project offers the projects with open tickets and takes one at a time; it
-  narrows the tree only. Each filter that is on stands below the buttons; its `×` removes it, as does choosing its value
-  again (for State: *Open*); *Clear* removes all. The state *Recently
+  narrows the tree only. My runs leaves the tickets with an active run on one of your runners; *My runs on or off*
+  in cmd-K does the same. The button shows how many kinds are on. Choosing a value again lets go of it (for
+  State: *Open*); *Clear* removes all. The state *Recently
   closed* lists the closed tickets, read page by page.
 
-A search or a filter leaves what matches and its projects and counts the tickets found. It folds and unfolds
+A search or a filter leaves what matches and its projects. It folds and unfolds
 nothing: a folded project shows how many of its tickets match, and what you fold meanwhile stays so. What is
 open in the middle stays. Enter in the search opens the first match. Up and Down go to a row while the field
-keeps the keyboard; then Left and Right fold, until you type again or press Enter. `+` makes a new ticket.
+keeps the keyboard; then Left and Right fold, until you type again or press Enter.
 
-Refresh in `...` and the key `R` read everything again. You rarely need it. The app reads what changed when a runner on this computer wrote to bakers, when a run's
+*Refresh* in cmd-K and the key `R` read everything again. You rarely need it. The app reads what changed when a runner on this computer wrote to bakers, when a run's
 or a thread's terminal starts, ends or stops working, also on a connected machine, and after your own changes. No ticket, run,
 comment or thread is read on a timer. What someone changes on the web shows with the next of these, or after Refresh; so does what was
 deleted. On a bakers server without the list of changes a deleted ticket or thread goes only with Refresh.
@@ -57,50 +59,63 @@ nothing: runs, threads and terminals go on.
 
 ## Projects
 
-An open project shows its header and description in the middle and, below them, its **main thread**. The arrow
-folds the description, so the thread gets the height. *Open on the web* leads to the project's page in bakers.
+An open project shows its name, group and ticket key in the header and, below it, two tabs: **Conversation**,
+its main thread, and **Overview**. *Actions* in the header (A) has *New ticket*, *New thread* and *Open on
+the web*, the project's page in bakers.
 
 - **Main thread:** the live terminal of an agent conversation without a ticket, ready to type into. It is
   the oldest of your own threads in the project that has not ended; when it ends, the next one takes its
   place. Without one, *Start conversation* makes it and asks for a runner only when you have several. When
   the terminal cannot be shown here, the middle says why.
-- **Tab Threads:** every thread of the project, with *New thread*. The main one is marked, and a press on
-  it goes to the middle. A press on another of your running threads opens its terminal in a large overlay:
-  there Esc goes to the agent, and Close leaves the thread running. End asks first and is final: an ended
-  thread cannot start again. A new thread needs a runner of your own in that project whose executor is
-  `herdr-core`; without one the button is off and says why.
-- **Tab Runs:** the project's tickets with an active run. A press opens the run's terminal in the overlay,
-  *Ticket* leads to its ticket.
-- **Tab Properties:** repository, environments and the machines Herdr does not have. The project itself is
+- **Overview:** the figures of a period (*This month* at first; a press on it offers the others), the open
+  epics with how many of their tickets are closed, and the description. An epic's dot is red when one of
+  its runs waits for you, green while one goes on; a press opens the epic. The open tickets are counted
+  without the epics. Who may not see the project's figures in bakers sees none here. All of it is read
+  when the project opens and on R; a new period reads the figures alone.
+- **Tab Threads:** the project's other threads, with the machine each runs on and a dot while it runs, red
+  when it waits for you; *New thread* stands below. The conversation is not among them, nor in the tab's
+  number, which leaves out the ended ones; cmd-K ends it with *End conversation...*. A press on one of your
+  running threads opens its terminal in a large overlay: there Esc goes to the agent, and Close leaves the
+  thread running. End shows in the row under the pointer, asks first and is final: an ended thread cannot
+  start again. A new thread needs a runner of your own in that project whose executor is `herdr-core`;
+  without one the button is off and says why.
+- **Tab Runs:** the project's tickets with an active run. A press opens the run's terminal in the overlay, or
+  its ticket when the terminal is not here.
+- **Tab Properties:** repository, default branch and environments. The project itself is
   only read here, and the names and values of its variables are never shown.
 
-`...` at the top has *Spaces...*, see [Spaces](#spaces).
+cmd-K has *Spaces...*, see [Spaces](#spaces).
 
 ## Tickets
 
-An open ticket shows its text in the middle: header, title, Description, Acceptance criteria, Documents,
-Summary and Activity. The rest stands in the tabs beside it, half and half:
+The header over both columns shows the open ticket's project, identifier, title, state, type, recipe and links; a
+press on the state offers the others, and *Actions* (A) has what can be done with it. The middle shows its text,
+one tab at a time: **Description** with the Acceptance criteria, **Plan** and **Summary**, the last two only with
+such a comment. It is only read here: title, description and comments change on the web. The rest stands in the
+tabs beside it, half and half:
 
-- **Run:** the live run's terminal, ready to type into. *Large* opens it in an overlay over the whole
-  window; Close there leaves the run alone. *Execute* (with a known folder) starts the machine's own shell in
-  the run's folder, here or on the run's machine, as a tab `Shell 1`, `Shell 2`, ... with a close control.
+- **Run:** the live run's terminal, ready to type into. cmd-K has *Large*, which opens it in an overlay over the
+  whole window (Close there leaves the run alone), and *Execute* (with a known folder), which starts the machine's
+  own shell in the run's folder, here or on the run's machine. It shows here as a tab `Shell 1`, `Shell 2`, ...
+  with a close control, and the ticket opens if another one was open. With such a tab, *Execute* and *Large* stand
+  above the run too.
   Shells belong to their ticket and come back with it. When the run ends they keep running unseen and return
   with the next run; Close or their own exit ends them. Without a live run the tab lists the earlier runs; a
   click on one shows its result, agent, start, end and duration.
-- **Properties:** every field, relation, link and the agent and runner, edited in place.
+- **Properties:** its fields, its run and its code; a click on a value that can be chosen opens its picker.
 - **Comments:** all of them, by their first line; a click opens the whole text.
 - **Testing**, only with the label `ready-to-test`: the testing instruction and the test links.
 
-While the ticket is open, `...` at the top has *Spaces...*, see [Spaces](#spaces).
+While the ticket is open, cmd-K has *Spaces...*, see [Spaces](#spaces).
 
-The link `‹ <project>` above the ticket leads to its project. The sidebar's width is kept apart for tickets,
+The project's name in the header leads to it. The sidebar's width is kept apart for tickets,
 projects and Herdr's own tabs, also over a restart. With Herdr's tabs in front it shows Files and Changes;
 their buttons at the right of the tab bar are there only then, as both follow the terminal's folder.
 
 ## Spaces
 
-A space in Herdr is a folder on one machine, with its tabs and terminals. *Spaces...* in the `...` of a project
-or an open ticket, for a ticket also in cmd-K, lists the runners on the machines Herdr is connected to, yours
+A space in Herdr is a folder on one machine, with its tabs and terminals. *Spaces...* in cmd-K with a project or a ticket
+in front lists the runners on the machines Herdr is connected to, yours
 and other people's, online or not, this computer first. Each row names the machine and the folder:
 
 - *Open* makes a space of the folder and brings it to the front; *Show* stands there when the folder has one
@@ -119,7 +134,7 @@ Symlinks, and `~` on other machines, are not resolved: such a folder may get a s
 
 ## Runners
 
-A runner is operated in its project: *Spaces...* in the project's `...` lists its runners, each online or offline, with
+A runner is operated in its project: *Spaces...* from cmd-K lists its runners, each online or offline, with
 *Start runner* or *Stop runner*. Stop names the tickets with an active run and asks in place first. A
 click on a runner's name unfolds *Autostart* and *Assignment*, which save on the click. A message tells how a
 start or stop ended, also when the dialog is closed by then, and that a setting was not saved when it is.
@@ -128,8 +143,7 @@ This works for your own runners; start and stop also need Herdr to be connected 
 machine. Otherwise the button is off and says why, and another person's settings are text. A runner
 whose project you cannot open is managed on the web or with the `bakers` CLI.
 
-A ticket shows its runner under *Agent and runner* in the tab Properties: a click on the name opens the runner's project.
-While the runner is offline, *Start runner* stands there, and the ticket says when it waits for it.
+A ticket shows its runner in the tab Properties, online or offline, and says when it waits for it.
 cmd-K offers *Start runner* for your offline runners once you type.
 
 ## Machines
@@ -139,8 +153,8 @@ never on its own:
 
 - **From Herdr's list.** *Add a machine* lists every machine you see in bakers with an SSH address, as
   `bb-<name>`; click Add.
-- **From a ticket or a project.** When a runner is on a machine Herdr does not have, *Add <name> to
-  Herdr* stands beside it. If it fails, the reason shows there.
+- **From cmd-K.** Once you type, *Add <name> to Herdr* stands there for each machine Herdr does not
+  have. A message says how it ended.
 
 Herdr's name for a machine may differ from the one in bakers: the mod compares the `machine_id` in the
 machine's `~/.bakers/machine.config.js`, and only that value leaves the machine. A machine's name,
@@ -278,10 +292,10 @@ Good to know:
 | cmd-shift-N | New ticket |
 | cmd-K | Actions of the ticket in front, the bakers commands, and Herdr's spaces and their tabs |
 | Tree | Up/Down open the row above or below in the dashed tab, Right unfolds and Left folds a project (from a ticket, Left goes to its project), Enter keeps the tab, `/` search (there Left and Right fold once Up or Down went to a row), Esc clears it, F filter (Up/Down, Enter or Right goes in, Left back, Esc closes), N new ticket, R refresh |
-| Project (once clicked into) | R reads the project again |
-| Ticket (once clicked into) | T next tab (Run, Properties, Comments, Testing), D next document, G shows the agent and focuses its run, E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, R moves the run. A click on the title edits title and description, *Edit...* on Description opens a popup: cmd-Enter saves, Esc cancels. Restart runs... is in `...` and cmd-K |
+| Project (once clicked into) | R reads the project again, D next tab (Conversation, Overview), A its Actions |
+| Ticket (once clicked into) | T next tab (Run, Properties, Comments, Testing), D next tab of its text, A its Actions, G shows the agent and focuses its run, E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, R moves the run. Restart runs... is in Actions and cmd-K |
 
-A long Description or Acceptance criteria shows its start and More; Less folds it again. Every change of
+Every change of
 state, freeze, move, cancel, restart or edit asks first; Esc writes nothing.
 
 **Known limit.** Herdr's keys that go to an agent bring its terminal to the front, except for the agent whose
@@ -291,45 +305,55 @@ shows it.
 ## Terminal deviations
 
 The ticket places its content where the web ticket page does: the canvas zones
-(Description, Acceptance criteria, Documents with one tab per document) in the middle, the
-inspector (Properties with one field per line, Relations and Code, both collapsed under
-a rule with their summary) in the tab Properties, each in the web's order. The web's placement is a copy of
+(Description with the Acceptance criteria, Plan, Summary) in the middle, one tab at a time, the
+inspector in the tab Properties, one field per line in three parts (without a heading, Run, Code). The web's placement is a copy of
 bakers-build `next` 5b8874c1 (`tests/fixtures/web-placement.ts`): herdr-app cannot read
 bakers-build in CI, so a later web redesign passes here until that copy is refreshed. Herdr has no
-hover and works by keyboard: D moves to the next document tab, as a click on it does, and T to the
-next tab beside the ticket, since Tab moves Herdr's focus. The ticket's actions follow the web's order and keys (E, X, F, Y),
+hover and works by keyboard: D moves to the next tab of the text, as a click on it does, A opens the
+Actions menu, and T moves to the next tab beside the ticket, since Tab moves Herdr's focus. The ticket's actions follow the web's order and keys (E, X, F, Y),
 except Restart runs..., which has no key because R stays Move to...; the panel's own actions
-come after the web's. No comment is edited anywhere: acceptance, summary, documents and the
-testing instruction are read-only; only the description, a field of the ticket, is edited. The
-inspector's properties are edited as on the web, each pick saved at once: a click on Assignee,
-Reviewers, Type, Priority, Labels, Runner, Recipe, Parent or Blocked by opens its picker (Up,
-Down, Enter, Esc); a list field (Reviewers, Labels, Blocked by) toggles and stays open. The
-field then says Saved, or the server's reason. Runner, Type and Recipe have no clear row: the
-bakers tools cannot empty them. The Labels picker offers the workspace's labels and makes no new
-one. Estimate and Origin are edited in place: a click turns the value into a field, Enter or
-leaving it saves, Esc cancels; the estimate reads 4 (hours), 4:30 or 8h 30m, the origin a full
-http or https URL, and an empty one clears it. Rows are not reached by keyboard: Herdr's
-panel has no focus per row, so a click opens them. Origin opens with Open beside its value; Spent is
-read-only. Before a save the ticket is read again: when the field changed
-meanwhile, nothing is written and the field says so, showing the new value. This is a read,
-then a write, not one atomic step: a change landing between the two is still overwritten. The
-field's note shows for ten seconds. A closed ticket
-takes only Estimate and Origin, once it is done or cancelled, as the server does; its other
-rows are read-only and say why.
+come after the web's. No text is edited in the mod: title, description and every comment are read-only. The
+rows under Properties are chosen, never typed: a click on Assignee, Reviewers, Type, Priority,
+Labels, Runner or Recipe opens its picker (Up, Down, Enter, Esc), and each pick is saved at once;
+a list field (Reviewers, Labels) toggles and stays open. The field then says Saved, or the server's
+reason, for ten seconds. Runner, Type and Recipe have no clear row: the bakers tools cannot empty
+them. The Labels picker offers the workspace's labels and makes no new one. Estimate and the parent
+are changed in Edit... (the estimate reads 4 (hours), 4:30 or 8h 30m, an empty one clears it); the
+other rows are only read. Blocked by... in cmd-K opens its picker, and a refused save of it is a
+message, since it has no row. Rows are not reached by keyboard: Herdr's panel has no focus per row,
+so a click opens them. Before a save the ticket is read again: when the field changed meanwhile,
+nothing is written and the field says so, showing the new value. This is a read, then a write, not
+one atomic step: a change landing between the two is still overwritten. Of a closed ticket only the
+estimate can be changed, in Edit..., once it is done or cancelled, as the server takes it; its rows
+say why they are read-only.
 
 Every other difference, one line each (`tests/ticket/placement.test.ts` fails on one that is
 missing here or no longer true):
 
 - `canvas:sub-tickets` — the mod does not read sub-tickets
 - `canvas:runs` — the runs are in the tab Run beside the ticket
-- `canvas:summary` — on the web the summary is the header band's; the panel keeps it as a read-only zone
-- `canvas:activity` — the web shows activity in its run trail; the ticket's middle keeps an Activity list
-- `inspector:reviews` — the inspector has no Reviews group: a review is read in its document tab and under Comments
+- `canvas:documents` — the plan has a tab of its own in the middle; a spec, a test plan and a review are read under Comments
+- `canvas:summary` — on the web the summary is the header band's; the mod gives it a tab of its own
+- `documents:spec` — read under Comments
+- `documents:test-plan` — read under Comments
+- `documents:review` — read under Comments
+- `inspector:reviews` — the inspector has no Reviews group: a review is read under Comments
 - `inspector:ticket-overview-sidebar` — the web's addon slot; the mod draws no addons
 - `inspector:billing` — the mod does not read billing
-- `inspector:links` — the web shows links elsewhere; the panel lists every link to open it
-- `inspector:status` — Frozen with Freeze... or Unfreeze..., which the web has in its header
-- `inspector:agent-and-runner` — the live agent's line and Show agent, Move to..., Cancel run...; the ticket's runner, online or offline, with Start runner
+- `inspector:relations` — the epic is a row of Properties; *Blocked by...* and *Open origin* are in cmd-K
+- `inspector:run` — what runs the ticket is a part of its own: Runner, Agent, Recipe, Frozen
+- `inspector:interleaved` — the part Run stands before Code
+- `properties:conductor-id` — the Runner is a row of the part Run
+- `properties:recipe` — the Recipe is a row of the part Run
+- `properties:parent-id` — the Epic, or another parent, is a row of Properties
+- `properties:interleaved` — the Epic stands between Labels and Estimate
+- `run:conductor-id` — see `properties:conductor-id`
+- `run:agent` — the panel's own: the agent of the active run and since when it runs or needs somebody
+- `run:recipe` — see `properties:recipe`
+- `run:frozen` — the web has it in its header
+- `relations:parent-id` — see `properties:parent-id`; it changes in *Edit...*
+- `relations:blocked-by` — *Blocked by...* in cmd-K opens its picker
+- `relations:origin` — *Open origin* in cmd-K; it is set on the web
 - `property-rows:assignee-user-id-reviewers` — one property per line: Assignee and Reviewers do not share a row
 - `property-rows:ticket-type-priority-labels` — one property per line: Type, Priority and Labels do not share a row
 - `property-rows:conductor-id-recipe` — one property per line: Runner and Recipe do not share a row
@@ -354,12 +378,15 @@ missing here or no longer true):
 - `actions:change-state` — the panel's own: the web changes state from its state pill
 - `actions:move-to` — the panel's own: another runner runs the ticket
 - `actions:cancel-run` — the panel's own: cancels the active run only
+- `actions:execute` — the panel's own: a shell beside the run
+- `actions:large` — the panel's own: the run's terminal in an overlay
+- `actions:blocked-by` — the panel's own: its relation has no row
 - `actions:spaces` — the panel's own: opens the worktrees of the ticket's runs as Herdr spaces
 - `edit:assignee` — the inspector's Assignee row sets it; the Edit... dialog has no user picker
 - `edit:reviewers` — the inspector's Reviewers row sets them; the Edit... dialog has no user picker
 - `edit:runner` — Move to... sets the runner
 - `edit:spent` — the bakers tool writes no time spent
-- `edit:labels` — labels are removed with × and added with + under Properties
+- `edit:labels` — the Labels row under Properties opens their picker
 
 ## Data
 
@@ -374,7 +401,7 @@ The mod puts no ticket content into Herdr's shared state; an inspector save shar
 Mine is the tickets assigned to you: the mod reads the signed-in user from the API. Only when
 that fails is Mine disabled and shown with the "API" chip. Still shown with the chip: the
 allowed transitions (the state menu lists every state; the server refuses what the workflow
-forbids). Assignee, reviewers, the closing date, the runner list, the machine and activity
+forbids). Assignee, reviewers, the closing date, the runner list and the machine
 come from JSON:API.
 
 Screenshots of a UI change, before and after: [docs/screenshots.md](docs/screenshots.md). The Herdr

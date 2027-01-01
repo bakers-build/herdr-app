@@ -24,7 +24,8 @@ import { isOnline } from "../core/liveness.js";
  *   unnamed: the uuids of label and type terms the server related without their names (it
  *   leaves out of `included` what the reader may not view); the catalog names them (named)
  * @typedef {Ticket & { workflow: string | null, description: string, branch_name: string | null,
- *   links: any[], recipe: string | null, parent: string | null,
+ *   links: any[], recipe: string | null, parent: string | null, parentTitle: string | null,
+ *   parentType: string | null,
  *   reviewers: string[], runnerInfo: any, comments: Comment[],
  *   priority: number | null, time_estimate: number | null, origin: string | null,
  *   base_branch: string | null }} TicketDetail
@@ -125,6 +126,8 @@ export function toDetail(t) {
     links: t.links ?? [],
     recipe: nameOf(t.recipe),
     parent: t.parent_id?.identifier ?? null,
+    parentTitle: t.parent_id?.title ?? null,
+    parentType: nameOf(t.parent_id?.ticket_type),
     reviewers: (t.reviewers ?? []).map(nameOf).filter(Boolean),
     assigneeUser: t.assignee_user_id?.id ? userRef(t.assignee_user_id) : null,
     reviewerUsers: (t.reviewers ?? []).filter((/** @type {any} */ u) => u?.id).map(userRef),

@@ -23,7 +23,7 @@ of date or the copy's bytes do not match `source.json`; no checkout of bakers-bu
    |---|---|
    | a color of Herdr's own interface (background, text, borders, state colors) | `themes` |
    | the terminal's 16 colors | `ansi` |
-   | a text style's size or line height; its family and weight come from the token | `type` |
+   | a text style's size or line height; its family comes from the token, and its weight, unless `weight` gives our own | `type` |
    | paddings, margins, gaps | `space` |
    | corners | `radius` |
    | heights of rows, bars and controls inside a view (not of Herdr's layout blocks, see below) | `row` |

@@ -1,10 +1,10 @@
-// ticket/presenter/filter: the tree's filter in words: the dropdown's kinds and their values, and the
-// chips of what is on. My runs has its own button.
+// ticket/presenter/filter: the tree's filter in words: the dropdown's kinds and their values, and how
+// many kinds are on.
 import { cap, DEFAULT_FILTER, noValues } from "../filter.js";
 import { STATES } from "../rules.js";
 
 /** @typedef {import("../filter.js").Filter} Filter */
-/** @typedef {"state" | "label" | "type" | "mine" | "project"} Kind */
+/** @typedef {"state" | "label" | "type" | "mine" | "myRuns" | "project"} Kind */
 /**
  * @typedef {{ key: string, label: string, hint?: string, current?: boolean, disabled?: boolean,
  *   api?: boolean, separator?: boolean, kind?: Kind, patch?: Partial<Filter> }} FilterRow
@@ -18,6 +18,7 @@ const KINDS = [
   { kind: "label", label: "Label", search: true },
   { kind: "type", label: "Type", search: true },
   { kind: "mine", label: "Mine", search: false },
+  { kind: "myRuns", label: "My runs", search: false },
   { kind: "project", label: "Project", search: true },
 ];
 /** @param {Kind} kind */
@@ -29,26 +30,15 @@ const stateName = (/** @type {string} */ s) => (s === "closed" ? "Recently close
  *  @param {unknown} user @param {Map<string, string>} projects their names by uuid */
 function chosen(f, kind, user, projects) {
   if (kind === "mine") return f.mine && user ? "On" : null;
+  if (kind === "myRuns") return f.myRuns ? "On" : null;
   if (kind === "state") return f.state === DEFAULT_FILTER.state ? null : stateName(f.state);
   if (kind === "project" && f.project) return projects.get(f.project) ?? "unknown";
   return f[kind];
 }
 
-/** The active filters, each with what lets go of it alone. @param {Filter} f @param {unknown} user
- *  @param {Map<string, string>} projects their names by uuid
- *  @returns {{ kind: Kind, label: string, patch: Partial<Filter> }[]} */
-export const filterChips = (f, user, projects) =>
-  KINDS.flatMap(({ kind, label }) => {
-    const value = chosen(f, kind, user, projects);
-    if (value === null) return [];
-    return [
-      {
-        kind,
-        label: kind === "mine" ? label : `${label}: ${value}`,
-        patch: { [kind]: DEFAULT_FILTER[kind] },
-      },
-    ];
-  });
+/** How many kinds are on. @param {Filter} f @param {unknown} user */
+export const filterCount = (f, user) =>
+  KINDS.filter(({ kind }) => chosen(f, kind, user, new Map()) !== null).length;
 
 /** The first step: the kinds with what is chosen and, while a filter is on, Clear.
  *  @param {Filter} f @param {unknown} user @param {Map<string, string>} projects their names by uuid
@@ -66,7 +56,7 @@ export function filterKinds(f, user, projects) {
       ...(off ? { disabled: true, api: true } : {}),
     };
   });
-  return rows.some((r) => r.current) || f.myRuns
+  return rows.some((r) => r.current)
     ? [...rows, { key: "clear", label: "Clear", patch: DEFAULT_FILTER, separator: true }]
     : rows;
 }
@@ -89,6 +79,16 @@ export function filterValues(kind, f, n, values, catalog, query) {
         hint: String(n.mine ?? 0),
         current: f.mine,
         patch: { mine: !f.mine },
+      },
+    ];
+  if (kind === "myRuns")
+    return [
+      {
+        key: "my-runs",
+        label: "On my runners",
+        hint: String(n.myRuns),
+        current: f.myRuns,
+        patch: { myRuns: !f.myRuns },
       },
     ];
   if (kind === "state")

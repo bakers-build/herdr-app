@@ -25,6 +25,7 @@ import { share } from "./signal.js";
 const CENTER = "center";
 const MAIN = "main";
 const DETAIL = "detail-";
+const HEAD = "detail-head";
 const TERMINALS = "terminals";
 
 /** The stack's child of a front. @param {Front} f */
@@ -52,6 +53,8 @@ let ownAt = Number.NEGATIVE_INFINITY;
 let pressed = null;
 /** @type {{ front: Front, at: number, size: Size } | null} whose width the panel has, since when */
 let width = null;
+/** @type {{ shown: boolean, at: number } | null} what the header was last told */
+let head = null;
 
 export function _resetForTests() {
   seen = null;
@@ -59,6 +62,7 @@ export function _resetForTests() {
   ownAt = Number.NEGATIVE_INFINITY;
   pressed = null;
   width = null;
+  head = null;
 }
 
 const center = () => findNode(layout(), CENTER);
@@ -91,6 +95,7 @@ function show(next) {
   if (!center()) return false;
   share("bakers.front", { front: next, at: Date.now() });
   run("layout.select", { stack: CENTER, child: childOf(next) });
+  syncHead(); // not only with the next tick: its empty band would stand over the terminals until then
   return true;
 }
 
@@ -245,21 +250,46 @@ export function syncWidth(now = Date.now()) {
     setShared("bakers.widths", { ...widths(), [at]: size });
 }
 
-/** Puts what is in front and its width into a tree copied from layout(), which may be from before
+/** What the header was told while layout() may not tell it yet, else null. @param {number} now */
+const headTold = (now) => (head && now - head.at < LAG_MS ? head.shown : null);
+
+/** @param {boolean} shown @param {number} now */
+function tellHead(shown, now) {
+  head = { shown, at: now };
+  run(shown ? "layout.show" : "layout.hide", { id: HEAD });
+}
+
+/** A tick: the header over the middle and the panel shows with an open object in front and never over
+ *  the user's terminals. @param {number} [now] */
+export function syncHead(now = Date.now()) {
+  const node = findNode(layout(), HEAD);
+  if (!node) return;
+  const shown = isDetail();
+  if ((headTold(now) ?? !node.hidden) !== shown) tellHead(shown, now);
+}
+
+/** Puts what is in front, its header and its width into a tree copied from layout(), which may be from before
  *  they were asked for. @param {any} tree changed in place */
 export function asWanted(tree) {
   const asked = wish();
   const stack = findNode(tree, CENTER);
   if (asked && stack) stack.active = childOf(asked);
+  const node = findNode(tree, HEAD);
+  const shown = asked ? asked !== TERMINALS : headTold(Date.now());
+  if (node && shown !== null) {
+    if (shown) delete node.hidden;
+    else node.hidden = true;
+  }
   const panel = findNode(tree, "panel");
   if (panel && stack && width && Date.now() - width.at < LAG_MS)
     panel.size = sizeFor(width.size, tree);
 }
 
-/** Asks again for the front and its width when they changed after `since`: a tree copied before then
+/** Asks again for the front, its header and its width when they changed after `since`: a tree copied before then
  *  landed later. @param {number} since */
 export function putBack(since) {
   const w = /** @type {{ front: Front, at: number } | undefined} */ (shared("bakers.front"));
   if (w && w.at >= since) run("layout.select", { stack: CENTER, child: childOf(w.front) });
+  if (head && head.at >= since) tellHead(isDetail(), Date.now());
   if (width && width.at >= since) resizePanel(width.size);
 }

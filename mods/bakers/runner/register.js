@@ -1,16 +1,15 @@
 // runner/register: what the runner module contributes to the registry: the window tasks that load
 // the runners and machines, run the starts and stops and follow the runners' signal, the modal Spaces with a project's rows and
-// its entry in the project's "..." menu, the machines of a project's runners that Herdr does not have,
+// its row in cmd-K,
 // and the palette's Start runner rows.
 import { define } from "../core/registry.js";
-import { addRow } from "../machine/presenter/add.js";
 import { openRoute } from "../core/router.js";
 import { projectOf } from "../project/state.js";
 import { spaceRows, whyNoRows } from "./checkout.js";
 import { showSpace } from "./operations/space.js";
-import { startRows } from "./presenter/palette.js";
+import { openSpacesRow, startRows } from "./presenter/palette.js";
 import { forgetWatches, signalTask } from "./signal.js";
-import { enqueue, getRunners, load, requestLoad, serveJobs, serveRequested } from "./store.js";
+import { enqueue, load, requestLoad, serveJobs, serveRequested } from "./store.js";
 import Spaces from "./view/spaces.js";
 
 export function register() {
@@ -32,25 +31,8 @@ export function register() {
     empty: (/** @type {string} */ uuid) => whyNoRows(uuid) ?? "",
     controls: true,
   });
-  define("manage.related", "project-machines", {
-    of: "projects",
-    label: "Machines not in Herdr",
-    order: 0,
-    optional: true,
-    retry: ["runner.refresh"], // R in Properties
-    rows: (/** @type {string} */ uuid) => {
-      const its = getRunners().runners.filter((r) => r.project?.uuid === uuid);
-      return [...new Set(its.map((r) => r.machine))].map(addRow).filter((row) => row !== null);
-    },
-  });
-  define("project.action", "space", {
-    order: 0,
-    label: "Spaces...",
-    of: (/** @type {string} */ uuid) => ({
-      action: ["spaces.open", "project", uuid],
-      reason: null,
-    }),
-  });
+  define("project.refresh", "runners", { run: requestLoad }); // R in the open project
+  define("palette.rows", "runner.spaces", { rows: openSpacesRow });
   define("palette.rows", "runner.start", { rows: startRows });
   define("action", "runner.start", {
     run: (/** @type {string} */ uuid, /** @type {{ toast?: boolean }} */ o) =>
@@ -61,5 +43,4 @@ export function register() {
       openRoute("runner.spaces", { of, id }),
   });
   define("action", "space.show", { run: showSpace });
-  define("action", "runner.refresh", { run: requestLoad });
 }

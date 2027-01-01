@@ -338,6 +338,35 @@ test("cmd-K offers the list until the line is there; then it opens Herdr's list"
   expect(changes()).toEqual([]);
 });
 
+test("cmd-K adds a machine Herdr does not have once text is typed; a message says how it ended", async () => {
+  const rows = (query: string) =>
+    all("palette.rows")
+      .flatMap((p: any) => p.rows(query))
+      .filter((r: any) => /to Herdr$/.test(r.label));
+  const notes = () => env.calls.filter((c) => c.fn === "notify").map((c: any) => c.args[0]);
+  h.put(h.config, LINE);
+  await loaded();
+  expect(rows("")).toEqual([]);
+  const row = { label: "Add cw-framework to Herdr", reason: null, action: ["machine.add", FW] };
+  expect(rows("add")).toContainEqual(expect.objectContaining(row));
+  await perform(["machine.add", FW]);
+  expect(rows("add")).toContainEqual(expect.objectContaining({ ...row, reason: "Connecting…" }));
+  answer = refuse({ message: "cannot reach it" });
+  await store.serveAdds();
+  expect(notes()).toMatchObject([
+    { title: "cw-framework was not added to Herdr", body: "cannot reach it", level: "error" },
+  ]);
+  expect(rows("add")).toContainEqual(expect.objectContaining(row)); // it can be tried again
+  answer = () => ({ code: 0, stdout: "{}", stderr: "" });
+  await perform(["machine.add", FW]);
+  await store.serveAdds();
+  expect(notes().at(-1)).toMatchObject({
+    title: "cw-framework was added to Herdr",
+    level: "success",
+  });
+  expect(rows("add").map((r: any) => r.label)).toEqual(["Add vps to Herdr"]);
+});
+
 test("the window runs both tasks", () => {
   const tasks = Object.fromEntries(all("window.task").map((t: any) => [t.id, t.run]));
   expect(tasks["machine.follow"]).toBe(store.follow);

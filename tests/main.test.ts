@@ -17,6 +17,8 @@ test("bakers routes each placement to its view by props().view", async () => {
     "project.context",
     "project.properties",
     "runner.spaces",
+    "shell.head",
+    "shell.left",
     "shell.side",
     "shell.side-body",
     "shell.status",
@@ -91,4 +93,28 @@ test("nothing leads to the overlay: no source file names it", () => {
   expect(files).toContain("main.js");
   const gone = /manage bakers|manage\.open|shell\.manage|bakers\.manage/i;
   expect(files.filter((f) => gone.test(readFileSync(root + f, "utf8")))).toEqual([]);
+});
+
+/** Every source file of the mod. */
+const sources = (dir = new URL("../mods/bakers/", import.meta.url).pathname): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory()
+      ? sources(`${dir}${e.name}/`)
+      : e.name.endsWith(".js")
+        ? [`${dir}${e.name}`]
+        : [],
+  );
+
+// An action is data, so nothing but this tells of one that is registered nowhere and does nothing.
+test("every action a row, a menu or a button names is registered", () => {
+  _resetForTests();
+  registerAll();
+  const named = sources().flatMap((file) =>
+    // bakers.* are the labels of a terminal
+    [...readFileSync(file, "utf8").matchAll(/\[\s*"((?!bakers\.)[a-z]+\.[a-zA-Z]+)"/g)].map(
+      (m) => m[1],
+    ),
+  );
+  expect(named.length).toBeGreaterThan(20);
+  expect([...new Set(named)].filter((name) => !get("action", name))).toEqual([]);
 });

@@ -58,12 +58,14 @@ test("asDetail: an empty text is none, a field left out stays unknown, the branc
   expect(asDetail({ id: "p1", name: "a", key: "A", repository: null }).repository).toBeNull();
 });
 
-test("load reads the project and the environments of this project only, by name", async () => {
+test("load reads the project and what belongs to it, its environments by name", async () => {
   serve();
   const d = new ProjectDetails();
   expect(d.get("p1")).toEqual({
     project: { data: null, error: null, loading: false },
     environments: { data: null, error: null, loading: false },
+    figures: { data: null, error: null, loading: false },
+    epics: { data: null, error: null, loading: false },
   });
   const reading = d.load("p1");
   expect(d.get("p1").project.loading).toBe(true);
@@ -75,6 +77,7 @@ test("load reads the project and the environments of this project only, by name"
       name: "acme-shop",
       key: "ACMESHOP",
       workspace: { uuid: "w1", name: "Acme Inc", slug: "acme" },
+      group: null,
       description: "The shop",
       repository: { url: "git@git.example:acme/shop.git", branch: "next" },
     },

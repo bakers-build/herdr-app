@@ -14,6 +14,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { beforeHeader21 } from "../fixtures/before-header-layout";
 import { olderLayout } from "../fixtures/older-layout";
 import {
   activeChild,
@@ -48,6 +49,7 @@ const SIZE = { width: 1240, height: 900 };
  *  a copy of the mod, so each part has a key of its own. */
 const PROBE_JS = `import { setShared } from "herdr";
 export { setShared };
+export const stripName = (id) => (id === "side-tabs" ? "side" : id.replace("-tabs", "-left"));
 export const probe = (name) => (e) =>
   setShared("${PROBE}/" + name, {
     at: Math.round(e.position.x) + "/" + Math.round(e.position.y),
@@ -68,18 +70,25 @@ const PATCHES: Record<string, [string, string][]> = {
   "ticket/view/follower.js": [[".id(id)", at("id")]],
   "project/view/context.js": [
     ['.id("project-panel")', at('"project-panel"')],
+    // which period the figures on screen are of
     [
-      'button("project-more", "...", () => openMenu(moreItems(uuid)), { ...small, px: 0 })',
-      at('"project-more"'),
+      "const failure = projectFailure(project, uuid);",
+      ` setShared("${PROBE}-figures", figures.data?.period ?? null);`,
     ],
   ],
+  "project/view/overview.js": [['.id("project-period")', at('"project-period"')]],
   // the row says in its name which button it has
   "runner/view/spaces.js": [
     [".id(`space-${r.runner}`)", at('"space-" + r.label + (there ? "-show" : "-open")')],
   ],
-  "shell/view/side.js": [
-    ['.id("side-tabs")', at('"side"')],
-    [`.id(\`side-tab-\${id}\`)`, at('"side/" + id')],
+  "shell/view/head.js": [['.id("head")', at('"head"')]],
+  // one element has one such listener: the button's own shares its box too
+  "ui/components/actions-button.js": [
+    ["buttonAt(/** @type {any} */ (e.bounds))", ' || probe("actions")(e)'],
+  ],
+  "ui/components/tab-strip.js": [
+    [".id(id)", at("stripName(id)")],
+    [".id(`${part}-${tab.id}`)", at('stripName(id) + "/" + tab.id')],
   ],
   "shell/view/tabs.js": [
     [`.id(\`object-\${o.kind}-\${o.id}\`)`, at('"tab-" + o.id')],
@@ -87,29 +96,25 @@ const PATCHES: Record<string, [string, string][]> = {
     [`.id(\`object-\${o.kind}-\${o.id}-close\`)`, at('"close-" + o.id')],
   ],
   "ui/components/menu.js": [[`.id(\`pick-\${it.key}\`)`, at('"pick-" + it.key')]],
-  "ticket/view/document.js": [['.id("title")', at('"title"')]],
   "ui/form/inputs.js": [
     [".id(`field-${f.name}`)", at('"field-" + f.name')],
-    ["state.set(f.name, input.value());", `setShared("${PROBE}-form", input.value());`],
+    [".id(`${f.name}-select`)", at('f.name + "-select"')],
+    [".id(`${f.name}-list`)", at('f.name + "-list"')],
   ],
-  "ticket/view/comments.js": [[".id(`comment-${c.key}`)", at('"comment"')]],
+  "ui/components/list-row.js": [[".id(id)", at('id.replace(/^comment-.*/, "comment")')]],
   "ticket/view/tree.js": [
     [
       "this.folding = false;\n      cx.notify();",
       `setShared("${PROBE}-search", this.search.value());`,
     ],
     ['.id("tree")', at('"tree"')],
-    [".id(id)", at("id")],
-    [`.id(\`chip-\${kind}-remove\`)`, at('"chip-" + kind')],
-    [".id(`fold-${r.uuid}`)", at("'fold-' + r.uuid")],
     ['.id("tree-search")', at('"tree/search"')],
-    ['button("tree-new", "+", () => openForm("create"), small)', at('"tree/new"')],
-    [
-      `openMenu([{ label: "Refresh", action: ["ticket.refresh"] }]),\n              small,\n            )`,
-      at('"tree/menu"'),
-    ],
-    [".child(div().text_color(t.muted).child(String(n.myRuns)))", at('"tree/my-runs"')],
     ["filterButtonAt(/** @type {any} */ (e.bounds));", ' probe("tree/filter")(e);'],
+  ],
+  "ticket/view/tree-rows.js": [
+    [".id(id)", at("id")],
+    [".id(`fold-${r.uuid}`)", at("'fold-' + r.uuid")],
+    [".id(`new-${r.uuid}`)", at("'new-' + r.uuid")],
   ],
 };
 
@@ -128,7 +133,11 @@ function patchedTree(): string {
       code = parts.join(text + more);
     }
     const up = "../".repeat(file.split("/").length - 1);
-    writeFileSync(path, `import { probe, setShared } from "${up}probe.js";\n${code}`);
+    // only what the patches name: a file may have a setShared of its own
+    const names = ["probe", "setShared", "stripName"].filter((name) =>
+      patches.some(([, more]) => more.includes(`${name}(`)),
+    );
+    writeFileSync(path, `import { ${names.join(", ")} } from "${up}probe.js";\n${code}`);
   }
   return tree;
 }
@@ -375,92 +384,49 @@ describe.skipIf(!ON)("the tree layout", () => {
     run("terminal.kill", { terminal });
   }, 60_000);
 
-  test("an edit form hears the keys after an overlay only when it had them before", async () => {
-    const typed = () => readShared(win.home)[`${PROBE}-form`] as string | undefined;
-    await openTicket(tickets[0]);
-    // it cannot be edited before it is read in full
-    await until("the ticket", () => {
-      const read = readShared(win.home)["bakers.panelTicket"] as { id: string } | undefined;
-      return read?.id === tickets[0];
-    });
-    await press("title");
-    await Bun.sleep(700);
-    type("a");
-    await until("the letter in the title", () => Boolean(typed()));
-    const before = typed() ?? "";
-    await palette();
-    type("b");
-    await until("the letter after it", () => typed() === `${before}b`);
-
-    await press(`row-${tickets[0]}`); // the form stays open, the tree has the keyboard
-    await Bun.sleep(700);
-    await palette();
-    xdotool("key", "Up");
-    const selected = () => readShared(win.home)["bakers.selected"];
-    await until(
-      "the row above",
-      () => activeChild(win.home, "center") === "detail-project" || selected() !== tickets[0],
-    );
-    expect(typed()).toBe(`${before}b`);
-  }, 60_000);
-
-  /** Opens the edit form of the first ticket, which cannot be edited before it is read in full. */
-  async function editFirst() {
+  test("Actions opens by mouse and by A, and Enter runs the chosen one", async () => {
     await openTicket(tickets[0]);
     await until("the ticket", () => {
       const read = readShared(win.home)["bakers.panelTicket"] as { id: string } | undefined;
       return read?.id === tickets[0];
     });
-    if (!(await boxes("ticket-panel"))["field-title"]) await press("title");
-    await Bun.sleep(700);
-  }
-
-  test("a press into a field of the edit form lets one type there; after Esc the tree hears the keys", async () => {
-    const typed = () => readShared(win.home)[`${PROBE}-form`] as string | undefined;
-    await editFirst();
-    await press("field-description");
-    await Bun.sleep(400);
-    type("zq");
-    await until("the letters in the description", () => Boolean(typed()?.includes("zq")));
-    const title = (await boxes("field-title"))["field-title"];
-    click(Math.round(title.x + 3), Math.round(title.y + 3)); // its edge, beside the text
-    await Bun.sleep(400);
-    type("xj");
-    await until("the letters in the title", () => Boolean(typed()?.includes("xj")));
-    expect(typed()).not.toContain("zq");
+    const opens = async () => {
+      await until("the menu", () => overlays().includes("bakers"));
+      await Bun.sleep(900); // it has the keyboard
+    };
+    const closes = () => until("the overlay to close", () => !overlays().includes("bakers"));
+    const button = (await boxes("actions")).actions;
+    await press("actions");
+    await opens();
+    const last = Object.entries(await boxes("pick-0")).filter(([name]) => name.startsWith("pick-"));
+    const right = Math.max(...last.map(([, b]) => b.x + b.width));
+    expect(Math.abs(right - button.x - button.width)).toBeLessThan(10);
     xdotool("key", "Escape");
-    await Bun.sleep(700);
-    xdotool("key", "Up");
-    const selected = () => readShared(win.home)["bakers.selected"];
-    await until(
-      "the row above",
-      () => activeChild(win.home, "center") === "detail-project" || selected() !== tickets[0],
-    );
-  }, 60_000);
+    await closes();
 
-  test("without the sidebar an edit form that lost the keyboard hears nothing after an overlay", async () => {
-    const typed = () => readShared(win.home)[`${PROBE}-form`] as string | undefined;
-    await editFirst();
+    const middle = (await boxes("ticket-panel"))["ticket-panel"];
+    click(Math.round(middle.x + middle.width / 2), Math.round(middle.y + middle.height - 20));
+    await Bun.sleep(300);
     type("a");
-    await until("the letter in the title", () => Boolean(typed()));
-    run("layout.hide", { id: "sidebar" });
-    await Bun.sleep(1000);
-    await press("side/properties");
-    const side = (await boxes("side")).side;
-    // the padding beside the properties: a row would open its picker
-    click(Math.round(side.x + 5), Math.round(side.y + side.height + 300));
-    await Bun.sleep(700);
-    const before = typed();
-    await palette();
-    type("k");
-    await Bun.sleep(700);
-    expect(typed()).toBe(before);
-    run("layout.show", { id: "sidebar" });
-    await Bun.sleep(700);
-    await press("field-title");
-    await Bun.sleep(400);
-    xdotool("key", "Escape"); // leaves no form open
-    await Bun.sleep(700);
+    await opens();
+    await boxes("pick-0");
+    xdotool("key", "Return"); // the first: Edit...
+    await Bun.sleep(900);
+    type("1"); // into Estimate; a part tells its box from its second drawing on
+    await boxes("field-estimate");
+    // Type's list opens below its field, as wide, and takes Down and Enter
+    await press("type-select");
+    const b = await boxes("type-select", "type-list");
+    expect(b["type-list"].x).toBeCloseTo(b["type-select"].x, 0);
+    expect(b["type-list"].width).toBeCloseTo(b["type-select"].width, 0);
+    expect(b["type-list"].y).toBeGreaterThanOrEqual(b["type-select"].y + b["type-select"].height);
+    xdotool("key", "Down");
+    xdotool("key", "Return");
+    await Bun.sleep(500);
+    expect(Object.keys(await boxes("type-select"))).not.toContain("type-list");
+    expect(overlays()).toContain("bakers");
+    xdotool("key", "Escape");
+    await closes();
   }, 60_000);
 
   test("a terminal opened over the filter keeps the keyboard after Esc", async () => {
@@ -572,7 +538,9 @@ describe.skipIf(!ON)("the tree layout", () => {
     await until("the project, by the palette", () => project() !== null);
     await closed();
     await Bun.sleep(700);
-    await press("chip-project");
+    await dropdown(() => xdotool("key", "f"));
+    xdotool("key", "Up"); // Clear
+    xdotool("key", "Return");
     await until("the filter to go", () => project() === null);
 
     // over Herdr's terminals the tree goes on too, and the shell hears nothing
@@ -598,7 +566,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     await openTicket(tickets[0]);
     expect(await buttons("ticket-panel")).toEqual([]);
     await openProject();
-    expect(await buttons("project-panel")).toEqual([]);
+    expect(await buttons("head")).toEqual([]);
     run("tab.new", { name: "files" });
     await inFront("main");
     expect(await buttons("panel-files")).toEqual(["panel-files", "panel-changes"]);
@@ -695,7 +663,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     await until("the typed text", () => shell.typed() === "cd");
   }, 40_000);
 
-  test("a filter set in the dropdown shows as a chip, and its × brings the other tickets back", async () => {
+  test("a filter set in the dropdown widens its button by the number, and Clear brings the other tickets back", async () => {
     await unfolded();
     const states = await openTickets(server);
     const state = states.get(tickets[0]) ?? "";
@@ -707,16 +675,24 @@ describe.skipIf(!ON)("the tree layout", () => {
     const all = rows(await boxes(`row-${tickets[0]}`));
     const left = all.filter((t) => states.get(t) === state);
     expect(left.length).toBeLessThan(all.length);
+    const plain = (await boxes("tree/filter"))["tree/filter"].width;
     await press("tree/filter");
     await until("the dropdown", () => overlays().includes("bakers"));
     await press("pick-state");
     await press(`pick-${state}`);
     await until("the dropdown to close", () => !overlays().includes("bakers"));
-    expect(rows(await boxes("chip-state"))).toEqual(left);
-    await press("chip-state");
+    await Bun.sleep(500);
+    const set = await boxes("tree/filter");
+    expect(rows(set)).toEqual(left);
+    expect(set["tree/filter"].width).toBeGreaterThan(plain);
+    await press("tree/filter");
+    await until("the dropdown", () => overlays().includes("bakers"));
+    await press("pick-clear");
+    await until("the dropdown to close", () => !overlays().includes("bakers"));
+    await Bun.sleep(500);
     const after = await boxes(...all.map((t) => `row-${t}`));
     expect(rows(after)).toEqual(all);
-    expect(Object.keys(after)).not.toContain("chip-state");
+    expect(after["tree/filter"].width).toBeCloseTo(plain, 0);
   }, 60_000);
 
   test("each opened ticket has a tab with its own run's terminal; closing it ends no run", async () => {
@@ -811,7 +787,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     expect(half).toBeGreaterThan(0.48);
     expect(half).toBeLessThan(0.52);
     await openProject();
-    const project = await share("project-panel");
+    const project = await share("project-left");
     expect(project).toBeLessThan(0.45);
 
     await openTicket(tickets[0]);
@@ -828,7 +804,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     expect(dragged).toBeLessThan(half - 0.05);
 
     await openProject();
-    expect(await share("project-panel")).toBeCloseTo(project, 2);
+    expect(await share("project-left")).toBeCloseTo(project, 2);
     await openTicket(tickets[1]);
     expect(await share("ticket-panel")).toBeCloseTo(dragged, 2);
 
@@ -837,8 +813,69 @@ describe.skipIf(!ON)("the tree layout", () => {
     await openTicket(tickets[0]);
     expect(await share("ticket-panel")).toBeCloseTo(dragged, 2);
     await openProject();
-    expect(await share("project-panel")).toBeCloseTo(project, 2);
+    expect(await share("project-left")).toBeCloseTo(project, 2);
   }, 90_000);
+
+  test("the header spans both columns and keeps its height", async () => {
+    const drag = async (x: number, from: number, to: number) => {
+      xdotool("mousemove", x, from, "mousedown", 1);
+      for (const y of [from + 10, (from + to) / 2, to]) {
+        xdotool("mousemove", x, Math.round(y));
+        await Bun.sleep(120);
+      }
+      xdotool("mouseup", 1);
+      await Bun.sleep(500);
+    };
+    try {
+      for (const size of [SIZE, { width: 1100, height: 700 }]) {
+        await fit(size);
+        await openTicket(tickets[0]);
+        await Bun.sleep(700);
+        const spans = async () => {
+          const b = await boxes("head", "side", "ticket-left");
+          expect(b.head.height).toBeCloseTo(71, 0);
+          expect(b.head.x).toBeCloseTo(b["ticket-left"].x, 0);
+          expect(Math.abs(b.head.x + b.head.width - b.side.x - b.side.width)).toBeLessThan(2);
+          expect(Math.abs(b.head.y + b.head.height - b.side.y)).toBeLessThan(2);
+          return b.head;
+        };
+        const head = await spans();
+        const foot = Math.round(head.y + head.height);
+        // Herdr obeys the command layout.resize all the same: only someone who types it gets there
+        for (const at of [foot - 1, foot, foot + 1]) {
+          await drag(Math.round(head.x + 200), at, foot + 90);
+          await spans();
+        }
+      }
+    } finally {
+      await fit();
+    }
+  }, 90_000);
+
+  test("the header is gone over the terminals, and a counter in a hidden tab goes on", async () => {
+    const file = join(win.home, "counter");
+    const count = () => Number(existsSync(file) ? readFileSync(file, "utf8") : 0);
+    const loop = `i=0; while :; do i=$((i+1)); echo $i > '${file}'; sleep 0.1; done`;
+    run("tab.new", { name: "counter", argv: ["sh", "-c", loop] });
+    await until("the counter", () => count() > 0);
+    await openTicket(tickets[0]);
+    await until("the header", () => !isHidden(win.home, "detail-head"));
+    await boxes("head");
+    const before = count();
+    await Bun.sleep(1000);
+    expect(count()).toBeGreaterThan(before);
+    await openProject();
+    await boxes("head");
+
+    run("tab.new", { name: "over" });
+    await inFront("main");
+    await until("the header to go", () => isHidden(win.home, "detail-head"));
+    await Bun.sleep(500);
+    expect(Object.keys(await boxes("tree"))).not.toContain("head");
+    const later = count();
+    await Bun.sleep(500);
+    expect(count()).toBeGreaterThan(later);
+  }, 60_000);
 
   test("the main thread's terminal stands in the project's middle; after its end the reason", async () => {
     const [thread] = await runningThreads(server);
@@ -859,6 +896,38 @@ describe.skipIf(!ON)("the tree layout", () => {
     expect(activeChild(win.home, "thread-stack")).toBe("thread-main");
   }, 60_000);
 
+  test("the conversation's terminal goes on while Overview shows, and takes keys again after", async () => {
+    const [thread] = await runningThreads(server);
+    const talk = recorder("covered");
+    const terminal = startTerminal(win, { "bakers.thread": thread }, talk.argv);
+    const shows = (child: string) =>
+      until(child, () => activeChild(win.home, "project-body") === child);
+    await openProject();
+    await until("the thread's terminal", () =>
+      terminalsIn(win.home, "thread-stack").includes(terminal),
+    );
+    await talk.ready();
+    click(560, 600);
+    type("ab");
+    await until("the typed text", () => talk.typed() === "ab");
+    await press("project-left/overview");
+    await shows("project-overview");
+    await boxes("project-panel");
+    await Bun.sleep(700);
+    type("12"); // the covered terminal hears nothing
+    await Bun.sleep(800);
+    expect(talk.typed()).toBe("ab");
+    await press("project-left/conversation");
+    await shows("thread-stack");
+    await Bun.sleep(700);
+    expect(terminalsIn(win.home, "thread-stack")).toContain(terminal); // it was live all the time
+    click(560, 600);
+    type("cd");
+    await until("the text typed after it", () => talk.typed() === "abcd");
+    run("terminal.kill", { terminal });
+    await until("the block to go", () => terminalsIn(win.home, "thread-stack").length === 0);
+  }, 60_000);
+
   test("a run takes keys in its tab and in the overlay; Close leaves it live", async () => {
     const agent = recorder("run");
     const terminal = startTerminal(
@@ -872,7 +941,6 @@ describe.skipIf(!ON)("the tree layout", () => {
     expect(activeChild(win.home, "panel-body")).toBe("run");
     await agent.ready();
     const side = (await boxes("side")).side;
-    const right = side.x + side.width;
     click(side.x + 100, 600);
     type("ij");
     await until("the text typed in the tab", () => agent.typed() === "ij");
@@ -899,7 +967,13 @@ describe.skipIf(!ON)("the tree layout", () => {
     await until("the side to show", () => !isHidden(win.home, "panel"));
     await Bun.sleep(700);
 
-    click(right - 34, 92); // Large, at the right of the run's header
+    // Large from cmd-K: the run's header stands there only with a shell beside the run
+    run("bakers.actions");
+    await until("the palette", () => overlays().includes("bakers"));
+    await Bun.sleep(900);
+    type("large");
+    await Bun.sleep(300);
+    xdotool("key", "Return");
     await until("the overlay", () => overlays().includes("layout"));
     await Bun.sleep(1200);
     type("kl");
@@ -914,6 +988,70 @@ describe.skipIf(!ON)("the tree layout", () => {
     expect(statusErrors(cli("status").json)).toEqual([]);
   }, 60_000);
 
+  test("Execute from cmd-K starts a shell beside the run and shows it", async () => {
+    const agent = recorder("executing");
+    const labels = { "bakers.ticket": tickets[0], "bakers.run": "10" };
+    const terminal = startTerminal(win, labels, agent.argv);
+    await openTicket(tickets[0]);
+    await until("the run's terminal", () => terminalsIn(win.home, "run-stack").includes(terminal));
+    await agent.ready();
+    run("bakers.actions");
+    await until("the palette", () => overlays().includes("bakers"));
+    await Bun.sleep(900);
+    type("execute");
+    await Bun.sleep(300);
+    xdotool("key", "Return");
+    await until("the shell", () => terminalsIn(win.home, "run-stack").length === 2);
+    const [shell] = terminalsIn(win.home, "run-stack").filter((t) => t !== terminal);
+    await until("the shell in front", () =>
+      (activeChild(win.home, "run-stack") ?? "").startsWith("run-x-"),
+    );
+    run("terminal.kill", { terminal: shell });
+    run("terminal.kill", { terminal });
+  }, 40_000);
+
+  // Started again: Herdr takes Tab for itself then, and not right after an installation.
+  test("Execute from cmd-K on a ticket that is not open opens it on its shell", async () => {
+    await close();
+    await start();
+    const agent = recorder("executing-other");
+    const labels = { "bakers.ticket": tickets[1], "bakers.run": "11" };
+    const terminal = startTerminal(win, labels, agent.argv);
+    await openTicket(tickets[0]);
+    await agent.ready();
+    run("bakers.actions");
+    await until("the palette", () => overlays().includes("bakers"));
+    await Bun.sleep(900);
+    type(tickets[1]);
+    await Bun.sleep(600);
+    xdotool("key", "Tab");
+    await Bun.sleep(1500); // its details are read
+    type("execute");
+    await Bun.sleep(300);
+    xdotool("key", "Return");
+    await until("the other ticket", () => readShared(win.home)["bakers.selected"] === tickets[1]);
+    await until("its run and the shell", () => terminalsIn(win.home, "run-stack").length === 2);
+    await until("the shell in front", () =>
+      (activeChild(win.home, "run-stack") ?? "").startsWith("run-x-"),
+    );
+    expect(activeChild(win.home, "panel-body")).toBe("run");
+    const [shell] = terminalsIn(win.home, "run-stack").filter((t) => t !== terminal);
+    run("terminal.kill", { terminal: shell });
+    run("terminal.kill", { terminal });
+  }, 60_000);
+
+  test("another period of a project's figures is read after the menu closed", async () => {
+    const figures = (period: string) => () => readShared(win.home)[`${PROBE}-figures`] === period;
+    await openProject();
+    await press("project-left/overview");
+    await until("the figures", figures("month"));
+    await press("project-period");
+    await until("the menu", () => overlays().includes("bakers"));
+    await Bun.sleep(900);
+    await press("pick-1");
+    await until("the figures of this week", figures("week"));
+  }, 40_000);
+
   test("nothing in the tree's head or the sidebar's tabs is cut off", async () => {
     await openTicket(tickets[0]);
     for (const width of [1440, 1100]) {
@@ -921,10 +1059,8 @@ describe.skipIf(!ON)("the tree layout", () => {
       const b = await boxes();
       for (const name of [
         "tree/search",
-        "tree/new",
-        "tree/menu",
-        "tree/my-runs",
         "tree/filter",
+        `new-${server.project}`,
         "side/run",
         "side/properties",
         "side/comments",
@@ -968,8 +1104,12 @@ describe.skipIf(!ON)("the tree layout", () => {
     const modal = async (button: string) => {
       await openProject();
       await Bun.sleep(700); // the panel takes its width, and the header with it
-      await press("project-more");
-      await press("pick-0");
+      run("bakers.actions");
+      await until("the palette", () => overlays().includes("bakers"));
+      await Bun.sleep(900); // it has the keyboard
+      type("spaces");
+      await Bun.sleep(400);
+      xdotool("key", "Return");
       return (await boxes(`${row}-${button}`))[`${row}-${button}`];
     };
     /** The row's button: at its right end, in its last line. */
@@ -1046,15 +1186,59 @@ describe.skipIf(!ON)("the tree layout", () => {
     await until("the typed text", () => shell.typed() === "mn");
   }, 60_000);
 
+  /** Runs the installer as a person does. */
+  function install() {
+    const r = Bun.spawnSync(["bun", join(tree, "scripts/install.ts")], {
+      env: win.env,
+      stderr: "pipe",
+    });
+    if (r.exitCode !== 0) throw new Error(`install: ${r.stdout}${r.stderr}`);
+  }
+  /** All the installer writes, in one value. */
+  function installed() {
+    const h = createHash("sha256");
+    for (const dir of ["mods", "layouts"])
+      for (const e of readdirSync(join(win.home, dir), { recursive: true, withFileTypes: true })
+        .filter((e) => e.isFile())
+        .map((e) => join(e.parentPath, e.name))
+        .sort())
+        h.update(e).update(readFileSync(e));
+    return h.update(readFileSync(join(win.home, "keys.json"))).digest("hex");
+  }
+
+  test("an update from the layout without the header keeps the widths; a second one changes nothing", async () => {
+    const file = (...path: string[]) => join(win.home, ...path);
+    await close();
+    writeFileSync(file("layouts", "bakers.json"), JSON.stringify(beforeHeader21));
+    writeFileSync(
+      file("layouts", ".state", "bakers.json"),
+      JSON.stringify({
+        nodes: { sidebar: { size: { px: 320 } }, "project-overview": { size: { weight: 9 } } },
+      }),
+    );
+    const shared = readShared(win.home);
+    shared["bakers.widths"] = { ticket: { weight: 1 } };
+    writeFileSync(file("shared.json"), JSON.stringify(shared));
+    install();
+    await start();
+    await openTicket(tickets[0]);
+    expect(await share("ticket-left")).toBeCloseTo(1 / 3, 1);
+    const b = await boxes("tree", "head");
+    expect(b.tree.width).toBeCloseTo(320, 0);
+    expect(b.head.height).toBeCloseTo(71, 0);
+    expect(statusErrors(cli("status").json)).toEqual([]);
+
+    await close();
+    install();
+    const before = installed();
+    install();
+    expect(installed()).toBe(before);
+    await start();
+    run("layout.resize", { id: "sidebar", px: 280 });
+  }, 90_000);
+
   test("an update from the layout with the rail shows the tree and opens a ticket half and half; a second one changes nothing", async () => {
     const file = (...path: string[]) => join(win.home, ...path);
-    const install = () => {
-      const r = Bun.spawnSync(["bun", join(tree, "scripts/install.ts")], {
-        env: win.env,
-        stderr: "pipe",
-      });
-      if (r.exitCode !== 0) throw new Error(`install: ${r.stdout}${r.stderr}`);
-    };
     await close();
     const main = JSON.parse(readFileSync(file("layouts", "main.json"), "utf8"));
     writeFileSync(file("layouts", "bakers.json"), JSON.stringify(olderLayout(main)));
@@ -1078,19 +1262,9 @@ describe.skipIf(!ON)("the tree layout", () => {
 
     await close();
     install();
-    const hash = () => {
-      const h = createHash("sha256");
-      for (const dir of ["mods", "layouts"])
-        for (const e of readdirSync(file(dir), { recursive: true, withFileTypes: true })
-          .filter((e) => e.isFile())
-          .map((e) => join(e.parentPath, e.name))
-          .sort())
-          h.update(e).update(readFileSync(e));
-      return h.update(readFileSync(file("keys.json"))).digest("hex");
-    };
-    const before = hash();
+    const before = installed();
     install();
-    expect(hash()).toBe(before);
+    expect(installed()).toBe(before);
     await start();
   }, 90_000);
 });

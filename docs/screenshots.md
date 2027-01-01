@@ -1,20 +1,20 @@
 # Screenshots of a UI change
 
 Every ticket that changes what the app shows hands over real screenshots of the running Herdr, before
-and after the change, behind one link: `<ticket url>/link/shots`. When a run has to take them, and
+and after the change and beside the [boards](#the-boards) it was drawn on, behind one link: `<ticket url>/link/shots`. When a run has to take them, and
 what it writes into its handoff, is in [WORKFLOW.md](../WORKFLOW.md) (`bb-phase-validate`,
 `bb-phase-outtake`, `bb-phase-transition`).
 
 ## Taking them
 
 ```sh
-npm run shots          # takes them, about 5 minutes
+npm run shots          # takes them, about 15 minutes
 npm run shots:serve    # serves them on 127.0.0.1:18090; -- --stop ends it
 ```
 
 `npm run shots` needs Docker, Node, Git and tar, no screen and no person; Bun and Herdr are in the
-image it builds (`tests/shots/Dockerfile`). In a container it starts one seeded bakers server
-(`tests/server/bakers-server.ts`), then for each side a real Herdr window (`tests/e2e/session.ts`, as
+image it builds (`tests/shots/Dockerfile`). In a container it starts for each side a bakers server with
+the boards' world (`tests/server/bakers-server.ts`, `tests/contract/shop.php`) and a real Herdr window (`tests/e2e/session.ts`, as
 the E2E run does), 1440 x 900, with that side's mod, installer and pinned Herdr:
 
 - **before** is the merge base with `origin/next`, so other tickets' changes do not show;
@@ -31,13 +31,13 @@ too. The page puts the views that **look different** first, marked *Changed*, *N
 are folded below them. The command names the changed ones as well.
 
 Open **every** picture before you hand them over. A view you changed that is not marked, or a marked one you
-did not touch, needs a look. The data is the server's test world, the same on both sides; only an age
-("1m", "2m") may differ and mark a view. A blinking text cursor does not.
+did not touch, needs a look. The data is the same on both sides; only an age
+("1m", "2m") may differ and mark a view. A blinking text cursor and the growing ring of a running dot do not.
 
 ## The files
 
-`assets-ai/<TICKET>/shots/site/`, which Git ignores: `index.html`, `<scene>-before.png`,
-`<scene>-after.png` and `shots.json` (ticket, both commits, time, scenes and whether each changed). New shots replace the old ones
+`assets-ai/<TICKET>/shots/site/`, which Git ignores: `index.html`, `<scene>-board.png`,
+`<scene>-before.png`, `<scene>-after.png` and `shots.json` (ticket, both commits, time, scenes and whether each changed). New shots replace the old ones
 only when all of them are taken.
 
 ## Adding a view or a state
@@ -48,6 +48,7 @@ A scene is an entry of `tests/shots/scenes.ts`; it stays there for later tickets
 {
   name: "goto",                // the file name
   title: "Go to ticket",
+  board: "goto",               // the board that shows it, if one does
   only: { ticket: "HERDRAPP-7", side: "after" }, // your ticket's new view; "before" for a removed one
   async show(w) {
     w.do("bakers.goto");       // a command of Herdr or the mod, as `herdr-app do`
@@ -63,11 +64,14 @@ A scene is an entry of `tests/shots/scenes.ts`; it stays there for later tickets
   only it shows that the scene reached the view.
 - Scenes use commands and keys (`w.key("Down")`, by the X name), and `w.click(x, y)` only for what neither
   reaches: it presses a place, which moves with the layout, so wait for what the press does. An overlay takes keys, and so
-  does the tree once a project or ticket opened or after `bakers.tickets`. Missing data goes into the
-  seed (`tests/contract/*.php`).
+  does the tree once a project or ticket opened or after `bakers.tickets`. Missing data goes into
+  `tests/contract/shop.php`.
+- What shows only under the pointer: `w.point(x, y)` leaves the pointer there; `w.click` takes it away again.
 - A live run or thread is a terminal with the runner's labels: `w.terminal({ "bakers.ticket": id }, text)`
-  or `{ "bakers.thread": w.threads[0] }`. It stays for the later scenes, so shoot the state without it first.
-- A state no scene can reach (a hover, a server error): shoot the view it belongs to and name the missing
+  or `{ "bakers.thread": id }`. It stays for the later scenes, so shoot the state without it first.
+- The world has two steps. In the first the user has no runner for a conversation; `w.seed("threads")` goes on
+  to the second, with the conversation. The scenes before and after that call stand in this order.
+- A state no scene can reach (a server error): shoot the view it belongs to and name the missing
   state in the handoff.
 - `only` counts for the ticket it names, so it can stay: for every other ticket the new view is shot on both
   sides and the removed one on neither. Without it, a scene that fails on either side fails the command.
@@ -106,33 +110,44 @@ A bakers CLI too old for the newest server: `docker build --no-cache -t herdr-sh
 
 Shots that cannot be taken or shared are a problem with a reason in the handoff, never "nothing to show".
 
-## Comparing with the wireframes
+## The boards
 
-The first version was built after the frames R2-4 (the Tickets tab, with the "..." menu, the "Go to ticket"
-popup and a toast drawn open) and R2-3 (a ticket with a question in the panel) of the canvas "bakers in
-Herdr - Ticketbearbeitung (Wireframes)". The tree layout (HERDRAPP-68) replaced their rail, lists and
-panel; what still follows them is below.
+`design/redesign/` holds the boards the app is drawn on, each light and dark: their HTML (`html/`), their
+pictures (`png/`) and their sizes (`html/canvas.json`). Every board but `Tokens` has one scene, which names it
+(`tests/shots-scenes.test.ts`). The page then shows the board and the window side by side, above before and
+after. A board of an overlay shows only that, so the window is cut to the same place: the middle, or where the
+scene says (`at`).
 
-### What to compare
-
-| Item | Frame value |
-|---|---|
-| Sidebar | 280 px (220 in the frame); the tree twice as high as Herdr's Agents |
-| Tab bar | the open projects' and tickets' tabs first, then Herdr's |
-| Status bar | "My runs 2" semibold in the blocked color |
-| Go to ticket | 480 px wide, 120 px from the top, field with a 2 px accent border |
-| Document | at most 760 px |
-| Sidebar beside a ticket or project | half beside a ticket, a third beside a project (min 280 px) |
-
-The annotations in the frames (region numbers, "sidebar hidden", "popup, drawn open", "toast, Herdr",
-"follows the focused tab" and the like) are notes for the reader and are not built. Colors, text, spacing
-and heights are the [design tokens](design-tokens.md), not the wireframe's.
+The colors, text styles and radii the boards are drawn with are those of the app: `tests/tokens/boards.test.ts`.
+Spacing and heights are the [design tokens](design-tokens.md).
 
 ### Known differences
 
-- Only the allowed states keep the "API" chip (Mine too, when the signed-in user is
-  unknown). Assignee, Reviewers and Recently closed show data from JSON:API, where the frames
-  draw "-" and the chip.
-- The mod draws no Needs-you card and posts no toast for a waiting run: the ticket's header and its
-  row in the tree say it, and Herdr posts its own toast.
-- In the ticket's header the machine comes from the run's terminal when Herdr shows it.
+What looks different from its board, and stays so:
+
+| Where | Difference | Reason |
+|---|---|---|
+| Small icons | the lines look a little stronger | the same shape, size and color; Herdr smooths edges in another way |
+| Everywhere | letters are some tenths of a pixel wider or narrower | Herdr draws its text itself; the boards are a browser's |
+| Top left | *Search or run* instead of the macOS buttons | the shots are taken on Linux; Herdr places them |
+| Agents, tab `1`, status bar | Herdr's own content; no list of agents in the shots | these blocks are Herdr's, and a terminal without a pane is not in its list |
+| Terminals | another font, left edge and line height; the prompt stands in the text, not in a box | Herdr's terminal, by the user's own setting; the box is the agent's own |
+| A running dot | its ring grows and comes back; on the board it starts again small | Herdr's loop swings a value there and back |
+| Preview tab | not slanted; its dashes are shorter and finer, in dark hard to see | the font has no italic; Herdr sets the length of a dash |
+| Status bar | no *My runs* | it is only a filter now, as agreed |
+| Project picture | always letters | Herdr draws no picture from outside the app |
+| Lists in Markdown, inline code | smaller dots, paler numbers, a ground behind code that covers only the lower part of its text and a gap after it, some pixels between lines | Herdr's own Markdown view |
+| New ticket | 29 px lower | Herdr puts a dialog in the middle of the window |
+| Placeholders | a little darker in light, clearly lighter in dark | Herdr's text field takes the muted color, the boards the browser's gray |
+| Edit... | Parent holds SHOP-40, on the board nothing | SHOP-41 belongs to that epic on every other board |
+| Labels | those the ticket has are semibold with a tick, not *No labels* | the ticket has two labels, on the board of its properties too |
+| Go to ticket | many more rows than the seven drawn: the epics and the twelve tickets of the portal project; so it is 622 px high, not 272, and its last row is cut (the page of pairs shows only the top of it) | the search finds epics as well, and every board gives the portal project 12 open tickets |
+| SHOP-59 | a 1 at Comments, and more tabs of tickets | its summary is a comment; the scenes before opened the others |
+| Ticket, tab Summary | only when there is a summary | as agreed: a tab without text is none |
+| Comments, the plan's row | its first line | the board of the comments joins the plan to one sentence, that of the tab Plan has a list; the data follows the list |
+| Branch and Target | SHOP-59 has both, SHOP-41's target is the epic's branch | the server names them when a ticket is made |
+| *Spent* | None | the server does not give it to an API client |
+| Comments | the writer's name, also for your own | the same name as on the web |
+| Spaces | one machine in the shots, two on the board | a second machine needs a second Herdr |
+| Palette | more actions than drawn, so the last row in sight is cut | every action that was there stays; the list scrolls |
+| Windows | the line between the columns, *Actions* and *Filter* 1 px further left, tabs 1 px higher, titles 1 px lower | not established; seen only side by side |

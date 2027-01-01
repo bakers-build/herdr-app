@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Thread beenden</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&amp;family=Spline+Sans+Mono:wght@400;500&amp;family=Spline+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+
+<div style="width: 460px; box-sizing: border-box; overflow: hidden; border: 1px solid #e0d6c4; border-radius: 6px; background: #fffdf8; color: #2b2116; font-family: 'Spline Sans', sans-serif; font-size: 13px; line-height: 1.385">
+<div style="display: flex; flex-direction: column; background: #fffdf8; font-family: 'Spline Sans', sans-serif; font-weight: 400; gap: 12px; line-height: 1.385; color: #2b2116; font-size: 13px; width: 100%; padding: 20px; box-sizing: border-box; height: auto">
+<div style="font-family: 'Spline Sans', sans-serif; font-weight: 700; line-height: 1.333; font-size: 15px">End "Fix the build"?</div>
+<div style="color: #63584a">Its runner closes the terminal. An ended thread cannot start again.</div>
+<div style="display: flex; align-items: center; gap: 8px; justify-content: flex-end; padding: 4px 0 0 0">
+<button type="button" style="margin: 0; font: inherit; text-align: left; font-family: 'Spline Sans', sans-serif; font-size: 12px; font-weight: 400; line-height: 1.333; display: flex; align-items: center; background: #fffdf8; flex: none; height: 28px; border-radius: 7px; color: #2b2116; border: 1px solid #e0d6c4; padding: 0 8px; box-sizing: border-box; cursor: pointer">End thread</button>
+<button type="button" style="margin: 0; border: none; font: inherit; text-align: left; font-family: 'Spline Sans', sans-serif; font-size: 12px; font-weight: 600; line-height: 1.333; display: flex; align-items: center; background: #2b2116; flex: none; height: 28px; border-radius: 7px; color: #ffffff; padding: 0 12px; box-sizing: border-box; cursor: pointer">Keep it running</button></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":460,"height":136}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -11,19 +11,19 @@ import { button } from "../../ui/components/button.js";
 import { openMenu } from "../../ui/components/menu.js";
 import { failureView, loading } from "../../ui/components/state.js";
 import { space, tokens, type } from "../../ui/theme.js";
-import { mainRefused, mainThread } from "../main.js";
+import { focusMain, mainRefused, mainThread } from "../main.js";
 import {
   conversationsWait,
   isStarting,
   sendConversations,
   startConversation,
 } from "../operations/conversation.js";
-import { startThread } from "../operations/thread.js";
+import { isStartingThread, startThread, whyNotStarted } from "../operations/thread.js";
 import { threadNote } from "../presenter/list.js";
 import { offeredRunners, ONLY_READS, whyNoNew, whyNotOpen } from "../rules.js";
 import { requestThreads, stateOf } from "../store.js";
 
-const REFUSED = "Herdr could not show its terminal; a click on it in Threads tries again";
+const REFUSED = "Herdr could not show its terminal";
 
 /** Starts one on the user's runner of the project; asks which when there are several.
  *  @param {string} project */
@@ -57,6 +57,7 @@ export default class MainThread {
         classify(error)?.message,
         whyNoNew(project),
         isStarting(project),
+        thread && isStartingThread(thread.uuid),
       ];
     });
   }
@@ -65,12 +66,25 @@ export default class MainThread {
   thread(thread) {
     const t = tokens();
     const muted = (/** @type {string} */ text) => div().text_color(t.muted).child(text);
+    const why = whyNotOpen(thread);
+    const again = why === null && mainRefused();
+    const starts = isStartingThread(thread.uuid);
+    const refused = thread.state === "new" ? whyNotStarted(thread.uuid) : null;
     return [
       div().map(type.item_title).child(thread.title),
       muted(threadNote(thread)),
-      muted(whyNotOpen(thread) ?? (mainRefused() ? REFUSED : "Its terminal opens…")),
+      muted(why ?? (again ? REFUSED : "Its terminal opens…")),
+      ...(refused ? [muted(refused)] : []),
+      ...(again ? [button("thread-main-again", "Try again", () => focusMain(thread.uuid))] : []),
       ...(thread.state === "new"
-        ? [button("thread-main-start", "Start", () => void startThread(thread.uuid))]
+        ? [
+            button(
+              "thread-main-start",
+              starts ? "Starting…" : "Start",
+              () => void startThread(thread.uuid),
+              { disabled: starts },
+            ),
+          ]
         : []),
     ];
   }

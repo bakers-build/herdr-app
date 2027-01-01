@@ -1,14 +1,24 @@
-// ticket/operations/actions: a ticket's actions, the one list the "..." menu, the ticket view's
+// ticket/operations/actions: a ticket's actions, the one list its Actions menu (presenter/head.js), the ticket view's
 // keys and the actions palette read: the web ticket page's actions in its order (Edit, Cancel
 // ticket, Freeze, Restart runs, Copy), then the panel's own (Show agent, Change state, Move to,
-// Cancel run, and Spaces, which a closed ticket does not have); ticket/placement.js names the order. A reason says why an action cannot run now.
-import { activeRun, CLOSED_REASON, isClosed } from "../rules.js";
+// Cancel run, Execute, Large, Blocked by, Open origin when there is one, and Spaces, which a closed ticket does not have); ticket/placement.js names the order. A reason says why an action cannot run now.
+import { activeRun, CLOSED_REASON, fieldEditable, fieldValue, isClosed } from "../rules.js";
 
 /**
  * @typedef {{ key: "edit" | "cancelTicket" | "freeze" | "restart" | "copy" | "agent" | "state"
- *   | "move" | "cancel" | "spaces", label: string, keys?: string, reason?: string | null, step?: "state",
+ *   | "move" | "cancel" | "execute" | "large" | "blockers" | "origin" | "spaces", label: string, keys?: string, reason?: string | null, step?: "state",
  *   action?: any[] }} TicketAction
  */
+
+/** A label of at most 60 letters. @param {string} text */
+const short = (text) => (text.length > 60 ? `${text.slice(0, 59)}…` : text);
+
+/** What can be done with an origin: one that is no web address is words to read and copy.
+ *  @param {string} origin @returns {TicketAction} */
+const originAction = (origin) =>
+  /^https?:\/\//.test(origin)
+    ? { key: "origin", label: "Open origin", action: ["web.open", origin] }
+    : { key: "origin", label: short(`Copy origin: ${origin}`), action: ["copy", origin] };
 
 /**
  * @param {{ ticket: any, runs: any[] }} detail
@@ -24,7 +34,7 @@ export function ticketActions(detail, showReason) {
       key: "edit",
       label: "Edit...",
       keys: "E",
-      reason: closed,
+      reason: fieldEditable(tk, "time_estimate") && CLOSED_REASON, // a done one still takes an estimate
       action: ["form.open", "edit", { ticket: id }],
     },
     {
@@ -54,7 +64,12 @@ export function ticketActions(detail, showReason) {
       reason: showReason,
       action: ["ticket.showAgent", id],
     },
-    { key: "state", label: "Change state...", step: "state" },
+    {
+      key: "state",
+      label: "Change state...",
+      step: "state",
+      action: ["ticket.state", id],
+    },
     { key: "move", label: "Move to...", keys: "R", action: ["ticket.move", id] },
     {
       key: "cancel",
@@ -62,6 +77,28 @@ export function ticketActions(detail, showReason) {
       reason: activeRun(detail.runs) ? null : "No active run",
       action: ["form.open", "cancel", { ticket: id }],
     },
+    {
+      key: "execute",
+      label: "Execute: a shell beside the run",
+      reason: showReason,
+      action: ["ticket.execute", id],
+    },
+    {
+      key: "large",
+      label: "Large: the run in an overlay",
+      reason: showReason,
+      action: ["ticket.large", id],
+    },
+    {
+      key: "blockers",
+      label: "Blocked by...",
+      // what blocks a closed ticket can only be read
+      reason: tk.blockedBy?.length ? null : closed,
+      action: closed
+        ? ["ticket.blockers", tk.blockedBy]
+        : ["ticket.pick", id, "blocked_by", fieldValue(tk, "blocked_by")],
+    },
+    ...(tk.origin ? [originAction(tk.origin)] : []),
     ...(closed
       ? []
       : [

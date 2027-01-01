@@ -56,7 +56,7 @@ beforeEach(() => {
   reset();
   f._resetForTests();
   define("front.object", "ticket", { width: { weight: 2 } });
-  define("front.object", "project", { width: { weight: 1 } });
+  define("front.object", "project", { width: { px: 368 } });
   clock = NOW;
   Date.now = () => clock;
   env.layout = tree();
@@ -71,10 +71,10 @@ test("showDetail selects the child and asks the tree for the keyboard", () => {
 test("with the sidebar hidden, or 44 px wide, the detail's own block shall take the keyboard", () => {
   env.layout = tree({ sidebar: { hidden: true } });
   f.showDetail("ticket");
-  expect(f.keyboardAsked()).toEqual({ by: "detail", form: false, at: NOW });
+  expect(f.keyboardAsked()).toEqual({ by: "detail", at: NOW });
   env.layout = tree({ sidebar: { size: { px: 44 } } });
   f.showDetail("project");
-  expect(f.keyboardAsked()).toEqual({ by: "detail", form: false, at: NOW });
+  expect(f.keyboardAsked()).toEqual({ by: "detail", at: NOW });
 });
 
 test("without keyboard it asks for none, and drops an older wish", () => {
@@ -337,14 +337,6 @@ test("an overlay that closed over a detail gives the tree the keyboard, once", a
   expect(f.keyboardAsked()).toBe(null);
 });
 
-test("an overlay over a detail that is typed into gives the keyboard back there", async () => {
-  define("front.object", "ticket", { width: { weight: 2 }, typing: () => true });
-  await covered();
-  retire("list");
-  f.returnKeyboard();
-  expect(f.keyboardAsked()).toMatchObject({ by: "detail" });
-});
-
 test("after a run was opened from an overlay a later overlay gives the tree the keyboard", async () => {
   tabs(["a"], "a");
   env.layout = tree({ center: "detail-ticket" });
@@ -359,7 +351,7 @@ test("after a run was opened from an overlay a later overlay gives the tree the 
   expect(f.keyboardAsked()).toMatchObject({ by: "tree" });
 });
 
-test("the tree's own overlay gives it the keyboard back, also over the terminals or a form", async () => {
+test("the tree's own overlay gives it the keyboard back, also over the terminals", async () => {
   const close = async (
     center: string,
     copy: string,
@@ -379,19 +371,7 @@ test("the tree's own overlay gives it the keyboard back, also over the terminals
   };
   expect(await close("main", "x")).toBe("tree");
   expect(await close("main", "y", (past) => past())).toBe(null); // the press put it elsewhere
-  define("front.object", "ticket", { width: { weight: 2 }, typing: () => true });
   expect(await close("detail-ticket", "z")).toBe("tree");
-});
-
-test("without the tree the wish says whether the edit form had the keyboard", async () => {
-  env.layout = tree({ center: "detail-ticket", sidebar: { hidden: true } });
-  f.giveBackKeyboard();
-  expect(f.keyboardAsked()).toMatchObject({ by: "detail", form: false });
-  define("front.object", "ticket", { width: { weight: 2 }, typing: () => true });
-  f.giveBackKeyboard();
-  expect(f.keyboardAsked()).toMatchObject({ by: "detail", form: true });
-  f.showDetail("ticket"); // opened anew: its form was not typed into since
-  expect(f.keyboardAsked()).toMatchObject({ by: "detail", form: false });
 });
 
 for (const from of ["detail-ticket", "main"])
@@ -651,8 +631,8 @@ test("each front gets its own width back", () => {
   expect(resized()).toEqual([]);
   f.showDetail("project");
   f.syncWidth(NOW + 100);
-  expect(resized()).toEqual([["layout.resize", { id: "panel", weight: 1 }]]);
-  env.layout = tree({ center: "detail-project", panel: { weight: 1 } });
+  expect(resized()).toEqual([["layout.resize", { id: "panel", px: 368 }]]);
+  env.layout = tree({ center: "detail-project", panel: { px: 368 } });
   clock = NOW + 3000;
   f.syncWidth(clock);
   f.showDetail("ticket");
@@ -660,7 +640,7 @@ test("each front gets its own width back", () => {
   expect(resized().at(-1)).toEqual(["layout.resize", { id: "panel", px: 420 }]);
 });
 
-test("without a kept width: a ticket half, a project a third, the terminals 368 px", () => {
+test("without a kept width: a ticket half, a project and the terminals 368 px", () => {
   env.layout = tree({ center: "main", panel: { px: 368 } });
   f.syncWidth(NOW);
   f.showDetail("ticket");
@@ -671,7 +651,7 @@ test("without a kept width: a ticket half, a project a third, the terminals 368 
   f.syncWidth(NOW + 3);
   expect(resized().map(([, a]) => a)).toEqual([
     { id: "panel", weight: 2 },
-    { id: "panel", weight: 1 },
+    { id: "panel", px: 368 },
     { id: "panel", px: 368 },
   ]);
 });
@@ -682,10 +662,10 @@ test("a width layout() still tells from the front before is not stored for the n
   f.showDetail("project");
   f.syncWidth(NOW + 100);
   f.syncWidth(NOW + 1000); // layout() still tells 420
-  env.layout = tree({ center: "detail-project", panel: { weight: 1 } });
+  env.layout = tree({ center: "detail-project", panel: { px: 368 } });
   clock = NOW + 3000;
   f.syncWidth(clock);
-  expect(env.shared["bakers.widths"]).toEqual({ ticket: { px: 420 }, project: { weight: 1 } });
+  expect(env.shared["bakers.widths"]).toEqual({ ticket: { px: 420 }, project: { px: 368 } });
 });
 
 test("a dragged width is stored for the front it was dragged on", () => {
@@ -748,6 +728,7 @@ const middle = (weight: number) => {
 };
 
 test("a dragged divider changes the middle's weight too: every front keeps its share", () => {
+  env.shared["bakers.widths"] = { project: { weight: 1 } };
   env.layout = tree({ center: "detail-ticket", panel: { weight: 2 } });
   middle(2);
   f.syncWidth(NOW);
@@ -755,7 +736,10 @@ test("a dragged divider changes the middle's weight too: every front keeps its s
   middle(2.35);
   f.syncWidth(NOW + 5000);
   // as beside a middle of 2
-  expect(env.shared["bakers.widths"]).toEqual({ ticket: { weight: 1.404 } });
+  expect(env.shared["bakers.widths"]).toEqual({
+    ticket: { weight: 1.404 },
+    project: { weight: 1 },
+  });
   // a project's third is a third also beside a middle of 2.35
   env.layout.children[1].children[0].active = "detail-project";
   f.syncWidth(NOW + 5100);
@@ -765,4 +749,99 @@ test("a dragged divider changes the middle's weight too: every front keeps its s
   clock = NOW + 5100;
   f.asWanted(old);
   expect((old as any).children[1].children[1].size).toEqual({ weight: 1.5 });
+});
+
+// HERDRAPP-75: one header block over the middle and the panel. It may never stay over the terminals.
+const withHead = (center = "main", hidden = true) => {
+  const t: any = tree({ center });
+  t.children.push({ id: "detail-head", ...(hidden ? { hidden } : {}) });
+  return t;
+};
+const headRuns = () =>
+  runs()
+    .filter(([, a]: any) => a?.id === "detail-head")
+    .map(([c]) => c);
+
+test("the header shows with a detail and hides with the terminals, once each", () => {
+  env.layout = withHead();
+  f.syncHead();
+  expect(headRuns()).toEqual([]);
+  f.showDetail("ticket");
+  for (let i = 0; i < 4; i++) f.syncHead(); // layout() still tells it hidden
+  expect(headRuns()).toEqual(["layout.show"]);
+  env.layout = withHead("detail-ticket", false);
+  clock = NOW + 5000;
+  f.syncHead();
+  f.showTerminals();
+  for (let i = 0; i < 4; i++) f.syncHead();
+  expect(headRuns()).toEqual(["layout.show", "layout.hide"]);
+});
+
+test("a command that got lost is given again once layout() can be believed", () => {
+  env.layout = withHead("detail-ticket");
+  f.syncHead();
+  clock = NOW + 1999;
+  f.syncHead();
+  expect(headRuns()).toEqual(["layout.show"]);
+  clock = NOW + 2000;
+  f.syncHead();
+  expect(headRuns()).toEqual(["layout.show", "layout.show"]);
+});
+
+test("a layout without the header is left alone", () => {
+  env.layout = tree({ center: "detail-ticket" });
+  f.syncHead();
+  expect(runs()).toEqual([]);
+});
+
+test("asWanted puts the header's place into a tree copied before", () => {
+  env.layout = withHead();
+  const old = withHead();
+  f.showDetail("ticket");
+  f.asWanted(old);
+  expect(old.children[2]).toEqual({ id: "detail-head" });
+  f.showTerminals();
+  const other = withHead("detail-ticket", false);
+  f.asWanted(other);
+  expect(other.children[2]).toEqual({ id: "detail-head", hidden: true });
+  // later the tree tells it itself
+  clock = NOW + 5000;
+  const now = withHead("detail-ticket", false);
+  f.asWanted(now);
+  expect(now.children[2]).toEqual({ id: "detail-head" });
+});
+
+test("putBack asks again for the header", () => {
+  env.layout = withHead();
+  f.showDetail("ticket");
+  f.syncHead();
+  env.calls.length = 0;
+  f.putBack(NOW);
+  expect(headRuns()).toEqual(["layout.show"]);
+  env.calls.length = 0;
+  f.putBack(NOW + 1); // the tree was copied after the header showed
+  expect(headRuns()).toEqual([]);
+});
+
+test("project, terminals, ticket within a tick while a tree is written: the header ends as the front does", () => {
+  env.layout = withHead();
+  f.showDetail("project");
+  f.syncHead();
+  for (const last of ["ticket", null]) {
+    f.showTerminals();
+    f.showDetail("ticket");
+    if (!last) f.showTerminals();
+    f.syncHead();
+    const shown = headRuns().at(-1) === "layout.show";
+    expect(shown).toBe(last !== null);
+    expect(shown).toBe(f.isDetail());
+  }
+});
+
+test("the header hides in the same call that brings the terminals, and shows with a detail", () => {
+  env.layout = withHead("detail-ticket", false);
+  f.showTerminals();
+  expect(headRuns()).toEqual(["layout.hide"]);
+  f.showDetail("ticket");
+  expect(headRuns()).toEqual(["layout.hide", "layout.show"]);
 });

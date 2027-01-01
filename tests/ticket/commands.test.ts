@@ -42,7 +42,7 @@ test("actions with a ticket in front opens the palette for it, centred by Herdr 
       kind: "window",
       key: "bakers.actions",
       width: 480,
-      height: 490,
+      height: 622,
     },
   ]);
 });
@@ -71,7 +71,7 @@ test("goto opens the palette on its tickets page, with a text when given", async
     kind: "window",
     key: "bakers.actions",
     width: 480,
-    height: 490,
+    height: 622,
   });
   reset();
   resetMod();
@@ -124,4 +124,13 @@ test("panel brings the detail to the front, and when it is there hides and shows
   findNode(env.layout, "panel").hidden = false;
   await command("panel", { tab: "t6" }, { "bakers.selected": "SHOP-41" });
   expect(env.shared["bakers.sideHidden"]).toBe(true);
+});
+
+test("refresh, listed in cmd-K, asks for everything once more, and for nothing while it is read", async () => {
+  const { getStore }: any = await import("../../mods/bakers/ticket/store.js");
+  const { get }: any = await import("../../mods/bakers/core/registry.js");
+  expect(get("command", "refresh").label).toBe("Refresh");
+  const before = getStore().epoch();
+  await command("refresh", { tab: "t6" });
+  expect(getStore().epoch()).toBeGreaterThan(before);
 });

@@ -1,10 +1,9 @@
 import { beforeEach, expect, test } from "bun:test";
-import { click, counted, env, findText, flush, load, mount, reset, runs, texts } from "../harness";
+import { counted, env, flush, load, mount, reset, runs, texts } from "../harness";
 
 import { activeSpace, backend, resetMod } from "../fixtures/shop";
 
 const { signal }: any = await import("../../mods/bakers/core/signal.js");
-const { DEFAULT_FILTER } = await import("../../mods/bakers/ticket/filter.js");
 const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
 
 beforeEach(() => {
@@ -12,26 +11,18 @@ beforeEach(() => {
   resetMod();
 });
 
-test("status: My runs count and last update; a click goes to the tree on My runs", async () => {
+test("status: the last update only; a click does nothing", async () => {
   const Bakers = await load("bakers/main.js");
   activeSpace();
   backend();
   const view = mount(Bakers, { view: "shell.status" });
   await flush();
   const root = view.render();
-  expect(texts(root)).toEqual(["My runs 1", "updated 1m ago"]);
-  const mine = findText(root, "My runs 1");
-  expect(mine.calls.text_color).toEqual(["blocked"]);
-  expect(mine.calls.font_weight).toEqual([600]);
+  expect(texts(root)).toEqual(["updated 1m ago"]);
   expect(root.calls.text_size).toEqual([11]);
   expect(env.shared["bakers.myRuns"]).toMatchObject({ count: 1, ids: ["SHOP-41"] });
-  env.calls.length = 0;
-  env.shared["bakers.filter"] = { ...DEFAULT_FILTER, label: "ui", state: "plan" };
-  findNode(env.layout, "sidebar").hidden = true;
-  click(root);
-  expect(runs()).toEqual([["layout.show", { id: "sidebar" }]]);
-  expect(env.shared["bakers.keyboard"]).toMatchObject({ by: "tree" });
-  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT_FILTER, myRuns: true });
+  expect(root.calls.on_click).toBeUndefined();
+  expect(root.calls.cursor_pointer).toBeUndefined();
 });
 
 test("status: bakers offline when the CLI is missing", async () => {
@@ -121,69 +112,13 @@ test("an unknown command does nothing", async () => {
   expect(env.calls.filter((c) => c.fn === "run" || c.fn === "openOverlay")).toEqual([]);
 });
 
-test("status with no items draws an empty block and a click does nothing", async () => {
+test("status with no items draws an empty block", async () => {
   await load("bakers/main.js");
   registry._resetForTests();
   const view = mount(Status, { view: "shell.status" });
   await flush();
   const root = view.render();
   expect(texts(root)).toEqual([]);
-  env.calls.length = 0;
-  click(root);
-  expect(runs()).toEqual([]);
-});
-
-test("a status click runs only the first item's click", async () => {
-  await load("bakers/main.js");
-  registry._resetForTests();
-  const ran: string[] = [];
-  for (const name of ["first", "second"]) {
-    registry.define("route", `probe.${name}`, {
-      view: class {
-        render() {
-          return [];
-        }
-        click() {
-          ran.push(name);
-        }
-      },
-    });
-  }
-  registry.define("status.item", "second", { order: 1, route: "probe.second" });
-  registry.define("status.item", "first", { order: 0, route: "probe.first" });
-  const view = mount(Status, { view: "shell.status" });
-  await flush();
-  click(view.render());
-  expect(ran).toEqual(["first"]);
-});
-
-test("a status click skips an item without click() and runs the first one that has it", async () => {
-  await load("bakers/main.js");
-  registry._resetForTests();
-  const ran: string[] = [];
-  registry.define("route", "probe.plain", {
-    view: class {
-      render() {
-        return [];
-      }
-    },
-  });
-  registry.define("route", "probe.clicker", {
-    view: class {
-      render() {
-        return [];
-      }
-      click() {
-        ran.push("clicker");
-      }
-    },
-  });
-  registry.define("status.item", "plain", { order: 0, route: "probe.plain" });
-  registry.define("status.item", "clicker", { order: 1, route: "probe.clicker" });
-  const view = mount(Status, { view: "shell.status" });
-  await flush();
-  click(view.render());
-  expect(ran).toEqual(["clicker"]);
 });
 
 test("a contribution naming an unregistered route is skipped; the valid one still draws and the loops start", async () => {
@@ -193,10 +128,8 @@ test("a contribution naming an unregistered route is skipped; the valid one stil
   registry.define("route", "probe.ok", {
     view: class {
       render() {
-        return [];
-      }
-      click() {
         ran.push("ok");
+        return [];
       }
     },
   });
@@ -205,7 +138,7 @@ test("a contribution naming an unregistered route is skipped; the valid one stil
   registry.define("window.task", "t", { every: 1000, run: () => void ran.push("task") });
   const view = mount(Status, { view: "shell.status" });
   await flush();
-  click(view.render());
+  view.render();
   expect(ran).toContain("task");
   expect(ran).toContain("ok");
 });

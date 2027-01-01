@@ -9,11 +9,6 @@ export const publish = (ticket, type, body) =>
   call("bakers_comment_publish", { ticket, type, body });
 /** @param {string} ticket @param {string} body */
 export const comment = (ticket, body) => publish(ticket, "comment", body);
-/** Replaces the description whole (no revision check in the API). @param {string} ticket @param {string} description */
-export const describe = (ticket, description) =>
-  call("bakers_ticket_update", { ticket, description });
-/** @param {string} ticket @param {{ title: string, description: string }} fields */
-export const edit = (ticket, fields) => call("bakers_ticket_update", { ticket, ...fields });
 /** Fields of bakers_ticket_update as the tool takes them: estimate (seconds, 0 clears), parent
  *  (identifier, empty clears), assignee (uuid, empty clears), priority (0 clears), origin (empty
  *  clears), and the lists added to or removed from (reviewers, labels, blockers).

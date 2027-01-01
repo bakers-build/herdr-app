@@ -13,7 +13,6 @@ import {
   asCopy,
   env,
   find,
-  fireTimers,
   flush,
   hostCall,
   key,
@@ -25,7 +24,6 @@ import {
   texts,
 } from "../../harness";
 
-const { FORM_TIMEOUT_MS } = await import("../../../mods/bakers/ui/form/dialog.js");
 const { getStore } = await import("../../../mods/bakers/ticket/store.js");
 
 beforeEach(() => {
@@ -151,12 +149,6 @@ test("AC2 panel state menu -> Review...: the first frame shows the form", async 
 for (const [name, form, p, title] of [
   ["Freeze...", "freeze", { ticket: "SHOP-56" }, "Freeze SHOP-56?"],
   ["Cancel run...", "cancel", { ticket: "SHOP-41" }, "Cancel the run of SHOP-41?"],
-  [
-    "Edit section",
-    "section",
-    { ticket: "SHOP-41", section: "description" },
-    "Edit description of SHOP-41",
-  ],
 ] as const) {
   test(`AC2 panel button ${name}: the first frame shows the form`, async () => {
     world();
@@ -199,6 +191,19 @@ test("AC4 Esc closes a dialog the palette opened, once the palette retired", asy
   expect(env.calls.some((c) => c.fn === "closeOverlay" && c.args[0] === "overlay-d")).toBe(true);
 });
 
+// The panel shows the ticket whose palette opens, so its detail is held. Live, Edit... waited for a read of
+// its own and stayed on "..." now and then.
+test("Edit... from the palette, network hangs: the first frame shows the form", async () => {
+  world();
+  await getStore().ticket("SHOP-41");
+  const p = await palette();
+  const opened = await open("palette", () => click(find(p.render(), "action-edit")), {
+    hang: true,
+  });
+  expectForm(opened, "Edit SHOP-41");
+  expect(find(opened.dialog.render(), "type-select")).toBeDefined();
+});
+
 // AC3: the build never answers and the opener retired. A form that can draw itself from what is
 // known does so at once; one that cannot shows a readable error at FORM_TIMEOUT_MS.
 for (const [name, page, row, title, data] of [
@@ -224,16 +229,3 @@ for (const [name, row, ticket, title] of [
     expectForm(opened, title);
   });
 }
-
-test("AC3 section never read and the read never answers: a readable error at FORM_TIMEOUT_MS", async () => {
-  world();
-  const { openForm } = await import("../../../mods/bakers/ui/form/dialog.js");
-  const { dialog } = await open(
-    "panel",
-    () => openForm("section", { ticket: "SHOP-41", section: "description" }),
-    { hang: true, retires: false },
-  );
-  fireTimers(FORM_TIMEOUT_MS);
-  await flush();
-  expect(texts(dialog.render()).join(" ")).toMatch(/could not load: no answer within 3 s/);
-});

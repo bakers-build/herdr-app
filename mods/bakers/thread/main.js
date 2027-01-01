@@ -1,9 +1,9 @@
-// thread/main: a project's main thread, the conversation in the middle below its overview: of the
+// thread/main: a project's main thread, the conversation in the middle: of the
 // user's own threads that have not ended the oldest, so when it ends the next one follows. Its
 // terminal stands in the layout's stack "thread-stack" (the area thread.main), over the view that
 // tells why there is none (view/main.js).
 import { focusTerminal, isRefused } from "../core/areas.js";
-import { front } from "../core/front.js";
+import { chooseLeft, leftShows } from "../core/left.js";
 import { selectedProject } from "../project/state.js";
 import { isMine, whyNotOpen } from "./rules.js";
 import { threadOf, threadsOf } from "./store.js";
@@ -27,9 +27,6 @@ export function mainThread(project) {
     );
 }
 
-/** Whether a thread is the main one of the open project. @param {string} uuid */
-export const isMain = (uuid) => mainThread(selectedProject())?.uuid === uuid;
-
 /** The main thread's live terminal in the stack, or nothing. */
 function kids() {
   const thread = mainThread(selectedProject());
@@ -43,14 +40,14 @@ export const mainRefused = () => isRefused(AREA, kids());
 export const mainArea = () => ({
   label: "Main thread",
   stack: "thread-stack",
-  parent: "detail-project",
+  parent: "project-body",
   fixed: [VIEW],
   want: () => {
     const live = kids();
     return {
       kids: live,
       active: live.length ? TERMINAL : VIEW,
-      visible: front() === "project",
+      visible: leftShows("thread-stack"),
     };
   },
 });
@@ -59,5 +56,7 @@ export const mainArea = () => ({
 export function focusMain(uuid) {
   const thread = threadOf(uuid);
   const terminal = threadTerminal(uuid);
-  if (thread && terminal && !whyNotOpen(thread)) focusTerminal(terminal.address);
+  if (!thread || !terminal || whyNotOpen(thread)) return;
+  chooseLeft("project", "conversation");
+  focusTerminal(terminal.address);
 }

@@ -59,17 +59,23 @@ test("Runs lists only this project's active runs, the longest first, and its tab
   const copy = await opened();
   await store.ready();
   await flush();
+  expect(row(copy, "SHOP-1")).toEqual(["SHOP-1", "working · claude", "Title SHOP-1"]);
   const all = texts(copy.render());
-  expect(all.filter((s) => /^[A-Z]+-\d/.test(s))).toEqual([
-    "SHOP-2 Title SHOP-2",
-    "SHOP-1 Title SHOP-1",
-  ]);
+  expect(all.filter((s) => /^[A-Z]+-\d/.test(s))).toEqual(["SHOP-2", "SHOP-1"]);
   const tab = sideTabs("project", "p1").find((t: any) => t.id === "runs");
-  expect(tab.label("p1")).toBe("Runs 2");
-  expect(tab.label("p3")).toBe("Runs");
+  expect([tab.label("p1"), tab.count("p1"), tab.count("p3")]).toEqual(["Runs", 2, 0]);
 });
 
-test("a run says why its terminal is not here; Ticket opens its ticket", async () => {
+test("a run's dot is red when its agent waits, else green", async () => {
+  env.terminals = [live("t7", "SHOP-1", { status: "blocked" })];
+  const copy = await opened();
+  await store.ready();
+  await flush();
+  expect(find(find(copy.render(), "related-SHOP-1"), "run-dot-attention")).toBeDefined();
+  expect(find(find(copy.render(), "related-SHOP-2"), "run-dot-running")).toBeDefined();
+});
+
+test("a run says why its terminal is not here; a click then opens its ticket", async () => {
   env.terminals = [live("t7", "SHOP-1")];
   const copy = await opened();
   await store.ready();
@@ -77,9 +83,8 @@ test("a run says why its terminal is not here; Ticket opens its ticket", async (
   expect(row(copy, "SHOP-2")).toContain(
     "The run is on studio-mac, which Herdr is not connected to",
   );
-  expect(find(copy.render(), "related-SHOP-2").calls.on_click).toBeUndefined();
   env.calls.length = 0;
-  click(find(copy.render(), "related-SHOP-2-ticket"));
+  click(find(copy.render(), "related-SHOP-2"));
   await flush(2);
   expect(env.shared["bakers.selected"]).toBe("SHOP-2");
   expect(runs()).toContainEqual(["layout.select", { stack: "center", child: "detail-ticket" }]);
@@ -126,5 +131,5 @@ test("no active run reads None; before the tickets are read it loads", async () 
   const copy = await opened([]);
   await store.ready();
   await flush();
-  expect(texts(copy.render())).toEqual(["Runs", "None"]);
+  expect(texts(copy.render())).toEqual(["None"]);
 });

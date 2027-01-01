@@ -71,10 +71,13 @@ test("no text style is below 11 px, and the sizes are the agreed ones", () => {
     page_title: 18,
     section_title: 15,
     item_title: 13,
+    figure: 22,
     body: 13,
     body_strong: 13,
     label: 12,
+    label_strong: 12,
     data: 12,
+    data_plain: 12,
     meta: 11,
     badge: 11,
     eyebrow: 11,
@@ -85,6 +88,8 @@ test("families and weights are the web's", () => {
   expect(fonts).toEqual(["Bricolage Grotesque", "Spline Sans", "Spline Sans Mono"]);
   expect([type.page_title.family, type.page_title.weight]).toEqual(["Bricolage Grotesque", 700]);
   expect([type.data.family, type.data.weight]).toEqual(["Spline Sans Mono", 500]);
+  // a value is no name: the boards draw it in the regular weight
+  expect([type.data_plain.family, type.data_plain.weight]).toEqual(["Spline Sans Mono", 400]);
   expect([type.body.family, type.body.weight]).toEqual(["Spline Sans", 400]);
 });
 
@@ -92,11 +97,15 @@ test("spacing, radii and rows are the agreed ones", () => {
   expect(space).toEqual({
     hair: 2,
     inline_xs: 4,
+    badge: 5,
+    inline_sm: 6,
     inline: 8,
+    inline_lg: 10,
     stack: 12,
     group: 16,
     block: 20,
     gutter: 24,
+    part: 28,
     section: 32,
   });
   expect(radius).toEqual({ xs: 5, sm: 7, md: 10 });
@@ -105,6 +114,7 @@ test("spacing, radii and rows are the agreed ones", () => {
     control_sm: 24,
     item: 26,
     control: 28,
+    menu: 30,
     bar_sm: 32,
     bar: 40,
     header: 48,

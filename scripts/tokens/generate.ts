@@ -22,7 +22,7 @@ type Choice = string | number | { light: string | number; dark: string | number 
 type Mapping = {
   themes: Record<string, Choice>;
   ansi: Record<Mode, string[]>;
-  type: Record<string, { token: string; size: number; line: number }>;
+  type: Record<string, { token: string; size: number; line: number; weight?: number }>;
   space: Record<string, Choice>;
   radius: Record<string, Choice>;
   row: Record<string, Choice>;
@@ -75,11 +75,12 @@ function theme(copy: unknown, map: Mapping, mode: Mode) {
   return { background, foreground, selection, cursor, ansi, colors };
 }
 
-/** A text style: the token's first family and its weight, our size and line height. */
+/** A text style: the token's first family and its weight (or our own), our size and line height. */
 function style(get: (path: string) => Value, of: Mapping["type"][string]) {
   const { fontFamily, fontWeight } = get(of.token) as Record<string, Value>;
   const family = String(fontFamily).split(",")[0].trim().replace(/^'|'$/g, "");
-  return { family, size: of.size, weight: number(of.token, fontWeight), line: of.line };
+  const weight = of.weight ?? number(of.token, fontWeight);
+  return { family, size: of.size, weight, line: of.line };
 }
 
 function tokenModule(copy: unknown, map: Mapping): string {

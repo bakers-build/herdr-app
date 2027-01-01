@@ -17,7 +17,11 @@ export function jsonapiServer(
   resources: Resource[],
   base = "https://bakers.test",
   me: string | null = null,
-  o: { omit?: string[] } = {},
+  // figures: each measurement's total by its name, null when the reader may not see them
+  o: {
+    omit?: string[];
+    figures?: (q: URLSearchParams) => Record<string, number | null> | null;
+  } = {},
 ) {
   const byKey = new Map(resources.map((r) => [`${r.type}:${r.id}`, r]));
   const get = (x: any) => (x ? byKey.get(`${x.type}:${x.id}`) : undefined);
@@ -129,6 +133,32 @@ export function jsonapiServer(
           links: me ? { me: { href: `${base}/jsonapi/user/user/${me}`, meta: { id: me } } } : {},
         },
       });
+    if (u.pathname === "/jsonapi/bakers/statistics/project_overview") {
+      const totals = o.figures ? o.figures(u.searchParams) : {};
+      if (!totals)
+        return {
+          status: 403,
+          ok: false,
+          json: async () => ({ errors: [{ title: "Forbidden" }] }),
+          text: async () => "",
+        };
+      const measurements = ["created_tickets", "closed_tickets", "runs_per_ticket", "job_rating"];
+      return ok({
+        data: {
+          type: "bb_figure_value",
+          id: "project_overview",
+          attributes: {
+            measurements: measurements.map((id) => ({
+              id,
+              unit: id === "job_rating" ? "of 5" : "tickets",
+              // as the real server: no total of what is not a whole number
+              values: { total: totals[id] ?? null },
+              total: Number.isInteger(totals[id]) ? totals[id] : null,
+            })),
+          },
+        },
+      });
+    }
     const [, , entity, bundle, uuid] = u.pathname.split("/");
     const type = `${entity}--${bundle}`;
     const p = u.searchParams;

@@ -7,23 +7,23 @@ import { front } from "../../core/front.js";
 import { follow } from "../../core/signal.js";
 import { failureView, loading } from "../../ui/components/state.js";
 import { space, tokens, type } from "../../ui/theme.js";
-import { needsYou } from "../needs.js";
 import { context } from "../presenter/context.js";
-import { getStore, requestTicket } from "../store.js";
+import { requestTicket } from "../store.js";
 import { selectedTicket } from "../tabs.js";
 import { runReason, runRefused, runTerminal } from "../terminal.js";
 import { TicketDocument } from "./document.js";
 
 /** A column that keeps its height: children of a scrolling flex would shrink instead.
- *  @param {string} id @param {any[]} items */
-export const scrolled = (id, items) =>
+ *  @param {string} id @param {any[]} items @param {number} [pad] around it
+ *  @param {number} [gap] between them */
+export const scrolled = (id, items, pad = space.stack, gap = space.stack) =>
   v_flex()
     .id(`${id}-scroll`)
     .flex_1()
     .min_h(0)
     .overflow_y_scrollbar()
-    .p(space.stack)
-    .child(v_flex().id(`${id}-content`).flex_none().gap(space.stack).children(items));
+    .p(pad)
+    .child(v_flex().id(`${id}-content`).flex_none().gap(gap).children(items));
 
 export class Follower {
   /** @type {string | null} the followed ticket */
@@ -46,7 +46,6 @@ export class Follower {
     const id = selectedTicket();
     const other = id !== this.id;
     if (other) {
-      this.doc?.leave();
       this.id = id;
       this.doc = id ? new TicketDocument(id) : null;
     }
@@ -70,16 +69,11 @@ export class Follower {
     const id = /** @type {string} */ (this.id);
     const d = /** @type {TicketDocument} */ (this.doc).detail;
     const terminal = runTerminal(id, d.ticket.id);
-    const activity = getStore().activity(id);
     return context(d, {
-      terminal,
       reason: runRefused(id)
         ? "Herdr could not show its terminal; Show agent tries again"
         : runReason({ runs: d.runs, claim_machine: d.ticket.claim_machine }, terminal),
       now: Date.now(),
-      activity: activity?.list ?? null,
-      activityServed: activity?.served ?? true,
-      needs: needsYou(id, d.ticket.id),
     });
   }
 
@@ -115,7 +109,8 @@ export class Follower {
     const root = this.frame(`side-${name}`);
     const id = this.id;
     if (!id) return root.child(loading("No ticket selected"));
-    if (this.ready) return root.child(scrolled(name, draw(this.view())));
+    if (this.ready)
+      return root.child(scrolled(name, draw(this.view()), space.inline, space.inline_xs));
     const failure = this.doc?.failure;
     return root.child(
       failure ? failureView(failure, () => requestTicket(id)) : loading("Loading..."),

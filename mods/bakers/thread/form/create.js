@@ -4,6 +4,7 @@
 // draws it in its first frame (ui/form/dialog.js).
 import { classify } from "../../core/errors.js";
 import * as commands from "../commands.js";
+import { beginThread } from "../operations/thread.js";
 import { offeredRunners, ONLY_READS } from "../rules.js";
 import { labelsOf, requestThreads } from "../store.js";
 
@@ -50,7 +51,7 @@ export function createForm({ project }) {
       {
         name: "runner",
         type: "choice",
-        heading: "Runner",
+        label: "Runner",
         options: [...runners.keys()],
         value: [...runners.keys()][0],
       },
@@ -59,7 +60,7 @@ export function createForm({ project }) {
             {
               name: "labels",
               type: "multi",
-              heading: "Labels",
+              label: "Labels",
               options: known.labels,
               // one agent and one runtime
               one: (/** @type {string} */ label) => label.split(":")[0],
@@ -92,13 +93,13 @@ export function createForm({ project }) {
             worktree: Boolean(v.worktree),
           });
           created = made.uuid;
-          requestThreads(); // it is listed even when it cannot be started
+          requestThreads(project); // it is listed even when it cannot be started
         },
         done: "Thread created",
         failed: "Not created",
       },
-      { run: () => commands.start(created), failed: "not started" },
+      { run: () => beginThread(created, project), failed: "not started" },
     ],
-    after: requestThreads,
+    after: () => requestThreads(project),
   };
 }
