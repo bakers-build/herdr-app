@@ -29,6 +29,7 @@ import { count } from "../../ui/components/count.js";
 import { pager } from "../../ui/components/pager.js";
 import { failureView } from "../../ui/components/state.js";
 import { openForm } from "../../ui/form/dialog.js";
+import { Hover } from "../../ui/hover.js";
 import { keyboardTaker } from "../../ui/keyboard.js";
 import { icons, radius, row, space, tokens, type } from "../../ui/theme.js";
 import { currentFilter, isActive, listForFilter } from "../filter.js";
@@ -102,8 +103,8 @@ export default class Tree {
   scroll = /** @type {any} */ (null);
   /** @type {string | null} the row the keys are on */
   cursor = null;
-  /** @type {string | null} the project the pointer is over */
-  over = null;
+  /** the project the pointer is over */
+  hover = new Hover();
   /** @type {string | null} the open object last seen: another one takes the cursor */
   opened = null;
   /** @type {string | null} the row last scrolled to */
@@ -415,7 +416,7 @@ export default class Tree {
     };
     if (r.kind === "ticket") return ticketLine(r, { on, press }).mt(space.hair);
     const { uuid } = r;
-    const plus = uuid !== OTHER && (r.unfolded || on || this.over === uuid);
+    const plus = uuid !== OTHER && (r.unfolded || on || this.hover.at === uuid);
     return projectLine(r, {
       on,
       press,
@@ -423,12 +424,7 @@ export default class Tree {
         setUnfolded(uuid, !r.unfolded);
         cx.notify();
       },
-      hover: (over, cx) => {
-        // the next row may hear of the pointer before this one hears that it left
-        if (over) this.over = uuid;
-        else if (this.over === uuid) this.over = null;
-        cx.notify();
-      },
+      hover: (over, cx) => this.hover.set(uuid, over, cx),
       create: plus ? () => this.create(uuid) : null,
     }).when(i > 0, (el) => el.mt(space.inline));
   }

@@ -1,5 +1,8 @@
 import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { deflateSync } from "node:zlib";
 import { common, frames, steady } from "./shots/capture";
+import { decode } from "./shots/png";
 import { SCENES } from "./shots/scenes";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
@@ -38,4 +41,64 @@ test("the scenes have names of their own that make file names", () => {
   expect(new Set(names).size).toBe(names.length);
   for (const name of names) expect(name).toMatch(/^[a-z0-9-]+$/);
   for (const name of ["ticket", "project"]) expect(names).toContain(name);
+});
+
+/** A picture as `herdr-app shot` writes one: 64 x 32 points, painted by `at`. */
+function png(at: (x: number, y: number) => string): Uint8Array {
+  const [width, height] = [64, 32];
+  const rows = Buffer.alloc(height * (width * 3 + 1)); // each row begins with its filter, 0
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++)
+      rows.write(at(x, y).slice(1), y * (width * 3 + 1) + 1 + x * 3, "hex");
+  const part = (type: string, body: Buffer) => {
+    const size = Buffer.alloc(4);
+    size.writeUInt32BE(body.length);
+    return Buffer.concat([size, Buffer.from(type), body, Buffer.alloc(4)]); // no one checks the sum
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(width, 0);
+  head.writeUInt32BE(height, 4);
+  head.set([8, 2], 8);
+  const signature = Buffer.from("89504e470d0a1a0a", "hex");
+  const data = part("IDAT", deflateSync(rows));
+  return new Uint8Array(Buffer.concat([signature, part("IHDR", head), data]));
+}
+const GREEN = "#1fa94b";
+/** A round of `r` points around 20, 16. */
+const inside = (x: number, y: number, r: number) => Math.hypot(x - 19.5, y - 15.5) < r;
+/** A running dot, its ring `ring` points wide, in a window whose last column is `edge`. */
+const running = (ring: number, color = GREEN, edge = "#ffffff") =>
+  png((x, y) =>
+    inside(x, y, 4) ? color : inside(x, y, ring) ? "#a5ddb7" : x === 63 ? edge : "#ffffff",
+  );
+
+test("a running dot's ring grows and fades: the picture stands still all the same", async () => {
+  const rings = [5, 6, 7, 8];
+  let shots = 0;
+  const r = await steady(async () => running(rings[shots++]), { everyMs: 1, maxMs: 1000 });
+  expect([r.steady, shots]).toEqual([true, 2]);
+  expect(common([running(5)], [running(8)])).toEqual(running(8));
+  shots = 0;
+  const seen = await frames(async () => running(rings[shots++]), { times: 4, everyMs: 1 });
+  expect(seen).toHaveLength(1);
+});
+
+test("what else changes is a change: the dot's color, or anything beside it", () => {
+  expect(common([running(5)], [running(5, "#e5343a")])).toBeNull();
+  expect(common([running(5)], [running(8, GREEN, "#000000")])).toBeNull();
+  const bar = (to: number) => png((x, y) => (x < to && y > 12 && y < 19 ? GREEN : "#ffffff"));
+  expect(common([bar(30)], [bar(32)])).toBeNull(); // a bar of the same green is no dot
+});
+
+test("decode reads a picture's points, whatever filter its rows have", () => {
+  const board = new URL("../design/redesign/png/Light-p1-threads.png", import.meta.url);
+  const picture = decode(new Uint8Array(readFileSync(board)));
+  if (!picture) throw new Error("no picture");
+  const at = (x: number, y: number) => {
+    const from = (y * picture.width + x) * picture.channels;
+    return Buffer.from(picture.data.subarray(from, from + 3)).toString("hex");
+  };
+  expect([picture.width, picture.height]).toEqual([1440, 900]);
+  expect([at(600, 600), at(2, 200), at(1100, 223)]).toEqual(["fffdf8", "f7f2e8", "e0d6c4"]);
+  expect(decode(bytes("no picture"))).toBeNull();
 });

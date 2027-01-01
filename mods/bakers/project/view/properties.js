@@ -9,7 +9,7 @@ import { follow } from "../../core/signal.js";
 import { ruled } from "../../ui/components/list-row.js";
 import { part, property, propertyList } from "../../ui/components/property.js";
 import { failureView, loading } from "../../ui/components/state.js";
-import { mono } from "../../ui/components/text.js";
+import { plainMono } from "../../ui/components/text.js";
 import { canOpen, openUrl } from "../../ui/open-url.js";
 import { radius, space, tokens, type } from "../../ui/theme.js";
 import { getDetails } from "../detail.js";
@@ -47,6 +47,7 @@ function environments(part, uuid) {
   const none = part.data ? NO_ENVIRONMENT : LOADING;
   return v_flex()
     .id("project-environments")
+    .gap(space.inline_xs)
     .children(failure ? [failureView(failure, retry(uuid))] : [])
     .children(
       rows.length || failure
@@ -69,7 +70,7 @@ function repository({ data }) {
     /** @type {string} */ id,
     /** @type {string} */ label,
     /** @type {string} */ field,
-  ) => property(id, label, [none ?? mono(data.repository[field])], { muted: Boolean(none) });
+  ) => property(id, label, [none ?? plainMono(data.repository[field])], { muted: Boolean(none) });
   return [row("repository", "Repository", "url"), row("branch", "Default branch", "branch")];
 }
 

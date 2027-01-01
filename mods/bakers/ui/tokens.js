@@ -14,6 +14,7 @@ export const type = {
   label: { family: "Spline Sans", size: 12, weight: 400, line: 16 },
   label_strong: { family: "Spline Sans", size: 12, weight: 500, line: 16 },
   data: { family: "Spline Sans Mono", size: 12, weight: 500, line: 16 },
+  data_plain: { family: "Spline Sans Mono", size: 12, weight: 400, line: 16 },
   meta: { family: "Spline Sans", size: 11, weight: 400, line: 14 },
   badge: { family: "Spline Sans", size: 11, weight: 600, line: 14 },
   eyebrow: { family: "Spline Sans", size: 11, weight: 600, line: 14 },

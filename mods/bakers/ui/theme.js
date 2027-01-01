@@ -54,6 +54,16 @@ function channels(color) {
   return hex ? [0, 2, 4].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255) : null;
 }
 
+/** `color` at half strength over `behind`. Herdr gives each part of an element its opacity, so a pale
+ *  button's ground would shine through its text. @param {Color} color @param {Color} behind */
+export function half(color, behind) {
+  const [a, b] = [channels(color), channels(behind)];
+  if (!a || !b) return color;
+  const mixed = a.map((c, i) => Math.round(((c + b[i]) / 2) * 255));
+  const hex = mixed.map((c) => c.toString(16).padStart(2, "0")).join("");
+  return /** @type {Color} */ (`#${hex}`);
+}
+
 /** The weighted sum both measures of brightness use. @param {number[]} rgb */
 const sum = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 

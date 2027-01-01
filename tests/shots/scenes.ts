@@ -16,6 +16,8 @@ export type SceneWindow = {
   key(name: string): void;
   /** Presses this place of the window, 1440 x 900, for what no command or key opens. */
   click(x: number, y: number): void;
+  /** Puts the pointer on this place and leaves it there, for what shows only under it. */
+  point(x: number, y: number): void;
   /** Polls until `probe` gives a value; fails the scene with `what` after a while. */
   wait<T>(probe: () => Promise<T | null>, what: string): Promise<T>;
   /** Starts a live terminal with these labels, as the runner does for a run or a thread, that prints
@@ -170,28 +172,29 @@ async function openFilter(w: SceneWindow) {
   await overlayOpen(w, "the filter");
 }
 
-const GREEN = "\x1b[32m●\x1b[0m";
 const DIM = "\x1b[2m";
+const GREEN = "\x1b[32m";
+const YELLOW = "\x1b[33m";
 const PLAIN = "\x1b[0m";
 const RUN = [
-  `${GREEN} I can reproduce it: POST /checkout with an empty cart returns 500.`,
+  `● I can reproduce it: POST /checkout with an empty cart returns 500.`,
   "",
-  `${GREEN} Read(src/checkout/total.ts)`,
+  `● Read(src/checkout/total.ts)`,
   `  ${DIM}└  Read 84 lines${PLAIN}`,
   "",
-  `${GREEN} Update(src/checkout/total.ts)`,
-  `  ${DIM}└  Added 3 lines${PLAIN}`,
+  `● Update(src/checkout/total.ts)`,
+  `  ${DIM}└${PLAIN}  ${GREEN}Added 3 lines${PLAIN}`,
   "",
-  `${GREEN} Should an empty cart show an error or go back to the cart page?`,
+  `● Should an empty cart show an error or go back to the cart page?`,
   "",
-  "❯ 1. Go back to the cart page",
-  "  2. Show an error",
-  "  3. Type something",
+  `${YELLOW}❯ 1. Go back to the cart page${PLAIN}`,
+  `${DIM}  2. Show an error${PLAIN}`,
+  `${DIM}  3. Type something${PLAIN}`,
 ].join("\n");
 const CONVERSATION = [
-  "❯ What is open before the release on Friday?",
+  `${DIM}❯ What is open before the release on Friday?${PLAIN}`,
   "",
-  `${GREEN} Six tickets are open. Two of them have a run:`,
+  `● Six tickets are open. Two of them have a run:`,
   "",
   "  SHOP-41  Checkout fails with an empty cart        waits for your answer",
   "  SHOP-56  Show delivery date on the product page   plan is running",
@@ -199,9 +202,9 @@ const CONVERSATION = [
   "  Checkout without an account (SHOP-40) is at 5 of 7. I would answer SHOP-41 first,",
   "  it blocks the checkout.",
   "",
-  "❯ What is left in SHOP-40 after that?",
+  `${DIM}❯ What is left in SHOP-40 after that?${PLAIN}`,
   "",
-  `${GREEN} One ticket without a run:`,
+  `● One ticket without a run:`,
   "",
   "  SHOP-59  Remember the cart for signed-in customers   in review",
   "",
@@ -216,6 +219,7 @@ export const SCENES: Scene[] = [
     title: "A ticket",
     async show(w) {
       runs(w);
+      await openProject(w); // its tab is the first one, as on the boards
       await openTicket(w, BUG);
     },
   },
@@ -288,7 +292,9 @@ export const SCENES: Scene[] = [
     async show(w) {
       await openProject(w);
       await side(w, "project", "threads", PROJECT_TABS.threads);
-      w.click(1396, 187); // End of the first thread, "Fix the build"
+      w.point(1200, 187); // the first thread, "Fix the build": its End shows under the pointer
+      await Bun.sleep(400);
+      w.click(1396, 187);
       await overlayOpen(w, "the dialog");
     },
   },

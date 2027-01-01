@@ -5,6 +5,7 @@ import { front } from "../../core/front.js";
 import { follow, poll } from "../../core/signal.js";
 import { selectedProject } from "../../project/state.js";
 import { relatedList, relatedPage, relatedSeen } from "../../ui/components/related.js";
+import { Hover } from "../../ui/hover.js";
 import { mainThread } from "../main.js";
 import { threadRow } from "../presenter/list.js";
 import { whyNoNew } from "../rules.js";
@@ -31,6 +32,8 @@ const THREADS = {
 };
 
 export default class Threads {
+  hover = new Hover();
+
   /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
     follow(cx);
@@ -42,6 +45,6 @@ export default class Threads {
 
   render() {
     const project = selectedProject();
-    return relatedPage(project ? relatedList(THREADS, project) : null);
+    return relatedPage(project ? relatedList(THREADS, project, this.hover) : null);
   }
 }

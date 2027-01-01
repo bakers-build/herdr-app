@@ -50,6 +50,7 @@ export function sceneWindow(
       xdotool("mousemove", x, y, "click", 1);
       xdotool("mousemove", SIZE.width - 1, SIZE.height - 1); // so nothing is drawn as hovered
     },
+    point: (x, y) => void xdotool("mousemove", x, y),
     wait: (probe, what) => waitFor(probe, 60_000, what, 100),
     terminal(labels, text) {
       const key = JSON.stringify(labels);

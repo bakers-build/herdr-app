@@ -5,7 +5,7 @@ import { div } from "gpui-kit";
 import { openRoute } from "../../core/router.js";
 import { runDot } from "../../ui/components/dot.js";
 import { aside, chip, part, property, propertyList } from "../../ui/components/property.js";
-import { mono } from "../../ui/components/text.js";
+import { plainMono } from "../../ui/components/text.js";
 import { tokens, type } from "../../ui/theme.js";
 import { clearNote, fieldNote } from "../fields.js";
 
@@ -36,8 +36,8 @@ function value(r) {
   if (r.empty) return [String(r.value)];
   if (Array.isArray(r.value)) return r.value.map(chip);
   return [
-    ...(r.name ? [mono(r.name).text_color(tokens().muted)] : []),
-    r.mono ? mono(r.value) : r.value,
+    ...(r.name ? [plainMono(r.name).text_color(tokens().muted)] : []),
+    r.mono ? plainMono(r.value) : r.value,
     ...(r.beside ? [aside(r.beside)] : []),
     ...(r.dot ? [runDot(r.dot.state, { title: r.dot.title })] : []),
   ];

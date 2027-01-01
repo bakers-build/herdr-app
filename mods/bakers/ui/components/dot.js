@@ -12,8 +12,11 @@ export function dot(tone, ring = false) {
     : div().size(8).flex_none().rounded_full().bg(color);
 }
 
-/** A run's dot, in a box that is as wide as its ring: red and bare when the run needs somebody, green in
- *  a pale ring while it runs. @param {"running" | "attention"} state
+/** Milliseconds for a ring to grow and come back. Herdr's loop swings, it does not start again. */
+const PULSE = 2000;
+
+/** A run's dot, in a box that is as wide as its ring: red and bare when the run needs somebody, green
+ *  while it runs, with a ring that grows from it and fades. @param {"running" | "attention"} state
  *  @param {{ title?: string }} [o] title: what it says under the pointer */
 export function runDot(state, { title } = {}) {
   const running = state === "running";
@@ -37,7 +40,12 @@ export function runDot(state, { title } = {}) {
           .flex()
           .items_center()
           .justify_center()
-          .child(round(15).opacity(0.35)),
+          .child(
+            round(8)
+              .loop("width", { from: 8, to: 16, period: PULSE })
+              .loop("height", { from: 8, to: 16, period: PULSE })
+              .loop("opacity", { from: 0.5, to: 0, period: PULSE }),
+          ),
       ),
     )
     .child(round(running ? 8 : 10))

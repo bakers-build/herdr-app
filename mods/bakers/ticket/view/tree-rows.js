@@ -108,7 +108,7 @@ export function projectLine(r, o) {
             .flex_1()
             .min_w(0)
             .items_center()
-            .child(div().min_w(0).truncate().map(type.body_strong).child(r.name))
+            .child(div().min_w(0).truncate().map(type.item_title).child(r.name))
             .child(
               h_flex()
                 .id(`fold-${r.uuid}`)

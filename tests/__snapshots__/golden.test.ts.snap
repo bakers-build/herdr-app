@@ -2793,7 +2793,7 @@ exports[`golden: ticket.tree 1`] = `
                         ],
                         "font_weight": [
                           [
-                            500,
+                            600,
                           ],
                         ],
                         "line_height": [
@@ -3684,6 +3684,12 @@ exports[`golden calls: open:SHOP-41 1`] = `
     {
       "child": "detail-ticket",
       "stack": "center",
+    },
+  ],
+  [
+    "layout.show",
+    {
+      "id": "detail-head",
     },
   ],
 ]

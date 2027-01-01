@@ -33,7 +33,7 @@ function toolsOf(t) {
   if (!isMine(t) || t.state === "ended") return [];
   const starts = isStartingThread(t.uuid);
   return [
-    { id: "end", label: "End", action: ["thread.end", t.uuid] },
+    { id: "end", label: "End", action: ["thread.end", t.uuid], hover: true },
     ...(t.state === "new"
       ? [
           {

@@ -10,8 +10,10 @@ import { mono } from "./text.js";
 /**
  * @typedef {{ meta: (string | null | undefined)[], title: string, name?: string | null,
  *   dot?: import("../../core/side.js").RowDot | null, reason?: string | null, onClick?: ((e: any, cx: any) => void) | null,
- *   tools?: { id: string, label: string, onClick: (() => void) | null }[] }} ListRow
- *   name: an identifier before the facts; reason: a line below the title; a tool without onClick is off
+ *   tools?: { id: string, label: string, hover?: boolean, onClick: (() => void) | null }[],
+ *   hover?: import("../hover.js").Hover }} ListRow
+ *   name: an identifier before the facts; reason: a line below the title; a tool without onClick is off,
+ *   one with hover stands there only while the pointer is on the row, which the view's hover tells
  */
 
 /** A muted text in the size of a row's facts. @param {string} text */
@@ -21,8 +23,9 @@ const fact = (text) => div().map(type.label).text_color(tokens().muted).child(te
 export const facts = (parts) => fact(parts.filter(Boolean).join(" · "));
 
 /** @param {string} id @param {ListRow} o */
-export function listRow(id, { meta, title, name, dot, reason, onClick, tools = [] }) {
+export function listRow(id, { meta, title, name, dot, reason, onClick, tools = [], hover }) {
   const t = tokens();
+  const waits = hover && tools.some((tool) => tool.hover);
   return h_flex()
     .id(id)
     .min_w(0)
@@ -37,6 +40,7 @@ export function listRow(id, { meta, title, name, dot, reason, onClick, tools = [
         .hover((s) => s.bg(t.hover))
         .on_click(onClick ?? (() => {})),
     )
+    .when(Boolean(waits), (el) => el.on_hover((over, cx) => hover?.set(id, over, cx)))
     .child(
       v_flex()
         .flex_1()
@@ -55,17 +59,19 @@ export function listRow(id, { meta, title, name, dot, reason, onClick, tools = [
         .children(reason ? [fact(reason)] : []),
     )
     .children(
-      tools.map((tool) =>
-        button(
-          `${id}-${tool.id}`,
-          tool.label,
-          (_e, cx) => {
-            cx.stop_propagation(); // the row's own click stays out
-            tool.onClick?.();
-          },
-          { h: row.control_sm, disabled: !tool.onClick },
+      tools
+        .filter((tool) => !tool.hover || !hover || hover.at === id)
+        .map((tool) =>
+          button(
+            `${id}-${tool.id}`,
+            tool.label,
+            (_e, cx) => {
+              cx.stop_propagation(); // the row's own click stays out
+              tool.onClick?.();
+            },
+            { h: row.control_sm, disabled: !tool.onClick },
+          ),
         ),
-      ),
     );
 }
 

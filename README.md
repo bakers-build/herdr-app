@@ -76,9 +76,9 @@ the web*, the project's page in bakers.
   when it waits for you; *New thread* stands below. The conversation is not among them, nor in the tab's
   number, which leaves out the ended ones; cmd-K ends it with *End conversation...*. A press on one of your
   running threads opens its terminal in a large overlay: there Esc goes to the agent, and Close leaves the
-  thread running. End asks first and is final: an ended thread cannot start again. A new thread needs a
-  runner of your own in that project whose executor is `herdr-core`; without one the button is off and
-  says why.
+  thread running. End shows in the row under the pointer, asks first and is final: an ended thread cannot
+  start again. A new thread needs a runner of your own in that project whose executor is `herdr-core`;
+  without one the button is off and says why.
 - **Tab Runs:** the project's tickets with an active run. A press opens the run's terminal in the overlay, or
   its ticket when the terminal is not here.
 - **Tab Properties:** repository, default branch and environments. The project itself is

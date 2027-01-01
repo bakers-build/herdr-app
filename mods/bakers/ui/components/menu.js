@@ -77,7 +77,7 @@ function menuRow(t, it, hot, choose) {
       el.child(div().map(type.body).text_color(t.muted).child(it.hint)),
     )
     .when(Boolean(it.keys), (el) =>
-      el.child(div().flex_none().map(type.data).text_color(t.muted).child(it.keys)),
+      el.child(div().flex_none().map(type.data_plain).text_color(t.muted).child(it.keys)),
     );
   if (!line || !it.tall) return el;
   // one child of the scroll area with its line, or reveal() would count wrong
@@ -102,6 +102,9 @@ export const searchBox = (input, t) =>
 
 /** The rows' height before they scroll: about twelve rows. */
 const ROWS_MAX_H = 320;
+
+/** What the border of a popup takes from its width, left and right together. */
+const FRAME = 2;
 
 /** A popup frame with keyboard choice over `rows`; the slices' pickers use it too. */
 export class PopupList {
@@ -211,9 +214,10 @@ export class PopupList {
     const bottom = this.bottom(t);
     return v_flex()
       .id("picker")
-      .w(this.width)
+      .w(this.width - FRAME)
       .p(space.inline_xs)
       .bg(t.popover)
+      .rounded(radius.sm) // as its frame, which a square ground would cover at the corners
       .map(type.body)
       .text_color(t.foreground)
       .track_focus(this.handle)

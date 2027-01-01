@@ -1,7 +1,7 @@
 // ui/components/button: a button as drawn: a 1 px border; primary is solid and
-// semibold; disabled shows half opacity and says why.
+// semibold; disabled shows half as strong and says why.
 import { h_flex } from "gpui-base";
-import { radius, row, space, strong, tokens, type } from "../theme.js";
+import { half, radius, row, space, strong, tokens, type } from "../theme.js";
 
 /**
  * @param {string} id
@@ -11,6 +11,8 @@ import { radius, row, space, strong, tokens, type } from "../theme.js";
  */
 export function button(id, label, onClick, o = {}) {
   const t = tokens();
+  const shown = (/** @type {import("../theme.js").Color} */ color) =>
+    o.disabled ? half(color, t.surface) : color;
   const el = h_flex()
     .id(id)
     .flex_none()
@@ -19,16 +21,15 @@ export function button(id, label, onClick, o = {}) {
     .items_center()
     .rounded(radius.sm)
     .map(type.label)
-    .when(Boolean(o.primary), (e) => e.bg(t.solid).text_color(t.solid_foreground).map(strong))
+    .when(Boolean(o.primary), (e) =>
+      e.bg(shown(t.solid)).text_color(shown(t.solid_foreground)).map(strong),
+    )
     .when(!o.primary, (e) =>
-      e.border(1).border_color(t.border).bg(t.surface).text_color(t.foreground),
+      e.border(1).border_color(shown(t.border)).bg(t.surface).text_color(shown(t.foreground)),
     )
     .child(label);
   if (o.disabled)
-    return el
-      .disabled(true)
-      .opacity(0.5)
-      .when(Boolean(o.reason), (e) => e.tooltip(o.reason ?? ""));
+    return el.disabled(true).when(Boolean(o.reason), (e) => e.tooltip(o.reason ?? ""));
   return onClick
     ? el
         .cursor_pointer()

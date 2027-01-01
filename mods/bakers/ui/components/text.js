@@ -8,6 +8,11 @@ export function mono(text) {
   return div().map(type.data).child(text);
 }
 
+/** A value in the mono font: a branch, an address, a key. An identifier is mono(). @param {string} text */
+export function plainMono(text) {
+  return div().map(type.data_plain).child(text);
+}
+
 /** Muted, upper case. @param {string} text */
 export function heading(text) {
   const t = tokens();

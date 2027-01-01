@@ -77,6 +77,7 @@ test("no text style is below 11 px, and the sizes are the agreed ones", () => {
     label: 12,
     label_strong: 12,
     data: 12,
+    data_plain: 12,
     meta: 11,
     badge: 11,
     eyebrow: 11,
@@ -87,6 +88,8 @@ test("families and weights are the web's", () => {
   expect(fonts).toEqual(["Bricolage Grotesque", "Spline Sans", "Spline Sans Mono"]);
   expect([type.page_title.family, type.page_title.weight]).toEqual(["Bricolage Grotesque", 700]);
   expect([type.data.family, type.data.weight]).toEqual(["Spline Sans Mono", 500]);
+  // a value is no name: the boards draw it in the regular weight
+  expect([type.data_plain.family, type.data_plain.weight]).toEqual(["Spline Sans Mono", 400]);
   expect([type.body.family, type.body.weight]).toEqual(["Spline Sans", 400]);
 });
 

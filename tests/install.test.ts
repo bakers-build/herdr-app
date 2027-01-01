@@ -690,7 +690,7 @@ test("install brings both themes and the fonts; a second install changes nothing
   for (const name of ours)
     expect(await text("themes", name)).toBe(await text("mods", "bakers", "themes", name));
   const fonts = await files(join(home, "mods", "bakers", "fonts"));
-  expect(fonts.filter((f) => f.endsWith(".ttf"))).toHaveLength(6);
+  expect(fonts.filter((f) => f.endsWith(".ttf"))).toHaveLength(7);
   expect(JSON.parse(await text("settings.json"))).toEqual({ theme: PAIR });
 
   const before = await text("settings.json");

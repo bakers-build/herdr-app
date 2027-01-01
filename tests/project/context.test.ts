@@ -8,6 +8,7 @@ import {
   env,
   fetched,
   find,
+  findText,
   fireTimers,
   flush,
   key,
@@ -177,6 +178,9 @@ test("Properties: repository, default branch and the environments; no runners, n
     "https://shop.example",
   ]);
   expect(section(root, "environment-e2")).toEqual(["stage"]);
+  expect(find(root, "project-environments").calls.gap).toEqual([4]); // above and below the rule
+  const weight = (text: string) => findText(root, text).calls.font_weight;
+  expect(weight("git@git.example:acme/shop.git")).toEqual([400]);
   expect(texts(root).join()).not.toMatch(/runner|cw-macbook|Show tickets|The shop of acme/i);
   expect(JSON.stringify(texts(root))).not.toContain("hush");
 });

@@ -80,7 +80,7 @@ function fact({ label, value, mono }) {
     .child(div().text_color(tokens().muted).child(label))
     .child(
       div()
-        .map(mono ? type.data : type.label_strong)
+        .map(mono ? type.data_plain : type.label_strong)
         .child(value),
     );
 }

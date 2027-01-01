@@ -19,3 +19,4 @@ the SIL Open Font License 1.1, in the license file beside them. How to replace o
 | `SplineSans-Regular.ttf` | `SplineSans-OFL.txt` | `7313ca24903fbdee49a9a20c551f213dfaf86a2ced1948e71e919ef899960674` |
 | `SplineSans-SemiBold.ttf` | `SplineSans-OFL.txt` | `10b3c62d5cc50fac8c76d9478d18b065f86af4490f9bea256d4be66dd8ab769a` |
 | `SplineSansMono-Medium.ttf` | `SplineSansMono-OFL.txt` | `b886cfdc33262b7c1c0da4fb6faf354d94dc65ec34b5cc7f5d8bb6a5aa1ca6d8` |
+| `SplineSansMono-Regular.ttf` | `SplineSansMono-OFL.txt` | `79384820b543bd4f52dff46c2da4ddca4bb5131ee3bcba4a6d17a5609351a098` |

@@ -283,6 +283,7 @@ test("Plan and Summary show the newest comment of their type, with who wrote it 
     const copy = await panel();
     left.chooseLeft("ticket", "plan");
     expect(texts(find(copy.render(), "zone-plan"))).toEqual(["Claude Code", "plan", "30m"]);
+    expect(find(copy.render(), "zone-plan").calls.gap).toEqual([8]);
     expect(markdownOf(find(copy.render(), "zone-plan"))).toBe("New plan.");
     expect(find(copy.render(), "zone-description")).toBeUndefined();
     left.chooseLeft("ticket", "summary");

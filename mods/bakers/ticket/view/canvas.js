@@ -8,7 +8,8 @@ import { failureView } from "../../ui/components/state.js";
 import { space, tokens, type } from "../../ui/theme.js";
 
 /** A zone of the text, `zone-<id>`. @param {string} id @param {any[]} content */
-const zone = (id, content) => v_flex().id(`zone-${id}`).gap(space.inline_xs).children(content);
+const zone = (id, content, gap = space.inline_xs) =>
+  v_flex().id(`zone-${id}`).gap(gap).children(content);
 
 /** A comment's text, or what has it read when it came without one (one that is not the newest any more).
  *  @param {any} panel @param {any} c */
@@ -51,7 +52,8 @@ const comment = (id) => (panel, vm) => {
   const c = vm.text[id];
   if (!c) return [];
   const failure = panel.doc?.bodyFailure;
-  return [zone(id, [byline(c), ...(failure ? [failureView(failure, null)] : []), body(panel, c)])];
+  const text = [byline(c), ...(failure ? [failureView(failure, null)] : []), body(panel, c)];
+  return [zone(id, text, space.inline)];
 };
 
 /** What each tab draws, by its id (left.tab). @type {Record<string, (panel: any, vm: any) => any[]>} */

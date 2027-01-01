@@ -74,3 +74,13 @@ test("the long texts have the board's five rows", async () => {
   const { inner } = await dialog("create");
   expect(inner.def.fields.find((f: any) => f.name === "description").rows).toBe(5);
 });
+
+test("the arrow of a choice is 14 px, as on the boards", async () => {
+  const { nodes } = find((await dialog("create")).render(), "type-select");
+  expect(nodes.at(-1).calls.size).toEqual([14]);
+});
+
+test("a dialog's corners are as round as its frame", async () => {
+  const root = find((await dialog("create")).render(), "confirm");
+  expect(root.calls.rounded).toEqual([7]);
+});

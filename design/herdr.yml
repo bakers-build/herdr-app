@@ -84,6 +84,7 @@ type:
   label: { token: semantic.typography.label, size: 12, line: 16 }
   label_strong: { token: semantic.typography.body-strong, size: 12, line: 16 }
   data: { token: semantic.typography.data, size: 12, line: 16 }
+  data_plain: { token: semantic.typography.data, size: 12, line: 16, weight: 400 } # a value, no name
   meta: { token: semantic.typography.meta, size: 11, line: 14 }
   badge: { token: semantic.typography.badge, size: 11, line: 14 }
   eyebrow: { token: semantic.typography.eyebrow, size: 11, line: 14 }

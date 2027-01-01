@@ -6,6 +6,7 @@ import {
   click,
   env,
   find,
+  findText,
   fireTimers,
   load,
   mount,
@@ -65,6 +66,11 @@ beforeEach(async () => {
 });
 
 const draw = async () => mount(await load("bakers/main.js"), { view: "shell.head" });
+
+test("a fact in the mono font is no bolder than the text around it", async () => {
+  const root = (await draw()).render();
+  expect(findText(root, "SHOP").calls.font_weight).toEqual([400]);
+});
 
 test("two rows: where it belongs, name, dot, title and Actions; state, facts and links", async () => {
   const root = (await draw()).render();

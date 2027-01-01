@@ -487,6 +487,11 @@ test("the head holds the mark, the search and Filter, which tells how many kinds
   expect(texts(head())).toEqual(["Filter"]);
 });
 
+test("a project's name is semibold", async () => {
+  const copy = await tree();
+  expect(findText(find(copy.render(), "project-p1"), "shop").calls.font_weight).toEqual([600]);
+});
+
 test("+ stands at an unfolded project, at another under the pointer and on the keyboard's row", async () => {
   env.shared["bakers.unfolded"] = ["p1"];
   const copy = await tree();

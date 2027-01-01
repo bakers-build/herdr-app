@@ -36,6 +36,7 @@ test("package.zip lists the release layout", () => {
       (w) => `mods/bakers/fonts/SplineSans-${w}.ttf`,
     ),
     "mods/bakers/fonts/SplineSansMono-Medium.ttf",
+    "mods/bakers/fonts/SplineSansMono-Regular.ttf",
     "mods/bakers/fonts/BricolageGrotesque-Bold.ttf",
     "mods/bakers/fonts/SplineSans-OFL.txt",
     "mods/bakers/fonts/SplineSansMono-OFL.txt",

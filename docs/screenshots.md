@@ -32,7 +32,7 @@ are folded below them. The command names the changed ones as well.
 
 Open **every** picture before you hand them over. A view you changed that is not marked, or a marked one you
 did not touch, needs a look. The data is the same on both sides; only an age
-("1m", "2m") may differ and mark a view. A blinking text cursor does not.
+("1m", "2m") may differ and mark a view. A blinking text cursor and the growing ring of a running dot do not.
 
 ## The files
 
@@ -66,11 +66,12 @@ A scene is an entry of `tests/shots/scenes.ts`; it stays there for later tickets
   reaches: it presses a place, which moves with the layout, so wait for what the press does. An overlay takes keys, and so
   does the tree once a project or ticket opened or after `bakers.tickets`. Missing data goes into
   `tests/contract/shop.php`.
+- What shows only under the pointer: `w.point(x, y)` leaves the pointer there; `w.click` takes it away again.
 - A live run or thread is a terminal with the runner's labels: `w.terminal({ "bakers.ticket": id }, text)`
   or `{ "bakers.thread": id }`. It stays for the later scenes, so shoot the state without it first.
 - The world has two steps. In the first the user has no runner for a conversation; `w.seed("threads")` goes on
   to the second, with the conversation. The scenes before and after that call stand in this order.
-- A state no scene can reach (a hover, a server error): shoot the view it belongs to and name the missing
+- A state no scene can reach (a server error): shoot the view it belongs to and name the missing
   state in the handoff.
 - `only` counts for the ticket it names, so it can stay: for every other ticket the new view is shot on both
   sides and the removed one on neither. Without it, a scene that fails on either side fails the command.
@@ -129,11 +130,19 @@ What looks different from its board, and stays so:
 | Everywhere | letters are some tenths of a pixel wider or narrower | Herdr draws its text itself; the boards are a browser's |
 | Top left | *Search or run* instead of the macOS buttons | the shots are taken on Linux; Herdr places them |
 | Agents, tab `1`, status bar | Herdr's own content; no list of agents in the shots | these blocks are Herdr's, and a terminal without a pane is not in its list |
-| Terminals | another left edge, line height and font size | Herdr's terminal, by the user's own setting |
+| Terminals | another font, left edge and line height; the prompt stands in the text, not in a box | Herdr's terminal, by the user's own setting; the box is the agent's own |
+| Logo | jagged edges | Herdr draws an image without smoothing it |
+| A running dot | its ring grows and comes back; on the board it starts again small | Herdr's loop swings a value there and back |
 | Preview tab | dashed, not slanted | the font has no italic |
 | Project picture | always letters | Herdr draws no picture from outside the app |
 | Lists in Markdown, inline code | smaller dots, a ground behind code, some pixels between lines | Herdr's own Markdown view |
-| A thread's *End* | always there, not only under the pointer | a hidden button is found by nobody, and Herdr cannot style a part of a row under the pointer |
+| New ticket | 29 px lower | Herdr puts a dialog in the middle of the window |
+| Placeholders | a little darker | Herdr's text field takes the muted color, the boards the browser's gray |
+| Edit... | the parent reads as its key and title; labels already chosen stay in the list with a tick | the boards of the dialog and of its open list contradict each other |
+| Go to ticket | other tickets and another order | Herdr's search ranks them; the board has invented ones |
+| Ticket, tab Summary | only when there is a summary | as agreed: a tab without text is none |
+| Comments, the plan's row | its first line | the board of the comments joins the plan to one sentence, that of the tab Plan has a list; the data follows the list |
+| Branch and Target | SHOP-59 has both, SHOP-41's target is the epic's branch | the server names them when a ticket is made |
 | *Spent* | None | the server does not give it to an API client |
 | Comments | the writer's name, also for your own | the same name as on the web |
 | Spaces | one machine in the shots, two on the board | a second machine needs a second Herdr |

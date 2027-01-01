@@ -19,7 +19,7 @@ import { get } from "../../core/registry.js";
 import { openRoute } from "../../core/router.js";
 import { finishing } from "../../core/signal.js";
 import { claimLater } from "../keyboard.js";
-import { icons, space, tokens, type } from "../theme.js";
+import { icons, radius, space, tokens, type } from "../theme.js";
 import { closesDialog } from "../../form/keys.js";
 import { FormState } from "../../form/state.js";
 import { submit } from "../../form/submit.js";
@@ -216,6 +216,7 @@ export default class Dialog {
       .id("confirm")
       .w_full()
       .bg(t.popover)
+      .rounded(radius.sm) // as its frame, which a square ground would cover at the corners
       .map(type.body)
       .text_color(t.foreground)
       // Propagates, so a field or button under the press still gets it.

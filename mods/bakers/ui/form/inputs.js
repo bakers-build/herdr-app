@@ -217,7 +217,7 @@ function choice(f, inputs) {
         .truncate()
         .child(String(inputs.state.values[f.name] ?? "")),
     )
-    .child(svg(icons.down).size(12).flex_none().text_color(t.muted));
+    .child(svg(icons.down).size(14).flex_none().text_color(t.muted));
   return Popup.new(`${f.name}-popup`, shown)
     .anchor("top_left") // below its field
     .when(open, (/** @type {any} */ el) => el.content(options(f, inputs)));

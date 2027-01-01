@@ -119,6 +119,13 @@ test("a click on what one chooses opens its picker on the value shown; the rest 
     expect(find(copy.render(), `value-${field}`).calls.on_click).toBeUndefined();
 });
 
+test("a branch and the epic's key are values, in the regular weight", async () => {
+  read.u41.parent = { identifier: "SHOP-40", title: "Checkout", type: "epic" };
+  const root = (await tab()).render();
+  for (const field of ["branch_name", "base_branch", "parent_id"])
+    expect(find(root, `value-${field}`).nodes[0].calls.font_weight).toEqual([400]);
+});
+
 test("nothing there is an input", async () => {
   const kinds: string[] = [];
   walk((await tab()).render(), (n) => kinds.push(n.kind));

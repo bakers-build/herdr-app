@@ -13,6 +13,7 @@ import {
 } from "../fixtures/threads";
 import {
   click,
+  cx,
   env,
   find,
   fireTimers,
@@ -41,7 +42,13 @@ async function panel() {
   await flush();
   return copy;
 }
-const row = (copy: any, id: string) => texts(find(copy.render(), `related-${id}`));
+/** A row with the pointer on it. */
+const row = (copy: any, id: string) => {
+  over(copy, id, true);
+  return texts(find(copy.render(), `related-${id}`));
+};
+const over = (copy: any, id: string, on: boolean) =>
+  find(copy.render(), `related-${id}`).calls.on_hover?.[0](on, cx());
 
 /** The conversation: the oldest of mine that goes on. It is no row here. */
 const TALK = thread("talk", "running", { created: "2026-06-01T10:00:00+00:00" });
@@ -54,6 +61,21 @@ test("a running row: where it runs, its green dot, its title, and End", async ()
   expect(find(find(copy.render(), "related-t1"), "run-dot-running")).toBeDefined();
   // its agent waits
   expect(find(find(copy.render(), "related-t2"), "run-dot-attention")).toBeDefined();
+});
+
+test("End stands in the row under the pointer only, Start in every row that has it", async () => {
+  await read([TALK, thread("a", "new"), thread("b")]);
+  const copy = await panel();
+  const tools = () =>
+    ["a-start", "a-end", "b-end"].filter((id) => find(copy.render(), `related-${id}`));
+  expect(tools()).toEqual(["a-start"]);
+  over(copy, "a", true);
+  expect(tools()).toEqual(["a-start", "a-end"]);
+  over(copy, "b", true); // the next row hears of the pointer before this one hears that it left
+  over(copy, "a", false);
+  expect(tools()).toEqual(["a-start", "b-end"]);
+  over(copy, "b", false);
+  expect(tools()).toEqual(["a-start"]);
 });
 
 test("Start only on my new threads, End only on my threads not yet ended", async () => {
