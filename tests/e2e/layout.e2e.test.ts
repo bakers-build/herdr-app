@@ -860,14 +860,14 @@ describe.skipIf(!ON)("the tree layout", () => {
   describe("your active runs", () => {
     /** The seed's runner of the user with two running tickets. */
     const RUNNER = "bakers-e2e-node";
-    type Active = { number: string; uuid: string; ticket: string };
+    type Active = { number: string; uuid: string; ticket: string; started: number };
     const seed = (...args: string[]): Active[] =>
       drushScript(E2E_SERVER.name, "active-runs.php", args.join(" "), args[0])
         .split("\n")
-        .filter((line) => /^\d+ \S+ \S+$/.test(line))
+        .filter((line) => /^\d+ \S+ \S+ \d+$/.test(line))
         .map((line) => {
-          const [number, uuid, ticket] = line.split(" ");
-          return { number, uuid, ticket };
+          const [number, uuid, ticket, started] = line.split(" ");
+          return { number, uuid, ticket, started: Number(started) };
         });
     const labels = (r: Active) => ({ "bakers.ticket": r.ticket, "bakers.run": r.number });
     const row = (r: Active) => `active-${r.uuid}`;
@@ -898,7 +898,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     };
 
     beforeAll(async () => {
-      seeded = seed("online", RUNNER).sort((a, b) => Number(a.number) - Number(b.number));
+      seeded = seed("online", RUNNER).sort((a, b) => b.started - a.started);
       expect(seeded).toHaveLength(2);
       await close(); // a window that starts reads the runners, one that runs does so once a minute
       await start();

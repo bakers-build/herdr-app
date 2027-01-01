@@ -5,7 +5,7 @@
  * E2E tests and screenshots only: what a runner does to the runs the user sees. The seed's runners were last seen
  * long ago, so its active runs are on none that is online.
  *   drush php:script active-runs.php -- online <runner>            was seen now; prints its active runs of
- *                                                                  tickets, each as id, uuid and ticket
+ *                                                                  tickets, each as id, uuid, ticket and start
  *   drush php:script active-runs.php -- offline <runner>           was seen long ago, as in the seed
  *   drush php:script active-runs.php -- start <runner> <ticket>    a run of the ticket; prints it likewise
  *   drush php:script active-runs.php -- end <run uuid>             it is done
@@ -18,7 +18,7 @@ $one = function (string $type, array $by) use ($etm) {
   $found = $etm->getStorage($type)->loadByProperties($by);
   return reset($found) ?: throw new \RuntimeException("No $type with " . json_encode($by));
 };
-$tell = fn ($run) => print implode(' ', [$run->id(), $run->uuid(), $run->get('ticket_id')->entity->get('identifier')->value]) . "\n";
+$tell = fn ($run) => print implode(' ', [$run->id(), $run->uuid(), $run->get('ticket_id')->entity->get('identifier')->value, $run->get('started_at')->value]) . "\n";
 $now = \Drupal::time()->getRequestTime();
 $runs = $etm->getStorage('bb_run');
 
