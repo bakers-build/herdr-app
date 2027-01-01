@@ -33,8 +33,8 @@ import {
   CHECKOUT,
   type HerdrWindow,
   identifierOf,
+  listedThreads,
   openTickets,
-  runningThreads,
   startTerminal,
   startWindow,
 } from "./session";
@@ -101,6 +101,7 @@ const PATCHES: Record<string, [string, string][]> = {
     [".id(`${f.name}-select`)", at('f.name + "-select"')],
     [".id(`${f.name}-list`)", at('f.name + "-list"')],
   ],
+  "ui/components/related.js": [[".id(groupKey(g))", at("groupKey(g)")]],
   "ui/components/list-row.js": [[".id(id)", at('id.replace(/^comment-.*/, "comment")')]],
   "ticket/view/tree.js": [
     [
@@ -878,7 +879,7 @@ describe.skipIf(!ON)("the tree layout", () => {
   }, 60_000);
 
   test("the main thread's terminal stands in the project's middle; after its end the reason", async () => {
-    const [thread] = await runningThreads(server);
+    const [thread] = await listedThreads(server, "running");
     expect(thread).toBeString();
     const talk = recorder("thread");
     const terminal = startTerminal(win, { "bakers.thread": thread }, talk.argv);
@@ -896,8 +897,37 @@ describe.skipIf(!ON)("the tree layout", () => {
     expect(activeChild(win.home, "thread-stack")).toBe("thread-main");
   }, 60_000);
 
+  test("the groups of the tab Threads open by mouse and by keyboard, and '.' opens a thread's menu", async () => {
+    await openProject();
+    await press("side/threads");
+    const open = () =>
+      (readShared(win.home)["bakers.threadGroups"] as { resolved: boolean } | undefined)
+        ?.resolved ?? false;
+    expect(open()).toBe(false);
+    await press("group-resolved");
+    await until("the group to open", open);
+    const row = (await listedThreads(server, "ended"))[0];
+    await boxes(`related-${row}`); // it is drawn
+    const key = async (name: string) => {
+      xdotool("key", name);
+      await Bun.sleep(300);
+    };
+    await key("Return"); // the press left the keyboard on the heading
+    await until("the group to close", () => !open());
+    await key("Right");
+    await until("the group to open again", open);
+    await key("Down");
+    const before = overlays().length;
+    await key("period");
+    await until("the menu", () => overlays().length === before + 1);
+    await key("Escape");
+    await until("the menu to close", () => overlays().length === before);
+    await press("group-resolved"); // as it was
+    await until("the group to close", () => !open());
+  }, 60_000);
+
   test("the conversation's terminal goes on while Overview shows, and takes keys again after", async () => {
-    const [thread] = await runningThreads(server);
+    const [thread] = await listedThreads(server, "running");
     const talk = recorder("covered");
     const terminal = startTerminal(win, { "bakers.thread": thread }, talk.argv);
     const shows = (child: string) =>

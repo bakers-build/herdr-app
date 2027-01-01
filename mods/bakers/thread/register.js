@@ -9,6 +9,7 @@ import { resolveForm } from "./form/resolve.js";
 import { openThread, reopenThread, startThread } from "./operations/thread.js";
 import { mainArea, rememberMain } from "./main.js";
 import { startConversation } from "./operations/conversation.js";
+import { threadCount, toggleGroup } from "./presenter/groups.js";
 import { threadMenu, waitsForClose } from "./presenter/menu.js";
 import { conversationRows } from "./presenter/palette.js";
 import { reads } from "./reads.js";
@@ -17,7 +18,7 @@ import { openStale, projectOfThread, requestThreads, threadOf } from "./store.js
 import { openMenu } from "../ui/components/menu.js";
 import ThreadBar from "./view/bar.js";
 import MainThread from "./view/main.js";
-import Threads, { threadCount } from "./view/threads.js";
+import Threads from "./view/threads.js";
 import { watchTask } from "./watch.js";
 
 /** Opens the menu of one of the user's own threads. An item that waits for its run to be closed may be off
@@ -74,6 +75,7 @@ export function register() {
   define("action", "thread.converse", { run: startConversation }); // a runner chosen in the menu
   define("action", "thread.start", { run: startThread });
   define("action", "thread.reopen", { run: reopenThread, lasts: true }); // the menu closes at the choice
+  define("action", "thread.group", { run: toggleGroup });
   define("action", "thread.menu", { run: openThreadMenu });
   define("action", "thread.resolve", {
     run: (/** @type {string} */ thread) => perform(["form.open", "thread-resolve", { thread }]),

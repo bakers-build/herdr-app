@@ -11,9 +11,10 @@ import { mono } from "./text.js";
  * @typedef {{ meta: (string | null | undefined)[], title: string, name?: string | null,
  *   dot?: import("../../core/side.js").RowDot | null, reason?: string | null, onClick?: ((e: any, cx: any) => void) | null,
  *   tools?: { id: string, label: string, hover?: boolean, onClick: (() => void) | null }[],
- *   hover?: import("../hover.js").Hover }} ListRow
- *   name: an identifier before the facts; reason: a line below the title; a tool without onClick is off,
- *   one with hover stands there only while the pointer is on the row, which the view's hover tells
+ *   hover?: import("../hover.js").Hover, on?: boolean }} ListRow
+ *   name: an identifier before the facts; reason: a line below the title; on: the keyboard is on the row; a
+ *   tool without onClick is off, one with hover stands there only while the pointer, which the view's
+ *   hover tells, or the keyboard is on the row
  */
 
 /** A muted text in the size of a row's facts. @param {string} text */
@@ -23,7 +24,8 @@ const fact = (text) => div().map(type.label).text_color(tokens().muted).child(te
 export const facts = (parts) => fact(parts.filter(Boolean).join(" · "));
 
 /** @param {string} id @param {ListRow} o */
-export function listRow(id, { meta, title, name, dot, reason, onClick, tools = [], hover }) {
+export function listRow(id, o) {
+  const { meta, title, name, dot, reason, onClick, tools = [], hover, on = false } = o;
   const t = tokens();
   const waits = hover && tools.some((tool) => tool.hover);
   return h_flex()
@@ -34,6 +36,7 @@ export function listRow(id, { meta, title, name, dot, reason, onClick, tools = [
     .gap(space.stack)
     .items_center()
     .rounded(radius.sm)
+    .when(on, (el) => el.bg(t.selected))
     .when(Boolean(onClick), (el) =>
       el
         .cursor_pointer()
@@ -60,7 +63,7 @@ export function listRow(id, { meta, title, name, dot, reason, onClick, tools = [
     )
     .children(
       tools
-        .filter((tool) => !tool.hover || !hover || hover.at === id)
+        .filter((tool) => !tool.hover || !hover || on || hover.at === id)
         .map((tool) =>
           button(
             `${id}-${tool.id}`,

@@ -55,7 +55,7 @@ export function isMine(thread) {
 }
 
 /** Why a thread failed or stopped; null when it did neither or nobody knows. @param {Thread} thread */
-const whyEnded = (thread) => whyStopped(thread) ?? reasonFor(thread.uuid);
+export const whyEnded = (thread) => whyStopped(thread) ?? reasonFor(thread.uuid);
 
 /** Why a thread cannot be opened; null when its terminal is live here. @param {Thread} thread
  *  @returns {string | null} */

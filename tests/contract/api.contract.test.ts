@@ -552,6 +552,12 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
     expect(runner).toMatchObject({ executor: "herdr-core", label: t.runnerLabel });
   });
 
+  test("listThreads: whether an ended thread's run is closed", async () => {
+    const all = await threads.listThreads(PROJECT);
+    const closed = (title: string) => all.find((t: any) => t.title === title)?.run.closed;
+    expect([closed("Resolved thread"), closed("Open run thread")]).toEqual([true, false]);
+  });
+
   test("listLabels: only the workspace's agent and runtime labels", async () => {
     const workspace = asProject(await projects.readProject(PROJECT)).workspace?.uuid;
     const labels = await threads.listLabels(workspace);

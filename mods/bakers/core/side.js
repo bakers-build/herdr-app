@@ -21,6 +21,9 @@ import { share } from "./signal.js";
  *  @typedef {{ id: string, meta: (string | null)[], title: string, name?: string, dot?: RowDot | null,
  *   reason?: string | null, open?: any[] | null,
  *   tools?: { id: string, label: string, action: any[] | null, hover?: boolean }[] }} Row */
+/** Rows under a heading that opens and closes them. count: how many there are; rows: those to draw, which may
+ *  be some below a closed heading too; toggle: the action of a click on the heading.
+ *  @typedef {{ id: string, label: string, count: number, open: boolean, toggle: any[], rows: Row[] }} Group */
 /** @typedef {{ id: string, of: string, label: (id: string) => string, count?: (id: string) => number, route: string, shown?: (id: string) => boolean, child?: (id: string) => string }} Tab */
 /**
  * An object as the header over the middle and the panel shows it; a part that is absent or empty is not drawn. stateAction: what a click on the state does, null while nothing can.

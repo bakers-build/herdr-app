@@ -79,5 +79,38 @@ describe.skipIf(!ON)("the project's writes on the bakers server", () => {
     expect(await threadCommands.reasonOf(made.uuid)).toBeNull();
     await expect(threadCommands.start(made.uuid)).rejects.toThrow(/\w+ \w+/);
     expect((await listed()).state).toBe("ended");
+    // it never ran, so there is nothing to resume
+    expect((await listed()).run).toBeNull();
+    await expect(threadCommands.resume(made.uuid)).rejects.toThrow(/\w+ \w+/);
+    expect((await listed()).state).toBe("ended");
+    await threadCommands.remove(made.uuid);
+    expect(await listed()).toBeUndefined();
+  });
+
+  /** A thread of the seed (tests/contract/threads.php), as the list reads it. */
+  const seeded = (title: string) => async () =>
+    (await threads.listThreads(process.env.BAKERS_E2E_PROJECT)).find((t: any) => t.title === title);
+
+  test("a resolved thread is reopened, resolved again and deleted", async () => {
+    const listed = seeded("Resolved thread");
+    const { uuid, run } = await listed();
+    expect(run).toMatchObject({ state: "cancelled", closed: true });
+    await threadCommands.resume(uuid);
+    expect(await listed()).toMatchObject({ state: "waiting", run: { uuid: run.uuid } });
+    await expect(threadCommands.remove(uuid)).rejects.toThrow(/\w+ \w+/); // not before it is resolved
+    expect((await listed()).state).toBe("waiting");
+    await threadCommands.end(uuid);
+    expect((await listed()).state).toBe("ended");
+    await threadCommands.remove(uuid);
+    expect(await listed()).toBeUndefined();
+  });
+
+  test("while its run is not closed a thread is neither reopened nor deleted", async () => {
+    const listed = seeded("Open run thread");
+    const before = await listed();
+    expect(before.run.closed).toBe(false);
+    await expect(threadCommands.resume(before.uuid)).rejects.toThrow(/\w+ \w+/);
+    await expect(threadCommands.remove(before.uuid)).rejects.toThrow(/\w+ \w+/);
+    expect(await listed()).toEqual(before);
   });
 });

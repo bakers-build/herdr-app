@@ -65,10 +65,11 @@ export function outcomeOf(t) {
   return whyStopped(t) ? "stopped" : "resolved";
 }
 
-/** The threads as listed: the ended ones last, the newest first in both. @param {Thread[]} threads */
+/** The newest first. @param {Thread} a @param {Thread} b */
+export const byAge = (a, b) => (a.created === b.created ? 0 : a.created < b.created ? 1 : -1);
+
+/** The threads as held: the ended ones last, the newest first in both. @param {Thread[]} threads */
 export const inOrder = (threads) =>
-  [...threads].sort((a, b) => {
-    const ended = Number(a.state === "ended") - Number(b.state === "ended");
-    if (ended || a.created === b.created) return ended;
-    return a.created < b.created ? 1 : -1;
-  });
+  [...threads].sort(
+    (a, b) => Number(a.state === "ended") - Number(b.state === "ended") || byAge(a, b),
+  );
