@@ -14,6 +14,7 @@ import { count } from "./count.js";
 import { listRow, ruled } from "./list-row.js";
 import { hears } from "./panel.js";
 import { failureView } from "./state.js";
+import { hint } from "./text.js";
 
 /** @typedef {import("../../core/side.js").Row} Row */
 /** @typedef {import("../../core/side.js").Group} Group */
@@ -174,8 +175,6 @@ function reveal(keys, { cursor, scroll }) {
 
 /** One list of an object. @param {any} r @param {string} id @param {Kept} [kept] */
 export function relatedList(r, id, kept = {}) {
-  const muted = (/** @type {string} */ text) =>
-    div().p(space.inline).text_color(tokens().muted).child(text);
   const { loaded, error } = r.state?.(id) ?? { loaded: true, error: null };
   const failure = classify(error);
   const lines = drawn(r, id, kept);
@@ -183,10 +182,10 @@ export function relatedList(r, id, kept = {}) {
   const above = failure
     ? [failureView(failure, doing(r.retry))]
     : !loaded
-      ? [muted("Loading…")]
+      ? [hint("Loading…")]
       : lines.length
         ? []
-        : [muted("None")];
+        : [hint("None")];
   const keys = [...above.map(() => ABOVE), ...lines.map((l) => l.key)];
   reveal(keys, kept);
   const { scroll, places } = kept;

@@ -7,7 +7,6 @@ const at = (name: string) => `.on_window_mouse_move(probe(${name}))`;
 
 /** What the copy's files get: [the text, which occurs once, what follows it]. */
 export const PATCHES: Record<string, [string, string][]> = {
-  "ticket/view/follower.js": [[".id(id)", at("id")]],
   "project/view/context.js": [
     // which period the figures on screen are of
     [

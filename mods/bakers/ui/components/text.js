@@ -9,10 +9,16 @@ export function mono(text) {
   return div().map(type.data).child(text);
 }
 
-/** A value in the mono font: a branch, an address, a key. An identifier is mono(). @param {string} text */
-export function plainMono(text) {
-  return div().map(type.data_plain).child(text);
-}
+/** A value in the mono font: a branch, an address, a key. An identifier is mono().
+ *  @param {string} text @param {{ muted?: boolean }} [o] */
+export const plainMono = (text, { muted = false } = {}) =>
+  div()
+    .map(type.data_plain)
+    .when(muted, (el) => el.text_color(tokens().muted))
+    .child(text);
+
+/** Cut where its place ends. @param {string} text */
+export const oneLine = (text) => div().truncate().child(text);
 
 /** The name of a part. @param {string} text */
 export const title = (text) => div().map(type.item_title).child(text);
@@ -20,13 +26,21 @@ export const title = (text) => div().map(type.item_title).child(text);
 /** Muted, in the style of what stands around it. @param {string} text */
 export const muted = (text) => div().text_color(tokens().muted).child(text);
 
+/** Muted, with the room of a row: in place of rows or above them. @param {string} text */
+export const hint = (text) => muted(text).p(space.inline);
+
 /** A short one beside or above a value, on one line. @param {string} text */
 export const fact = (text) =>
   div().map(type.label).text_color(tokens().muted).whitespace_nowrap().child(text);
 
-/** A small line below something. @param {string} text @param {string} [tone] a theme token */
-export const note = (text, tone = "muted") =>
-  div().map(type.meta).text_color(tokens()[tone]).child(text);
+/** A small line below something.
+ *  @param {string} text @param {string} [tone] a theme token @param {{ id?: string }} [o] */
+export const note = (text, tone = "muted", { id } = {}) =>
+  div()
+    .when(Boolean(id), (el) => el.id(id ?? ""))
+    .map(type.meta)
+    .text_color(tokens()[tone])
+    .child(text);
 
 /** What stands in place of a list's rows. @param {string} text @param {{ tall?: boolean }} [o] tall: with
  *  the room of a row above and below it */

@@ -1,12 +1,10 @@
 // ticket/view/inspector: the rows of the tab Properties (view/properties.js) as
 // presenter/properties.js gives them. One that is chosen opens its picker; below it stands for ten
 // seconds whether that was saved.
-import { div } from "gpui-kit";
 import { openRoute } from "../../core/router.js";
 import { runDot } from "../../ui/components/dot.js";
 import { aside, chip, part, property, propertyList } from "../../ui/components/property.js";
-import { plainMono } from "../../ui/components/text.js";
-import { tokens, type } from "../../ui/theme.js";
+import { note, plainMono } from "../../ui/components/text.js";
 import { clearNote, fieldNote } from "../fields.js";
 
 /** @typedef {import("../presenter/properties.js").Row} Row */
@@ -19,16 +17,10 @@ function openPicker(ticket, r) {
 }
 
 /** "Saved" (muted) or why not (the server's words). @param {string} ticket @param {string} field */
-function note(ticket, field) {
+function saved(ticket, field) {
   const n = fieldNote(ticket);
   if (n?.field !== field) return [];
-  return [
-    div()
-      .id(`note-${field}`)
-      .map(type.meta)
-      .text_color(n.error ? tokens().blocked : tokens().muted)
-      .child(n.text),
-  ];
+  return [note(n.text, n.error ? "blocked" : "muted", { id: `note-${field}` })];
 }
 
 /** @param {Row} r */
@@ -36,7 +28,7 @@ function value(r) {
   if (r.empty) return [String(r.value)];
   if (Array.isArray(r.value)) return r.value.map(chip);
   return [
-    ...(r.name ? [plainMono(r.name).text_color(tokens().muted)] : []),
+    ...(r.name ? [plainMono(r.name, { muted: true })] : []),
     r.mono ? plainMono(r.value) : r.value,
     ...(r.beside ? [aside(r.beside)] : []),
     ...(r.dot ? [runDot(r.dot.state, { title: r.dot.title })] : []),
@@ -49,7 +41,7 @@ const line = (ticket, r) =>
     muted: r.empty,
     tooltip: r.reason,
     onClick: r.pick ? () => openPicker(ticket, r) : null,
-    below: [...(r.below ? [aside(r.below)] : []), ...note(ticket, r.field)],
+    below: [...(r.below ? [aside(r.below)] : []), ...saved(ticket, r.field)],
   });
 
 /** @param {string} ticket @param {{ title: string | null, rows: Row[] }[]} parts */

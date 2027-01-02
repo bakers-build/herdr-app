@@ -2,10 +2,9 @@
 // newest last, each by its type, author, age and first line; the question the agent waits on has its
 // dot. A click opens the full text in an overlay (view/comment.js). Comments are neither written nor
 // edited from here.
-import { div } from "gpui-kit";
 import { openRoute } from "../../core/router.js";
 import { listRow, ruled } from "../../ui/components/list-row.js";
-import { space, tokens } from "../../ui/theme.js";
+import { hint } from "../../ui/components/text.js";
 import { ticketDot, ticketStatus } from "../presenter/dot.js";
 import { itsRuns } from "../presenter/head.js";
 import { getStore } from "../store.js";
@@ -30,8 +29,7 @@ export default class Comments extends Follower {
 
   render() {
     return this.tab("comments", ({ comments }) => {
-      if (!comments.length)
-        return [div().p(space.inline).text_color(tokens().muted).child("No comments yet")];
+      if (!comments.length) return [hint("No comments yet")];
       const asked = this.asked(comments);
       return ruled(
         comments.map((/** @type {any} */ c) =>

@@ -65,8 +65,12 @@ export const scrollList = (id, scroll, children) =>
     .track_scroll(scroll)
     .children(children);
 
-/** How what scrolls is set: rows close together, or a page's sections, which keep their own sides. */
+/** How what scrolls is set: a text, rows close together, or a page's sections, which keep their own sides. */
 const FORMS = {
+  text: {
+    around: (/** @type {any} */ el) => el.p(space.stack),
+    gap: space.stack,
+  },
   list: {
     around: (/** @type {any} */ el) => el.p(space.inline),
     gap: space.inline_xs,
