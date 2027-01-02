@@ -8,9 +8,11 @@ import { div } from "gpui-kit";
 import { v_flex } from "gpui-base";
 import { shared } from "herdr";
 import { front } from "../../core/front.js";
+import { leftShows } from "../../core/left.js";
 import { get } from "../../core/registry.js";
 import { follow, signal } from "../../core/signal.js";
 import { loading } from "../../ui/components/state.js";
+import { keyboardHolder } from "../../ui/keyboard.js";
 import { space, tokens, type } from "../../ui/theme.js";
 import { getDetails, loadProject } from "../detail.js";
 import { missing } from "../presenter/detail.js";
@@ -49,7 +51,8 @@ export default class ProjectPanel {
     });
     this.check(cx);
     cx.timer.every(CHECK_MS, (cx) => this.check(cx));
-    follow(cx);
+    const shown = () => leftShows("project-overview");
+    follow(cx, keyboardHolder("project-overview", this.handle, shown));
   }
 
   /** @param {import("gpui-kit").Context} cx */

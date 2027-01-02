@@ -66,7 +66,17 @@ const view = (id: string, name: string) => ({
 });
 
 for (const [name, source] of LAYOUTS) {
-  test(`the tree replaces the content of spaces; header, agents and footer stay: ${name}`, () => {
+  test(`your active runs stand in the node of Herdr's agents: ${name}`, () => {
+    expect(find(bakersLayout(source), "agents")).toEqual({
+      id: "agents",
+      type: "block",
+      size: { weight: 1 },
+      min: 90,
+      content: { mod: "bakers", props: { view: "ticket.active-runs" } },
+    });
+  });
+
+  test(`the tree replaces the content of spaces; header and footer stay: ${name}`, () => {
     const l = bakersLayout(source);
     expect(find(l, "spaces")).toEqual({
       ...find(source, "spaces"),
@@ -78,9 +88,8 @@ for (const [name, source] of LAYOUTS) {
     expect(sidebar.hidden ?? false).toBe(false);
     expect(l.children[0].id).toBe("sidebar");
     expect(ids(sidebar)).toEqual(ids(find(source, "sidebar")));
-    for (const id of ["agents", "brand", "sidebar-top", "sidebar-footer"])
+    for (const id of ["brand", "sidebar-top", "sidebar-footer"])
       expect(find(l, id)).toEqual(find(source, id));
-    expect(find(l, "agents").size).toEqual({ weight: 1 });
   });
 
   test(`main sits untouched in center beside the two details: ${name}`, () => {
@@ -492,6 +501,27 @@ test("an install over the layout without the header keeps the clicks on the side
   const { written } = await install(quiet());
   expect(written.filter((p: string) => !p.includes("/mods/"))).toEqual([]);
   expect(await readFile(clicks, "utf8")).toBe(now);
+});
+
+test("an install over the layout with Herdr's agents keeps the height you gave that block", async () => {
+  await freshHome();
+  const layout = join(home, "layouts", "bakers.json");
+  const before = bakersLayout(main21);
+  const { content } = find(main21, "agents");
+  Object.assign(find(before, "agents"), { content }); // as the version before wrote it
+  await writeFile(layout, JSON.stringify(before));
+  await mkdir(join(home, "layouts", ".state"));
+  const clicks = join(home, "layouts", ".state", "bakers.json");
+  const dragged = JSON.stringify({ nodes: { agents: { size: { weight: 2.5 } } } });
+  await writeFile(clicks, dragged);
+  await install(quiet());
+  expect(find(JSON.parse(await readFile(layout, "utf8")), "agents").content).toEqual({
+    mod: "bakers",
+    props: { view: "ticket.active-runs" },
+  });
+  expect(await readFile(clicks, "utf8")).toBe(dragged);
+  const { written } = await install(quiet());
+  expect(written.filter((p: string) => !p.includes("/mods/"))).toEqual([]);
 });
 
 test("--dry-run names the clicks it would forget and writes nothing", async () => {

@@ -220,3 +220,19 @@ test("with an open project in front the terminals come forward, also for the act
     ...made("/work/acme-shop"),
   ]);
 });
+
+test("with the terminals in front a space that is made leaves the old tab without the keyboard", async () => {
+  await served();
+  const old = { id: "a", name: "a", index: 1, active: true };
+  env.spaces = [{ ...space("s1", "/elsewhere", null, true), tabs: [old] }] as any;
+  env.panes = [{ pane: "p-a", tab: "a", terminal: "t-a" }] as any;
+  await open();
+  expect(runs()).toEqual(made("/work/acme-shop"));
+  env.calls.length = 0;
+  env.spaces = [{ ...space("s7", "/work/acme-shop", null, true), tabs: [old] }] as any;
+  await open();
+  expect(runs()).toEqual([
+    ["pane.focus", { pane: "p-a" }],
+    ["space.select", { id: "s7" }],
+  ]);
+});

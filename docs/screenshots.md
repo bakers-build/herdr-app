@@ -69,8 +69,9 @@ A scene is an entry of `tests/shots/scenes.ts`; it stays there for later tickets
 - What shows only under the pointer: `w.point(x, y)` leaves the pointer there; `w.click` takes it away again.
 - A live run or thread is a terminal with the runner's labels: `w.terminal({ "bakers.ticket": id }, text)`
   or `{ "bakers.thread": id }`. It stays for the later scenes, so shoot the state without it first.
-- The world has two steps. In the first the user has no runner for a conversation; `w.seed("threads")` goes on
-  to the second, with the conversation. The scenes before and after that call stand in this order.
+- The world has steps. In the first the user has no runner for a conversation; `w.seed("threads")` goes on
+  to the second, with the conversation. The scenes before and after that call stand in this order. Two more steps
+  follow: `w.seed("states")` starts three more runs, and `w.seed("done")` ends every run of the user's tickets.
 - A state no scene can reach (a server error): shoot the view it belongs to and name the missing
   state in the handoff.
 - `only` counts for the ticket it names, so it can stay: for every other ticket the new view is shot on both
@@ -130,7 +131,8 @@ What looks different from its board, and stays so:
 | Small icons | the lines look a little stronger | the same shape, size and color; Herdr smooths edges in another way |
 | Everywhere | letters are some tenths of a pixel wider or narrower | Herdr draws its text itself; the boards are a browser's |
 | Top left | *Search or run* instead of the macOS buttons | the shots are taken on Linux; Herdr places them |
-| Agents, tab `1`, status bar | Herdr's own content; no list of agents in the shots | these blocks are Herdr's, and a terminal without a pane is not in its list |
+| Below the tree | *Active runs* instead of Herdr's list of agents | the list replaced it after the boards were drawn |
+| Tab `1`, status bar | Herdr's own content | these blocks are Herdr's |
 | Terminals | another font, left edge and line height; the prompt stands in the text, not in a box | Herdr's terminal, by the user's own setting; the box is the agent's own |
 | The dot of a working run | its ring grows and comes back; on the board it starts again small | Herdr's loop swings a value there and back |
 | Preview tab | not slanted; its dashes are shorter and finer, in dark hard to see | the font has no italic; Herdr sets the length of a dash |

@@ -26,7 +26,7 @@ export type SceneWindow = {
   /** The uuid of the project acme-shop. */
   project: string;
   /** Goes on to a step of the world (tests/contract/shop.php); gives the uuids it prints. */
-  seed(step: "threads" | "states" | "failed"): Record<string, string>;
+  seed(step: "threads" | "states" | "done" | "failed"): Record<string, string>;
 };
 
 export type Side = "before" | "after";
@@ -58,6 +58,8 @@ const ok = (yes: boolean) => (yes ? true : null);
 const NEW = { ticket: "HERDRAPP-75", side: "after" } as const;
 const THREADS = { ticket: "HERDRAPP-79", side: "after" } as const;
 const SPACES = { ticket: "HERDRAPP-69", side: "after" } as const;
+
+const ACTIVE = { ticket: "HERDRAPP-78", side: "after" } as const;
 
 const BUG = "SHOP-41";
 
@@ -555,6 +557,24 @@ export const SCENES: Scene[] = [
     },
   },
   {
+    name: "active-runs",
+    title: "Your active runs: blocked, one without a terminal, and the others",
+    async show(w) {
+      await openProject(w);
+      await Bun.sleep(1500);
+    },
+  },
+  {
+    name: "active-run-open",
+    title: "An active run in the overlay, which Esc closes",
+    only: ACTIVE,
+    async show(w) {
+      w.click(150, 666); // the first row: SHOP-41
+      await w.wait(async () => ok((w.status()?.overlays ?? []).includes("layout")), "the overlay");
+      await Bun.sleep(900);
+    },
+  },
+  {
     name: "tree-filter",
     title: "The tree's filter",
     board: "filter",
@@ -592,6 +612,20 @@ export const SCENES: Scene[] = [
       await Bun.sleep(700);
       w.key("slash");
       type(w, "cart");
+    },
+  },
+  {
+    name: "active-runs-none",
+    title: "No active runs",
+    async show(w) {
+      w.seed("done");
+      w.do("bakers.tickets"); // the keyboard to the tree
+      w.do("bakers.refresh");
+      await openProject(w);
+      await w.wait(
+        async () => ok((w.shared()["bakers.myRuns"] as any)?.count === 0),
+        "no run to be active",
+      );
     },
   },
   // Last: no scene before it has this ticket's tab.

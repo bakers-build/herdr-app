@@ -18,6 +18,8 @@ import { Follower } from "./follower.js";
 const SPARE = 4;
 
 export default class Runs extends Follower {
+  beside = "run";
+
   /** @type {Set<string>} the runs unfolded */
   open = new Set();
   /** @type {string | null} the failed run unfolded by itself: folded again, it stays so */

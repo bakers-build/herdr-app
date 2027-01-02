@@ -15,6 +15,8 @@ import { Follower } from "./follower.js";
 export const commentCount = (id) => getStore().cached(id)?.comments?.length ?? 0;
 
 export default class Comments extends Follower {
+  beside = "comments";
+
   /** The newest question while the run's agent waits for its answer. @param {any[]} comments */
   asked(comments) {
     const detail = this.doc?.detail;

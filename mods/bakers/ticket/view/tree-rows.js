@@ -17,8 +17,8 @@ const TILE = 28;
  * @typedef {{ on: boolean, press: Press }} Line on: whether the keys are on it
  */
 
-/** What both kinds share. @param {string} id @param {Line} o */
-function line(id, { on, press }) {
+/** What both kinds share, and the rows of the active runs. @param {string} id @param {Line} o */
+export function line(id, { on, press }) {
   const t = tokens();
   return h_flex()
     .id(id)

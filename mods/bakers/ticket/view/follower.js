@@ -4,8 +4,10 @@
 // Only the middle has the ticket read; the tabs draw what came.
 import { v_flex } from "gpui-base";
 import { front } from "../../core/front.js";
+import { tabShows } from "../../core/side.js";
 import { follow } from "../../core/signal.js";
 import { failureView, loading } from "../../ui/components/state.js";
+import { keyboardHolder } from "../../ui/keyboard.js";
 import { space, tokens, type } from "../../ui/theme.js";
 import { context } from "../presenter/context.js";
 import { requestTicket } from "../store.js";
@@ -32,12 +34,23 @@ export class Follower {
   doc = null;
   /** @type {import("gpui-kit").FocusHandle} init sets it */
   handle = /** @type {any} */ (null);
+  /** @type {string | null} the tab beside the ticket it is drawn in; null: it is the middle, the detail */
+  beside = null;
 
   /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
     this.handle = cx.focus_handle();
-    follow(cx, (cx) => this.check(cx));
+    const take = keyboardHolder(
+      this.beside ? `ticket-${this.beside}` : "detail",
+      this.handle,
+      () => this.onScreen,
+    );
+    follow(cx, (cx) => {
+      this.check(cx);
+      if (this.onScreen) take();
+    });
     this.check(cx);
+    if (this.onScreen) take();
   }
 
   /** Takes the selected ticket and what the store has of it. @param {any} _cx
@@ -62,6 +75,11 @@ export class Follower {
   /** Whether this view's ticket is in front. */
   get inFront() {
     return this.id !== null && front() === "ticket";
+  }
+
+  /** Whether this view is on screen. */
+  get onScreen() {
+    return this.beside ? tabShows("ticket", this.beside) : this.inFront;
   }
 
   /** The ticket as drawn: its sections, properties, runs and what else the tabs show. */

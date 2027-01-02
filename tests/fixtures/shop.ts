@@ -603,6 +603,7 @@ const machineAdds: any = await import("../../mods/bakers/machine/store.js");
 const areasData: any = await import("../../mods/bakers/core/areas.js");
 const frontData: any = await import("../../mods/bakers/core/front.js");
 const keyboardData: any = await import("../../mods/bakers/core/keyboard.js");
+const escapeData: any = await import("../../mods/bakers/core/escape.js");
 const leftData: any = await import("../../mods/bakers/core/left.js");
 const sideData: any = await import("../../mods/bakers/core/side.js");
 const herdrMain = await Bun.file(new URL("./herdr-main.json", import.meta.url)).json();
@@ -633,6 +634,7 @@ export function resetMod() {
   areasData._resetForTests();
   frontData._resetForTests();
   keyboardData._resetForTests();
+  escapeData._resetForTests();
   sideData._resetForTests();
   leftData._resetForTests();
   env.layout = bakersLayout(herdrMain);

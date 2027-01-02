@@ -19,6 +19,19 @@ decided a design choice, the choice is named.
 | `scripts/picker.test.ts` | The test pattern: real mod source over stubbed globals, recorded element calls |
 | `vendor/gpui-kit/crates/shell/src/typings.rs` | Source of the generated `gpui-kit.d.ts`: `InputState`, `TextareaState`, `Textarea`, `TextView.markdown`, `KeyEvent` (`keystroke` spells the platform key `cmd` everywhere), `ClickEvent.click_count`. Vendored from an installed Herdr as `types/gpui-kit.d.ts` (see `docs/conventions.md`) |
 
+## Keys in overlays (Herdr 0.1.21)
+
+Tried in a real window (`tests/e2e/layout.e2e.test.ts`).
+
+| Fact | Used for |
+|---|---|
+| Herdr has four key contexts: `Herdr` around the window, `Mod` around a mod's block, `Overlay` around an overlay, `Terminal` around a terminal | Which binding hears a key |
+| Esc closes an overlay through a binding in `Overlay`. An overlay with a `layout` has no `Overlay`: Esc goes to its terminal | `core/escape.js` binds Esc in `Terminal && !Input` while such an overlay is open |
+| A key that is bound cannot be unbound, only bound again; the last binding wins | The last overlay that closes binds Esc to `terminal.send_key` |
+| `pane.focus` does not know a terminal that stands only in an overlay (`no such pane`, and a toast says so). The overlay gives its terminal the keyboard by itself | The mod gives it none there (K17); the bar stops its own presses, so the terminal keeps it |
+| The terminal of an overlay with a `layout` gets the keyboard only when that overlay opens, not when one above it closes; a second overlay with the same terminal, opened before the first closed, does not get it either | The mod closes such an overlay as soon as another one opens (K19) |
+| `handle.is_focused()` also answers in another copy's call. Once the copy that made the handle closed, it throws `this focus handle has been released` | `core/keyboard.js` asks every view when an overlay opens, and forgets one that throws (K18) |
+
 ## Machines (Herdr 0.1.21, herdr-core 0.1.23)
 
 Read in Herdr's `defaults/mods/machine-add/main.js` and `src/mod_files.rs`; `hc` tried against a local
