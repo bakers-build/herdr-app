@@ -10,6 +10,7 @@ import { menuOf, syncSide } from "../core/side.js";
 import { follow } from "../core/signal.js";
 import { serve, serveIn } from "../core/stale.js";
 import { openActions } from "../ui/components/actions-button.js";
+import { syncFoot } from "./foot.js";
 import { showSpaceTab, spaceRows } from "./palette.js";
 import Head from "./view/head.js";
 import LeftTabs from "./view/left.js";
@@ -44,6 +45,7 @@ export function register() {
       syncWidth();
       syncSide();
       syncLeft();
+      syncFoot();
     },
   });
   // reads what was noted as stale; it only looks, no request goes out by the clock

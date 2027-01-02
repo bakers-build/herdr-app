@@ -7,6 +7,7 @@
 //   - puts one header over `center` and the right panel, hidden while Herdr's tabs are in front;
 //   - gives the right panel a row of tabs, and its stack the children `side` (the chosen tab's view)
 //     and `run` (a header; the mod adds the run's terminal);
+//   - puts the refresh beside Herdr's footer at the foot of the sidebar, in one row of the footer's height;
 //   - draws the bakers tab bar and puts the bakers status item beside Herdr's status (on a layout
 //     without one, as Herdr 0.1.21's, in a status row at the work column's foot).
 // Blocks an older version added (a rail, a sidebar box, the panel's ticket and project, a run
@@ -20,6 +21,7 @@ export const BAKERS_KEYS = {
   "cmd-shift-b": "bakers.tickets",
   "cmd-shift-n": "bakers.new",
   "cmd-k": "bakers.actions",
+  "cmd-shift-r": "bakers.refresh",
 };
 
 /** @param {any} node @param {string} id @returns {any} */
@@ -92,6 +94,25 @@ function placeTree(l) {
   agents.size = { weight: 1 };
   agents.min = 90;
   agents.content = { mod: "bakers", props: { view: "ticket.active-runs" } };
+}
+
+/** The refresh stands at the right of Herdr's own footer, which takes what is left. Wider, it would cut
+ *  Herdr's "This computer" at the sidebar's 280 px. @param {any} l */
+function placeFoot(l) {
+  const parent = parentOf(l, "sidebar-footer");
+  if (!parent || find(l, "footer-row")) return;
+  const i = parent.children.findIndex((/** @type {any} */ c) => c.id === "sidebar-footer");
+  const footer = parent.children[i];
+  parent.children[i] = {
+    id: "footer-row",
+    type: "row",
+    size: footer.size,
+    resizable: false,
+    children: [
+      { ...footer, size: { weight: 1 } },
+      block("bakers-refresh", "ticket.refresh", { size: { px: 76 } }),
+    ],
+  };
 }
 
 /** The tabs above a detail's own content (shell/view/left.js). @param {string} kind */
@@ -210,6 +231,7 @@ export function bakersLayout(main) {
   const l = structuredClone(main);
   for (const id of GONE) removeNode(l, id);
   placeTree(l);
+  placeFoot(l);
   placeCenter(l);
   placePanel(l);
   placeHead(l);

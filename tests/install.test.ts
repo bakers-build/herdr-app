@@ -13,6 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { beforeFooter, beforeFooter21 } from "./fixtures/before-footer-layout";
 import { beforeHeader, beforeHeader21 } from "./fixtures/before-header-layout";
 import { olderLayout } from "./fixtures/older-layout";
 import "./harness";
@@ -76,7 +77,26 @@ for (const [name, source] of LAYOUTS) {
     });
   });
 
-  test(`the tree replaces the content of spaces; header and footer stay: ${name}`, () => {
+  test(`the refresh stands beside Herdr's footer, in one row of its height: ${name}`, () => {
+    const l = bakersLayout(source);
+    const footer = find(source, "sidebar-footer");
+    expect(find(l, "footer-row")).toEqual({
+      id: "footer-row",
+      type: "row",
+      size: footer.size,
+      resizable: false,
+      children: [
+        { ...footer, size: { weight: 1 } },
+        { ...view("bakers-refresh", "ticket.refresh"), size: { px: 76 } },
+      ],
+    });
+    const place = (root: any, id: string) =>
+      parentOf(root, id).children.findIndex((c: any) => c.id === id);
+    expect(parentOf(l, "footer-row").id).toBe(parentOf(source, "sidebar-footer").id);
+    expect(place(l, "footer-row")).toBe(place(source, "sidebar-footer"));
+  });
+
+  test(`the tree replaces the content of spaces; the header stays: ${name}`, () => {
     const l = bakersLayout(source);
     expect(find(l, "spaces")).toEqual({
       ...find(source, "spaces"),
@@ -87,9 +107,9 @@ for (const [name, source] of LAYOUTS) {
     expect(sidebar.size).toEqual({ px: 280 });
     expect(sidebar.hidden ?? false).toBe(false);
     expect(l.children[0].id).toBe("sidebar");
-    expect(ids(sidebar)).toEqual(ids(find(source, "sidebar")));
-    for (const id of ["brand", "sidebar-top", "sidebar-footer"])
-      expect(find(l, id)).toEqual(find(source, id));
+    const ours = ["footer-row", "bakers-refresh"];
+    expect(ids(sidebar).filter((id) => !ours.includes(id))).toEqual(ids(find(source, "sidebar")));
+    for (const id of ["brand", "sidebar-top"]) expect(find(l, id)).toEqual(find(source, id));
   });
 
   test(`main sits untouched in center beside the two details: ${name}`, () => {
@@ -221,6 +241,23 @@ test("a layout from before the header gets it too", () => {
   expect(bakersLayout(beforeHeader21)).toEqual(bakersLayout(main21));
 });
 
+test("a layout from before the refresh gets it too, and no click on it is forgotten", () => {
+  for (const old of [beforeFooter, beforeFooter21]) {
+    expect(find(old, "footer-row")).toBeNull();
+    expect(forgotten(old)).toEqual([]);
+  }
+  expect(bakersLayout(beforeFooter)).toEqual(bakersLayout(main));
+  expect(bakersLayout(beforeFooter21)).toEqual(bakersLayout(main21));
+});
+
+test("a layout without Herdr's footer gets no refresh", () => {
+  const bare = structuredClone(main);
+  const list = parentOf(bare, "sidebar-footer");
+  list.children = list.children.filter((c: any) => c.id !== "sidebar-footer");
+  const l = bakersLayout(bare);
+  for (const id of ["footer-row", "bakers-refresh"]) expect(find(l, id)).toBeNull();
+});
+
 const CHANGED = ["thread-stack", "project-overview", "detail-project", "detail-ticket"];
 
 test("an update forgets the clicks on the blocks whose place changed, and no others", () => {
@@ -313,6 +350,13 @@ test("mergeKeys adds the bakers keys and never overwrites", () => {
   expect(BAKERS_KEYS["cmd-k"]).toBe("bakers.actions");
   expect(keys.global["cmd-k"]).toBe("bakers.actions");
   expect(mergeKeys(keys).keys).toEqual(keys);
+});
+
+test("cmd-shift-R refreshes, unless the developer bound it", () => {
+  expect(mergeKeys({}).keys.global["cmd-shift-r"]).toBe("bakers.refresh");
+  const { keys, conflicts } = mergeKeys({ global: { "cmd-shift-r": "pane.zoom" } });
+  expect(keys.global["cmd-shift-r"]).toBe("pane.zoom");
+  expect(conflicts).toEqual(["cmd-shift-r is pane.zoom, not bakers.refresh"]);
 });
 
 test("install copies the mods, writes the bakers layout and merges keys; --dry-run writes nothing", async () => {
