@@ -40,7 +40,7 @@ export type Server = {
 
 /** A server that can go on with the boards' world (tests/contract/shop.php): gives what a step prints. */
 export type SeedServer = Server & {
-  seed(step: "runs" | "threads" | "states" | "done" | "failed"): Record<string, string>;
+  seed(step: "runs" | "threads" | "states" | "done" | "failed" | "labels"): Record<string, string>;
 };
 
 /** Waits until the server answers, at most `ms` (the server starts in the background). */

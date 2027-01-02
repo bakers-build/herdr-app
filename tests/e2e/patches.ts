@@ -50,7 +50,11 @@ export const PATCHES: Record<string, [string, string][]> = {
     // the empty line below the text: it moves as the text scrolls
     ["div().h(1).flex_none()", at('name + "-end"')],
   ],
-  "ui/components/property.js": [[".id(`prop-${id}`)", at('"prop-" + id')]],
+  "ui/components/property.js": [
+    [".id(`prop-${id}`)", at('"prop-" + id')],
+    [".id(`add-${id}`)", at('"add-" + id')],
+    [".id(`value-${id}`)\n    .w_full()", at('"value-" + id')], // what stands in a frame
+  ],
   "ui/components/list-row.js": [[".id(id)", at('id.replace(/^comment-.*/, "comment")')]],
   "ticket/view/tree.js": [
     [

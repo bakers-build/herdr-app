@@ -393,3 +393,11 @@ test("why it is not known what it blocks stands at Blocks", async () => {
   const row = find(copy.render(), "prop-blocks");
   expect(texts(row)).toEqual(["Blocks", "HTTP 500"]);
 });
+
+test("a label stands beside the first line of its value, however many lines that has", async () => {
+  const { property, chip } = await import("../../../mods/bakers/ui/components/property.js");
+  const labels = Array.from({ length: 20 }, (_, i) => chip(`label ${i}`));
+  const line: any = property("labels", "Labels", labels, { look: "chips", onAdd: () => {} });
+  expect(line.calls.items_start).toBeDefined();
+  expect(line.calls.items_center).toBeUndefined();
+});

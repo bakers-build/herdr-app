@@ -35,6 +35,7 @@ import { PATCHES, PROBE } from "./patches";
 import {
   CHECKOUT,
   type HerdrWindow,
+  attributesOf,
   identifierOf,
   listedThreads,
   openTickets,
@@ -175,7 +176,8 @@ describe.skipIf(!ON)("the tree layout", () => {
           since = Date.now();
         }
         const all = text !== "{}" && wanted.every((name) => now[name]);
-        return all && Date.now() - since >= 600 ? now : null;
+        if (!all) throw new Error(`there are ${Object.keys(now).sort().join(" ")}`);
+        return Date.now() - since >= 600 ? now : null;
       },
       10_000,
       `the boxes ${wanted.join(", ")}`,
@@ -223,7 +225,21 @@ describe.skipIf(!ON)("the tree layout", () => {
   // Rows of the tree, not key commands: Herdr at times hands a mod none after a restart.
   const openTicket = async (ticket: string) => {
     await unfolded();
-    await press(`row-${ticket}`);
+    const row = `row-${ticket}`;
+    // a row further down may lie behind the active runs: the tree is scrolled until it does not
+    await waitFor(
+      async () => {
+        const b = await boxes(row, "block-active-runs");
+        if (b[row].y + b[row].height <= b["block-active-runs"].y) return true;
+        xdotool("mousemove", 140, Math.round(b["block-active-runs"].y) - 60, "click", 5);
+        await Bun.sleep(300);
+        return null;
+      },
+      20_000,
+      `${row} above the active runs`,
+      50,
+    );
+    await press(row);
     await inFront("detail-ticket");
   };
   const openProject = async () => {
@@ -405,7 +421,7 @@ describe.skipIf(!ON)("the tree layout", () => {
         await openTicket(tickets[0]);
         await press("side/properties");
       },
-      () => press("prop-labels"),
+      () => press("add-labels"),
     ],
     [
       "ticket.comment",
@@ -597,6 +613,68 @@ describe.skipIf(!ON)("the tree layout", () => {
     xdotool("key", "Escape");
     await closed();
     expect(shell.typed()).toBe("");
+  }, 60_000);
+
+  test("a pinned project and the switch that shows only these stay over a restart", async () => {
+    const pins = () => readShared(win.home)["bakers.pins"] ?? [];
+    const only = () => readShared(win.home)["bakers.pinnedOnly"] === true;
+    /** Pin project or Unpin project, by the mouse in the project's Actions. */
+    const pin = async () => {
+      await openProject();
+      run("bakers.menu");
+      await until("the menu", () => overlays().includes("bakers"));
+      await press("pick-2");
+      await until("the menu to close", () => !overlays().includes("bakers"));
+    };
+    await pin();
+    await until("the pin", () => (pins() as string[]).includes(server.project));
+    await press("tree/pinned");
+    await until("the switch", only);
+    await close();
+    await start();
+    expect([pins(), only()]).toEqual([[server.project], true]);
+    expect(Object.keys(await boxes("tree/pinned", `fold-${server.project}`))).toContain(
+      `fold-${server.project}`,
+    );
+    await press("tree/pinned");
+    await until("the switch to be off", () => !only());
+    await pin();
+    await until("no pin", () => (pins() as string[]).length === 0);
+  }, 60_000);
+
+  test("the estimate is typed in Properties: by keyboard it is saved, by mouse Esc drops it", async () => {
+    const estimate = async () => (await attributesOf(server, tickets[0])).time_estimate || null;
+    const before = await estimate();
+    await openTicket(tickets[0]);
+    await Bun.sleep(700); // a width follows what is in front within a tick
+    await press("side/properties");
+    await press("prop-time_logged"); // only read: the tab has the keyboard
+    for (let i = 0; i < 7; i++) xdotool("key", "Down");
+    const typed = async (text: string) => {
+      xdotool("key", "ctrl+a");
+      type(text);
+      await Bun.sleep(300);
+    };
+    xdotool("key", "Return");
+    await Bun.sleep(500);
+    await typed("6h 30m");
+    xdotool("key", "Return");
+    await waitFor(async () => (await estimate()) === 23400 || null, 15_000, "the estimate");
+    await Bun.sleep(1000);
+
+    await press("value-time_estimate");
+    await Bun.sleep(300);
+    await typed("3h xe"); // X and E are keys of the ticket
+    xdotool("key", "Escape");
+    await Bun.sleep(1500);
+    expect(overlays()).toEqual([]);
+    expect(await estimate()).toBe(23400);
+    // the tab has the keyboard again: the mark is still there, and Enter goes into the field
+    xdotool("key", "Return");
+    await Bun.sleep(500);
+    await typed(before ? `${Math.round(before / 60)}m` : " ");
+    xdotool("key", "Return");
+    await waitFor(async () => (await estimate()) === before || null, 15_000, "the old estimate");
   }, 60_000);
 
   test("Files and Changes are in the bar only while a space's terminals are in front", async () => {
@@ -1740,12 +1818,19 @@ describe.skipIf(!ON)("the tree layout", () => {
 
   test("nothing in the tree's head or the sidebar's tabs is cut off", async () => {
     await openTicket(tickets[0]);
+    run("bakers.my-runs"); // a filter that is on has its button there
+    await until(
+      "the filter",
+      () => (readShared(win.home)["bakers.filter"] as any)?.myRuns === true,
+    );
     for (const width of [1440, 1100]) {
       await fit({ ...SIZE, width });
       const b = await boxes();
       for (const name of [
         "tree/search",
         "tree/filter",
+        "tree/pinned",
+        "tree/active",
         `new-${server.project}`,
         "side/run",
         "side/properties",
@@ -1755,6 +1840,8 @@ describe.skipIf(!ON)("the tree layout", () => {
       expect(cutOff(b)).toEqual([]);
       expect(b["tree/search"].width).toBeGreaterThan(100);
     }
+    run("bakers.my-runs");
+    await until("no filter", () => (readShared(win.home)["bakers.filter"] as any)?.myRuns !== true);
     await fit();
   }, 40_000);
 

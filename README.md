@@ -21,11 +21,13 @@ repository, commands, store, lists, view modes, forms, operations, views, compon
 
 ## The tree
 
-Each project shows the number of its open tickets and, after a green dot, how many of them have an active run.
+Each project shows the number of its open tickets and, after a green dot, how many of them have an active run on
+one of your runners. A click on the dot, or `M` with the keys in that project, unfolds it and leaves only these
+tickets; another one shows all again. It goes off by itself when your last run there ends, and with a restart.
 The arrow beside its name unfolds it, and it stays unfolded over a restart; a click on the row opens the
 project. `+` makes a new ticket in that project; it stands at an unfolded project, and at another one under the
 pointer or with the keys on it. `N` does the same for the row the keys are on. A ticket's row has its identifier
-and its title, and while a run is active the mark of what it does. The pointer on the mark says more:
+and its title, the newest ticket stands on top, and while a run is active the mark of what it does. The pointer on the mark says more:
 
 | mark | the run |
 |---|---|
@@ -41,14 +43,20 @@ The same marks stand in the ticket's header, on a project's tabs Runs and Thread
 A project without open tickets is found by the search only. So is an epic: it holds other tickets and is no row
 of its own. The project's *Overview*, the search, the filter *Type: epic* and cmd-K lead to it.
 
+The row above the projects has their number. *Pin project* in a project's Actions marks it with a pin, and the
+pin button in that row, or *Pinned projects only, on or off* in cmd-K, leaves only the pinned ones; the search still looks
+in all. Both stay over a restart, on this computer.
+
 - **Search** (`/`) looks in the tickets' identifiers and titles and in the projects' names, keys and
   workspaces.
 - **Filter** (`F`, or *Filter projects and tickets...* in cmd-K) opens in two steps: State, Label, Type, Mine, My runs or Project, then its values, with a search for
-  labels, types and projects. Project offers the projects with open tickets and takes one at a time; it
+  labels, types and projects. State takes several values. Project offers the projects with open tickets and takes one at a time; it
   narrows the tree only. My runs leaves the tickets with an active run on one of your runners; *My runs on or off*
-  in cmd-K does the same. The button shows how many kinds are on. Choosing a value again lets go of it (for
-  State: *Open*); *Clear* removes all. The state *Recently
+  in cmd-K does the same. Choosing a value again lets go of it (for State: *Open*). The state *Recently
   closed* lists the closed tickets, read page by page.
+- **The filters that are on** stand in the row above the projects: *1 active filter*. A click on it, `shift-F` or
+  *Active filters...* in cmd-K lists them: `×` or Delete takes one away, *Clear all* every one, and a click or Enter
+  opens its values.
 
 A search or a filter leaves what matches and its projects. It folds and unfolds
 nothing: a folded project shows how many of its tickets match, and what you fold meanwhile stays so. What is
@@ -142,7 +150,9 @@ beside it, half and half:
   and a line above them says so; *Copy* takes the whole log, without color codes. The log is read when the run is
   unfolded; if that fails, *Retry* stands there. Only an admin, the runner's owner and whoever may edit the ticket
   may read it: everybody else sees that they may not.
-- **Properties:** its fields, its run and its code; a click on a value that can be chosen opens its picker.
+- **Properties:** its fields, what blocks it and what it blocks, its run and its code. What stands in a frame can be
+  changed: one with an arrow is chosen from a list, the estimate is typed, and a round `+` adds a label or a
+  blocking ticket. What has no frame is only read. A click on a related ticket opens it.
 - **Comments:** all of them, by their first line; a click opens the whole text.
 
 While the ticket is open, cmd-K has *Spaces...*, see [Spaces](#spaces).
@@ -330,12 +340,13 @@ Good to know:
 | cmd-shift-O | Go to ticket |
 | cmd-shift-N | New ticket |
 | cmd-K | Actions of the ticket in front, the bakers commands, and Herdr's spaces and their tabs |
-| Tree | Up/Down open the row above or below in the dashed tab, Right unfolds and Left folds a project (from a ticket, Left goes to its project), Enter keeps the tab, `/` search (there Left and Right fold once Up or Down went to a row), Esc clears it, F filter (Up/Down, Enter or Right goes in, Left back, Esc closes), N new ticket, R refresh |
+| Tree | Up/Down open the row above or below in the dashed tab, Right unfolds and Left folds a project (from a ticket, Left goes to its project), Enter keeps the tab, `/` search (there Left and Right fold once Up or Down went to a row), Esc clears it, F filter (Up/Down, Enter or Right goes in, Left back, Esc closes), shift-F the filters that are on (Delete takes one away, Enter opens its values), M only the tickets with your active runs in this project, or all, N new ticket, R refresh |
 | Active runs (once clicked into) | Up/Down select a run, Enter opens its terminal in the overlay |
 | Overlay with a terminal | Esc closes it; *Send Esc* in its bar sends Esc to the agent |
 | Project (once clicked into) | R reads the project again, D next tab (Conversation, Overview), A its Actions |
 | Tab Threads (once clicked into) | Up/Down move through headings and rows, Enter opens or closes a group or opens the thread's terminal, Left closes and Right opens a group, `.` opens the thread's menu, and the project's keys |
 | Ticket (once clicked into) | T next tab (Run, Properties, Comments), D next tab of its text (Description, Plan, Summary, Testing), A its Actions, G shows the agent and focuses its run, E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, R moves the run. Restart runs... is in Actions and cmd-K |
+| Tab Properties (once clicked into) | Up/Down move through what can be changed or opened, Enter opens it; in the estimate Enter saves and Esc drops what was typed; and the ticket's keys |
 
 Every change of
 state, freeze, move, cancel, restart or edit asks first; Esc writes nothing.
@@ -347,25 +358,26 @@ terminal had the keyboard last: Herdr reports no change then. cmd-K or *Show* un
 
 The ticket places its content where the web ticket page does: the canvas zones
 (Description with the Acceptance criteria, Plan, Summary) in the middle, one tab at a time, the
-inspector in the tab Properties, one field per line in three parts (without a heading, Run, Code). The web's placement is a copy of
+inspector in the tab Properties, one field per line in four parts (without a heading, Relations, Run, Code). The web's placement is a copy of
 bakers-build `next` 5b8874c1 (`tests/fixtures/web-placement.ts`): herdr-app cannot read
 bakers-build in CI, so a later web redesign passes here until that copy is refreshed. Herdr has no
 hover and works by keyboard: D moves to the next tab of the text, as a click on it does, A opens the
 Actions menu, and T moves to the next tab beside the ticket, since Tab moves Herdr's focus. The ticket's actions follow the web's order and keys (E, X, F, Y),
 except Restart runs..., which has no key because R stays Move to...; the panel's own actions
-come after the web's. No text is edited in the mod: title, description and every comment are read-only. The
-rows under Properties are chosen, never typed: a click on Assignee, Reviewers, Type, Priority,
-Labels, Runner or Recipe opens its picker (Up, Down, Enter, Esc), and each pick is saved at once;
-a list field (Reviewers, Labels) toggles and stays open. The field then says Saved, or the server's
-reason, for ten seconds. Runner, Type and Recipe have no clear row: the bakers tools cannot empty
-them. The Labels picker offers the workspace's labels and makes no new one. Estimate and the parent
-are changed in Edit... (the estimate reads 4 (hours), 4:30 or 8h 30m, an empty one clears it); the
-other rows are only read. Blocked by... in cmd-K opens its picker, and a refused save of it is a
-message, since it has no row. These rows are not reached by keyboard: Herdr's panel has no focus per row,
-so a click opens them (the tab Threads moves a mark of its own instead). Before a save the ticket is read again: when the field changed meanwhile,
+come after the web's. No text is edited in the mod: title, description and every comment are read-only.
+Under Properties a frame marks what can be changed: a click on Assignee, Reviewers, Type, Priority or
+Epic, or on the `+` at Labels and Blocked by, opens its picker (Up, Down, Enter, Esc), and each pick is saved at once;
+a list field (Reviewers, Labels, Blocked by) toggles and stays open. The field then says Saved, or the server's
+reason, for ten seconds. Type has no clear row: the bakers tools cannot empty
+it. The Labels picker offers the workspace's labels and makes no new one. Epic offers the project's open epics, and
+with a text typed any open ticket of it. Estimate is typed in its row: it reads 4 (hours), 4:30 or 8h 30m, an empty one
+clears it, Enter or leaving the field saves, Esc drops. Runner changes in Move to..., Recipe in Edit...; the
+other rows are only read. Blocked by... in cmd-K opens its picker too; a refused save is a
+message while its row is not on screen. Herdr's panel has no focus per row, so the tab moves a mark of its own with Up
+and Down, and Enter opens the row, as in the tab Threads. Before a save the ticket is read again: when the field changed meanwhile,
 nothing is written and the field says so, showing the new value. This is a read, then a write, not
 one atomic step: a change landing between the two is still overwritten. Of a closed ticket only the
-estimate can be changed, in Edit..., once it is done or cancelled, as the server takes it; its rows
+estimate can be changed, once it is done or cancelled, as the server takes it; its rows
 say why they are read-only.
 
 Every other difference, one line each (`tests/ticket/placement.test.ts` fails on one that is
@@ -391,7 +403,7 @@ missing here or no longer true):
 - `run:agent` — the panel's own: the agent of the active run and since when it runs or needs somebody
 - `run:recipe` — see `properties:recipe`
 - `run:frozen` — the web has it in its header
-- `relations:parent-id` — see `properties:parent-id`; it changes in *Edit...*
+- `relations:parent-id` — see `properties:parent-id`
 - `relations:blocks` — the panel's own: the tickets this one blocks
 - `relations:origin` — *Open origin* in cmd-K; it is set on the web
 - `property-rows:assignee-user-id-reviewers` — one property per line: Assignee and Reviewers do not share a row

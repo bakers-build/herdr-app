@@ -361,18 +361,18 @@ exports[`project.properties with environments 1`] = `
 "v_flex bg("surface") font_family("Spline Sans") font_weight(400) id("project-properties") line_height(1.3846153846153846) min_h(0) on_key_down("[fn]") on_mouse_down:left("left", "[fn]") size_full() text_color("foreground") text_size(13) track_focus({"focus":"[fn]","focused":false})
   v_flex flex_1() id("project-properties-scroll") min_h(0) overflow_y_scrollbar() p(8)
     v_flex flex_none() gap(4) id("project-properties-content")
-      h_flex flex_none() gap(8) id("prop-repository") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-        div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+      h_flex flex_none() gap(8) id("prop-repository") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+        h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
           "Repository"
         v_flex flex_1() gap(2) min_w(0)
-          h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-repository") items_center() min_w(0) pl(8)
+          h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-repository") items_center() min_h(28) min_w(0) pl(8)
             div font_family("Spline Sans Mono") font_weight(400) line_height(1.3333333333333333) text_size(12)
               "git@git.example:acme/shop.git"
-      h_flex flex_none() gap(8) id("prop-branch") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-        div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+      h_flex flex_none() gap(8) id("prop-branch") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+        h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
           "Default branch"
         v_flex flex_1() gap(2) min_w(0)
-          h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-branch") items_center() min_w(0) pl(8)
+          h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-branch") items_center() min_h(28) min_w(0) pl(8)
             div font_family("Spline Sans Mono") font_weight(400) line_height(1.3333333333333333) text_size(12)
               "main"
       div flex_none() font_family("Spline Sans") font_weight(600) id("part-environments") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
@@ -399,17 +399,17 @@ exports[`project.properties without environments and repository 1`] = `
 "v_flex bg("surface") font_family("Spline Sans") font_weight(400) id("project-properties") line_height(1.3846153846153846) min_h(0) on_key_down("[fn]") on_mouse_down:left("left", "[fn]") size_full() text_color("foreground") text_size(13) track_focus({"focus":"[fn]","focused":false})
   v_flex flex_1() id("project-properties-scroll") min_h(0) overflow_y_scrollbar() p(8)
     v_flex flex_none() gap(4) id("project-properties-content")
-      h_flex flex_none() gap(8) id("prop-repository") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-        div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+      h_flex flex_none() gap(8) id("prop-repository") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+        h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
           "Repository"
         v_flex flex_1() gap(2) min_w(0)
-          h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-repository") items_center() min_w(0) pl(8) text_color("muted")
+          h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-repository") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
             "None"
-      h_flex flex_none() gap(8) id("prop-branch") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-        div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+      h_flex flex_none() gap(8) id("prop-branch") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+        h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
           "Default branch"
         v_flex flex_1() gap(2) min_w(0)
-          h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-branch") items_center() min_w(0) pl(8) text_color("muted")
+          h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-branch") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
             "None"
       div flex_none() font_family("Spline Sans") font_weight(600) id("part-environments") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
         "Environments"
@@ -3137,8 +3137,8 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 2`] = `
 exports[`the tabs beside a ticket, filled, unfolded and with a note 3`] = `
 "v_flex bg("surface") font_family("Spline Sans") font_weight(400) id("side-properties") line_height(1.3846153846153846) min_h(0) on_key_down("[fn]") on_mouse_down:left("left", "[fn]") size_full() text_color("foreground") text_size(13) track_focus({"focus":"[fn]","focused":false})
   v_flex flex_1() gap(4) id("properties-scroll") min_h(0) overflow_y_scrollbar() p(8) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
-    h_flex flex_none() gap(8) id("prop-assignee_user_id") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-assignee_user_id") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Assignee"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-assignee_user_id") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) text_color("muted") w_full()
@@ -3147,8 +3147,8 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 3`] = `
               "Select"
           div flex_none() id("open-assignee_user_id") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-reviewers") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-reviewers") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Reviewers"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-reviewers") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) text_color("muted") w_full()
@@ -3157,8 +3157,8 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 3`] = `
               "Select"
           div flex_none() id("open-reviewers") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-ticket_type") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-ticket_type") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Type"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-ticket_type") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) tooltip("bug") w_full()
@@ -3167,8 +3167,8 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 3`] = `
               "bug"
           div flex_none() id("open-ticket_type") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-priority") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-priority") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Priority"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-priority") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) tooltip("Medium") w_full()
@@ -3177,11 +3177,11 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 3`] = `
               "Medium"
           div flex_none() id("open-priority") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-labels") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-labels") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Labels"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex flex_wrap() gap(8) id("value-labels") items_center() min_w(0)
+        h_flex flex_wrap() gap(8) id("value-labels") items_center() min_h(28) min_w(0)
           h_flex bg("raised") border(1) border_color("border") font_family("Spline Sans") font_weight(600) h(22) id("chip-Question") items_center() line_height(1.2727272727272727) max_w_full() min_w(0) px(8) rounded_full() text_size(11) tooltip("Question")
             div min_w(0) truncate()
               "Question"
@@ -3190,8 +3190,8 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 3`] = `
               "checkout"
           h_flex accessibility_label("Add label") bg("surface") border(1) border_color("border") cursor_pointer() flex_none() hover{bg("hover")} id("add-labels") items_center() justify_center() on_click("[fn]") rounded_full() size(22) text_color("muted") tooltip("Add label")
             svg["mods/bakers/ui/icons/plus.svg"] size(12)
-    h_flex flex_none() gap(8) id("prop-parent_id") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-parent_id") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Epic"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-parent_id") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) text_color("muted") w_full()
@@ -3200,80 +3200,80 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 3`] = `
               "Select"
           div flex_none() id("open-parent_id") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-time_estimate") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-time_estimate") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Estimate"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_text() gap(8) h(28) id("value-time_estimate") items_center() min_w(0) on_mouse_down:left("left", "[fn]") px(8) rounded(7) w_full()
           Input[{"focused":false,"handlers":{"blur":"[fn]","focus":"[fn]","submit":"[fn]"},"placeholder":"Set estimate","text":"8h"}] w_full()
-    h_flex flex_none() gap(8) id("prop-time_logged") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-time_logged") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Spent"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-time_logged") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-time_logged") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-relations") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Relations"
-    h_flex flex_none() gap(8) id("prop-blocked_by") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-blocked_by") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Blocked by"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocked_by") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocked_by") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
           h_flex accessibility_label("Add a ticket that blocks this one") bg("surface") border(1) border_color("border") cursor_pointer() flex_none() hover{bg("hover")} id("add-blocked_by") items_center() justify_center() on_click("[fn]") rounded_full() size(22) text_color("muted") tooltip("Add a ticket that blocks this one")
             svg["mods/bakers/ui/icons/plus.svg"] size(12)
-    h_flex flex_none() gap(8) id("prop-blocks") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-blocks") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Blocks"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocks") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocks") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-run") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Run"
-    h_flex flex_none() gap(8) id("prop-conductor_id") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-conductor_id") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Runner"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-conductor_id") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-conductor_id") items_center() min_h(28) min_w(0) pl(8)
           "studio-mac runner"
           div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12)
             "online"
-    h_flex flex_none() gap(8) id("prop-agent") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-agent") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Agent"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-agent") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-agent") items_center() min_h(28) min_w(0) pl(8)
           "Claude Code"
           div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12)
             "35m"
           div accessibility_label("Blocked · Asked a question · 35m") flex() flex_none() h(16) id("run-dot-blocked") items_center() justify_center() relative() tooltip("Blocked · Asked a question · 35m") w(20)
             div bg("#f05a5c") flex_none() rounded_full() size(10)
-    h_flex flex_none() gap(8) id("prop-recipe") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-recipe") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Recipe"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-recipe") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-recipe") items_center() min_h(28) min_w(0) pl(8)
           "matt"
-    h_flex flex_none() gap(8) id("prop-frozen") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-frozen") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Frozen"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-frozen") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-frozen") items_center() min_h(28) min_w(0) pl(8)
           "Yes, 35m"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-code") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Code"
-    h_flex flex_none() gap(8) id("prop-branch_name") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-branch_name") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Branch"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-branch_name") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-branch_name") items_center() min_h(28) min_w(0) pl(8)
           div font_family("Spline Sans Mono") font_weight(400) line_height(1.3333333333333333) text_size(12)
             "shop-41-checkout-empty-cart"
-    h_flex flex_none() gap(8) id("prop-base_branch") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-base_branch") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Target"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-base_branch") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-base_branch") items_center() min_h(28) min_w(0) pl(8)
           div font_family("Spline Sans Mono") font_weight(400) line_height(1.3333333333333333) text_size(12)
             "main""
 `;
@@ -3353,8 +3353,8 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 5`] = `
 exports[`the tabs beside a ticket, filled, unfolded and with a note 6`] = `
 "v_flex bg("surface") font_family("Spline Sans") font_weight(400) id("side-properties") line_height(1.3846153846153846) min_h(0) on_key_down("[fn]") on_mouse_down:left("left", "[fn]") size_full() text_color("foreground") text_size(13) track_focus({"focus":"[fn]","focused":false})
   v_flex flex_1() gap(4) id("properties-scroll") min_h(0) overflow_y_scrollbar() p(8) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
-    h_flex flex_none() gap(8) id("prop-assignee_user_id") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-assignee_user_id") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Assignee"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-assignee_user_id") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) text_color("muted") w_full()
@@ -3363,8 +3363,8 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 6`] = `
               "Select"
           div flex_none() id("open-assignee_user_id") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-reviewers") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-reviewers") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Reviewers"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-reviewers") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) text_color("muted") w_full()
@@ -3373,8 +3373,8 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 6`] = `
               "Select"
           div flex_none() id("open-reviewers") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-ticket_type") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-ticket_type") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Type"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-ticket_type") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) tooltip("bug") w_full()
@@ -3383,8 +3383,8 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 6`] = `
               "bug"
           div flex_none() id("open-ticket_type") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-priority") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-priority") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Priority"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-priority") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) tooltip("Medium") w_full()
@@ -3395,11 +3395,11 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 6`] = `
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
         div font_family("Spline Sans") font_weight(400) id("note-priority") line_height(1.2727272727272727) text_color("muted") text_size(11)
           "Saved"
-    h_flex flex_none() gap(8) id("prop-labels") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-labels") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Labels"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex flex_wrap() gap(8) id("value-labels") items_center() min_w(0)
+        h_flex flex_wrap() gap(8) id("value-labels") items_center() min_h(28) min_w(0)
           h_flex bg("raised") border(1) border_color("border") font_family("Spline Sans") font_weight(600) h(22) id("chip-Question") items_center() line_height(1.2727272727272727) max_w_full() min_w(0) px(8) rounded_full() text_size(11) tooltip("Question")
             div min_w(0) truncate()
               "Question"
@@ -3408,8 +3408,8 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 6`] = `
               "checkout"
           h_flex accessibility_label("Add label") bg("surface") border(1) border_color("border") cursor_pointer() flex_none() hover{bg("hover")} id("add-labels") items_center() justify_center() on_click("[fn]") rounded_full() size(22) text_color("muted") tooltip("Add label")
             svg["mods/bakers/ui/icons/plus.svg"] size(12)
-    h_flex flex_none() gap(8) id("prop-parent_id") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-parent_id") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Epic"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-parent_id") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) text_color("muted") w_full()
@@ -3418,80 +3418,80 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 6`] = `
               "Select"
           div flex_none() id("open-parent_id") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-time_estimate") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-time_estimate") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Estimate"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_text() gap(8) h(28) id("value-time_estimate") items_center() min_w(0) on_mouse_down:left("left", "[fn]") px(8) rounded(7) w_full()
           Input[{"focused":false,"handlers":{"blur":"[fn]","focus":"[fn]","submit":"[fn]"},"placeholder":"Set estimate","text":"8h"}] w_full()
-    h_flex flex_none() gap(8) id("prop-time_logged") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-time_logged") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Spent"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-time_logged") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-time_logged") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-relations") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Relations"
-    h_flex flex_none() gap(8) id("prop-blocked_by") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-blocked_by") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Blocked by"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocked_by") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocked_by") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
           h_flex accessibility_label("Add a ticket that blocks this one") bg("surface") border(1) border_color("border") cursor_pointer() flex_none() hover{bg("hover")} id("add-blocked_by") items_center() justify_center() on_click("[fn]") rounded_full() size(22) text_color("muted") tooltip("Add a ticket that blocks this one")
             svg["mods/bakers/ui/icons/plus.svg"] size(12)
-    h_flex flex_none() gap(8) id("prop-blocks") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-blocks") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Blocks"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocks") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocks") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-run") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Run"
-    h_flex flex_none() gap(8) id("prop-conductor_id") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-conductor_id") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Runner"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-conductor_id") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-conductor_id") items_center() min_h(28) min_w(0) pl(8)
           "studio-mac runner"
           div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12)
             "online"
-    h_flex flex_none() gap(8) id("prop-agent") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-agent") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Agent"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-agent") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-agent") items_center() min_h(28) min_w(0) pl(8)
           "Claude Code"
           div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12)
             "35m"
           div accessibility_label("Blocked · Asked a question · 35m") flex() flex_none() h(16) id("run-dot-blocked") items_center() justify_center() relative() tooltip("Blocked · Asked a question · 35m") w(20)
             div bg("#f05a5c") flex_none() rounded_full() size(10)
-    h_flex flex_none() gap(8) id("prop-recipe") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-recipe") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Recipe"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-recipe") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-recipe") items_center() min_h(28) min_w(0) pl(8)
           "matt"
-    h_flex flex_none() gap(8) id("prop-frozen") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-frozen") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Frozen"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-frozen") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-frozen") items_center() min_h(28) min_w(0) pl(8)
           "Yes, 35m"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-code") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Code"
-    h_flex flex_none() gap(8) id("prop-branch_name") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-branch_name") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Branch"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-branch_name") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-branch_name") items_center() min_h(28) min_w(0) pl(8)
           div font_family("Spline Sans Mono") font_weight(400) line_height(1.3333333333333333) text_size(12)
             "shop-41-checkout-empty-cart"
-    h_flex flex_none() gap(8) id("prop-base_branch") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-base_branch") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Target"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-base_branch") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-base_branch") items_center() min_h(28) min_w(0) pl(8)
           div font_family("Spline Sans Mono") font_weight(400) line_height(1.3333333333333333) text_size(12)
             "main""
 `;
@@ -3499,8 +3499,8 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 6`] = `
 exports[`the tabs beside a ticket, filled, unfolded and with a note 7`] = `
 "v_flex bg("surface") font_family("Spline Sans") font_weight(400) id("side-properties") line_height(1.3846153846153846) min_h(0) on_key_down("[fn]") on_mouse_down:left("left", "[fn]") size_full() text_color("foreground") text_size(13) track_focus({"focus":"[fn]","focused":false})
   v_flex flex_1() gap(4) id("properties-scroll") min_h(0) overflow_y_scrollbar() p(8) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
-    h_flex flex_none() gap(8) id("prop-assignee_user_id") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-assignee_user_id") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Assignee"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-assignee_user_id") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) text_color("muted") w_full()
@@ -3509,8 +3509,8 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 7`] = `
               "Select"
           div flex_none() id("open-assignee_user_id") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-reviewers") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-reviewers") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Reviewers"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-reviewers") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) text_color("muted") w_full()
@@ -3519,8 +3519,8 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 7`] = `
               "Select"
           div flex_none() id("open-reviewers") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-ticket_type") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-ticket_type") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Type"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-ticket_type") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) tooltip("bug") w_full()
@@ -3529,8 +3529,8 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 7`] = `
               "bug"
           div flex_none() id("open-ticket_type") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-priority") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-priority") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Priority"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-priority") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) tooltip("Medium") w_full()
@@ -3541,11 +3541,11 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 7`] = `
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
         div font_family("Spline Sans") font_weight(400) id("note-priority") line_height(1.2727272727272727) text_color("blocked") text_size(11)
           "Refused"
-    h_flex flex_none() gap(8) id("prop-labels") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-labels") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Labels"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex flex_wrap() gap(8) id("value-labels") items_center() min_w(0)
+        h_flex flex_wrap() gap(8) id("value-labels") items_center() min_h(28) min_w(0)
           h_flex bg("raised") border(1) border_color("border") font_family("Spline Sans") font_weight(600) h(22) id("chip-Question") items_center() line_height(1.2727272727272727) max_w_full() min_w(0) px(8) rounded_full() text_size(11) tooltip("Question")
             div min_w(0) truncate()
               "Question"
@@ -3554,8 +3554,8 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 7`] = `
               "checkout"
           h_flex accessibility_label("Add label") bg("surface") border(1) border_color("border") cursor_pointer() flex_none() hover{bg("hover")} id("add-labels") items_center() justify_center() on_click("[fn]") rounded_full() size(22) text_color("muted") tooltip("Add label")
             svg["mods/bakers/ui/icons/plus.svg"] size(12)
-    h_flex flex_none() gap(8) id("prop-parent_id") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-parent_id") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Epic"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-parent_id") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) text_color("muted") w_full()
@@ -3564,80 +3564,80 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 7`] = `
               "Select"
           div flex_none() id("open-parent_id") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-time_estimate") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-time_estimate") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Estimate"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_text() gap(8) h(28) id("value-time_estimate") items_center() min_w(0) on_mouse_down:left("left", "[fn]") px(8) rounded(7) w_full()
           Input[{"focused":false,"handlers":{"blur":"[fn]","focus":"[fn]","submit":"[fn]"},"placeholder":"Set estimate","text":"8h"}] w_full()
-    h_flex flex_none() gap(8) id("prop-time_logged") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-time_logged") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Spent"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-time_logged") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-time_logged") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-relations") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Relations"
-    h_flex flex_none() gap(8) id("prop-blocked_by") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-blocked_by") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Blocked by"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocked_by") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocked_by") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
           h_flex accessibility_label("Add a ticket that blocks this one") bg("surface") border(1) border_color("border") cursor_pointer() flex_none() hover{bg("hover")} id("add-blocked_by") items_center() justify_center() on_click("[fn]") rounded_full() size(22) text_color("muted") tooltip("Add a ticket that blocks this one")
             svg["mods/bakers/ui/icons/plus.svg"] size(12)
-    h_flex flex_none() gap(8) id("prop-blocks") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-blocks") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Blocks"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocks") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocks") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-run") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Run"
-    h_flex flex_none() gap(8) id("prop-conductor_id") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-conductor_id") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Runner"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-conductor_id") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-conductor_id") items_center() min_h(28) min_w(0) pl(8)
           "studio-mac runner"
           div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12)
             "online"
-    h_flex flex_none() gap(8) id("prop-agent") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-agent") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Agent"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-agent") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-agent") items_center() min_h(28) min_w(0) pl(8)
           "Claude Code"
           div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12)
             "35m"
           div accessibility_label("Blocked · Asked a question · 35m") flex() flex_none() h(16) id("run-dot-blocked") items_center() justify_center() relative() tooltip("Blocked · Asked a question · 35m") w(20)
             div bg("#f05a5c") flex_none() rounded_full() size(10)
-    h_flex flex_none() gap(8) id("prop-recipe") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-recipe") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Recipe"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-recipe") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-recipe") items_center() min_h(28) min_w(0) pl(8)
           "matt"
-    h_flex flex_none() gap(8) id("prop-frozen") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-frozen") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Frozen"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-frozen") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-frozen") items_center() min_h(28) min_w(0) pl(8)
           "Yes, 35m"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-code") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Code"
-    h_flex flex_none() gap(8) id("prop-branch_name") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-branch_name") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Branch"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-branch_name") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-branch_name") items_center() min_h(28) min_w(0) pl(8)
           div font_family("Spline Sans Mono") font_weight(400) line_height(1.3333333333333333) text_size(12)
             "shop-41-checkout-empty-cart"
-    h_flex flex_none() gap(8) id("prop-base_branch") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-base_branch") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Target"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-base_branch") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-base_branch") items_center() min_h(28) min_w(0) pl(8)
           div font_family("Spline Sans Mono") font_weight(400) line_height(1.3333333333333333) text_size(12)
             "main""
 `;
@@ -3679,8 +3679,8 @@ exports[`the tabs beside a ticket: a run that is not here, several runs 2`] = `
 exports[`the tabs beside a ticket: a run that is not here, several runs 3`] = `
 "v_flex bg("surface") font_family("Spline Sans") font_weight(400) id("side-properties") line_height(1.3846153846153846) min_h(0) on_key_down("[fn]") on_mouse_down:left("left", "[fn]") size_full() text_color("foreground") text_size(13) track_focus({"focus":"[fn]","focused":false})
   v_flex flex_1() gap(4) id("properties-scroll") min_h(0) overflow_y_scrollbar() p(8) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
-    h_flex flex_none() gap(8) id("prop-assignee_user_id") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-assignee_user_id") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Assignee"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-assignee_user_id") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) text_color("muted") w_full()
@@ -3689,8 +3689,8 @@ exports[`the tabs beside a ticket: a run that is not here, several runs 3`] = `
               "Select"
           div flex_none() id("open-assignee_user_id") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-reviewers") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-reviewers") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Reviewers"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-reviewers") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) text_color("muted") w_full()
@@ -3699,8 +3699,8 @@ exports[`the tabs beside a ticket: a run that is not here, several runs 3`] = `
               "Select"
           div flex_none() id("open-reviewers") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-ticket_type") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-ticket_type") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Type"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-ticket_type") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) text_color("muted") w_full()
@@ -3709,8 +3709,8 @@ exports[`the tabs beside a ticket: a run that is not here, several runs 3`] = `
               "Select"
           div flex_none() id("open-ticket_type") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-priority") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-priority") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Priority"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-priority") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) text_color("muted") w_full()
@@ -3719,18 +3719,18 @@ exports[`the tabs beside a ticket: a run that is not here, several runs 3`] = `
               "Select"
           div flex_none() id("open-priority") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-labels") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-labels") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Labels"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex flex_wrap() gap(8) id("value-labels") items_center() min_w(0)
+        h_flex flex_wrap() gap(8) id("value-labels") items_center() min_h(28) min_w(0)
           h_flex bg("raised") border(1) border_color("border") font_family("Spline Sans") font_weight(600) h(22) id("chip-ui") items_center() line_height(1.2727272727272727) max_w_full() min_w(0) px(8) rounded_full() text_size(11) tooltip("ui")
             div min_w(0) truncate()
               "ui"
           h_flex accessibility_label("Add label") bg("surface") border(1) border_color("border") cursor_pointer() flex_none() hover{bg("hover")} id("add-labels") items_center() justify_center() on_click("[fn]") rounded_full() size(22) text_color("muted") tooltip("Add label")
             svg["mods/bakers/ui/icons/plus.svg"] size(12)
-    h_flex flex_none() gap(8) id("prop-parent_id") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-parent_id") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Epic"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-parent_id") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) text_color("muted") w_full()
@@ -3739,77 +3739,77 @@ exports[`the tabs beside a ticket: a run that is not here, several runs 3`] = `
               "Select"
           div flex_none() id("open-parent_id") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-time_estimate") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-time_estimate") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Estimate"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_text() gap(8) h(28) id("value-time_estimate") items_center() min_w(0) on_mouse_down:left("left", "[fn]") px(8) rounded(7) w_full()
           Input[{"focused":false,"handlers":{"blur":"[fn]","focus":"[fn]","submit":"[fn]"},"placeholder":"Set estimate","text":""}] w_full()
-    h_flex flex_none() gap(8) id("prop-time_logged") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-time_logged") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Spent"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-time_logged") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-time_logged") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-relations") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Relations"
-    h_flex flex_none() gap(8) id("prop-blocked_by") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-blocked_by") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Blocked by"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocked_by") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocked_by") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
           h_flex accessibility_label("Add a ticket that blocks this one") bg("surface") border(1) border_color("border") cursor_pointer() flex_none() hover{bg("hover")} id("add-blocked_by") items_center() justify_center() on_click("[fn]") rounded_full() size(22) text_color("muted") tooltip("Add a ticket that blocks this one")
             svg["mods/bakers/ui/icons/plus.svg"] size(12)
-    h_flex flex_none() gap(8) id("prop-blocks") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-blocks") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Blocks"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocks") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocks") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-run") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Run"
-    h_flex flex_none() gap(8) id("prop-conductor_id") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-conductor_id") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Runner"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-conductor_id") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-conductor_id") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
-    h_flex flex_none() gap(8) id("prop-agent") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-agent") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Agent"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-agent") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-agent") items_center() min_h(28) min_w(0) pl(8)
           "Claude Code"
           div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12)
             "1h"
           div accessibility_label("Unknown · The run is on studio-mac, which Herdr is not connected to") flex() flex_none() h(16) id("run-dot-unknown") items_center() justify_center() relative() tooltip("Unknown · The run is on studio-mac, which Herdr is not connected to") w(20)
             div border(2) border_color("muted") flex_none() rounded_full() size(10)
-    h_flex flex_none() gap(8) id("prop-recipe") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-recipe") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Recipe"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-recipe") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-recipe") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
-    h_flex flex_none() gap(8) id("prop-frozen") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-frozen") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Frozen"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-frozen") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-frozen") items_center() min_h(28) min_w(0) pl(8)
           "No"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-code") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Code"
-    h_flex flex_none() gap(8) id("prop-branch_name") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-branch_name") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Branch"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-branch_name") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-branch_name") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
-    h_flex flex_none() gap(8) id("prop-base_branch") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-base_branch") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Target"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-base_branch") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-base_branch") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None""
 `;
 
@@ -4137,8 +4137,8 @@ exports[`the tabs beside a ticket: empty, failed, loading, without a ticket 8`] 
 exports[`the tabs beside a ticket: empty, failed, loading, without a ticket 9`] = `
 "v_flex bg("surface") font_family("Spline Sans") font_weight(400) id("side-properties") line_height(1.3846153846153846) min_h(0) on_key_down("[fn]") on_mouse_down:left("left", "[fn]") size_full() text_color("foreground") text_size(13) track_focus({"focus":"[fn]","focused":false})
   v_flex flex_1() gap(4) id("properties-scroll") min_h(0) overflow_y_scrollbar() p(8) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
-    h_flex flex_none() gap(8) id("prop-assignee_user_id") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-assignee_user_id") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Assignee"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-assignee_user_id") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) text_color("muted") w_full()
@@ -4147,8 +4147,8 @@ exports[`the tabs beside a ticket: empty, failed, loading, without a ticket 9`] 
               "Select"
           div flex_none() id("open-assignee_user_id") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-reviewers") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-reviewers") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Reviewers"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-reviewers") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) text_color("muted") w_full()
@@ -4157,8 +4157,8 @@ exports[`the tabs beside a ticket: empty, failed, loading, without a ticket 9`] 
               "Select"
           div flex_none() id("open-reviewers") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-ticket_type") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-ticket_type") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Type"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-ticket_type") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) text_color("muted") w_full()
@@ -4167,8 +4167,8 @@ exports[`the tabs beside a ticket: empty, failed, loading, without a ticket 9`] 
               "Select"
           div flex_none() id("open-ticket_type") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-priority") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-priority") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Priority"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-priority") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) text_color("muted") w_full()
@@ -4177,16 +4177,16 @@ exports[`the tabs beside a ticket: empty, failed, loading, without a ticket 9`] 
               "Select"
           div flex_none() id("open-priority") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-labels") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-labels") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Labels"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-labels") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-labels") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
           h_flex accessibility_label("Add label") bg("surface") border(1) border_color("border") cursor_pointer() flex_none() hover{bg("hover")} id("add-labels") items_center() justify_center() on_click("[fn]") rounded_full() size(22) text_color("muted") tooltip("Add label")
             svg["mods/bakers/ui/icons/plus.svg"] size(12)
-    h_flex flex_none() gap(8) id("prop-parent_id") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-parent_id") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Epic"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-parent_id") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) text_color("muted") w_full()
@@ -4195,73 +4195,73 @@ exports[`the tabs beside a ticket: empty, failed, loading, without a ticket 9`] 
               "Select"
           div flex_none() id("open-parent_id") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-time_estimate") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-time_estimate") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Estimate"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_text() gap(8) h(28) id("value-time_estimate") items_center() min_w(0) on_mouse_down:left("left", "[fn]") px(8) rounded(7) w_full()
           Input[{"focused":false,"handlers":{"blur":"[fn]","focus":"[fn]","submit":"[fn]"},"placeholder":"Set estimate","text":""}] w_full()
-    h_flex flex_none() gap(8) id("prop-time_logged") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-time_logged") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Spent"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-time_logged") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-time_logged") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-relations") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Relations"
-    h_flex flex_none() gap(8) id("prop-blocked_by") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-blocked_by") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Blocked by"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocked_by") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocked_by") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
           h_flex accessibility_label("Add a ticket that blocks this one") bg("surface") border(1) border_color("border") cursor_pointer() flex_none() hover{bg("hover")} id("add-blocked_by") items_center() justify_center() on_click("[fn]") rounded_full() size(22) text_color("muted") tooltip("Add a ticket that blocks this one")
             svg["mods/bakers/ui/icons/plus.svg"] size(12)
-    h_flex flex_none() gap(8) id("prop-blocks") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-blocks") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Blocks"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocks") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocks") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-run") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Run"
-    h_flex flex_none() gap(8) id("prop-conductor_id") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-conductor_id") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Runner"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-conductor_id") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-conductor_id") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
-    h_flex flex_none() gap(8) id("prop-agent") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-agent") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Agent"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-agent") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-agent") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
-    h_flex flex_none() gap(8) id("prop-recipe") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-recipe") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Recipe"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-recipe") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-recipe") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
-    h_flex flex_none() gap(8) id("prop-frozen") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-frozen") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Frozen"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-frozen") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-frozen") items_center() min_h(28) min_w(0) pl(8)
           "No"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-code") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Code"
-    h_flex flex_none() gap(8) id("prop-branch_name") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-branch_name") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Branch"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-branch_name") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-branch_name") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
-    h_flex flex_none() gap(8) id("prop-base_branch") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-base_branch") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Target"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-base_branch") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-base_branch") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None""
 `;
 
@@ -4289,8 +4289,8 @@ exports[`the tabs beside a ticket: empty, failed, loading, without a ticket 12`]
 exports[`ticket.properties with everything set 1`] = `
 "v_flex bg("surface") font_family("Spline Sans") font_weight(400) id("side-properties") line_height(1.3846153846153846) min_h(0) on_key_down("[fn]") on_mouse_down:left("left", "[fn]") size_full() text_color("foreground") text_size(13) track_focus({"focus":"[fn]","focused":false})
   v_flex flex_1() gap(4) id("properties-scroll") min_h(0) overflow_y_scrollbar() p(8) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
-    h_flex flex_none() gap(8) id("prop-assignee_user_id") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-assignee_user_id") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Assignee"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-assignee_user_id") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) tooltip("Pascal Glass") w_full()
@@ -4299,8 +4299,8 @@ exports[`ticket.properties with everything set 1`] = `
               "Pascal Glass"
           div flex_none() id("open-assignee_user_id") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-reviewers") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-reviewers") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Reviewers"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-reviewers") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) tooltip("Kim Lee") w_full()
@@ -4309,8 +4309,8 @@ exports[`ticket.properties with everything set 1`] = `
               "Kim Lee"
           div flex_none() id("open-reviewers") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-ticket_type") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-ticket_type") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Type"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-ticket_type") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) tooltip("bug") w_full()
@@ -4319,8 +4319,8 @@ exports[`ticket.properties with everything set 1`] = `
               "bug"
           div flex_none() id("open-ticket_type") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-priority") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-priority") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Priority"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-priority") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) tooltip("Medium") w_full()
@@ -4329,11 +4329,11 @@ exports[`ticket.properties with everything set 1`] = `
               "Medium"
           div flex_none() id("open-priority") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-labels") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-labels") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Labels"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex flex_wrap() gap(8) id("value-labels") items_center() min_w(0)
+        h_flex flex_wrap() gap(8) id("value-labels") items_center() min_h(28) min_w(0)
           h_flex bg("raised") border(1) border_color("border") font_family("Spline Sans") font_weight(600) h(22) id("chip-Question") items_center() line_height(1.2727272727272727) max_w_full() min_w(0) px(8) rounded_full() text_size(11) tooltip("Question")
             div min_w(0) truncate()
               "Question"
@@ -4342,8 +4342,8 @@ exports[`ticket.properties with everything set 1`] = `
               "checkout"
           h_flex accessibility_label("Add label") bg("surface") border(1) border_color("border") cursor_pointer() flex_none() hover{bg("hover")} id("add-labels") items_center() justify_center() on_click("[fn]") rounded_full() size(22) text_color("muted") tooltip("Add label")
             svg["mods/bakers/ui/icons/plus.svg"] size(12)
-    h_flex flex_none() gap(8) id("prop-parent_id") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-parent_id") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Epic"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_pointer() gap(8) h(28) hover{bg("hover")} id("value-parent_id") items_center() min_w(0) on_click("[fn]") px(8) rounded(7) tooltip("SHOP-1 The shop") w_full()
@@ -4354,25 +4354,25 @@ exports[`ticket.properties with everything set 1`] = `
               "The shop"
           div flex_none() id("open-parent_id") text_color("muted")
             svg["mods/bakers/ui/icons/chevron-down.svg"] size(13)
-    h_flex flex_none() gap(8) id("prop-time_estimate") items_center() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-time_estimate") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Estimate"
       v_flex flex_1() gap(2) min_w(0)
         h_flex bg("surface") border(1) border_color("border") cursor_text() gap(8) h(28) id("value-time_estimate") items_center() min_w(0) on_mouse_down:left("left", "[fn]") px(8) rounded(7) w_full()
           Input[{"focused":false,"handlers":{"blur":"[fn]","focus":"[fn]","submit":"[fn]"},"placeholder":"Set estimate","text":"8h"}] w_full()
-    h_flex flex_none() gap(8) id("prop-time_logged") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-time_logged") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Spent"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-time_logged") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-time_logged") items_center() min_h(28) min_w(0) pl(8)
           "1h"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-relations") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Relations"
-    h_flex flex_none() gap(8) id("prop-blocked_by") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-blocked_by") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Blocked by"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex flex_wrap() gap(8) id("value-blocked_by") items_center() min_w(0)
+        h_flex flex_wrap() gap(8) id("value-blocked_by") items_center() min_h(28) min_w(0)
           h_flex border_color("surface") border_l(1) cursor_pointer() gap(8) hover{bg("hover")} id("related-blocked_by-u56") items_center() min_h(28) min_w(0) on_click("[fn]") px(8) rounded(7) tooltip("Show delivery date on the product page") w_full()
             div flex_none() font_family("Spline Sans Mono") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12)
               "SHOP-56"
@@ -4382,58 +4382,58 @@ exports[`ticket.properties with everything set 1`] = `
               "plan"
           h_flex accessibility_label("Add a ticket that blocks this one") bg("surface") border(1) border_color("border") cursor_pointer() flex_none() hover{bg("hover")} id("add-blocked_by") items_center() justify_center() on_click("[fn]") rounded_full() size(22) text_color("muted") tooltip("Add a ticket that blocks this one")
             svg["mods/bakers/ui/icons/plus.svg"] size(12)
-    h_flex flex_none() gap(8) id("prop-blocks") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-blocks") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Blocks"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocks") items_center() min_w(0) pl(8) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocks") items_center() min_h(28) min_w(0) pl(8) text_color("muted")
           "None"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-run") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Run"
-    h_flex flex_none() gap(8) id("prop-conductor_id") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-conductor_id") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Runner"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-conductor_id") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-conductor_id") items_center() min_h(28) min_w(0) pl(8)
           "studio-mac runner"
           div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12)
             "online"
-    h_flex flex_none() gap(8) id("prop-agent") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-agent") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Agent"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-agent") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-agent") items_center() min_h(28) min_w(0) pl(8)
           "Claude Code"
           div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12)
             "1h"
           div accessibility_label("Unknown · No live run terminal") flex() flex_none() h(16) id("run-dot-unknown") items_center() justify_center() relative() tooltip("Unknown · No live run terminal") w(20)
             div border(2) border_color("muted") flex_none() rounded_full() size(10)
-    h_flex flex_none() gap(8) id("prop-recipe") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-recipe") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Recipe"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-recipe") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-recipe") items_center() min_h(28) min_w(0) pl(8)
           "matt"
-    h_flex flex_none() gap(8) id("prop-frozen") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-frozen") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Frozen"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-frozen") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-frozen") items_center() min_h(28) min_w(0) pl(8)
           "Yes, 35m"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-code") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Code"
-    h_flex flex_none() gap(8) id("prop-branch_name") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-branch_name") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Branch"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-branch_name") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-branch_name") items_center() min_h(28) min_w(0) pl(8)
           div font_family("Spline Sans Mono") font_weight(400) line_height(1.3333333333333333) text_size(12)
             "shop-41-checkout-empty-cart"
-    h_flex flex_none() gap(8) id("prop-base_branch") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
-      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+    h_flex flex_none() gap(8) id("prop-base_branch") items_start() min_h(32) min_w(0) px(8) py(2) rounded(7) w_full()
+      h_flex flex_none() font_family("Spline Sans") font_weight(400) items_center() line_height(1.3333333333333333) min_h(28) text_color("muted") text_size(12) w(104)
         "Target"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-base_branch") items_center() min_w(0) pl(8)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-base_branch") items_center() min_h(28) min_w(0) pl(8)
           div font_family("Spline Sans Mono") font_weight(400) line_height(1.3333333333333333) text_size(12)
             "main""
 `;

@@ -22,7 +22,7 @@ test("for another ticket the added view exists on both sides and the removed one
   expect(names("after", "HERDRAPP-8")).toEqual(["kept", "new"]);
 });
 
-test("the first scene opens the project and the ticket, again when Herdr refuses right after the install", async () => {
+test("the scene every side begins with opens the project and the ticket, again when Herdr refuses right after the install", async () => {
   let calls = 0;
   const w = {
     do() {
@@ -39,7 +39,7 @@ test("the first scene opens the project and the ticket, again when Herdr refuses
     }),
     wait: (probe: any, what: string) => waitFor(probe, 2000, what, 1),
   } as unknown as SceneWindow;
-  await SCENES[0].show(w);
+  await SCENES.find((s) => s.name === "ticket")?.show(w);
   expect(calls).toBe(3);
 }, 10_000);
 

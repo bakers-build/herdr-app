@@ -152,6 +152,7 @@ const bare = (id, value, { look }) =>
   h_flex()
     .id(`value-${id}`)
     .min_w(0)
+    .min_h(row.control)
     .when(look === "plain", (el) =>
       // as wide as a frame's border and side
       el.border_l(1).border_color(tokens().surface).pl(space.inline),
@@ -183,12 +184,21 @@ export function property(id, label, value, o = {}) {
     .min_w(0)
     .min_h(row.bar_sm)
     .px(space.inline)
-    .py(typed || onClick ? space.hair : space.inline_xs)
+    .py(space.hair)
     .gap(space.inline)
-    .items_center()
+    .items_start() // the label beside the first line of a long value
     .rounded(radius.sm)
     .when(Boolean(o.on), (el) => el.bg(t.selected))
-    .child(div().w(104).flex_none().map(type.label).text_color(t.muted).child(label))
+    .child(
+      h_flex()
+        .w(104)
+        .min_h(row.control)
+        .flex_none()
+        .items_center()
+        .map(type.label)
+        .text_color(t.muted)
+        .child(label),
+    )
     .child(
       v_flex()
         .flex_1()

@@ -102,7 +102,7 @@ mods/bakers/
     rules.js                      what a ticket means: closed, since when it runs,
                                   whose runners its active runs are on, whether it waits for its
                                   runner
-    repository.js                 reads (JSON:API): open tickets, their active runs, one ticket,
+    repository.js                 reads (JSON:API): open tickets, their active runs, one ticket, what it blocks,
                                   search, runners, a list's server query
     commands.js                   writes (bakers tools): comment, edit, transition,
                                   freeze, cancel run, runner, create, classify, labels
@@ -110,7 +110,7 @@ mods/bakers/
                                   refresh, what changed since, the read of one ticket, derived
                                   facts, the workspace catalogs
     reads.js                      what is read of the types tickets, runs and comments
-    changes.js                    whether a row differs or a ticket lacks an ended run; closed
+    changes.js                    whether a row differs, a ticket lacks an ended run or shows an older relation; closed
                                   tickets and comments that changed; what was deleted while a read was under way
     filter.js                     the tree's filter (My runs, Mine, State, Label, Type, Project; shared as
                                   bakers.filter), applied to the records
@@ -142,7 +142,7 @@ mods/bakers/
     view/                         tree and active-runs (the sidebar), filter (its dropdown), active-filters (those that are on), context (the middle),
                                   follower (what the views of the open ticket share), document (its document and keys),
                                   canvas and testing (the tabs of its text); the tabs beside it: runs,
-                                  properties (inspector), comments, project-runs; run (the run area's header),
+                                  properties (inspector, estimate-field), comments, project-runs; run (the run area's header),
                                   run-bar and comment (overlays), status,
                                   actions (the cmd-K palette, also cmd-shift-O and Move to),
                                   field-picker;
@@ -405,7 +405,8 @@ These ids are stored in layout files, so none is ever renamed.
 - **The sidebar beside it.** `core/side.js` shows the tab chosen for the kind (`bakers.sideTab`), or
   nothing while the user keeps it hidden. It switches the panel once per change, so Herdr's own commands
   on the panel are not fought.
-- **The tree's filter** opens below its button, whose place each pointer move tells (`bakers.filterAt`); before the first
+- **The tree's filter** opens below its button, whose place each pointer move tells (`bakers.filterAt`), and so do the
+  filters that are on, below theirs (`bakers.activeFiltersAt`); before the first
   one, or the first at another zoom, Herdr chooses the place.
 - **After a start** Herdr's spaces, tabs and panes arrive one after the other. The first tab
   leaves the open object in front, unless its space was never seen before (`bakers.spaces`): then the user made
@@ -535,16 +536,17 @@ The tree, from Herdr to the pixels:
 2. **`main.js`** looks the route's view up with `viewOf` (the `route` type of the registry) and
    runs `ticket/view/tree.js`.
 3. **The view** reads the filter (`ticket/filter.js`, shared as `bakers.filter`), the readable projects
-   (`project/state.js`) and which are unfolded (`bakers.unfolded`).
+   (`project/state.js`), which are pinned (`bakers.pins`, `bakers.pinnedOnly`), unfolded (`bakers.unfolded`) and
+   narrowed by their green dot (`ticket/my-dot.js`).
 4. **The data** are the store's open tickets (`ticket/store.js`, loaded by `ticket/repository.js`
    through `core/api.js`). For the state Recently closed they are the server's pages, through
    `repository.query`, built from the definition `ticket/list/closed.js` by `list/query.js`.
-5. **`ticket/presenter/tree.js`** narrows them by the filter and the search and gives the rows; what is
-   folded stays the user's.
+5. **`ticket/presenter/tree.js`** narrows them by the filter, the search, the pins and the dots and gives the rows, the
+   newest created ticket first, so that no change moves one; what is folded stays the user's.
 6. **The view** makes plain data and callbacks of them and puts components together: `panel`, `treeHead`, and for
    each row `entryRow` or `projectRow`. It holds the state, the keyboard and the clicks, and no markup.
 7. **The components** draw (`ui/components/`, `ticket/components/`). A press calls the callback they were given.
-   The arrows, Enter, F, N, R and the menus go to the selection (`openTicket`, `openProject`), to forms
+   The arrows, Enter, F, shift-F, M, N, R and the menus go to the selection (`openTicket`, `openProject`), to forms
    (`ui/form/dialog.js` with `ticket/form/create.js`) and to registered actions.
 
 An open ticket goes the same way:
@@ -753,7 +755,8 @@ under a short name (`w`, `h`) or one that says nothing of a look.
     and when it was last opened), `bakers.detail` (the kind shown last), `bakers.front` (what was asked for
     in the middle, and when), `bakers.panelTicket` (the identifier and state of the ticket shown; the
     E2E test reads it).
-  - The tree: `bakers.unfolded` (the unfolded projects), `bakers.filter`, `bakers.filterAt` (where its dropdown opens), `bakers.myRuns` (count and
+  - The tree: `bakers.unfolded` (the unfolded projects), `bakers.filter`, `bakers.filterAt` and `bakers.activeFiltersAt` (where its two dropdowns open), `bakers.pins` (the uuids of the
+    pinned projects), `bakers.pinnedOnly` (whether only these show), `bakers.myRuns` (count and
     identifiers of My runs, and `updated`, the time of the last full read).
   - The layout: `bakers.widths` (the panel's size by front), `bakers.sideTab` (the chosen tab by kind),
     `bakers.leftTab` (the same for the tabs above its content), `bakers.sideHidden`, `bakers.panelShown` and `bakers.panelHiddenAt` (the
@@ -850,6 +853,10 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
   are compared, and only one that differs is replaced and redrawn; the others stay the same objects.
 - **What is gone** (deleted, or moved out of your projects) is named by the list and leaves with the round, on screen or not.
   By time nobody tells; then it leaves with a full read.
+- **What a ticket blocks** is a search of its own (`readBlocks`) beside the read of an opened ticket, and only there.
+  When it fails the ticket counts as read and the row Blocks says why. A round that brings a related ticket with
+  another state or title, or one that begins or ceases to name the ticket, makes the ticket stale: the open one is
+  read at once, another when it is opened. A deleted one does the same.
 - **Reads that are not kept.** `store.peek(id)` reads one ticket and stores nothing: the check for a
   conflict before a field is saved, the forms that edit, and the palette for a ticket it does not
   know. So one save changes the store once, and an overlay that closes strands no read.

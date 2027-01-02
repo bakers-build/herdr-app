@@ -51,6 +51,16 @@ export function sceneWindow(
       xdotool("mousemove", SIZE.width - 1, SIZE.height - 1); // so nothing is drawn as hovered
     },
     point: (x, y) => void xdotool("mousemove", x, y),
+    async drag(x, y, to) {
+      xdotool("mousemove", x, y, "mousedown", 1);
+      for (const at of [x + Math.sign(to - x) * 20, Math.round((x + to) / 2), to]) {
+        xdotool("mousemove", at, y);
+        await Bun.sleep(120);
+      }
+      xdotool("mouseup", 1);
+      xdotool("mousemove", SIZE.width - 1, SIZE.height - 1);
+      await Bun.sleep(1500);
+    },
     wait: (probe, what) => waitFor(probe, 60_000, what, 100),
     terminal(labels, text) {
       const key = JSON.stringify(labels);
