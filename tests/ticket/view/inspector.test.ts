@@ -19,6 +19,7 @@ import {
 } from "../../harness";
 
 const { publishNote, saveField }: any = await import("../../../mods/bakers/ticket/fields.js");
+const { serveRequested }: any = await import("../../../mods/bakers/ticket/store.js");
 const { findNode }: any = await import("../../../mods/bakers/core/herdr.js");
 const { share, version }: any = await import("../../../mods/bakers/core/signal.js");
 
@@ -196,6 +197,28 @@ test("Labels: the workspace's labels only, the ticket's marked; toggles add and 
   await choose(copy, "idea");
   expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", labels_add: ["idea"] }]]);
   expect(closed()).toBe(false);
+});
+
+test("a label chosen stands in the ticket's header at once", async () => {
+  const before = list[0].labels;
+  try {
+    await panel({
+      bakers_ticket_update: () => {
+        list[0].labels = ["Question", "checkout", "idea"];
+        return {};
+      },
+    });
+    findNode(env.layout, "center").active = "detail-ticket";
+    const head = mount(await load("bakers/main.js"), { view: "shell.head" });
+    const labels = () => texts(find(head.render(), "head-fact-labels"));
+    expect(labels()).toEqual(["Question, checkout"]);
+    await saveField("SHOP-41", "labels", ["Question", "checkout"], { add: ["idea"], remove: [] });
+    await serveRequested(); // the window task's next turn, within 250 ms
+    await flush();
+    expect(labels()).toEqual(["Question, checkout, idea"]);
+  } finally {
+    list[0].labels = before;
+  }
 });
 
 test("Labels: No labels removes them all", async () => {
