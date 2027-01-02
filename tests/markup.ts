@@ -59,10 +59,10 @@ export function markupIn(source: string, also: string[] = []): string[] {
     if (/\bui\/(?:theme|tokens)\.js$/.test(from)) found.push(from);
   }
   // a call on `this` itself is the view's own method
-  for (const m of src.matchAll(/(?<!\bthis)\??\.(\w+)\(/g))
+  for (const m of src.matchAll(/(?<!\bthis)\??\.(\w+)(?:\?\.)?\(/g))
     if (METHODS.has(m[1])) found.push(`.${m[1]}(`);
-  for (const _ of src.matchAll(/(?<!\bthis)\??\.id\(\s*[^)\s]/g)) found.push(".id(");
-  for (const m of src.matchAll(/(?<!\bthis)\[\s*(["'`])(\w+)\1\s*\]\(/g))
+  for (const _ of src.matchAll(/(?<!\bthis)\??\.id(?:\?\.)?\(\s*[^)\s]/g)) found.push(".id(");
+  for (const m of src.matchAll(/(?<!\bthis)\[\s*(["'`])(\w+)\1\s*\](?:\?\.)?\(/g))
     if (METHODS.has(m[2])) found.push(m[0]);
   return found;
 }
@@ -92,7 +92,7 @@ const LOOK = [
 const LOOKS = new RegExp(
   [
     /["'`]#[\da-fA-F]{3,8}["'`]/.source,
-    /\b(?:rgb|hsl)a?\(/.source,
+    /\b(?:(?:rgb|hsl)a?|ok(?:lch|lab))\(/.source,
     /[\w./-]*\.(?:svg|png|jpe?g|gif|webp)\b/.source,
     `\\b(?:${LOOK})["']?\\s*(?::|=(?![=>]))`,
     `[{,]\\s*(?:${LOOK})\\s*(?=[,}])`,

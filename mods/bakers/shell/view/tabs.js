@@ -161,8 +161,9 @@ export default class BakersTabs {
   }
 
   /** A press on a tab of Herdr's ends there: it moves the tab the drag began on, or selects its own.
-   *  @param {TabInfo[]} shown @param {number} i */
-  release(shown, i) {
+   *  @param {TabInfo[]} shown @param {number} i
+   *  @param {boolean} detail whether an object was in front when the tab was drawn */
+  release(shown, i, detail) {
     const from = this.pressed;
     const { id } = shown[i];
     this.pressed = null;
@@ -170,14 +171,14 @@ export default class BakersTabs {
       run("tab.move", { id: shown[from].id, index: shown.findIndex((x) => x.id === id) + 1 });
     else {
       // Herdr tells no change when the active tab is selected again.
-      if (isDetail()) showTerminals();
+      if (detail) showTerminals();
       run("tab.select", { id });
     }
   }
 
   /** @param {TabInfo[]} shown @param {number} i
-   *  @param {{ active: boolean, space: string | undefined, onResize: any }} o */
-  terminal(shown, i, { active, space, onResize }) {
+   *  @param {{ detail: boolean, space: string | undefined, onResize: any }} o */
+  terminal(shown, i, { detail, space, onResize }) {
     const c = shown[i];
     const { keyed, label, dot, program } = decorated(c);
     return terminalTab({
@@ -185,14 +186,14 @@ export default class BakersTabs {
       label,
       dot,
       program,
-      active,
+      active: c.active && !detail,
       status: c.status,
       onResize,
       onPress: (e) => {
         this.pressed = i;
         if (e.click_count === 2 && !keyed) run("tab.rename", { id: c.id });
       },
-      onRelease: () => this.release(shown, i),
+      onRelease: () => this.release(shown, i, detail),
       onMenu: () =>
         void openOverlay({
           mod: "menu",
@@ -277,7 +278,7 @@ export default class BakersTabs {
         ),
         ...shown.map((c, i) =>
           this.terminal(shown, i, {
-            active: c.active && !detail,
+            detail,
             space: space?.id,
             onResize: follows(objects.length + i),
           }),

@@ -716,8 +716,9 @@ message says how it ended.
 
 `tests/markup.ts` holds what 17 to 19 look for; each is also tried on samples that break it. It reads the text, so some
 things pass, and a review has to see them: in a view `.map(fn)`, `.focus()` and `.value()` on what a component gave it
-(our lists and fields have these too; what `fn` calls is found), and a method whose name is put together as it runs; in a
-presenter a color by its word (`"red"`) and a bare number under a name that says nothing of a look.
+(our lists and fields have these too; what `fn` calls is found), a method whose name is put together as it runs, and
+one taken out of its element first (`const { px } = el`); in a presenter a color by its word (`"red"`) and a number
+under a short name (`w`, `h`) or one that says nothing of a look.
 
 ## Errors
 
