@@ -6,8 +6,7 @@
 // pages; nothing opens a popup elsewhere, only the confirming dialogs. Typing matches fuzzily
 // (core/fuzzy.js), best first. An action that cannot run stays listed with its reason and is
 // skipped. props.page ("tickets", "move") and props.query open the palette on a page.
-import { div } from "gpui-kit";
-import { h_flex, Input, InputState, v_flex } from "gpui-base";
+import { InputState } from "gpui-base";
 import { closeOverlay, keys, props } from "herdr";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
@@ -25,10 +24,8 @@ import { openTicket } from "../tabs.js";
 import { runReason, runTerminal } from "../terminal.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { claimLater } from "../../ui/keyboard.js";
-import { pill } from "../../ui/components/pill.js";
-import { mono } from "../../ui/components/text.js";
 import { canOpen } from "../../ui/open-url.js";
-import { radius, row, space, tokens, type } from "../../ui/theme.js";
+import { palette, paletteRow, paletteTarget } from "../components/palette.js";
 
 const DEBOUNCE_MS = 200;
 const MAX_TICKETS = 8;
@@ -459,40 +456,15 @@ export default class Actions {
     if (r?.run && usable(r)) r.run(cx);
   }
 
-  /** @param {Record<string, import("gpui-kit").Color>} t */
-  header(t) {
+  /** What stands above the field. */
+  target() {
     const { page, id } = this.top();
-    const bar = h_flex()
-      .id("actions-target")
-      .gap(space.inline)
-      .items_center()
-      .map(type.meta)
-      .text_color(t.muted);
-    const back =
-      this.stack.length > 1 ? (/** @type {any} */ el) => el.child(div().child("‹")) : null;
-    if (page === "state" || page === "move")
-      return bar
-        .when(Boolean(back), back ?? ((el) => el))
-        .child(mono(id ?? ""))
-        .child(div().text_color(t.foreground).child(`› ${TITLES[page]}`));
-    if (page === "tickets")
-      return bar
-        .when(Boolean(back), back ?? ((el) => el))
-        .child(div().text_color(t.foreground).child(TITLES.tickets));
-    if (!id) return bar.child(div().child("No ticket in front"));
+    const back = this.stack.length > 1;
+    if (page === "state" || page === "move") return paletteTarget({ back, id, page: TITLES[page] });
+    if (page === "tickets") return paletteTarget({ back, page: TITLES.tickets });
+    if (!id) return paletteTarget({ back: false });
     const tk = this.details.get(id)?.ticket ?? getStore().byId(id);
-    return bar
-      .when(Boolean(back), back ?? ((el) => el))
-      .child(mono(id))
-      .child(
-        div()
-          .flex_1()
-          .min_w(0)
-          .truncate()
-          .text_color(t.foreground)
-          .child(tk?.title ?? ""),
-      )
-      .child(pill(tk?.state ?? "", { tone: tk?.state }));
+    return paletteTarget({ back, id, title: tk?.title ?? "", state: tk?.state ?? "" });
   }
 
   /** What Enter, Tab and Esc do now. @param {Row | undefined} hot */
@@ -506,157 +478,84 @@ export default class Actions {
       .join(" · ");
   }
 
-  /** @param {Record<string, import("gpui-kit").Color>} t @param {Row} r */
-  row(t, r) {
-    const ok = usable(r);
-    const tk = r.ticket;
-    const el = h_flex()
-      .id(r.key)
-      .gap(space.inline)
-      .px(space.inline)
-      .py(space.inline_xs)
-      .rounded(radius.xs)
-      .items_center()
-      .when(r.key === this.hot, (el) => el.bg(t.selected))
-      .when(!ok, (el) => el.text_color(t.muted))
-      .when(ok, (el) =>
-        el
-          .cursor_pointer()
-          .hover((s) => s.bg(t.hover))
-          .on_click((_e, cx) => {
-            this.hot = r.key;
-            this.choose(cx);
-            cx.notify();
-          }),
-      );
-    if (tk)
-      return el
-        .child(mono(tk.id))
-        .child(div().flex_1().min_w(0).truncate().child(tk.title))
-        .child(
-          div()
-            .map(type.meta)
-            .text_color(t.muted)
-            .child(tk.state ?? ""),
-        );
-    return el
-      .child(div().child(r.label))
-      .child(
-        div()
-          .flex_1()
-          .min_w(0)
-          .truncate()
-          .map(type.meta)
-          .when(Boolean(r.reason), (el) => el.child(r.reason ?? "")),
-      )
-      .when(Boolean(r.note), (el) =>
-        el.child(
-          div()
-            .map(type.meta)
-            .child(r.note ?? ""),
-        ),
-      )
-      .when(Boolean(r.current), (el) => el.child(div().child("current")))
-      .when(Boolean(r.keys), (el) => el.child(mono(r.keys ?? "")));
+  /** @param {Row} r */
+  row(r) {
+    return paletteRow({
+      ...r,
+      hot: r.key === this.hot,
+      usable: usable(r),
+      onChoose: (cx) => {
+        this.hot = r.key;
+        this.choose(cx);
+        cx.notify();
+      },
+    });
+  }
+
+  /** The first layout takes the keyboard. */
+  laidOut() {
+    if (this.mounted) return;
+    this.mounted = true;
+    this.takeKeyboard();
+  }
+
+  /** A press behind gives the keyboard to that pane, where Esc would land: close instead. A press on
+   *  Herdr's frame around the palette is outside it too and only takes the keyboard back.
+   *  @param {any} e */
+  pressedOut(e) {
+    if (this.closed) return;
+    if (onFrame(e)) return this.takeKeyboard();
+    pressedPast(props()?.overlay);
+    this.close();
+  }
+
+  /** @param {any} e @param {any} cx */
+  onKey(e, cx) {
+    if (e.key === "escape") {
+      if (!this.pop()) this.close();
+    } else if (e.key === "down") this.move(1);
+    else if (e.key === "up") this.move(-1);
+    else if (e.key === "enter") this.choose(cx);
+    else if (e.key === "right") {
+      if (!this.ticketActions(cx)) return;
+    } else if (e.key === "backspace" && !this.input.value() && this.pop()) {
+      // went back a page
+    } else return;
+    cx.stop_propagation();
+    cx.notify();
   }
 
   render() {
-    const t = tokens();
     const sections = this.sections();
     const rows = sections.flatMap((s) => s.rows);
     this.hot = this.pick(rows);
     const hot = rows.find((r) => r.key === this.hot);
-    return (
-      v_flex()
-        .id("actions")
-        .w(480)
-        .h_full()
-        .p(space.inline)
-        .gap(space.inline_xs)
-        .bg(t.popover)
-        .rounded(radius.sm) // as its frame, which a square ground would cover at the corners
-        .map(type.body)
-        .track_focus(this.handle)
-        .key_context(PALETTE)
-        .on_action(TAB, (_e, cx) => {
-          if (this.ticketActions(cx)) cx.notify();
-        })
-        .on_size_change(() => {
-          if (this.mounted) return;
-          this.mounted = true;
-          this.takeKeyboard();
-        })
-        // A press Herdr's window gets would drag it. A press off the field would leave the
-        // keyboard nowhere, so the field takes it back; its own press still places the caret.
-        .on_mouse_down("left", (_e, cx) => {
-          this.takeKeyboard();
-          cx.stop_propagation();
-        })
-        // A press behind gives the keyboard to that pane, where Esc would land: close instead. A
-        // press on Herdr's frame around the palette is outside it too and only takes the
-        // keyboard back.
-        .on_mouse_down_out((e) => {
-          if (this.closed) return;
-          if (onFrame(e)) return this.takeKeyboard();
-          pressedPast(props()?.overlay);
-          this.close();
-        })
-        .on_key_down((e, cx) => {
-          if (e.key === "escape") {
-            if (!this.pop()) this.close();
-          } else if (e.key === "down") this.move(1);
-          else if (e.key === "up") this.move(-1);
-          else if (e.key === "enter") this.choose(cx);
-          else if (e.key === "right") {
-            if (!this.ticketActions(cx)) return;
-          } else if (e.key === "backspace" && !this.input.value() && this.pop()) {
-            // went back a page
-          } else return;
-          cx.stop_propagation();
-          cx.notify();
-        })
-        .child(this.header(t))
-        .child(
-          h_flex()
-            .id("actions-field")
-            .h(row.bar_sm)
-            .px(space.inline)
-            .items_center()
-            .rounded(radius.sm)
-            .border(2)
-            .border_color(t.accent)
-            .bg(t.surface)
-            .text_color(t.foreground)
-            .child(Input.new(this.input).w_full()),
-        )
-        .child(
-          v_flex()
-            .id("actions-rows")
-            .flex_1()
-            .min_h(0)
-            .overflow_y_scrollbar()
-            .text_color(t.foreground)
-            .children(
-              sections.flatMap((s) => [
-                ...(s.title
-                  ? [
-                      div()
-                        .id(`actions-section-${s.title}`)
-                        .px(space.inline)
-                        .pt(space.inline_xs)
-                        .map(type.meta)
-                        .text_color(t.muted)
-                        .child(s.title),
-                    ]
-                  : []),
-                ...s.rows.map((r) => this.row(t, r)),
-              ]),
-            ),
-        )
-        .when(this.top().page === "state", (el) =>
-          el.child(div().map(type.meta).text_color(t.muted).child(STATE_MENU_FOOTER)),
-        )
-        .child(div().map(type.meta).text_color(t.muted).child(this.footer(hot)))
-    );
+    return palette({
+      focus: this.handle,
+      keys: {
+        context: PALETTE,
+        actions: [
+          [
+            TAB,
+            (_e, cx) => {
+              if (this.ticketActions(cx)) cx.notify();
+            },
+          ],
+        ],
+      },
+      target: this.target(),
+      input: this.input,
+      sections: sections.map(({ title, rows }) => ({ title, rows: rows.map((r) => this.row(r)) })),
+      notes: [...(this.top().page === "state" ? [STATE_MENU_FOOTER] : []), this.footer(hot)],
+      onLayout: () => this.laidOut(),
+      // A press Herdr's window gets would drag it. A press off the field would leave the keyboard
+      // nowhere, so the field takes it back; its own press still places the caret.
+      onPress: (_e, cx) => {
+        this.takeKeyboard();
+        cx.stop_propagation();
+      },
+      onPressOut: (e) => this.pressedOut(e),
+      onKey: (e, cx) => this.onKey(e, cx),
+    });
   }
 }
