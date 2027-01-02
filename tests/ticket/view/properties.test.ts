@@ -3,9 +3,10 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { RUNNERS, world } from "../../fixtures/runners";
 import { activeSpace, backend, live, mountTicket, NOW, read, resetMod } from "../../fixtures/shop";
-import { click, env, find, reset, texts, walk } from "../../harness";
+import { click, env, find, findText, flush, key, reset, texts, walk } from "../../harness";
 
 const { PANEL_PLACEMENT }: any = await import("../../../mods/bakers/ticket/placement.js");
+const { share }: any = await import("../../../mods/bakers/core/signal.js");
 const runners: any = await import("../../../mods/bakers/runner/store.js");
 
 const before = { ...read.u41 };
@@ -80,13 +81,15 @@ test("the rows of a ticket, in the boards' order", async () => {
   expect(ids).toEqual(fields);
 });
 
-test("what a ticket does not have reads None, muted", async () => {
+test("what a ticket does not have: a frame asks for it, else None, muted", async () => {
   const root = (await tab("SHOP-56")).render();
-  const none = drawn(root)
-    .filter((r) => r[1] === "None")
-    .map((r) => r[0]);
-  for (const label of ["Assignee", "Reviewers", "Priority", "Epic", "Spent", "Agent", "Branch"])
-    expect(none).toContain(label);
+  const says = (text: string) =>
+    drawn(root)
+      .filter((r) => r[1] === text)
+      .map((r) => r[0]);
+  for (const label of ["Spent", "Agent", "Branch"]) expect(says("None")).toContain(label);
+  for (const label of ["Assignee", "Reviewers", "Priority", "Epic"])
+    expect(says("Select")).toContain(label);
   expect(find(root, "value-priority").calls.text_color).toEqual(["muted"]);
   expect(texts(find(root, "prop-frozen"))).toEqual(["Frozen", "No"]);
 });
@@ -104,9 +107,7 @@ test("a click on what one chooses opens its picker on the value shown; the rest 
     ["reviewers", ["usr-kim"]],
     ["ticket_type", "bug"],
     ["priority", 2],
-    ["labels", ["Question", "checkout"]],
-    ["conductor_id", "c1"],
-    ["recipe", "matt"],
+    ["parent_id", null],
   ];
   for (const [field, base] of cases) {
     env.calls.length = 0;
@@ -116,17 +117,106 @@ test("a click on what one chooses opens its picker on the value shown; the rest 
       { view: "ticket.field-picker", ticket: "SHOP-41", field, base },
     ]);
   }
-  for (const field of ["parent_id", "time_estimate", "time_logged", "agent", "frozen"])
+  for (const field of ["labels", "time_logged", "conductor_id", "agent", "recipe", "frozen"])
     expect(find(copy.render(), `value-${field}`).calls.on_click).toBeUndefined();
   for (const field of ["branch_name", "base_branch"])
     expect(find(copy.render(), `value-${field}`).calls.on_click).toBeUndefined();
 });
 
+const opened = () =>
+  env.calls.filter((c) => c.fn === "openOverlay").map((c: any) => c.args[0].props);
+
+test("a frame marks what can be changed: its value on one line, all of it as the tooltip", async () => {
+  read.u41.parent = { identifier: "SHOP-40", title: "Checkout without an account", type: "epic" };
+  const root = (await tab()).render();
+  const framed = ["assignee_user_id", "reviewers", "ticket_type", "priority", "parent_id"];
+  for (const f of framed) {
+    const v = find(root, `value-${f}`);
+    expect([v.calls.h, v.calls.border, v.calls.rounded]).toEqual([[28], [1], [7]]);
+    expect(find(v, `open-${f}`)).toBeDefined(); // the arrow
+  }
+  expect(find(root, "value-parent_id").calls.tooltip).toEqual([
+    "SHOP-40 Checkout without an account",
+  ]);
+  expect(find(root, "value-assignee_user_id").calls.tooltip).toBeUndefined(); // nobody yet
+  for (const f of ["labels", "time_logged", "conductor_id", "recipe", "frozen"]) {
+    expect(find(root, `value-${f}`).calls.border).toBeUndefined();
+    expect(find(root, `open-${f}`)).toBeUndefined();
+  }
+});
+
+test("labels stand as chips, each cut at the column with its name as the tooltip, and a + for more", async () => {
+  const copy = await tab();
+  const chip = find(copy.render(), "chip-checkout");
+  expect(chip.calls.tooltip).toEqual(["checkout"]);
+  expect(chip.calls.max_w_full).toBeDefined();
+  const add = find(copy.render(), "add-labels");
+  expect(add.calls.size).toEqual([22]);
+  expect(add.calls.tooltip).toEqual(["Add label"]);
+  env.calls.length = 0;
+  click(add);
+  expect(opened()).toEqual([
+    {
+      view: "ticket.field-picker",
+      ticket: "SHOP-41",
+      field: "labels",
+      base: ["Question", "checkout"],
+    },
+  ]);
+});
+
+/** The rows the mark is on. */
+function marked(root: any) {
+  const on: string[] = [];
+  walk(root, (n: any) => {
+    const id = n?.calls?.id?.[0] ?? "";
+    if (id.startsWith("prop-") && n.calls.bg?.[0] === "selected") on.push(id.slice(5));
+  });
+  return on;
+}
+
+test("Up and Down go through what can be changed, Enter opens it, and another ticket begins anew", async () => {
+  const copy = await tab();
+  const press = (k: string) => key(copy.render(), k);
+  expect(marked(copy.render())).toEqual([]);
+  env.calls.length = 0;
+  press("enter"); // no mark: nothing
+  expect(opened()).toEqual([]);
+  press("down");
+  expect(marked(copy.render())).toEqual(["assignee_user_id"]);
+  press("down");
+  press("enter");
+  expect(opened().map((p: any) => p.field)).toEqual(["reviewers"]);
+  for (let i = 0; i < 3; i++) press("down");
+  expect(marked(copy.render())).toEqual(["labels"]);
+  press("enter");
+  expect(opened().at(-1).field).toBe("labels");
+  press("up");
+  expect(marked(copy.render())).toEqual(["priority"]);
+  for (let i = 0; i < 9; i++) press("up");
+  expect(marked(copy.render())).toEqual(["assignee_user_id"]);
+  share("bakers.selected", "SHOP-56");
+  await flush();
+  expect(marked(copy.render())).toEqual([]);
+});
+
+test("the row the keys reach is scrolled to", async () => {
+  const copy = await tab();
+  env.scrolls.length = 0;
+  key(copy.render(), "down");
+  key(copy.render(), "down");
+  expect(env.scrolls).toEqual([0, 1]);
+});
+
 test("a branch and the epic's key are values, in the regular weight", async () => {
   read.u41.parent = { identifier: "SHOP-40", title: "Checkout", type: "epic" };
   const root = (await tab()).render();
-  for (const field of ["branch_name", "base_branch", "parent_id"])
-    expect(find(root, `value-${field}`).nodes[0].calls.font_weight).toEqual([400]);
+  for (const [field, text] of [
+    ["branch_name", "shop-41-checkout-empty-cart"],
+    ["base_branch", "main"],
+    ["parent_id", "SHOP-40"],
+  ])
+    expect(findText(find(root, `value-${field}`), text).calls.font_weight).toEqual([400]);
 });
 
 test("nothing there is an input", async () => {
@@ -143,11 +233,13 @@ test("a row is 32 px high, its label 104 px wide", async () => {
 
 test("a closed ticket's fields are only read and say why", async () => {
   const root = (await tab("SHOP-49")).render();
-  for (const f of ["assignee_user_id", "ticket_type", "priority", "labels", "conductor_id"]) {
+  for (const f of ["assignee_user_id", "ticket_type", "priority", "labels", "parent_id"]) {
     const v = find(root, `value-${f}`);
     expect(v.calls.on_click).toBeUndefined();
     expect(v.calls.tooltip).toEqual(["A closed ticket can no longer be edited."]);
+    expect(v.calls.border).toBeUndefined();
   }
+  expect(find(root, "add-labels")).toBeUndefined();
 });
 
 /** A ticket whose runner is off. */

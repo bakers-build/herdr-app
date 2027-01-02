@@ -1,5 +1,7 @@
 // ticket/view/properties (route ticket.properties): the tab Properties beside the open ticket, its rows in
-// the order of ticket/placement.js (view/inspector.js).
+// the order of ticket/placement.js (view/inspector.js). Up and Down go through what one can change, Enter
+// opens it.
+import { ScrollHandle } from "gpui-base";
 import { machineIn } from "../../core/herdr.js";
 import { lasting } from "../../core/signal.js";
 import { endNote, fieldNote, NOTE_MS } from "../fields.js";
@@ -7,19 +9,29 @@ import { ticketDot, ticketStatus } from "../presenter/dot.js";
 import { itsRuns } from "../presenter/head.js";
 import { propertyParts } from "../presenter/properties.js";
 import { runnerLine } from "../presenter/runner.js";
+import { Cursor } from "../../ui/cursor.js";
 import { runTerminal } from "../terminal.js";
 import { Follower } from "./follower.js";
-import { properties } from "./inspector.js";
+import { properties, propertyLines } from "./inspector.js";
 
 export default class Properties extends Follower {
   beside = "properties";
+  /** @type {Cursor<ReturnType<typeof propertyLines>[number]>} */
+  cursor = new Cursor();
 
   /** @type {string | null} the last save's note whose end is waited for (ticket, field and time) */
   noted = null;
 
+  /** @param {unknown} props @param {import("gpui-kit").AsyncContext} cx */
+  init(props, cx) {
+    this.scroll = ScrollHandle.new();
+    super.init(props, cx);
+  }
+
   /** @param {import("gpui-kit").Context} cx */
   check(cx) {
     const other = super.check(cx);
+    if (other) this.cursor.at = null;
     if (this.id) this.takeNote(this.id, cx);
     return other;
   }
@@ -34,22 +46,39 @@ export default class Properties extends Follower {
     lasting(cx, (cx) => void cx.timer.after(rest, () => endNote(note)));
   }
 
-  render() {
-    return this.tab("properties", (vm) => {
-      const detail = /** @type {any} */ (this.doc).detail;
-      const runner = runnerLine(detail.ticket);
-      const now = Date.now();
-      const its = itsRuns(vm.id, detail);
-      const status = ticketStatus(its, now);
-      const o = {
-        runs: its.runs,
-        now,
-        runner,
-        since: status?.name === "blocked" ? status.since : null,
-        machine: machineIn(runTerminal(vm.id, its.uuid)?.address),
-        dot: ticketDot(its, now),
-      };
-      return [properties(vm.id, propertyParts(detail.ticket, o))];
+  /** What is drawn, by part. @param {string} id */
+  parts(id) {
+    const detail = /** @type {any} */ (this.doc).detail;
+    const now = Date.now();
+    const its = itsRuns(id, detail);
+    const status = ticketStatus(its, now);
+    return propertyParts(detail.ticket, {
+      runs: its.runs,
+      now,
+      runner: runnerLine(detail.ticket),
+      since: status?.name === "blocked" ? status.since : null,
+      machine: machineIn(runTerminal(id, its.uuid)?.address),
+      dot: ticketDot(its, now),
     });
+  }
+
+  /** @param {any} e @param {any} cx @returns {boolean} */
+  onKey(e, cx) {
+    const k = e.keystroke;
+    const lines = this.id && this.ready ? propertyLines(this.id, this.parts(this.id)) : [];
+    if (lines.length && (k === "up" || k === "down")) {
+      this.cursor.move(lines, k === "down" ? 1 : -1);
+      const at = this.cursor.line(lines);
+      if (at) this.scroll?.scroll_to_item(at.index);
+      return true;
+    }
+    const line = k === "enter" ? this.cursor.line(lines) : null;
+    if (!line) return super.onKey(e, cx);
+    line.press();
+    return true;
+  }
+
+  render() {
+    return this.tab("properties", ({ id }) => properties(id, this.parts(id), this.cursor.at));
   }
 }

@@ -1,13 +1,14 @@
 // ticket/view/inspector: the rows of the tab Properties (view/properties.js) as
-// presenter/properties.js gives them. One that is chosen opens its picker; below it stands for ten
-// seconds whether that was saved.
+// presenter/properties.js gives them, and the lines among them the keyboard goes through: what one can change.
+// One that is chosen opens its picker; below it stands for ten seconds whether that was saved.
 import { openRoute } from "../../core/router.js";
 import { runDot } from "../../ui/components/dot.js";
-import { aside, chip, part, property, propertyList } from "../../ui/components/property.js";
+import { aside, chip, part, property } from "../../ui/components/property.js";
 import { note, plainMono } from "../../ui/components/text.js";
 import { clearNote, fieldNote } from "../fields.js";
 
 /** @typedef {import("../presenter/properties.js").Row} Row */
+/** @typedef {{ title: string | null, rows: Row[] }[]} Parts */
 
 /** Opens the field's picker on the value shown; the field's note goes: a new change begins.
  *  @param {string} ticket @param {Row} r */
@@ -35,21 +36,42 @@ function value(r) {
   ];
 }
 
-/** @param {string} ticket @param {Row} r */
-const line = (ticket, r) =>
+/** What Enter does on a row, and a click on its frame or its +. @param {string} ticket @param {Row} r
+ *  @returns {(() => void) | null} null where nothing can be changed */
+const change = (ticket, r) =>
+  r.look === "select" || r.look === "chips" ? () => openPicker(ticket, r) : null;
+
+/** All of a value that its frame may cut. @param {Row} r */
+const whole = (r) =>
+  r.look === "select" && !r.empty ? [r.name, r.value].filter(Boolean).join(" ") : null;
+
+/** @param {string} ticket @param {Row} r @param {string | null} at */
+const line = (ticket, r, at) =>
   property(r.field, r.label, value(r), {
+    look: r.look,
     muted: r.empty,
-    tooltip: r.reason,
-    onClick: r.pick ? () => openPicker(ticket, r) : null,
+    tooltip: r.reason ?? whole(r),
+    onClick: r.look === "select" ? change(ticket, r) : null,
+    onAdd: r.look === "chips" ? change(ticket, r) : null,
+    addLabel: "Add label",
+    on: r.field === at,
     below: [...(r.below ? [aside(r.below)] : []), ...saved(ticket, r.field)],
   });
 
-/** @param {string} ticket @param {{ title: string | null, rows: Row[] }[]} parts */
-export const properties = (ticket, parts) =>
-  propertyList(
-    "properties",
-    parts.flatMap(({ title, rows }) => [
-      ...(title ? [part(title)] : []),
-      ...rows.map((r) => line(ticket, r)),
-    ]),
-  );
+/** What the keyboard goes through, each with what Enter does there; index: its place among the rows drawn.
+ *  @param {string} ticket @param {Parts} parts
+ *  @returns {{ key: string, index: number, press: () => void }[]} */
+export const propertyLines = (ticket, parts) =>
+  parts
+    .flatMap(({ title, rows }) => [...(title ? [null] : []), ...rows])
+    .flatMap((r, index) => {
+      const press = r && change(ticket, r);
+      return press ? [{ key: r.field, index, press }] : [];
+    });
+
+/** @param {string} ticket @param {Parts} parts @param {string | null} at the row the keyboard is on */
+export const properties = (ticket, parts, at) =>
+  parts.flatMap(({ title, rows }) => [
+    ...(title ? [part(title)] : []),
+    ...rows.map((r) => line(ticket, r, at)),
+  ]);

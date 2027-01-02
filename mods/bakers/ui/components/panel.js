@@ -83,17 +83,14 @@ const FORMS = {
   },
 };
 
-/** The part of a panel that scrolls. @param {string} id @param {any[]} items @param {keyof typeof FORMS} form */
-export function scrolled(id, items, form) {
+/** The part of a panel that scrolls. @param {string} id @param {any[]} items @param {keyof typeof FORMS} form
+ *  @param {import("gpui-base").ScrollHandle | null} [scroll] to bring one of the items into sight: none of them
+ *  may shrink then */
+export function scrolled(id, items, form, scroll = null) {
   const { around, gap } = FORMS[form];
-  return (
-    v_flex()
-      .id(`${id}-scroll`)
-      .flex_1()
-      .min_h(0)
-      .overflow_y_scrollbar()
-      .map(around)
-      // One column of its own height: children of the scrolling flex would shrink instead.
-      .child(v_flex().id(`${id}-content`).flex_none().gap(gap).children(items))
-  );
+  const box = v_flex().id(`${id}-scroll`).flex_1().min_h(0).overflow_y_scrollbar().map(around);
+  return scroll
+    ? box.track_scroll(scroll).gap(gap).children(items)
+    : // One column of its own height: children of the scrolling flex would shrink instead.
+      box.child(v_flex().id(`${id}-content`).flex_none().gap(gap).children(items));
 }

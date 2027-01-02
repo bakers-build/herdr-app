@@ -1,6 +1,6 @@
 // The pickers of a ticket's fields, what a save says at its field, and what a closed ticket still takes.
 import { beforeEach, expect, test } from "bun:test";
-import { activeSpace, backend, read, resetMod, mountTicket } from "../../fixtures/shop";
+import { activeSpace, backend, list, read, resetMod, mountTicket } from "../../fixtures/shop";
 import {
   click,
   cx,
@@ -159,25 +159,6 @@ test("Reviewers: a search, the current ones marked; toggles add and remove and t
   });
 });
 
-test("Runner: the project's runners, no clear row (the tool cannot clear it)", async () => {
-  const copy = await picker(
-    { field: "conductor_id", base: "c1" },
-    {
-      jsonapi: {
-        runners: [
-          { id: "c1", label: "studio-mac runner" },
-          { id: "c2", label: "vps" },
-        ],
-      },
-    },
-  );
-  expect(rows(copy)).toEqual(["studio-mac runner", "vps"]);
-  expect(current(copy)).toEqual(["studio-mac runner"]);
-  await choose(copy, "vps");
-  expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", conductor: "c2" }]]);
-  expect(closed()).toBe(true);
-});
-
 test("Priority: High, Medium, Low and No priority", async () => {
   const copy = await picker({ field: "priority", base: 2 });
   expect(rows(copy)).toEqual(["No priority", "High", "Medium", "Low"]);
@@ -189,16 +170,12 @@ test("Priority: High, Medium, Low and No priority", async () => {
   expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", priority: 0 }]]);
 });
 
-test("Type and Recipe: their names, no clear row (the tool cannot clear them)", async () => {
+test("Type: its names, no clear row (the tool cannot clear it)", async () => {
   const type = await picker({ field: "ticket_type", base: "bug" });
   expect(rows(type)).toEqual(["feature", "bug", "chore", "deployment", "verification"]);
   expect(current(type)).toEqual(["bug"]);
   await choose(type, "feature");
   expect(sent()).toEqual([["bakers_ticket_classify", { ticket: "SHOP-41", type: "feature" }]]);
-  const recipe = await picker({ field: "recipe", base: "matt" });
-  expect(rows(recipe)).toEqual(["superpowers", "matt", "deploy-and-release", "verify"]);
-  await choose(recipe, "verify");
-  expect(sent()).toEqual([["bakers_ticket_classify", { ticket: "SHOP-41", recipe: "verify" }]]);
 });
 
 test("Labels: the workspace's labels only, the ticket's marked; toggles add and remove; the filter only filters", async () => {
@@ -231,25 +208,52 @@ test("Labels: No labels removes them all", async () => {
   ]);
 });
 
-test("Parent: open tickets of the project by search, not closed and not itself; No parent clears", async () => {
-  const copy = await picker({ field: "parent_id", base: null });
-  expect(rows(copy)).toContain("SHOP-56 · Show delivery date on the product page");
-  expect(rows(copy)[0]).toBe("No parent");
-  expect(rows(copy).some((r: string) => r.startsWith("SHOP-41 "))).toBe(false);
-  expect(rows(copy).some((r: string) => r.startsWith("SHOP-49 "))).toBe(false);
-  copy.inner.input.type("delivery");
+/** The list with epics: two open ones of the project, one closed, one of another project. */
+const EPICS = {
+  jsonapi: {
+    tickets: [
+      ...list,
+      { id: "u40", identifier: "SHOP-40", title: "Checkout", state: "plan", type: "epic" },
+      { id: "u30", identifier: "SHOP-30", title: "Search", state: "working", type: "epic" },
+      { id: "u20", identifier: "SHOP-20", title: "Old", state: "done", type: "epic", closed: true },
+      { id: "a9", identifier: "API-9", title: "Api", state: "plan", type: "epic", project: "p2" },
+    ],
+  },
+};
+
+test("Parent: the project's open epics, which are known without a request; No parent clears", async () => {
+  const copy = await picker({ field: "parent_id", base: null }, EPICS);
+  const offered = ["No parent", "SHOP-40 · Checkout", "SHOP-30 · Search"];
+  expect(rows(copy).sort()).toEqual([...offered].sort());
+  copy.inner.load(cx());
   await flush();
-  expect(rows(copy)).toEqual(["SHOP-56 · Show delivery date on the product page"]);
-  copy.inner.input.type("");
-  await flush();
-  await choose(copy, "SHOP-56 · Show delivery date on the product page");
-  expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", parent: "SHOP-56" }]]);
+  expect(fetched()).toEqual([]);
+  expect(tools()).toEqual([]);
+  await choose(copy, "SHOP-40 · Checkout");
+  expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", parent: "SHOP-40" }]]);
   expect(closed()).toBe(true);
   await withRead({ parent: { identifier: "SHOP-56" } }, async () => {
-    const again = await picker({ field: "parent_id", base: "SHOP-56" });
+    const again = await picker({ field: "parent_id", base: "SHOP-56" }, EPICS);
+    expect(current(again)).toEqual(["SHOP-56"]); // not an epic, still the one that is set
     await choose(again, "No parent");
     expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", parent: "" }]]);
   });
+});
+
+test("Parent: a typed text finds any open ticket of the project, not closed and not itself", async () => {
+  const copy = await picker({ field: "parent_id", base: null }, EPICS);
+  copy.inner.input.type("delivery");
+  await flush();
+  expect(rows(copy)).toEqual(["SHOP-56 · Show delivery date on the product page"]);
+  copy.inner.input.type("SHOP-4");
+  await flush();
+  for (const id of ["SHOP-41 ", "SHOP-49 "])
+    expect(rows(copy).some((r: string) => r.startsWith(id))).toBe(false);
+});
+
+test("Parent: a project without an open epic says so", async () => {
+  const copy = await picker({ field: "parent_id", base: null });
+  expect(rows(copy)).toEqual(["No parent", "No open epics"]);
 });
 
 test("Blocked by: a multi pick over the same search; add, remove, Nothing blocking", async () => {

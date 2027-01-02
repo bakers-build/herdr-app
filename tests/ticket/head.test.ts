@@ -87,6 +87,7 @@ test("the header of a ticket read in full", async () => {
     facts: [
       { label: "Type", value: "bug" },
       { label: "Recipe", value: "matt" },
+      { label: "Labels", value: "Question, checkout", cut: true },
     ],
     // merge requests first
     links: [

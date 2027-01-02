@@ -65,8 +65,8 @@ function first(head, { actions, onParent }) {
     .children(actions ? [actions] : []);
 }
 
-/** @param {{ label: string, value: string, mono?: boolean }} fact */
-function fact({ label, value, mono }) {
+/** @param {{ label: string, value: string, mono?: boolean, cut?: boolean }} fact cut: where it gets long */
+function fact({ label, value, mono, cut }) {
   return h_flex()
     .flex_none()
     .gap(space.inline_sm)
@@ -75,6 +75,9 @@ function fact({ label, value, mono }) {
     .child(
       div()
         .map(mono ? type.data : type.label_strong)
+        .when(Boolean(cut), (el) =>
+          el.id(`head-fact-${label.toLowerCase()}`).max_w(320).truncate().tooltip(value),
+        )
         .child(value),
     );
 }

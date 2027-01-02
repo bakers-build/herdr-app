@@ -30,7 +30,7 @@ import { share } from "./signal.js";
  * @typedef {{ parent?: { label: string, action: any[] }, name?: string,
  *   dot?: RowDot | null, title: string,
  *   state?: string | null, stateAction?: any[] | null,
- *   facts: { label: string, value: string, mono?: boolean }[],
+ *   facts: { label: string, value: string, mono?: boolean, cut?: boolean }[],
  *   links: { label: string, url: string }[] }} Head
  */
 

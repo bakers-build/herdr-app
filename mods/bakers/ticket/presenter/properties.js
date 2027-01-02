@@ -1,6 +1,7 @@
 // ticket/presenter/properties: the rows of the tab Properties, in the order of ticket/placement.js: what
-// the ticket is, its run and its code. A row that one may choose opens its picker (ticket/fields.js
-// PICKS); Estimate and Epic change in Edit..., the rest is only read.
+// the ticket is, its run and its code. How a row looks says what one can do with it: choose its value or add
+// one in its picker (ticket/fields.js PICKS), type it, or only read it. Runner changes in Move to..., Recipe in
+// Edit...
 import { age, agentName, toMs } from "../../core/format.js";
 import { activeRun } from "../../run/model.js";
 import { PANEL_PLACEMENT } from "../placement.js";
@@ -8,25 +9,25 @@ import { fieldEditable, fieldValue } from "../rules.js";
 
 /**
  * @typedef {{ field: string, label: string, value: string | string[], empty: boolean, base?: any,
- *   pick: boolean, reason: string | null, name?: string | null, mono?: boolean, beside?: string | null,
+ *   look: "select" | "typed" | "chips" | "plain", reason: string | null, name?: string | null, mono?: boolean, beside?: string | null,
  *   below?: string | null, dot?: import("../../core/side.js").RowDot | null }} Row
- *   pick: a click opens the field's picker on `base`; reason: why not on a closed ticket; name: an
+ *   look: select and chips open the field's picker on `base`; reason: why not on a closed ticket; name: an
  *   identifier before the value; beside: said after it, muted; below: a line under it
  */
 
-/** What an empty field shows, muted. */
-const NONE = "None";
+/** What an empty field shows, muted. @type {Record<Row["look"], string>} */
+const EMPTY = { select: "Select", typed: "Set estimate", chips: "None", plain: "None" };
 
-/** The fields one chooses. */
-const CHOSEN = [
-  "assignee_user_id",
-  "reviewers",
-  "ticket_type",
-  "priority",
-  "labels",
-  "conductor_id",
-  "recipe",
-];
+/** The fields one changes here; the others are only read. @type {Record<string, Row["look"]>} */
+const CHANGED = {
+  assignee_user_id: "select",
+  reviewers: "select",
+  ticket_type: "select",
+  priority: "select",
+  labels: "chips",
+  parent_id: "select",
+  time_estimate: "typed",
+};
 
 /** bb_ticket priority: 1 High, 2 Medium, 3 Low; another number as itself. @param {unknown} p */
 function priorityText(p) {
@@ -111,16 +112,17 @@ const FIELDS = {
 function rowOf(tk, field, o) {
   const shown = /** @type {Row} */ (FIELDS[field](tk, o));
   const empty = Array.isArray(shown.value) ? !shown.value.length : !shown.value;
-  const chosen = CHOSEN.includes(field);
-  const reason = chosen ? fieldEditable(tk, field) : null;
+  const changed = CHANGED[field];
+  const reason = changed ? fieldEditable(tk, field) : null;
+  const look = changed && !reason ? changed : "plain";
   return {
     ...shown,
     field,
     empty,
-    value: empty ? NONE : shown.value,
-    pick: chosen && !reason,
+    value: empty ? EMPTY[look] : shown.value,
+    look,
     reason,
-    ...(chosen ? { base: fieldValue(tk, field) } : {}),
+    ...(changed ? { base: fieldValue(tk, field) } : {}),
   };
 }
 

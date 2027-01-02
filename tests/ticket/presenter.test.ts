@@ -140,15 +140,63 @@ test("properties read like the web; an older server's missing values are None", 
   expect(value({ reviewerUsers: [kim], reviewers: ["kim"] }, "reviewers")).toBe("Kim Lee");
   expect(value({ assigneeUser: kim }, "assignee_user_id")).toBe("Kim Lee");
   expect(row({ parent: "SHOP-7" }, "parent_id")).toMatchObject({ name: "SHOP-7", empty: false });
-  expect(row({ state: "done" }, "labels")).toMatchObject({
-    pick: false,
-    reason: "A closed ticket can no longer be edited.",
-  });
   const bare = rowsOf({ identifier: "OLD-1", state: "working" });
   expect(bare.filter((r: any) => r.value !== "None").map((r: any) => [r.label, r.value])).toEqual([
+    ["Assignee", "Select"],
+    ["Reviewers", "Select"],
+    ["Type", "Select"],
+    ["Priority", "Select"],
+    ["Epic", "Select"],
+    ["Estimate", "Set estimate"],
     ["Frozen", "No"],
   ]);
   expect(bare.every((r: any) => r.empty === (r.field !== "frozen"))).toBe(true);
+});
+
+test("how a value looks says what can be done with it: chosen, typed, added to, or only read", () => {
+  const looks = (ticket: any) =>
+    Object.fromEntries(
+      propertyParts(ticket, { runs: [], now: NOW, runner: null, since: null, dot: null })
+        .flatMap((p: any) => p.rows)
+        .map((r: any) => [r.field, r.reason ?? r.look]),
+    );
+  const open = {
+    assignee_user_id: "select",
+    reviewers: "select",
+    ticket_type: "select",
+    priority: "select",
+    labels: "chips",
+    parent_id: "select",
+    time_estimate: "typed",
+    time_logged: "plain",
+    conductor_id: "plain",
+    agent: "plain",
+    recipe: "plain",
+    frozen: "plain",
+    branch_name: "plain",
+    base_branch: "plain",
+  };
+  expect(looks({ state: "working" })).toEqual(open);
+  const why = "A closed ticket can no longer be edited.";
+  const shut = {
+    ...open,
+    assignee_user_id: why,
+    reviewers: why,
+    ticket_type: why,
+    priority: why,
+    labels: why,
+    parent_id: why,
+  };
+  expect(looks({ state: "done", closed: true })).toEqual(shut);
+  expect(looks({ state: "working", closed: true })).toEqual({ ...shut, time_estimate: why });
+  const closed = propertyParts(
+    { state: "done" },
+    { runs: [], now: NOW, runner: null, since: null, dot: null },
+  ).flatMap((p: any) => p.rows);
+  expect(closed.find((r: any) => r.field === "priority")).toMatchObject({
+    look: "plain",
+    value: "None",
+  });
 });
 
 test("Agent: on which machine, and since when it needs somebody, else since when it runs", () => {

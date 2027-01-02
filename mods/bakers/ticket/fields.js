@@ -10,8 +10,8 @@ import { classify } from "../core/errors.js";
 import { share } from "../core/signal.js";
 import * as commands from "./commands.js";
 import { byName, noValues } from "./filter.js";
-import { listRunners, searchTickets } from "./repository.js";
-import { CLOSING, fieldValue, RECIPES, TYPES } from "./rules.js";
+import { searchTickets } from "./repository.js";
+import { CLOSING, EPIC, fieldValue, TYPES } from "./rules.js";
 import { getStore, ready, requestTicket } from "./store.js";
 
 /** Why a save was refused because the field changed since it was shown. */
@@ -25,8 +25,7 @@ export const CONFLICT = "Someone changed this meanwhile. The page shows their va
  *   rows read, or with remote, searches the server again
  */
 
-/** The fields edited with a picker. Runner, Type and Recipe have no clear row: neither
- *  bakers_ticket_update (runner) nor bakers_ticket_classify can empty them.
+/** The fields edited with a picker. Type has no clear row: bakers_ticket_classify cannot empty it.
  *  @type {Record<string, Pick>} */
 export const PICKS = {
   assignee_user_id: { clear: "Unassigned", search: true },
@@ -34,8 +33,6 @@ export const PICKS = {
   ticket_type: {},
   priority: { clear: "No priority" },
   labels: { multi: true, clear: "No labels", search: true },
-  conductor_id: {},
-  recipe: {},
   parent_id: { clear: "No parent", search: true, remote: true },
   blocked_by: { multi: true, clear: "Nothing blocking", search: true, remote: true },
 };
@@ -65,7 +62,6 @@ export async function fieldOptions(field, o) {
   await ready();
   if (field === "priority") return { options: PRIORITIES, note: null };
   if (field === "ticket_type") return { options: named(TYPES, o.base), note: null };
-  if (field === "recipe") return { options: named(RECIPES, o.base), note: null };
   const store = getStore();
   const project = await store.projectOf(o.ticket);
   if (field === "assignee_user_id" || field === "reviewers")
@@ -74,15 +70,6 @@ export async function fieldOptions(field, o) {
         key: m.uuid,
         label: m.name,
         value: m.uuid,
-      })),
-      note: null,
-    };
-  if (field === "conductor_id")
-    return {
-      options: (await listRunners(project)).map((c) => ({
-        key: c.uuid,
-        label: c.name,
-        value: c.uuid,
       })),
       note: null,
     };
@@ -98,9 +85,17 @@ export async function fieldOptions(field, o) {
     };
   }
   if (field === "parent_id" || field === "blocked_by") {
-    const found = (await searchTickets(o.query, [project])).filter(
-      (t) => !t.closed && !CLOSING.includes(t.state) && t.identifier !== o.ticket,
-    );
+    // nothing typed yet: the parent is an epic as a rule, and the open ones are known
+    const epics = field === "parent_id" && !o.query.trim();
+    /** @type {any[]} */
+    const known = epics ? store.records() : [];
+    const found = (
+      epics
+        ? known
+            .filter((r) => r.project === project && r.type === EPIC)
+            .map((r) => ({ ...r, identifier: r.id }))
+        : await searchTickets(o.query, [project])
+    ).filter((t) => !t.closed && !CLOSING.includes(t.state) && t.identifier !== o.ticket);
     const options = found.map((t) => ({
       key: t.identifier,
       label: `${t.identifier} · ${t.title}`,
@@ -111,7 +106,10 @@ export async function fieldOptions(field, o) {
     const missing = base
       .filter((/** @type {string} */ id) => !options.some((x) => x.key === id))
       .map((/** @type {string} */ id) => ({ key: id, label: id, value: id }));
-    return { options: [...missing, ...options], note: null };
+    return {
+      options: [...missing, ...options],
+      note: epics && !options.length ? "No open epics" : null,
+    };
   }
   return { options: [], note: null };
 }
@@ -130,8 +128,6 @@ const WRITES = {
   priority: (t, c) => commands.setFields(t, { priority: c.value ?? 0 }),
   labels: (t, c) =>
     commands.setFields(t, listChange(c.add, c.remove, "labels_add", "labels_remove")),
-  conductor_id: (t, c) => commands.setRunner(t, c.value),
-  recipe: (t, c) => commands.setTerms(t, { recipe: c.value }),
   parent_id: (t, c) => commands.setFields(t, { parent: c.value ?? "" }),
   blocked_by: (t, c) =>
     commands.setFields(t, listChange(c.add, c.remove, "blocked_by_add", "blocked_by_remove")),
