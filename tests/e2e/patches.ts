@@ -50,13 +50,14 @@ export const PATCHES: Record<string, [string, string][]> = {
       "this.folding = false;\n      cx.notify();",
       `setShared("${PROBE}-search", this.search.value());`,
     ],
-    ['.id("tree")', at('"tree"')],
-    ['.id("tree-search")', at('"tree/search"')],
-    ["filterButtonAt(/** @type {any} */ (e.bounds));", ' probe("tree/filter")(e);'],
   ],
-  "ticket/view/tree-rows.js": [
-    [".id(id)", at("id")],
-    [".id(`fold-${r.uuid}`)", at("'fold-' + r.uuid")],
-    [".id(`new-${r.uuid}`)", at("'new-' + r.uuid")],
+  "ticket/components/tree-head.js": [
+    ['.id("tree-search")', at('"tree/search"')],
+    ["onFilterAt(/** @type {any} */ (e).bounds);", ' probe("tree/filter")(e);'],
+  ],
+  "ui/components/entry-row.js": [[".id(id)\n    .flex_none()", at("id")]],
+  "ticket/components/project-row.js": [
+    [".id(`fold-${uuid}`)", at("'fold-' + uuid")],
+    [".id(`new-${uuid}`)", at("'new-' + uuid")],
   ],
 };

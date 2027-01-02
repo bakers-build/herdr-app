@@ -2,8 +2,7 @@
 // user's active runs. A click, or Enter on the selected one, opens the run's terminal in the overlay;
 // what is in the middle stays. A run that cannot be opened says why, and is only selected. It is made of
 // what the stores hold, so it asks for nothing itself; Retry asks for all of it.
-import { div } from "gpui-kit";
-import { h_flex, ScrollHandle, v_flex } from "gpui-base";
+import { ScrollHandle } from "gpui-base";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
 import { treeNarrow, treeShown } from "../../core/herdr.js";
@@ -11,16 +10,14 @@ import { follow, poll } from "../../core/signal.js";
 import { invalidate } from "../../core/stale.js";
 import { UNKNOWN_USER } from "../../machine/model.js";
 import { getRunners, requestLoad } from "../../runner/store.js";
-import { count } from "../../ui/components/count.js";
-import { runDot } from "../../ui/components/dot.js";
+import { entryRow } from "../../ui/components/entry-row.js";
+import { panel, scrollList } from "../../ui/components/panel.js";
 import { failureView } from "../../ui/components/state.js";
-import { mono } from "../../ui/components/text.js";
+import { countedTitle, emptyNote } from "../../ui/components/text.js";
 import { keyboardHolder } from "../../ui/keyboard.js";
-import { space, strong, tokens, type } from "../../ui/theme.js";
 import { activeRuns } from "../presenter/active-runs.js";
 import { getStore } from "../store.js";
 import { ticketTerminals } from "../terminal.js";
-import { line } from "./tree-rows.js";
 
 /** @typedef {import("../presenter/active-runs.js").ActiveRun} ActiveRun */
 
@@ -47,35 +44,6 @@ function result() {
 function retry() {
   invalidate();
   requestLoad();
-}
-
-/** Below a run's title. @param {string} text */
-const note = (text) => div().min_w(0).truncate().map(type.meta).child(text);
-
-/** @param {ActiveRun} r @param {import("./tree-rows.js").Line} o */
-function runLine(r, o) {
-  const t = tokens();
-  return line(`active-${r.key}`, o)
-    .p(space.inline)
-    .gap(space.inline)
-    .tooltip(`${r.ticket} ${r.title}`)
-    .children(r.dot ? [runDot(r.dot.state, { title: r.dot.title })] : [])
-    .child(
-      v_flex()
-        .flex_1()
-        .min_w(0)
-        .gap(space.inline_xs)
-        .child(
-          h_flex()
-            .min_w(0)
-            .gap(space.inline)
-            .items_center()
-            .child(mono(r.ticket).flex_none().text_color(t.muted))
-            .child(div().flex_1().min_w(0).truncate().child(r.title)),
-        )
-        .children(r.needs ? [note(r.needs).text_color(t.foreground)] : [])
-        .children(r.reason ? [note(r.reason).text_color(t.muted)] : []),
-    );
 }
 
 export default class ActiveRuns {
@@ -146,17 +114,24 @@ export default class ActiveRuns {
     cx.notify();
   }
 
-  /** @param {number} n */
-  head(n) {
-    return h_flex()
-      .id("active-runs-head")
-      .flex_none()
-      .px(space.stack)
-      .pt(space.stack)
-      .gap(space.inline)
-      .items_center()
-      .child(div().map(type.label).map(strong).child("Active runs"))
-      .children(n ? [count(n)] : []);
+  /** @param {ActiveRun} r */
+  row(r) {
+    return entryRow(`active-${r.key}`, {
+      form: "single",
+      name: r.ticket,
+      title: r.title,
+      dot: r.dot,
+      tooltip: `${r.ticket} ${r.title}`,
+      notes: [
+        ...(r.needs ? [{ text: r.needs, tone: "foreground" }] : []),
+        ...(r.reason ? [{ text: r.reason, tone: "muted" }] : []),
+      ],
+      on: r.key === this.selected,
+      press: (_e, cx) => {
+        this.open(r);
+        cx.notify();
+      },
+    });
   }
 
   /** The selected row comes into view when another one is selected. */
@@ -166,43 +141,26 @@ export default class ActiveRuns {
     if (this.selected !== null) this.scroll.scroll_to_item(this.at);
   }
 
-  render() {
-    const t = tokens();
-    const root = v_flex()
-      .id("active-runs")
-      .size_full()
-      .min_h(0)
-      .bg(t.chrome)
-      .map(type.body)
-      .text_color(t.foreground)
-      .track_focus(this.handle)
-      .on_mouse_down("left", () => this.handle.focus())
-      .on_key_down((e, cx) => this.onKey(e, cx));
-    if (treeNarrow()) return root;
+  parts() {
     const { rows, failure, empty } = result();
     this.look(rows);
     this.reveal();
-    return root.child(this.head(rows.length)).child(
-      v_flex()
-        .id("active-runs-rows")
-        .flex_1()
-        .min_h(0)
-        .p(space.inline)
-        .overflow_y_scrollbar()
-        .track_scroll(this.scroll)
-        .children(
-          rows.map((r) =>
-            runLine(r, {
-              on: r.key === this.selected,
-              press: (_e, cx) => {
-                this.open(r);
-                cx.notify();
-              },
-            }),
-          ),
-        )
-        .children(failure ? [failureView(failure, getStore().loading ? null : retry)] : [])
-        .children(empty ? [div().px(space.inline_xs).text_color(t.muted).child(empty)] : []),
-    );
+    return [
+      countedTitle("active-runs-head", "Active runs", rows.length),
+      scrollList("active-runs-rows", this.scroll, [
+        ...rows.map((r) => this.row(r)),
+        ...(failure ? [failureView(failure, getStore().loading ? null : retry)] : []),
+        ...(empty ? [emptyNote(empty)] : []),
+      ]),
+    ];
+  }
+
+  render() {
+    return panel("active-runs", {
+      ground: "chrome",
+      focus: this.handle,
+      onKey: (e, cx) => this.onKey(e, cx),
+      children: treeNarrow() ? [] : this.parts(),
+    });
   }
 }

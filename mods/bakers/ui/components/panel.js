@@ -20,17 +20,20 @@ export const hears = (el, { focus, onKey }) =>
         .on_key_down((/** @type {any} */ e, /** @type {any} */ cx) => onKey?.(e, cx))
     : el;
 
-/** The block a view fills. @param {string} id @param {Keyboard & { children: any[] }} o */
-export function panel(id, { focus, onKey, children }) {
+/** The block a view fills. @param {string} id
+ *  @param {Keyboard & { ground?: "surface" | "chrome", inset?: boolean, children: any[] }} o inset: with the
+ *  sides of a bar too narrow for more than a button */
+export function panel(id, { focus, onKey, ground = "surface", inset = false, children }) {
   const t = tokens();
   return v_flex()
     .id(id)
     .size_full()
     .min_h(0)
-    .bg(t.surface)
+    .bg(t[ground])
     .map(type.body)
     .text_color(t.foreground)
     .map((el) => hears(el, { focus, onKey }))
+    .when(inset, (el) => el.p(space.inline_xs))
     .children(children);
 }
 
@@ -49,6 +52,18 @@ export function centered(id, children) {
     .text_color(t.foreground)
     .children(children);
 }
+
+/** Rows that scroll by themselves, so that the view can bring one into sight.
+ *  @param {string} id @param {import("gpui-base").ScrollHandle} scroll @param {any[]} children */
+export const scrollList = (id, scroll, children) =>
+  v_flex()
+    .id(id)
+    .flex_1()
+    .min_h(0)
+    .p(space.inline)
+    .overflow_y_scrollbar()
+    .track_scroll(scroll)
+    .children(children);
 
 /** How what scrolls is set: rows close together, or a page's sections, which keep their own sides. */
 const FORMS = {

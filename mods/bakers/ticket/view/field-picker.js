@@ -181,8 +181,7 @@ export default class FieldPicker extends PopupList {
     ];
   }
 
-  /** @param {Record<string, import("gpui-kit").Color>} t */
-  top(t) {
-    return this.pick?.search ? searchBox(this.input, t) : null;
+  top() {
+    return this.pick?.search ? searchBox(this.input) : null;
   }
 }

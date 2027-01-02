@@ -84,10 +84,10 @@ function menuRow(t, it, hot, choose) {
   return v_flex().child(div().h(1).flex_none().my(space.inline_xs).bg(t.border)).child(el);
 }
 
-/** The search field above a popup's rows. @param {import("gpui-base").InputState} input
- *  @param {Record<string, import("gpui-kit").Color>} t */
-export const searchBox = (input, t) =>
-  div()
+/** The search field above a popup's rows. @param {import("gpui-base").InputState} input */
+export function searchBox(input) {
+  const t = tokens();
+  return div()
     .id("picker-search")
     .h(row.control)
     .px(space.inline)
@@ -99,6 +99,27 @@ export const searchBox = (input, t) =>
     .border_color(t.accent)
     .bg(t.surface)
     .child(Input.new(input).w_full());
+}
+
+/** The way back to the rows before these, above what else stands over them.
+ *  @param {string} id @param {string} label @param {(cx: any) => void} onBack @param {any[]} below */
+export function menuBack(id, label, onBack, below) {
+  const t = tokens();
+  const back = h_flex()
+    .id(id)
+    .px(space.inline)
+    .py(space.inline_xs)
+    .gap(space.inline_xs)
+    .items_center()
+    .rounded(radius.xs)
+    .cursor_pointer()
+    .text_color(t.muted)
+    .hover((s) => s.bg(t.hover))
+    .on_click((_e, cx) => onBack(cx))
+    .child("‹")
+    .child(label);
+  return div().child(back).children(below);
+}
 
 /** The rows' height before they scroll: about twelve rows. */
 const ROWS_MAX_H = 320;
@@ -193,13 +214,13 @@ export class PopupList {
     return false;
   }
 
-  /** @param {any} _t @returns {any} drawn above the rows */
-  top(_t) {
+  /** @returns {any} drawn above the rows */
+  top() {
     return null;
   }
 
-  /** @param {any} _t @returns {any} drawn below the rows */
-  bottom(_t) {
+  /** @returns {any} drawn below the rows */
+  bottom() {
     return null;
   }
 
@@ -207,8 +228,8 @@ export class PopupList {
     const t = tokens();
     const items = this.items();
     const choosable = items.filter((i) => !i.disabled);
-    const top = this.top(t);
-    const bottom = this.bottom(t);
+    const top = this.top();
+    const bottom = this.bottom();
     return v_flex()
       .id("picker")
       .w(this.width)
@@ -296,8 +317,8 @@ export default class Menu extends PopupList {
     }));
   }
 
-  /** @param {Record<string, import("gpui-kit").Color>} t */
-  bottom(t) {
+  bottom() {
+    const t = tokens();
     const p = props() ?? {};
     if (!p.footer) return null;
     return h_flex()

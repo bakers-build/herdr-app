@@ -1,6 +1,8 @@
 // ui/components/text: the kinds of text: an identifier in the monospaced font, headings, what is muted.
 import { div } from "gpui-kit";
-import { tokens, type } from "../theme.js";
+import { h_flex } from "gpui-base";
+import { space, strong, tokens, type } from "../theme.js";
+import { count } from "./count.js";
 
 /** @param {string} text */
 export function mono(text) {
@@ -25,6 +27,25 @@ export const fact = (text) =>
 /** A small line below something. @param {string} text @param {string} [tone] a theme token */
 export const note = (text, tone = "muted") =>
   div().map(type.meta).text_color(tokens()[tone]).child(text);
+
+/** What stands in place of a list's rows. @param {string} text @param {{ tall?: boolean }} [o] tall: with
+ *  the room of a row above and below it */
+export const emptyNote = (text, { tall = false } = {}) =>
+  muted(text)
+    .px(space.inline_xs)
+    .when(tall, (el) => el.py(space.inline));
+
+/** The name of a list with how many it has. @param {string} id @param {string} text @param {number} n */
+export const countedTitle = (id, text, n) =>
+  h_flex()
+    .id(id)
+    .flex_none()
+    .px(space.stack)
+    .pt(space.stack)
+    .gap(space.inline)
+    .items_center()
+    .child(div().map(type.label).map(strong).child(text))
+    .children(n ? [count(n)] : []);
 
 /** Muted, upper case. @param {string} text */
 export function heading(text) {

@@ -1,6 +1,6 @@
 // The row of a list whose entries have an identifier, a title and mostly a dot.
 import { beforeEach, expect, test } from "bun:test";
-import { click, El, reset } from "../harness";
+import { click, El, findText, reset } from "../harness";
 
 const { entryRow }: any = await import("../../mods/bakers/ui/components/entry-row.js");
 
@@ -28,4 +28,37 @@ test("a click presses the row once", () => {
   let pressed = 0;
   click(row({ form: "wide", press: () => pressed++ }));
   expect(pressed).toBe(1);
+});
+
+test("indented: the texts begin where a tile above them ends, the dot after the identifier", () => {
+  const el = row({ form: "indented", dot: DOT });
+  expect(el.nodes[0].calls.w).toEqual([28]);
+  expect(shown(el)).toEqual(["#row-1", "S-1", "#run-dot-working", "Basket"]);
+});
+
+test("single: the dot first, then identifier and title, and the notes below in their tone", () => {
+  const notes = [
+    { text: "needs you", tone: "foreground" },
+    { text: "No terminal", tone: "muted" },
+  ];
+  const el = row({ form: "single", dot: DOT, notes });
+  expect(shown(el)).toEqual([
+    "#row-1",
+    "#run-dot-working",
+    "S-1",
+    "Basket",
+    "needs you",
+    "No terminal",
+  ]);
+  const tones = ["needs you", "No terminal"].map((text) => findText(el, text).calls.text_color);
+  expect(tones).toEqual([["foreground"], ["muted"]]);
+});
+
+test("the row the keys are on is marked as selected", () => {
+  for (const form of ["indented", "single"]) {
+    const on = row({ form, on: true }).calls;
+    expect([on.selected, on.bg]).toEqual([[true], ["selected"]]);
+    const off = row({ form }).calls;
+    expect([off.selected, off.bg]).toEqual([[false], undefined]);
+  }
 });

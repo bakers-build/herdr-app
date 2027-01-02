@@ -1,17 +1,15 @@
 // ticket/view/filter (route ticket.filter): the dropdown of the tree's filter, in two steps: the kinds,
 // then the values of the chosen one, with a search where they are many. A value is set at once and
 // closes it. Right or Enter goes in, Left or the row above the values goes back; Esc closes.
-import { div } from "gpui-kit";
-import { h_flex, InputState } from "gpui-base";
+import { InputState } from "gpui-base";
 import { perform } from "../../core/actions.js";
 import { follow } from "../../core/signal.js";
-import { PopupList, searchBox } from "../../ui/components/menu.js";
+import { menuBack, PopupList, searchBox } from "../../ui/components/menu.js";
 
 import { listState, projectChoices } from "../../project/state.js";
 import { choices, counts, currentFilter, projectNames } from "../filter.js";
 import { filterKinds, filterValues, kindOf } from "../presenter/filter.js";
 import { getStore, loadError, menuCatalog } from "../store.js";
-import { radius, space } from "../../ui/theme.js";
 
 /** Whether the projects with open tickets are known: null while they or the tickets load. */
 function projectsRead() {
@@ -111,27 +109,13 @@ export default class FilterMenu extends PopupList {
     return true;
   }
 
-  /** @param {Record<string, import("gpui-kit").Color>} t */
-  top(t) {
+  top() {
     if (!this.kind) return null;
-    const back = h_flex()
-      .id("filter-back")
-      .px(space.inline)
-      .py(space.inline_xs)
-      .gap(space.inline_xs)
-      .items_center()
-      .rounded(radius.xs)
-      .cursor_pointer()
-      .text_color(t.muted)
-      .hover((s) => s.bg(t.hover))
-      .on_click((_e, cx) => {
-        this.step(null);
-        cx.notify();
-      })
-      .child("‹")
-      .child(kindOf(this.kind).label);
-    return div()
-      .child(back)
-      .children(this.typing ? [searchBox(this.input, t)] : []);
+    const back = (/** @type {any} */ cx) => {
+      this.step(null);
+      cx.notify();
+    };
+    const search = this.typing ? [searchBox(this.input)] : [];
+    return menuBack("filter-back", kindOf(this.kind).label, back, search);
   }
 }
