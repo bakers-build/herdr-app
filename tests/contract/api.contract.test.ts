@@ -272,6 +272,7 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
           runtime: null,
           runner: r.conductor_id?.id ?? null,
           machine: null,
+          error_bytes: null,
         }))
         .sort(byUuid);
       if (expected.length) withRuns++;

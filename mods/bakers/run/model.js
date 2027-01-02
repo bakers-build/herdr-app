@@ -6,7 +6,7 @@ import { toMs } from "../core/format.js";
  * @typedef {{ uuid: string, state: string, agent: string | null, number: number | null, step: string | null,
  *   started_at: string | null, ended_at: string | null, closed: boolean | null,
  *   owner: string | null, executor: string | null, folder: string | null, runtime: string | null,
- *   runner: string | null, machine: string | null }} Run
+ *   runner: string | null, machine: string | null, error_bytes: number | null }} Run
  *   number: the one Herdr shows of a live run (bakers.run);
  *   step: the ticket's state it began in
  *   closed: whether its runner is done with it; null when the server does not tell
@@ -16,6 +16,8 @@ import { toMs } from "../core/format.js";
  *   folder: its worktree, kept after it ended; runtime: where its agent worked; runner and machine: their
  *   uuids. The lists of tickets read of these only the runner; a thread's run is read with its number,
  *   state, executor, runtime, folder and whether it is closed
+ *   error_bytes: the size of its error log, whose text the server gives apart (repository.js); 0 without
+ *   one, null when it was not read: only a ticket's own read has it
  */
 
 /** @param {any} r a bb_run @returns {Run} */
@@ -34,6 +36,7 @@ export const toRun = (r) => ({
   runtime: r.runtime ?? null,
   runner: r.conductor_id?.id ?? null,
   machine: r.conductor_id?.machine?.id ?? null,
+  error_bytes: r.error_log_bytes === undefined ? null : Number(r.error_log_bytes),
 });
 
 /** The states of a run that is active. The server's `closed` does not tell: it is false on expired runs too. */

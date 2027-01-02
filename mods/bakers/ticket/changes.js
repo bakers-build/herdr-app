@@ -23,7 +23,7 @@ const FACTS = /** @type {const} */ ([
 ]);
 
 /** What of a run only a ticket read on its own knows (model.js). */
-const OWN = ["executor", "folder", "runtime", "machine"];
+const OWN = ["executor", "folder", "runtime", "machine", "error_bytes"];
 
 /** @param {any[] | undefined} list */
 const sorted = (list) => [...(list ?? [])].sort();
@@ -57,7 +57,8 @@ export const lacksEnd = (runs, ended) =>
           r.uuid === e.uuid &&
           r.state === e.state &&
           r.closed === e.closed &&
-          r.ended_at === e.ended_at,
+          r.ended_at === e.ended_at &&
+          r.error_bytes === e.error_bytes,
       ),
   );
 

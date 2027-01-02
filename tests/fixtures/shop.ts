@@ -265,6 +265,10 @@ function resources(
           changed: r.changed ?? iso(NOW - 60000),
           worktree_path: r.folder ?? null,
           runtime: r.runtime ?? null,
+          // error_log_bytes: undefined models a server that does not serve the field
+          ...("error_bytes" in r && r.error_bytes === undefined
+            ? {}
+            : { error_log_bytes: r.error_bytes ?? null }),
         },
         relationships: {
           ticket_id: { data: ref("bb_ticket--bb_ticket", t.id) },
