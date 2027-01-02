@@ -90,7 +90,7 @@ function reason(body) {
 async function request(url, name, accept) {
   /** @type {string | undefined} */
   let staleToken;
-  for (;;) {
+  for (let again = false; ; again = true) {
     const s = await token(staleToken);
     if (!s) return null;
     let r;
@@ -107,7 +107,7 @@ async function request(url, name, accept) {
         offline: true,
       });
     }
-    if (r.status !== 401 || staleToken !== undefined) return r;
+    if (r.status !== 401 || again) return r;
     staleToken = s.token;
   }
 }

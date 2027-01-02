@@ -615,6 +615,16 @@ test("readText asks for one new token after a 401, and fails after a second one"
   expect(fetched()).toHaveLength(4);
 });
 
+test("a CLI that answers without a token is asked twice, not without end", async () => {
+  cliWithToken([{ ...TOKEN, token: undefined }]);
+  env.fetch = async () => {
+    if (fetched().length > 5) throw new Error("it goes on");
+    return plain(401);
+  };
+  const e: any = await api.readText(PATH).catch((x: any) => x);
+  expect([e.code, fetched().length]).toEqual([401, 2]);
+});
+
 test("readText tells the status of a refusal and nothing of its body; a dead line is offline", async () => {
   cliWithToken();
   env.fetch = async () => plain(403, '{"errors":[{"detail":"a secret"}]}');
