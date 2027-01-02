@@ -10,6 +10,7 @@ import {
   list,
   live,
   NOW,
+  plainText,
   read,
   resetMod,
   settled,
@@ -758,6 +759,28 @@ test("the tabs beside a ticket: a run that is not here, several runs", async () 
     await flush();
     pin(copy);
   }
+});
+test("ticket.runs: the error log of a failed run, being read, refused, failed and none", async () => {
+  const failed = (id: string, number: number, extra: any = {}) =>
+    run(id, number, 100 * number, { state: "failed", closed: true, ended_at: ago(50), ...extra });
+  const runs = [
+    failed("r1", 1, { error_bytes: 30 }),
+    failed("r2", 2, { error_bytes: 30 }),
+    failed("r3", 3, { error_bytes: 30 }),
+    failed("r4", 4, { error_bytes: 0 }),
+  ];
+  const logs = {
+    r1: () => plainText(200, "Error: the worktree is missing\n\tat start\n"),
+    r2: () => plainText(403),
+    r3: () => plainText(500),
+  };
+  await ticketWindow("SHOP-1", { jsonapi: { tickets: [ticket("SHOP-1", { runs })], logs } });
+  const copy = await open({ view: "ticket.runs" });
+  pin(copy);
+  await flush();
+  for (const id of ["r2", "r3", "r4"]) press(copy, `run-${id}`);
+  await flush();
+  pin(copy);
 });
 test("the tabs beside a ticket: empty, failed, loading, without a ticket", async () => {
   await ticketWindow("SHOP-57");

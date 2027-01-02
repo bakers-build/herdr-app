@@ -1074,6 +1074,84 @@ describe.skipIf(!ON)("the tree layout", () => {
     expect(await share("project-left")).toBeCloseTo(project, 2);
   }, 90_000);
 
+  test("the error log of 1 MB and one of a single long line leave the column its width, they and the tab scroll, and the runs react", async () => {
+    const ticket = tickets.at(-1) ?? "";
+    await openTicket(ticket);
+    await Bun.sleep(700); // a width follows what is in front within a tick
+    const { width } = (await boxes("side")).side;
+    await openProject();
+    const failed = (what: string, ago: number) =>
+      drushScript(E2E_SERVER.name, "failed.php", `${ticket} ${what} ${ago}`, "a failed run");
+    const [line, lines] = [failed("line", 2), failed("lines", 1)];
+    await openTicket(ticket);
+    run("bakers.refresh");
+    const fits = async (id: string) => {
+      const name = `run-log-${id}`;
+      // one line says that it is read until the text, in its limited height, is there
+      const b = await waitFor(
+        async () => {
+          const now = await boxes("side", name);
+          return now[name].height > 240 ? now : null;
+        },
+        20_000,
+        "the text of the log",
+      );
+      const log = b[name];
+      expect(b.side.width).toBeCloseTo(width, 0);
+      expect(log.x).toBeGreaterThanOrEqual(b.side.x);
+      expect(log.x + log.width).toBeLessThanOrEqual(b.side.x + b.side.width);
+      expect(log.height).toBeLessThan(340);
+    };
+    await fits(lines);
+    await press(`run-${lines}`); // folds it
+    await press(`run-${line}`);
+    await fits(line);
+    expect(Object.keys(await boxes("side"))).not.toContain(`run-log-${lines}`);
+
+    /** Turns the wheel (button 4 up, 5 down) at a point. */
+    const wheel = async (button: 4 | 5, times: number, x: number, y: number) => {
+      xdotool("mousemove", Math.round(x), Math.round(y));
+      xdotool("click", "--repeat", times, "--delay", 60, button);
+      await Bun.sleep(900); // what it moved is drawn
+    };
+    /** Where a log stands in the window, and the end of its text below the log's top. */
+    const places = async (id: string) => {
+      const name = `run-log-${id}`;
+      const b = await boxes("side", name, `${name}-text-end`);
+      return { side: b.side, log: b[name], end: b[`${name}-text-end`].y - b[name].y };
+    };
+    /** Over a log the wheel moves its text and not the tab, until the text is at its end. */
+    const scrolls = async (id: string) => {
+      const { log, end } = await places(id);
+      expect(end).toBeLessThan(log.height); // it shows its end
+      const over = [log.x + log.width / 2, log.y + log.height - 100] as const;
+      await wheel(4, 5, ...over);
+      const up = await places(id);
+      expect(up.end).toBeGreaterThan(end + 50);
+      expect(up.log.y).toBeCloseTo(log.y, 0);
+      await wheel(5, 5, ...over);
+      const back = await places(id);
+      expect(back.end).toBeCloseTo(end, 0);
+      expect(back.log.y).toBeCloseTo(log.y, 0);
+    };
+    await press(`run-${lines}`);
+    await fits(lines);
+    await scrolls(lines); // with both unfolded the tab is longer than the window
+    await press(`run-${lines}`);
+    await scrolls(line);
+    await press(`run-${lines}`);
+
+    // beside the logs the wheel moves the tab
+    const before = await places(lines);
+    const beside = [before.side.x + 4, before.log.y + before.log.height / 2] as const;
+    await wheel(5, 3, ...beside);
+    const down = await places(lines);
+    expect(down.log.y).toBeLessThan(before.log.y - 50);
+    expect(down.end).toBeCloseTo(before.end, 0);
+    await wheel(4, 20, ...beside);
+    expect((await places(lines)).log.y).toBeCloseTo(before.log.y, 0);
+  }, 120_000);
+
   test("the header spans both columns and keeps its height", async () => {
     const drag = async (x: number, from: number, to: number) => {
       xdotool("mousemove", x, from, "mousedown", 1);

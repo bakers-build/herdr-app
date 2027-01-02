@@ -42,6 +42,11 @@ export const PATCHES: Record<string, [string, string][]> = {
     [".id(`${f.name}-list`)", at('f.name + "-list"')],
   ],
   "ui/components/related.js": [[".id(groupKey(g))", at("groupKey(g)")]],
+  "ui/components/output.js": [
+    [".id(id)", at("id")],
+    // the empty line below the text: it moves as the text scrolls
+    ["div().h(1).flex_none()", at('name + "-end"')],
+  ],
   "ui/components/property.js": [[".id(`prop-${id}`)", at('"prop-" + id')]],
   "ui/components/list-row.js": [[".id(id)", at('id.replace(/^comment-.*/, "comment")')]],
   "ticket/view/tree.js": [

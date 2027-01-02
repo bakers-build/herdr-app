@@ -1203,7 +1203,7 @@ exports[`shell.head, shell.left, shell.side and shell.side-body of a ticket 4`] 
 "v_flex bg("surface") font_family("Spline Sans") font_weight(400) id("side-runs") line_height(1.3846153846153846) min_h(0) on_key_down("[fn]") on_mouse_down:left("left", "[fn]") size_full() text_color("foreground") text_size(13) track_focus({"focus":"[fn]","focused":false})
   v_flex flex_1() id("runs-scroll") min_h(0) overflow_y_scrollbar() p(8)
     v_flex flex_none() gap(4) id("runs-content")
-      v_flex gap(4) id("runs")
+      v_flex gap(4) id("runs") min_w(0)
         v_flex min_w(0)
           h_flex cursor_pointer() gap(12) hover{bg("hover")} id("run-r1") items_center() min_w(0) on_click("[fn]") px(8) py(12) rounded(7)
             v_flex flex_1() gap(6) min_w(0)
@@ -2994,7 +2994,7 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 1`] = `
 "v_flex bg("surface") font_family("Spline Sans") font_weight(400) id("side-runs") line_height(1.3846153846153846) min_h(0) on_key_down("[fn]") on_mouse_down:left("left", "[fn]") size_full() text_color("foreground") text_size(13) track_focus({"focus":"[fn]","focused":false})
   v_flex flex_1() id("runs-scroll") min_h(0) overflow_y_scrollbar() p(8)
     v_flex flex_none() gap(4) id("runs-content")
-      v_flex gap(4) id("runs")
+      v_flex gap(4) id("runs") min_w(0)
         v_flex min_w(0)
           h_flex cursor_pointer() gap(12) hover{bg("hover")} id("run-r1") items_center() min_w(0) on_click("[fn]") px(8) py(12) rounded(7)
             v_flex flex_1() gap(6) min_w(0)
@@ -3146,7 +3146,7 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 4`] = `
 "v_flex bg("surface") font_family("Spline Sans") font_weight(400) id("side-runs") line_height(1.3846153846153846) min_h(0) on_key_down("[fn]") on_mouse_down:left("left", "[fn]") size_full() text_color("foreground") text_size(13) track_focus({"focus":"[fn]","focused":false})
   v_flex flex_1() id("runs-scroll") min_h(0) overflow_y_scrollbar() p(8)
     v_flex flex_none() gap(4) id("runs-content")
-      v_flex gap(4) id("runs")
+      v_flex gap(4) id("runs") min_w(0)
         v_flex min_w(0)
           h_flex cursor_pointer() gap(12) hover{bg("hover")} id("run-r1") items_center() min_w(0) on_click("[fn]") px(8) py(12) rounded(7)
             v_flex flex_1() gap(6) min_w(0)
@@ -3436,7 +3436,7 @@ exports[`the tabs beside a ticket: a run that is not here, several runs 1`] = `
     v_flex flex_none() gap(4) id("runs-content")
       div p(8) text_color("muted")
         "The run is on studio-mac, which Herdr is not connected to"
-      v_flex gap(4) id("runs")
+      v_flex gap(4) id("runs") min_w(0)
         v_flex min_w(0)
           h_flex cursor_pointer() gap(12) hover{bg("hover")} id("run-r2") items_center() min_w(0) on_click("[fn]") px(8) py(12) rounded(7)
             v_flex flex_1() gap(6) min_w(0)
@@ -3562,6 +3562,269 @@ exports[`the tabs beside a ticket: a run that is not here, several runs 3`] = `
           v_flex flex_1() gap(2) min_w(0)
             h_flex flex_wrap() gap(8) id("value-base_branch") items_center() min_w(0) text_color("muted")
               "None""
+`;
+
+exports[`ticket.runs: the error log of a failed run, being read, refused, failed and none 1`] = `
+"v_flex bg("surface") font_family("Spline Sans") font_weight(400) id("side-runs") line_height(1.3846153846153846) min_h(0) on_key_down("[fn]") on_mouse_down:left("left", "[fn]") size_full() text_color("foreground") text_size(13) track_focus({"focus":"[fn]","focused":false})
+  v_flex flex_1() id("runs-scroll") min_h(0) overflow_y_scrollbar() p(8)
+    v_flex flex_none() gap(4) id("runs-content")
+      v_flex gap(4) id("runs") min_w(0)
+        v_flex min_w(0)
+          h_flex cursor_pointer() gap(12) hover{bg("hover")} id("run-r1") items_center() min_w(0) on_click("[fn]") px(8) py(12) rounded(7)
+            v_flex flex_1() gap(6) min_w(0)
+              h_flex gap(8) h(16) items_center()
+                div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) min_w(0) text_color("muted") text_size(12) truncate()
+                  "Run 1 · 1h"
+              div min_w(0) truncate()
+                "failed"
+          v_flex gap(4) id("run-facts-r1") pb(12) px(8)
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Result"
+              div
+                "failed"
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Agent"
+              div
+                "Claude Code"
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Started"
+              div
+                "<time>"
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Ended"
+              div
+                "<time>"
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Duration"
+              div
+                "50m"
+          v_flex gap(6) id("run-log-r1") min_w(0) pb(12) px(8) w_full()
+            h_flex items_center() min_h(24)
+              div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) min_w(0) text_color("muted") text_size(12)
+                "Error log"
+              h_flex bg("surface") border(1) border_color("border") cursor_pointer() flex_none() font_family("Spline Sans") font_weight(400) h(24) hover{opacity(0.88)} id("run-log-r1-copy") items_center() line_height(1.3333333333333333) on_click("[fn]") px(8) rounded(7) text_color("foreground") text_size(12)
+                "Copy"
+            div bg("raised") border(1) border_color("border") id("run-log-r1-text-box") min_w(0) on_scroll_wheel("[fn]") relative() rounded(7) w_full()
+              v_flex font_family("Spline Sans Mono") font_weight(400) id("run-log-r1-text") line_height(1.3333333333333333) max_h(240) min_w(0) overflow_y_scroll() pl(8) pr(12) py(8) text_size(12) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"}) w_full()
+                div flex_none() min_w(0) w_full()
+                  "Error: the worktree is missing"
+                div flex_none() min_w(0) w_full()
+                  "    at start"
+                div flex_none() h(1)
+              Scrollbar["run-log-r1-text"] absolute() inset_0()
+        div bg("border") flex_none() h(1) mx(8)
+        v_flex min_w(0)
+          h_flex cursor_pointer() gap(12) hover{bg("hover")} id("run-r2") items_center() min_w(0) on_click("[fn]") px(8) py(12) rounded(7)
+            v_flex flex_1() gap(6) min_w(0)
+              h_flex gap(8) h(16) items_center()
+                div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) min_w(0) text_color("muted") text_size(12) truncate()
+                  "Run 2 · 3h"
+              div min_w(0) truncate()
+                "failed"
+        div bg("border") flex_none() h(1) mx(8)
+        v_flex min_w(0)
+          h_flex cursor_pointer() gap(12) hover{bg("hover")} id("run-r3") items_center() min_w(0) on_click("[fn]") px(8) py(12) rounded(7)
+            v_flex flex_1() gap(6) min_w(0)
+              h_flex gap(8) h(16) items_center()
+                div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) min_w(0) text_color("muted") text_size(12) truncate()
+                  "Run 3 · 5h"
+              div min_w(0) truncate()
+                "failed"
+        div bg("border") flex_none() h(1) mx(8)
+        v_flex min_w(0)
+          h_flex cursor_pointer() gap(12) hover{bg("hover")} id("run-r4") items_center() min_w(0) on_click("[fn]") px(8) py(12) rounded(7)
+            v_flex flex_1() gap(6) min_w(0)
+              h_flex gap(8) h(16) items_center()
+                div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) min_w(0) text_color("muted") text_size(12) truncate()
+                  "Run 4 · 6h"
+              div min_w(0) truncate()
+                "failed""
+`;
+
+exports[`ticket.runs: the error log of a failed run, being read, refused, failed and none 2`] = `
+"v_flex bg("surface") font_family("Spline Sans") font_weight(400) id("side-runs") line_height(1.3846153846153846) min_h(0) on_key_down("[fn]") on_mouse_down:left("left", "[fn]") size_full() text_color("foreground") text_size(13) track_focus({"focus":"[fn]","focused":false})
+  v_flex flex_1() id("runs-scroll") min_h(0) overflow_y_scrollbar() p(8)
+    v_flex flex_none() gap(4) id("runs-content")
+      v_flex gap(4) id("runs") min_w(0)
+        v_flex min_w(0)
+          h_flex cursor_pointer() gap(12) hover{bg("hover")} id("run-r1") items_center() min_w(0) on_click("[fn]") px(8) py(12) rounded(7)
+            v_flex flex_1() gap(6) min_w(0)
+              h_flex gap(8) h(16) items_center()
+                div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) min_w(0) text_color("muted") text_size(12) truncate()
+                  "Run 1 · 1h"
+              div min_w(0) truncate()
+                "failed"
+          v_flex gap(4) id("run-facts-r1") pb(12) px(8)
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Result"
+              div
+                "failed"
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Agent"
+              div
+                "Claude Code"
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Started"
+              div
+                "<time>"
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Ended"
+              div
+                "<time>"
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Duration"
+              div
+                "50m"
+          v_flex gap(6) id("run-log-r1") min_w(0) pb(12) px(8) w_full()
+            h_flex items_center() min_h(24)
+              div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) min_w(0) text_color("muted") text_size(12)
+                "Error log"
+              h_flex bg("surface") border(1) border_color("border") cursor_pointer() flex_none() font_family("Spline Sans") font_weight(400) h(24) hover{opacity(0.88)} id("run-log-r1-copy") items_center() line_height(1.3333333333333333) on_click("[fn]") px(8) rounded(7) text_color("foreground") text_size(12)
+                "Copy"
+            div bg("raised") border(1) border_color("border") id("run-log-r1-text-box") min_w(0) on_scroll_wheel("[fn]") relative() rounded(7) w_full()
+              v_flex font_family("Spline Sans Mono") font_weight(400) id("run-log-r1-text") line_height(1.3333333333333333) max_h(240) min_w(0) overflow_y_scroll() pl(8) pr(12) py(8) text_size(12) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"}) w_full()
+                div flex_none() min_w(0) w_full()
+                  "Error: the worktree is missing"
+                div flex_none() min_w(0) w_full()
+                  "    at start"
+                div flex_none() h(1)
+              Scrollbar["run-log-r1-text"] absolute() inset_0()
+        div bg("border") flex_none() h(1) mx(8)
+        v_flex min_w(0)
+          h_flex cursor_pointer() gap(12) hover{bg("hover")} id("run-r2") items_center() min_w(0) on_click("[fn]") px(8) py(12) rounded(7)
+            v_flex flex_1() gap(6) min_w(0)
+              h_flex gap(8) h(16) items_center()
+                div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) min_w(0) text_color("muted") text_size(12) truncate()
+                  "Run 2 · 3h"
+              div min_w(0) truncate()
+                "failed"
+          v_flex gap(4) id("run-facts-r2") pb(12) px(8)
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Result"
+              div
+                "failed"
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Agent"
+              div
+                "Claude Code"
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Started"
+              div
+                "<time>"
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Ended"
+              div
+                "<time>"
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Duration"
+              div
+                "2h 30m"
+          v_flex gap(6) id("run-log-r2") min_w(0) pb(12) px(8) w_full()
+            h_flex items_center() min_h(24)
+              div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) min_w(0) text_color("muted") text_size(12)
+                "Error log"
+            div font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12)
+              "You may see this run but not its logs."
+        div bg("border") flex_none() h(1) mx(8)
+        v_flex min_w(0)
+          h_flex cursor_pointer() gap(12) hover{bg("hover")} id("run-r3") items_center() min_w(0) on_click("[fn]") px(8) py(12) rounded(7)
+            v_flex flex_1() gap(6) min_w(0)
+              h_flex gap(8) h(16) items_center()
+                div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) min_w(0) text_color("muted") text_size(12) truncate()
+                  "Run 3 · 5h"
+              div min_w(0) truncate()
+                "failed"
+          v_flex gap(4) id("run-facts-r3") pb(12) px(8)
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Result"
+              div
+                "failed"
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Agent"
+              div
+                "Claude Code"
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Started"
+              div
+                "<time>"
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Ended"
+              div
+                "<time>"
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Duration"
+              div
+                "4h 10m"
+          v_flex gap(6) id("run-log-r3") min_w(0) pb(12) px(8) w_full()
+            h_flex items_center() min_h(24)
+              div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) min_w(0) text_color("muted") text_size(12)
+                "Error log"
+            h_flex font_family("Spline Sans") font_weight(400) gap(8) id("failure") items_center() line_height(1.3846153846153846) px(12) py(16) text_color("blocked") text_size(13)
+              div
+                "The error log could not be read."
+              h_flex bg("surface") border(1) border_color("border") cursor_pointer() flex_none() font_family("Spline Sans") font_weight(400) h(24) hover{opacity(0.88)} id("retry") items_center() line_height(1.3333333333333333) on_click("[fn]") px(8) rounded(7) text_color("foreground") text_size(12)
+                "Retry"
+        div bg("border") flex_none() h(1) mx(8)
+        v_flex min_w(0)
+          h_flex cursor_pointer() gap(12) hover{bg("hover")} id("run-r4") items_center() min_w(0) on_click("[fn]") px(8) py(12) rounded(7)
+            v_flex flex_1() gap(6) min_w(0)
+              h_flex gap(8) h(16) items_center()
+                div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) min_w(0) text_color("muted") text_size(12) truncate()
+                  "Run 4 · 6h"
+              div min_w(0) truncate()
+                "failed"
+          v_flex gap(4) id("run-facts-r4") pb(12) px(8)
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Result"
+              div
+                "failed"
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Agent"
+              div
+                "Claude Code"
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Started"
+              div
+                "<time>"
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Ended"
+              div
+                "<time>"
+            h_flex gap(8)
+              div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+                "Duration"
+              div
+                "5h 50m"
+          v_flex gap(6) id("run-log-r4") min_w(0) pb(12) px(8) w_full()
+            h_flex items_center() min_h(24)
+              div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) min_w(0) text_color("muted") text_size(12)
+                "Error log"
+            div font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12)
+              "No error log""
 `;
 
 exports[`the tabs beside a ticket: empty, failed, loading, without a ticket 1`] = `

@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import "../harness";
 
-const { createGone, mergeClosed, mergeComments, sameRow }: any = await import(
+const { createGone, lacksEnd, mergeClosed, mergeComments, sameRow }: any = await import(
   "../../mods/bakers/ticket/changes.js"
 );
 
@@ -44,6 +44,19 @@ test("a run's executor is no difference, nor what only a full read knows", () =>
   const read = row({ runs: [run("r1", { executor: "orca" }), run("r2")], workflow: "bb_work" });
   expect(sameRow(row(), read)).toBe(true);
   expect(sameRow(read, row())).toBe(true);
+});
+
+test("the size of a run's error log, which only a full read knows, is no difference", () => {
+  const read = row({ runs: [run("r1", { error_bytes: 21 }), run("r2", { error_bytes: 0 })] });
+  const listed = row({ runs: [run("r1", { error_bytes: null }), run("r2")] });
+  expect(sameRow(listed, read)).toBe(true);
+  expect(sameRow(read, listed)).toBe(true);
+});
+
+test("an error log that came after the end is missed", () => {
+  const ended = run("r1", { state: "failed", closed: true, error_bytes: 0 });
+  expect(lacksEnd([ended], [ended])).toBe(false);
+  expect(lacksEnd([ended], [{ ...ended, error_bytes: 21 }])).toBe(true);
 });
 
 test("labels, blockers or runs in another order are none", () => {

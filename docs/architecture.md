@@ -26,7 +26,8 @@ mods/bakers/
 
   core/      framework logic    technique, knows no module
     cli.js                        the bakers CLI: tools (writes, the list of changes), auth token, dropsh, version
-    api.js                        reading JSON:API with the CLI's short-lived token (fetch);
+    api.js                        reading JSON:API, and a plain text (readText), with the CLI's
+                                  short-lived token (fetch);
                                   bakers dropsh for an older CLI; a new token after a 401;
                                   names the CLI's version in X-Bakers-Client when readable
     jsonapi.js                    a JSON:API document as plain entities (includes resolved)
@@ -66,8 +67,8 @@ mods/bakers/
     components/                   all drawing that names no entity: button, chip, dot, pill, text, property,
                                   pager, markdown, menu, state; panel (the block a view fills and what scrolls
                                   in it), list-row, entry-row (identifier, dot and title, in three forms),
-                                  related, terminal-bar, tab-strip (the tabs of both columns), actions-button
-                                  (Actions in the header)
+                                  related, output (a program's text with Copy), terminal-bar, tab-strip (the
+                                  tabs of both columns), actions-button (Actions in the header)
     form/                         drawing forms: inputs, the inline form, the dialog frame,
                                   field (an object's fields edited in place, one at a time)
     register.js                   the routes menu and dialog, the action form.open
@@ -86,10 +87,13 @@ mods/bakers/
   run/       module             a run: of a ticket or a thread, and what state it is in
     register.js                   the window task run.watch
     model.js                      its shape, the mapping from JSON:API, which one is active
+    repository.js                 reading its error log, on a route of its own
+    log.js                        that text without terminal codes, and the end of it that is drawn
+    store.js                      the error logs of the open ticket's runs, in memory while it is open
     status.js                     the six statuses: which one a run has, and the most urgent of several
     state.js                      its live terminals by their labels, since when they rest, the status of
                                   a ticket's or thread's runs, the watcher's look
-    presenter/dot                 a status in words
+    presenter/                    dot (a status in words), log (what the part Error log says)
 
   ticket/    module
     register.js                   what the module puts in the registry (see below)
@@ -635,6 +639,10 @@ developer's own sign-in:
 - the mod keeps it in memory only;
 - with an older CLI the same queries run through `bakers dropsh`.
 
+One read is not JSON:API: a run's error log, `GET /_bakers-api/run/<uuid>/log/error_log` (`run/repository.js`), plain
+text with the same token. JSON:API gives only its size (`error_log_bytes`), to everyone who sees the run; the text
+answers 403 to who may not read logs and 204 when there is none. `bakers dropsh` has no such read.
+
 **Writes** happen only in `commands.js`, through `bakers tools`. Changing state, freezing,
 moving or cancelling a run and classifying are operations with workflow rules, not field
 updates.
@@ -726,7 +734,8 @@ message says how it ended.
 - **Per window, in memory:** the readable projects (`project/state.js`), the open tickets of
   every readable project, the workspace catalogs and the signed-in user (`ticket/store.js`), the runners and their starts and
   stops (`runner/store.js`), the machines (`machine/state.js`), the open project's detail
-  (`project/detail.js`), its threads (`thread/store.js`)
+  (`project/detail.js`), its threads (`thread/store.js`), the error logs of the open ticket's runs (`run/store.js`;
+  never in shared state, a file, a notice or an error's words)
   and the token and the CLI's version (`core/api.js`). All are created on first use, never at module top level
   (Herdr's `AGENTS.md`).
 - **Shared between copies (`setShared`):** identifiers, counts, times and flags, and one message.
@@ -800,6 +809,7 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
 | a change made in the mod | the same | that ticket; the project's threads |
 | a ticket created in the mod | the same; `invalidate("tickets")` when the answer does not name it | that ticket; what changed |
 | a ticket selected and not read since the last refresh, or marked; Retry in the ticket | `store.ensure(id)`; Retry: `invalidate("tickets", id)` | that ticket |
+| a run unfolded in the tab Run, which the newest one is by itself when it failed, also while the ticket is open; Retry there | `readLog(run)` (`run/store.js`) | that run's error log, if the ticket's read told that it has one |
 | the modal Spaces of a ticket not read since the last refresh, as it opens or while it is open; a failed read is tried again when it opens or after a Refresh | `invalidate("tickets", id)` | that ticket |
 | a project in front whose threads are unread, stale, or failed before it was opened again (`thread.opened`) | `invalidate("threads", project)` | its threads |
 
@@ -819,6 +829,11 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
   Spaces dialog). An expired run has ended, although the server may leave it open. A round names the runs that ended: a
   ticket read before that lacks one, or has it as it was before its end, is stale, also when its row did not change. The
   open one is read at once, another when it or its Spaces dialog is opened.
+- **Error logs** are read for no list and not at the start, and with a ticket only when its newest run failed. The ticket's
+  own read and a round tell the size, so a log that lands after the run's end is noticed too. An ended run's log is read
+  once while the ticket is open; that of a run that goes on again when it is unfolded and once it has ended. A failed
+  read waits for Retry or for the run to be unfolded again. One without an answer fails after 30 s (`run.watch`).
+  A text read before stays below the failure.
 - **By time** is asked when the server has no such tool (then it is tried again with a full read), the question failed or no
   number is known: `changed >= <Unix seconds>`, 60 s before the newest time the server told, since a
   write can become visible after a later one. The app's own clock is never used. What comes twice changes nothing: rows

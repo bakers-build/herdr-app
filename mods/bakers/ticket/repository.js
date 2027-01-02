@@ -137,7 +137,9 @@ export async function listRuns(tabs = []) {
 }
 
 /** What a round tells of a run that has ended: enough to see whether a ticket read before has it so.
- *  @typedef {{ uuid: string, state: string, closed: boolean | null, ended_at: string | null }} Ended */
+ *  Its error log may come after its end.
+ *  @typedef {{ uuid: string, state: string, closed: boolean | null, ended_at: string | null,
+ *   error_bytes: number | null }} Ended */
 
 /** The ended ones of changed runs, by the uuid of their ticket. @param {any[]} rows
  *  @returns {Map<string, Ended[]>} */
@@ -147,8 +149,9 @@ function endedOf(rows) {
   for (const r of rows) {
     const ticket = r.ticket_id?.id;
     if (!ticket || !r.state || isActiveRun(r)) continue;
-    const { uuid, state, closed, ended_at } = toRun(r);
-    found.set(ticket, [...(found.get(ticket) ?? []), { uuid, state, closed, ended_at }]);
+    const { uuid, state, closed, ended_at, error_bytes } = toRun(r);
+    const ended = { uuid, state, closed, ended_at, error_bytes };
+    found.set(ticket, [...(found.get(ticket) ?? []), ended]);
   }
   return found;
 }
@@ -176,7 +179,7 @@ export async function changedTickets(since, named = null) {
   const [tickets, runs] = await Promise.all([
     changedSince(...TICKET, since.tickets, { named: named && (named.tickets ?? []) }),
     changedSince("bb_run", "ticket", since.runs, {
-      fields: ["ticket_id", "state", "closed", "closed_date"],
+      fields: ["ticket_id", "state", "closed", "closed_date", "error_log_bytes"],
       named: named && (named.runs ?? []),
     }),
   ]);
