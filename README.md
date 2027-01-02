@@ -54,7 +54,7 @@ in all. Both stay over a restart, on this computer.
   narrows the tree only. My runs leaves the tickets with an active run on one of your runners; *My runs on or off*
   in cmd-K does the same. Choosing a value again lets go of it (for State: *Open*). The state *Recently
   closed* lists the closed tickets, read page by page.
-- **The filters that are on** stand in the row above the projects: *1 active filter*. A click on it, `shift-F` or
+- **The filters that are on** stand in the row above the projects: *1 filter*. A click on it, `shift-F` or
   *Active filters...* in cmd-K lists them: `×` or Delete takes one away, *Clear all* every one, and a click or Enter
   opens its values.
 
