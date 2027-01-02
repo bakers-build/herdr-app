@@ -144,7 +144,7 @@ jobs:
       - name: Install
         run: bun install --frozen-lockfile
       - name: bakers CLI
-        run: npm install -g @bakers-build/bakers@next && bakers --version
+        run: npm install -g @bakers-build/bakers@latest && bakers --version
       - name: E2E test
         run: xvfb-run -a bun run test:e2e
 
