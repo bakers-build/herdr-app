@@ -108,10 +108,10 @@ test("the filter opens where its button stands, from every copy", async () => {
 
 test("my-runs switches the filter My runs on and off, leaves the others and goes to the tree", async () => {
   await command("my-runs", { tab: "t6" }, { "bakers.filter": { state: "plan" } });
-  expect(env.shared["bakers.filter"]).toMatchObject({ myRuns: true, state: "plan" });
+  expect(env.shared["bakers.filter"]).toMatchObject({ myRuns: true, states: ["plan"] });
   expect(env.shared["bakers.keyboard"]).toMatchObject({ by: "tree" });
   await command("my-runs", { tab: "t6" });
-  expect(env.shared["bakers.filter"]).toMatchObject({ myRuns: false, state: "plan" });
+  expect(env.shared["bakers.filter"]).toMatchObject({ myRuns: false, states: ["plan"] });
 });
 
 test("panel brings the detail to the front, and when it is there hides and shows its side", async () => {

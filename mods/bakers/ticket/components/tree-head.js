@@ -3,7 +3,6 @@
 import { image, svg } from "gpui-kit";
 import { h_flex, Input } from "gpui-base";
 import { button } from "../../ui/components/button.js";
-import { count } from "../../ui/components/count.js";
 import { icons, radius, row, space, tokens } from "../../ui/theme.js";
 
 /** @typedef {(e: any, cx: import("gpui-kit").Context) => void} Press */
@@ -31,23 +30,22 @@ function search({ input, searching, keys, onPress }) {
   return el;
 }
 
-/** @param {{ filters: number, onFilter: Press, onFilterAt: (bounds: any) => void }} o */
-function filterButton({ filters, onFilter, onFilterAt }) {
+/** @param {{ onFilter: Press, onFilterAt: (bounds: any) => void }} o */
+function filterButton({ onFilter, onFilterAt }) {
   const t = tokens();
   return button("tree-filter", "Filter", onFilter, { px: space.inline_lg })
     .gap(space.inline)
     .on_window_mouse_move((e) => {
       onFilterAt(/** @type {any} */ (e).bounds);
     })
-    .when(filters > 0, (el) => el.border_color(t.accent).bg(t.selected).child(count(filters)))
     .child(svg(icons.down).size(12).text_color(t.foreground));
 }
 
 /**
  * @param {{ input: import("gpui-base").InputState, searching: boolean, keys: Keys, onPress: Press,
- *   filters: number, onFilter: Press, onFilterAt: (bounds: any) => void }} o
- *   searching: whether the field has the keyboard; filters: how many kinds are on; onFilterAt: hears where
- *   the button stands, with every move of the mouse
+ *   onFilter: Press, onFilterAt: (bounds: any) => void }} o
+ *   searching: whether the field has the keyboard; onFilterAt: hears where the button stands, with every move
+ *   of the mouse
  */
 export const treeHead = (o) =>
   h_flex()

@@ -1,6 +1,6 @@
-// ticket/presenter/filter: the tree's filter in words: the dropdown's kinds and their values, and how
-// many kinds are on.
-import { cap, DEFAULT_FILTER, noValues } from "../filter.js";
+// ticket/presenter/filter: the tree's filter in words: the dropdown's kinds and their values, and the kinds
+// that are on.
+import { byName, cap, DEFAULT_FILTER, noValues, toggleState } from "../filter.js";
 import { STATES } from "../rules.js";
 
 /** @typedef {import("../filter.js").Filter} Filter */
@@ -31,20 +31,46 @@ const stateName = (/** @type {string} */ s) => (s === "closed" ? "Recently close
 function chosen(f, kind, user, projects) {
   if (kind === "mine") return f.mine && user ? "On" : null;
   if (kind === "myRuns") return f.myRuns ? "On" : null;
-  if (kind === "state") return f.state === DEFAULT_FILTER.state ? null : stateName(f.state);
+  if (kind === "state") return f.states.length ? f.states.map(stateName).join(", ") : null;
   if (kind === "project" && f.project) return projects.get(f.project) ?? "unknown";
   return f[kind];
 }
 
-/** How many kinds are on. @param {Filter} f @param {unknown} user */
-export const filterCount = (f, user) =>
-  KINDS.filter(({ kind }) => chosen(f, kind, user, new Map()) !== null).length;
+/** A value as the list of the filters that are on says it: a state as part of a sentence.
+ *  @param {Filter} f @param {Kind} kind @param {string} value */
+function inWords(f, kind, value) {
+  if (kind === "mine") return "assigned to me";
+  if (kind === "myRuns") return "on my runners";
+  if (kind !== "state") return value;
+  return f.states
+    .map((s) => (s === "review" ? "in review" : stateName(s).toLowerCase()))
+    .join(", ");
+}
 
-/** The first step: the kinds with what is chosen and, while a filter is on, Clear.
+/** The kinds that are on, by name, each with its value and what lets go of it.
+ *  @param {Filter} f @param {unknown} user @param {Map<string, string>} projects their names by uuid
+ *  @returns {{ kind: Kind, label: string, value: string, patch: Partial<Filter> }[]} */
+export const activeFilters = (f, user, projects) =>
+  KINDS.flatMap(({ kind, label }) => {
+    const value = chosen(f, kind, user, projects);
+    if (value === null) return [];
+    const part = kind === "state" ? "states" : kind;
+    return [
+      { kind, label, value: inWords(f, kind, value), patch: { [part]: DEFAULT_FILTER[part] } },
+    ];
+  }).sort((a, b) => byName(a.label, b.label));
+
+/** How many kinds are on, on their button; null without one. @param {Filter} f @param {unknown} user */
+export function activeText(f, user) {
+  const n = activeFilters(f, user, new Map()).length;
+  return n ? `${n} filter${n === 1 ? "" : "s"}` : null;
+}
+
+/** The first step: the kinds with what is chosen.
  *  @param {Filter} f @param {unknown} user @param {Map<string, string>} projects their names by uuid
  *  @returns {FilterRow[]} */
 export function filterKinds(f, user, projects) {
-  const rows = KINDS.map(({ kind, label }) => {
+  return KINDS.map(({ kind, label }) => {
     const value = chosen(f, kind, user, projects);
     const off = kind === "mine" && !user;
     return {
@@ -56,13 +82,11 @@ export function filterKinds(f, user, projects) {
       ...(off ? { disabled: true, api: true } : {}),
     };
   });
-  return rows.some((r) => r.current)
-    ? [...rows, { key: "clear", label: "Clear", patch: DEFAULT_FILTER, separator: true }]
-    : rows;
 }
 
 /**
- * The second step: a kind's values with the tickets each would leave. One chosen again is let go.
+ * The second step: a kind's values with the tickets each would leave. One chosen again is let go; of the
+ * states several can be on.
  * @param {Kind} kind @param {Filter} f @param {ReturnType<typeof import("../filter.js").counts>} n
  * @param {{ labels: string[], types: string[], projects: Map<string, string> }} values projects: names
  *   by uuid, also of those without open tickets, which are not offered
@@ -96,8 +120,8 @@ export function filterValues(kind, f, n, values, catalog, query) {
       key: s,
       label: stateName(s),
       hint: s === "closed" ? undefined : String(s === "open" ? n.open : n.states[s]),
-      current: f.state === s,
-      patch: { state: s },
+      current: s === "open" ? !f.states.length : f.states.includes(s),
+      patch: { states: toggleState(f, s) },
     }));
   const count = n[`${kind}s`];
   /** @type {[string, string][]} each value with its name */

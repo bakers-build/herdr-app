@@ -402,7 +402,7 @@ test("selection, filter and unfolded projects stay after Refresh", async () => {
 test("Recently closed takes a ticket closed elsewhere without reading its page again", async () => {
   await start([ticket(1), ticket(2), ticket(3, { state: "done", closed: true })]);
   const { setFilter }: any = await import("../../mods/bakers/ticket/filter.js");
-  setFilter({ state: "closed", project: "p1" });
+  setFilter({ states: ["closed"], project: "p1" });
   env.shared["bakers.unfolded"] = ["p1"];
   const copy = mount(await load("bakers/main.js"), { view: "ticket.tree" });
   await flush();

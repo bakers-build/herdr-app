@@ -1,14 +1,14 @@
 // ui/components/menu: the popup menu everything opens (the "..." menus, the view menu, the state
 // menu, Type and Recipe). Items carry actions (core/actions.js). Up, Down, Enter and Esc
 // as in Herdr's menu mod (v0.1.15 defaults/mods/menu).
-import { div } from "gpui-kit";
+import { div, svg } from "gpui-kit";
 import { h_flex, Input, Scrollbar, ScrollHandle, v_flex } from "gpui-base";
 import { closeOverlay, props } from "herdr";
 import { perform } from "../../core/actions.js";
 import { pressedPast } from "../../core/overlays.js";
 import { openRoute } from "../../core/router.js";
 import { claimLater } from "../keyboard.js";
-import { own, radius, row, space, strong, tokens, type } from "../theme.js";
+import { icons, own, radius, row, space, strong, tokens, type } from "../theme.js";
 import { chip } from "./chip.js";
 
 /** @typedef {import("../../core/actions.js").MenuItem} MenuItem */
@@ -46,6 +46,50 @@ function label(t, it) {
     .child(div().map(type.meta).text_color(t.muted).child(it.reason));
 }
 
+/** The × at the end of a row; the row below it does not hear the press.
+ *  @param {any} t @param {{ key: string, remove: { label: string, run: (cx: any) => void } }} it */
+const removal = (t, { key, remove }) =>
+  h_flex()
+    .id(`remove-${key}`)
+    .flex_none()
+    .size(row.control_sm)
+    .items_center()
+    .justify_center()
+    .rounded(radius.xs)
+    .cursor_pointer()
+    .hover((s) => s.bg(t.hover))
+    .tooltip("Remove filter")
+    .accessibility_label(remove.label)
+    .on_click((_e, cx) => {
+      cx.stop_propagation();
+      remove.run(cx);
+      cx.notify();
+    })
+    .child(svg(icons.close).size(12).text_color(t.muted));
+
+/** A list's row: what it names, its value cut where its place ends, and its ×. @param {any} t @param {any} it */
+const spacedRow = (t, it) => (/** @type {any} */ el) =>
+  el
+    .h(row.control)
+    .py(0)
+    .pr(it.remove ? space.hair : space.inline)
+    .items_center()
+    .when(Boolean(it.quiet), (/** @type {any} */ e) => e.text_color(t.muted))
+    .when(Boolean(it.value), (/** @type {any} */ e) =>
+      e.child(
+        div()
+          .id(`value-${it.key}`)
+          .flex_1()
+          .min_w(0)
+          .truncate()
+          .text_right()
+          .map(type.label_strong)
+          .tooltip(it.value)
+          .child(it.value),
+      ),
+    )
+    .children(it.remove ? [removal(t, it)] : []);
+
 /** Draws one menu row; shared with the pickers of the slices. @param {any} t @param {any} it @param {boolean} hot @param {(cx: any) => void} choose */
 function menuRow(t, it, hot, choose) {
   const line = Boolean(it.separator);
@@ -57,7 +101,7 @@ function menuRow(t, it, hot, choose) {
     .rounded(radius.xs)
     .justify_between()
     .when(Boolean(it.tall), (el) => el.min_h(row.menu).items_center())
-    .when(line && !it.tall, (el) => el.border_t(1).border_color(t.border))
+    .when(line && !it.tall && !it.spaced, (el) => el.border_t(1).border_color(t.border))
     .when(Boolean(it.sub), (el) => el.pl(space.group))
     .when(Boolean(it.heading), (el) => el.pt(space.inline).pb(space.hair).map(type.meta))
     .when(hot, (el) => el.bg(t.selected))
@@ -79,9 +123,18 @@ function menuRow(t, it, hot, choose) {
     .when(Boolean(it.keys), (el) =>
       el.child(div().flex_none().map(type.data_plain).text_color(t.muted).child(it.keys)),
     );
-  if (!line || !it.tall) return el;
+  if (it.spaced) el.map(spacedRow(t, it));
+  if (!line || !(it.tall || it.spaced)) return el;
   // one child of the scroll area with its line, or reveal() would count wrong
-  return v_flex().child(div().h(1).flex_none().my(space.inline_xs).bg(t.border)).child(el);
+  return v_flex()
+    .child(
+      div()
+        .h(1)
+        .flex_none()
+        .my(it.spaced ? space.hair : space.inline_xs)
+        .bg(t.border),
+    )
+    .child(el);
 }
 
 /** The search field above a popup's rows. @param {import("gpui-base").InputState} input */
@@ -133,6 +186,8 @@ export class PopupList {
   overflows = false;
   /** The popup's width; a picker with long rows takes more. */
   width = 220;
+  /** Rows of 28 px that do not touch, which may have a value (`value`) and an × (`remove`). */
+  spaced = false;
   /** @type {string | undefined} its own id: a save that closes it may run in another copy's call */
   overlay = undefined;
   /** The keyboard-selected row among the choosable ones. */
@@ -193,6 +248,11 @@ export class PopupList {
     return [];
   }
 
+  /** Keeps the keys on a row when rows went. @param {number} n how many can be chosen */
+  keepWithin(n) {
+    if (this.at >= n) this.at = Math.max(0, n - 1);
+  }
+
   /** After the rows' layout: makes or takes back the room for the bar. @param {any} cx */
   measure(cx) {
     const overflows = this.scroll.content_size().height > this.scroll.viewport_size().height;
@@ -226,7 +286,7 @@ export class PopupList {
 
   render() {
     const t = tokens();
-    const items = this.items();
+    const items = this.spaced ? this.items().map((i) => ({ ...i, spaced: true })) : this.items();
     const choosable = items.filter((i) => !i.disabled);
     const top = this.top();
     const bottom = this.bottom();
@@ -277,6 +337,7 @@ export class PopupList {
               .track_scroll(this.scroll)
               .on_size_change((_size, cx) => this.measure(cx))
               // room for the scrollbar right of the rows, so it covers no hint
+              .when(this.spaced, (el) => el.gap(space.hair))
               .when(this.overflows, (el) => el.pr(space.stack))
               .children(
                 items.map((it) => menuRow(t, it, choosable[this.at] === it, (cx) => it.choose(cx))),
@@ -289,12 +350,12 @@ export class PopupList {
   }
 }
 
-/** The view "menu": props.items with actions, an optional footer note with the API chip, and
- *  props.width for rows longer than usual. */
 /** What the border of a popup takes from its width, left and right together. The boards draw a menu inside
  *  its border, the filter and the pickers below theirs. */
-const FRAME = 2;
+export const FRAME = 2;
 
+/** The view "menu": props.items with actions, an optional footer note with the API chip, and
+ *  props.width for rows longer than usual. */
 export default class Menu extends PopupList {
   /** @param {unknown} p @param {any} cx */
   init(p, cx) {

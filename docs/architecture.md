@@ -126,7 +126,7 @@ mods/bakers/
     window.js                     the window task that loads the tickets once and keeps the My
                                   runs count
     presenter/                    view modes, one ticket → props: full, context, search, counts;
-                                  tree (the sidebar's rows), filter (its menu in words and how many kinds are on), runs (a
+                                  tree (the sidebar's rows), filter (its menu in words and the kinds that are on), runs (a
                                   project's), runner, spaces (its rows in the modal Spaces), dot (its run's status)
     list/                         list definitions: my-runs, open, closed;
                                   index (lookup, empty text)
@@ -136,7 +136,7 @@ mods/bakers/
     operations/                   what one can do with a ticket: its actions (one list for the
                                   "..." menu, the keys G and R and the actions palette), the
                                   state menu, the "..." menu
-    view/                         tree and active-runs (the sidebar), filter (its dropdown), context (the middle),
+    view/                         tree and active-runs (the sidebar), filter (its dropdown), active-filters (those that are on), context (the middle),
                                   follower (what the views of the open ticket share), document (its document and keys),
                                   canvas and testing (the tabs of its text); the tabs beside it: runs,
                                   properties (inspector), comments, project-runs; run (the run area's header),
@@ -339,7 +339,8 @@ such as `at`, and wins over `open`. Herdr's own `menu` mod (the tab context menu
 | `ticket.actions` | `ticket/view/actions.js` | a window Herdr centres (Esc reaches the mod): takes the keyboard on its first layout, after 600 ms (`ui/keyboard.js`) and on a press inside; a press outside closes it. It binds Tab in a key context of its own, as Herdr otherwise takes the key for its focus after a start and the palette hears none. cmd-K, cmd-shift-O (`page: "tickets"`), Move to (`page: "move"`) |
 | `ticket.status` | `ticket/view/status.js` | what the ticket module contributes to the status block |
 | `ticket.field-picker` | `ticket/view/field-picker.js` | a popup: the choices of one property, asked of the ticket's own project |
-| `ticket.filter` | `ticket/view/filter.js` | a popup: the tree's filter, the kinds and then the values of one |
+| `ticket.filter` | `ticket/view/filter.js` | a popup: the tree's filter, the kinds and then the values of one (`props.kind`: these at once) |
+| `ticket.active-filters` | `ticket/view/active-filters.js` | a popup: the filters that are on, each with its `×`, and Clear all |
 | `project.context` | `project/view/context.js` | the block `project-overview`, the middle's tab Overview: figures, epics and description |
 | `project.properties` | `project/view/properties.js` | the tab Properties beside a project |
 | `runner.spaces` | `runner/view/spaces.js` | a dialog, opened by the action `spaces.open`: the runners of a project or a ticket and their Herdr spaces; props `of` (a kind in `spaces.of`), `id` |

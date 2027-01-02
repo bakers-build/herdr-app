@@ -1,8 +1,9 @@
 // ticket/view/tree (route ticket.tree, the block spaces in the sidebar): the readable projects with
 // their open tickets, the way into both. A click or Enter opens a row in the middle, the arrow folds;
 // Up and Down move and the middle follows, in the preview tab (core/opened.js). The head has the search and
-// the filter's button (view/filter.js), which tells how many kinds are on; the row below it
-// (components/projects-row.js) counts the projects and has the switch to the pinned ones; a project's row is
+// the filter's button (view/filter.js), which only adds filters; the row below it
+// (components/projects-row.js) counts the projects, has the filters that are on (view/active-filters.js) and the
+// switch to the pinned ones; a project's row is
 // components/project-row.js. A failed read stands above the rows, which stay. The state Recently closed
 // lists the server's closed tickets, page by page. The tree takes the keyboard when a detail comes to
 // the front (core/front.js).
@@ -43,7 +44,7 @@ import { currentFilter, isActive, listForFilter } from "../filter.js";
 import { mergeClosed } from "../changes.js";
 import { emptyText } from "../list/index.js";
 import { ticketDot } from "../presenter/dot.js";
-import { filterCount } from "../presenter/filter.js";
+import { activeText } from "../presenter/filter.js";
 import { OTHER, treeRows } from "../presenter/tree.js";
 import {
   loadExpired,
@@ -55,7 +56,7 @@ import {
   serve,
 } from "../store.js";
 import { openTicket } from "../tabs.js";
-import { filterButtonAt, openFilter } from "./commands.js";
+import { activeFiltersAt, filterButtonAt, openActiveFilters, openFilter } from "./commands.js";
 
 /** @typedef {import("../presenter/tree.js").Row} Row */
 /**
@@ -371,6 +372,7 @@ export default class Tree {
       this.folding = false;
       this.search.focus();
     } else if (k === "f") openFilter();
+    else if (k === "shift-f") openActiveFilters();
     else if (k === "n") this.create();
     else if (k === "r") this.refresh(cx);
     else if (k === "a") void perform(["object.actions"]);
@@ -408,8 +410,7 @@ export default class Tree {
         this.folding = false;
         cx.notify();
       },
-      filters: filterCount(currentFilter(), getStore().user),
-      onFilter: openFilter,
+      onFilter: () => openFilter(),
       onFilterAt: filterButtonAt,
     });
   }
@@ -476,12 +477,17 @@ export default class Tree {
       this.checkPages(cx, this.pages.page + 1);
       cx.notify();
     };
-    const { def } = listForFilter(currentFilter());
+    const filter = currentFilter();
+    const { def } = listForFilter(filter);
+    const active = activeText(filter, getStore().user);
     return [
       this.head(),
       projectsRow({
         title,
         count: listed,
+        filters: active
+          ? { text: active, press: () => openActiveFilters(), at: activeFiltersAt }
+          : null,
         pinned: pinnedOnly(),
         onPinned: (_e, cx) => {
           setPinnedOnly(!pinnedOnly());

@@ -30,9 +30,40 @@ function pin(on, press) {
     );
 }
 
-/** @param {{ title: string, count: number | null, pinned: boolean, onPinned: Press }} o
- *  count: null while it is not known; pinned: whether only the pinned projects show */
-export const projectsRow = ({ title, count: n, pinned, onPinned }) =>
+/** @typedef {{ text: string, press: Press, at: (bounds: any) => void }} Filters
+ *   text: how many are on; at: hears where the button stands, with every move of the mouse */
+
+/** @param {Filters} o */
+function filtersButton({ text, press, at }) {
+  const t = tokens();
+  return h_flex()
+    .id("tree-active")
+    .flex_none()
+    .h(row.control_sm)
+    .mr(space.inline_xs)
+    .px(space.inline)
+    .gap(space.inline_xs)
+    .items_center()
+    .rounded(radius.sm)
+    .bg(t.selected)
+    .map(type.label)
+    .text_color(t.foreground)
+    .cursor_pointer()
+    .hover((s) => s.opacity(0.88))
+    .tooltip("Active filters")
+    .on_click(press)
+    .on_window_mouse_move((e) => {
+      at(/** @type {any} */ (e).bounds);
+    })
+    .child(text)
+    .child(svg(icons.down).size(12).text_color(t.foreground));
+}
+
+/** @param {{ title: string, count: number | null, filters: Filters | null, pinned: boolean,
+ *   onPinned: Press }} o
+ *  count: null while it is not known; filters: null while none is on; pinned: whether only the pinned
+ *  projects show */
+export const projectsRow = ({ title, count: n, filters, pinned, onPinned }) =>
   h_flex()
     .id("tree-projects")
     .flex_none()
@@ -53,4 +84,5 @@ export const projectsRow = ({ title, count: n, pinned, onPinned }) =>
         .child(div().min_w(0).truncate().child(title))
         .children(n === null ? [] : [count(n)]),
     )
+    .children(filters ? [filtersButton(filters)] : [])
     .child(pin(pinned, onPinned));

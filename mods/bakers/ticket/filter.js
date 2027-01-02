@@ -1,4 +1,5 @@
-// ticket/filter: the tree's filter: My runs, Mine, State, Label, Type and Project, AND-ed. The chosen filter is
+// ticket/filter: the tree's filter: My runs, Mine, State, Label, Type and Project, AND-ed; several states are
+// OR-ed. The chosen filter is
 // shared (so the status item and menus agree); it holds names, flags and a project's uuid only, no ticket content.
 // This module draws nothing.
 import { shared } from "herdr";
@@ -7,26 +8,45 @@ import { listFor } from "./list/index.js";
 import { EPIC, onMyRunner, STATES } from "./rules.js";
 
 /**
- * @typedef {{ myRuns: boolean, mine: boolean, state: string, label: string | null, type: string | null,
+ * @typedef {{ myRuns: boolean, mine: boolean, states: string[], label: string | null, type: string | null,
  *   project: string | null }} Filter
- * state is "open" (all open), one of STATES or "closed" (the server list); project: a uuid.
+ * states: some of STATES, none for all open, or "closed" alone (the server list); project: a uuid.
  */
 
 /** @type {Filter} */
 export const DEFAULT_FILTER = {
   myRuns: false,
   mine: false,
-  state: "open",
+  states: [],
   label: null,
   type: null,
   project: null,
 };
 
+/** The states of a saved filter; one saved by an older version has one, "open" for all.
+ *  @param {{ states?: unknown, state?: unknown }} saved @returns {string[]} */
+function savedStates({ states, state }) {
+  const all = Array.isArray(states) ? states : typeof state === "string" ? [state] : [];
+  return all.includes("closed") ? ["closed"] : STATES.filter((s) => all.includes(s));
+}
+
 /** @returns {Filter} */
-export const currentFilter = () => ({
-  ...DEFAULT_FILTER,
-  .../** @type {Partial<Filter>} */ (shared("bakers.filter") ?? {}),
-});
+export function currentFilter() {
+  const saved = /** @type {any} */ (shared("bakers.filter") ?? {});
+  const { state: _old, ...rest } = saved;
+  return { ...DEFAULT_FILTER, ...rest, states: savedStates(saved) };
+}
+
+/** The states once one is chosen: added, or let go when it was on. Recently closed stands alone, as the
+ *  server lists it; "open" lets go of all. @param {Filter} f @param {string} s @returns {string[]} */
+export function toggleState(f, s) {
+  if (s === "open") return [];
+  if (f.states.includes(s)) return f.states.filter((v) => v !== s);
+  return s === "closed" ? [s] : STATES.filter((v) => v === s || f.states.includes(v));
+}
+
+/** Whether the server's list of closed tickets is asked for. @param {Filter} f */
+export const listsClosed = (f) => f.states.includes("closed");
 
 /** @param {Partial<Filter>} patch */
 export const setFilter = (patch) => share("bakers.filter", { ...currentFilter(), ...patch });
@@ -59,14 +79,14 @@ const assignedTo = (r, user) =>
 export const isActive = (f, user) =>
   f.myRuns ||
   (f.mine && user != null) ||
-  f.state !== DEFAULT_FILTER.state ||
+  f.states.length > 0 ||
   f.label !== DEFAULT_FILTER.label ||
   f.type !== DEFAULT_FILTER.type ||
   f.project !== DEFAULT_FILTER.project;
 
 /** The list that runs for a filter: the closed server list, My runs for its sort, else open. @param {Filter} f */
 export function listForFilter(f) {
-  if (f.state === "closed") return listFor("closed");
+  if (listsClosed(f)) return listFor("closed");
   return listFor(f.myRuns ? "my-runs" : "open");
 }
 
@@ -80,7 +100,7 @@ export function applyFilter(records, f, { user, epics = false }) {
     (r) =>
       (!f.myRuns || onMyRunner(r, user)) &&
       (!f.mine || user == null || assignedTo(r, user)) &&
-      (f.state === "open" || f.state === "closed" || r.state === f.state) &&
+      (!f.states.length || listsClosed(f) || f.states.includes(r.state)) &&
       (f.label === null || (r.labels ?? []).includes(f.label)) &&
       (f.type === null ? epics || r.type !== EPIC : r.type === f.type) &&
       (f.project === null || r.project === f.project),
@@ -94,7 +114,7 @@ export function applyFilter(records, f, { user, epics = false }) {
  * @param {any[]} records @param {User | null} user @param {Filter} [filter] @param {Catalog | null} [catalog]
  */
 export function counts(records, user, filter = DEFAULT_FILTER, catalog = null) {
-  const base = filter.state === "closed" ? DEFAULT_FILTER : filter;
+  const base = listsClosed(filter) ? DEFAULT_FILTER : filter;
   const open = records.filter((r) => !r.closed);
   const n = (/** @type {Partial<Filter>} */ patch) =>
     applyFilter(open, { ...base, ...patch }, { user }).length;
@@ -102,8 +122,8 @@ export function counts(records, user, filter = DEFAULT_FILTER, catalog = null) {
   return {
     myRuns: n({ myRuns: true }),
     mine: user ? n({ mine: true }) : null,
-    open: n({ state: "open" }),
-    states: Object.fromEntries(STATES.map((s) => [s, n({ state: s })])),
+    open: n({ states: [] }),
+    states: Object.fromEntries(STATES.map((s) => [s, n({ states: [s] })])),
     labels: Object.fromEntries(labels.map((v) => [v, n({ label: v })])),
     types: Object.fromEntries(types.map((v) => [v, n({ type: v })])),
     projects: Object.fromEntries(

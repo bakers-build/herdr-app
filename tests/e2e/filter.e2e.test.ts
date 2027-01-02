@@ -28,9 +28,10 @@ const place = () => {
 const row = (i: number) => place().y + 17 + 26 * i;
 const KINDS = ["state", "label", "type", "mine", "myRuns", "project"];
 
-/** Opens the dropdown and presses the row `first` there, then the one `second`, `down` px lower. */
-async function choose(first: number, second?: number, down = 0) {
-  // the tree tells its button's place with every move; the button is wider while a filter is on
+/** Opens the dropdown and presses the row `first` there, then the one `second`, `down` px lower; `stays`:
+ *  the list stays open and Esc closes it. */
+async function choose(first: number, second: number, { down = 0, stays = false }) {
+  // the tree tells its button's place with every move
   xdotool("mousemove", 200, 300 + first);
   await Bun.sleep(500);
   await until("the button's place", () => Boolean(readShared(HOME)["bakers.filterAt"]));
@@ -38,12 +39,30 @@ async function choose(first: number, second?: number, down = 0) {
   await until("the dropdown", dropdown);
   await Bun.sleep(900); // it has the keyboard
   click(place().x + 60, row(first));
-  if (second !== undefined) {
+  await Bun.sleep(500);
+  expect(dropdown()).toBe(true); // a kind leads on
+  click(place().x + 60, row(second) + down);
+  if (stays) {
     await Bun.sleep(500);
-    expect(dropdown()).toBe(true); // a kind leads on
-    click(place().x + 60, row(second) + down);
+    expect(dropdown()).toBe(true);
+    xdotool("key", "Escape");
   }
   await until("the dropdown to close", () => !dropdown());
+}
+
+/** Lets go of the one filter that is on: opens the list from its button and presses the line's ×. */
+async function remove() {
+  const at = () =>
+    readShared(HOME)["bakers.activeFiltersAt"] as { x: number; y: number } | undefined;
+  xdotool("mousemove", 210, 320);
+  await Bun.sleep(500);
+  await until("the place of the filters that are on", () => Boolean(at()));
+  const { x, y } = at() ?? { x: 0, y: 0 };
+  click(x + 16 + 20, y - 16); // the button, 24 px high, 4 px above the list and 16 px right of its edge
+  await until("the filters that are on", dropdown);
+  await Bun.sleep(900); // the list has the keyboard
+  click(x + 260 - 19, y + 19); // the × of 24 px at the end of the first line
+  await until("the list to close", () => !dropdown());
 }
 
 describe.skipIf(!ON)("the tree's filter with the mouse, in the mod as shipped", () => {
@@ -64,17 +83,20 @@ describe.skipIf(!ON)("the tree's filter with the mouse, in the mod as shipped", 
   }, 90_000);
 
   test.each(KINDS)(
-    "a click on %s shows its values, and one on a value sets it",
+    "a click on %s shows its values, one on a value sets it, and its × lets go of it",
     async (kind) => {
       const searched = ["label", "type", "project"].includes(kind);
       // State: the third value, Plan; Mine and My runs their only one; the others the first below the search
-      await choose(KINDS.indexOf(kind), kind === "state" ? 3 : 1, searched ? 32 : 0);
+      await choose(KINDS.indexOf(kind), kind === "state" ? 3 : 1, {
+        down: searched ? 32 : 0,
+        stays: kind === "state",
+      });
       await until(`the ${kind}`, () =>
-        kind === "state" ? filter().state === "plan" : Boolean(filter()[kind]),
+        kind === "state" ? String(filter().states) === "plan" : Boolean(filter()[kind]),
       );
-      await choose(KINDS.length); // Clear
+      await remove();
       await until("the filter to go", () =>
-        kind === "state" ? filter().state === "open" : !filter()[kind],
+        kind === "state" ? String(filter().states) === "" : !filter()[kind],
       );
     },
     30_000,

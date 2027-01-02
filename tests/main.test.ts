@@ -27,6 +27,7 @@ test("bakers routes each placement to its view by props().view", async () => {
     "thread.list",
     "thread.main",
     "ticket.actions",
+    "ticket.active-filters",
     "ticket.active-runs",
     "ticket.comment",
     "ticket.comments",

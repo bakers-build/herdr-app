@@ -52,7 +52,7 @@ const TICKETS = [
 const DEFAULT = {
   myRuns: false,
   mine: false,
-  state: "open",
+  states: [] as string[],
   label: null,
   type: null,
   project: null,
@@ -503,19 +503,25 @@ test("the filter's dropdown stands below its button, wherever the pointer is", a
   expect(at()).toEqual({ x: 90, y: 118 });
 });
 
-test("the head holds the mark, the search and Filter, which tells how many kinds are on", async () => {
+test("the head holds the mark, the search and Filter, which stays neutral; the row below tells how many kinds are on", async () => {
   const copy = await tree();
   const head = () => find(copy.render(), "tree-head");
   const button = () => find(copy.render(), "tree-filter");
   expect(texts(head())).toEqual(["Filter"]);
-  expect(button().calls.bg).toEqual(["surface"]);
-  share("bakers.filter", { ...DEFAULT, myRuns: true, state: "closed", project: "p1" });
-  await flush();
-  expect(texts(head())).toEqual(["Filter", "3"]);
-  expect(button().calls.bg.at(-1)).toBe("selected");
-  share("bakers.filter", DEFAULT);
+  const active = () => find(copy.render(), "tree-active");
+  expect(active()).toBeUndefined();
+  share("bakers.filter", { ...DEFAULT, myRuns: true, states: ["closed"], project: "p1" });
   await flush();
   expect(texts(head())).toEqual(["Filter"]);
+  expect(button().calls.bg).toEqual(["surface"]);
+  expect(button().calls.border_color).toEqual(["border"]);
+  expect(texts(active())).toEqual(["3 filters"]);
+  share("bakers.filter", { ...DEFAULT, states: ["plan", "working"] });
+  await flush();
+  expect(texts(active())).toEqual(["1 filter"]);
+  share("bakers.filter", DEFAULT);
+  await flush();
+  expect(active()).toBeUndefined();
 });
 
 test("a project's name is semibold", async () => {
@@ -662,7 +668,7 @@ const closedOf = (n: number) =>
 
 test("Recently closed lists the server's closed tickets under their projects, 50 at a time", async () => {
   env.shared["bakers.unfolded"] = ["p1"];
-  env.shared["bakers.filter"] = { ...DEFAULT, state: "closed" };
+  env.shared["bakers.filter"] = { ...DEFAULT, states: ["closed"] };
   const copy = await tree({ tickets: [...TICKETS, ...closedOf(60)] });
   expect(rows(copy).slice(0, 3)).toEqual(["p1", "SHOP-900", "SHOP-899"]);
   expect(rows(copy)).toHaveLength(51);
@@ -675,24 +681,24 @@ test("Recently closed lists the server's closed tickets under their projects, 50
 
 test("Recently closed of one project is asked of the server, and anew for another", async () => {
   env.shared["bakers.unfolded"] = ["p1", "p2"];
-  env.shared["bakers.filter"] = { ...DEFAULT, state: "closed", project: "p2" };
+  env.shared["bakers.filter"] = { ...DEFAULT, states: ["closed"], project: "p2" };
   const old = { ...closedOf(61)[60], id: "y1", identifier: "API-9", project: "p2" };
   const copy = await tree({ tickets: [...TICKETS, ...closedOf(60), old] });
   expect(rows(copy)).toEqual(["p2", "API-9"]);
   expect(find(copy.render(), "show-more")).toBeUndefined();
-  share("bakers.filter", { ...DEFAULT, state: "closed", project: "p1" });
+  share("bakers.filter", { ...DEFAULT, states: ["closed"], project: "p1" });
   await flush();
   expect(rows(copy)).toHaveLength(51);
 });
 
 test("Recently closed says it loads while another project's tickets are asked for", async () => {
-  env.shared["bakers.filter"] = { ...DEFAULT, state: "closed", project: "p1" };
+  env.shared["bakers.filter"] = { ...DEFAULT, states: ["closed"], project: "p1" };
   const copy = await tree({ tickets: [...TICKETS, ...closedOf(3)] });
   env.fetch = () => new Promise(() => {});
   key(copy.render(), "r"); // the same project: what was read stays
   await flush();
   expect(rows(copy)).toEqual(["p1"]);
-  share("bakers.filter", { ...DEFAULT, state: "closed", project: "p2" });
+  share("bakers.filter", { ...DEFAULT, states: ["closed"], project: "p2" });
   await flush();
   expect(rows(copy)).toEqual([]);
   expect(findText(copy.render(), "Loading tickets…")).toBeDefined();
@@ -748,7 +754,7 @@ test("projects that fail say so with Retry; their tickets stand under Other mean
 
 test("a closed page that fails, or hangs for 30 s, offers Retry", async () => {
   env.shared["bakers.unfolded"] = ["p1"];
-  env.shared["bakers.filter"] = { ...DEFAULT, state: "closed" };
+  env.shared["bakers.filter"] = { ...DEFAULT, states: ["closed"] };
   const copy = await tree({ tickets: [...TICKETS, ...closedOf(1)] });
   const good = env.fetch;
   for (const broken of [down, () => new Promise(() => {})] as any[]) {
@@ -919,4 +925,29 @@ test("the command switches to the pinned projects and back", async () => {
   expect(title(copy)[0]).toBe("Pinned projects");
   run();
   expect(title(copy)[0]).toBe("Projects");
+});
+
+test("the filters that are on open below their button, by mouse, shift-F and the command", async () => {
+  env.shared["bakers.filter"] = { ...DEFAULT, type: "bug" };
+  const copy = await tree();
+  const opened = () =>
+    env.calls
+      .filter((c) => c.fn === "openOverlay")
+      .map((c: any) => [c.args[0].props, c.args[0].at]);
+  find(copy.render(), "tree-active").calls.on_window_mouse_move[0]({
+    position: { x: 700, y: 500 },
+    bounds: { x: 160, y: 108, width: 80, height: 24 },
+  });
+  click(find(copy.render(), "tree-active"));
+  key(copy.render(), "shift-f");
+  const { label, run } = registry.get("command", "active-filters");
+  expect(label).toBe("Active filters...");
+  run();
+  const one = [{ view: "ticket.active-filters" }, { x: 144, y: 136 }];
+  expect(opened()).toEqual([one, one, one]);
+  share("bakers.filter", DEFAULT);
+  await flush();
+  key(copy.render(), "shift-f");
+  run();
+  expect(opened()).toHaveLength(3);
 });

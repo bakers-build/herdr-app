@@ -7,6 +7,7 @@ import Comment from "./view/comment.js";
 import Comments, { commentCount } from "./view/comments.js";
 import Context from "./view/context.js";
 import FieldPicker from "./view/field-picker.js";
+import ActiveFilters, { WIDTH as FILTERS_WIDTH } from "./view/active-filters.js";
 import FilterMenu from "./view/filter.js";
 import Status from "./view/status.js";
 import ActiveRuns from "./view/active-runs.js";
@@ -87,7 +88,11 @@ export function register() {
     view: FieldPicker,
     open: { kind: "popup", width: 280 },
   }); // popup, props.ticket, props.field, props.base (ticket/fields.js)
-  define("route", "ticket.filter", { view: FilterMenu, open: { kind: "popup", width: 240 } });
+  define("route", "ticket.filter", { view: FilterMenu, open: { kind: "popup", width: 240 } }); // props.kind: its values at once
+  define("route", "ticket.active-filters", {
+    view: ActiveFilters,
+    open: { kind: "popup", width: FILTERS_WIDTH },
+  });
   // the rows of the modal Spaces, which the runner module draws
   define("spaces.of", "ticket", {
     title: (/** @type {string} */ id) => id,
@@ -184,6 +189,7 @@ export function register() {
   define("command", "new", commands.create);
   define("command", "tickets", commands.tickets);
   define("command", "filter", commands.filter);
+  define("command", "active-filters", commands.active);
   define("command", "my-runs", commands.myRuns);
   define("command", "pinned", commands.pinned);
   define("command", "refresh", commands.refresh);

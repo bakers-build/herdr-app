@@ -2298,10 +2298,8 @@ exports[`ticket.tree with the filter on 1`] = `
     image["mods/bakers/ui/icons/bakers.svg"] flex_none() size(28)
     h_flex bg("surface") border(1) border_color("border") flex_1() h(28) id("tree-search") items_center() min_w(0) on_action("bakers.tree.fold", "[fn]") on_action("bakers.tree.unfold", "[fn]") on_mouse_down:left("left", "[fn]") px(10) rounded(7)
       Input[{"focused":false,"handlers":{"blur":"[fn]","change":"[fn]","focus":"[fn]"},"placeholder":"Search","text":""}] w_full()
-    h_flex bg("surface") bg("selected") border(1) border_color("border") border_color("accent") cursor_pointer() flex_none() font_family("Spline Sans") font_weight(400) gap(8) h(28) hover{opacity(0.88)} id("tree-filter") items_center() line_height(1.3333333333333333) on_click("[fn]") on_window_mouse_move("[fn]") px(10) rounded(7) text_color("foreground") text_size(12)
+    h_flex bg("surface") border(1) border_color("border") cursor_pointer() flex_none() font_family("Spline Sans") font_weight(400) gap(8) h(28) hover{opacity(0.88)} id("tree-filter") items_center() line_height(1.3333333333333333) on_click("[fn]") on_window_mouse_move("[fn]") px(10) rounded(7) text_color("foreground") text_size(12)
       "Filter"
-      div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
-        "3"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
   h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
     h_flex flex_1() gap(6) items_center() min_w(0)
@@ -2309,6 +2307,9 @@ exports[`ticket.tree with the filter on 1`] = `
         "Projects"
       div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
         "0"
+    h_flex bg("selected") cursor_pointer() flex_none() font_family("Spline Sans") font_weight(400) gap(4) h(24) hover{opacity(0.88)} id("tree-active") items_center() line_height(1.3333333333333333) mr(4) on_click("[fn]") on_window_mouse_move("[fn]") px(8) rounded(7) text_color("foreground") text_size(12) tooltip("Active filters")
+      "3 filters"
+      svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
     h_flex accessibility_label("Show only pinned projects") cursor_pointer() flex_none() hover{bg("hover")} id("tree-pinned") items_center() justify_center() on_click("[fn]") rounded(7) size(26) tooltip("Show only pinned projects")
       svg["mods/bakers/ui/icons/pin.svg"] size(15) text_color("muted")
   v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) pt(4) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
@@ -2322,10 +2323,8 @@ exports[`ticket.tree: closed tickets with more to come 1`] = `
     image["mods/bakers/ui/icons/bakers.svg"] flex_none() size(28)
     h_flex bg("surface") border(1) border_color("border") flex_1() h(28) id("tree-search") items_center() min_w(0) on_action("bakers.tree.fold", "[fn]") on_action("bakers.tree.unfold", "[fn]") on_mouse_down:left("left", "[fn]") px(10) rounded(7)
       Input[{"focused":false,"handlers":{"blur":"[fn]","change":"[fn]","focus":"[fn]"},"placeholder":"Search","text":""}] w_full()
-    h_flex bg("surface") bg("selected") border(1) border_color("border") border_color("accent") cursor_pointer() flex_none() font_family("Spline Sans") font_weight(400) gap(8) h(28) hover{opacity(0.88)} id("tree-filter") items_center() line_height(1.3333333333333333) on_click("[fn]") on_window_mouse_move("[fn]") px(10) rounded(7) text_color("foreground") text_size(12)
+    h_flex bg("surface") border(1) border_color("border") cursor_pointer() flex_none() font_family("Spline Sans") font_weight(400) gap(8) h(28) hover{opacity(0.88)} id("tree-filter") items_center() line_height(1.3333333333333333) on_click("[fn]") on_window_mouse_move("[fn]") px(10) rounded(7) text_color("foreground") text_size(12)
       "Filter"
-      div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
-        "1"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
   h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
     h_flex flex_1() gap(6) items_center() min_w(0)
@@ -2333,6 +2332,9 @@ exports[`ticket.tree: closed tickets with more to come 1`] = `
         "Projects"
       div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
         "1"
+    h_flex bg("selected") cursor_pointer() flex_none() font_family("Spline Sans") font_weight(400) gap(4) h(24) hover{opacity(0.88)} id("tree-active") items_center() line_height(1.3333333333333333) mr(4) on_click("[fn]") on_window_mouse_move("[fn]") px(8) rounded(7) text_color("foreground") text_size(12) tooltip("Active filters")
+      "1 filter"
+      svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
     h_flex accessibility_label("Show only pinned projects") cursor_pointer() flex_none() hover{bg("hover")} id("tree-pinned") items_center() justify_center() on_click("[fn]") rounded(7) size(26) tooltip("Show only pinned projects")
       svg["mods/bakers/ui/icons/pin.svg"] size(15) text_color("muted")
   v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) pt(4) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
@@ -4558,6 +4560,10 @@ exports[`ticket.actions: a ticket's actions, the arrows on the next row 1`] = `
       div
         "Filter projects and tickets..."
       div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.2727272727272727) min_w(0) text_size(11) truncate()
+    h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-active-filters") items_center() on_click("[fn]") px(8) py(4) rounded(5)
+      div
+        "Active filters..."
+      div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.2727272727272727) min_w(0) text_size(11) truncate()
     h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-my-runs") items_center() on_click("[fn]") px(8) py(4) rounded(5)
       div
         "My runs on or off"
@@ -4702,6 +4708,10 @@ exports[`ticket.actions: a ticket's actions, the arrows on the next row 2`] = `
       div
         "Filter projects and tickets..."
       div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.2727272727272727) min_w(0) text_size(11) truncate()
+    h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-active-filters") items_center() on_click("[fn]") px(8) py(4) rounded(5)
+      div
+        "Active filters..."
+      div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.2727272727272727) min_w(0) text_size(11) truncate()
     h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-my-runs") items_center() on_click("[fn]") px(8) py(4) rounded(5)
       div
         "My runs on or off"
@@ -4763,6 +4773,10 @@ exports[`ticket.actions without a ticket, with text, and while the ticket loads 
     h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-filter") items_center() on_click("[fn]") px(8) py(4) rounded(5)
       div
         "Filter projects and tickets..."
+      div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.2727272727272727) min_w(0) text_size(11) truncate()
+    h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-active-filters") items_center() on_click("[fn]") px(8) py(4) rounded(5)
+      div
+        "Active filters..."
       div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.2727272727272727) min_w(0) text_size(11) truncate()
     h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-my-runs") items_center() on_click("[fn]") px(8) py(4) rounded(5)
       div
@@ -4857,6 +4871,10 @@ exports[`ticket.actions without a ticket, with text, and while the ticket loads 
       div
         "Filter projects and tickets..."
       div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.2727272727272727) min_w(0) text_size(11) truncate()
+    h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-active-filters") items_center() on_click("[fn]") px(8) py(4) rounded(5)
+      div
+        "Active filters..."
+      div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.2727272727272727) min_w(0) text_size(11) truncate()
     h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-my-runs") items_center() on_click("[fn]") px(8) py(4) rounded(5)
       div
         "My runs on or off"
@@ -4928,6 +4946,10 @@ exports[`ticket.actions: its ticket cannot be read 1`] = `
     h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-filter") items_center() on_click("[fn]") px(8) py(4) rounded(5)
       div
         "Filter projects and tickets..."
+      div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.2727272727272727) min_w(0) text_size(11) truncate()
+    h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-active-filters") items_center() on_click("[fn]") px(8) py(4) rounded(5)
+      div
+        "Active filters..."
       div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.2727272727272727) min_w(0) text_size(11) truncate()
     h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-my-runs") items_center() on_click("[fn]") px(8) py(4) rounded(5)
       div

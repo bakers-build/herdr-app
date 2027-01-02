@@ -53,7 +53,7 @@ test("a menu runs its item's action and closes", async () => {
   });
   click(find(copy.render(), "pick-1"));
   await flush();
-  expect(env.shared["bakers.filter"]).toMatchObject({ myRuns: true, state: "open" });
+  expect(env.shared["bakers.filter"]).toMatchObject({ myRuns: true, states: [] });
   expect(closed()).toBe(true);
 });
 

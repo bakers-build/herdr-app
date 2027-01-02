@@ -2,7 +2,7 @@
 // one its tickets in workflow order. An epic is no row, unless the search or the filter Type names it; its
 // project is one, for its overview lists it. A filter or a search leaves what matches; it folds and
 // unfolds nothing.
-import { applyFilter, byName, isActive, matches } from "../filter.js";
+import { applyFilter, byName, isActive, listsClosed, matches } from "../filter.js";
 import { ALL_STATES, EPIC } from "../rules.js";
 
 /**
@@ -52,7 +52,7 @@ export function treeRows({
 }) {
   const q = query.trim().toLowerCase();
   const only = pinnedOnly && !q;
-  const closed = filter.state === "closed";
+  const closed = listsClosed(filter);
   const several = new Set(projects.map((p) => p.workspace?.uuid)).size > 1;
   const known = new Set(projects.map((p) => p.uuid));
   /** @type {Map<string, any[]>} */

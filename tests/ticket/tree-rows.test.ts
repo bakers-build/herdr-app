@@ -122,7 +122,7 @@ test("tickets of a project the list does not know stand under Other, last", () =
 
 test("Recently closed lists the closed tickets it is given in their order", () => {
   const records = [ticket("SHOP-9", "p1", "done"), ticket("SHOP-8", "p1", "cancelled")];
-  expect(short({ filter: { state: "closed" }, unfolded: ["p1"], more: { records } })).toEqual([
+  expect(short({ filter: { states: ["closed"] }, unfolded: ["p1"], more: { records } })).toEqual([
     "▾ shop 2",
     "SHOP-9",
     "SHOP-8",
@@ -198,8 +198,8 @@ test("the search looks in every project, also with the switch on", () => {
 });
 
 test("switch and filter together leave only pinned projects with matches", () => {
-  expect(short({ filter: { state: "review" }, more: PINNED })).toEqual(["▸ shop 1"]);
-  expect(short({ filter: { state: "working" }, more: PINNED })).toEqual([]);
+  expect(short({ filter: { states: ["review"] }, more: PINNED })).toEqual(["▸ shop 1"]);
+  expect(short({ filter: { states: ["working"] }, more: PINNED })).toEqual([]);
 });
 
 test("a pinned project without open tickets is listed with the switch on only", () => {

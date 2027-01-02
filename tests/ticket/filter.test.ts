@@ -12,6 +12,7 @@ const {
   listForFilter,
   noValues,
   setFilter,
+  toggleState,
 } = await import("../../mods/bakers/ticket/filter.js");
 const { emptyText } = await import("../../mods/bakers/ticket/list/index.js");
 const { runList } = await import("../../mods/bakers/list/run.js");
@@ -64,16 +65,16 @@ test("each filter alone", () => {
   expect(run({})).toEqual(["SHOP-41", "SHOP-56", "SHOP-57", "SHOP-58", "SHOP-60"]);
   expect(run({ myRuns: true })).toEqual(["SHOP-41", "SHOP-57"]);
   expect(run({ mine: true })).toEqual(["SHOP-41", "SHOP-57", "SHOP-60"]);
-  expect(run({ state: "working" })).toEqual(["SHOP-41", "SHOP-58"]);
-  expect(run({ state: "open" })).toHaveLength(5);
+  expect(run({ states: ["working"] })).toEqual(["SHOP-41", "SHOP-58"]);
+  expect(run({ states: [] })).toHaveLength(5);
   expect(run({ label: "auto" })).toEqual(["SHOP-41", "SHOP-56"]);
   expect(run({ type: "feature" })).toEqual(["SHOP-56", "SHOP-57"]);
 });
 
 test("filters AND each other and the / text", () => {
   expect(run({ myRuns: true, mine: true })).toEqual(["SHOP-41", "SHOP-57"]);
-  expect(run({ myRuns: true, state: "working" })).toEqual(["SHOP-41"]);
-  expect(run({ myRuns: true, state: "review" })).toEqual([]);
+  expect(run({ myRuns: true, states: ["working"] })).toEqual(["SHOP-41"]);
+  expect(run({ myRuns: true, states: ["review"] })).toEqual([]);
   expect(run({ myRuns: true, type: "feature" })).toEqual(["SHOP-57"]);
   expect(run({ myRuns: true, label: "auto", mine: true })).toEqual(["SHOP-41"]);
   expect(run({ label: "auto", type: "bug" })).toEqual(["SHOP-41"]);
@@ -87,7 +88,7 @@ test("isActive tells a filter from the default; setFilter adds to it", () => {
   expect(DEFAULT_FILTER).toEqual({
     myRuns: false,
     mine: false,
-    state: "open",
+    states: [],
     label: null,
     type: null,
     project: null,
@@ -96,8 +97,8 @@ test("isActive tells a filter from the default; setFilter adds to it", () => {
   for (const p of [
     { myRuns: true },
     { mine: true },
-    { state: "plan" },
-    { state: "closed" },
+    { states: ["plan"] },
+    { states: ["closed"] },
     { label: "ui" },
     { type: "bug" },
     { project: "p1" },
@@ -174,7 +175,7 @@ test("State, Label and Type entries count with the other active parts", () => {
 });
 
 test("with My runs and Mine on, every count is what its choice shows", () => {
-  const f = { ...DEFAULT_FILTER, myRuns: true, mine: true, state: "open" };
+  const f = { ...DEFAULT_FILTER, myRuns: true, mine: true, states: [] };
   const n = counts(records, user, f);
   const shown = (patch: any) => {
     const g = { ...f, ...patch };
@@ -185,8 +186,8 @@ test("with My runs and Mine on, every count is what its choice shows", () => {
   const pairs: [number | null, any][] = [
     [n.myRuns, { myRuns: true }],
     [n.mine, { mine: true }],
-    [n.open, { state: "open" }],
-    ...Object.entries(n.states).map(([s, c]): [number, any] => [c as number, { state: s }]),
+    [n.open, { states: [] }],
+    ...Object.entries(n.states).map(([s, c]): [number, any] => [c as number, { states: [s] }]),
     ...labels.map((v: string): [number, any] => [n.labels[v], { label: v }]),
     ...types.map((v: string): [number, any] => [n.types[v], { type: v }]),
   ];
@@ -213,26 +214,26 @@ test("counts: a catalog value no open ticket carries counts 0, under the same ru
 });
 
 test("Recently closed keeps today's counts", () => {
-  expect(counts(records, user, { ...DEFAULT_FILTER, state: "closed", myRuns: true })).toEqual(
+  expect(counts(records, user, { ...DEFAULT_FILTER, states: ["closed"], myRuns: true })).toEqual(
     counts(records, user),
   );
   expect(counts(records, null, { ...DEFAULT_FILTER, myRuns: true }).mine).toBeNull();
 });
 
 test("closed runs the server list: 50 per page, newest closing first", () => {
-  const l = listForFilter({ ...DEFAULT_FILTER, state: "closed" });
+  const l = listForFilter({ ...DEFAULT_FILTER, states: ["closed"] });
   expect(typeof l.def.load).toBe("function");
   expect(toQuery(l.def, { project: "p1", args: [] }, 1)).toMatchObject({
     sort: "-closed_date",
     limit: 50,
   });
   expect(listForFilter(DEFAULT_FILTER).def.id).toBe("open");
-  expect(listForFilter({ ...DEFAULT_FILTER, state: "plan" }).def.id).toBe("open");
+  expect(listForFilter({ ...DEFAULT_FILTER, states: ["plan"] }).def.id).toBe("open");
   expect(listForFilter({ ...DEFAULT_FILTER, myRuns: true }).def.id).toBe("my-runs");
   // a closed ticket in a closed list is never dropped by the state part
   const done = [rec("SHOP-49", "done", { closed: true })];
   expect(
-    applyFilter(done, { ...DEFAULT_FILTER, state: "closed" }, { user }).map((r: any) => r.id),
+    applyFilter(done, { ...DEFAULT_FILTER, states: ["closed"] }, { user }).map((r: any) => r.id),
   ).toEqual(["SHOP-49"]);
 });
 
@@ -338,4 +339,39 @@ test("an epic passes only the filter Type: epic, and counts only there", () => {
   expect(n.open).toBe(5);
   expect(n.states.working).toBe(2);
   expect(n.types.epic).toBe(1);
+});
+
+// Saved by the version before, which had one state.
+test("a saved filter with one state is read as its list, and the next change drops the old form", () => {
+  env.shared["bakers.filter"] = { ...DEFAULT_FILTER, states: undefined, state: "plan" };
+  expect(currentFilter()).toEqual({ ...DEFAULT_FILTER, states: ["plan"] });
+  expect(ids(applyFilter(records, currentFilter(), { user }))).toEqual(["SHOP-56"]);
+  setFilter({ mine: true });
+  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT_FILTER, states: ["plan"], mine: true });
+  env.shared["bakers.filter"] = { state: "open", label: "ui" };
+  expect(currentFilter()).toEqual({ ...DEFAULT_FILTER, label: "ui" });
+  env.shared["bakers.filter"] = { state: "closed" };
+  expect(listForFilter(currentFilter()).def.id).toBe("closed");
+});
+
+test("several states let through the tickets of each; the other kinds still narrow them", () => {
+  expect(run({ states: ["working", "review"] })).toEqual(["SHOP-41", "SHOP-58", "SHOP-60"]);
+  expect(run({ states: ["working", "review"], label: "ui" })).toEqual(["SHOP-58"]);
+});
+
+test("a state is added and let go; Recently closed stands alone; Open lets go of all", () => {
+  const f = (states: string[]) => ({ ...DEFAULT_FILTER, states });
+  expect(toggleState(f([]), "working")).toEqual(["working"]);
+  expect(toggleState(f(["review"]), "plan")).toEqual(["plan", "review"]); // in workflow order
+  expect(toggleState(f(["plan", "review"]), "plan")).toEqual(["review"]);
+  expect(toggleState(f(["closed"]), "plan")).toEqual(["plan"]);
+  expect(toggleState(f(["plan"]), "closed")).toEqual(["closed"]);
+  expect(toggleState(f(["closed"]), "closed")).toEqual([]);
+  expect(toggleState(f(["plan", "review"]), "open")).toEqual([]);
+});
+
+test("a state's number is its own, whatever other states are on", () => {
+  const n = counts(records, user, { ...DEFAULT_FILTER, states: ["plan", "review"], mine: true });
+  expect(n.states).toEqual({ qualification: 1, plan: 0, working: 1, review: 1 });
+  expect(n.open).toBe(3);
 });

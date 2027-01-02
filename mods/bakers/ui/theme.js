@@ -16,6 +16,7 @@ export { radius, row, space };
 export const icons = {
   down: "mods/bakers/ui/icons/chevron-down.svg",
   right: "mods/bakers/ui/icons/chevron-right.svg",
+  close: "mods/bakers/ui/icons/close.svg",
   arrow: "mods/bakers/ui/icons/arrow-right.svg",
   external: "mods/bakers/ui/icons/external.svg",
   folders: "mods/bakers/ui/icons/folders.svg",

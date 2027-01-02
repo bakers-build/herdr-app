@@ -556,9 +556,8 @@ describe.skipIf(!ON)("the tree layout", () => {
     await until("the project", () => project() !== null);
     await closed();
     await Bun.sleep(700);
-    await dropdown(() => xdotool("key", "f"));
-    xdotool("key", "Up"); // Clear
-    xdotool("key", "Return");
+    await dropdown(() => xdotool("key", "shift+f")); // the filters that are on
+    xdotool("key", "Delete");
     await until("the filter to go", () => project() === null);
     await closed();
     await Bun.sleep(700);
@@ -579,9 +578,8 @@ describe.skipIf(!ON)("the tree layout", () => {
     await until("the project, by the palette", () => project() !== null);
     await closed();
     await Bun.sleep(700);
-    await dropdown(() => xdotool("key", "f"));
-    xdotool("key", "Up"); // Clear
-    xdotool("key", "Return");
+    await dropdown(() => xdotool("key", "shift+f")); // the filters that are on
+    xdotool("key", "Delete");
     await until("the filter to go", () => project() === null);
 
     // over Herdr's terminals the tree goes on too, and the shell hears nothing
@@ -704,7 +702,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     await until("the typed text", () => shell.typed() === "cd");
   }, 40_000);
 
-  test("a filter set in the dropdown widens its button by the number, and Clear brings the other tickets back", async () => {
+  test("states chosen in the dropdown leave their tickets and its button's width; Clear all brings the others back", async () => {
     await unfolded();
     const states = await openTickets(server);
     const state = states.get(tickets[0]) ?? "";
@@ -720,20 +718,23 @@ describe.skipIf(!ON)("the tree layout", () => {
     await press("tree/filter");
     await until("the dropdown", () => overlays().includes("bakers"));
     await press("pick-state");
-    await press(`pick-${state}`);
+    await press(`pick-${state}`); // the list stays, for another one
+    await Bun.sleep(500);
+    expect(overlays()).toContain("bakers");
+    xdotool("key", "Escape");
     await until("the dropdown to close", () => !overlays().includes("bakers"));
     await Bun.sleep(500);
     const set = await boxes("tree/filter");
     expect(rows(set)).toEqual(left);
-    expect(set["tree/filter"].width).toBeGreaterThan(plain);
-    await press("tree/filter");
-    await until("the dropdown", () => overlays().includes("bakers"));
+    expect(set["tree/filter"].width).toBeCloseTo(plain, 0);
+    await press("tree/active");
+    await until("the filters that are on", () => overlays().includes("bakers"));
     await press("pick-clear");
-    await until("the dropdown to close", () => !overlays().includes("bakers"));
+    await until("their list to close", () => !overlays().includes("bakers"));
     await Bun.sleep(500);
     const after = await boxes(...all.map((t) => `row-${t}`));
     expect(rows(after)).toEqual(all);
-    expect(after["tree/filter"].width).toBeCloseTo(plain, 0);
+    expect(after["tree/active"]).toBeUndefined();
   }, 60_000);
 
   test("each opened ticket has a tab with its own run's terminal; closing it ends no run", async () => {
