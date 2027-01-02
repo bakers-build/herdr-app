@@ -61,7 +61,7 @@ const TWO_PROJECTS = {
 };
 
 const TICKET_FIELDS =
-  "fields[bb_ticket--bb_ticket]=identifier,title,state,labels,frozen,frozen_at,closed,closed_date,changed,assignee_name,ticket_type,claim_machine,conductor_id,project_id,blocked_by";
+  "fields[bb_ticket--bb_ticket]=identifier,title,state,labels,frozen,frozen_at,closed,closed_date,created,changed,assignee_name,ticket_type,claim_machine,conductor_id,project_id,blocked_by";
 const RUN_FIELDS =
   "fields[bb_run--ticket]=drupal_internal__id,state,state_at_start,agent,harness,started_at,closed,closed_date,ticket_id,conductor_id";
 
@@ -645,4 +645,39 @@ test("changed comments come with their body, those of the ticket only", async ()
   } finally {
     read.u56.comments = before;
   }
+});
+
+test("what a ticket blocks is one search for the tickets that name it", async () => {
+  activeSpace();
+  backend({
+    jsonapi: {
+      tickets: [
+        { id: "u1", identifier: "SHOP-1", title: "First", state: "working" },
+        { id: "u2", identifier: "SHOP-2", title: "Second", state: "plan", blocked_by: ["u1"] },
+        {
+          id: "u3",
+          identifier: "SHOP-3",
+          title: "Third",
+          state: "done",
+          closed: true,
+          blocked_by: ["u1", "u2"],
+        },
+        { id: "u4", identifier: "SHOP-4", title: "Fourth", state: "plan", blocked_by: ["u3"] },
+      ],
+    },
+  });
+  env.calls.length = 0;
+  expect(await repository.readBlocks("u1")).toEqual([
+    { uuid: "u2", identifier: "SHOP-2", title: "Second", state: "plan" },
+    { uuid: "u3", identifier: "SHOP-3", title: "Third", state: "done" },
+  ]);
+  const urls = fetched().map((u: string) => decodeURIComponent(u));
+  expect(urls).toHaveLength(1);
+  expect(urls[0]).toContain("[path]=blocked_by.id");
+  expect(urls[0]).toContain("fields[bb_ticket--bb_ticket]=identifier,title,state");
+  const own = await repository.readTicket("SHOP-3");
+  expect(own.blockedBy).toEqual([
+    { uuid: "u1", identifier: "SHOP-1", title: "First", state: "working" },
+    { uuid: "u2", identifier: "SHOP-2", title: "Second", state: "plan" },
+  ]);
 });

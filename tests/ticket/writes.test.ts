@@ -61,6 +61,7 @@ const ticketReads = () =>
   fetched().flatMap((u) => {
     const byUuid = u.match(/\/bb_ticket\/bb_ticket\/([^?]+)\?/);
     if (byUuid) return [byUuid[1]];
+    if (u.includes("blocked_by.id")) return []; // comes with its ticket's read
     if (!u.includes("/bb_ticket/bb_ticket?")) return u.includes("/bb_run/ticket?") ? ["runs"] : [];
     return [u.match(/\[value\](?:\[\])?=([A-Z]+-\d+)/)?.[1] ?? "list"];
   });

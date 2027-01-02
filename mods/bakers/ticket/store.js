@@ -27,7 +27,8 @@ import { named } from "./model.js";
 import { seconds, toMs } from "../core/format.js";
 import { share, signal } from "../core/signal.js";
 import { anyAsked, asked, invalidate, serveAsked, serveIn } from "../core/stale.js";
-import { createGone, lacksEnd, mergeComments, sameRow, without } from "./changes.js";
+import { createGone, lacksEnd, mergeComments, relationMoved, sameRow, without } from "./changes.js";
+import { classify } from "../core/errors.js";
 import { isClosed, onMyRunner, runOwners, since, waitsForRunner } from "./rules.js";
 
 export { LOAD_TIMEOUT_MS };
@@ -160,6 +161,10 @@ export function createStore(api, options = {}) {
   const detailAt = new Map();
   /** @type {Map<string, number>} uuid -> how often a read brought a different detail */
   const revs = new Map();
+
+  /** @type {Map<string, { seq: number, started: number, late: boolean }>} uuid -> the newest search of what it
+   *  blocks, until it answers; seq: its ticket read's; late: past the deadline */
+  const searches = new Map();
 
   /** @type {Set<Read>} the ticket reads under way */
   const reading = new Set();
@@ -357,9 +362,21 @@ export function createStore(api, options = {}) {
     const before = held ?? details.get(ticket.id)?.ticket;
     const same = Boolean(before) && sameRow(before, ticket);
     // told once: an open Spaces dialog hears of it
-    const told = (!same || missesEnd(ticket, ended)) && outdate(ticket);
-    return { ticket, turns, told, moves: !same || Boolean(held) === leaves(ticket) };
+    const reads = !same || missesEnd(ticket, ended);
+    const told = reads && outdate(ticket);
+    return { ticket, turns, told, reads, moves: !same || Boolean(held) === leaves(ticket) };
   };
+
+  /** Has the tickets read again whose relations `moved` tells of, but for those in `others`, whose read
+   *  is asked for already. @param {(ticket: any) => boolean} moved @param {Set<string>} others
+   *  @param {number} seq what was read later knows it
+   *  @returns {boolean} whether one waits for that since now */
+  const outdateRelated = (moved, others, seq) =>
+    [...details.values()]
+      .map((d) => d.ticket)
+      .filter((t) => !others.has(t.id) && (detailAt.get(t.id) ?? 0) < seq && moved(t))
+      .map(outdate)
+      .some(Boolean);
 
   /** Takes the tickets of a round. @param {any[]} answer
    *  @param {Map<string, import("./repository.js").Ended[]>} ended by ticket
@@ -369,6 +386,12 @@ export function createStore(api, options = {}) {
       .map((t) => named({ ...t, runs: left(t.runs, seq) }, names()))
       .filter((t) => seq > Math.max(rowAt.get(t.id) ?? 0, listed))
       .map((t) => takeOne(t, left(ended.get(t.id), seq) ?? [], seq));
+    const asked = new Set(taken.filter((t) => t.reads).map((t) => t.ticket.id));
+    const related = outdateRelated(
+      (ticket) => taken.some((t) => relationMoved(ticket, t.ticket)),
+      asked,
+      seq,
+    );
     const turns = taken.some((t) => t.turns);
     const placed = taken.filter((t) => t.moves).map((t) => t.ticket);
     if (turns) turned.seq += 1;
@@ -377,7 +400,7 @@ export function createStore(api, options = {}) {
       place(drawn);
       readNewCatalogs(drawn.filter((t) => !store.catalogs.has(workspaceOf(t.project))));
     }
-    if (turns || drawn.length || taken.some((t) => t.told)) signal();
+    if (turns || drawn.length || related || taken.some((t) => t.told)) signal();
   };
 
   /** Takes a refresh's answer. A ticket whose own read or round began after it keeps what that brought.
@@ -402,8 +425,10 @@ export function createStore(api, options = {}) {
    *  @param {any} answer @param {number} seq the read's number */
   const land = (answer, seq) => {
     const its = { comments: left(answer.comments, seq), runs: left(answer.runs, seq) };
-    const ticket = named({ ...answer, ...its }, names());
-    const uuid = ticket.id;
+    const uuid = answer.id;
+    // what it blocks comes after it (landBlocks): until then what was known stands
+    const { blocks, blocksError } = details.get(uuid)?.ticket ?? {};
+    const ticket = named({ ...answer, ...its, blocks, blocksError }, names());
     if (seq > Math.max(rowAt.get(uuid) ?? 0, listed)) {
       rowAt.set(uuid, seq);
       place([ticket]);
@@ -436,6 +461,49 @@ export function createStore(api, options = {}) {
   const ask = async (id) => {
     const row = store.byId(id);
     return row ? api.readTicket(row.uuid, true) : api.readTicket(id);
+  };
+
+  /** What a ticket blocks, or why that is not known. @param {string} uuid */
+  const blocksOf = (uuid) =>
+    api.readBlocks(uuid).then(
+      (/** @type {import("./model.js").Related[]} */ blocks) => ({ blocks, blocksError: null }),
+      (/** @type {unknown} */ e) => ({
+        blocks: [],
+        blocksError: classify(e)?.message ?? String(e),
+      }),
+    );
+
+  /** Puts what a ticket blocks into its detail. @param {string} uuid @param {object} its blocks, blocksError */
+  const putBlocks = (uuid, its) => {
+    const held = details.get(uuid);
+    if (!held) return;
+    const detail = { ...held, ticket: { ...held.ticket, ...its } };
+    if (JSON.stringify(detail) === JSON.stringify(held)) return;
+    details.set(uuid, detail);
+    revs.set(uuid, (revs.get(uuid) ?? 0) + 1);
+    signal();
+  };
+
+  /** Takes the search's answer once it is there; the ticket read beside it waits for none, and a later read's
+   *  search takes over. @param {string} uuid @param {number} seq the read's number
+   *  @param {ReturnType<typeof blocksOf>} search */
+  const landBlocks = async (uuid, seq, search) => {
+    if (seq < (detailAt.get(uuid) ?? 0)) return;
+    searches.set(uuid, { seq, started: now(), late: false });
+    const its = await search;
+    if (searches.get(uuid)?.seq !== seq) return;
+    searches.delete(uuid);
+    putBlocks(uuid, its);
+  };
+
+  /** Asks for an opened ticket and what it blocks, both at once where its uuid is known. @param {Read} read */
+  const askAll = async ({ id, seq }) => {
+    const uuid = store.byId(id)?.uuid ?? store.cached(id)?.ticket?.id;
+    const search = uuid ? blocksOf(uuid) : null;
+    const answer = await ask(id);
+    const detail = land(answer, seq);
+    void landBlocks(answer.id, seq, search ?? blocksOf(answer.id));
+    return detail;
   };
 
   /** A read that has not begun. @param {string} id @returns {Read} */
@@ -471,9 +539,8 @@ export function createStore(api, options = {}) {
     read.started = now();
     reading.add(read);
     gone.begin(read.seq);
-    ask(read.id)
-      // An answer past the deadline still counts where no later read has answered.
-      .then((answer) => land(answer, read.seq))
+    // An answer past the deadline still counts where no later read has answered.
+    askAll(read)
       .then(
         (detail) => end(read) && read.ok(detail),
         (error) => failRead(read, error),
@@ -682,6 +749,9 @@ export function createStore(api, options = {}) {
         revs.set(id, (revs.get(id) ?? 0) + 1);
         hit = true;
       }
+      const names = (/** @type {any} */ t) =>
+        [...(t.blockedBy ?? []), ...(t.blocks ?? [])].some((r) => tickets.includes(r.uuid));
+      if (outdateRelated(names, new Set(tickets), seq)) hit = true;
       // By the tab's identifier: without a detail nothing tells the uuid any more, nor its failure.
       for (const tab of open) store.ticket(tab).catch(() => undefined);
       if (hit) signal();
@@ -736,7 +806,13 @@ export function createStore(api, options = {}) {
         signal();
       }
       for (const r of reads) failRead(r, noAnswer(nameOf(r.id)));
-      return refresh || reads.length > 0;
+      const slow = [...searches].filter(([, s]) => !s.late && late(s.started));
+      for (const [uuid, s] of slow) {
+        s.late = true;
+        const error = noAnswer(`what ${nameOf(uuid)} blocks`);
+        putBlocks(uuid, { blocks: [], blocksError: classify(error)?.message });
+      }
+      return refresh || reads.length + slow.length > 0;
     },
 
     /** Keeps why a ticket could not be read, until it is read or refreshed.
@@ -839,6 +915,12 @@ export function createStore(api, options = {}) {
       return (detailAt.get(key) ?? 0) > epoch && whole;
     },
 
+    /** The number of the read the ticket's detail is from; 0 without one. @param {string} id */
+    readOf: (id) => detailAt.get(keyOf(id)) ?? 0,
+
+    /** The number of the read that began last. */
+    newestRead: () => begun,
+
     /** The newest refresh: a higher number once one begins. */
     epoch() {
       return epoch;
@@ -901,6 +983,7 @@ export function createStore(api, options = {}) {
         blockers: t.blockers ?? [],
         comments: d?.comments ?? [],
         closed,
+        created: t.created ?? null,
         closedDate: t.closed_date ?? null,
         frozen: Boolean(t.frozen),
       };

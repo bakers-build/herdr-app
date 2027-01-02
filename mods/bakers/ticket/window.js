@@ -1,5 +1,6 @@
 // ticket/window: what the ticket module does once per window: load the store and keep the My runs
 // count published; after that nothing is read unless something is stale (core/stale.js).
+import { tellHidden } from "./fields.js";
 import { publishMyRuns, ready } from "./store.js";
 import { loadChoices } from "../project/state.js";
 import { follow } from "../core/signal.js";
@@ -12,6 +13,8 @@ export function windowTask() {
     async run(cx) {
       // the count follows what is read later, also while the tree is not drawn
       follow(cx, publishMyRuns);
+      // also while the tab Properties is not drawn
+      follow(cx, tellHidden);
       // New ticket draws its project choice from the project list in its first frame
       loadChoices().catch(() => null);
       void startList(); // beside the load: what changes from now on is named

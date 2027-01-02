@@ -293,7 +293,9 @@ test("Plan and Summary show the newest comment of their type, with who wrote it 
 
 test("the middle holds no input and no button that edits", async () => {
   const kinds: string[] = [];
-  walk((await panel()).render(), (n) => kinds.push(n.kind));
+  await panel();
+  walk((await mountTicket()).middle(), (n) => kinds.push(n.kind));
+  expect(kinds).not.toEqual([]);
   expect(kinds.filter((k) => /input|textarea/i.test(k))).toEqual([]);
 });
 

@@ -283,6 +283,13 @@ export async function identifierOf(server: Reach, uuid: string): Promise<string>
   return ticket.attributes.identifier;
 }
 
+/** What the server has of an open ticket of the seeded project. */
+export async function attributesOf(server: Reach, identifier: string): Promise<any> {
+  const [ticket] = await listed(server, "bb_ticket/bb_ticket", { identifier });
+  if (!ticket) throw new Error(`no ticket ${identifier}`);
+  return ticket.attributes;
+}
+
 /** The seeded project's threads in a state, the oldest first: the first running one is its main thread. */
 export async function listedThreads(server: Reach, state: string): Promise<string[]> {
   const threads = await listed(server, "bb_thread/bb_thread", { state });

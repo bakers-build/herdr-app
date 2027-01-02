@@ -1,7 +1,8 @@
 // ticket/view/filter (route ticket.filter): the dropdown of the tree's filter, in two steps: the kinds,
-// then the values of the chosen one, with a search where they are many. A value is set at once and
-// closes it. Right or Enter goes in, Left or the row above the values goes back; Esc closes.
+// then the values of the chosen one, with a search where they are many; with props.kind it starts there. A
+// value is set at once and closes it, but for a state, of which several can be on. Right or Enter goes in, Left or the row above the values goes back; Esc closes.
 import { InputState } from "gpui-base";
+import { props } from "herdr";
 import { perform } from "../../core/actions.js";
 import { follow } from "../../core/signal.js";
 import { menuBack, PopupList, searchBox } from "../../ui/components/menu.js";
@@ -31,6 +32,8 @@ export default class FilterMenu extends PopupList {
   init(p, cx) {
     super.init(p, cx);
     this.kind = null;
+    const { kind } = props() ?? {};
+    if (kind) this.step(kind);
     this.input.on("change", (_e, cx) => {
       this.at = 0;
       this.reveal();
@@ -93,7 +96,7 @@ export default class FilterMenu extends PopupList {
 
   /** @param {Partial<import("../filter.js").Filter> | undefined} patch */
   set(patch) {
-    this.close();
+    if (this.kind !== "state") this.close();
     void perform(["ticket.filter", patch]);
   }
 

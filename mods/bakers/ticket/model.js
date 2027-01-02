@@ -9,19 +9,23 @@ import { toRun } from "../run/model.js";
  *   loaded: boolean }} Comment
  * @typedef {{ id: string, identifier: string, title: string, state: string | null, labels: string[],
  *   frozen: boolean, frozen_at: string | null, closed: boolean, closed_date: string | null,
- *   changed: string | null, assignee: string | null, claim_machine: string | null,
+ *   created: string | null, changed: string | null, assignee: string | null, claim_machine: string | null,
  *   runner: string | null, project: string | null, type: string | null, runs: Run[],
  *   blockers: string[],
  *   unnamed?: { labels: string[], type: string | null } }} Ticket
  *   runs: in the lists the active ones only, in a ticket read on its own every one
  *   unnamed: the uuids of label and type terms the server related without their names (it
  *   leaves out of `included` what the reader may not view); the catalog names them (named)
+ * @typedef {{ uuid: string, identifier: string | null, title: string | null, state: string | null }} Related
+ *   a ticket that blocks another or is blocked by it; no identifier: the reader may not see it
  * @typedef {Ticket & { workflow: string | null, description: string, branch_name: string | null,
  *   links: any[], recipe: string | null, parent: string | null, parentTitle: string | null,
  *   parentType: string | null,
  *   reviewers: string[], runnerInfo: any, comments: Comment[],
  *   priority: number | null, time_estimate: number | null, origin: string | null,
- *   base_branch: string | null }} TicketDetail
+ *   base_branch: string | null, blockedBy: Related[], blocks?: Related[],
+ *   blocksError?: string | null }} TicketDetail
+ *   blocks: only of a ticket that was opened, once the search has answered (store.js); blocksError: why it is not known
  *   priority: 1 High, 2 Medium, 3 Low; time_estimate: seconds; origin: where the ticket came from
  */
 
@@ -56,6 +60,7 @@ export function toTicket(t) {
     frozen_at: t.frozen_at ?? null,
     closed: Boolean(t.closed),
     closed_date: t.closed_date ?? null,
+    created: t.created ?? null,
     changed: t.changed ?? null,
     assignee: t.assignee_name ?? null,
     type: nameOf(t.ticket_type),
@@ -86,6 +91,14 @@ export function named(t, names) {
 /** A user as the inspector shows and picks it: uuid and the display name, else the account name. @param {any} u */
 const userRef = (u) => ({ uuid: u.id, name: u.display_name ?? u.name ?? u.id });
 
+/** @param {any} t a bb_ticket, or only a reference to one @returns {Related} */
+export const toRelated = (t) => ({
+  uuid: t.id,
+  identifier: t.identifier ?? null,
+  title: t.title ?? null,
+  state: t.state ?? null,
+});
+
 /** A bb_ticket with its includes, as the panel needs it. @param {any} t */
 export function toDetail(t) {
   const c = t.conductor_id;
@@ -106,13 +119,7 @@ export function toDetail(t) {
     reviewers: (t.reviewers ?? []).map(nameOf).filter(Boolean),
     assigneeUser: t.assignee_user_id?.id ? userRef(t.assignee_user_id) : null,
     reviewerUsers: (t.reviewers ?? []).filter((/** @type {any} */ u) => u?.id).map(userRef),
-    blockedBy: (t.blocked_by ?? [])
-      .filter((/** @type {any} */ b) => b?.id)
-      .map((/** @type {any} */ b) => ({
-        uuid: b.id,
-        identifier: b.identifier ?? null,
-        title: b.title ?? null,
-      })),
+    blockedBy: (t.blocked_by ?? []).filter((/** @type {any} */ b) => b?.id).map(toRelated),
     time_logged: t.time_logged ?? null,
     runnerInfo: c?.type
       ? {

@@ -2,7 +2,7 @@
 // ticket picker, Estimate, Parent, Type and Recipe; only what changed is written. Title and description
 // change on the web.
 import * as actions from "../commands.js";
-import { estimateText } from "../presenter/properties.js";
+import { ESTIMATE_HELP, estimateText, parseEstimate } from "../estimate.js";
 import { CLOSED_REASON, fieldEditable, isClosed, RECIPES, TYPES } from "../rules.js";
 import { getStore, ready, requestTicket } from "../store.js";
 
@@ -13,19 +13,6 @@ export const ticketEditFields = [
   { name: "type", label: "Type" },
   { name: "recipe", label: "Recipe" },
 ];
-
-/** Seconds of "4" (hours), "4:30" (hours and minutes), "8h", "45m", "6h 30m"; 0 for an empty
- *  text; null when unreadable. @param {string} text */
-export function parseEstimate(text) {
-  const t = String(text ?? "").trim();
-  if (!t) return 0;
-  if (/^\d+$/.test(t)) return Number(t) * 3600;
-  const hm = t.match(/^(\d+):([0-5]\d)$/);
-  if (hm) return Number(hm[1]) * 3600 + Number(hm[2]) * 60;
-  const m = t.match(/^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m)?$/i);
-  if (!m || (m[1] === undefined && m[2] === undefined)) return null;
-  return Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60;
-}
 
 /** The choices with the current value, also one the list does not know. @param {string[]} list @param {string | null} v */
 const choices = (list, v) => (!v || list.includes(v) ? list : [...list, v]);
@@ -75,11 +62,7 @@ export function ticketEditDef(p, tk) {
   /** What the server holds as far as the dialog knows: as it opened, then also what it wrote itself. */
   let known = tk;
   const texts = () => ({
-    // Under half a minute estimateText says "-", which parseEstimate cannot read back.
-    estimate:
-      known.time_estimate && estimateText(known.time_estimate) !== "-"
-        ? estimateText(known.time_estimate)
-        : "",
+    estimate: estimateText(known.time_estimate),
     parent: known.parent ?? "",
     type: known.type ?? null,
     recipe: known.recipe ?? null,
@@ -144,8 +127,7 @@ export function ticketEditDef(p, tk) {
     keep: "Cancel",
     submit: "Save",
     validate: (/** @type {any} */ v) => {
-      if (parseEstimate(v.estimate) === null)
-        return { estimate: "Write the estimate like 8h, 45m or 6h 30m." };
+      if (parseEstimate(v.estimate) === null) return { estimate: ESTIMATE_HELP };
       const c = changes(v);
       // once something was written, a retry may have nothing left to send
       return known !== tk || Object.keys(c.fields).length || Object.keys(c.terms).length

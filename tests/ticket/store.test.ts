@@ -140,6 +140,7 @@ function fakeApi(over: any = {}) {
       calls.push(`read ${id}`);
       return { ...details[id].ticket, runs: details[id].runs };
     },
+    readBlocks: async () => [],
     ...over,
   };
   return api;
@@ -612,6 +613,7 @@ function heldApi(over: any = {}) {
     listOpen: hold(lists),
     listRuns: async () => new Map(Object.entries(details).map(([id, d]) => [id, d.runs])),
     readTicket: hold(reads),
+    readBlocks: async () => [],
     currentUser,
     ...over,
   };
@@ -774,7 +776,7 @@ test("ensure gives a fresh detail without a read and joins a read under way", as
   api.reads[0].ok(answer("u41"));
   expect(await a).toBe(await b);
   expect(store.isFresh("SHOP-41")).toBe(true);
-  expect(await store.ensure("SHOP-41")).toBe(await a);
+  expect(await store.ensure("SHOP-41")).toBe(store.cached("SHOP-41"));
   expect(api.reads.length).toBe(1);
 });
 
@@ -949,4 +951,200 @@ test("a closed selected ticket is held after a refresh, whichever read answers f
     await load;
     expect(store.byId("SHOP-49")?.closed).toBe(true);
   }
+});
+
+// --- What blocks a ticket and what it blocks -------------------------------------------------
+
+const rel = (uuid: string, identifier: string, state: string, title = identifier) => ({
+  uuid,
+  identifier,
+  title,
+  state,
+});
+/** A loaded store with SHOP-41 open: SHOP-56 blocks it, it blocks SHOP-60. `round` is what the next
+ *  changes bring, `blocks` the answer of its searches. */
+async function related(over: any = {}) {
+  const asked: string[] = [];
+  const reads: string[] = [];
+  const world: any = {
+    round: [],
+    blocks: async (id: string) => (id === "u41" ? [rel("u60", "SHOP-60", "review")] : []),
+  };
+  const api = {
+    listOpen: async () => listing(),
+    listRuns: async () => new Map(),
+    readTicket: async (named: string) => {
+      const id = rows.find((r) => r.identifier === named)?.id ?? named;
+      reads.push(id);
+      const blockedBy = id === "u41" ? [rel("u56", "SHOP-56", "plan")] : [];
+      return answer(id, { blockedBy, runs: [] });
+    },
+    readBlocks: (id: string) => {
+      asked.push(id);
+      return world.blocks(id);
+    },
+    changedTickets: async () => ({
+      tickets: world.round,
+      ended: new Map(),
+      newest: { tickets: 1, runs: 1 },
+    }),
+    newestChange: async () => ({ tickets: 1, runs: 1 }),
+    currentUser,
+    ...over,
+  };
+  const store = createStore(api as any, { now: () => NOW, tabs: () => ["SHOP-41"] });
+  await store.load();
+  await store.ticket("SHOP-41");
+  const begin = () => {
+    asked.length = 0;
+    reads.length = 0;
+  };
+  /** A round that brings these rows. */
+  const brings = async (...rows: any[]) => {
+    world.round = rows;
+    await store.readChanges();
+    await settle();
+  };
+  return { store, world, asked, reads, begin, brings };
+}
+/** SHOP-56 as the list has it: it blocks SHOP-41. SHOP-60 is blocked by it. */
+const row56 = (o: any = {}) => ({ ...listing()[1], title: "SHOP-56", blockers: [], ...o });
+const row60 = (o: any = {}) => ({ ...listing()[2], title: "SHOP-60", blockers: ["u41"], ...o });
+
+test("only a ticket that is opened is asked what it blocks", async () => {
+  const { store, asked, begin, brings } = await related();
+  expect(new Set(asked)).toEqual(new Set(["u41"]));
+  expect(store.cached("SHOP-41").ticket).toMatchObject({
+    blocks: [{ identifier: "SHOP-60" }],
+    blocksError: null,
+  });
+  begin();
+  await store.peek("SHOP-41");
+  await brings(row56(), row60());
+  expect(asked).toEqual([]);
+  await store.refresh(); // reads the open one anew, as it always did
+  await settle();
+  expect(asked).toEqual(["u41"]);
+});
+
+test("one not known by its uuid is asked about once it was read", async () => {
+  const { store, asked, begin } = await related();
+  begin();
+  await store.ticket("u99");
+  expect(asked).toEqual(["u99"]);
+  expect(store.cached("U99").ticket.blocks).toEqual([]);
+});
+
+test("what it blocks could not be read: the ticket is read all the same", async () => {
+  const { store, world } = await related();
+  world.blocks = async () => {
+    throw new Error("HTTP 500");
+  };
+  await store.ticket("SHOP-41");
+  expect(store.cached("SHOP-41").ticket).toMatchObject({ title: rows[0].title, blocks: [] });
+  expect(store.cached("SHOP-41").ticket.blocksError).toContain("HTTP 500");
+  expect(store.failureOf("SHOP-41")).toBe(null);
+  expect(store.isFresh("SHOP-41")).toBe(true);
+});
+
+test("a related ticket that changed has the open one read again, once", async () => {
+  const { reads, begin, brings } = await related();
+  await brings(row56(), row60());
+  begin();
+  await brings(row56(), row60()); // as they stand there
+  expect(reads).toEqual([]);
+  await brings(row56({ state: "done", closed: true }));
+  expect(reads).toEqual(["u41"]);
+});
+
+test("a ticket that now names the open one, or no longer does, has it read again", async () => {
+  const { reads, begin, brings } = await related();
+  await brings(row56(), row60());
+  begin();
+  await brings({ ...listing()[3], blockers: ["u41"] });
+  expect(reads).toEqual(["u41"]);
+  begin();
+  await brings(row60({ blockers: [] }));
+  expect(reads).toEqual(["u41"]);
+});
+
+test("a related ticket that is deleted has the open one read again", async () => {
+  const { store, reads, begin } = await related();
+  begin();
+  store.drop({ tickets: ["u61"] });
+  expect(reads).toEqual([]);
+  store.drop({ tickets: ["u60"] });
+  await settle();
+  expect(reads).toEqual(["u41"]);
+});
+
+test("a ticket opened before and left is read again when it is opened, not at once", async () => {
+  const { store, reads, begin, brings } = await related();
+  await store.ticket("SHOP-61");
+  await brings(row56(), row60());
+  store.cached("SHOP-61").ticket.blockedBy.push(rel("u56", "SHOP-56", "review"));
+  begin();
+  expect(store.isFresh("SHOP-61")).toBe(true);
+  await brings(row56());
+  expect(reads).toEqual([]);
+  expect(store.isFresh("SHOP-61")).toBe(false);
+  expect(store.isFresh("SHOP-41")).toBe(true);
+});
+
+/** A promise answered from outside. */
+function held<T>() {
+  let ok: (v: T) => void = () => {};
+  const promise = new Promise<T>((r) => (ok = r));
+  return { promise, ok };
+}
+
+test("a ticket does not wait for the search of what it blocks", async () => {
+  const { store, world } = await related();
+  const slow = held<any[]>();
+  world.blocks = () => slow.promise;
+  await store.ticket("SHOP-60"); // never opened before
+  expect(store.cached("SHOP-60").ticket).toMatchObject({ title: rows[2].title, blocks: undefined });
+  expect(store.isReading("SHOP-60")).toBe(false);
+  slow.ok([rel("u41", "SHOP-41", "working")]);
+  await settle();
+  expect(store.cached("SHOP-60").ticket).toMatchObject({
+    blocks: [{ identifier: "SHOP-41" }],
+    blocksError: null,
+  });
+});
+
+test("read again, it keeps what it blocked until the newest search answers; an older answer is dropped", async () => {
+  const { store, world } = await related();
+  await settle();
+  const ids = () => store.cached("SHOP-41").ticket.blocks.map((b: any) => b.identifier);
+  const [first, second] = [held<any[]>(), held<any[]>()];
+  world.blocks = () => first.promise;
+  await store.ticket("SHOP-41");
+  world.blocks = () => second.promise;
+  await store.ticket("SHOP-41");
+  expect(ids()).toEqual(["SHOP-60"]);
+  second.ok([rel("u61", "SHOP-61", "plan")]);
+  await settle();
+  first.ok([]);
+  await settle();
+  expect(ids()).toEqual(["SHOP-61"]);
+});
+
+test("a search of what it blocks that never answers has failed after the deadline; the ticket stands", async () => {
+  let time = NOW;
+  const api = {
+    listOpen: async () => listing(),
+    listRuns: async () => new Map(),
+    readTicket: async () => answer("u41", { runs: [] }),
+    readBlocks: () => new Promise(() => {}),
+    currentUser,
+  };
+  const store = createStore(api as any, { now: () => time, tabs: () => [] });
+  await store.load();
+  await store.ticket("SHOP-41");
+  time += 31_000;
+  expect(store.expire()).toBe(true);
+  expect(store.cached("SHOP-41").ticket.blocksError).toContain("what SHOP-41 blocks did not load");
+  expect(store.failureOf("SHOP-41")).toBe(null);
+  expect(store.expire()).toBe(false);
 });

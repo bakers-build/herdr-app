@@ -1,6 +1,6 @@
 // The pickers of a ticket's fields, what a save says at its field, and what a closed ticket still takes.
 import { beforeEach, expect, test } from "bun:test";
-import { activeSpace, backend, read, resetMod, mountTicket } from "../../fixtures/shop";
+import { activeSpace, backend, list, read, resetMod, mountTicket } from "../../fixtures/shop";
 import {
   click,
   cx,
@@ -18,7 +18,9 @@ import {
   walk,
 } from "../../harness";
 
-const { publishNote }: any = await import("../../../mods/bakers/ticket/fields.js");
+const { publishNote, saveField }: any = await import("../../../mods/bakers/ticket/fields.js");
+const { serveRequested }: any = await import("../../../mods/bakers/ticket/store.js");
+const { findNode }: any = await import("../../../mods/bakers/core/herdr.js");
 const { share, version }: any = await import("../../../mods/bakers/core/signal.js");
 
 beforeEach(() => {
@@ -159,25 +161,6 @@ test("Reviewers: a search, the current ones marked; toggles add and remove and t
   });
 });
 
-test("Runner: the project's runners, no clear row (the tool cannot clear it)", async () => {
-  const copy = await picker(
-    { field: "conductor_id", base: "c1" },
-    {
-      jsonapi: {
-        runners: [
-          { id: "c1", label: "studio-mac runner" },
-          { id: "c2", label: "vps" },
-        ],
-      },
-    },
-  );
-  expect(rows(copy)).toEqual(["studio-mac runner", "vps"]);
-  expect(current(copy)).toEqual(["studio-mac runner"]);
-  await choose(copy, "vps");
-  expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", conductor: "c2" }]]);
-  expect(closed()).toBe(true);
-});
-
 test("Priority: High, Medium, Low and No priority", async () => {
   const copy = await picker({ field: "priority", base: 2 });
   expect(rows(copy)).toEqual(["No priority", "High", "Medium", "Low"]);
@@ -189,16 +172,12 @@ test("Priority: High, Medium, Low and No priority", async () => {
   expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", priority: 0 }]]);
 });
 
-test("Type and Recipe: their names, no clear row (the tool cannot clear them)", async () => {
+test("Type: its names, no clear row (the tool cannot clear it)", async () => {
   const type = await picker({ field: "ticket_type", base: "bug" });
   expect(rows(type)).toEqual(["feature", "bug", "chore", "deployment", "verification"]);
   expect(current(type)).toEqual(["bug"]);
   await choose(type, "feature");
   expect(sent()).toEqual([["bakers_ticket_classify", { ticket: "SHOP-41", type: "feature" }]]);
-  const recipe = await picker({ field: "recipe", base: "matt" });
-  expect(rows(recipe)).toEqual(["superpowers", "matt", "deploy-and-release", "verify"]);
-  await choose(recipe, "verify");
-  expect(sent()).toEqual([["bakers_ticket_classify", { ticket: "SHOP-41", recipe: "verify" }]]);
 });
 
 test("Labels: the workspace's labels only, the ticket's marked; toggles add and remove; the filter only filters", async () => {
@@ -220,6 +199,28 @@ test("Labels: the workspace's labels only, the ticket's marked; toggles add and 
   expect(closed()).toBe(false);
 });
 
+test("a label chosen stands in the ticket's header at once", async () => {
+  const before = list[0].labels;
+  try {
+    await panel({
+      bakers_ticket_update: () => {
+        list[0].labels = ["Question", "checkout", "idea"];
+        return {};
+      },
+    });
+    findNode(env.layout, "center").active = "detail-ticket";
+    const head = mount(await load("bakers/main.js"), { view: "shell.head" });
+    const labels = () => texts(find(head.render(), "head-fact-labels"));
+    expect(labels()).toEqual(["Question, checkout"]);
+    await saveField("SHOP-41", "labels", ["Question", "checkout"], { add: ["idea"], remove: [] });
+    await serveRequested(); // the window task's next turn, within 250 ms
+    await flush();
+    expect(labels()).toEqual(["Question, checkout, idea"]);
+  } finally {
+    list[0].labels = before;
+  }
+});
+
 test("Labels: No labels removes them all", async () => {
   const copy = await picker(
     { field: "labels", base: ["Question", "checkout"] },
@@ -231,25 +232,52 @@ test("Labels: No labels removes them all", async () => {
   ]);
 });
 
-test("Parent: open tickets of the project by search, not closed and not itself; No parent clears", async () => {
-  const copy = await picker({ field: "parent_id", base: null });
-  expect(rows(copy)).toContain("SHOP-56 · Show delivery date on the product page");
-  expect(rows(copy)[0]).toBe("No parent");
-  expect(rows(copy).some((r: string) => r.startsWith("SHOP-41 "))).toBe(false);
-  expect(rows(copy).some((r: string) => r.startsWith("SHOP-49 "))).toBe(false);
-  copy.inner.input.type("delivery");
+/** The list with epics: two open ones of the project, one closed, one of another project. */
+const EPICS = {
+  jsonapi: {
+    tickets: [
+      ...list,
+      { id: "u40", identifier: "SHOP-40", title: "Checkout", state: "plan", type: "epic" },
+      { id: "u30", identifier: "SHOP-30", title: "Search", state: "working", type: "epic" },
+      { id: "u20", identifier: "SHOP-20", title: "Old", state: "done", type: "epic", closed: true },
+      { id: "a9", identifier: "API-9", title: "Api", state: "plan", type: "epic", project: "p2" },
+    ],
+  },
+};
+
+test("Parent: the project's open epics, which are known without a request; No parent clears", async () => {
+  const copy = await picker({ field: "parent_id", base: null }, EPICS);
+  const offered = ["No parent", "SHOP-40 · Checkout", "SHOP-30 · Search"];
+  expect(rows(copy).sort()).toEqual([...offered].sort());
+  copy.inner.load(cx());
   await flush();
-  expect(rows(copy)).toEqual(["SHOP-56 · Show delivery date on the product page"]);
-  copy.inner.input.type("");
-  await flush();
-  await choose(copy, "SHOP-56 · Show delivery date on the product page");
-  expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", parent: "SHOP-56" }]]);
+  expect(fetched()).toEqual([]);
+  expect(tools()).toEqual([]);
+  await choose(copy, "SHOP-40 · Checkout");
+  expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", parent: "SHOP-40" }]]);
   expect(closed()).toBe(true);
   await withRead({ parent: { identifier: "SHOP-56" } }, async () => {
-    const again = await picker({ field: "parent_id", base: "SHOP-56" });
+    const again = await picker({ field: "parent_id", base: "SHOP-56" }, EPICS);
+    expect(current(again)).toEqual(["SHOP-56"]); // not an epic, still the one that is set
     await choose(again, "No parent");
     expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", parent: "" }]]);
   });
+});
+
+test("Parent: a typed text finds any open ticket of the project, not closed and not itself", async () => {
+  const copy = await picker({ field: "parent_id", base: null }, EPICS);
+  copy.inner.input.type("delivery");
+  await flush();
+  expect(rows(copy)).toEqual(["SHOP-56 · Show delivery date on the product page"]);
+  copy.inner.input.type("SHOP-4");
+  await flush();
+  for (const id of ["SHOP-41 ", "SHOP-49 "])
+    expect(rows(copy).some((r: string) => r.startsWith(id))).toBe(false);
+});
+
+test("Parent: a project without an open epic says so", async () => {
+  const copy = await picker({ field: "parent_id", base: null });
+  expect(rows(copy)).toEqual(["No parent", "No open epics"]);
 });
 
 test("Blocked by: a multi pick over the same search; add, remove, Nothing blocking", async () => {
@@ -329,7 +357,7 @@ test("after a save the field says Saved; a refused save shows the server's words
   expect(find(copy.render(), "note-priority")).toBeUndefined();
 });
 
-test("Blocked by has no row: a refused save says why in a message, a good one nothing", async () => {
+test("Blocked by: a refused save says why in a message where its row is not on screen, a good one nothing", async () => {
   const notes = () => env.calls.filter((c) => c.fn === "notify").map((c: any) => c.args[0]);
   const bad = await picker(
     { field: "blocked_by", base: [] },
@@ -357,7 +385,9 @@ test("a refused write puts the server's message at the field", async () => {
   });
 });
 
-const { parseEstimate }: any = await import("../../../mods/bakers/ticket/form/edit.js");
+const { estimateText, parseEstimate }: any = await import(
+  "../../../mods/bakers/ticket/estimate.js"
+);
 
 test("parseEstimate reads 4 (hours), 4:30 (H:MM) and 8h 30m, 45m, 2h; empty is 0", () => {
   expect(parseEstimate("4")).toBe(14400);
@@ -369,6 +399,11 @@ test("parseEstimate reads 4 (hours), 4:30 (H:MM) and 8h 30m, 45m, 2h; empty is 0
   expect(parseEstimate(" ")).toBe(0);
   for (const bad of ["soon", "4:75", "4:3", "4.5", ":30", "h"])
     expect(parseEstimate(bad)).toBe(null);
+});
+
+test("estimateText writes what parseEstimate reads; nothing for less than half a minute", () => {
+  expect([28800, 1800, 5400].map(estimateText)).toEqual(["8h", "30m", "1h 30m"]);
+  for (const none of [null, undefined, 0, 20]) expect(estimateText(none)).toBe("");
 });
 
 // --- Task 16: a change made meanwhile is not overwritten (R10); a closed ticket (AC12) ---------
@@ -578,4 +613,30 @@ test("while the panel draws from the list's row, no property can be picked or ed
   release();
   await flush();
   expect(find(copy.render(), "value-priority").calls.on_click).toBeDefined();
+});
+
+test("Blocked by: on screen its row says why a save was refused, and no message does", async () => {
+  const copy = await panel({ bakers_ticket_update: new Error("No such ticket.") });
+  findNode(env.layout, "center").active = "detail-ticket";
+  env.shared["bakers.sideTab"] = { ticket: "properties" };
+  await saveField("SHOP-41", "blocked_by", [], { add: ["SHOP-56"] });
+  await flush();
+  expect(texts(find(copy.render(), "note-blocked_by"))).toEqual(["No such ticket."]);
+  expect(env.calls.filter((c) => c.fn === "notify")).toEqual([]);
+});
+
+test("a save refused for another ticket than the one shown is a message, whatever the field", async () => {
+  await panel({
+    bakers_ticket_update: new Error("It is locked."),
+    bakers_ticket_classify: new Error("It is locked."),
+  });
+  findNode(env.layout, "center").active = "detail-ticket";
+  env.shared["bakers.sideTab"] = { ticket: "properties" };
+  env.shared["bakers.selected"] = "SHOP-59";
+  await saveField("SHOP-41", "blocked_by", [], { add: ["SHOP-56"] });
+  await saveField("SHOP-41", "priority", read.u41.priority, { value: 1 });
+  expect(env.calls.filter((c) => c.fn === "notify").map((c) => c.args[0])).toEqual([
+    { title: "SHOP-41: Blocked by was not saved", body: "It is locked.", level: "error" },
+    { title: "SHOP-41: Priority was not saved", body: "It is locked.", level: "error" },
+  ]);
 });

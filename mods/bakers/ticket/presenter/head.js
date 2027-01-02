@@ -1,5 +1,5 @@
 // ticket/presenter/head: the open ticket as the header shows it (shell/view/head.js draws it): its
-// project, identifier, dot, title, state, Type, Recipe and links; and its Actions menu.
+// project, identifier, dot, title, state, Type, Recipe, Labels and links; and its Actions menu.
 import { projectOf } from "../../project/state.js";
 import { ticketActions } from "../operations/actions.js";
 import { getStore } from "../store.js";
@@ -77,6 +77,7 @@ export function head(id) {
   const facts = [
     { label: "Type", value: tk.type },
     { label: "Recipe", value: tk.recipe },
+    { label: "Labels", value: (tk.labels ?? []).join(", "), cut: true },
   ];
   return {
     ...(tk.project

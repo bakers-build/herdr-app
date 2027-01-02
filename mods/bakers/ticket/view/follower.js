@@ -23,6 +23,8 @@ export class Follower {
   handle = /** @type {any} */ (null);
   /** @type {string | null} the tab beside the ticket it is drawn in; null: it is the middle, the detail */
   beside = null;
+  /** @type {import("gpui-base").ScrollHandle | null} a tab's that brings its rows into sight itself */
+  scroll = null;
 
   /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
@@ -112,7 +114,7 @@ export class Follower {
   within(name, draw) {
     const id = this.id;
     if (!id) return loading("No ticket selected");
-    if (this.ready) return scrolled(name, draw(this.view()), "list");
+    if (this.ready) return scrolled(name, draw(this.view()), "list", this.scroll);
     const failure = this.doc?.failure;
     return failure ? failureView(failure, () => requestTicket(id)) : loading("Loading...");
   }

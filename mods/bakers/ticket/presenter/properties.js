@@ -1,45 +1,43 @@
 // ticket/presenter/properties: the rows of the tab Properties, in the order of ticket/placement.js: what
-// the ticket is, its run and its code. A row that one may choose opens its picker (ticket/fields.js
-// PICKS); Estimate and Epic change in Edit..., the rest is only read.
+// the ticket is, what blocks it and what it blocks, its run and its code. How a row looks says what one can do with it: choose its value or add
+// one in its picker (ticket/fields.js PICKS), type it, or only read it. Runner changes in Move to..., Recipe in
+// Edit...
 import { age, agentName, toMs } from "../../core/format.js";
 import { activeRun } from "../../run/model.js";
+import { estimateText } from "../estimate.js";
 import { PANEL_PLACEMENT } from "../placement.js";
-import { fieldEditable, fieldValue } from "../rules.js";
+import { CLOSING, fieldEditable, fieldValue } from "../rules.js";
 
 /**
  * @typedef {{ field: string, label: string, value: string | string[], empty: boolean, base?: any,
- *   pick: boolean, reason: string | null, name?: string | null, mono?: boolean, beside?: string | null,
- *   below?: string | null, dot?: import("../../core/side.js").RowDot | null }} Row
- *   pick: a click opens the field's picker on `base`; reason: why not on a closed ticket; name: an
- *   identifier before the value; beside: said after it, muted; below: a line under it
+ *   look: "select" | "typed" | "chips" | "plain", reason: string | null, name?: string | null, mono?: boolean, beside?: string | null,
+ *   below?: string | null, related?: Line[], add?: string, error?: string | null, none?: string | null, dot?: import("../../core/side.js").RowDot | null }} Row
+ *   look: select and chips open the field's picker on `base`; reason: why not on a closed ticket; name: an
+ *   identifier before the value; beside: said after it, muted; below: a line under it; related: the tickets it lists; add: what
+ *   its + does; error: why the value is not known; none: what stands for an empty value instead of EMPTY
+ * @typedef {{ uuid: string, identifier: string | null, title: string, state: string | null, over: boolean }} Line
+ *   a related ticket; without an identifier it is one the reader may not see; over: done or cancelled
  */
 
-/** What an empty field shows, muted. */
-const NONE = "None";
+/** What an empty field shows, muted. @type {Record<Row["look"], string>} */
+const EMPTY = { select: "Select", typed: "Set estimate", chips: "None", plain: "None" };
 
-/** The fields one chooses. */
-const CHOSEN = [
-  "assignee_user_id",
-  "reviewers",
-  "ticket_type",
-  "priority",
-  "labels",
-  "conductor_id",
-  "recipe",
-];
+/** The fields one changes here; the others are only read. @type {Record<string, Row["look"]>} */
+const CHANGED = {
+  assignee_user_id: "select",
+  reviewers: "select",
+  ticket_type: "select",
+  priority: "select",
+  labels: "chips",
+  parent_id: "select",
+  time_estimate: "typed",
+  blocked_by: "chips",
+};
 
 /** bb_ticket priority: 1 High, 2 Medium, 3 Low; another number as itself. @param {unknown} p */
 function priorityText(p) {
   if (p == null) return "-";
   return { 1: "High", 2: "Medium", 3: "Low" }[/** @type {1|2|3} */ (p)] ?? String(p);
-}
-
-/** An estimate in seconds as hours and minutes: 8h, 30m, 1h 30m. @param {unknown} s */
-export function estimateText(s) {
-  if (typeof s !== "number" || s <= 0) return "-";
-  const m = Math.round(s / 60);
-  const h = Math.floor(m / 60);
-  return [h ? `${h}h` : "", m % 60 ? `${m % 60}m` : ""].filter(Boolean).join(" ") || "-";
 }
 
 const text = (/** @type {unknown} */ v) => (v == null || v === "" || v === "-" ? "" : String(v));
@@ -76,6 +74,23 @@ function frozen(tk, now) {
   return tk.frozen ? `Yes${since ? `, ${age(now - since)}` : ""}` : "No";
 }
 
+/** @param {import("../model.js").Related[] | undefined} tickets @returns {Line[]} */
+const lines = (tickets) =>
+  (tickets ?? []).map(({ uuid, identifier, title, state }) => ({
+    uuid,
+    identifier,
+    title: identifier ? (title ?? "") : "A ticket you may not see",
+    state,
+    over: CLOSING.includes(state ?? ""),
+  }));
+
+/** @param {string} label @param {Line[]} related */
+const relation = (label, related) => ({
+  label,
+  related,
+  value: related.map((r) => r.identifier ?? r.title),
+});
+
 /** What each field shows. @type {Record<string, (tk: any, o: Shown) => Partial<Row>>} */
 const FIELDS = {
   assignee_user_id: (tk) => ({
@@ -85,10 +100,19 @@ const FIELDS = {
   reviewers: (tk) => ({ label: "Reviewers", value: people(tk.reviewerUsers, tk.reviewers) }),
   ticket_type: (tk) => ({ label: "Type", value: text(tk.type) }),
   priority: (tk) => ({ label: "Priority", value: text(priorityText(tk.priority || null)) }),
-  labels: (tk) => ({ label: "Labels", value: tk.labels ?? [] }),
+  labels: (tk) => ({ label: "Labels", value: tk.labels ?? [], add: "Add label" }),
   parent_id: epic,
-  time_estimate: (tk) => ({ label: "Estimate", value: text(estimateText(tk.time_estimate)) }),
-  time_logged: (tk) => ({ label: "Spent", value: text(estimateText(tk.time_logged)) }),
+  time_estimate: (tk) => ({ label: "Estimate", value: estimateText(tk.time_estimate) }),
+  time_logged: (tk) => ({ label: "Spent", value: estimateText(tk.time_logged) }),
+  blocked_by: (tk) => ({
+    ...relation("Blocked by", lines(tk.blockedBy)),
+    add: "Add a ticket that blocks this one",
+  }),
+  blocks: (tk) => ({
+    ...relation("Blocks", lines(tk.blocks)),
+    error: tk.blocksError,
+    none: tk.blocks ? null : "Loading…",
+  }),
   conductor_id: (_tk, { runner }) => ({
     label: "Runner",
     value: runner?.name,
@@ -111,16 +135,17 @@ const FIELDS = {
 function rowOf(tk, field, o) {
   const shown = /** @type {Row} */ (FIELDS[field](tk, o));
   const empty = Array.isArray(shown.value) ? !shown.value.length : !shown.value;
-  const chosen = CHOSEN.includes(field);
-  const reason = chosen ? fieldEditable(tk, field) : null;
+  const changed = CHANGED[field];
+  const reason = changed ? fieldEditable(tk, field) : null;
+  const look = changed && !reason ? changed : "plain";
   return {
     ...shown,
     field,
     empty,
-    value: empty ? NONE : shown.value,
-    pick: chosen && !reason,
+    value: empty ? (shown.none ?? EMPTY[look]) : shown.value,
+    look,
     reason,
-    ...(chosen ? { base: fieldValue(tk, field) } : {}),
+    ...(changed ? { base: fieldValue(tk, field) } : {}),
   };
 }
 
@@ -128,6 +153,7 @@ function rowOf(tk, field, o) {
 export const propertyParts = (tk, o) =>
   /** @type {const} */ ([
     [null, PANEL_PLACEMENT.properties],
+    ["Relations", PANEL_PLACEMENT.relations],
     ["Run", PANEL_PLACEMENT.run],
     ["Code", PANEL_PLACEMENT.code],
   ]).map(([title, fields]) => ({ title, rows: fields.map((f) => rowOf(tk, f, o)) }));

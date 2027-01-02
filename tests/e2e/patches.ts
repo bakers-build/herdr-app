@@ -50,7 +50,11 @@ export const PATCHES: Record<string, [string, string][]> = {
     // the empty line below the text: it moves as the text scrolls
     ["div().h(1).flex_none()", at('name + "-end"')],
   ],
-  "ui/components/property.js": [[".id(`prop-${id}`)", at('"prop-" + id')]],
+  "ui/components/property.js": [
+    [".id(`prop-${id}`)", at('"prop-" + id')],
+    [".id(`add-${id}`)", at('"add-" + id')],
+    [".id(`value-${id}`)\n    .w_full()", at('"value-" + id')], // what stands in a frame
+  ],
   "ui/components/list-row.js": [[".id(id)", at('id.replace(/^comment-.*/, "comment")')]],
   "ticket/view/tree.js": [
     [
@@ -61,6 +65,12 @@ export const PATCHES: Record<string, [string, string][]> = {
   "ticket/components/tree-head.js": [
     ['.id("tree-search")', at('"tree/search"')],
     ["onFilterAt(/** @type {any} */ (e).bounds);", ' probe("tree/filter")(e);'],
+  ],
+  "ticket/components/projects-row.js": [
+    ["at(/** @type {any} */ (e).bounds);", ' probe("tree/active")(e);'],
+    ['.id("tree-pinned")', at('"tree/pinned"')],
+    ['.id("tree-projects")', at('"tree/projects"')],
+    ['.id("tree-projects-title")', at('"tree/projects/title"')],
   ],
   "ui/components/entry-row.js": [[".id(id)\n    .flex_none()", at("id")]],
   "ticket/components/project-row.js": [

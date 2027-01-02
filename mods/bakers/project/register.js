@@ -7,6 +7,7 @@ import { openUrl } from "../ui/open-url.js";
 import { choosePeriod, loadProject, reads } from "./detail.js";
 import { actions, head } from "./presenter/head.js";
 import { NO_ADDRESS } from "./presenter/detail.js";
+import { isPinned, setPinned } from "./pins.js";
 import { webUrl } from "./repository.js";
 import { openProject, projectOf, selectedProject, selectProject } from "./state.js";
 import Context from "./view/context.js";
@@ -52,9 +53,17 @@ export function register() {
     label: () => "Overview",
     child: "project-overview",
   });
-  define("project.action", "web", {
+  define("project.action", "pin", {
     order: 2,
     separator: true,
+    label: (/** @type {string} */ uuid) => (isPinned(uuid) ? "Unpin project" : "Pin project"),
+    of: (/** @type {string} */ uuid) => ({ action: ["project.pin", uuid], reason: null }),
+  });
+  define("action", "project.pin", {
+    run: (/** @type {string} */ uuid) => setPinned(uuid, !isPinned(uuid)),
+  });
+  define("project.action", "web", {
+    order: 3,
     label: "Open on the web",
     of: (/** @type {string} */ uuid) => ({
       action: ["project.web", uuid],

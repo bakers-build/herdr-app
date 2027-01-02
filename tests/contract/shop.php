@@ -7,11 +7,11 @@
  * acme-api, acme-shop and customer-portal-frontend. `-- threads` adds what the board "Projekt, Runs" does
  * not have yet: the executor of the user's runner in acme-shop, its threads, which before are another
  * person's, the conversation, and two ended threads. `-- states`, after it, gives three more tickets of acme-shop a run, one of them only
- * claimed. `-- done` ends every run of a ticket on the user's runner in acme-shop. `-- failed` gives SHOP-60 two runs that failed, the newest with a long error log. Prints the project and a ticket, or the main thread and the other running one. What the statistics count of this month is of this month also on its
+ * claimed. `-- done` ends every run of a ticket on the user's runner in acme-shop. `-- failed` gives SHOP-60 two runs that failed, the newest with a long error log. `-- labels` gives API-12 many and long labels. Prints the project and a ticket, or the main thread and the other running one. What the statistics count of this month is of this month also on its
  * first day.
  */
 
-$step = $extra[0] ?? throw new \RuntimeException('No step: runs, threads, states, done or failed.');
+$step = $extra[0] ?? throw new \RuntimeException('No step: runs, threads, states, done, failed or labels.');
 $etm = \Drupal::entityTypeManager();
 $now = \Drupal::time()->getRequestTime();
 $first = function (string $type, array $by) use ($etm) {
@@ -142,6 +142,20 @@ if ($step === 'failed') {
     }
   }
   print json_encode(['run' => $run->uuid()]) . "\n";
+  return;
+}
+
+if ($step === 'labels') {
+  \Drupal::service('account_switcher')->switchTo($one('user', ['name' => 'Pascal Glass']));
+  $workspace = $one('bb_workspace', ['slug' => 'acme-inc']);
+  $labels = [];
+  foreach (['accessibility', 'backward-compatible-response', 'customer-request', 'documentation', 'mobile', 'needs-a-decision-by-the-product-team', 'performance', 'quick-win'] as $name) {
+    $labels[$name] = $create('bb_term', ['name' => $name, 'workspace_id' => $workspace->id()], 'label');
+  }
+  $project = $one('bb_project', ['name' => 'acme-api']);
+  $ticket = $one('bb_ticket', ['project_id' => $project->id(), 'number' => 12]);
+  $ticket->set('labels', array_map(fn ($label) => $label->id(), array_values($labels)))->save();
+  print json_encode(['ticket' => $ticket->uuid()]) . "\n";
   return;
 }
 
@@ -282,9 +296,10 @@ foreach ([
 // What is done: epic => the numbers of its closed tickets. Those from 53 on are also of this month.
 $ratings = [5, 4, 4, 4, 5, 4];
 $n = 0;
+$finished = [];
 foreach ([33 => [34, 35, 36], 40 => [42, 43, 44, 45, 46], 52 => [47, 53, 54, 55]] as $epic => $numbers) {
   foreach ($numbers as $number) {
-    $done = $ticket($shop, $number, "Part $number", 'done', [
+    $done = $finished[$number] = $ticket($shop, $number, "Part $number", 'done', [
       'ticket_type' => 'feature',
       'parent_id' => $epics[$epic]->id(),
       'created' => $number >= 53 ? $this_month(8 * 86400) : $past,
@@ -305,8 +320,10 @@ foreach ([33 => [34, 35, 36], 40 => [42, 43, 44, 45, 46], 52 => [47, 53, 54, 55]
   }
 }
 
+// The newest first, as the boards have them: 57, 60, 56, 41, 58, 59.
 $new = ['created' => $this_month(3 * 86400)];
-$checkout = $ticket($shop, 41, 'Checkout fails with an empty cart', 'working', $new + [
+$created = fn (int $number) => ['created' => $new['created'] + 60 * (6 - array_search($number, [57, 60, 56, 41, 58, 59]))] + $new;
+$checkout = $ticket($shop, 41, 'Checkout fails with an empty cart', 'working', $created(41) + [
   'description' => "Placing an order with an empty cart returns a 500 instead of a friendly page. Reported by support three times this week.\n\n**Acceptance**\n\n- An empty cart never reaches the checkout controller.\n- The customer sees a page, not an error.",
   'ticket_type' => 'bug',
   'recipe' => 'matt',
@@ -324,24 +341,27 @@ $checkout = $ticket($shop, 41, 'Checkout fails with an empty cart', 'working', $
     ['uri' => 'https://shop-41.preview.shop.example', 'title' => 'Preview'],
   ],
 ]);
-$delivery = $ticket($shop, 56, 'Show delivery date on the product page', 'plan', $new + [
+$delivery = $ticket($shop, 56, 'Show delivery date on the product page', 'plan', $created(56) + [
   'ticket_type' => 'feature',
   'parent_id' => $epics[52]->id(),
   'labels' => ['product'],
   'conductor_id' => $mine->id(),
 ]);
-$ticket($shop, 57, 'Filter the catalogue by size and colour', 'qualification', $new + [
+$ticket($shop, 57, 'Filter the catalogue by size and colour', 'qualification', $created(57) + [
   'ticket_type' => 'feature', 'labels' => ['search'],
 ]);
-$ticket($shop, 58, 'Order confirmation mail shows the wrong tax rate', 'working', $new + [
+$ticket($shop, 58, 'Order confirmation mail shows the wrong tax rate', 'working', $created(58) + [
   'ticket_type' => 'bug', 'labels' => ['mail'], 'parent_id' => $epics[33]->id(),
 ]);
-$cart = $ticket($shop, 59, 'Remember the cart for signed-in customers', 'review', $new + [
+$cart = $ticket($shop, 59, 'Remember the cart for signed-in customers', 'review', $created(59) + [
   'ticket_type' => 'feature', 'labels' => ['checkout'], 'parent_id' => $epics[40]->id(),
 ]);
-$ticket($shop, 60, 'Slow search with more than 10,000 products', 'qualification', $new + [
+$ticket($shop, 60, 'Slow search with more than 10,000 products', 'qualification', $created(60) + [
   'ticket_type' => 'bug', 'labels' => ['search'], 'parent_id' => $epics[52]->id(),
 ]);
+// SHOP-41 is blocked by an open ticket and a done one, and blocks another.
+$checkout->set('blocked_by', [$delivery->id(), $finished[42]->id()])->save();
+$cart->set('blocked_by', [$checkout->id()])->save();
 $ticket($api, 12, 'Return delivery dates in the product resource', 'plan', ['ticket_type' => 'feature']);
 foreach (range(1, 12) as $number) {
   $open = $ticket($portal, $number, "Part $number of the portal", $number > 3 ? 'plan' : 'working', ['ticket_type' => 'feature']);

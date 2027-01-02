@@ -18,6 +18,8 @@ export type SceneWindow = {
   click(x: number, y: number): void;
   /** Puts the pointer on this place and leaves it there, for what shows only under it. */
   point(x: number, y: number): void;
+  /** Drags what is at this place to another x, as the line between two columns. */
+  drag(x: number, y: number, to: number): Promise<void>;
   /** Polls until `probe` gives a value; fails the scene with `what` after a while. */
   wait<T>(probe: () => Promise<T | null>, what: string): Promise<T>;
   /** Starts a live terminal with these labels, as the runner does for a run or a thread, that prints
@@ -26,7 +28,7 @@ export type SceneWindow = {
   /** The uuid of the project acme-shop. */
   project: string;
   /** Goes on to a step of the world (tests/contract/shop.php); gives the uuids it prints. */
-  seed(step: "threads" | "states" | "done" | "failed"): Record<string, string>;
+  seed(step: "threads" | "states" | "done" | "failed" | "labels"): Record<string, string>;
 };
 
 export type Side = "before" | "after";
@@ -60,6 +62,8 @@ const THREADS = { ticket: "HERDRAPP-79", side: "after" } as const;
 const SPACES = { ticket: "HERDRAPP-69", side: "after" } as const;
 
 const ACTIVE = { ticket: "HERDRAPP-78", side: "after" } as const;
+
+const TREE = { ticket: "HERDRAPP-81", side: "after" } as const;
 
 const BUG = "SHOP-41";
 
@@ -110,6 +114,79 @@ async function choose(w: SceneWindow, name: string) {
   await Bun.sleep(400);
   w.key("Return");
   await Bun.sleep(900);
+}
+
+/** The keyboard to the tree. */
+async function toTree(w: SceneWindow) {
+  w.do("bakers.tickets");
+  await Bun.sleep(700);
+}
+
+/** Whether this side's tree has pins: the scene "ticket" sets two where it can. */
+const hasPins = (w: SceneWindow) => Array.isArray(w.shared()["bakers.pins"]);
+
+/** Has the tree show only the pinned projects, or all. */
+async function onlyPinned(w: SceneWindow, on: boolean) {
+  const is = () => w.shared()["bakers.pinnedOnly"] === true;
+  if (is() === on) return;
+  w.do("bakers.pinned");
+  await w.wait(async () => ok(is() === on), "the switch of the pinned projects");
+}
+
+/** Pins acme-shop and customer-portal-frontend, as on the boards, with no other tab left open. */
+async function pinBoth(w: SceneWindow) {
+  const front = () => w.shared()["bakers.project"];
+  const pin = async (count: number) => {
+    w.do("bakers.menu");
+    await overlayOpen(w, "the menu");
+    for (const key of ["Up", "Up", "Return"]) w.key(key); // the last one is Open on the web
+    const pins = () => (w.shared()["bakers.pins"] as string[]) ?? [];
+    await w.wait(async () => ok(pins().length === count), `${count} pinned projects`);
+  };
+  await toTree(w);
+  await w.wait(async () => {
+    if (front() !== w.project) w.key("Down");
+    await Bun.sleep(700);
+    return ok(front() === w.project);
+  }, "acme-shop in the dashed tab");
+  await pin(1);
+  await toTree(w);
+  w.key("Down"); // the last project, in the same tab
+  await w.wait(async () => ok(front() !== w.project), "the last project");
+  await pin(2);
+  await toTree(w);
+  w.key("Up");
+  await w.wait(async () => ok(front() === w.project), "acme-shop again");
+}
+
+/** The two filters of the boards: Label checkout, State working and review. */
+async function filterBoth(w: SceneWindow) {
+  const filter = () => w.shared()["bakers.filter"] as any;
+  await openFilter(w);
+  for (const key of ["Return", "Down", "Down", "Down", "Return", "Down", "Return"]) w.key(key);
+  await w.wait(async () => ok(filter()?.states?.length === 2), "two states");
+  w.key("Left");
+  await Bun.sleep(300);
+  for (const key of ["Down", "Return"]) w.key(key); // Label
+  await Bun.sleep(300);
+  type(w, "checkout");
+  await Bun.sleep(300);
+  w.key("Return");
+  await w.wait(async () => ok(filter()?.label), "the label");
+  await Bun.sleep(700);
+}
+
+/** Opens the filters that are on by their button. */
+async function openActive(w: SceneWindow) {
+  w.click(197, 120);
+  await overlayOpen(w, "the filters that are on");
+}
+
+async function clearFilters(w: SceneWindow) {
+  await openActive(w);
+  for (const key of ["Up", "Return"]) w.key(key); // Clear all
+  await w.wait(async () => ok(!(w.shared()["bakers.filter"] as any)?.label), "no filter");
+  await Bun.sleep(700);
 }
 
 /** Presses a tab beside an object: where the boards have it. */
@@ -242,10 +319,29 @@ const CONVERSATION = [
  *  sidebar was left on is the one the next object has. */
 export const SCENES: Scene[] = [
   {
+    name: "tree-pinned-none",
+    title: "The tree shows only pinned projects, and none is",
+    only: TREE,
+    async show(w) {
+      await w.wait(
+        async () => ok(typeof (w.shared()["bakers.myRuns"] as any)?.updated === "number"),
+        "bakers.myRuns.updated",
+      );
+      await w.wait(async () => {
+        w.do("bakers.pinned"); // throws until Herdr has found the mod
+        return true;
+      }, "the switch");
+    },
+  },
+  {
     name: "ticket",
     title: "A ticket",
     async show(w) {
       runs(w);
+      if (w.shared()["bakers.pinnedOnly"] === true) {
+        await onlyPinned(w, false);
+        await pinBoth(w);
+      }
       await openProject(w); // its tab is the first one, as on the boards
       await openTicket(w, BUG);
     },
@@ -262,8 +358,7 @@ export const SCENES: Scene[] = [
     board: "p1-runs",
     only: NEW,
     async show(w) {
-      w.do("bakers.tickets"); // the keyboard to the tree
-      await Bun.sleep(700);
+      await toTree(w);
       w.key("Right"); // unfolds the project
       await w.wait(
         async () => ok(((w.shared()["bakers.unfolded"] as string[]) ?? []).includes(w.project)),
@@ -275,6 +370,7 @@ export const SCENES: Scene[] = [
         "the preview",
       );
       await openProjectAt(w, "runs");
+      if (hasPins(w)) await onlyPinned(w, true);
     },
   },
   {
@@ -283,6 +379,7 @@ export const SCENES: Scene[] = [
     board: "p1-threads",
     only: NEW,
     async show(w) {
+      if (hasPins(w)) await onlyPinned(w, false);
       await converse(w);
       await openProjectAt(w, "threads");
     },
@@ -396,11 +493,21 @@ export const SCENES: Scene[] = [
     name: "ticket-labels",
     title: "Choosing a ticket's labels",
     board: "picker-labels",
-    at: { x: 1152, y: 315 },
+    at: { x: 1165, y: 315 },
     only: NEW,
     async show(w) {
       await openTicketAt(w, BUG, "properties");
-      w.click(1200, 315);
+      w.click(1165, 315); // the + behind them
+      await overlayOpen(w, "the list");
+    },
+  },
+  {
+    name: "ticket-relations",
+    title: "What blocks a ticket and what it blocks, and choosing one more",
+    only: TREE,
+    async show(w) {
+      await openTicketAt(w, BUG, "properties");
+      w.click(995, 571); // the + under the two that block it
       await overlayOpen(w, "the list");
     },
   },
@@ -416,6 +523,7 @@ export const SCENES: Scene[] = [
         async () => ok((w.shared()["bakers.leftTab"] as any)?.ticket === "testing"),
         "the tab Testing",
       );
+      if (hasPins(w)) await filterBoth(w);
       await Bun.sleep(500);
     },
   },
@@ -425,6 +533,7 @@ export const SCENES: Scene[] = [
     board: "SHOP-41-comments",
     only: NEW,
     async show(w) {
+      if (hasPins(w)) await clearFilters(w);
       await openTicketAt(w, BUG, "comments");
       w.click(328, 129); // Description: a scene before chose another tab
       await Bun.sleep(500);
@@ -533,7 +642,12 @@ export const SCENES: Scene[] = [
     title: "A ticket in review, Properties",
     board: "SHOP-59-properties",
     only: NEW,
-    show: (w) => openTicketAt(w, "SHOP-59", "properties"),
+    async show(w) {
+      await openTicketAt(w, "SHOP-59", "properties");
+      if (!hasPins(w)) return;
+      await filterBoth(w);
+      await openActive(w);
+    },
   },
   // No board shows these.
   {
@@ -541,6 +655,7 @@ export const SCENES: Scene[] = [
     title: "The modal Spaces of a ticket",
     only: SPACES,
     async show(w) {
+      if (hasPins(w)) await clearFilters(w);
       await openTicket(w, BUG);
       await choose(w, "spaces");
     },
@@ -575,12 +690,29 @@ export const SCENES: Scene[] = [
     },
   },
   {
+    name: "tree-my-runs",
+    title: "The green dot of a project on: only the tickets with your active runs",
+    only: TREE,
+    async show(w) {
+      await openProject(w);
+      await toTree(w);
+      w.key("m");
+    },
+  },
+  {
     name: "tree-filter",
     title: "The tree's filter",
     board: "filter",
     at: { x: 197, y: 90 },
     only: NEW,
-    show: openFilter,
+    async show(w) {
+      if (hasPins(w)) {
+        await toTree(w);
+        w.key("m"); // all tickets again
+        await Bun.sleep(500);
+      }
+      await openFilter(w);
+    },
   },
   {
     name: "tree-filter-values",
@@ -628,7 +760,7 @@ export const SCENES: Scene[] = [
       );
     },
   },
-  // Last: no scene before it has this ticket's tab.
+  // Near the end: no scene before it has this ticket's tab.
   {
     name: "run-failed",
     title: "A ticket whose newest run failed, its error log",
@@ -638,6 +770,18 @@ export const SCENES: Scene[] = [
       await openTicket(w, "SHOP-60");
       await side(w, "ticket", "run", RUN_TAB);
       await Bun.sleep(1500); // the log is read
+    },
+  },
+  {
+    name: "ticket-labels-many",
+    title: "A ticket with many and long labels in a narrow column",
+    only: TREE,
+    async show(w) {
+      w.seed("labels");
+      w.do("bakers.refresh");
+      await openTicketAt(w, "API-12", "properties");
+      await Bun.sleep(2200); // a width is taken for the user's once its command has landed
+      await w.drag(857, 500, 1140);
     },
   },
 ];

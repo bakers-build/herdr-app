@@ -46,24 +46,40 @@ test("without a group that fact is left out; an unknown project is called Projec
   expect(head("nope")).toEqual({ title: "Project", facts: [], links: [] });
 });
 
-test("New ticket and New thread, then Open on the web", async () => {
+test("New ticket and New thread, then the pin and Open on the web", async () => {
   await loaded();
   const items = actions("p1");
-  expect(items.map((i: any) => i.label)).toEqual(["New ticket", "New thread", "Open on the web"]);
-  expect(items.map((i: any) => i.keys ?? null)).toEqual(["cmd-shift-N", null, null]);
-  expect(items.map((i: any) => Boolean(i.separator))).toEqual([false, false, true]);
+  expect(items.map((i: any) => i.label)).toEqual([
+    "New ticket",
+    "New thread",
+    "Pin project",
+    "Open on the web",
+  ]);
+  expect(items.map((i: any) => i.keys ?? null)).toEqual(["cmd-shift-N", null, null, null]);
+  expect(items.map((i: any) => Boolean(i.separator))).toEqual([false, false, true, false]);
   expect(items[0].action).toEqual(["form.open", "create", { project: "p1" }]);
   expect(items[1].action).toEqual(["thread.new", "p1"]);
   env.calls.length = 0;
-  await perform(items[2].action);
+  await perform(items[3].action);
   expect(env.calls).toEqual([
     { fn: "exec", args: ["open", ["https://bakers.test/acme/project/acmeshop"]] },
   ]);
 });
 
+test("Pin project pins it, and then the entry unpins it", async () => {
+  await loaded();
+  const pin = () => actions("p1")[2];
+  await perform(pin().action);
+  expect(env.shared["bakers.pins"]).toEqual(["p1"]);
+  expect(pin().label).toBe("Unpin project");
+  await perform(pin().action);
+  expect(env.shared["bakers.pins"]).toEqual([]);
+  expect(pin().label).toBe("Pin project");
+});
+
 test("what cannot run says why", async () => {
   await loaded({ ...SHOP, workspace: null }, { runners: [] });
-  const [, thread, web] = actions("p1");
+  const [, thread, , web] = actions("p1");
   expect(thread.reason).toBe("You have no runner in this project whose executor is herdr-core");
   expect(web.reason).toBe("The address of its web page is not known");
 });

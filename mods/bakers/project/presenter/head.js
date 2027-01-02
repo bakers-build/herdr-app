@@ -24,7 +24,7 @@ export const actions = (uuid) =>
   projectOf(uuid) === null
     ? []
     : all("project.action").map(({ label, keys, separator, of }) => ({
-        label,
+        label: typeof label === "function" ? label(uuid) : label,
         keys,
         separator,
         ...of(uuid),

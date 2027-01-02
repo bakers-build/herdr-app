@@ -2373,9 +2373,6 @@ exports[`golden: ticket.tree 1`] = `
               [
                 "surface",
               ],
-              [
-                "selected",
-              ],
             ],
             "border": [
               [
@@ -2385,9 +2382,6 @@ exports[`golden: ticket.tree 1`] = `
             "border_color": [
               [
                 "border",
-              ],
-              [
-                "accent",
               ],
             ],
             "cursor_pointer": [
@@ -2469,6 +2463,143 @@ exports[`golden: ticket.tree 1`] = `
           "nodes": [
             "Filter",
             {
+              "arg": "mods/bakers/ui/icons/chevron-down.svg",
+              "calls": {
+                "size": [
+                  [
+                    12,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "foreground",
+                  ],
+                ],
+              },
+              "kind": "svg",
+              "nodes": [],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      "arg": undefined,
+      "calls": {
+        "flex_none": [
+          [],
+        ],
+        "font_family": [
+          [
+            "Spline Sans",
+          ],
+        ],
+        "font_weight": [
+          [
+            500,
+          ],
+        ],
+        "gap": [
+          [
+            4,
+          ],
+        ],
+        "h": [
+          [
+            30,
+          ],
+        ],
+        "id": [
+          [
+            "tree-projects",
+          ],
+        ],
+        "items_center": [
+          [],
+        ],
+        "line_height": [
+          [
+            1.3333333333333333,
+          ],
+        ],
+        "mt": [
+          [
+            6,
+          ],
+        ],
+        "mx": [
+          [
+            8,
+          ],
+        ],
+        "px": [
+          [
+            8,
+          ],
+        ],
+        "text_color": [
+          [
+            "muted",
+          ],
+        ],
+        "text_size": [
+          [
+            12,
+          ],
+        ],
+      },
+      "kind": "h_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_1": [
+              [],
+            ],
+            "gap": [
+              [
+                6,
+              ],
+            ],
+            "id": [
+              [
+                "tree-projects-title",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "min_w": [
+              [
+                0,
+              ],
+            ],
+            "tooltip": [
+              [
+                "Projects",
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "min_w": [
+                  [
+                    0,
+                  ],
+                ],
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "Projects",
+              ],
+            },
+            {
               "arg": undefined,
               "calls": {
                 "bg": [
@@ -2547,6 +2678,104 @@ exports[`golden: ticket.tree 1`] = `
                 "1",
               ],
             },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "bg": [
+              [
+                "selected",
+              ],
+            ],
+            "cursor_pointer": [
+              [],
+            ],
+            "flex_none": [
+              [],
+            ],
+            "font_family": [
+              [
+                "Spline Sans",
+              ],
+            ],
+            "font_weight": [
+              [
+                400,
+              ],
+            ],
+            "gap": [
+              [
+                4,
+              ],
+            ],
+            "h": [
+              [
+                24,
+              ],
+            ],
+            "hover": [
+              [
+                "[fn]",
+              ],
+            ],
+            "id": [
+              [
+                "tree-active",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "line_height": [
+              [
+                1.3333333333333333,
+              ],
+            ],
+            "mr": [
+              [
+                4,
+              ],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "on_window_mouse_move": [
+              [
+                "[fn]",
+              ],
+            ],
+            "px": [
+              [
+                8,
+              ],
+            ],
+            "rounded": [
+              [
+                7,
+              ],
+            ],
+            "text_color": [
+              [
+                "foreground",
+              ],
+            ],
+            "text_size": [
+              [
+                12,
+              ],
+            ],
+            "tooltip": [
+              [
+                "Active filters",
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            "1 filter",
             {
               "arg": "mods/bakers/ui/icons/chevron-down.svg",
               "calls": {
@@ -2558,6 +2787,78 @@ exports[`golden: ticket.tree 1`] = `
                 "text_color": [
                   [
                     "foreground",
+                  ],
+                ],
+              },
+              "kind": "svg",
+              "nodes": [],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "accessibility_label": [
+              [
+                "Show only pinned projects",
+              ],
+            ],
+            "cursor_pointer": [
+              [],
+            ],
+            "flex_none": [
+              [],
+            ],
+            "hover": [
+              [
+                "[fn]",
+              ],
+            ],
+            "id": [
+              [
+                "tree-pinned",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "justify_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "rounded": [
+              [
+                7,
+              ],
+            ],
+            "size": [
+              [
+                26,
+              ],
+            ],
+            "tooltip": [
+              [
+                "Show only pinned projects",
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": "mods/bakers/ui/icons/pin.svg",
+              "calls": {
+                "size": [
+                  [
+                    15,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "muted",
                   ],
                 ],
               },
@@ -2590,6 +2891,11 @@ exports[`golden: ticket.tree 1`] = `
         "p": [
           [
             8,
+          ],
+        ],
+        "pt": [
+          [
+            4,
           ],
         ],
         "track_scroll": [
@@ -3005,17 +3311,63 @@ exports[`golden: ticket.tree 1`] = `
                     {
                       "arg": undefined,
                       "calls": {
+                        "accessibility_label": [
+                          [
+                            "Show only the ticket with your active run",
+                          ],
+                        ],
+                        "cursor_pointer": [
+                          [],
+                        ],
                         "gap": [
                           [
                             4,
                           ],
                         ],
+                        "h": [
+                          [
+                            18,
+                          ],
+                        ],
+                        "hover": [
+                          [
+                            "[fn]",
+                          ],
+                        ],
+                        "id": [
+                          [
+                            "mine-p1",
+                          ],
+                        ],
                         "items_center": [
+                          [],
+                        ],
+                        "mx": [
+                          [
+                            -4,
+                          ],
+                        ],
+                        "on_click": [
+                          [
+                            "[fn]",
+                          ],
+                        ],
+                        "px": [
+                          [
+                            4,
+                          ],
+                        ],
+                        "rounded_full": [
                           [],
                         ],
                         "text_color": [
                           [
                             "foreground",
+                          ],
+                        ],
+                        "tooltip": [
+                          [
+                            "Show only the ticket with your active run",
                           ],
                         ],
                       },

@@ -38,6 +38,10 @@ const LABELS = {
   base: ["Question", "checkout"],
 };
 
+/** The reads of a ticket itself, without the search for what it blocks. */
+const ticketReads = () =>
+  fetched().filter((u) => u.includes("/bb_ticket/bb_ticket") && !u.includes("blocked_by.id"));
+
 beforeEach(() => {
   reset();
   resetMod();
@@ -116,7 +120,7 @@ test("a label added in the picker re-reads its ticket, so the list and the panel
   expect(writes()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", labels_add: ["auto"] }]]);
   env.calls.length = 0;
   await store.serveRequested(); // as the window task does
-  const reads = fetched().filter((u) => u.includes("/bb_ticket/bb_ticket"));
+  const reads = ticketReads();
   expect(reads).toHaveLength(1);
   expect(reads[0]).toContain("/bb_ticket/bb_ticket/u41?");
   // the panel reloads when the ticket's content changed (ticket/view/context.js check)
@@ -218,10 +222,6 @@ const OUTSIDE = {
   ],
   catalog: { labels: ["acme-only"] },
   foreign: { labels: ["elsewhere"] },
-  runners: [
-    { id: "c1", label: "studio-mac runner", project: "p1" },
-    { id: "c2", label: "api runner", project: "p2" },
-  ],
 };
 
 /** A picker of API-1 (project p2), with only p1 chosen in the Projects filter. */
@@ -244,9 +244,8 @@ test("a ticket in a workspace outside the chosen projects offers its own workspa
   expect(labelsOf(await outside("labels", []))).toEqual(["No labels", "elsewhere"]);
 });
 
-// HERDRAPP-51 review F1: Runner, people and Parent ask for the ticket's own project.
-test("a ticket outside the chosen projects offers its own project's runners, people and tickets", async () => {
-  expect(labelsOf(await outside("conductor_id"))).toEqual(["api runner"]);
+// HERDRAPP-51 review F1: people and Parent ask for the ticket's own project.
+test("a ticket outside the chosen projects offers its own project's people and tickets", async () => {
   for (const field of ["assignee_user_id", "reviewers"]) {
     const copy = await outside(field, field === "reviewers" ? [] : null);
     expect(labelsOf(copy)).toContain("Bo");
@@ -255,7 +254,10 @@ test("a ticket outside the chosen projects offers its own project's runners, peo
     await flush();
     expect(tools()).toContainEqual(["bakers_project_read", { project: "p2" }]);
   }
-  expect(labelsOf(await outside("parent_id"))).toEqual(["No parent", "API-2 · Limit"]);
+  const parent = await outside("parent_id");
+  parent.inner.input.type("i");
+  await flush();
+  expect(labelsOf(parent)).toEqual(["API-2 · Limit"]);
 });
 
 // HERDRAPP-56: after wheeling away, the search brings the selected row back into view.
@@ -320,7 +322,7 @@ const removeLabels = (a: any) => {
   shop41.labels = shop41.labels.filter((l: string) => !a.labels_remove.includes(l));
   return {};
 };
-const ticketRequests = () => fetched().filter((u) => u.includes("/bb_ticket/bb_ticket")).length;
+const ticketRequests = () => ticketReads().length;
 
 test("a label toggled in a popup closed before the write answers is written and read once", async () => {
   const { overlay, list, panel, close } = await overlayInWindow(LABELS, removeLabels);

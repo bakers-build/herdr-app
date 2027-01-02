@@ -26,7 +26,7 @@ const TICKETS = [
 const DEFAULT = {
   myRuns: false,
   mine: false,
-  state: "open",
+  states: [] as string[],
   label: null,
   type: null,
   project: null,
@@ -38,7 +38,7 @@ beforeEach(() => {
   activeSpace();
 });
 
-async function open(extra: any = {}) {
+async function open(extra: any = {}, props: any = {}) {
   backend({
     jsonapi: {
       projects: PROJECTS,
@@ -50,7 +50,11 @@ async function open(extra: any = {}) {
   await store.ready(); // the tree reads what the dropdown shows
   await projects.loadChoices();
   await flush();
-  const copy = mount(await load("bakers/main.js"), { view: "ticket.filter", overlay: "overlay-7" });
+  const copy = mount(await load("bakers/main.js"), {
+    view: "ticket.filter",
+    overlay: "overlay-7",
+    ...props,
+  });
   await flush();
   copy.render();
   env.calls.length = 0;
@@ -64,23 +68,40 @@ const pick = (copy: any, label: string) => {
 };
 const closed = () => env.calls.some((c) => c.fn === "closeOverlay");
 
-test("first the kinds, each with what is chosen; Clear only while one is on", async () => {
+test("first the kinds, each with what is chosen; it only adds: nothing there lets go of all", async () => {
   const copy = await open();
   expect(labels(copy)).toEqual(["State", "Label", "Type", "Mine", "My runs", "Project"]);
-  env.shared["bakers.filter"] = { ...DEFAULT, state: "plan", label: "ui" };
+  env.shared["bakers.filter"] = { ...DEFAULT, states: ["plan", "working"], label: "ui" };
   expect(items(copy).map((i: any) => [i.label, i.hint])).toEqual([
-    ["State", "Plan"],
+    ["State", "Plan, Working"],
     ["Label", "ui"],
     ["Type", undefined],
     ["Mine", undefined],
     ["My runs", undefined],
     ["Project", undefined],
-    ["Clear", undefined],
   ]);
-  pick(copy, "Clear");
+});
+
+test("State stays open, so that several can be chosen, each marked", async () => {
+  const copy = await open();
+  const marked = () => items(copy).flatMap((i: any) => (i.current ? [i.label] : []));
+  pick(copy, "State");
+  expect(marked()).toEqual(["Open"]);
+  pick(copy, "Working");
+  pick(copy, "Plan");
   await flush();
-  expect(env.shared["bakers.filter"]).toEqual(DEFAULT);
-  expect(closed()).toBe(true);
+  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT, states: ["plan", "working"] });
+  expect(marked()).toEqual(["Plan", "Working"]);
+  pick(copy, "Recently closed");
+  await flush();
+  expect(marked()).toEqual(["Recently closed"]);
+  expect(closed()).toBe(false);
+});
+
+test("opened for a kind it starts with that kind's values", async () => {
+  const copy = await open({}, { kind: "label" });
+  expect(labels(copy)).toEqual(["auto", "idea", "ui"]);
+  expect(copy.inner.input.focused).toBe(true);
 });
 
 test("a kind leads to its values with their numbers; a value is set and closes it", async () => {
@@ -237,14 +258,14 @@ test("Project lists the projects with open tickets and their number, searched; o
 });
 
 test("the chosen project is named at the first step and let go when chosen again", async () => {
-  env.shared["bakers.filter"] = { ...DEFAULT, project: "p1", state: "plan" };
+  env.shared["bakers.filter"] = { ...DEFAULT, project: "p1", states: ["plan"] };
   const copy = await open();
   expect(items(copy).find((i: any) => i.label === "Project").hint).toBe("shop");
   pick(copy, "Project");
   expect(items(copy)).toMatchObject([{ label: "shop", hint: "1", current: true }]);
   pick(copy, "shop");
   await flush();
-  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT, state: "plan" });
+  expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT, states: ["plan"] });
 });
 
 test("without a project to choose the step says why", async () => {
@@ -283,7 +304,7 @@ test("Project waits for the tickets, and says when they cannot be read", async (
   ]);
 });
 
-test("My runs has one value with its number, set and let go; Clear lets go of it too", async () => {
+test("My runs has one value with its number, set and let go", async () => {
   const runs = [{ id: "r1", state: "running", agent: "claude", closed: false, runner: "c1" }];
   const copy = await open({ tickets: [{ ...TICKETS[0], runs }, TICKETS[1]] });
   pick(copy, "My runs");
@@ -294,7 +315,6 @@ test("My runs has one value with its number, set and let go; Clear lets go of it
   expect(env.shared["bakers.filter"]).toEqual({ ...DEFAULT, myRuns: true });
   click(find(copy.render(), "filter-back"));
   expect(items(copy).find((i: any) => i.label === "My runs").hint).toBe("On");
-  expect(labels(copy).at(-1)).toBe("Clear");
 });
 
 test("its rows are as wide as on its board, 2 px wider than those of a menu", async () => {

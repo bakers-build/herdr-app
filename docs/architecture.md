@@ -102,7 +102,7 @@ mods/bakers/
     rules.js                      what a ticket means: closed, since when it runs,
                                   whose runners its active runs are on, whether it waits for its
                                   runner
-    repository.js                 reads (JSON:API): open tickets, their active runs, one ticket,
+    repository.js                 reads (JSON:API): open tickets, their active runs, one ticket, what it blocks,
                                   search, runners, a list's server query
     commands.js                   writes (bakers tools): comment, edit, transition,
                                   freeze, cancel run, runner, create, classify, labels
@@ -110,10 +110,13 @@ mods/bakers/
                                   refresh, what changed since, the read of one ticket, derived
                                   facts, the workspace catalogs
     reads.js                      what is read of the types tickets, runs and comments
-    changes.js                    whether a row differs or a ticket lacks an ended run; closed
+    changes.js                    whether a row differs, a ticket lacks an ended run or shows an older relation; closed
                                   tickets and comments that changed; what was deleted while a read was under way
     filter.js                     the tree's filter (My runs, Mine, State, Label, Type, Project; shared as
                                   bakers.filter), applied to the records
+    estimate.js                   an estimate as people write it, and back
+    my-dot.js                     the projects whose green dot is on: only tickets with an active run of the
+                                  user show there (in memory only)
     fields.js                     the properties edited in place: choices, one checked save
     placement.js                  where a ticket's content stands, compared with the web's page
     tabs.js                       the selection (bakers.selected): opens a ticket in the middle; the
@@ -126,7 +129,7 @@ mods/bakers/
     window.js                     the window task that loads the tickets once and keeps the My
                                   runs count
     presenter/                    view modes, one ticket → props: full, context, search, counts;
-                                  tree (the sidebar's rows), filter (its menu in words and how many kinds are on), runs (a
+                                  tree (the sidebar's rows), filter (its menu in words and the kinds that are on), runs (a
                                   project's), runner, spaces (its rows in the modal Spaces), dot (its run's status)
     list/                         list definitions: my-runs, open, closed;
                                   index (lookup, empty text)
@@ -136,15 +139,15 @@ mods/bakers/
     operations/                   what one can do with a ticket: its actions (one list for the
                                   "..." menu, the keys G and R and the actions palette), the
                                   state menu, the "..." menu
-    view/                         tree and active-runs (the sidebar), filter (its dropdown), context (the middle),
+    view/                         tree and active-runs (the sidebar), filter (its dropdown), active-filters (those that are on), context (the middle),
                                   follower (what the views of the open ticket share), document (its document and keys),
                                   canvas and testing (the tabs of its text); the tabs beside it: runs,
-                                  properties (inspector), comments, project-runs; run (the run area's header),
+                                  properties (inspector, estimate-field), comments, project-runs; run (the run area's header),
                                   run-bar and comment (overlays), status,
                                   actions (the cmd-K palette, also cmd-shift-O and Move to),
                                   field-picker;
                                   commands (key commands)
-    components/                   what only these views draw: project-row and tree-head (the tree), text and
+    components/                   what only these views draw: project-row, projects-row and tree-head (the tree), text and
                                   testing (the middle), runs, run-header, comment, palette
   runner/    module             a runner (the server's bb_conductor)
     model.js, repository.js       its shape; runners and their active runs
@@ -177,6 +180,8 @@ mods/bakers/
     model.js, repository.js       its shape, its detail, environments, figures and epics (never env_vars);
                                   its web page's address
     state.js                      the readable projects by workspace, the open one (bakers.project)
+    pins.js                       the pinned projects and the switch that shows only them (shared bakers.pins,
+                                  bakers.pinnedOnly; on this computer only)
     detail.js                     the open project's reads, each part with its own failure, shared by
                                   its two views
     presenter/                    detail (what an empty field says), overview (figures and epics in words),
@@ -241,7 +246,7 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `left.tab` | e.g. `conversation`, `overview`, `description`, `plan`, `summary`, `testing` | `{ of, order, label(id), shown?(id), child? }`: a tab above the open object's own content (`core/left.js`); `child` is the block that shows it in the kind's stack `<kind>-body`, without one the kind's own view draws what is chosen | `thread`, `project`, `ticket` |
 | `side.tab` | e.g. `threads`, `runs`, `run`, `properties` | `{ of, order, label(id), count?(id), route, shown?(id), child?(id) }`: a tab beside an open object of the kind `of`; `count` is its badge, none for 0; `route` is drawn below the tabs, unless `child(id)` names another child of the panel's stack (`run`: the live terminal) | `thread`, `ticket`, `project` (`project-properties`) |
 | `layout.area` | `ticket.run`, `thread.main` | `{ label, stack, parent, column?(), fixed?, want() }`: a place in the layout for live terminals (`core/areas.js`) | `ticket`, `thread` |
-| `project.action` | `new-ticket`, `new-thread`, `web` | `{ order, label, keys?, separator?, of(uuid) → { action, reason } }`: an entry of the open project's Actions menu, which performs `action`; with a `reason` (else null) it is off and says it | `ticket`, `thread`, `project` |
+| `project.action` | `new-ticket`, `new-thread`, `pin`, `web` | `{ order, label, keys?, separator?, of(uuid) → { action, reason } }`: an entry of the open project's Actions menu, which performs `action`; `label` is a text or a function of the uuid; with a `reason` (else null) it is off and says it | `ticket`, `thread`, `project` |
 | `project.stats` | `ticket` | `{ open(project) → number, dot(tickets) → RowDot \| null }`: what a project's overview asks of its tickets: how many are open, and the dot of the most urgent one of several | `ticket` |
 | `project.refresh` | `runners` | `{ run(project) }`: what R on the open project has read besides the project itself | `runner` |
 | `spaces.of` | `project`, `ticket` | `{ title(id), rows(id) → SpaceRow[], empty(id), controls, read?(id, first), failed?(id), opening?(id) }`: the rows of the modal Spaces for one kind of object (`runner/presenter/spaces.js`); `empty` says why there is none; with `controls` a row also starts, stops and sets up its runner; `read` has the object read when what is known of it is old, as the modal opens (`first`) and after every change; `failed` says why that read failed; `opening` runs before a space is made or shown, not when it is refused | `runner`, `ticket` |
@@ -337,7 +342,8 @@ such as `at`, and wins over `open`. Herdr's own `menu` mod (the tab context menu
 | `ticket.actions` | `ticket/view/actions.js` | a window Herdr centres (Esc reaches the mod): takes the keyboard on its first layout, after 600 ms (`ui/keyboard.js`) and on a press inside; a press outside closes it. It binds Tab in a key context of its own, as Herdr otherwise takes the key for its focus after a start and the palette hears none. cmd-K, cmd-shift-O (`page: "tickets"`), Move to (`page: "move"`) |
 | `ticket.status` | `ticket/view/status.js` | what the ticket module contributes to the status block |
 | `ticket.field-picker` | `ticket/view/field-picker.js` | a popup: the choices of one property, asked of the ticket's own project |
-| `ticket.filter` | `ticket/view/filter.js` | a popup: the tree's filter, the kinds and then the values of one |
+| `ticket.filter` | `ticket/view/filter.js` | a popup: the tree's filter, the kinds and then the values of one (`props.kind`: these at once) |
+| `ticket.active-filters` | `ticket/view/active-filters.js` | a popup: the filters that are on, each with its `×`, and Clear all |
 | `project.context` | `project/view/context.js` | the block `project-overview`, the middle's tab Overview: figures, epics and description |
 | `project.properties` | `project/view/properties.js` | the tab Properties beside a project |
 | `runner.spaces` | `runner/view/spaces.js` | a dialog, opened by the action `spaces.open`: the runners of a project or a ticket and their Herdr spaces; props `of` (a kind in `spaces.of`), `id` |
@@ -399,7 +405,8 @@ These ids are stored in layout files, so none is ever renamed.
 - **The sidebar beside it.** `core/side.js` shows the tab chosen for the kind (`bakers.sideTab`), or
   nothing while the user keeps it hidden. It switches the panel once per change, so Herdr's own commands
   on the panel are not fought.
-- **The tree's filter** opens below its button, whose place each pointer move tells (`bakers.filterAt`); before the first
+- **The tree's filter** opens below its button, whose place each pointer move tells (`bakers.filterAt`), and so do the
+  filters that are on, below theirs (`bakers.activeFiltersAt`); before the first
   one, or the first at another zoom, Herdr chooses the place.
 - **After a start** Herdr's spaces, tabs and panes arrive one after the other. The first tab
   leaves the open object in front, unless its space was never seen before (`bakers.spaces`): then the user made
@@ -529,16 +536,17 @@ The tree, from Herdr to the pixels:
 2. **`main.js`** looks the route's view up with `viewOf` (the `route` type of the registry) and
    runs `ticket/view/tree.js`.
 3. **The view** reads the filter (`ticket/filter.js`, shared as `bakers.filter`), the readable projects
-   (`project/state.js`) and which are unfolded (`bakers.unfolded`).
+   (`project/state.js`), which are pinned (`bakers.pins`, `bakers.pinnedOnly`), unfolded (`bakers.unfolded`) and
+   narrowed by their green dot (`ticket/my-dot.js`).
 4. **The data** are the store's open tickets (`ticket/store.js`, loaded by `ticket/repository.js`
    through `core/api.js`). For the state Recently closed they are the server's pages, through
    `repository.query`, built from the definition `ticket/list/closed.js` by `list/query.js`.
-5. **`ticket/presenter/tree.js`** narrows them by the filter and the search and gives the rows; what is
-   folded stays the user's.
+5. **`ticket/presenter/tree.js`** narrows them by the filter, the search, the pins and the dots and gives the rows, the
+   newest created ticket first, so that no change moves one; what is folded stays the user's.
 6. **The view** makes plain data and callbacks of them and puts components together: `panel`, `treeHead`, and for
    each row `entryRow` or `projectRow`. It holds the state, the keyboard and the clicks, and no markup.
 7. **The components** draw (`ui/components/`, `ticket/components/`). A press calls the callback they were given.
-   The arrows, Enter, F, N, R and the menus go to the selection (`openTicket`, `openProject`), to forms
+   The arrows, Enter, F, shift-F, M, N, R and the menus go to the selection (`openTicket`, `openProject`), to forms
    (`ui/form/dialog.js` with `ticket/form/create.js`) and to registered actions.
 
 An open ticket goes the same way:
@@ -747,7 +755,8 @@ under a short name (`w`, `h`) or one that says nothing of a look.
     and when it was last opened), `bakers.detail` (the kind shown last), `bakers.front` (what was asked for
     in the middle, and when), `bakers.panelTicket` (the identifier and state of the ticket shown; the
     E2E test reads it).
-  - The tree: `bakers.unfolded` (the unfolded projects), `bakers.filter`, `bakers.filterAt` (where its dropdown opens), `bakers.myRuns` (count and
+  - The tree: `bakers.unfolded` (the unfolded projects), `bakers.filter`, `bakers.filterAt` and `bakers.activeFiltersAt` (where its two dropdowns open), `bakers.pins` (the uuids of the
+    pinned projects), `bakers.pinnedOnly` (whether only these show), `bakers.myRuns` (count and
     identifiers of My runs, and `updated`, the time of the last full read).
   - The layout: `bakers.widths` (the panel's size by front), `bakers.sideTab` (the chosen tab by kind),
     `bakers.leftTab` (the same for the tabs above its content), `bakers.sideHidden`, `bakers.panelShown` and `bakers.panelHiddenAt` (the
@@ -844,6 +853,11 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
   are compared, and only one that differs is replaced and redrawn; the others stay the same objects.
 - **What is gone** (deleted, or moved out of your projects) is named by the list and leaves with the round, on screen or not.
   By time nobody tells; then it leaves with a full read.
+- **What a ticket blocks** is a search of its own (`readBlocks`) beside the read of an opened ticket, and only there.
+  The ticket does not wait for it: until it answers, Blocks shows what was known, or that it loads. When it fails or does
+  not answer in 30 s the ticket counts as read and the row Blocks says why. A round that brings a related ticket with
+  another state or title, or one that begins or ceases to name the ticket, makes the ticket stale: the open one is
+  read at once, another when it is opened. A deleted one does the same.
 - **Reads that are not kept.** `store.peek(id)` reads one ticket and stores nothing: the check for a
   conflict before a field is saved, the forms that edit, and the palette for a ticket it does not
   know. So one save changes the store once, and an overlay that closes strands no read.
@@ -909,7 +923,8 @@ move; that is a redraw and sends nothing.
   write and what follows it run in the status block too, so closing the overlay meanwhile leaves no old
   value standing. The overlay still gets the outcome while it is open. In a layout without the status
   block the overlay runs it itself. A dialog that was closed cannot show why its write was refused; a
-  picker's outcome shows at the field (`bakers.fieldNote`).
+  picker's outcome shows at the field (`bakers.fieldNote`). Why a field was not saved is a message too when its row is
+  not on screen, or leaves it within 3 s (`tellHidden` in `ticket/fields.js`, also in the window's task).
 - **Known gap.** `lasting` looks for overlays only. A tab that signals and closes at once can still
   strand the read it woke; that read ends at the 30 s deadline and shows as a failure with Retry.
 

@@ -87,6 +87,15 @@ test("two rows: where it belongs, name, dot, title and Actions; state, facts and
   ]);
 });
 
+test("a fact that may be long is cut at 320 px, its whole text the tooltip", async () => {
+  head.facts = [{ label: "Labels", value: "checkout, ready-to-test", cut: true }];
+  const value = find((await draw()).render(), "head-fact-labels");
+  expect(texts(value)).toEqual(["checkout, ready-to-test"]);
+  expect(value.calls.max_w).toEqual([320]);
+  expect(value.calls.truncate).toBeDefined();
+  expect(value.calls.tooltip).toEqual(["checkout, ready-to-test"]);
+});
+
 test("only the title is cut; its whole text is the tooltip", async () => {
   const title = find((await draw()).render(), "head-title");
   expect(title.calls.truncate).toBeDefined();

@@ -2,9 +2,8 @@
 import { expect, test } from "bun:test";
 import "../harness";
 
-const { createGone, lacksEnd, mergeClosed, mergeComments, sameRow }: any = await import(
-  "../../mods/bakers/ticket/changes.js"
-);
+const { createGone, lacksEnd, mergeClosed, mergeComments, relationMoved, sameRow }: any =
+  await import("../../mods/bakers/ticket/changes.js");
 
 const run = (uuid: string, o: any = {}) => ({
   uuid,
@@ -162,4 +161,34 @@ test("what is gone while nothing is read is not kept", () => {
   const held = [{ id: "c1" }];
   gone.add(["c1"], 1);
   expect(gone.left(held, 0)).toBe(held);
+});
+
+test("relationMoved: whether a row tells something else of a ticket's relations than it shows", () => {
+  const rel = (uuid: string, state: string) => ({ uuid, identifier: uuid, title: "Pay", state });
+  const ticket = {
+    id: "t",
+    blockedBy: [rel("a", "plan"), rel("x", "done")],
+    blocks: [rel("b", "plan")],
+  };
+  const moved = (o: any) => relationMoved(ticket, row({ blockers: [], ...o }));
+  expect(moved({ id: "a", state: "plan" })).toBe(false);
+  expect(moved({ id: "x", state: "done", closed: true })).toBe(false);
+  expect(moved({ id: "b", state: "plan", blockers: ["t"] })).toBe(false);
+  expect(moved({ id: "z" })).toBe(false);
+  expect(moved({ id: "a", state: "done" })).toBe(true);
+  expect(moved({ id: "a", state: "plan", title: "Pay twice" })).toBe(true);
+  expect(moved({ id: "b", state: "plan", blockers: [] })).toBe(true);
+  expect(moved({ id: "z", blockers: ["t"] })).toBe(true);
+  // what it blocks could not be read: who names it tells nothing, or every round would read it again
+  const unread = { ...ticket, blocks: [], blocksError: "HTTP 500" };
+  expect(relationMoved(unread, row({ id: "z", blockers: ["t"] }))).toBe(false);
+  // one read before, as the list has it
+  expect(relationMoved({ id: "t" }, row({ id: "z", blockers: [] }))).toBe(false);
+});
+
+test("while it is not read yet what a ticket blocks, no row tells anything else of it", () => {
+  const unread = { id: "u1", blockedBy: [], blocks: undefined, blocksError: null };
+  expect(relationMoved(unread, { id: "u2", state: "plan", title: "x", blockers: ["u1"] })).toBe(
+    false,
+  );
 });

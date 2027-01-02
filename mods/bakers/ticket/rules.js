@@ -88,14 +88,10 @@ export function fieldValue(tk, field) {
       return one(tk?.assigneeUser?.uuid);
     case "reviewers":
       return list(tk?.reviewerUsers?.map((/** @type {any} */ u) => u.uuid));
-    case "conductor_id":
-      return one(tk?.runner);
     case "priority":
       return one(tk?.priority);
     case "ticket_type":
       return one(tk?.type);
-    case "recipe":
-      return one(tk?.recipe);
     case "labels":
       return list(tk?.labels);
     case "parent_id":

@@ -7,8 +7,10 @@ import { openRoute } from "../../core/router.js";
 import { showTree } from "../../core/front.js";
 import { treeOverlay } from "../../core/keyboard.js";
 import { toggleSide } from "../../core/side.js";
+import { pinnedOnly, setPinnedOnly } from "../../project/state.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { currentFilter, setFilter } from "../filter.js";
+import { activeText } from "../presenter/filter.js";
 import { getStore, ready, requestRefresh } from "../store.js";
 import { frontTicket, openTicket } from "../tabs.js";
 
@@ -32,30 +34,42 @@ export const actions = {
   },
 };
 
-/** The tree tells where its filter's button is (each block is a copy of the mod), as every pointer move
- *  reports it. @param {{ x: number, y: number, height: number } | undefined} bounds */
-export function filterButtonAt(bounds) {
+/** @typedef {{ x: number, y: number, height: number } | undefined} Bounds */
+
+/** Shares the place below a button, `left` px left of it. @param {string} key @param {Bounds} bounds
+ *  @param {number} left */
+function tellPlace(key, bounds, left) {
   if (!bounds) return;
-  const at = { x: bounds.x, y: bounds.y + bounds.height + 4, zoom: zoom() };
-  if (JSON.stringify(shared("bakers.filterAt")) !== JSON.stringify(at))
-    setShared("bakers.filterAt", at);
+  const at = { x: bounds.x - left, y: bounds.y + bounds.height + 4, zoom: zoom() };
+  if (JSON.stringify(shared(key)) !== JSON.stringify(at)) setShared(key, at);
 }
+
+/** The tree tells where its filter's button is (each block is a copy of the mod), as every pointer move
+ *  reports it. @param {Bounds} bounds */
+export const filterButtonAt = (bounds) => tellPlace("bakers.filterAt", bounds, 0);
+/** And where that of the filters that are on is. @param {Bounds} bounds */
+export const activeFiltersAt = (bounds) => tellPlace("bakers.activeFiltersAt", bounds, 16);
 const zoom = () => Number(settings().zoom ?? 1);
 
-/** The place below the button; none before the first pointer move, or the first at another zoom.
- *  @returns {{ x: number, y: number } | null} */
-function filterAt() {
-  const at = /** @type {{ x: number, y: number, zoom: number } | undefined} */ (
-    shared("bakers.filterAt")
-  );
-  return at && at.zoom === zoom() ? { x: at.x, y: at.y } : null;
+/** The place below a button; none before the first pointer move, or the first at another zoom.
+ *  @param {string} key @returns {{ at?: { x: number, y: number } }} */
+function placeOf(key) {
+  const at = /** @type {{ x: number, y: number, zoom: number } | undefined} */ (shared(key));
+  return at && at.zoom === zoom() ? { at: { x: at.x, y: at.y } } : {};
 }
 
 /** Opens the tree's filter below its button, also by key; it gives the tree the keyboard back. While its
- *  place is not known, Herdr chooses one. */
-export function openFilter() {
-  const at = filterAt();
-  treeOverlay(openRoute("ticket.filter", {}, at ? { at } : {}));
+ *  place is not known, Herdr chooses one. With a kind it starts with its values, where the filters that
+ *  are on stood. @param {import("../presenter/filter.js").Kind} [kind] */
+export function openFilter(kind) {
+  const place = placeOf(kind ? "bakers.activeFiltersAt" : "bakers.filterAt");
+  treeOverlay(openRoute("ticket.filter", kind ? { kind } : {}, place));
+}
+
+/** Opens the filters that are on below their button; nothing while none is. */
+export function openActiveFilters() {
+  if (!activeText(currentFilter(), getStore().user)) return;
+  treeOverlay(openRoute("ticket.active-filters", {}, placeOf("bakers.activeFiltersAt")));
 }
 
 export const filter = {
@@ -66,11 +80,27 @@ export const filter = {
   },
 };
 
+export const active = {
+  label: "Active filters...",
+  run() {
+    showTree();
+    openActiveFilters();
+  },
+};
+
 /** The filter's My runs at once; it has no key. */
 export const myRuns = {
   label: "My runs on or off",
   run() {
     setFilter({ myRuns: !currentFilter().myRuns });
+    showTree();
+  },
+};
+
+export const pinned = {
+  label: "Pinned projects only, on or off",
+  run() {
+    setPinnedOnly(!pinnedOnly());
     showTree();
   },
 };
