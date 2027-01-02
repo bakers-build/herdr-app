@@ -179,6 +179,7 @@ test("the store sees the runs of each ticket as the include gave them", async ()
       runtime: null,
       runner: "c1",
       machine: null,
+      error_bytes: null,
     },
   ]);
   expect(getStore().byId("SHOP-41")?.run?.uuid).toBe("r1");
@@ -586,7 +587,7 @@ test("a ticket whose run changed comes with its active runs, and the ended ones 
   const [a1, a3] = ["a1", "a3"].map((id) => tickets.find((t: any) => t.id === id));
   expect(a1.runs.map((r: any) => [r.uuid, r.owner])).toEqual([["r2", "u-me"]]);
   expect([...ended]).toEqual([
-    ["a1", [{ uuid: "r1", state: "done", closed: true, ended_at: iso(190) }]],
+    ["a1", [{ uuid: "r1", state: "done", closed: true, ended_at: iso(190), error_bytes: 0 }]],
   ]);
   expect(a3).toMatchObject({ closed: true, labels: ["idea"], type: "bug", runs: [] });
   expect(newest).toEqual({ tickets: S + 300, runs: S + 200 });

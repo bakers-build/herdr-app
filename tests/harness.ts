@@ -128,6 +128,8 @@ const retained = new Map<unknown, { owner: string; released: boolean }>();
 // mounted view to its copy, so `{ owner: view }` names that copy.
 const copyOf = new WeakMap<object, string>();
 const retired = new Set<string>();
+/** Whether a mounted view draws now: Herdr refuses to make a ScrollHandle then. */
+let drawing = false;
 /** The props of each named copy; the default copy's are env.props. */
 const propsOf = new Map<string, any>();
 /** Counts the resets: a task of an earlier test is over. */
@@ -320,11 +322,14 @@ mock.module("gpui-base", () => ({
   h_flex: () => el("h_flex"),
   v_flex: () => el("v_flex"),
   ScrollHandle: {
-    new: () => ({
-      scroll_to_item: (index: number) => void env.scrolls.push(index),
-      offset: () => ({ x: 0, y: 0 }),
-      release: () => true,
-    }),
+    new: () => {
+      if (drawing) throw new Error("ScrollHandle.new() cannot run during render");
+      return {
+        scroll_to_item: (index: number) => void env.scrolls.push(index),
+        offset: () => ({ x: 0, y: 0 }),
+        release: () => true,
+      };
+    },
   },
   Scrollbar: { vertical: (id: string) => el("Scrollbar", id) },
   InputState: { new: (o?: any) => new InputStub(o) },
@@ -556,6 +561,16 @@ export function mount(View: any, props: any = env.props): any {
   const view = new View(props);
   copyOf.set(view, live);
   view.init?.(props, cx());
+  const render = view.render;
+  if (render)
+    view.render = (...args: any[]) => {
+      drawing = true;
+      try {
+        return render.apply(view, args);
+      } finally {
+        drawing = false;
+      }
+    };
   return view;
 }
 

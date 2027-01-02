@@ -20,7 +20,15 @@ test("what the server did not send of a run is null", () => {
     runtime: null,
     runner: null,
     machine: null,
+    error_bytes: null,
   });
+});
+
+test("the size of a run's error log: a number, 0 when the server has none, null when it was not read", () => {
+  const size = (o: object) => toRun({ id: "r1", state: "failed", ...o }).error_bytes;
+  expect(size({ error_log_bytes: 21 })).toBe(21);
+  expect(size({ error_log_bytes: null })).toBe(0);
+  expect(size({})).toBeNull();
 });
 
 test("the newest of two active runs is the one going on, in both orders; an expired one never", () => {

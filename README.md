@@ -137,7 +137,11 @@ beside it, half and half:
   above the run too.
   Shells belong to their ticket and come back with it. When the run ends they keep running unseen and return
   with the next run; Close or their own exit ends them. Without a live run the tab lists the earlier runs; a
-  click on one shows its result, agent, start, end and duration.
+  click on one shows its result, agent, start, end and duration, and below them its error log, if it has one. The
+  newest run is unfolded by itself when it failed. Of a long log the last 200 lines (at most 16,000 characters) show,
+  and a line above them says so; *Copy* takes the whole log, without color codes. The log is read when the run is
+  unfolded; if that fails, *Retry* stands there. Only an admin, the runner's owner and whoever may edit the ticket
+  may read it: everybody else sees that they may not.
 - **Properties:** its fields, its run and its code; a click on a value that can be chosen opens its picker.
 - **Comments:** all of them, by their first line; a click opens the whole text.
 

@@ -7,11 +7,11 @@
  * acme-api, acme-shop and customer-portal-frontend. `-- threads` adds what the board "Projekt, Runs" does
  * not have yet: the executor of the user's runner in acme-shop, its threads, which before are another
  * person's, the conversation, and two ended threads. `-- states`, after it, gives three more tickets of acme-shop a run, one of them only
- * claimed. `-- done` ends every run of a ticket on the user's runner in acme-shop. Prints the project and a ticket, or the main thread and the other running one. What the statistics count of this month is of this month also on its
+ * claimed. `-- done` ends every run of a ticket on the user's runner in acme-shop. `-- failed` gives SHOP-60 two runs that failed, the newest with a long error log. Prints the project and a ticket, or the main thread and the other running one. What the statistics count of this month is of this month also on its
  * first day.
  */
 
-$step = $extra[0] ?? throw new \RuntimeException('No step: runs, threads, states or done.');
+$step = $extra[0] ?? throw new \RuntimeException('No step: runs, threads, states, done or failed.');
 $etm = \Drupal::entityTypeManager();
 $now = \Drupal::time()->getRequestTime();
 $first = function (string $type, array $by) use ($etm) {
@@ -108,6 +108,40 @@ if ($step === 'states') {
     ], 'ticket')->uuid();
   }
   print json_encode($runs) . "\n";
+  return;
+}
+
+if ($step === 'failed') {
+  \Drupal::service('account_switcher')->switchTo($one('user', ['name' => 'Pascal Glass']));
+  $runner = $one('bb_conductor', ['conductor_id' => 'cw-macbook-acme-shop']);
+  $project = $one('bb_project', ['name' => 'acme-shop']);
+  $ticket = $one('bb_ticket', ['project_id' => $project->id(), 'number' => 60]);
+  $steps = array_map(fn ($n) => "\e[2m[setup]\e[0m step $n of 340 done\r\n", range(1, 340));
+  $log = implode('', $steps)
+    . "\e[33mwarning:\e[0m the cache could not be restored from https://cache.acme.example/" . str_repeat('4f1c9a7be2d0', 24) . ".tar.gz\r\n\r\n"
+    . "\e[31mError:\e[0m the search index could not be started\r\n"
+    . "    at startIndex (/work/acme-shop/tools/search/start.ts:41:11)\r\n"
+    . "    at setup (/work/acme-shop/tools/setup.ts:18:3)\r\n\r\n"
+    . "The run ended before its agent began: exit code 1\r\n";
+  foreach ([[7200, NULL], [900, $log]] as [$ago, $text]) {
+    $run = $create('bb_run', [
+      'ticket_id' => $ticket->id(),
+      'conductor_id' => $runner->id(),
+      'state' => 'failed',
+      'state_at_start' => $ticket->get('state')->value,
+      'agent' => 'claude',
+      'started_at' => $now - $ago,
+      'created' => $now - $ago,
+      'closed' => TRUE,
+      'closed_date' => $now - $ago + 95,
+      'runtime' => 'host',
+    ], 'ticket');
+    if ($text) {
+      $file = \Drupal::service(\Drupal\bb_core\RunLog\RunLogStore::class)->write($run, $text, 'error_log');
+      $run->set('error_log_file', $file)->set('error_log_bytes', strlen($text))->save();
+    }
+  }
+  print json_encode(['run' => $run->uuid()]) . "\n";
   return;
 }
 

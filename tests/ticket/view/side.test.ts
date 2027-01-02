@@ -362,6 +362,7 @@ const withRuns = (runs: any[]) => ({
 test("without a live run Run lists the earlier runs, newest first; a click unfolds one", async () => {
   const w = await ticketWindow("SHOP-56", withRuns(ENDED));
   const side = () => w.side("ticket.runs");
+  click(find(side(), "run-r8")); // it failed, so it is unfolded by itself
   expect(texts(find(side(), "runs"))).toEqual([
     "Run 2 · working · 2h",
     "failed",

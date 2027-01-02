@@ -576,3 +576,69 @@ test("the version is read once for all requests, and again only for a token afte
     expect(cliCalls("--version").length).toBe(2);
   }
 });
+
+const PATH = "_bakers-api/log/1";
+const plain = (status: number, text = "") => ({
+  status,
+  ok: status < 400,
+  json: async () => JSON.parse(text),
+  text: async () => text,
+});
+
+test("readText reads plain text below the server's address, with the token and the CLI's version", async () => {
+  cliWithToken();
+  const seen: any[] = [];
+  env.fetch = async (_url, opts) => {
+    seen.push(opts.headers);
+    return plain(200, "one\ntwo\n");
+  };
+  expect(await api.readText(PATH)).toBe("one\ntwo\n");
+  expect(fetched()).toEqual([`https://bakers.test/${PATH}`]);
+  expect(seen[0]).toEqual({ Authorization: "Bearer abc", Accept: "text/plain" });
+});
+
+test("readText gives an empty text for 204", async () => {
+  cliWithToken();
+  env.fetch = async () => plain(204);
+  expect(await api.readText(PATH)).toBe("");
+});
+
+test("readText asks for one new token after a 401, and fails after a second one", async () => {
+  cliWithToken([TOKEN, { ...TOKEN, token: "new" }, { ...TOKEN, token: "newer" }]);
+  env.fetch = async (_url, opts) =>
+    opts.headers.Authorization === "Bearer new" ? plain(200, "text") : plain(401);
+  expect(await api.readText(PATH)).toBe("text");
+  expect(fetched()).toHaveLength(2);
+  env.fetch = async () => plain(401);
+  const e: any = await api.readText(PATH).catch((x: any) => x);
+  expect(e.code).toBe(401);
+  expect(fetched()).toHaveLength(4);
+});
+
+test("a CLI that answers without a token is asked twice, not without end", async () => {
+  cliWithToken([{ ...TOKEN, token: undefined }]);
+  env.fetch = async () => {
+    if (fetched().length > 5) throw new Error("it goes on");
+    return plain(401);
+  };
+  const e: any = await api.readText(PATH).catch((x: any) => x);
+  expect([e.code, fetched().length]).toEqual([401, 2]);
+});
+
+test("readText tells the status of a refusal and nothing of its body; a dead line is offline", async () => {
+  cliWithToken();
+  env.fetch = async () => plain(403, '{"errors":[{"detail":"a secret"}]}');
+  const refused: any = await api.readText(PATH).catch((x: any) => x);
+  expect([refused.code, refused.message]).toEqual([403, `HTTP 403: ${PATH}`]);
+  env.fetch = async () => {
+    throw new Error("down");
+  };
+  const offline: any = await api.readText(PATH).catch((x: any) => x);
+  expect(offline.offline).toBe(true);
+});
+
+test("readText gives null without a request where the CLI hands out no token", async () => {
+  env.exec = async () => ({ code: 1, stdout: "", stderr: "unknown command 'auth'" });
+  expect(await api.readText(PATH)).toBeNull();
+  expect(fetched()).toEqual([]);
+});
