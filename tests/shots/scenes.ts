@@ -762,21 +762,11 @@ export const SCENES: Scene[] = [
       );
     },
   },
-  {
-    name: "sidebar-rail",
-    title: "The sidebar as a rail: Herdr's two buttons at its foot, without the refresh",
-    only: REFRESH,
-    async show(w) {
-      w.do("layout.resize", { id: "sidebar", px: 44 });
-      await Bun.sleep(1500);
-    },
-  },
   // Near the end: no scene before it has this ticket's tab.
   {
     name: "run-failed",
     title: "A ticket whose newest run failed, its error log",
     async show(w) {
-      w.do("layout.resize", { id: "sidebar", px: 280 }); // the scene before made it a rail
       w.seed("failed");
       w.key("Escape"); // the tree's search
       await openTicket(w, "SHOP-60");
@@ -794,6 +784,16 @@ export const SCENES: Scene[] = [
       await openTicketAt(w, "API-12", "properties");
       await Bun.sleep(2200); // a width is taken for the user's once its command has landed
       await w.drag(857, 500, 1140);
+    },
+  },
+  // The last: as a rail the sidebar has no tree for a scene after it.
+  {
+    name: "sidebar-rail",
+    title: "The sidebar as a rail: Herdr's two buttons at its foot, without the refresh",
+    only: REFRESH,
+    async show(w) {
+      w.do("layout.resize", { id: "sidebar", px: 44 });
+      await Bun.sleep(1500);
     },
   },
 ];
