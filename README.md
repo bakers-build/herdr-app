@@ -63,10 +63,16 @@ nothing: a folded project shows how many of its tickets match, and what you fold
 open in the middle stays. Enter in the search opens the first match. Up and Down go to a row while the field
 keeps the keyboard; then Left and Right fold, until you type again or press Enter.
 
-*Refresh* in cmd-K and the key `R` read everything again. You rarely need it. The app reads what changed when a runner on this computer wrote to bakers, when a run's
-or a thread's terminal starts, ends or stops working, also on a connected machine, and after your own changes. No ticket, run,
-comment or thread is read on a timer. What someone changes on the web shows with the next of these, or after Refresh; so does what was
-deleted. On a bakers server without the list of changes a deleted ticket or thread goes only with Refresh.
+**Refresh.** The foot of the left column, beside *This computer* and the gear, says how long ago everything was read: `1m ago`.
+A click there reads everything again, and so do cmd-shift-R from anywhere, also from a terminal, *Refresh* in cmd-K, and `R` in the tree and in a
+project. While that is under way the icon turns and another click does nothing. `offline` means that bakers was not
+reached: a click tries again. The tooltip says it in full.
+
+You rarely need it. The app reads what changed when a runner on this computer wrote to bakers, when a run's
+or a thread's terminal starts, ends or stops working, also on a connected machine, after your own changes, and when you
+come back to the Herdr window, at most once in 10 seconds. No ticket, run,
+comment or thread is read on a timer. So what someone changes on the web shows when you return from the browser; so does what was
+deleted. What belongs to a project itself, such as its description and its figures, comes when you open it or with Refresh. On a bakers server without the list of changes a deleted ticket or thread goes only with Refresh.
 
 ## Your active runs
 
@@ -339,11 +345,12 @@ Good to know:
 | cmd-shift-T | Shows the open ticket or project; when it is in front, hides or shows its sidebar |
 | cmd-shift-O | Go to ticket |
 | cmd-shift-N | New ticket |
+| cmd-shift-R | Refresh: reads everything again, also with the keyboard in a terminal |
 | cmd-K | Actions of the ticket in front, the bakers commands, and Herdr's spaces and their tabs |
 | Tree | Up/Down open the row above or below in the dashed tab, Right unfolds and Left folds a project (from a ticket, Left goes to its project), Enter keeps the tab, `/` search (there Left and Right fold once Up or Down went to a row), Esc clears it, F filter (Up/Down, Enter or Right goes in, Left back, Esc closes), shift-F the filters that are on (Delete takes one away, Enter opens its values), M only the tickets with your active runs in this project, or all, N new ticket, R refresh |
 | Active runs (once clicked into) | Up/Down select a run, Enter opens its terminal in the overlay |
 | Overlay with a terminal | Esc closes it; *Send Esc* in its bar sends Esc to the agent |
-| Project (once clicked into) | R reads the project again, D next tab (Conversation, Overview), A its Actions |
+| Project (once clicked into) | R refresh, D next tab (Conversation, Overview), A its Actions |
 | Tab Threads (once clicked into) | Up/Down move through headings and rows, Enter opens or closes a group or opens the thread's terminal, Left closes and Right opens a group, `.` opens the thread's menu, and the project's keys |
 | Ticket (once clicked into) | T next tab (Run, Properties, Comments), D next tab of its text (Description, Plan, Summary, Testing), A its Actions, G shows the agent and focuses its run, E Edit... (estimate, parent, type, recipe), X Cancel ticket..., F Freeze... or Unfreeze..., Y copies the identifier, R moves the run. Restart runs... is in Actions and cmd-K |
 | Tab Properties (once clicked into) | Up/Down move through what can be changed or opened, Enter opens it; in the estimate Enter saves and Esc drops what was typed; and the ticket's keys |

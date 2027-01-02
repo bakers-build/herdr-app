@@ -32,6 +32,17 @@ Tried in a real window (`tests/e2e/layout.e2e.test.ts`).
 | The terminal of an overlay with a `layout` gets the keyboard only when that overlay opens, not when one above it closes; a second overlay with the same terminal, opened before the first closed, does not get it either | The mod closes such an overlay as soon as another one opens (K19) |
 | `handle.is_focused()` also answers in another copy's call. Once the copy that made the handle closed, it throws `this focus handle has been released` | `core/keyboard.js` asks every view when an overlay opens, and forgets one that throws (K18) |
 
+## The sidebar's foot and the window (Herdr 0.1.21)
+
+Tried in a real window on Linux on 2027-01-02.
+
+| Fact | Used for |
+|---|---|
+| `sidebar-footer` shows the mod `sheet-side` (`part: "foot"`), 32 px high; older layouts have `workspace-chrome` there. Beside a block of 76 px it is whole in a sidebar of 280 px, beside 96 px "This computer" is cut | `footer-row` in `scripts/layout.js` |
+| It stacks its two buttons by the sidebar's width, not by its own: in the rail (44 px) a block beside it covers them | `shell/foot.js` hides ours there |
+| `window()?.active` tells each change of focus within 500 ms; it is null without a window. Not tried on macOS | `core/back.js` |
+| `cmd-shift-r` is bound neither in the macOS nor in the Linux keys; bound to a mod's command it arrives from a terminal too, and `ctrl-r` still reaches the shell | the key of the refresh |
+
 ## Machines (Herdr 0.1.21, herdr-core 0.1.23)
 
 Read in Herdr's `defaults/mods/machine-add/main.js` and `src/mod_files.rs`; `hc` tried against a local
