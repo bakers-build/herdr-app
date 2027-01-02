@@ -71,7 +71,8 @@ A click on a row, or Up, Down and Enter once you clicked into the list, opens th
 overlay, ready to type into. What is in the middle stays as it is. A run whose terminal cannot be opened here says
 why in its row, for example *The run is on vps, which Herdr is not connected to*.
 
-**In such an overlay Esc closes it**, and the run goes on; the keyboard goes back to where it was. To send Esc to the
+**In such an overlay Esc closes it**, and the run goes on; the keyboard goes back to where it was. It also closes as soon
+as you open something else, such as cmd-K or a tab. To send Esc to the
 agent, press *Send Esc* in the overlay's bar. In the tab *Run* and in Herdr's own tabs Esc goes to
 the agent as ever. Esc closes every other overlay of the mod too, the top one first.
 
