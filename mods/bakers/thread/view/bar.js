@@ -16,9 +16,9 @@ export default class ThreadBar {
 
   /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
-    const { thread, terminal, overlay } = props();
+    const { thread, overlay } = props();
     this.overlay = overlay;
-    this.address = terminal ?? threadTerminal(thread)?.address ?? null;
+    this.address = threadTerminal(thread)?.address ?? null;
     holdEscape(cx, overlay);
   }
 

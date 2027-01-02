@@ -32,7 +32,7 @@ import {
   giveBack,
   terminalsOnScreen,
 } from "./keyboard.js";
-import { closeTerminals } from "./overlays.js";
+import { closeTerminal } from "./overlays.js";
 import { all } from "./registry.js";
 import { signal } from "./signal.js";
 
@@ -243,7 +243,7 @@ export function syncAreas(now = Date.now()) {
 
 /** Gives a terminal of an area the keyboard as soon as it shows. @param {string} terminal */
 export function focusTerminal(terminal) {
-  closeTerminals();
+  closeTerminal();
   awaitTerminal(terminal, Date.now());
   failed.clear();
   syncAreas();

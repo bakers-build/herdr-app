@@ -14,6 +14,7 @@ import {
   objectShown,
   terminalsShown,
 } from "./keyboard.js";
+import { terminalOpen } from "./overlays.js";
 import { get } from "./registry.js";
 import { share } from "./signal.js";
 
@@ -115,7 +116,17 @@ export function showDetail(kind, { keyboard = true } = {}) {
 
 /** Shows Herdr's tabs and gives the active one the keyboard. */
 export function showTerminals() {
-  if (!show(TERMINALS)) return;
+  if (show(TERMINALS)) giveTab();
+}
+
+/** The same for a tab that is chosen next: Herdr tells no change when it is the active one already. */
+export function bringTerminals() {
+  if (isDetail()) showTerminals();
+  else giveTab();
+}
+
+/** Gives Herdr's active tab the keyboard. */
+function giveTab() {
   const { tab } = look();
   const mine = panes().filter((p) => p.tab === tab);
   const pane = mine.find((p) => p.focused) ?? mine[0];
@@ -169,7 +180,7 @@ export function followTerminals(now = Date.now()) {
     return;
   }
   if (!before && isDetail()) giveBack(objectInFront()); // Herdr gives it to the hidden terminal
-  if (!before || front() === TERMINALS) return;
+  if (!before || (front() === TERMINALS && !terminalOpen())) return;
   if (before.space === seen.space && before.tab === seen.tab) return;
   const there = spaces().some((s) => s.tabs.some((t) => t.id === before.tab));
   if (!before.tab || there) {

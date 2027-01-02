@@ -985,6 +985,117 @@ describe.skipIf(!ON)("the tree layout", () => {
       run("terminal.kill", { terminal });
       await shows("the ended run to go", seeded.map(row));
     }, 60_000);
+
+    /** A run opened large from the list, over Herdr's tabs "other" and "under", of which "under" is shown, or
+     *  over a ticket. */
+    async function largeFromList(name: string, front: "terminals" | "ticket") {
+      const agent = recorder(`${name}-run`);
+      const terminal = starts(seeded[0], agent.argv);
+      const other = recorder(`${name}-other`);
+      const under = recorder(`${name}-under`);
+      if (front === "terminals")
+        for (const [tab, program] of [["other", other] as const, ["under", under] as const]) {
+          run("tab.new", { name: `${name}-${tab}`, argv: program.argv });
+          await program.ready();
+        }
+      else await openTicket(tickets.find((t) => t !== seeded[0].ticket) ?? "");
+      await inFront(front === "terminals" ? "main" : "detail-ticket");
+      await agent.ready();
+      await press(row(seeded[0]));
+      await until("the overlay", () => overlays().includes("layout"));
+      await Bun.sleep(1200);
+      return { agent, terminal, other, under };
+    }
+
+    // What comes to the front of Herdr's tabs takes the run's overlay with it, and has the keyboard.
+    const TABS: [string, (name: string) => Promise<unknown>][] = [
+      [
+        "another tab chosen in cmd-K",
+        async (name) => {
+          await opens(() => run("bakers.actions"));
+          type(`${name}-other`);
+          await Bun.sleep(600);
+          xdotool("key", "Return");
+        },
+      ],
+      [
+        "the shown tab chosen in cmd-K",
+        async (name) => {
+          await opens(() => run("bakers.actions"));
+          type(`${name}-under`);
+          await Bun.sleep(600);
+          xdotool("key", "Return");
+        },
+      ],
+      ["another tab shown by Herdr", async () => run("tab.prev")],
+    ];
+    test.each(TABS)(
+      "%s over a run's overlay closes it, with the terminals in front",
+      async (what, choose) => {
+        const name = `t${createHash("md5").update(what).digest("hex").slice(0, 6)}`;
+        const { agent, other, under } = await largeFromList(name, "terminals");
+        await choose(name);
+        await until("no overlay", () => !overlays().some((o) => o !== "toast"));
+        await Bun.sleep(900);
+        expect(overlays()).not.toContain("layout");
+        type("xy");
+        const shown = what.startsWith("the shown") ? under : other;
+        await until("the text typed in the tab", () => shown.typed() === "xy");
+        expect(agent.typed()).toBe("");
+      },
+      60_000,
+    );
+
+    test("a tab opened over a run's overlay, with the terminals in front, takes the keyboard", async () => {
+      const { agent, under } = await largeFromList("opened", "terminals");
+      const fresh = recorder("opened-fresh");
+      run("tab.new", { name: "opened-fresh", argv: fresh.argv });
+      await until("the overlay to close", () => !overlays().includes("layout"));
+      await fresh.ready();
+      await Bun.sleep(900);
+      type("xy");
+      await until("the text typed in the new tab", () => fresh.typed() === "xy");
+      expect(agent.typed() + under.typed()).toBe("");
+    }, 60_000);
+
+    test.each(["terminals", "ticket"] as const)(
+      "a run's overlay keeps the keyboard when the tab below it ends, with the %s in front",
+      async (front) => {
+        const ends = recorder(`gone-${front}`);
+        run("tab.new", { name: `gone-${front}`, argv: ends.argv });
+        await ends.ready();
+        const tab = (cli("ls").json?.spaces ?? [])
+          .flatMap((s: any) => s.tabs)
+          .find((t: any) => t.name === `gone-${front}`);
+        const agent = recorder(`stays-${front}`);
+        starts(seeded[0], agent.argv);
+        if (front === "ticket") await openTicket(tickets.find((t) => t !== seeded[0].ticket) ?? "");
+        await agent.ready();
+        await press(row(seeded[0]));
+        await until("the overlay", () => overlays().includes("layout"));
+        await Bun.sleep(1200);
+        run("tab.close", { id: tab.id, confirmed: true });
+        await Bun.sleep(1500);
+        type("ab");
+        await until("the text typed in the overlay", () => agent.typed() === "ab");
+        xdotool("key", "Escape");
+        await until("the overlay to close", () => !overlays().includes("layout"));
+        await Bun.sleep(700);
+        expect(agent.typed()).toBe("ab");
+      },
+      60_000,
+    );
+
+    test("the tree asked for over a run's overlay closes it and has the keyboard", async () => {
+      const { agent } = await largeFromList("to-tree", "ticket");
+      run("bakers.tickets");
+      await until("the overlay to close", () => !overlays().includes("layout"));
+      await Bun.sleep(900);
+      const before = readShared(win.home)["bakers.selected"];
+      xdotool("key", "Down");
+      await until("another row", () => readShared(win.home)["bakers.selected"] !== before);
+      expect(agent.typed()).toBe("");
+    }, 60_000);
   });
 
   test("a ticket opens half and half, a project with a narrower panel; dragged widths stay", async () => {
@@ -1364,8 +1475,6 @@ describe.skipIf(!ON)("the tree layout", () => {
     );
   }, 60_000);
 
-  /** How many overlays with a terminal are open. */
-  const larges = () => overlays().filter((o) => o === "layout").length;
   /** A run's terminal large over the ticket's text, and what `over` does there with it. */
   async function overLarge(
     name: string,
@@ -1393,19 +1502,11 @@ describe.skipIf(!ON)("the tree layout", () => {
       run("terminal.kill", { terminal });
     }
   }
-  /** The overlay with the terminal is on top again: it takes typing, one Esc closes it, and the ticket's text
-   *  has the keyboard. */
-  async function largeGoesOn(agent: ReturnType<typeof recorder>) {
-    await Bun.sleep(900);
-    expect(larges()).toBe(1);
-    const had = agent.typed();
-    type("cd");
-    await until("the text typed after the upper overlay", () => agent.typed() === `${had}cd`);
-    xdotool("key", "Escape");
-    await until("the overlay to close", () => larges() === 0);
-    await Bun.sleep(900);
+  /** The run's overlay is gone, and its terminal has heard nothing. */
+  async function largeGone(agent: ReturnType<typeof recorder>) {
+    expect(overlays()).not.toContain("layout");
     await ticketHears();
-    expect(agent.typed()).toBe(`${had}cd`);
+    expect(agent.typed()).toBe("");
   }
 
   // Every overlay of the mod that opens over one with a terminal: by its key, or chosen in cmd-K.
@@ -1430,40 +1531,32 @@ describe.skipIf(!ON)("the tree layout", () => {
     ],
   ];
   test.each(OVER)(
-    "Esc closes %s over a run's overlay, then the run's",
+    "%s closes a run's overlay it opens over, and after Esc the ticket has the keyboard",
     async (name, how, escapes) => {
       await overLarge(`over-${name.replaceAll(/\W/g, "-")}`, async (agent) => {
         await opens(how);
+        expect(overlays()).not.toContain("layout");
         for (let left = escapes - 1; left >= 0; left--) await leaves(left && 1);
-        await largeGoesOn(agent);
+        if (name !== "the filter") return largeGone(agent);
+        xdotool("key", "Down"); // it is the tree's, as without a run
+        await until("another row", () => readShared(win.home)["bakers.selected"] !== tickets[0]);
+        expect(agent.typed()).toBe("");
       });
     },
     60_000,
   );
 
-  test("Esc closes a menu over a form over a run's overlay, each in turn", async () => {
-    await overLarge("over-two", async (agent) => {
-      await opens(() => run("bakers.new"));
-      await opens(() => run("bakers.menu"));
-      await leaves(1);
-      await leaves(0);
-      await largeGoesOn(agent);
-    });
-  }, 60_000);
-
-  test("Esc closes a run's overlay over a run's overlay, each in turn", async () => {
+  test("Large chosen in cmd-K over a run's overlay opens it once; one Esc leaves none", async () => {
     await overLarge("over-large", async (agent) => {
-      run("bakers.actions");
-      await until("the palette", () => open() === 1);
-      await Bun.sleep(900);
-      type("large");
-      await Bun.sleep(300);
-      xdotool("key", "Return");
-      await until("two overlays", () => larges() === 2);
-      await Bun.sleep(1200);
+      await large();
+      expect(overlays().filter((o) => o === "layout")).toHaveLength(1);
+      type("ab");
+      await until("the text typed in it", () => agent.typed() === "ab");
       xdotool("key", "Escape");
-      await until("the upper one to close", () => larges() === 1);
-      await largeGoesOn(agent);
+      await until("no overlay", () => !overlays().includes("layout"));
+      await Bun.sleep(900);
+      await ticketHears();
+      expect(agent.typed()).toBe("ab");
     });
   }, 60_000);
 
@@ -1482,16 +1575,19 @@ describe.skipIf(!ON)("the tree layout", () => {
     });
   }, 60_000);
 
-  test("Execute from cmd-K over a run's overlay leaves it open, and the shell stands behind it", async () => {
-    await overLarge("over-execute", async (agent) => {
-      await opens(() => run("bakers.actions"));
-      type("execute");
-      await Bun.sleep(300);
-      xdotool("key", "Return");
-      await until("the shell", () => terminalsIn(win.home, "run-stack").length === 2);
-      const shell = terminalsIn(win.home, "run-stack").at(-1);
-      await largeGoesOn(agent);
-      run("terminal.kill", { terminal: shell });
+  test("a run's overlay keeps the keyboard when the side below it is hidden and shown", async () => {
+    await overLarge("over-side", async (agent) => {
+      for (const hidden of [true, false]) {
+        run("bakers.panel");
+        await until("the side to change", () => isHidden(win.home, "panel") === hidden);
+        await Bun.sleep(700);
+      }
+      type("cd");
+      await until("the text typed in the overlay", () => agent.typed() === "cd");
+      xdotool("key", "Escape");
+      await until("the overlay to close", () => !overlays().includes("layout"));
+      await Bun.sleep(700);
+      expect(agent.typed()).toBe("cd");
     });
   }, 60_000);
 

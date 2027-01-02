@@ -3,7 +3,7 @@
 // keyboard, and after an overlay Herdr gives it to nobody, so it has to be given. The others only report
 // what happened: core/front.js what is shown, core/areas.js which terminals are on screen,
 // core/overlays.js which overlay closed and how. Some of it gives the keyboard at once (K7 to K16; at K17 Herdr does), the
-// rest is decided on a tick (K1 to K6, K18 and K19).
+// rest is decided on a tick (K1 to K6, K18).
 //
 // The mod's own views take it themselves (ui/keyboard.js), as `bakers.keyboard` tells them.
 import { focused, layout, panes, run, setShared, shared, spaces } from "herdr";
@@ -11,9 +11,10 @@ import { onScreen, treeShown } from "./herdr.js";
 import {
   closedByKey,
   closedUntold,
-  closeTerminals,
+  closeTerminal,
   overlayOpen,
-  raiseTerminal,
+  pressedPast,
+  terminalOpen,
   terminalOpened,
 } from "./overlays.js";
 import { share } from "./signal.js";
@@ -25,8 +26,8 @@ import { share } from "./signal.js";
  * next: who had the keyboard, or is to have it, under an overlay: "object" the tree or the detail,
  * "nobody" when something else is to have it, such as the object's terminal.
  * due: it must be given, also without an overlay having closed. over: the overlay that belongs to the
- * tree, and what stood when it opened. large: the overlay with a terminal; to: what had
- * the keyboard before it.
+ * tree, and what stood when it opened. large: the overlay with a terminal, its id null
+ * once another one opened in its place; to: what had the keyboard before it.
  * @typedef {Standing & { id: string | null, to: Give }} Large
  * @typedef {{ next: "object" | "nobody", due: boolean, over: (Standing & { id: string | null }) | null, large: Large | null }} Keyboard
  */
@@ -73,7 +74,7 @@ function giveAfter(large, look) {
 
 /** @param {Keyboard} state @param {Look} look @returns {Give} */
 function giveTo({ next, due, over, large }, look) {
-  if (large && look.closed !== null && look.closed === large.id) {
+  if (large && look.closed !== null && (large.id ?? look.closed) === look.closed) {
     const after = giveAfter(large, look);
     if (after !== undefined) return after;
   }
@@ -96,7 +97,7 @@ export function decide(state, look) {
       next: "object",
       due: false,
       over: gone(state.over) ? null : state.over,
-      large: gone(state.large) ? null : state.large,
+      large: gone(state.large) || state.large?.id === null ? null : state.large,
     },
     give: giveTo(state, look),
   };
@@ -114,8 +115,10 @@ export function standing() {
   };
 }
 
-/** The terminal block of the layout, not a pane of a tab, that has the keyboard. */
+/** The terminal block of the layout, not a pane of a tab, that has the keyboard. Herdr tells an overlay's
+ *  terminal the same way, though it may stand in the layout too. */
 export function focusedBlock() {
+  if (terminalOpen()) return null;
   const f = focused();
   return f && f.pane == null ? (f.terminal ?? null) : null;
 }
@@ -133,7 +136,11 @@ const ask = (by) => share("bakers.keyboard", { by, at: Date.now() });
 export const giveObject = () => ask(treeShown() ? "tree" : "detail");
 
 /** The tree was asked for and is shown (K10). */
-export const giveTree = () => ask("tree");
+export function giveTree() {
+  if (state.large) state = { ...state, large: { ...state.large, to: "tree" } }; // not what had it before
+  closeTerminal();
+  ask("tree");
+}
 
 /** Has a pane or a terminal of the layout that is on screen take the keyboard (K9, K15, K18).
  *  @param {{ pane: string } | { terminal: string }} target */
@@ -192,7 +199,7 @@ function forget() {
 export function objectShown({ keyboard }) {
   forget();
   state.next = !keyboard && overlayOpen() ? "nobody" : "object";
-  closeTerminals();
+  closeTerminal();
   if (keyboard) giveObject();
   else share("bakers.keyboard", null);
 }
@@ -200,7 +207,7 @@ export function objectShown({ keyboard }) {
 /** Herdr's terminals came to the front; `pane` is the active tab's (K9). @param {string | null} pane */
 export function terminalsShown(pane) {
   forget();
-  closeTerminals();
+  closeTerminal();
   share("bakers.keyboard", null);
   if (pane) focusPane({ pane });
 }
@@ -210,7 +217,7 @@ export function terminalsShown(pane) {
  *  @param {string | null} id */
 export function treeOverlay(id) {
   const { tab, panes } = standing();
-  state = { ...state, over: { id, tab, panes } };
+  state = { ...state, over: { id, tab, panes }, large: null };
 }
 
 /** A view of the mod that can have the keyboard, for K18. @param {Taker} by @param {Holder} holder */
@@ -230,9 +237,15 @@ function holderNow() {
 }
 
 /** An overlay of the mod is about to open: what has the keyboard may get it back (K18). One that comes
- *  from another overlay counts from before the first. */
+ *  from another overlay counts from before the first. One with a terminal gives way to it (K19). */
 export function overlayOpens() {
-  if (overlayOpen() || closedUntold()) return;
+  if (terminalOpen() && state.large) {
+    pressedPast(/** @type {string} */ (state.large.id)); // no key closed it
+    state = { ...state, large: { ...state.large, id: null } };
+  }
+  const first = !overlayOpen() && !closedUntold();
+  closeTerminal();
+  if (!first) return;
   const terminal = focusedBlock();
   before = holderNow() ?? (terminal ? { terminal } : null);
 }
@@ -244,11 +257,10 @@ function shows(to) {
   return holders.get(to)?.shown() ?? false;
 }
 
-/** An overlay with a terminal opened (K18). @param {string} id
- *  @param {() => string} again opens it anew (K19) */
-export function terminalOverlay(id, again) {
+/** An overlay with a terminal opened (K18). @param {string} id */
+export function terminalOverlay(id) {
   const { tab, panes } = standing();
-  terminalOpened(id, again);
+  terminalOpened(id);
   state = { ...state, large: { id, to: before, tab, panes } };
 }
 
@@ -260,11 +272,9 @@ function give(to) {
   else ask(to);
 }
 
-/** A tick: what the rules K1 to K6, K18 and K19 say.
+/** A tick: what the rules K1 to K6 and K18 say.
  *  @param {string | null} kind the object in front, null for Herdr's terminals */
 export function tick(kind) {
-  const raised = raiseTerminal(); // K19
-  if (raised && state.large) state = { ...state, large: { ...state.large, id: raised } };
   const open = overlayOpen();
   const r = decide(state, {
     ...standing(),

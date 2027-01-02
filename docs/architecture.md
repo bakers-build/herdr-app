@@ -296,8 +296,8 @@ openRoute(route, params = {}, extra = {})
 `openTerminal(route, params, terminal)` is the second way: a dialog with a layout of its own, the
 route's view as a 40 px bar and the live terminal below it. A press beside it does not close it, so the bar
 offers Close. Closing it never ends the terminal. Who had the keyboard before it has it again after (K18).
-When an overlay above it closes, it is opened anew in its place (K19). It closes when an object, Herdr's terminals or
-a terminal beside the object is brought to the front, such as a ticket chosen in cmd-K.
+It closes as soon as another overlay of the mod opens (K19), or when an object, one of Herdr's tabs, a terminal beside the
+object or the tree is brought to the front. So there is one at most, and nothing ever lies above it.
 
 **Esc in it.** Herdr binds Esc for its own overlays in the key context `Overlay`, which an overlay with a layout does not
 have: its terminal would get the key. So the bar's view calls `holdEscape` when it starts and `releaseEscape` when it
@@ -439,24 +439,24 @@ At once, when it happens, also while an overlay is open:
 
 | Rule | What happens | Who gets it |
 |---|---|---|
-| K7 | an object is shown | the object; an overlay with a terminal closes, also at K8, K9 and when the mod asks for a terminal (K11) |
+| K7 | an object is shown | the object; an overlay with a terminal closes, also at K8, K9, K10 and when the mod asks for a terminal (K11) |
 | K8 | an object is shown for its terminal | nobody; an older wish is dropped, `next` is "nobody" under an overlay |
-| K9 | Herdr's terminals are shown | the active tab's pane |
+| K9 | Herdr's terminals are shown; or, under an overlay with a terminal, another tab of theirs | the active tab's pane |
 | K10 | the tree is asked for | the tree |
 | K11 | a terminal is asked for | that terminal once it is on screen, within 5 s; what a closed overlay left, or was due, gives way to it |
 | K12 | the terminal that has it is covered: by another terminal, or by none | the other one (K11); without one it is due (K4) |
 | K13 | the awaited terminal is refused by Herdr; or the mod starts with an object in front | it is due (K4); a refusal of others changes nothing |
-| K14 | the terminal of the sidebar that has it is hidden, by another tab or with the side | the object |
+| K14 | the terminal of the sidebar that has it is hidden, by another tab or with the side | the object; not while an overlay with a terminal is open, whose terminal may be the same one |
 | K15 | with an object in front, the active tab is gone and Herdr gave the keyboard to another pane | the terminal beside the detail that had it, else the object |
 | K16 | 600 ms after an overlay opened | the overlay, unless it closed, a tab or pane was opened or chosen since, or (menus and dialogs, not the palette) it was pressed in |
 | K17 | a terminal is opened in an overlay of its own | that terminal, by Herdr itself: the mod asks for nothing, as `pane.focus` refuses a terminal that stands only there and a toast would say so |
 
-On the tick too, K19 before all others and K18 before K2 to K6:
+For an overlay with a terminal, K18 on the tick, before K2 to K6, and K19 at once:
 
 | Rule | When | Who gets it |
 |---|---|---|
 | K18 | an overlay with a terminal closed, by Esc, by Close or with its terminal | nobody while a terminal is awaited, or when a tab or pane was opened or chosen since; the view of the mod or the terminal beside the detail that had it before the overlay, and before the palette it was chosen in, while that is on screen; else K4 to K6 |
-| K19 | an overlay above one with a terminal closed, and that one is on top again | its terminal: the overlay is closed and opened anew, as Herdr gives such a terminal the keyboard only when its overlay opens, and only when the old one closed before |
+| K19 | another overlay opens while one with a terminal is open | the new one; that with the terminal closes, as Herdr gives its terminal the keyboard only when it opens. Once the new one closed by a key, K18 applies as if it were that one; after the tree's filter K2 |
 
 An object or Herdr's terminals shown meanwhile end K18: then K7 or K9 has given it.
 

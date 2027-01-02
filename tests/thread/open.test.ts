@@ -135,19 +135,6 @@ test("the bar's overlay holds Esc for as long as it is open", async () => {
   expect(bound()).toEqual(["overlay.close", "terminal.send_key:escape"]);
 });
 
-test("a bar opened anew keeps the terminal it had, also when the thread has another one", async () => {
-  env.terminals = [terminalOf("a")];
-  await read([thread("a")]);
-  const view = mount(await load("bakers/main.js"), {
-    view: "thread.bar",
-    thread: "a",
-    terminal: "t1",
-    overlay: "overlay-9",
-  });
-  click(find(view.render(), "thread-escape"));
-  expect(runs()).toEqual([["terminal.send_key", { keys: "escape", terminal: "t1" }]]);
-});
-
 test("Close closes the overlay and nothing else: the thread and its terminal go on", async () => {
   const view = await bar();
   click(find(view.render(), "thread-close"));

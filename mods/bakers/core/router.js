@@ -36,33 +36,31 @@ export function openRoute(route, params = {}, extra = {}) {
 export function openTerminal(route, params, terminal) {
   if (!get("route", route)) return null;
   overlayOpens();
-  const open = (/** @type {Record<string, unknown>} */ more = {}) =>
-    openOverlay({
-      kind: "dialog",
-      modal: true,
-      width: 0.8,
-      height: 0.8,
-      layout: {
-        id: "terminal-overlay",
-        type: "column",
-        children: [
-          {
-            id: "terminal-overlay-bar",
-            type: "block",
-            size: { px: 40 },
-            resizable: false,
-            content: { mod: "bakers", props: { view: route, ...params, ...more } },
-          },
-          {
-            id: "terminal-overlay-terminal",
-            type: "block",
-            size: { weight: 1 },
-            content: { terminal },
-          },
-        ],
-      },
-    });
-  const id = open(); // Herdr gives the terminal the keyboard itself (K17)
-  terminalOverlay(id, () => open({ terminal }));
+  const id = openOverlay({
+    kind: "dialog",
+    modal: true,
+    width: 0.8,
+    height: 0.8,
+    layout: {
+      id: "terminal-overlay",
+      type: "column",
+      children: [
+        {
+          id: "terminal-overlay-bar",
+          type: "block",
+          size: { px: 40 },
+          resizable: false,
+          content: { mod: "bakers", props: { view: route, ...params } },
+        },
+        {
+          id: "terminal-overlay-terminal",
+          type: "block",
+          size: { weight: 1 },
+          content: { terminal },
+        },
+      ],
+    },
+  });
+  terminalOverlay(id); // Herdr gives the terminal the keyboard itself (K17)
   return id;
 }
