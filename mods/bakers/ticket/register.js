@@ -219,6 +219,7 @@ export function register() {
   define("action", "ticket.classify", { run: classify });
   define("action", "ticket.labels", { run: labels });
   define("action", "ticket.refresh", { run: commands.refreshAll }); // what offers Retry
+  define("action", "refresh.all", { run: commands.refreshAll }); // R in the open project
   define("action", "ticket.showAgent", { run: (/** @type {string} */ id) => showAgent(id) });
   define("action", "ticket.openRun", { run: (/** @type {string} */ id) => openRun(id) });
   define("action", "ticket.openActiveRun", {

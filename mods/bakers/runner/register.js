@@ -9,7 +9,7 @@ import { spaceRows, whyNoRows } from "./checkout.js";
 import { showSpace } from "./operations/space.js";
 import { openSpacesRow, startRows } from "./presenter/palette.js";
 import { forgetWatches, signalTask } from "./signal.js";
-import { enqueue, load, requestLoad, serveJobs, serveRequested } from "./store.js";
+import { enqueue, load, reads, serveJobs, serveRequested } from "./store.js";
 import Spaces from "./view/spaces.js";
 
 export function register() {
@@ -31,7 +31,7 @@ export function register() {
     empty: (/** @type {string} */ uuid) => whyNoRows(uuid) ?? "",
     controls: true,
   });
-  define("project.refresh", "runners", { run: requestLoad }); // R in the open project
+  define("reads", "runner", reads); // a full read brings them too
   define("palette.rows", "runner.spaces", { rows: openSpacesRow });
   define("palette.rows", "runner.start", { rows: startRows });
   define("action", "runner.start", {

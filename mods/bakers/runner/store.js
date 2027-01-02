@@ -129,6 +129,22 @@ export function requestLoad() {
   requested = true;
 }
 
+/** What a Refresh reads here: the runners and the machines, by the window task. It does not wait for them:
+ *  their failure is theirs to tell. @type {import("../core/stale.js").Reads} */
+export const reads = {
+  id: "runner",
+  types: ["runners"],
+  onScreen: () => true,
+  stale() {},
+  async read({ full }) {
+    if (full) requestLoad();
+  },
+  drop() {},
+  behind: () => [],
+  async one() {},
+  failed() {},
+};
+
 /** The window task: loads when asked, and ends a load that has not answered for 30 s. */
 export async function serveRequested() {
   if (started !== null && Date.now() - started >= LOAD_TIMEOUT_MS) {

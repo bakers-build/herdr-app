@@ -7,6 +7,7 @@ import { openRoute } from "../../core/router.js";
 import { showTree } from "../../core/front.js";
 import { treeOverlay } from "../../core/keyboard.js";
 import { toggleSide } from "../../core/side.js";
+import { refreshing } from "../../core/stale.js";
 import { pinnedOnly, setPinnedOnly } from "../../project/state.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { currentFilter, setFilter } from "../filter.js";
@@ -105,9 +106,13 @@ export const pinned = {
   },
 };
 
-/** Reads everything again, as R in the tree does; nothing while that is under way. */
+/** Whether everything is being read, or is about to be: the first load or a full read. */
+const reading = () => getStore().loading || refreshing();
+
+/** Reads everything again: the click on the refresh, its key, its row in cmd-K and R in a project; nothing
+ *  while that is under way. */
 export function refreshAll() {
-  if (!getStore().loading) requestRefresh();
+  if (!reading()) requestRefresh();
 }
 export const refresh = { label: "Refresh", run: refreshAll };
 
