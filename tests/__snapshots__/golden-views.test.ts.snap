@@ -1941,7 +1941,7 @@ exports[`ticket.tree folded, then unfolded with the pointer on a project 1`] = `
       "Filter"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
   h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
-    h_flex flex_1() gap(6) items_center() min_w(0)
+    h_flex flex_1() gap(6) id("tree-projects-title") items_center() min_w(0) tooltip("Projects")
       div min_w(0) truncate()
         "Projects"
       div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
@@ -2004,7 +2004,7 @@ exports[`ticket.tree folded, then unfolded with the pointer on a project 2`] = `
       "Filter"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
   h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
-    h_flex flex_1() gap(6) items_center() min_w(0)
+    h_flex flex_1() gap(6) id("tree-projects-title") items_center() min_w(0) tooltip("Projects")
       div min_w(0) truncate()
         "Projects"
       div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
@@ -2089,7 +2089,7 @@ exports[`ticket.tree: the cursor on a ticket, then on a project, whose arrows fo
       "Filter"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
   h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
-    h_flex flex_1() gap(6) items_center() min_w(0)
+    h_flex flex_1() gap(6) id("tree-projects-title") items_center() min_w(0) tooltip("Projects")
       div min_w(0) truncate()
         "Projects"
       div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
@@ -2172,7 +2172,7 @@ exports[`ticket.tree: the cursor on a ticket, then on a project, whose arrows fo
       "Filter"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
   h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
-    h_flex flex_1() gap(6) items_center() min_w(0)
+    h_flex flex_1() gap(6) id("tree-projects-title") items_center() min_w(0) tooltip("Projects")
       div min_w(0) truncate()
         "Projects"
       div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
@@ -2257,7 +2257,7 @@ exports[`ticket.tree: the search has the keyboard and finds one, then none 1`] =
       "Filter"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
   h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
-    h_flex flex_1() gap(6) items_center() min_w(0)
+    h_flex flex_1() gap(6) id("tree-projects-title") items_center() min_w(0) tooltip("Projects")
       div min_w(0) truncate()
         "Projects"
       div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
@@ -2290,7 +2290,7 @@ exports[`ticket.tree: the search has the keyboard and finds one, then none 2`] =
       "Filter"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
   h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
-    h_flex flex_1() gap(6) items_center() min_w(0)
+    h_flex flex_1() gap(6) id("tree-projects-title") items_center() min_w(0) tooltip("Projects")
       div min_w(0) truncate()
         "Projects"
       div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
@@ -2312,7 +2312,7 @@ exports[`ticket.tree with the filter on 1`] = `
       "Filter"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
   h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
-    h_flex flex_1() gap(6) items_center() min_w(0)
+    h_flex flex_1() gap(6) id("tree-projects-title") items_center() min_w(0) tooltip("Projects")
       div min_w(0) truncate()
         "Projects"
       div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
@@ -2337,7 +2337,7 @@ exports[`ticket.tree: closed tickets with more to come 1`] = `
       "Filter"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
   h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
-    h_flex flex_1() gap(6) items_center() min_w(0)
+    h_flex flex_1() gap(6) id("tree-projects-title") items_center() min_w(0) tooltip("Projects")
       div min_w(0) truncate()
         "Projects"
       div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
@@ -2375,7 +2375,7 @@ exports[`ticket.tree while it loads, without a ticket, and after a failed read 1
       "Filter"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
   h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
-    h_flex flex_1() gap(6) items_center() min_w(0)
+    h_flex flex_1() gap(6) id("tree-projects-title") items_center() min_w(0) tooltip("Projects")
       div min_w(0) truncate()
         "Projects"
     h_flex accessibility_label("Show only pinned projects") cursor_pointer() flex_none() hover{bg("hover")} id("tree-pinned") items_center() justify_center() on_click("[fn]") rounded(7) size(26) tooltip("Show only pinned projects")
@@ -2395,7 +2395,7 @@ exports[`ticket.tree while it loads, without a ticket, and after a failed read 2
       "Filter"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
   h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
-    h_flex flex_1() gap(6) items_center() min_w(0)
+    h_flex flex_1() gap(6) id("tree-projects-title") items_center() min_w(0) tooltip("Projects")
       div min_w(0) truncate()
         "Projects"
       div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
@@ -2417,7 +2417,7 @@ exports[`ticket.tree while it loads, without a ticket, and after a failed read 3
       "Filter"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
   h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
-    h_flex flex_1() gap(6) items_center() min_w(0)
+    h_flex flex_1() gap(6) id("tree-projects-title") items_center() min_w(0) tooltip("Projects")
       div min_w(0) truncate()
         "Projects"
       div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)

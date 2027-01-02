@@ -1053,3 +1053,35 @@ test("a new ticket stands on top after a signal, without a full read", async () 
   await flush();
   expect(rows(copy)).toEqual(["p2", "p1", "SHOP-8", "SHOP-1", "SHOP-2"]);
 });
+
+test("the row's title, which a narrow column cuts, is whole in a tooltip; the rest of the row keeps its size", async () => {
+  env.shared["bakers.pins"] = ["p1"];
+  env.shared["bakers.pinnedOnly"] = true;
+  env.shared["bakers.filter"] = { ...DEFAULT, type: "bug" };
+  const copy = await tree();
+  const named = () => find(copy.render(), "tree-projects-title");
+  expect(named().calls.tooltip).toEqual(["Pinned projects"]);
+  expect(named().nodes[0].calls.truncate).toBeDefined();
+  expect(texts(named())).toEqual(["Pinned projects", "1"]);
+  for (const id of ["tree-active", "tree-pinned"])
+    expect(find(copy.render(), id).calls.flex_none).toBeDefined();
+  click(find(copy.render(), "tree-pinned"));
+  expect(named().calls.tooltip).toEqual(["Projects"]);
+});
+
+test("M under Other hides a ticket without a run of mine and brings it back", async () => {
+  env.shared["bakers.unfolded"] = ["other"];
+  const at = (n: number) => new Date(NOW - n).toISOString();
+  const copy = await tree({
+    tickets: [
+      { ...TICKETS[0], project: "gone", created: at(0) },
+      { ...TICKETS[1], project: "gone", created: at(1000) },
+    ],
+  });
+  expect(rows(copy)).toEqual(["other", "SHOP-1", "SHOP-2"]);
+  click(find(copy.render(), "row-SHOP-1"));
+  key(copy.render(), "m");
+  expect(rows(copy)).toEqual(["other", "SHOP-2"]);
+  key(copy.render(), "m");
+  expect(rows(copy)).toEqual(["other", "SHOP-1", "SHOP-2"]);
+});

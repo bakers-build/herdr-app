@@ -319,3 +319,14 @@ test("Other is no project: it is never counted, and the switch hides it", () => 
   expect(all.projects).toBe(2);
   expect(short({ more: { records, ...PINNED } })).toEqual(["▸ shop 2"]);
 });
+
+test("Recently closed lists a project's tickets also with its dot on, which has none of them", () => {
+  const records = [ticket("SHOP-9", "p1", "done"), ticket("SHOP-8", "p1", "cancelled")];
+  const o = { filter: { states: ["closed"] }, unfolded: ["p1"] };
+  expect(short({ ...o, more: { records, onlyMine: ["p1"] } })).toEqual([
+    "▾ shop 2",
+    "SHOP-9",
+    "SHOP-8",
+  ]);
+  expect(numbers({ ...o, more: { records, onlyMine: ["p1"] } })).toEqual([["p1", 2, null, false]]);
+});

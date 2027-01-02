@@ -34,15 +34,11 @@ test("what a click on the dot does, in words", () => {
 test("the badge has the open tickets and, when there are, those with a run; none at 0", () => {
   expect(projectRow({ name: "acme-shop", open: 6, running: 2 })).toEqual({
     initials: "AS",
-    badge: { open: "6", running: "2", title: "6 open tickets, 2 active runs" },
+    badge: { open: "6", running: "2" },
   });
   expect(projectRow({ name: "acme-api", open: 1, running: null }).badge).toEqual({
     open: "1",
     running: null,
-    title: "1 open ticket",
   });
-  expect(projectRow({ name: "a", open: 1, running: 1 }).badge.title).toBe(
-    "1 open ticket, 1 active run",
-  );
   expect(projectRow({ name: "a", open: 0, running: null }).badge).toBe(null);
 });

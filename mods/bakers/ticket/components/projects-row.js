@@ -77,10 +77,13 @@ export const projectsRow = ({ title, count: n, filters, pinned, onPinned }) =>
     .text_color(tokens().muted)
     .child(
       h_flex()
+        .id("tree-projects-title")
         .flex_1()
         .min_w(0)
         .gap(space.inline_sm)
         .items_center()
+        // at the number too: a narrow column may leave nothing of the title
+        .tooltip(title)
         .child(div().min_w(0).truncate().child(title))
         .children(n === null ? [] : [count(n)]),
     )

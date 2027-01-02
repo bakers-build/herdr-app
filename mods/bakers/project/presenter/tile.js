@@ -9,28 +9,18 @@ export function initials(name) {
   return two.slice(0, 2).toUpperCase();
 }
 
-/** @param {number} n @param {string} what */
-const some = (n, what) => `${n} ${what}${n === 1 ? "" : "s"}`;
-
 /**
  * @param {{ name: string, open: number, running: number | null }} o open: its tickets; running: those of
  *   them with an active run of the user, null without a dot
- * @returns {{ initials: string, badge: { open: string, running: string | null, title: string } | null }}
+ * @returns {{ initials: string, badge: { open: string, running: string | null } | null }}
  */
-export function projectRow({ name, open, running }) {
-  const title = [some(open, "open ticket"), ...(running ? [some(running, "active run")] : [])];
-  return {
-    initials: initials(name),
-    badge:
-      open || running !== null
-        ? {
-            open: String(open),
-            running: running === null ? null : String(running),
-            title: title.join(", "),
-          }
-        : null,
-  };
-}
+export const projectRow = ({ name, open, running }) => ({
+  initials: initials(name),
+  badge:
+    open || running !== null
+      ? { open: String(open), running: running === null ? null : String(running) }
+      : null,
+});
 
 /** What a click on the dot does. @param {{ running: number | null, mine: boolean }} o mine: whether it is on */
 export function dotText({ running, mine }) {

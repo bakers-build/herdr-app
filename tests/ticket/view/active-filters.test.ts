@@ -15,6 +15,9 @@ beforeEach(() => {
   activeSpace();
 });
 
+/** Its own name: one that an earlier test file left open closes in these too. */
+const OWN = "overlay-active-filters";
+
 async function open(filter: any) {
   env.shared["bakers.filter"] = { ...DEFAULT_FILTER, ...filter };
   env.shared["bakers.activeFiltersAt"] = { x: 144, y: 136, zoom: 1 };
@@ -28,7 +31,7 @@ async function open(filter: any) {
   await projects.loadChoices();
   const copy = mount(await load("bakers/main.js"), {
     view: "ticket.active-filters",
-    overlay: "overlay-7",
+    overlay: OWN,
   });
   await flush();
   copy.render();
@@ -36,7 +39,7 @@ async function open(filter: any) {
   return copy;
 }
 const lines = (copy: any) => copy.inner.items().map((i: any) => [i.label, i.value]);
-const closed = () => env.calls.filter((c) => c.fn === "closeOverlay").length;
+const closed = () => env.calls.filter((c) => c.fn === "closeOverlay" && c.args[0] === OWN).length;
 const filter = () => env.shared["bakers.filter"];
 
 test("each kind that is on with its value, by name, then Clear all", async () => {

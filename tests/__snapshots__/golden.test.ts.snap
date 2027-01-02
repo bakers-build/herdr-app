@@ -2561,12 +2561,22 @@ exports[`golden: ticket.tree 1`] = `
                 6,
               ],
             ],
+            "id": [
+              [
+                "tree-projects-title",
+              ],
+            ],
             "items_center": [
               [],
             ],
             "min_w": [
               [
                 0,
+              ],
+            ],
+            "tooltip": [
+              [
+                "Projects",
               ],
             ],
           },

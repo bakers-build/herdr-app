@@ -122,7 +122,7 @@ export function treeRows({
     // found by its name alone it lists what it does without the search
     const shown = hits.length ? hits : all.filter((r) => filter.type || r.type !== EPIC);
     const open = unfolded.includes(uuid);
-    const on = onlyMine.includes(uuid);
+    const on = !closed && onlyMine.includes(uuid); // a closed ticket has no active run
     const mine = shown.filter((r) => onMyRunner(r, user));
     /** @type {ProjectRow} */
     const project = {

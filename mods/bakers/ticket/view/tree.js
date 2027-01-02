@@ -320,7 +320,10 @@ export default class Tree {
   from(rows) {
     const at = this.at(rows);
     if (at >= 0 || !this.cursor?.startsWith("ticket|")) return at;
-    const project = getStore().byId(this.cursor.slice("ticket|".length))?.project;
+    const ticket = getStore().byId(this.cursor.slice("ticket|".length));
+    if (!ticket) return -1;
+    const known = projectChoices().some((p) => p.uuid === ticket.project);
+    const project = known ? ticket.project : OTHER;
     return rows.findIndex((r) => r.kind === "project" && r.uuid === project);
   }
 
