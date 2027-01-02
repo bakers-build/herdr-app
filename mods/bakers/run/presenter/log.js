@@ -1,4 +1,5 @@
 // run/presenter/log: what the part "Error log" of a run says: the end of the text, or why there is none.
+// After a failed read the text read before stays below the failure.
 
 /** @type {Record<import("../store.js").Phase, string>} */
 const WORDS = {
@@ -16,9 +17,10 @@ const WORDS = {
  *  @param {import("../store.js").Log | null} log what is known of it @returns {LogPart} */
 export function logPart(there, log) {
   const phase = there === "none" ? there : (log?.phase ?? "reading");
-  if (phase === "failed") return { note: null, lines: null, failure: WORDS.failed };
-  if (!log || phase !== "text") return { note: WORDS[phase], lines: null, failure: null };
+  const failure = phase === "failed" ? WORDS.failed : null;
+  if (!log?.text || (phase !== "text" && !failure))
+    return { note: failure ? null : WORDS[phase], lines: null, failure };
   const { lines, cut } = log.end;
   const note = cut && `The end of the log: ${cut}. Copy takes all of it.`;
-  return { note, lines, failure: null };
+  return { note, lines, failure };
 }

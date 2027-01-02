@@ -171,6 +171,26 @@ test("a failed read says so, whatever went wrong; Retry reads again", async () =
   }
 });
 
+test("a failed read stands above the text read before, which can still be copied", async () => {
+  let answer = () => log();
+  const going = { state: "running", ended_at: null, closed: false };
+  const w = await open([run("r2", 30, going)], { r2: () => answer() });
+  await w.fold("r2");
+  answer = () => plainText(500);
+  await w.fold("r2");
+  await w.fold("r2");
+  expect(w.part("r2")).toEqual([
+    "Error log",
+    "Copy",
+    "The error log could not be read.",
+    "Retry",
+    "Error: the made-up worktree is missing",
+    "  at start",
+  ]);
+  click(findText(w.side(), "Copy"));
+  expect(env.calls.find((c) => c.fn === "clipboard")?.args).toEqual([TEXT]);
+});
+
 test("a read without an answer fails after 30 s", async () => {
   const w = await open([run("r2", 120)], { r2: () => new Promise(() => {}) });
   setSystemTime(new Date(NOW + 30_000));

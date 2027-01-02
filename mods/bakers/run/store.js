@@ -14,7 +14,7 @@ const DEADLINE_MS = 30_000;
 /** @typedef {{ phase: Phase, text: string, end: import("./log.js").End, active: boolean,
  *   began: number | null }} Log
  *   end: what is drawn of the text; active: the run went on when it was read; began: when the read under
- *   way began, null without one: a text read before stays meanwhile */
+ *   way began, null without one: a text read before stays meanwhile, and when that read fails */
 
 /** @type {string | null} the ticket whose logs these are */
 let ticket = null;
@@ -62,12 +62,12 @@ function found(raw) {
 export function readLog(run, { again = false } = {}) {
   const before = logs.get(run.uuid);
   if (before && !due(before, run, again)) return;
+  const kept = before?.text && ["text", "failed"].includes(before.phase) ? before : null;
   /** @type {Log} */
   const own = {
-    phase: "reading",
-    text: "",
-    end: { lines: [], cut: null },
-    ...(before?.phase === "text" ? before : {}),
+    phase: kept ? "text" : "reading",
+    text: kept?.text ?? "",
+    end: kept?.end ?? { lines: [], cut: null },
     active: isActiveRun(run),
     began: Date.now(),
   };

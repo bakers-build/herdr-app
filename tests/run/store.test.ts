@@ -71,6 +71,18 @@ test("a run that goes on is read again when asked and once it has ended; its tex
   expect(fetched()).toHaveLength(3);
 });
 
+test("a failed read keeps the text read before, also while it is read once more", async () => {
+  await read(going);
+  env.fetch = async () => answer(500);
+  await read(going, { again: true });
+  const kept = { text: "Error: no\n", end: { lines: ["Error: no"], cut: null } };
+  expect(store.logOf("r1")).toMatchObject({ phase: "failed", ...kept });
+  store.readLog(going, { again: true });
+  expect(store.logOf("r1")).toMatchObject({ phase: "text", ...kept });
+  await flush(5);
+  expect(phase()).toBe("failed");
+});
+
 test("no log, no access and a failure are told apart; only asking again reads after a failure", async () => {
   env.fetch = async () => answer(204);
   await read(ended);
