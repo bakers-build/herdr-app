@@ -9,14 +9,14 @@ const at = (name: string) => `.on_window_mouse_move(probe(${name}))`;
 export const PATCHES: Record<string, [string, string][]> = {
   "ticket/view/follower.js": [[".id(id)", at("id")]],
   "project/view/context.js": [
-    ['.id("project-panel")', at('"project-panel"')],
     // which period the figures on screen are of
     [
-      "const failure = projectFailure(project, uuid);",
+      "const failure = projectFailure(project, uuid, { inset: true });",
       ` setShared("${PROBE}-figures", figures.data?.period ?? null);`,
     ],
   ],
-  "project/view/overview.js": [['.id("project-period")', at('"project-period"')]],
+  "ui/components/panel.js": [[".id(id)", at("id")]],
+  "project/components/figures.js": [['.id("project-period")', at('"project-period"')]],
   // the row says in its name which button it has
   "runner/view/spaces.js": [
     ['.id("spaces")', at('"spaces"')],
