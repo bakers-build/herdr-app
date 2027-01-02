@@ -26,7 +26,7 @@ Every choice here is a call of the planner.
 
 Tried in the plan run, in a VM of this project without the kit: with the files of such an image on `PATH`, all eight parts of `bun run check` exit 0 (2133 pass, 0 fail; the 114 skipped are the contract and window tests, which skip outside their own jobs). The CLI's own `resolveKits` accepts the descriptor.
 
-**When it takes effect.** The runner reads kits from the project's checkout: after the merge, an updated checkout and a runner restart. Then every VM made without a kit is replaced, which loses its database and uncommitted work. Who restarts picks the moment. After a later change of the kit, VMs made with the old one are refused until each is removed by hand.
+**When it takes effect.** The runner reads kits from the project's checkout: after the merge, once the checkout is updated; the runner then restarts itself (`restart_on_change`, on by default). Then every VM made without a kit is replaced, which loses its database and uncommitted work. Who updates the checkout picks the moment. After a later change of the kit, VMs made with the old one are refused until each is removed by hand.
 
 **Not part of it:** window tests, screenshots and their container; the three tests; bakers itself; prose and old plans that name a Bun version.
 
