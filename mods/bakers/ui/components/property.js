@@ -4,6 +4,8 @@
 // read. What stands below it is a save's outcome or a hint.
 import { div, svg } from "gpui-kit";
 import { h_flex, Input, v_flex } from "gpui-base";
+import { pill } from "./pill.js";
+import { plainMono } from "./text.js";
 import { icons, radius, row, space, tokens, type } from "../theme.js";
 
 /** @typedef {"select" | "typed" | "chips" | "plain"} Look */
@@ -41,6 +43,37 @@ export const part = (title) =>
     .pb(space.inline_xs)
     .map(type.item_title)
     .child(title);
+
+/** Another object among a row's values, on a line of its own: what names it, its title, cut where the line ends, and
+ *  its state. One without a name cannot be opened.
+ *  @param {{ id: string, name: string | null, title: string, state: string | null, muted: boolean, on: boolean,
+ *   onClick: (() => void) | null }} o on: the keyboard is on it */
+export function relatedLine({ id, name, title, state, muted, on, onClick }) {
+  const t = tokens();
+  return h_flex()
+    .id(`related-${id}`)
+    .w_full()
+    .min_w(0)
+    .min_h(row.control)
+    .border_l(1) // its text stands where a framed value's does
+    .border_color(t.surface)
+    .px(space.inline)
+    .gap(space.inline)
+    .items_center()
+    .rounded(radius.sm)
+    .when(muted || !name, (el) => el.text_color(t.muted))
+    .when(on, (el) => el.bg(t.selected))
+    .when(Boolean(onClick), (el) =>
+      el
+        .cursor_pointer()
+        .tooltip(title)
+        .hover((s) => s.bg(t.hover))
+        .on_click(() => onClick?.()),
+    )
+    .children(name ? [plainMono(name, { muted: true }).flex_none()] : [])
+    .child(div().flex_1().min_w(0).truncate().child(title))
+    .children(state ? [pill(state, { tone: state }).flex_none()] : []);
+}
 
 /** The round + after a row's values. @param {string} id @param {string} text @param {() => void} press */
 function plus(id, text, press) {

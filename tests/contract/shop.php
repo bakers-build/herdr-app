@@ -282,9 +282,10 @@ foreach ([
 // What is done: epic => the numbers of its closed tickets. Those from 53 on are also of this month.
 $ratings = [5, 4, 4, 4, 5, 4];
 $n = 0;
+$finished = [];
 foreach ([33 => [34, 35, 36], 40 => [42, 43, 44, 45, 46], 52 => [47, 53, 54, 55]] as $epic => $numbers) {
   foreach ($numbers as $number) {
-    $done = $ticket($shop, $number, "Part $number", 'done', [
+    $done = $finished[$number] = $ticket($shop, $number, "Part $number", 'done', [
       'ticket_type' => 'feature',
       'parent_id' => $epics[$epic]->id(),
       'created' => $number >= 53 ? $this_month(8 * 86400) : $past,
@@ -342,6 +343,9 @@ $cart = $ticket($shop, 59, 'Remember the cart for signed-in customers', 'review'
 $ticket($shop, 60, 'Slow search with more than 10,000 products', 'qualification', $new + [
   'ticket_type' => 'bug', 'labels' => ['search'], 'parent_id' => $epics[52]->id(),
 ]);
+// SHOP-41 is blocked by an open ticket and a done one, and blocks another.
+$checkout->set('blocked_by', [$delivery->id(), $finished[42]->id()])->save();
+$cart->set('blocked_by', [$checkout->id()])->save();
 $ticket($api, 12, 'Return delivery dates in the product resource', 'plan', ['ticket_type' => 'feature']);
 foreach (range(1, 12) as $number) {
   $open = $ticket($portal, $number, "Part $number of the portal", $number > 3 ? 'plan' : 'working', ['ticket_type' => 'feature']);

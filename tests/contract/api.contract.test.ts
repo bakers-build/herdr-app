@@ -18,6 +18,7 @@ const { env } = await import("../harness");
 const list: any = await import("../../mods/bakers/core/changes.js");
 const api: any = await import("../../mods/bakers/core/api.js");
 const tickets: any = await import("../../mods/bakers/ticket/repository.js");
+const commands: any = await import("../../mods/bakers/ticket/commands.js");
 const runLogs: any = await import("../../mods/bakers/run/repository.js");
 const projects: any = await import("../../mods/bakers/project/repository.js");
 const runners: any = await import("../../mods/bakers/runner/repository.js");
@@ -210,6 +211,45 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
     expect(byUuid.id).toBe(TICKET);
     expect(Array.isArray(byUuid.comments)).toBe(true);
     expect(typeof byUuid.type === "string" || byUuid.type === null).toBe(true);
+  });
+
+  test("a ticket names what blocks it, and the one that blocks is found to do so", async () => {
+    const mine = await tickets.readTicket(TICKET);
+    const other = (await tickets.listOpen()).find(
+      (t: any) => t.project === mine.project && t.id !== TICKET,
+    );
+    expect(other).toBeDefined();
+    const named = async () => ({
+      blockedBy: (await tickets.readTicket(TICKET)).blockedBy,
+      blocks: await tickets.readBlocks(other.id),
+    });
+    const before = await named();
+    const shown = ({ id, identifier, title, state }: any) => ({
+      uuid: id,
+      identifier,
+      title,
+      state,
+    });
+    await commands.setFields(mine.identifier, { blocked_by_add: [other.identifier] });
+    try {
+      const { blockedBy, blocks } = await named();
+      expect(blockedBy).toContainEqual(shown(other));
+      expect(blocks).toContainEqual(shown(mine));
+      expect(blocks).toHaveLength(before.blocks.length + 1);
+    } finally {
+      await commands.setFields(mine.identifier, { blocked_by_remove: [other.identifier] });
+    }
+    expect(await named()).toEqual(before);
+  });
+
+  test("an estimate is written in seconds, and 0 takes it away", async () => {
+    const { identifier, time_estimate } = await tickets.readTicket(TICKET);
+    const now = async () => (await tickets.readTicket(TICKET)).time_estimate || null;
+    await commands.setFields(identifier, { time_estimate: 23400 });
+    expect(await now()).toBe(23400);
+    await commands.setFields(identifier, { time_estimate: 0 });
+    expect(await now()).toBe(null);
+    await commands.setFields(identifier, { time_estimate: time_estimate ?? 0 });
   });
 
   test("an IN filter on identifiers finds exactly those tickets", async () => {

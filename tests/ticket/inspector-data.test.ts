@@ -24,13 +24,21 @@ test("the detail carries the uuids and names of assignee, reviewers, runner and 
     assignee_user_id: { type: "user--user", id: "usr-pat", display_name: "Pat" },
     reviewers: [{ type: "user--user", id: "usr-kim", name: "kim", display_name: "Kim" }],
     conductor_id: { type: "bb_conductor--bb_conductor", id: "c1", label: "studio" },
-    blocked_by: [{ type: "bb_ticket--bb_ticket", id: "u7", identifier: "SHOP-7", title: "Cart" }],
+    blocked_by: [
+      {
+        type: "bb_ticket--bb_ticket",
+        id: "u7",
+        identifier: "SHOP-7",
+        title: "Cart",
+        state: "plan",
+      },
+    ],
     time_logged: 5400,
   });
   expect(d.assigneeUser).toEqual({ uuid: "usr-pat", name: "Pat" });
   expect(d.reviewerUsers).toEqual([{ uuid: "usr-kim", name: "Kim" }]);
   expect(d.runner).toBe("c1");
-  expect(d.blockedBy).toEqual([{ uuid: "u7", identifier: "SHOP-7", title: "Cart" }]);
+  expect(d.blockedBy).toEqual([{ uuid: "u7", identifier: "SHOP-7", title: "Cart", state: "plan" }]);
   expect(d.time_logged).toBe(5400);
 });
 

@@ -169,6 +169,8 @@ test("how a value looks says what can be done with it: chosen, typed, added to, 
     parent_id: "select",
     time_estimate: "typed",
     time_logged: "plain",
+    blocked_by: "chips",
+    blocks: "plain",
     conductor_id: "plain",
     agent: "plain",
     recipe: "plain",
@@ -186,6 +188,7 @@ test("how a value looks says what can be done with it: chosen, typed, added to, 
     priority: why,
     labels: why,
     parent_id: why,
+    blocked_by: why,
   };
   expect(looks({ state: "done", closed: true })).toEqual(shut);
   expect(looks({ state: "working", closed: true })).toEqual({ ...shut, time_estimate: why });

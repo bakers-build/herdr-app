@@ -3,7 +3,8 @@
 // One that is chosen opens its picker; below it stands for ten seconds whether that was saved.
 import { openRoute } from "../../core/router.js";
 import { runDot } from "../../ui/components/dot.js";
-import { aside, chip, part, property } from "../../ui/components/property.js";
+import { perform } from "../../core/actions.js";
+import { aside, chip, part, property, relatedLine } from "../../ui/components/property.js";
 import { note, plainMono } from "../../ui/components/text.js";
 import { clearNote, fieldNote } from "../fields.js";
 
@@ -25,8 +26,10 @@ function saved(ticket, field) {
   return [note(n.text, n.error ? "blocked" : "muted", { id: `note-${field}` })];
 }
 
-/** @param {Row} r */
-function value(r) {
+/** @param {Row} r @param {string | null} at */
+function value(r, at) {
+  if (r.error) return [];
+  if (r.related?.length) return related(r, at);
   if (r.empty) return [String(r.value)];
   if (Array.isArray(r.value)) return r.value.map(chip);
   return [
@@ -44,23 +47,57 @@ function change(ticket, r, estimate) {
   return r.look === "typed" ? () => estimate.focus() : () => openPicker(ticket, r);
 }
 
+/** The names the keyboard has for a related ticket's line. @param {Row} r @param {{ uuid: string }} line */
+const lineKey = (r, line) => `${r.field}-${line.uuid}`;
+
+/** Opens a related ticket; null for one the reader may not see. @param {{ identifier: string | null }} line */
+const opens = ({ identifier }) =>
+  identifier ? () => void perform(["ticket.open", identifier]) : null;
+
+/** The tickets a row lists, one below the other. @param {Row} r @param {string | null} at */
+const related = (r, at) =>
+  (r.related ?? []).map((line) =>
+    relatedLine({
+      id: lineKey(r, line),
+      name: line.identifier,
+      title: line.title,
+      state: line.state,
+      muted: line.over,
+      on: lineKey(r, line) === at,
+      onClick: opens(line),
+    }),
+  );
+
 /** All of a value that its frame may cut. @param {Row} r */
 const whole = (r) =>
   r.look === "select" && !r.empty ? [r.name, r.value].filter(Boolean).join(" ") : null;
 
 /** @param {string} ticket @param {Row} r @param {Shown} o */
 const line = (ticket, r, { at, estimate }) =>
-  property(r.field, r.label, value(r), {
-    look: r.look,
+  property(r.field, r.label, value(r, at), {
+    // chips and lines have sides of their own
+    look: r.related?.length && !r.error ? "chips" : r.empty ? "plain" : r.look,
     muted: r.empty,
     tooltip: r.reason ?? whole(r),
     onClick: r.look === "select" ? change(ticket, r, estimate) : null,
     onAdd: r.look === "chips" ? change(ticket, r, estimate) : null,
     typed: r.look === "typed" ? estimate : null,
-    addLabel: "Add label",
+    addLabel: r.add,
     on: r.field === at,
-    below: [...(r.below ? [aside(r.below)] : []), ...saved(ticket, r.field)],
+    below: [
+      ...(r.error ? [note(r.error, "blocked")] : []),
+      ...(r.below ? [aside(r.below)] : []),
+      ...saved(ticket, r.field),
+    ],
   });
+
+/** What the keyboard can open or change in a row: the tickets it lists, then the row itself.
+ *  @param {string} ticket @param {Row} r @param {EstimateField} estimate */
+const openable = (ticket, r, estimate) =>
+  [
+    ...(r.related ?? []).map((line) => ({ key: lineKey(r, line), press: opens(line) })),
+    { key: r.field, press: change(ticket, r, estimate) },
+  ].flatMap(({ key, press }) => (press ? [{ key, press }] : []));
 
 /** What the keyboard goes through, each with what Enter does there; index: its place among the rows drawn.
  *  @param {string} ticket @param {Parts} parts @param {EstimateField} estimate
@@ -68,10 +105,7 @@ const line = (ticket, r, { at, estimate }) =>
 export const propertyLines = (ticket, parts, estimate) =>
   parts
     .flatMap(({ title, rows }) => [...(title ? [null] : []), ...rows])
-    .flatMap((r, index) => {
-      const press = r && change(ticket, r, estimate);
-      return press ? [{ key: r.field, index, press }] : [];
-    });
+    .flatMap((r, index) => (r ? openable(ticket, r, estimate).map((l) => ({ ...l, index })) : []));
 
 /** @typedef {{ at: string | null, estimate: EstimateField }} Shown at: the row the keyboard is on */
 

@@ -18,7 +18,8 @@ import {
   walk,
 } from "../../harness";
 
-const { publishNote }: any = await import("../../../mods/bakers/ticket/fields.js");
+const { publishNote, saveField }: any = await import("../../../mods/bakers/ticket/fields.js");
+const { findNode }: any = await import("../../../mods/bakers/core/herdr.js");
 const { share, version }: any = await import("../../../mods/bakers/core/signal.js");
 
 beforeEach(() => {
@@ -333,7 +334,7 @@ test("after a save the field says Saved; a refused save shows the server's words
   expect(find(copy.render(), "note-priority")).toBeUndefined();
 });
 
-test("Blocked by has no row: a refused save says why in a message, a good one nothing", async () => {
+test("Blocked by: a refused save says why in a message where its row is not on screen, a good one nothing", async () => {
   const notes = () => env.calls.filter((c) => c.fn === "notify").map((c: any) => c.args[0]);
   const bad = await picker(
     { field: "blocked_by", base: [] },
@@ -589,4 +590,14 @@ test("while the panel draws from the list's row, no property can be picked or ed
   release();
   await flush();
   expect(find(copy.render(), "value-priority").calls.on_click).toBeDefined();
+});
+
+test("Blocked by: on screen its row says why a save was refused, and no message does", async () => {
+  const copy = await panel({ bakers_ticket_update: new Error("No such ticket.") });
+  findNode(env.layout, "center").active = "detail-ticket";
+  env.shared["bakers.sideTab"] = { ticket: "properties" };
+  await saveField("SHOP-41", "blocked_by", [], { add: ["SHOP-56"] });
+  await flush();
+  expect(texts(find(copy.render(), "note-blocked_by"))).toEqual(["No such ticket."]);
+  expect(env.calls.filter((c) => c.fn === "notify")).toEqual([]);
 });

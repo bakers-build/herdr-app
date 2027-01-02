@@ -4,14 +4,14 @@
 // placementDrift; every difference is named in README.md under "## Terminal deviations".
 // No drawing, no reads.
 
-/** The panel's regions, each in screen order. properties, run, code: the rows
- *  of the three parts of the tab Properties (presenter/properties.js draws from these); side: the tabs beside the
+/** The panel's regions, each in screen order. properties, relations, run, code: the rows
+ *  of the parts of the tab Properties (presenter/properties.js draws from these); side: the tabs beside the
  *  ticket; tabs: those of its text that the web has as tabs too; testing: what the tab Testing holds;
  *  actions: ticketActions (operations/actions.js) in its order; edit: the fields of the Edit... dialog (form/edit.js ticketEditForm). */
 export const PANEL_PLACEMENT = {
   canvas: ["Description", "Acceptance criteria", "Summary"],
   documents: ["Plan"],
-  inspector: ["Properties", "Run", "Code"],
+  inspector: ["Properties", "Relations", "Run", "Code"],
   properties: [
     "assignee_user_id",
     "reviewers",
@@ -22,6 +22,7 @@ export const PANEL_PLACEMENT = {
     "time_estimate",
     "time_logged",
   ],
+  relations: ["blocked_by", "blocks"],
   run: ["conductor_id", "agent", "recipe", "frozen"],
   code: ["branch_name", "base_branch"],
   side: ["Run", "Properties", "Comments"],

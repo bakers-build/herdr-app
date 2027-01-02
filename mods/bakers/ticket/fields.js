@@ -7,6 +7,7 @@
 // reloads the panel. No drawing.
 import { notify, shared } from "herdr";
 import { classify } from "../core/errors.js";
+import { tabShows } from "../core/side.js";
 import { share } from "../core/signal.js";
 import * as commands from "./commands.js";
 import { byName, noValues } from "./filter.js";
@@ -195,8 +196,8 @@ export async function saveField(ticket, field, base, change) {
     outcome = "error";
     publishNote(ticket, field, classify(e)?.message ?? String(e), true);
   }
-  // no row shows its note
-  if (field === "blocked_by" && outcome !== "saved")
+  // its row may not be on screen: cmd-K changes it too
+  if (field === "blocked_by" && outcome !== "saved" && !tabShows("ticket", "properties"))
     notify({
       title: `${ticket}: Blocked by was not saved`,
       body: lastNote(ticket)?.text,

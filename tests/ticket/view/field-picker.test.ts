@@ -38,6 +38,10 @@ const LABELS = {
   base: ["Question", "checkout"],
 };
 
+/** The reads of a ticket itself, without the search for what it blocks. */
+const ticketReads = () =>
+  fetched().filter((u) => u.includes("/bb_ticket/bb_ticket") && !u.includes("blocked_by.id"));
+
 beforeEach(() => {
   reset();
   resetMod();
@@ -116,7 +120,7 @@ test("a label added in the picker re-reads its ticket, so the list and the panel
   expect(writes()).toEqual([["bakers_ticket_update", { ticket: "SHOP-41", labels_add: ["auto"] }]]);
   env.calls.length = 0;
   await store.serveRequested(); // as the window task does
-  const reads = fetched().filter((u) => u.includes("/bb_ticket/bb_ticket"));
+  const reads = ticketReads();
   expect(reads).toHaveLength(1);
   expect(reads[0]).toContain("/bb_ticket/bb_ticket/u41?");
   // the panel reloads when the ticket's content changed (ticket/view/context.js check)
@@ -318,7 +322,7 @@ const removeLabels = (a: any) => {
   shop41.labels = shop41.labels.filter((l: string) => !a.labels_remove.includes(l));
   return {};
 };
-const ticketRequests = () => fetched().filter((u) => u.includes("/bb_ticket/bb_ticket")).length;
+const ticketRequests = () => ticketReads().length;
 
 test("a label toggled in a popup closed before the write answers is written and read once", async () => {
   const { overlay, list, panel, close } = await overlayInWindow(LABELS, removeLabels);

@@ -381,7 +381,6 @@ missing here or no longer true):
 - `inspector:reviews` — the inspector has no Reviews group: a review is read under Comments
 - `inspector:ticket-overview-sidebar` — the web's addon slot; the mod draws no addons
 - `inspector:billing` — the mod does not read billing
-- `inspector:relations` — the epic is a row of Properties; *Blocked by...* and *Open origin* are in cmd-K
 - `inspector:run` — what runs the ticket is a part of its own: Runner, Agent, Recipe, Frozen
 - `inspector:interleaved` — the part Run stands before Code
 - `properties:conductor-id` — the Runner is a row of the part Run
@@ -393,7 +392,7 @@ missing here or no longer true):
 - `run:recipe` — see `properties:recipe`
 - `run:frozen` — the web has it in its header
 - `relations:parent-id` — see `properties:parent-id`; it changes in *Edit...*
-- `relations:blocked-by` — *Blocked by...* in cmd-K opens its picker
+- `relations:blocks` — the panel's own: the tickets this one blocks
 - `relations:origin` — *Open origin* in cmd-K; it is set on the web
 - `property-rows:assignee-user-id-reviewers` — one property per line: Assignee and Reviewers do not share a row
 - `property-rows:ticket-type-priority-labels` — one property per line: Type, Priority and Labels do not share a row

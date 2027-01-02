@@ -3,7 +3,7 @@
 import { changedSince, inParts, lastChange, me, read, search } from "../core/api.js";
 import { isOnline } from "../core/liveness.js";
 import { ACTIVE_RUN_STATES, isActiveRun, toRun } from "../run/model.js";
-import { nameOf, toComment, toDetail, toTicket } from "./model.js";
+import { nameOf, toComment, toDetail, toTicket, toRelated } from "./model.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** @type {[string, string]} */
@@ -273,6 +273,22 @@ export async function readTicket(idOrUuid, byUuid = UUID.test(idOrUuid)) {
     ...t,
     comments: [...others, ...untyped, ...folded.map((c) => ({ ...c, ...body.get(c.id) }))],
   });
+}
+
+/** What a related ticket shows. */
+const RELATED_FIELDS = { "bb_ticket--bb_ticket": ["identifier", "title", "state"] };
+
+/** The tickets a ticket blocks, in any state: those that name it as a blocker.
+ *  @param {string} uuid @returns {Promise<import("./model.js").Related[]>} */
+export async function readBlocks(uuid) {
+  const rows = await search(...TICKET, {
+    filter: [["blocked_by.id", "=", uuid]],
+    fields: RELATED_FIELDS,
+    sort: "created",
+    limit: 50,
+    all: true,
+  });
+  return rows.map(toRelated);
 }
 
 /** The body of one comment, read when the panel opens an older plan, spec or summary. @param {string} id */

@@ -3212,6 +3212,22 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 3`] = `
       v_flex flex_1() gap(2) min_w(0)
         h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-time_logged") items_center() min_w(0) pl(8) text_color("muted")
           "None"
+    div flex_none() font_family("Spline Sans") font_weight(600) id("part-relations") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
+      "Relations"
+    h_flex flex_none() gap(8) id("prop-blocked_by") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
+      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+        "Blocked by"
+      v_flex flex_1() gap(2) min_w(0)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocked_by") items_center() min_w(0) pl(8) text_color("muted")
+          "None"
+          h_flex accessibility_label("Add a ticket that blocks this one") bg("surface") border(1) border_color("border") cursor_pointer() flex_none() hover{bg("hover")} id("add-blocked_by") items_center() justify_center() on_click("[fn]") rounded_full() size(22) text_color("muted") tooltip("Add a ticket that blocks this one")
+            svg["mods/bakers/ui/icons/plus.svg"] size(12)
+    h_flex flex_none() gap(8) id("prop-blocks") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
+      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+        "Blocks"
+      v_flex flex_1() gap(2) min_w(0)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocks") items_center() min_w(0) pl(8) text_color("muted")
+          "None"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-run") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Run"
     h_flex flex_none() gap(8) id("prop-conductor_id") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
@@ -3414,6 +3430,22 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 6`] = `
       v_flex flex_1() gap(2) min_w(0)
         h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-time_logged") items_center() min_w(0) pl(8) text_color("muted")
           "None"
+    div flex_none() font_family("Spline Sans") font_weight(600) id("part-relations") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
+      "Relations"
+    h_flex flex_none() gap(8) id("prop-blocked_by") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
+      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+        "Blocked by"
+      v_flex flex_1() gap(2) min_w(0)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocked_by") items_center() min_w(0) pl(8) text_color("muted")
+          "None"
+          h_flex accessibility_label("Add a ticket that blocks this one") bg("surface") border(1) border_color("border") cursor_pointer() flex_none() hover{bg("hover")} id("add-blocked_by") items_center() justify_center() on_click("[fn]") rounded_full() size(22) text_color("muted") tooltip("Add a ticket that blocks this one")
+            svg["mods/bakers/ui/icons/plus.svg"] size(12)
+    h_flex flex_none() gap(8) id("prop-blocks") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
+      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+        "Blocks"
+      v_flex flex_1() gap(2) min_w(0)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocks") items_center() min_w(0) pl(8) text_color("muted")
+          "None"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-run") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Run"
     h_flex flex_none() gap(8) id("prop-conductor_id") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
@@ -3543,6 +3575,22 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 7`] = `
         "Spent"
       v_flex flex_1() gap(2) min_w(0)
         h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-time_logged") items_center() min_w(0) pl(8) text_color("muted")
+          "None"
+    div flex_none() font_family("Spline Sans") font_weight(600) id("part-relations") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
+      "Relations"
+    h_flex flex_none() gap(8) id("prop-blocked_by") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
+      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+        "Blocked by"
+      v_flex flex_1() gap(2) min_w(0)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocked_by") items_center() min_w(0) pl(8) text_color("muted")
+          "None"
+          h_flex accessibility_label("Add a ticket that blocks this one") bg("surface") border(1) border_color("border") cursor_pointer() flex_none() hover{bg("hover")} id("add-blocked_by") items_center() justify_center() on_click("[fn]") rounded_full() size(22) text_color("muted") tooltip("Add a ticket that blocks this one")
+            svg["mods/bakers/ui/icons/plus.svg"] size(12)
+    h_flex flex_none() gap(8) id("prop-blocks") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
+      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+        "Blocks"
+      v_flex flex_1() gap(2) min_w(0)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocks") items_center() min_w(0) pl(8) text_color("muted")
           "None"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-run") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Run"
@@ -3702,6 +3750,22 @@ exports[`the tabs beside a ticket: a run that is not here, several runs 3`] = `
         "Spent"
       v_flex flex_1() gap(2) min_w(0)
         h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-time_logged") items_center() min_w(0) pl(8) text_color("muted")
+          "None"
+    div flex_none() font_family("Spline Sans") font_weight(600) id("part-relations") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
+      "Relations"
+    h_flex flex_none() gap(8) id("prop-blocked_by") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
+      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+        "Blocked by"
+      v_flex flex_1() gap(2) min_w(0)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocked_by") items_center() min_w(0) pl(8) text_color("muted")
+          "None"
+          h_flex accessibility_label("Add a ticket that blocks this one") bg("surface") border(1) border_color("border") cursor_pointer() flex_none() hover{bg("hover")} id("add-blocked_by") items_center() justify_center() on_click("[fn]") rounded_full() size(22) text_color("muted") tooltip("Add a ticket that blocks this one")
+            svg["mods/bakers/ui/icons/plus.svg"] size(12)
+    h_flex flex_none() gap(8) id("prop-blocks") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
+      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+        "Blocks"
+      v_flex flex_1() gap(2) min_w(0)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocks") items_center() min_w(0) pl(8) text_color("muted")
           "None"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-run") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Run"
@@ -4117,7 +4181,7 @@ exports[`the tabs beside a ticket: empty, failed, loading, without a ticket 9`] 
       div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
         "Labels"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex flex_wrap() gap(8) id("value-labels") items_center() min_w(0) text_color("muted")
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-labels") items_center() min_w(0) pl(8) text_color("muted")
           "None"
           h_flex accessibility_label("Add label") bg("surface") border(1) border_color("border") cursor_pointer() flex_none() hover{bg("hover")} id("add-labels") items_center() justify_center() on_click("[fn]") rounded_full() size(22) text_color("muted") tooltip("Add label")
             svg["mods/bakers/ui/icons/plus.svg"] size(12)
@@ -4142,6 +4206,22 @@ exports[`the tabs beside a ticket: empty, failed, loading, without a ticket 9`] 
         "Spent"
       v_flex flex_1() gap(2) min_w(0)
         h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-time_logged") items_center() min_w(0) pl(8) text_color("muted")
+          "None"
+    div flex_none() font_family("Spline Sans") font_weight(600) id("part-relations") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
+      "Relations"
+    h_flex flex_none() gap(8) id("prop-blocked_by") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
+      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+        "Blocked by"
+      v_flex flex_1() gap(2) min_w(0)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocked_by") items_center() min_w(0) pl(8) text_color("muted")
+          "None"
+          h_flex accessibility_label("Add a ticket that blocks this one") bg("surface") border(1) border_color("border") cursor_pointer() flex_none() hover{bg("hover")} id("add-blocked_by") items_center() justify_center() on_click("[fn]") rounded_full() size(22) text_color("muted") tooltip("Add a ticket that blocks this one")
+            svg["mods/bakers/ui/icons/plus.svg"] size(12)
+    h_flex flex_none() gap(8) id("prop-blocks") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
+      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+        "Blocks"
+      v_flex flex_1() gap(2) min_w(0)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocks") items_center() min_w(0) pl(8) text_color("muted")
           "None"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-run") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Run"
@@ -4286,6 +4366,28 @@ exports[`ticket.properties with everything set 1`] = `
       v_flex flex_1() gap(2) min_w(0)
         h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-time_logged") items_center() min_w(0) pl(8)
           "1h"
+    div flex_none() font_family("Spline Sans") font_weight(600) id("part-relations") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
+      "Relations"
+    h_flex flex_none() gap(8) id("prop-blocked_by") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
+      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+        "Blocked by"
+      v_flex flex_1() gap(2) min_w(0)
+        h_flex flex_wrap() gap(8) id("value-blocked_by") items_center() min_w(0)
+          h_flex border_color("surface") border_l(1) cursor_pointer() gap(8) hover{bg("hover")} id("related-blocked_by-u56") items_center() min_h(28) min_w(0) on_click("[fn]") px(8) rounded(7) tooltip("Show delivery date on the product page") w_full()
+            div flex_none() font_family("Spline Sans Mono") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12)
+              "SHOP-56"
+            div flex_1() min_w(0) truncate()
+              "Show delivery date on the product page"
+            h_flex border(1) border_color("border") flex_none() font_family("Spline Sans") font_weight(600) gap(4) h(24) items_center() line_height(1.2727272727272727) px(8) rounded_full() text_size(11)
+              "plan"
+          h_flex accessibility_label("Add a ticket that blocks this one") bg("surface") border(1) border_color("border") cursor_pointer() flex_none() hover{bg("hover")} id("add-blocked_by") items_center() justify_center() on_click("[fn]") rounded_full() size(22) text_color("muted") tooltip("Add a ticket that blocks this one")
+            svg["mods/bakers/ui/icons/plus.svg"] size(12)
+    h_flex flex_none() gap(8) id("prop-blocks") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
+      div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
+        "Blocks"
+      v_flex flex_1() gap(2) min_w(0)
+        h_flex border_color("surface") border_l(1) flex_wrap() gap(8) id("value-blocks") items_center() min_w(0) pl(8) text_color("muted")
+          "None"
     div flex_none() font_family("Spline Sans") font_weight(600) id("part-run") line_height(1.3846153846153846) pb(4) pt(16) px(8) text_size(13)
       "Run"
     h_flex flex_none() gap(8) id("prop-conductor_id") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()

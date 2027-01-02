@@ -2,11 +2,21 @@
 // opens its picker; nothing there is typed.
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { RUNNERS, world } from "../../fixtures/runners";
-import { activeSpace, backend, live, mountTicket, NOW, read, resetMod } from "../../fixtures/shop";
+import {
+  activeSpace,
+  backend,
+  list,
+  live,
+  mountTicket,
+  NOW,
+  read,
+  resetMod,
+} from "../../fixtures/shop";
 import { click, env, find, findText, flush, key, reset, texts, walk } from "../../harness";
 
 const { PANEL_PLACEMENT }: any = await import("../../../mods/bakers/ticket/placement.js");
 const { share }: any = await import("../../../mods/bakers/core/signal.js");
+const { getStore }: any = await import("../../../mods/bakers/ticket/store.js");
 const runners: any = await import("../../../mods/bakers/runner/store.js");
 
 const before = { ...read.u41 };
@@ -59,6 +69,9 @@ test("the rows of a ticket, in the boards' order", async () => {
     ["Epic", "SHOP-40", "Checkout without an account"],
     ["Estimate"], // typed: view/estimate-field.js
     ["Spent", "1h 30m"],
+    ["Relations"],
+    ["Blocked by", "None"],
+    ["Blocks", "None"],
     ["Run"],
     ["Runner", "studio-mac runner", "online"],
     ["Agent", "Claude Code", "35m"],
@@ -72,7 +85,12 @@ test("the rows of a ticket, in the boards' order", async () => {
   env.terminals = [live("vps/t7", "SHOP-41", { status: "blocked" })];
   env.agents = [{ address: "vps/t7", since: NOW - 5 * 60000 }];
   expect(drawn((await tab()).render())).toContainEqual(["Agent", "Claude Code", "on vps, 5m"]);
-  const fields = [PANEL_PLACEMENT.properties, PANEL_PLACEMENT.run, PANEL_PLACEMENT.code].flat();
+  const fields = [
+    PANEL_PLACEMENT.properties,
+    PANEL_PLACEMENT.relations,
+    PANEL_PLACEMENT.run,
+    PANEL_PLACEMENT.code,
+  ].flat();
   const ids: string[] = [];
   walk(root, (n: any) => {
     const id = n?.calls?.id?.[0] ?? "";
@@ -293,4 +311,85 @@ test("in review, frozen, blocked or closed: offline, but the ticket does not wai
 
 test("a runner nobody can read is not called offline", async () => {
   expect(await runnerRow({ runner: "hidden" })).toEqual(["Runner", "Runner", "state not known"]);
+});
+
+const RELATED = {
+  jsonapi: {
+    users: USERS,
+    tickets: [
+      ...list,
+      { id: "u70", identifier: "SHOP-70", title: "Paid twice", state: "done", closed: true },
+      { id: "u71", identifier: "SHOP-71", title: "Ship it", state: "review", blocked_by: ["u41"] },
+    ],
+  },
+};
+
+test("what blocks a ticket and what it blocks: identifier, title and state, a click opens it", async () => {
+  read.u41.blocked_by = ["u56", "u70"];
+  const copy = await tab("SHOP-41", RELATED);
+  const root = copy.render();
+  expect(drawn(root)).toContainEqual([
+    "Blocked by",
+    "SHOP-56",
+    "Show delivery date on the product page",
+    "plan",
+    "SHOP-70",
+    "Paid twice",
+    "done",
+  ]);
+  expect(drawn(root)).toContainEqual(["Blocks", "SHOP-71", "Ship it", "review"]);
+  const open = find(root, "related-blocked_by-u56");
+  const done = find(root, "related-blocked_by-u70");
+  expect(open.calls.text_color).toBeUndefined();
+  expect(done.calls.text_color).toEqual(["muted"]);
+  const title = findText(open, "Show delivery date on the product page");
+  expect([title.calls.truncate !== undefined, title.calls.min_w]).toEqual([true, [0]]);
+  expect(open.calls.tooltip).toEqual(["Show delivery date on the product page"]);
+  click(find(root, "related-blocks-u71"));
+  expect(env.shared["bakers.selected"]).toBe("SHOP-71");
+});
+
+test("one that may not be read says so and opens nothing", async () => {
+  read.u41.blocked_by = ["secret"];
+  const root = (await tab()).render();
+  expect(drawn(root)).toContainEqual(["Blocked by", "A ticket you may not see"]);
+  expect(find(root, "related-blocked_by-secret").calls.on_click).toBeUndefined();
+});
+
+test("a + at Blocked by opens its picker; Blocks has none, and a closed ticket neither", async () => {
+  read.u41.blocked_by = ["u56"];
+  const root = (await tab()).render();
+  expect(find(root, "add-blocks")).toBeUndefined();
+  env.calls.length = 0;
+  const add = find(root, "add-blocked_by");
+  expect(add.calls.tooltip).toEqual(["Add a ticket that blocks this one"]);
+  click(add);
+  expect(opened()).toEqual([
+    { view: "ticket.field-picker", ticket: "SHOP-41", field: "blocked_by", base: ["SHOP-56"] },
+  ]);
+  expect(find((await tab("SHOP-49")).render(), "add-blocked_by")).toBeUndefined();
+});
+
+test("the keyboard goes through the related tickets and the +, and Enter opens the one it is on", async () => {
+  read.u41.blocked_by = ["secret", "u56"];
+  const copy = await tab("SHOP-41", RELATED);
+  const press = (k: string) => key(copy.render(), k);
+  for (let i = 0; i < 8; i++) press("down"); // behind the seven fields
+  expect(copy.inner.cursor.at).toBe("blocked_by-u56"); // not the one that opens nothing
+  expect(find(copy.render(), "related-blocked_by-u56").calls.bg).toEqual(["selected"]);
+  press("down");
+  expect(copy.inner.cursor.at).toBe("blocked_by");
+  press("down");
+  expect(copy.inner.cursor.at).toBe("blocks-u71");
+  press("down"); // the last one
+  press("enter");
+  expect(env.shared["bakers.selected"]).toBe("SHOP-71");
+});
+
+test("why it is not known what it blocks stands at Blocks", async () => {
+  const copy = await tab();
+  const store = getStore();
+  store.cached("SHOP-41").ticket.blocksError = "HTTP 500";
+  const row = find(copy.render(), "prop-blocks");
+  expect(texts(row)).toEqual(["Blocks", "HTTP 500"]);
 });

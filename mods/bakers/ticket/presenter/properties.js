@@ -1,19 +1,22 @@
 // ticket/presenter/properties: the rows of the tab Properties, in the order of ticket/placement.js: what
-// the ticket is, its run and its code. How a row looks says what one can do with it: choose its value or add
+// the ticket is, what blocks it and what it blocks, its run and its code. How a row looks says what one can do with it: choose its value or add
 // one in its picker (ticket/fields.js PICKS), type it, or only read it. Runner changes in Move to..., Recipe in
 // Edit...
 import { age, agentName, toMs } from "../../core/format.js";
 import { activeRun } from "../../run/model.js";
 import { estimateText } from "../estimate.js";
 import { PANEL_PLACEMENT } from "../placement.js";
-import { fieldEditable, fieldValue } from "../rules.js";
+import { CLOSING, fieldEditable, fieldValue } from "../rules.js";
 
 /**
  * @typedef {{ field: string, label: string, value: string | string[], empty: boolean, base?: any,
  *   look: "select" | "typed" | "chips" | "plain", reason: string | null, name?: string | null, mono?: boolean, beside?: string | null,
- *   below?: string | null, dot?: import("../../core/side.js").RowDot | null }} Row
+ *   below?: string | null, related?: Line[], add?: string, error?: string | null, dot?: import("../../core/side.js").RowDot | null }} Row
  *   look: select and chips open the field's picker on `base`; reason: why not on a closed ticket; name: an
- *   identifier before the value; beside: said after it, muted; below: a line under it
+ *   identifier before the value; beside: said after it, muted; below: a line under it; related: the tickets it lists; add: what
+ *   its + does; error: why the value is not known
+ * @typedef {{ uuid: string, identifier: string | null, title: string, state: string | null, over: boolean }} Line
+ *   a related ticket; without an identifier it is one the reader may not see; over: done or cancelled
  */
 
 /** What an empty field shows, muted. @type {Record<Row["look"], string>} */
@@ -28,6 +31,7 @@ const CHANGED = {
   labels: "chips",
   parent_id: "select",
   time_estimate: "typed",
+  blocked_by: "chips",
 };
 
 /** bb_ticket priority: 1 High, 2 Medium, 3 Low; another number as itself. @param {unknown} p */
@@ -70,6 +74,23 @@ function frozen(tk, now) {
   return tk.frozen ? `Yes${since ? `, ${age(now - since)}` : ""}` : "No";
 }
 
+/** @param {import("../model.js").Related[] | undefined} tickets @returns {Line[]} */
+const lines = (tickets) =>
+  (tickets ?? []).map(({ uuid, identifier, title, state }) => ({
+    uuid,
+    identifier,
+    title: identifier ? (title ?? "") : "A ticket you may not see",
+    state,
+    over: CLOSING.includes(state ?? ""),
+  }));
+
+/** @param {string} label @param {Line[]} related */
+const relation = (label, related) => ({
+  label,
+  related,
+  value: related.map((r) => r.identifier ?? r.title),
+});
+
 /** What each field shows. @type {Record<string, (tk: any, o: Shown) => Partial<Row>>} */
 const FIELDS = {
   assignee_user_id: (tk) => ({
@@ -79,10 +100,15 @@ const FIELDS = {
   reviewers: (tk) => ({ label: "Reviewers", value: people(tk.reviewerUsers, tk.reviewers) }),
   ticket_type: (tk) => ({ label: "Type", value: text(tk.type) }),
   priority: (tk) => ({ label: "Priority", value: text(priorityText(tk.priority || null)) }),
-  labels: (tk) => ({ label: "Labels", value: tk.labels ?? [] }),
+  labels: (tk) => ({ label: "Labels", value: tk.labels ?? [], add: "Add label" }),
   parent_id: epic,
   time_estimate: (tk) => ({ label: "Estimate", value: estimateText(tk.time_estimate) }),
   time_logged: (tk) => ({ label: "Spent", value: estimateText(tk.time_logged) }),
+  blocked_by: (tk) => ({
+    ...relation("Blocked by", lines(tk.blockedBy)),
+    add: "Add a ticket that blocks this one",
+  }),
+  blocks: (tk) => ({ ...relation("Blocks", lines(tk.blocks)), error: tk.blocksError }),
   conductor_id: (_tk, { runner }) => ({
     label: "Runner",
     value: runner?.name,
@@ -123,6 +149,7 @@ function rowOf(tk, field, o) {
 export const propertyParts = (tk, o) =>
   /** @type {const} */ ([
     [null, PANEL_PLACEMENT.properties],
+    ["Relations", PANEL_PLACEMENT.relations],
     ["Run", PANEL_PLACEMENT.run],
     ["Code", PANEL_PLACEMENT.code],
   ]).map(([title, fields]) => ({ title, rows: fields.map((f) => rowOf(tk, f, o)) }));

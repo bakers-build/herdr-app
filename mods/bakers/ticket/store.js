@@ -27,7 +27,8 @@ import { named } from "./model.js";
 import { seconds, toMs } from "../core/format.js";
 import { share, signal } from "../core/signal.js";
 import { anyAsked, asked, invalidate, serveAsked, serveIn } from "../core/stale.js";
-import { createGone, lacksEnd, mergeComments, sameRow, without } from "./changes.js";
+import { createGone, lacksEnd, mergeComments, relationMoved, sameRow, without } from "./changes.js";
+import { classify } from "../core/errors.js";
 import { isClosed, onMyRunner, runOwners, since, waitsForRunner } from "./rules.js";
 
 export { LOAD_TIMEOUT_MS };
@@ -357,9 +358,21 @@ export function createStore(api, options = {}) {
     const before = held ?? details.get(ticket.id)?.ticket;
     const same = Boolean(before) && sameRow(before, ticket);
     // told once: an open Spaces dialog hears of it
-    const told = (!same || missesEnd(ticket, ended)) && outdate(ticket);
-    return { ticket, turns, told, moves: !same || Boolean(held) === leaves(ticket) };
+    const reads = !same || missesEnd(ticket, ended);
+    const told = reads && outdate(ticket);
+    return { ticket, turns, told, reads, moves: !same || Boolean(held) === leaves(ticket) };
   };
+
+  /** Has the tickets read again whose relations `moved` tells of, but for those in `others`, whose read
+   *  is asked for already. @param {(ticket: any) => boolean} moved @param {Set<string>} others
+   *  @param {number} seq what was read later knows it
+   *  @returns {boolean} whether one waits for that since now */
+  const outdateRelated = (moved, others, seq) =>
+    [...details.values()]
+      .map((d) => d.ticket)
+      .filter((t) => !others.has(t.id) && (detailAt.get(t.id) ?? 0) < seq && moved(t))
+      .map(outdate)
+      .some(Boolean);
 
   /** Takes the tickets of a round. @param {any[]} answer
    *  @param {Map<string, import("./repository.js").Ended[]>} ended by ticket
@@ -369,6 +382,12 @@ export function createStore(api, options = {}) {
       .map((t) => named({ ...t, runs: left(t.runs, seq) }, names()))
       .filter((t) => seq > Math.max(rowAt.get(t.id) ?? 0, listed))
       .map((t) => takeOne(t, left(ended.get(t.id), seq) ?? [], seq));
+    const asked = new Set(taken.filter((t) => t.reads).map((t) => t.ticket.id));
+    const related = outdateRelated(
+      (ticket) => taken.some((t) => relationMoved(ticket, t.ticket)),
+      asked,
+      seq,
+    );
     const turns = taken.some((t) => t.turns);
     const placed = taken.filter((t) => t.moves).map((t) => t.ticket);
     if (turns) turned.seq += 1;
@@ -377,7 +396,7 @@ export function createStore(api, options = {}) {
       place(drawn);
       readNewCatalogs(drawn.filter((t) => !store.catalogs.has(workspaceOf(t.project))));
     }
-    if (turns || drawn.length || taken.some((t) => t.told)) signal();
+    if (turns || drawn.length || related || taken.some((t) => t.told)) signal();
   };
 
   /** Takes a refresh's answer. A ticket whose own read or round began after it keeps what that brought.
@@ -438,6 +457,24 @@ export function createStore(api, options = {}) {
     return row ? api.readTicket(row.uuid, true) : api.readTicket(id);
   };
 
+  /** What a ticket blocks; why that is not known is part of the answer: the ticket itself is read.
+   *  @param {string} uuid */
+  const blocksOf = (uuid) =>
+    api.readBlocks(uuid).then(
+      (/** @type {import("./model.js").Related[]} */ blocks) => ({ blocks, blocksError: null }),
+      (/** @type {unknown} */ e) => ({
+        blocks: [],
+        blocksError: classify(e)?.message ?? String(e),
+      }),
+    );
+
+  /** Asks for all an opened ticket shows, at once where its uuid is known. @param {string} id */
+  const askAll = async (id) => {
+    const uuid = store.byId(id)?.uuid ?? store.cached(id)?.ticket?.id;
+    const [ticket, its] = await Promise.all([ask(id), uuid ? blocksOf(uuid) : null]);
+    return { ...ticket, ...(its ?? (await blocksOf(ticket.id))) };
+  };
+
   /** A read that has not begun. @param {string} id @returns {Read} */
   const toRead = (id) => {
     const read = /** @type {Read} */ ({ id, seq: 0, started: 0, next: null });
@@ -471,7 +508,7 @@ export function createStore(api, options = {}) {
     read.started = now();
     reading.add(read);
     gone.begin(read.seq);
-    ask(read.id)
+    askAll(read.id)
       // An answer past the deadline still counts where no later read has answered.
       .then((answer) => land(answer, read.seq))
       .then(
@@ -682,6 +719,9 @@ export function createStore(api, options = {}) {
         revs.set(id, (revs.get(id) ?? 0) + 1);
         hit = true;
       }
+      const names = (/** @type {any} */ t) =>
+        [...(t.blockedBy ?? []), ...(t.blocks ?? [])].some((r) => tickets.includes(r.uuid));
+      if (outdateRelated(names, new Set(tickets), seq)) hit = true;
       // By the tab's identifier: without a detail nothing tells the uuid any more, nor its failure.
       for (const tab of open) store.ticket(tab).catch(() => undefined);
       if (hit) signal();
