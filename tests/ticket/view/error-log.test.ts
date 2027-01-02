@@ -224,6 +224,20 @@ test("the end is scrolled to when it comes and when the run is unfolded again, n
   expect(env.scrolls).toEqual([2, 2]);
 });
 
+test("every unfolded log has a scroll position of its own, which a folded run gives back", async () => {
+  const runs = Array.from({ length: 8 }, (_, i) => run(`r${i + 1}`, 300 - 20 * i));
+  const w = await open(runs, Object.fromEntries(runs.map((r) => [r.id, () => log()])));
+  for (const r of runs.slice(0, -1)) await w.fold(r.id);
+  const handles = () =>
+    runs
+      .map((r) => find(w.side(), `run-log-${r.id}-text`)?.calls.track_scroll?.[0])
+      .filter(Boolean);
+  expect(new Set(handles()).size).toBe(8);
+  await w.fold("r3");
+  await w.fold("r3");
+  expect(new Set(handles()).size).toBe(8);
+});
+
 test("a run that fails while its ticket is open is unfolded and read without a Refresh", async () => {
   const runs: any[] = [
     run("r1", 30, { state: "running", ended_at: null, closed: false, error_bytes: null }),

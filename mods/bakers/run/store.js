@@ -47,6 +47,13 @@ function due(log, run, again) {
 /** What a failed read tells. @param {any} error @returns {Phase} */
 const refusal = (error) => (error?.code === 403 ? "denied" : "failed");
 
+/** What an answer tells. @param {string | null} raw @returns {Partial<Log>} */
+function found(raw) {
+  if (raw === null) return { phase: "no-sign-in" };
+  const text = cleaned(raw);
+  return text.trim() ? { phase: "text", text, end: endOf(text) } : { phase: "none" };
+}
+
 /**
  * Has a run's error log read, unless that is under way or known: an ended run's is read once, one that goes
  * on may add to its own until its end.
@@ -65,20 +72,15 @@ export function readLog(run, { again = false } = {}) {
     began: Date.now(),
   };
   logs.set(run.uuid, own);
-  /** @param {Partial<Log>} found */
-  const land = (found) => {
+  /** @param {Partial<Log>} news */
+  const land = (news) => {
     if (logs.get(run.uuid) !== own || own.began === null) return; // left or overdue meanwhile
-    Object.assign(own, found, { began: null });
+    Object.assign(own, news, { began: null });
     signal();
   };
-  errorLog(run.uuid).then(
-    (raw) => {
-      if (raw === null) return land({ phase: "no-sign-in" });
-      const text = cleaned(raw);
-      land(text.trim() ? { phase: "text", text, end: endOf(text) } : { phase: "none" });
-    },
-    (error) => land({ phase: refusal(error) }),
-  );
+  errorLog(run.uuid)
+    .then(found)
+    .then(land, (error) => land({ phase: refusal(error) }));
 }
 
 /** Fails the reads without an answer by the deadline. @param {number} [now] */

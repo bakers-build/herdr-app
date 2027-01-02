@@ -13,21 +13,52 @@ import { output } from "../../ui/components/output.js";
 import { space, tokens } from "../../ui/theme.js";
 import { Follower } from "./follower.js";
 
+/** How many scroll positions wait for a log to be drawn. Herdr makes one only in init or in a click, so a run
+ *  that is unfolded by itself needs one that is there. */
+const SPARE = 4;
+
 export default class Runs extends Follower {
   /** @type {Set<string>} the runs unfolded */
   open = new Set();
   /** @type {string | null} the failed run unfolded by itself: folded again, it stays so */
   met = null;
   /** @type {Map<string, { scroll: import("gpui-base").ScrollHandle, text: string | null }>} of each run
-   *  whose log was drawn: its scroll position, and the text whose end was scrolled to */
+   *  unfolded: its log's scroll position, and the text whose end was scrolled to */
   ends = new Map();
+  /** @type {import("gpui-base").ScrollHandle[]} those no run has */
+  spare = [];
+
+  /** @param {unknown} props @param {import("gpui-kit").AsyncContext} cx */
+  init(props, cx) {
+    this.refill();
+    super.init(props, cx);
+  }
+
+  refill() {
+    while (this.spare.length < SPARE) this.spare.push(ScrollHandle.new());
+  }
+
+  /** @param {string} key a run's */
+  unfold(key) {
+    if (this.open.has(key)) return;
+    this.open.add(key);
+    const scroll = this.spare.pop();
+    if (scroll) this.ends.set(key, { scroll, text: null });
+  }
+
+  /** @param {string} key a run's */
+  fold(key) {
+    const end = this.ends.get(key);
+    if (end) this.spare.push(end.scroll);
+    this.ends.delete(key);
+    this.open.delete(key);
+  }
 
   /** @param {any} cx */
   check(cx) {
     const other = super.check(cx);
     if (other) {
-      this.open.clear();
-      this.ends.clear();
+      for (const key of [...this.open]) this.fold(key);
       this.met = null;
     }
     hold(this.id);
@@ -41,7 +72,7 @@ export default class Runs extends Follower {
     const [newest] = newestFirst(runs);
     if (newest?.state === FAILED && newest.uuid !== this.met) {
       this.met = newest.uuid;
-      this.open.add(newest.uuid);
+      this.unfold(newest.uuid);
     }
     for (const run of runs)
       if (this.open.has(run.uuid) && mayHaveLog(run)) lasting(cx, () => readLog(run));
@@ -55,22 +86,20 @@ export default class Runs extends Follower {
 
   /** @param {any} r a run @param {any} cx */
   toggle(r, cx) {
-    if (this.open.delete(r.key)) {
-      const end = this.ends.get(r.key);
-      if (end) end.text = null; // unfolded again, it shows its end
-    } else {
-      this.open.add(r.key);
+    if (this.open.has(r.key)) this.fold(r.key);
+    else {
+      this.unfold(r.key);
       if (r.log === "read") this.ask(r, cx);
     }
+    this.refill();
     cx.notify();
   }
 
-  /** The scroll position of a run's log, at its end when the text is new. Made while drawing: what is made
-   *  in check() would belong to the copy that woke this one.
+  /** The scroll position of a run's log, at its end when the text is new.
    *  @param {string} key @param {string} text @param {number} last */
   end(key, text, last) {
-    const end = this.ends.get(key) ?? { scroll: ScrollHandle.new(), text: null };
-    this.ends.set(key, end);
+    const end = this.ends.get(key);
+    if (!end) return null;
     if (end.text !== text) end.scroll.scroll_to_item(last);
     end.text = text;
     return end.scroll;

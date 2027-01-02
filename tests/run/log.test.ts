@@ -30,6 +30,18 @@ test("of a long log the last 200 lines are drawn, and how many there are is said
   expect(end.cut).toBe("200 of 5,310 lines");
 });
 
+test("the number is grouped also where the engine does not, as Herdr's", () => {
+  const own = Number.prototype.toLocaleString;
+  Number.prototype.toLocaleString = function () {
+    return String(this);
+  };
+  try {
+    expect(endOf("a\n".repeat(1_234_567)).cut).toBe("200 of 1,234,567 lines");
+  } finally {
+    Number.prototype.toLocaleString = own;
+  }
+});
+
 test("of long lines the last 16,000 characters are drawn", () => {
   const end = endOf(`first\n${"x".repeat(99_994)}`);
   expect(end.lines).toEqual(["x".repeat(16_000)]);

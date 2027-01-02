@@ -27,8 +27,8 @@ export const cleaned = (raw) =>
 
 /** @typedef {{ lines: string[], cut: string | null }} End cut: how much of all it is; null for all of it */
 
-/** @param {number} n */
-const grouped = (n) => n.toLocaleString("en-US");
+/** 5310 as 5,310: Herdr's engine has no number formats. @param {number} n */
+const grouped = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ",");
 
 /** The end of a text, where the cause mostly is. @param {string} text @returns {End} */
 export function endOf(text) {

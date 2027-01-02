@@ -831,12 +831,20 @@ describe.skipIf(!ON)("the tree layout", () => {
     await openTicket(ticket);
     run("bakers.refresh");
     const fits = async (id: string) => {
-      const b = await boxes("side", `run-log-${id}`);
-      const log = b[`run-log-${id}`];
+      const name = `run-log-${id}`;
+      // one line says that it is read until the text, in its limited height, is there
+      const b = await waitFor(
+        async () => {
+          const now = await boxes("side", name);
+          return now[name].height > 240 ? now : null;
+        },
+        20_000,
+        "the text of the log",
+      );
+      const log = b[name];
       expect(b.side.width).toBeCloseTo(width, 0);
       expect(log.x).toBeGreaterThanOrEqual(b.side.x);
       expect(log.x + log.width).toBeLessThanOrEqual(b.side.x + b.side.width);
-      expect(log.height).toBeGreaterThan(240); // the text is there, in its limited height
       expect(log.height).toBeLessThan(340);
     };
     await fits(lines);
