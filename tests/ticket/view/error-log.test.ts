@@ -1,7 +1,18 @@
 // The error log of a run in the tab Run: from the request to the view.
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { list, NOW, plainText, resetMod, ticketWindow } from "../../fixtures/shop";
-import { click, env, fetched, find, findText, flush, reset, texts } from "../../harness";
+import {
+  click,
+  env,
+  fetched,
+  find,
+  findText,
+  flush,
+  load,
+  mount,
+  reset,
+  texts,
+} from "../../harness";
 
 const { all }: any = await import("../../../mods/bakers/core/registry.js");
 const store: any = await import("../../../mods/bakers/ticket/store.js");
@@ -92,6 +103,25 @@ test("an older failed run's log is read when it is unfolded, and only once", asy
   await store.serveRequested();
   await flush();
   expect(asked()).toEqual([LOG("r1")]);
+});
+
+test("the tab made anew, as after a change of the layout, shows the log without a second request", async () => {
+  await open([run("r2", 120)], { r2: () => log() });
+  const again = mount(await load("bakers/main.js"), { view: "ticket.runs" });
+  await flush();
+  expect(texts(find(again.render(), "run-log-r2"))).toContain("  at start");
+  expect(asked()).toEqual([LOG("r2")]);
+});
+
+test("the start and the lists ask for no log, also when a listed ticket has a failed run", async () => {
+  await ticketWindow(null, {
+    jsonapi: {
+      tickets: list.map((t: any) => (t.id === "u56" ? { ...t, runs: [run("r2", 120)] } : t)),
+    },
+  });
+  await store.getStore().refresh();
+  await flush();
+  expect(asked()).toEqual([]);
 });
 
 test("a run that was folded by hand stays folded when its ticket is read again", async () => {
