@@ -70,6 +70,7 @@ describe.skipIf(!HOME || !Bun.which("xdotool"))("what changed elsewhere", () => 
     await Bun.sleep(8000);
     window = xdotool("search", "--onlyvisible", "--name", ".*").split("\n").pop() ?? "";
     xdotool("windowfocus", window);
+    await Bun.sleep(4000); // entering asks too: a ticket created right after it would be known without its cause
   }, 90_000);
 
   afterEach(() => {
