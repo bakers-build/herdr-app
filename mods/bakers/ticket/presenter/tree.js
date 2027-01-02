@@ -7,7 +7,7 @@ import { ALL_STATES, EPIC } from "../rules.js";
 
 /**
  * @typedef {{ kind: "project", uuid: string, name: string, workspace: string | null, open: number,
- *   running: number, unfolded: boolean, named: boolean }} ProjectRow open: how many tickets it lists,
+ *   running: number, unfolded: boolean, named: boolean, pinned: boolean }} ProjectRow open: how many tickets it lists,
  *   also folded; running: those of them with an active run;
  *   workspace: only with several; named: the search found it itself
  * @typedef {{ kind: "ticket", id: string, uuid: string, project: string,
@@ -33,13 +33,25 @@ const inOrder = (records) =>
 
 /**
  * @param {{ projects: Project[], records: any[], filter: import("../filter.js").Filter,
- *   query: string, user: import("../filter.js").User | null, unfolded: string[] }} o
- *   records: the open tickets, or with the state "closed" the closed ones read so far
- * @returns {{ rows: Row[], first: Row | null }} first: what a search found first, also in a folded
- *   project
+ *   query: string, user: import("../filter.js").User | null, unfolded: string[], pins?: string[],
+ *   pinnedOnly?: boolean }} o
+ *   records: the open tickets, or with the state "closed" the closed ones read so far; pins: the pinned
+ *   projects; pinnedOnly: leaves only these, but for a search, which looks in all
+ * @returns {{ rows: Row[], first: Row | null, projects: number }} first: what a search found first, also
+ *   in a folded project; projects: how many of the rows are one
  */
-export function treeRows({ projects, records, filter, query, user, unfolded }) {
+export function treeRows({
+  projects,
+  records,
+  filter,
+  query,
+  user,
+  unfolded,
+  pins = [],
+  pinnedOnly = false,
+}) {
   const q = query.trim().toLowerCase();
+  const only = pinnedOnly && !q;
   const closed = filter.state === "closed";
   const several = new Set(projects.map((p) => p.workspace?.uuid)).size > 1;
   const known = new Set(projects.map((p) => p.uuid));
@@ -72,9 +84,12 @@ export function treeRows({ projects, records, filter, query, user, unfolded }) {
   let first = null;
   for (const { uuid, name, workspace, named } of groups) {
     if (filter.project && uuid !== filter.project) continue; // the search may have found it by its name
+    const pinned = pins.includes(uuid);
+    if (only && !pinned) continue;
     const all = by.get(uuid) ?? [];
     const hits = q ? all.filter((r) => matches(r, q)) : all;
-    if (!hits.length && !named && !withEpics.has(uuid)) continue;
+    // a pinned one shows also without a ticket, else its pin would seem lost
+    if (!hits.length && !named && !withEpics.has(uuid) && !(only && resting)) continue;
     // found by its name alone it lists what it does without the search
     const shown = hits.length ? hits : all.filter((r) => filter.type || r.type !== EPIC);
     const open = unfolded.includes(uuid);
@@ -88,6 +103,7 @@ export function treeRows({ projects, records, filter, query, user, unfolded }) {
       running: shown.filter((r) => r.run).length,
       unfolded: open,
       named,
+      pinned,
     };
     const tickets = (closed ? shown : inOrder(shown)).map(
       (r) =>
@@ -104,5 +120,6 @@ export function treeRows({ projects, records, filter, query, user, unfolded }) {
     if (q) first ??= named ? project : tickets[0];
     rows.push(project, ...(open ? tickets : []));
   }
-  return { rows, first };
+  const listed = rows.filter((r) => r.kind === "project" && r.uuid !== OTHER);
+  return { rows, first, projects: listed.length };
 }

@@ -7,6 +7,7 @@ import { openRoute } from "../../core/router.js";
 import { showTree } from "../../core/front.js";
 import { treeOverlay } from "../../core/keyboard.js";
 import { toggleSide } from "../../core/side.js";
+import { pinnedOnly, setPinnedOnly } from "../../project/state.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { currentFilter, setFilter } from "../filter.js";
 import { getStore, ready, requestRefresh } from "../store.js";
@@ -71,6 +72,14 @@ export const myRuns = {
   label: "My runs on or off",
   run() {
     setFilter({ myRuns: !currentFilter().myRuns });
+    showTree();
+  },
+};
+
+export const pinned = {
+  label: "Pinned projects only, on or off",
+  run() {
+    setPinnedOnly(!pinnedOnly());
     showTree();
   },
 };

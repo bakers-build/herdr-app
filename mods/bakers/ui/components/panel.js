@@ -54,13 +54,15 @@ export function centered(id, children) {
 }
 
 /** Rows that scroll by themselves, so that the view can bring one into sight.
- *  @param {string} id @param {import("gpui-base").ScrollHandle} scroll @param {any[]} children */
-export const scrollList = (id, scroll, children) =>
+ *  @param {string} id @param {import("gpui-base").ScrollHandle} scroll @param {any[]} children
+ *  @param {{ close?: boolean }} [o] close: to what stands above it */
+export const scrollList = (id, scroll, children, { close = false } = {}) =>
   v_flex()
     .id(id)
     .flex_1()
     .min_h(0)
     .p(space.inline)
+    .when(close, (el) => el.pt(space.inline_xs))
     .overflow_y_scrollbar()
     .track_scroll(scroll)
     .children(children);

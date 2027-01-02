@@ -1930,7 +1930,15 @@ exports[`ticket.tree folded, then unfolded with the pointer on a project 1`] = `
     h_flex bg("surface") border(1) border_color("border") cursor_pointer() flex_none() font_family("Spline Sans") font_weight(400) gap(8) h(28) hover{opacity(0.88)} id("tree-filter") items_center() line_height(1.3333333333333333) on_click("[fn]") on_window_mouse_move("[fn]") px(10) rounded(7) text_color("foreground") text_size(12)
       "Filter"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
-  v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
+  h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
+    h_flex flex_1() gap(6) items_center() min_w(0)
+      div min_w(0) truncate()
+        "Projects"
+      div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
+        "2"
+    h_flex accessibility_label("Show only pinned projects") cursor_pointer() flex_none() hover{bg("hover")} id("tree-pinned") items_center() justify_center() on_click("[fn]") rounded(7) size(26) tooltip("Show only pinned projects")
+      svg["mods/bakers/ui/icons/pin.svg"] size(15) text_color("muted")
+  v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) pt(4) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
     h_flex cursor_pointer() flex_none() gap(4) h(40) hover{bg("hover")} id("project-p2") items_center() min_w(0) on_click("[fn]") on_hover("[fn]") px(4) rounded(7) selected(false) tooltip("acme-api")
       h_flex flex_1() gap(8) items_center() min_w(0)
         h_flex bg("raised") border(1) border_color("border") flex_none() font_family("Spline Sans") font_weight(600) items_center() justify_center() line_height(1.2727272727272727) rounded(7) size(28) text_color("muted") text_size(11)
@@ -1985,7 +1993,15 @@ exports[`ticket.tree folded, then unfolded with the pointer on a project 2`] = `
     h_flex bg("surface") border(1) border_color("border") cursor_pointer() flex_none() font_family("Spline Sans") font_weight(400) gap(8) h(28) hover{opacity(0.88)} id("tree-filter") items_center() line_height(1.3333333333333333) on_click("[fn]") on_window_mouse_move("[fn]") px(10) rounded(7) text_color("foreground") text_size(12)
       "Filter"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
-  v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
+  h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
+    h_flex flex_1() gap(6) items_center() min_w(0)
+      div min_w(0) truncate()
+        "Projects"
+      div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
+        "2"
+    h_flex accessibility_label("Show only pinned projects") cursor_pointer() flex_none() hover{bg("hover")} id("tree-pinned") items_center() justify_center() on_click("[fn]") rounded(7) size(26) tooltip("Show only pinned projects")
+      svg["mods/bakers/ui/icons/pin.svg"] size(15) text_color("muted")
+  v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) pt(4) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
     h_flex cursor_pointer() flex_none() gap(4) h(40) hover{bg("hover")} id("project-p2") items_center() min_w(0) on_click("[fn]") on_hover("[fn]") px(4) rounded(7) selected(false) tooltip("acme-api")
       h_flex flex_1() gap(8) items_center() min_w(0)
         h_flex bg("raised") border(1) border_color("border") flex_none() font_family("Spline Sans") font_weight(600) items_center() justify_center() line_height(1.2727272727272727) rounded(7) size(28) text_color("muted") text_size(11)
@@ -2062,7 +2078,15 @@ exports[`ticket.tree: the cursor on a ticket, then on a project, whose arrows fo
     h_flex bg("surface") border(1) border_color("border") cursor_pointer() flex_none() font_family("Spline Sans") font_weight(400) gap(8) h(28) hover{opacity(0.88)} id("tree-filter") items_center() line_height(1.3333333333333333) on_click("[fn]") on_window_mouse_move("[fn]") px(10) rounded(7) text_color("foreground") text_size(12)
       "Filter"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
-  v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
+  h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
+    h_flex flex_1() gap(6) items_center() min_w(0)
+      div min_w(0) truncate()
+        "Projects"
+      div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
+        "2"
+    h_flex accessibility_label("Show only pinned projects") cursor_pointer() flex_none() hover{bg("hover")} id("tree-pinned") items_center() justify_center() on_click("[fn]") rounded(7) size(26) tooltip("Show only pinned projects")
+      svg["mods/bakers/ui/icons/pin.svg"] size(15) text_color("muted")
+  v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) pt(4) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
     h_flex cursor_pointer() flex_none() gap(4) h(40) hover{bg("hover")} id("project-p2") items_center() min_w(0) on_click("[fn]") on_hover("[fn]") px(4) rounded(7) selected(false) tooltip("acme-api")
       h_flex flex_1() gap(8) items_center() min_w(0)
         h_flex bg("raised") border(1) border_color("border") flex_none() font_family("Spline Sans") font_weight(600) items_center() justify_center() line_height(1.2727272727272727) rounded(7) size(28) text_color("muted") text_size(11)
@@ -2137,7 +2161,15 @@ exports[`ticket.tree: the cursor on a ticket, then on a project, whose arrows fo
     h_flex bg("surface") border(1) border_color("border") cursor_pointer() flex_none() font_family("Spline Sans") font_weight(400) gap(8) h(28) hover{opacity(0.88)} id("tree-filter") items_center() line_height(1.3333333333333333) on_click("[fn]") on_window_mouse_move("[fn]") px(10) rounded(7) text_color("foreground") text_size(12)
       "Filter"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
-  v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
+  h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
+    h_flex flex_1() gap(6) items_center() min_w(0)
+      div min_w(0) truncate()
+        "Projects"
+      div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
+        "2"
+    h_flex accessibility_label("Show only pinned projects") cursor_pointer() flex_none() hover{bg("hover")} id("tree-pinned") items_center() justify_center() on_click("[fn]") rounded(7) size(26) tooltip("Show only pinned projects")
+      svg["mods/bakers/ui/icons/pin.svg"] size(15) text_color("muted")
+  v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) pt(4) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
     h_flex bg("selected") cursor_pointer() flex_none() gap(4) h(40) hover{} id("project-p2") items_center() min_w(0) on_click("[fn]") on_hover("[fn]") px(4) rounded(7) selected(true) tooltip("acme-api")
       h_flex flex_1() gap(8) items_center() min_w(0)
         h_flex bg("raised") border(1) border_color("border") flex_none() font_family("Spline Sans") font_weight(600) items_center() justify_center() line_height(1.2727272727272727) rounded(7) size(28) text_color("muted") text_size(11)
@@ -2214,7 +2246,15 @@ exports[`ticket.tree: the search has the keyboard and finds one, then none 1`] =
     h_flex bg("surface") border(1) border_color("border") cursor_pointer() flex_none() font_family("Spline Sans") font_weight(400) gap(8) h(28) hover{opacity(0.88)} id("tree-filter") items_center() line_height(1.3333333333333333) on_click("[fn]") on_window_mouse_move("[fn]") px(10) rounded(7) text_color("foreground") text_size(12)
       "Filter"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
-  v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
+  h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
+    h_flex flex_1() gap(6) items_center() min_w(0)
+      div min_w(0) truncate()
+        "Projects"
+      div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
+        "1"
+    h_flex accessibility_label("Show only pinned projects") cursor_pointer() flex_none() hover{bg("hover")} id("tree-pinned") items_center() justify_center() on_click("[fn]") rounded(7) size(26) tooltip("Show only pinned projects")
+      svg["mods/bakers/ui/icons/pin.svg"] size(15) text_color("muted")
+  v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) pt(4) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
     h_flex cursor_pointer() flex_none() gap(4) h(40) hover{bg("hover")} id("project-p1") items_center() min_w(0) on_click("[fn]") on_hover("[fn]") px(4) rounded(7) selected(false) tooltip("acme-shop")
       h_flex flex_1() gap(8) items_center() min_w(0)
         h_flex bg("raised") border(1) border_color("border") flex_none() font_family("Spline Sans") font_weight(600) items_center() justify_center() line_height(1.2727272727272727) rounded(7) size(28) text_color("muted") text_size(11)
@@ -2239,7 +2279,15 @@ exports[`ticket.tree: the search has the keyboard and finds one, then none 2`] =
     h_flex bg("surface") border(1) border_color("border") cursor_pointer() flex_none() font_family("Spline Sans") font_weight(400) gap(8) h(28) hover{opacity(0.88)} id("tree-filter") items_center() line_height(1.3333333333333333) on_click("[fn]") on_window_mouse_move("[fn]") px(10) rounded(7) text_color("foreground") text_size(12)
       "Filter"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
-  v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
+  h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
+    h_flex flex_1() gap(6) items_center() min_w(0)
+      div min_w(0) truncate()
+        "Projects"
+      div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
+        "0"
+    h_flex accessibility_label("Show only pinned projects") cursor_pointer() flex_none() hover{bg("hover")} id("tree-pinned") items_center() justify_center() on_click("[fn]") rounded(7) size(26) tooltip("Show only pinned projects")
+      svg["mods/bakers/ui/icons/pin.svg"] size(15) text_color("muted")
+  v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) pt(4) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
     div px(4) py(8) text_color("muted")
       "Nothing else matches \\"nothing like it\\".""
 `;
@@ -2255,7 +2303,15 @@ exports[`ticket.tree with the filter on 1`] = `
       div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
         "3"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
-  v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
+  h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
+    h_flex flex_1() gap(6) items_center() min_w(0)
+      div min_w(0) truncate()
+        "Projects"
+      div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
+        "0"
+    h_flex accessibility_label("Show only pinned projects") cursor_pointer() flex_none() hover{bg("hover")} id("tree-pinned") items_center() justify_center() on_click("[fn]") rounded(7) size(26) tooltip("Show only pinned projects")
+      svg["mods/bakers/ui/icons/pin.svg"] size(15) text_color("muted")
+  v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) pt(4) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
     div px(4) py(8) text_color("muted")
       "Nothing matches these filters.""
 `;
@@ -2271,7 +2327,15 @@ exports[`ticket.tree: closed tickets with more to come 1`] = `
       div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
         "1"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
-  v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
+  h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
+    h_flex flex_1() gap(6) items_center() min_w(0)
+      div min_w(0) truncate()
+        "Projects"
+      div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
+        "1"
+    h_flex accessibility_label("Show only pinned projects") cursor_pointer() flex_none() hover{bg("hover")} id("tree-pinned") items_center() justify_center() on_click("[fn]") rounded(7) size(26) tooltip("Show only pinned projects")
+      svg["mods/bakers/ui/icons/pin.svg"] size(15) text_color("muted")
+  v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) pt(4) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
     h_flex cursor_pointer() flex_none() gap(4) h(40) hover{bg("hover")} id("project-p1") items_center() min_w(0) on_click("[fn]") on_hover("[fn]") px(4) rounded(7) selected(false) tooltip("acme-shop")
       h_flex flex_1() gap(8) items_center() min_w(0)
         h_flex bg("raised") border(1) border_color("border") flex_none() font_family("Spline Sans") font_weight(600) items_center() justify_center() line_height(1.2727272727272727) rounded(7) size(28) text_color("muted") text_size(11)
@@ -2298,7 +2362,13 @@ exports[`ticket.tree while it loads, without a ticket, and after a failed read 1
     h_flex bg("surface") border(1) border_color("border") cursor_pointer() flex_none() font_family("Spline Sans") font_weight(400) gap(8) h(28) hover{opacity(0.88)} id("tree-filter") items_center() line_height(1.3333333333333333) on_click("[fn]") on_window_mouse_move("[fn]") px(10) rounded(7) text_color("foreground") text_size(12)
       "Filter"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
-  v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
+  h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
+    h_flex flex_1() gap(6) items_center() min_w(0)
+      div min_w(0) truncate()
+        "Projects"
+    h_flex accessibility_label("Show only pinned projects") cursor_pointer() flex_none() hover{bg("hover")} id("tree-pinned") items_center() justify_center() on_click("[fn]") rounded(7) size(26) tooltip("Show only pinned projects")
+      svg["mods/bakers/ui/icons/pin.svg"] size(15) text_color("muted")
+  v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) pt(4) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
     div px(4) py(8) text_color("muted")
       "Loading tickets…""
 `;
@@ -2312,7 +2382,15 @@ exports[`ticket.tree while it loads, without a ticket, and after a failed read 2
     h_flex bg("surface") border(1) border_color("border") cursor_pointer() flex_none() font_family("Spline Sans") font_weight(400) gap(8) h(28) hover{opacity(0.88)} id("tree-filter") items_center() line_height(1.3333333333333333) on_click("[fn]") on_window_mouse_move("[fn]") px(10) rounded(7) text_color("foreground") text_size(12)
       "Filter"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
-  v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
+  h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
+    h_flex flex_1() gap(6) items_center() min_w(0)
+      div min_w(0) truncate()
+        "Projects"
+      div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
+        "0"
+    h_flex accessibility_label("Show only pinned projects") cursor_pointer() flex_none() hover{bg("hover")} id("tree-pinned") items_center() justify_center() on_click("[fn]") rounded(7) size(26) tooltip("Show only pinned projects")
+      svg["mods/bakers/ui/icons/pin.svg"] size(15) text_color("muted")
+  v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) pt(4) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})
     div px(4) py(8) text_color("muted")
       "No other open tickets.""
 `;
@@ -2326,13 +2404,21 @@ exports[`ticket.tree while it loads, without a ticket, and after a failed read 3
     h_flex bg("surface") border(1) border_color("border") cursor_pointer() flex_none() font_family("Spline Sans") font_weight(400) gap(8) h(28) hover{opacity(0.88)} id("tree-filter") items_center() line_height(1.3333333333333333) on_click("[fn]") on_window_mouse_move("[fn]") px(10) rounded(7) text_color("foreground") text_size(12)
       "Filter"
       svg["mods/bakers/ui/icons/chevron-down.svg"] size(12) text_color("foreground")
+  h_flex flex_none() font_family("Spline Sans") font_weight(500) gap(4) h(30) id("tree-projects") items_center() line_height(1.3333333333333333) mt(6) mx(8) px(8) text_color("muted") text_size(12)
+    h_flex flex_1() gap(6) items_center() min_w(0)
+      div min_w(0) truncate()
+        "Projects"
+      div bg("surface") border(1) border_color("border") flex() flex_none() font_family("Spline Sans") font_weight(600) h(18) items_center() justify_center() line_height(1.2727272727272727) min_w(18) px(5) rounded_full() text_color("muted") text_size(11)
+        "0"
+    h_flex accessibility_label("Show only pinned projects") cursor_pointer() flex_none() hover{bg("hover")} id("tree-pinned") items_center() justify_center() on_click("[fn]") rounded(7) size(26) tooltip("Show only pinned projects")
+      svg["mods/bakers/ui/icons/pin.svg"] size(15) text_color("muted")
   div id("tree-failure")
     h_flex font_family("Spline Sans") font_weight(400) gap(8) id("failure") items_center() line_height(1.3846153846153846) px(12) py(16) text_color("blocked") text_size(13)
       div
         "HTTP 500: bb_ticket/bb_ticket"
       h_flex bg("surface") border(1) border_color("border") cursor_pointer() flex_none() font_family("Spline Sans") font_weight(400) h(24) hover{opacity(0.88)} id("retry") items_center() line_height(1.3333333333333333) on_click("[fn]") px(8) rounded(7) text_color("foreground") text_size(12)
         "Retry"
-  v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})"
+  v_flex flex_1() id("tree-rows") min_h(0) overflow_y_scrollbar() p(8) pt(4) track_scroll({"offset":"[fn]","release":"[fn]","scroll_to_item":"[fn]"})"
 `;
 
 exports[`ticket.tree and ticket.active-runs in a narrow sidebar 1`] = `
@@ -4476,6 +4562,10 @@ exports[`ticket.actions: a ticket's actions, the arrows on the next row 1`] = `
       div
         "My runs on or off"
       div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.2727272727272727) min_w(0) text_size(11) truncate()
+    h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-pinned") items_center() on_click("[fn]") px(8) py(4) rounded(5)
+      div
+        "Pinned projects only, on or off"
+      div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.2727272727272727) min_w(0) text_size(11) truncate()
     h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-refresh") items_center() on_click("[fn]") px(8) py(4) rounded(5)
       div
         "Refresh"
@@ -4616,6 +4706,10 @@ exports[`ticket.actions: a ticket's actions, the arrows on the next row 2`] = `
       div
         "My runs on or off"
       div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.2727272727272727) min_w(0) text_size(11) truncate()
+    h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-pinned") items_center() on_click("[fn]") px(8) py(4) rounded(5)
+      div
+        "Pinned projects only, on or off"
+      div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.2727272727272727) min_w(0) text_size(11) truncate()
     h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-refresh") items_center() on_click("[fn]") px(8) py(4) rounded(5)
       div
         "Refresh"
@@ -4673,6 +4767,10 @@ exports[`ticket.actions without a ticket, with text, and while the ticket loads 
     h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-my-runs") items_center() on_click("[fn]") px(8) py(4) rounded(5)
       div
         "My runs on or off"
+      div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.2727272727272727) min_w(0) text_size(11) truncate()
+    h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-pinned") items_center() on_click("[fn]") px(8) py(4) rounded(5)
+      div
+        "Pinned projects only, on or off"
       div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.2727272727272727) min_w(0) text_size(11) truncate()
     h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-refresh") items_center() on_click("[fn]") px(8) py(4) rounded(5)
       div
@@ -4763,6 +4861,10 @@ exports[`ticket.actions without a ticket, with text, and while the ticket loads 
       div
         "My runs on or off"
       div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.2727272727272727) min_w(0) text_size(11) truncate()
+    h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-pinned") items_center() on_click("[fn]") px(8) py(4) rounded(5)
+      div
+        "Pinned projects only, on or off"
+      div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.2727272727272727) min_w(0) text_size(11) truncate()
     h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-refresh") items_center() on_click("[fn]") px(8) py(4) rounded(5)
       div
         "Refresh"
@@ -4830,6 +4932,10 @@ exports[`ticket.actions: its ticket cannot be read 1`] = `
     h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-my-runs") items_center() on_click("[fn]") px(8) py(4) rounded(5)
       div
         "My runs on or off"
+      div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.2727272727272727) min_w(0) text_size(11) truncate()
+    h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-pinned") items_center() on_click("[fn]") px(8) py(4) rounded(5)
+      div
+        "Pinned projects only, on or off"
       div flex_1() font_family("Spline Sans") font_weight(400) line_height(1.2727272727272727) min_w(0) text_size(11) truncate()
     h_flex cursor_pointer() gap(8) hover{bg("hover")} id("cmd-refresh") items_center() on_click("[fn]") px(8) py(4) rounded(5)
       div

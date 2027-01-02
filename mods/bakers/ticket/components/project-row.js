@@ -77,6 +77,16 @@ const arrow = ({ uuid, name, unfolded, onFold }) =>
         .text_color(tokens().muted),
     );
 
+/** @param {string} uuid */
+const pin = (uuid) =>
+  h_flex()
+    .id(`pin-${uuid}`)
+    .flex_none()
+    .pl(space.inline_xs)
+    .tooltip("Pinned")
+    .accessibility_label("Pinned")
+    .child(svg(icons.pinned).size(12).text_color(tokens().muted));
+
 /** @param {string} uuid @param {string} name @param {Press} onCreate */
 function plus(uuid, name, onCreate) {
   const t = tokens();
@@ -96,7 +106,7 @@ function plus(uuid, name, onCreate) {
 
 /**
  * @param {{ uuid: string, name: string, tooltip: string, initials: string, badge: Badge | null,
- *   unfolded: boolean, first: boolean, on: boolean, press: Press, onFold: Press,
+ *   pinned: boolean, unfolded: boolean, first: boolean, on: boolean, press: Press, onFold: Press,
  *   onHover: (over: boolean, cx: import("gpui-kit").Context) => void, onCreate: Press | null }} o
  *   first: whether it is the list's first row; on: whether the keys are on it; onCreate: null without a +
  */
@@ -123,6 +133,7 @@ export function projectRow(o) {
             .min_w(0)
             .items_center()
             .child(div().min_w(0).truncate().map(type.item_title).child(name))
+            .children(o.pinned ? [pin(uuid)] : [])
             .child(arrow(o)),
         )
         .children(badge ? [badgeOf(badge)] : []),

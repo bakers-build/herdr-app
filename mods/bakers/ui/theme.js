@@ -19,6 +19,8 @@ export const icons = {
   arrow: "mods/bakers/ui/icons/arrow-right.svg",
   external: "mods/bakers/ui/icons/external.svg",
   folders: "mods/bakers/ui/icons/folders.svg",
+  pin: "mods/bakers/ui/icons/pin.svg",
+  pinned: "mods/bakers/ui/icons/pin-filled.svg",
   plus: "mods/bakers/ui/icons/plus.svg",
   stub: "mods/bakers/ui/icons/stub.svg",
   bakers: "mods/bakers/ui/icons/bakers.svg", // in its own colors: image(), not svg(); as large as it is drawn

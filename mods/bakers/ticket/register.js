@@ -185,6 +185,7 @@ export function register() {
   define("command", "tickets", commands.tickets);
   define("command", "filter", commands.filter);
   define("command", "my-runs", commands.myRuns);
+  define("command", "pinned", commands.pinned);
   define("command", "refresh", commands.refresh);
   define("command", "panel", commands.panel);
   define("command", "open", commands.open);

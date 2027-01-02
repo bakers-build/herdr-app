@@ -394,6 +394,7 @@ test("the menu holds what modules add, with the reason where it cannot run", asy
   expect(actions("p1").map((i: any) => [i.label, i.reason])).toEqual([
     ["New ticket", null],
     ["New thread", NO_RUNNER],
+    ["Pin project", null],
     ["Open on the web", null],
     ["Zap", "No"],
   ]);

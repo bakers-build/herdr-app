@@ -1,7 +1,8 @@
 // ticket/view/tree (route ticket.tree, the block spaces in the sidebar): the readable projects with
 // their open tickets, the way into both. A click or Enter opens a row in the middle, the arrow folds;
 // Up and Down move and the middle follows, in the preview tab (core/opened.js). The head has the search and
-// the filter's button (view/filter.js), which tells how many kinds are on; a project's row is
+// the filter's button (view/filter.js), which tells how many kinds are on; the row below it
+// (components/projects-row.js) counts the projects and has the switch to the pinned ones; a project's row is
 // components/project-row.js. A failed read stands above the rows, which stay. The state Recently closed
 // lists the server's closed tickets, page by page. The tree takes the keyboard when a detail comes to
 // the front (core/front.js).
@@ -20,8 +21,11 @@ import {
   loadChoices,
   offline,
   openProject,
+  pinnedOnly,
+  pins,
   projectChoices,
   reloadChoices,
+  setPinnedOnly,
 } from "../../project/state.js";
 import { projectRow as projectFacts } from "../../project/presenter/tile.js";
 import { entryRow } from "../../ui/components/entry-row.js";
@@ -33,6 +37,7 @@ import { openForm } from "../../ui/form/dialog.js";
 import { Hover } from "../../ui/hover.js";
 import { keyboardHolder, keyboardTaker } from "../../ui/keyboard.js";
 import { projectRow } from "../components/project-row.js";
+import { projectsRow } from "../components/projects-row.js";
 import { treeHead, widenButton } from "../components/tree-head.js";
 import { currentFilter, isActive, listForFilter } from "../filter.js";
 import { mergeClosed } from "../changes.js";
@@ -77,6 +82,8 @@ const openKey = () => {
   const o = openObject();
   return o ? `${o.kind}|${o.id}` : null;
 };
+
+const NO_PINS = "No pinned projects. Pin one with Pin project in its Actions.";
 
 const unfolded = () => {
   const v = shared("bakers.unfolded");
@@ -246,22 +253,38 @@ export default class Tree {
       !failure &&
       (!projects.loaded ||
         (closed ? this.pages.page < 0 && !this.pages.rows.length : store.updated === null));
-    const { rows, first } = loading
-      ? { rows: [], first: null }
+    const query = this.search.value();
+    const searches = Boolean(query.trim());
+    const marked = pins();
+    const {
+      rows,
+      first,
+      projects: listed,
+    } = loading
+      ? { rows: [], first: null, projects: null }
       : treeRows({
           projects: projectChoices(),
           records: closed ? this.pages.rows : store.records(),
           filter,
-          query: this.search.value(),
+          query,
           user: store.user,
           unfolded: unfolded(),
+          pins: marked,
+          pinnedOnly: pinnedOnly(),
         });
+    const unpinned =
+      pinnedOnly() && !searches && !projectChoices().some((p) => marked.includes(p.uuid));
     const empty = loading
       ? "Loading tickets…"
       : rows.length || failure
         ? null
-        : emptyText(list, this.search.value(), isActive(filter, store.user));
-    return { rows, first, failure, empty, more: closed && !loading && this.pages.more };
+        : unpinned
+          ? NO_PINS
+          : emptyText(list, query, isActive(filter, store.user));
+    const more = closed && !loading && this.pages.more;
+    // a search looks in every project, whatever the switch says
+    const title = pinnedOnly() && !searches ? "Pinned projects" : "Projects";
+    return { rows, first, failure, empty, more, title, listed };
   }
 
   /** Opens what a row stands for. @param {Target} r @param {import("../../core/opened.js").As} [as] */
@@ -414,6 +437,7 @@ export default class Tree {
       name: r.name,
       tooltip: [r.name, r.workspace].filter(Boolean).join(" · "),
       ...projectFacts(r),
+      pinned: r.pinned,
       unfolded: r.unfolded,
       first: i === 0,
       on,
@@ -442,7 +466,7 @@ export default class Tree {
   }
 
   parts() {
-    const { rows, failure, empty, more } = this.result();
+    const { rows, failure, empty, more, title, listed } = this.result();
     this.follow(rows);
     const retry =
       !getStore().loading || this.pages.failure
@@ -455,12 +479,26 @@ export default class Tree {
     const { def } = listForFilter(currentFilter());
     return [
       this.head(),
+      projectsRow({
+        title,
+        count: listed,
+        pinned: pinnedOnly(),
+        onPinned: (_e, cx) => {
+          setPinnedOnly(!pinnedOnly());
+          cx.notify();
+        },
+      }),
       ...(failure ? [failureView(failure, retry, { id: "tree-failure" })] : []),
-      scrollList("tree-rows", this.scroll, [
-        ...rows.map((r, i) => this.row(r, i)),
-        ...(more ? [pager(`Show ${def.pager.limit} more`, next)] : []),
-        ...(empty ? [emptyNote(empty, { tall: true })] : []),
-      ]),
+      scrollList(
+        "tree-rows",
+        this.scroll,
+        [
+          ...rows.map((r, i) => this.row(r, i)),
+          ...(more ? [pager(`Show ${def.pager.limit} more`, next)] : []),
+          ...(empty ? [emptyNote(empty, { tall: true })] : []),
+        ],
+        { close: true },
+      ),
     ];
   }
 

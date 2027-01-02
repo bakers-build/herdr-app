@@ -2571,6 +2571,267 @@ exports[`golden: ticket.tree 1`] = `
     {
       "arg": undefined,
       "calls": {
+        "flex_none": [
+          [],
+        ],
+        "font_family": [
+          [
+            "Spline Sans",
+          ],
+        ],
+        "font_weight": [
+          [
+            500,
+          ],
+        ],
+        "gap": [
+          [
+            4,
+          ],
+        ],
+        "h": [
+          [
+            30,
+          ],
+        ],
+        "id": [
+          [
+            "tree-projects",
+          ],
+        ],
+        "items_center": [
+          [],
+        ],
+        "line_height": [
+          [
+            1.3333333333333333,
+          ],
+        ],
+        "mt": [
+          [
+            6,
+          ],
+        ],
+        "mx": [
+          [
+            8,
+          ],
+        ],
+        "px": [
+          [
+            8,
+          ],
+        ],
+        "text_color": [
+          [
+            "muted",
+          ],
+        ],
+        "text_size": [
+          [
+            12,
+          ],
+        ],
+      },
+      "kind": "h_flex",
+      "nodes": [
+        {
+          "arg": undefined,
+          "calls": {
+            "flex_1": [
+              [],
+            ],
+            "gap": [
+              [
+                6,
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "min_w": [
+              [
+                0,
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": undefined,
+              "calls": {
+                "min_w": [
+                  [
+                    0,
+                  ],
+                ],
+                "truncate": [
+                  [],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "Projects",
+              ],
+            },
+            {
+              "arg": undefined,
+              "calls": {
+                "bg": [
+                  [
+                    "surface",
+                  ],
+                ],
+                "border": [
+                  [
+                    1,
+                  ],
+                ],
+                "border_color": [
+                  [
+                    "border",
+                  ],
+                ],
+                "flex": [
+                  [],
+                ],
+                "flex_none": [
+                  [],
+                ],
+                "font_family": [
+                  [
+                    "Spline Sans",
+                  ],
+                ],
+                "font_weight": [
+                  [
+                    600,
+                  ],
+                ],
+                "h": [
+                  [
+                    18,
+                  ],
+                ],
+                "items_center": [
+                  [],
+                ],
+                "justify_center": [
+                  [],
+                ],
+                "line_height": [
+                  [
+                    1.2727272727272727,
+                  ],
+                ],
+                "min_w": [
+                  [
+                    18,
+                  ],
+                ],
+                "px": [
+                  [
+                    5,
+                  ],
+                ],
+                "rounded_full": [
+                  [],
+                ],
+                "text_color": [
+                  [
+                    "muted",
+                  ],
+                ],
+                "text_size": [
+                  [
+                    11,
+                  ],
+                ],
+              },
+              "kind": "div",
+              "nodes": [
+                "1",
+              ],
+            },
+          ],
+        },
+        {
+          "arg": undefined,
+          "calls": {
+            "accessibility_label": [
+              [
+                "Show only pinned projects",
+              ],
+            ],
+            "cursor_pointer": [
+              [],
+            ],
+            "flex_none": [
+              [],
+            ],
+            "hover": [
+              [
+                "[fn]",
+              ],
+            ],
+            "id": [
+              [
+                "tree-pinned",
+              ],
+            ],
+            "items_center": [
+              [],
+            ],
+            "justify_center": [
+              [],
+            ],
+            "on_click": [
+              [
+                "[fn]",
+              ],
+            ],
+            "rounded": [
+              [
+                7,
+              ],
+            ],
+            "size": [
+              [
+                26,
+              ],
+            ],
+            "tooltip": [
+              [
+                "Show only pinned projects",
+              ],
+            ],
+          },
+          "kind": "h_flex",
+          "nodes": [
+            {
+              "arg": "mods/bakers/ui/icons/pin.svg",
+              "calls": {
+                "size": [
+                  [
+                    15,
+                  ],
+                ],
+                "text_color": [
+                  [
+                    "muted",
+                  ],
+                ],
+              },
+              "kind": "svg",
+              "nodes": [],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      "arg": undefined,
+      "calls": {
         "flex_1": [
           [],
         ],
@@ -2590,6 +2851,11 @@ exports[`golden: ticket.tree 1`] = `
         "p": [
           [
             8,
+          ],
+        ],
+        "pt": [
+          [
+            4,
           ],
         ],
         "track_scroll": [

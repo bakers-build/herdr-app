@@ -58,6 +58,7 @@ test("projects by name, with the number of open tickets; done and cancelled do n
     running: 1,
     unfolded: false,
     named: false,
+    pinned: false,
   });
 });
 
@@ -89,7 +90,7 @@ test("a filter or a search leaves the matching tickets and folds nothing", () =>
   ]);
   expect(short({ query: " CARD " })).toEqual(["▸ shop 1"]);
   expect(short({ query: "shop-1", unfolded: ["p1"] })).toEqual(["▾ shop 1", "SHOP-1"]);
-  expect(rows({ query: "nothing like it" })).toEqual({ rows: [], first: null });
+  expect(rows({ query: "nothing like it" })).toEqual({ rows: [], first: null, projects: 0 });
 });
 
 test("a project found only by its name keeps its fold and has all its tickets", () => {
@@ -173,4 +174,45 @@ test("the project filter keeps a project that has only epics", () => {
   const more = { records: [ticket("NIL-1", "p3", "working", { type: "epic" })] };
   expect(short({ filter: { project: "p3" }, more })).toEqual(["▸ empty 0"]);
   expect(short({ filter: { project: "p3", label: "ui" }, more })).toEqual([]);
+});
+
+const PINNED = { pins: ["p1", "gone"], pinnedOnly: true };
+
+test("the switch leaves the pinned projects; a pin of a project that is gone leaves no row", () => {
+  const { rows: all, projects } = rows({ more: PINNED });
+  expect(all.map((r: any) => [r.uuid, r.pinned])).toEqual([["p1", true]]);
+  expect(projects).toBe(1);
+});
+
+test("without the switch a pin marks its project and moves nothing", () => {
+  const more = { pins: ["p1"], pinnedOnly: false };
+  expect(rows({ more }).rows.map((r: any) => [r.name, r.pinned])).toEqual([
+    ["Api", false],
+    ["shop", true],
+  ]);
+  expect(rows({ more }).projects).toBe(2);
+});
+
+test("the search looks in every project, also with the switch on", () => {
+  expect(short({ query: "title api", more: PINNED })).toEqual(["▸ Api 1"]);
+});
+
+test("switch and filter together leave only pinned projects with matches", () => {
+  expect(short({ filter: { state: "review" }, more: PINNED })).toEqual(["▸ shop 1"]);
+  expect(short({ filter: { state: "working" }, more: PINNED })).toEqual([]);
+});
+
+test("a pinned project without open tickets is listed with the switch on only", () => {
+  const more = { pins: ["p3"], pinnedOnly: true };
+  expect(short({ more })).toEqual(["▸ empty 0"]);
+  expect(short({ more: { ...more, pinnedOnly: false } })).toEqual(["▸ Api 1", "▸ shop 2"]);
+  expect(short({ more, filter: { label: "ui" } })).toEqual([]);
+});
+
+test("Other is no project: it is never counted, and the switch hides it", () => {
+  const records = [ticket("Z-1", "gone"), ...RECORDS];
+  const all = rows({ more: { records } });
+  expect(all.rows.map((r: any) => r.name)).toEqual(["Api", "shop", "Other"]);
+  expect(all.projects).toBe(2);
+  expect(short({ more: { records, ...PINNED } })).toEqual(["▸ shop 2"]);
 });

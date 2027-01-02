@@ -8,6 +8,9 @@ import { noteOpen } from "../core/opened.js";
 import { listProjects } from "./repository.js";
 import { asProject } from "./model.js";
 
+// which are pinned, for the other modules
+export { pinnedOnly, pins, setPinnedOnly } from "./pins.js";
+
 /** @typedef {import("./model.js").Project} Project */
 
 /** The CLI's own timeout (core/cli.js): a read still open after it has failed. */

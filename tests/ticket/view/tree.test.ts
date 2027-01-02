@@ -854,3 +854,69 @@ test("a press in the search field leaves it the keyboard; one elsewhere in the t
   copy.render().calls["on_mouse_down:left"][1]({}, cx());
   expect(copy.inner.handle.focused).toBe(true);
 });
+
+const NO_PINS = "No pinned projects. Pin one with Pin project in its Actions.";
+const title = (copy: any) => texts(find(copy.render(), "tree-projects"));
+
+test("the row above the tree names the projects, counts them and switches to the pinned ones", async () => {
+  env.shared["bakers.pins"] = ["p1"];
+  const copy = await tree();
+  const pin = () => find(copy.render(), "tree-pinned");
+  expect(title(copy)).toEqual(["Projects", "2"]);
+  expect(pin().calls.tooltip).toEqual(["Show only pinned projects"]);
+  click(pin());
+  expect(rows(copy)).toEqual(["p1"]);
+  expect(title(copy)).toEqual(["Pinned projects", "1"]);
+  expect(pin().calls.tooltip).toEqual(["Show all projects"]);
+  expect(pin().calls.bg).toEqual(["selected"]);
+  click(pin());
+  expect(rows(copy)).toEqual(["p2", "p1"]);
+  expect(shown()).toEqual([]);
+});
+
+test("a search with the switch on says Projects, and the pin stays on", async () => {
+  env.shared["bakers.pins"] = ["p1"];
+  env.shared["bakers.pinnedOnly"] = true;
+  const copy = await tree();
+  copy.inner.search.type("rate");
+  expect(rows(copy)).toEqual(["p2"]);
+  expect(title(copy)).toEqual(["Projects", "1"]);
+  expect(find(copy.render(), "tree-pinned").calls.bg).toEqual(["selected"]);
+});
+
+test("the switch without a readable pin says so and how to pin, and can be turned off", async () => {
+  env.shared["bakers.pins"] = ["gone"];
+  env.shared["bakers.pinnedOnly"] = true;
+  const copy = await tree();
+  expect(rows(copy)).toEqual([]);
+  expect(findText(copy.render(), NO_PINS)).toBeDefined();
+  click(find(copy.render(), "tree-pinned"));
+  expect(rows(copy)).toEqual(["p2", "p1"]);
+  expect(findText(copy.render(), NO_PINS)).toBeUndefined();
+});
+
+test("a filter that leaves no pinned project does not say that none is pinned", async () => {
+  env.shared["bakers.pins"] = ["p2"];
+  env.shared["bakers.pinnedOnly"] = true;
+  env.shared["bakers.filter"] = { ...DEFAULT, type: "bug" };
+  const copy = await tree();
+  expect(rows(copy)).toEqual([]);
+  expect(findText(copy.render(), NO_PINS)).toBeUndefined();
+});
+
+test("a pinned project has a small pin after its name", async () => {
+  env.shared["bakers.pins"] = ["p1"];
+  const copy = await tree();
+  expect(find(copy.render(), "pin-p1").calls.tooltip).toEqual(["Pinned"]);
+  expect(find(copy.render(), "pin-p2")).toBeUndefined();
+});
+
+test("the command switches to the pinned projects and back", async () => {
+  const copy = await tree();
+  const { label, run } = registry.get("command", "pinned");
+  expect(label).toBe("Pinned projects only, on or off");
+  run();
+  expect(title(copy)[0]).toBe("Pinned projects");
+  run();
+  expect(title(copy)[0]).toBe("Projects");
+});

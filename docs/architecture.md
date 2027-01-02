@@ -144,7 +144,7 @@ mods/bakers/
                                   actions (the cmd-K palette, also cmd-shift-O and Move to),
                                   field-picker;
                                   commands (key commands)
-    components/                   what only these views draw: project-row and tree-head (the tree), text and
+    components/                   what only these views draw: project-row, projects-row and tree-head (the tree), text and
                                   testing (the middle), runs, run-header, comment, palette
   runner/    module             a runner (the server's bb_conductor)
     model.js, repository.js       its shape; runners and their active runs
@@ -177,6 +177,8 @@ mods/bakers/
     model.js, repository.js       its shape, its detail, environments, figures and epics (never env_vars);
                                   its web page's address
     state.js                      the readable projects by workspace, the open one (bakers.project)
+    pins.js                       the pinned projects and the switch that shows only them (shared bakers.pins,
+                                  bakers.pinnedOnly; on this computer only)
     detail.js                     the open project's reads, each part with its own failure, shared by
                                   its two views
     presenter/                    detail (what an empty field says), overview (figures and epics in words),
@@ -241,7 +243,7 @@ A type is any string. The registry knows none of them. The types the mod uses:
 | `left.tab` | e.g. `conversation`, `overview`, `description`, `plan`, `summary`, `testing` | `{ of, order, label(id), shown?(id), child? }`: a tab above the open object's own content (`core/left.js`); `child` is the block that shows it in the kind's stack `<kind>-body`, without one the kind's own view draws what is chosen | `thread`, `project`, `ticket` |
 | `side.tab` | e.g. `threads`, `runs`, `run`, `properties` | `{ of, order, label(id), count?(id), route, shown?(id), child?(id) }`: a tab beside an open object of the kind `of`; `count` is its badge, none for 0; `route` is drawn below the tabs, unless `child(id)` names another child of the panel's stack (`run`: the live terminal) | `thread`, `ticket`, `project` (`project-properties`) |
 | `layout.area` | `ticket.run`, `thread.main` | `{ label, stack, parent, column?(), fixed?, want() }`: a place in the layout for live terminals (`core/areas.js`) | `ticket`, `thread` |
-| `project.action` | `new-ticket`, `new-thread`, `web` | `{ order, label, keys?, separator?, of(uuid) → { action, reason } }`: an entry of the open project's Actions menu, which performs `action`; with a `reason` (else null) it is off and says it | `ticket`, `thread`, `project` |
+| `project.action` | `new-ticket`, `new-thread`, `pin`, `web` | `{ order, label, keys?, separator?, of(uuid) → { action, reason } }`: an entry of the open project's Actions menu, which performs `action`; `label` is a text or a function of the uuid; with a `reason` (else null) it is off and says it | `ticket`, `thread`, `project` |
 | `project.stats` | `ticket` | `{ open(project) → number, dot(tickets) → RowDot \| null }`: what a project's overview asks of its tickets: how many are open, and the dot of the most urgent one of several | `ticket` |
 | `project.refresh` | `runners` | `{ run(project) }`: what R on the open project has read besides the project itself | `runner` |
 | `spaces.of` | `project`, `ticket` | `{ title(id), rows(id) → SpaceRow[], empty(id), controls, read?(id, first), failed?(id), opening?(id) }`: the rows of the modal Spaces for one kind of object (`runner/presenter/spaces.js`); `empty` says why there is none; with `controls` a row also starts, stops and sets up its runner; `read` has the object read when what is known of it is old, as the modal opens (`first`) and after every change; `failed` says why that read failed; `opening` runs before a space is made or shown, not when it is refused | `runner`, `ticket` |
