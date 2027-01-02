@@ -1,0 +1,13 @@
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+kind: mixin
+displayName: Toolchain
+description: Bun, zip, unzip and ssh, all that `bun run check` needs
+args:
+  bun:
+    # tests/toolchain.test.ts holds it to `packageManager` in package.json.
+    description: Bun release without the leading v
+    default: "1.4.4"
+    pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
+    buildArg: BUN_VERSION
+provides: ["bun@${{ kit.args.bun }}"]
