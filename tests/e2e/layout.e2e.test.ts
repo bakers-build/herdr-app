@@ -823,6 +823,7 @@ describe.skipIf(!ON)("the tree layout", () => {
   test("the error log of 1 MB and one of a single long line leave the column its width, and the runs react", async () => {
     const ticket = tickets.at(-1) ?? "";
     await openTicket(ticket);
+    await Bun.sleep(700); // a width follows what is in front within a tick
     const { width } = (await boxes("side")).side;
     await openProject();
     const failed = (what: string, ago: number) =>
