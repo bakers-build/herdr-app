@@ -458,6 +458,14 @@ function resources(
   return out;
 }
 
+/** An answer in plain text. */
+export const plainText = (status: number, text = "") => ({
+  status,
+  ok: status < 400,
+  json: async () => JSON.parse(text),
+  text: async () => text,
+});
+
 /**
  * Serves the project over the fake JSON:API server and answers the CLI's writes.
  * @param extra tool replies for writes (bakers_*), and `jsonapi` overrides for reads
@@ -467,15 +475,21 @@ export function backend(extra: Record<string, any> = {}) {
   cli(tools);
   // hide: resource types the server does not serve; omit: types it leaves out of `included`
   // (Drupal drops includes the reader may not view).
-  const { hide = [], omit = [], figures, ...data } = jsonapi ?? {};
+  // logs: by a run's id, what its error log's route answers; 204 without one.
+  const { hide = [], omit = [], figures, logs = {}, ...data } = jsonapi ?? {};
   // Built per request, so a test may change the data between requests.
-  env.fetch = (url: string, opts?: any) =>
-    jsonapiServer(
+  env.fetch = async (url: string, opts?: any) => {
+    const run = /^https:\/\/bakers\.test\/_bakers-api\/run\/([^/]+)\/log\/error_log$/.exec(
+      url,
+    )?.[1];
+    if (run) return logs[run]?.(opts) ?? plainText(204);
+    return jsonapiServer(
       resources(data).filter((r) => !hide.includes(r.type)),
       undefined,
       "u-me",
       { omit, figures },
     )(url, opts);
+  };
 }
 
 const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
@@ -594,6 +608,7 @@ const sideData: any = await import("../../mods/bakers/core/side.js");
 const herdrMain = await Bun.file(new URL("./herdr-main.json", import.meta.url)).json();
 const watchData: any = await import("../../mods/bakers/ticket/watch.js");
 const runState: any = await import("../../mods/bakers/run/state.js");
+const runLogs: any = await import("../../mods/bakers/run/store.js");
 const threadData: any = await import("../../mods/bakers/thread/store.js");
 const threadWatchData: any = await import("../../mods/bakers/thread/watch.js");
 const runnerSignal: any = await import("../../mods/bakers/runner/signal.js");
@@ -623,6 +638,7 @@ export function resetMod() {
   env.layout = bakersLayout(herdrMain);
   watchData._resetForTests();
   runState._resetForTests();
+  runLogs._resetForTests();
   threadData._resetForTests();
   runnerSignal.forgetWatches();
   threadWatchData._resetForTests();

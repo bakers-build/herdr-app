@@ -53,3 +53,15 @@ export const activeRun = (runs) =>
       (best, r) => (best && (toMs(r.started_at) ?? 0) <= (toMs(best.started_at) ?? 0) ? best : r),
       null,
     );
+
+/** The runs by their start, the newest first. @param {any[] | undefined} runs @returns {any[]} */
+export const newestFirst = (runs) =>
+  [...(runs ?? [])].sort((a, b) => (toMs(b.started_at) ?? 0) - (toMs(a.started_at) ?? 0));
+
+/** The state of a run that did not do what it was for. */
+export const FAILED = "failed";
+
+/** Whether the server is asked for a run's error log: it has one, or it does not tell and the run failed.
+ *  @param {{ state: string, error_bytes: number | null }} run */
+export const mayHaveLog = (run) =>
+  run.error_bytes === null ? run.state === FAILED : run.error_bytes > 0;
