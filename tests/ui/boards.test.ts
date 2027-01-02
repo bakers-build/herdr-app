@@ -85,7 +85,7 @@ test("the arrow of a choice is 14 px, as on the boards", async () => {
 });
 
 test("the other dialogs have round corners too", () => {
-  for (const file of ["runner/view/spaces.js", "ticket/view/comment.js"])
+  for (const file of ["runner/components/spaces.js", "ticket/view/comment.js"])
     expect(readFileSync(join(MOD, file), "utf8")).toMatch(
       /\.bg\(t\.\w+\)\s+\.rounded\(radius\.sm\)/,
     );

@@ -22,6 +22,10 @@ export const muted = (text) => div().text_color(tokens().muted).child(text);
 export const fact = (text) =>
   div().map(type.label).text_color(tokens().muted).whitespace_nowrap().child(text);
 
+/** A small line below something. @param {string} text @param {string} [tone] a theme token */
+export const note = (text, tone = "muted") =>
+  div().map(type.meta).text_color(tokens()[tone]).child(text);
+
 /** Muted, upper case. @param {string} text */
 export function heading(text) {
   const t = tokens();
