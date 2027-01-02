@@ -1,0 +1,62 @@
+// What the layout window test (layout.e2e.test.ts) writes into its copy of the mod, so that the window tells
+// where its parts lie. tests/e2e-patches.test.ts checks that every text is still there.
+export const PROBE = "layout-probe";
+
+/** Code that shares an element's box; `name` is a JS expression. */
+const at = (name: string) => `.on_window_mouse_move(probe(${name}))`;
+
+/** What the copy's files get: [the text, which occurs once, what follows it]. */
+export const PATCHES: Record<string, [string, string][]> = {
+  "ticket/view/follower.js": [[".id(id)", at("id")]],
+  "project/view/context.js": [
+    ['.id("project-panel")', at('"project-panel"')],
+    // which period the figures on screen are of
+    [
+      "const failure = projectFailure(project, uuid);",
+      ` setShared("${PROBE}-figures", figures.data?.period ?? null);`,
+    ],
+  ],
+  "project/view/overview.js": [['.id("project-period")', at('"project-period"')]],
+  // the row says in its name which button it has
+  "runner/view/spaces.js": [
+    ['.id("spaces")', at('"spaces"')],
+    [".id(`space-${r.runner}`)", at('"space-" + r.label + (there ? "-show" : "-open")')],
+  ],
+  "shell/view/head.js": [['.id("head")', at('"head"')]],
+  // one element has one such listener: the button's own shares its box too
+  "ui/components/actions-button.js": [
+    ["buttonAt(/** @type {any} */ (e.bounds))", ' || probe("actions")(e)'],
+  ],
+  "ui/components/tab-strip.js": [
+    [".id(id)", at("stripName(id)")],
+    [".id(`${part}-${tab.id}`)", at('stripName(id) + "/" + tab.id')],
+  ],
+  "shell/view/tabs.js": [
+    [`.id(\`object-\${o.kind}-\${o.id}\`)`, at('"tab-" + o.id')],
+    [".id(`panel-${id}`)", at('"panel-" + id')],
+    [`.id(\`object-\${o.kind}-\${o.id}-close\`)`, at('"close-" + o.id')],
+  ],
+  "ui/components/menu.js": [[`.id(\`pick-\${it.key}\`)`, at('"pick-" + it.key')]],
+  "ui/form/inputs.js": [
+    [".id(`field-${f.name}`)", at('"field-" + f.name')],
+    [".id(`${f.name}-select`)", at('f.name + "-select"')],
+    [".id(`${f.name}-list`)", at('f.name + "-list"')],
+  ],
+  "ui/components/related.js": [[".id(groupKey(g))", at("groupKey(g)")]],
+  "ui/components/property.js": [[".id(`prop-${id}`)", at('"prop-" + id')]],
+  "ui/components/list-row.js": [[".id(id)", at('id.replace(/^comment-.*/, "comment")')]],
+  "ticket/view/tree.js": [
+    [
+      "this.folding = false;\n      cx.notify();",
+      `setShared("${PROBE}-search", this.search.value());`,
+    ],
+    ['.id("tree")', at('"tree"')],
+    ['.id("tree-search")', at('"tree/search"')],
+    ["filterButtonAt(/** @type {any} */ (e.bounds));", ' probe("tree/filter")(e);'],
+  ],
+  "ticket/view/tree-rows.js": [
+    [".id(id)", at("id")],
+    [".id(`fold-${r.uuid}`)", at("'fold-' + r.uuid")],
+    [".id(`new-${r.uuid}`)", at("'new-' + r.uuid")],
+  ],
+};

@@ -43,7 +43,8 @@ export class El {
   }
 }
 
-function el(kind: string, arg?: unknown): any {
+/** A fresh element, as div() gives one. */
+export function el(kind: string, arg?: unknown): any {
   const e: any = new El(kind, arg);
   e.proxy = e;
   return e;
@@ -90,6 +91,8 @@ export type Env = {
   checking: boolean;
   /** window().platform; macos unless a test sets it. */
   platform: string;
+  /** window(); undefined: only the platform. null: there is no window. */
+  window: any;
   /** theme(); null: every color is its own name. */
   theme: Record<string, string> | null;
   /** settings().zoom; 1 unless a test sets it. */
@@ -225,6 +228,7 @@ export function reset() {
     home: "/home/dev",
     checking: false,
     platform: "macos",
+    window: undefined,
     theme: null,
     zoom: 1,
     commands: [],
@@ -378,7 +382,7 @@ mock.module("herdr", () => ({
   theme: () => env.theme ?? new Proxy({}, { get: (_t, k) => String(k) }),
   settings: () => ({ zoom: env.zoom }),
   checking: () => env.checking,
-  window: () => ({ platform: env.platform }),
+  window: () => (env.window === undefined ? { platform: env.platform } : env.window),
   home: () => env.home,
   readTextFile: (path: string) => env.readText(path),
   writeTextFile: (path: string, text: string, expected: string | null) => {

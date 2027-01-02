@@ -31,6 +31,7 @@ import {
   waitFor,
   xdotool,
 } from "./herdr";
+import { PATCHES, PROBE } from "./patches";
 import {
   CHECKOUT,
   type HerdrWindow,
@@ -43,7 +44,6 @@ import {
 
 const ON = Boolean(process.env.BAKERS_E2E_HOME) && Boolean(Bun.which("xdotool"));
 const ROOT = join(import.meta.dir, "../..");
-const PROBE = "layout-probe";
 /** Within the screen xvfb-run gives, 1280 x 1024: the pointer reaches every part. */
 const SIZE = { width: 1240, height: 900 };
 
@@ -63,65 +63,6 @@ export const probe = (name) => (e) =>
 `;
 
 type Place = Box & { y: number; height: number };
-
-/** Code that shares an element's box; `name` is a JS expression. */
-const at = (name: string) => `.on_window_mouse_move(probe(${name}))`;
-
-/** What the copy's files get: [the text, which occurs once, what follows it]. */
-const PATCHES: Record<string, [string, string][]> = {
-  "ticket/view/follower.js": [[".id(id)", at("id")]],
-  "project/view/context.js": [
-    ['.id("project-panel")', at('"project-panel"')],
-    // which period the figures on screen are of
-    [
-      "const failure = projectFailure(project, uuid);",
-      ` setShared("${PROBE}-figures", figures.data?.period ?? null);`,
-    ],
-  ],
-  "project/view/overview.js": [['.id("project-period")', at('"project-period"')]],
-  // the row says in its name which button it has
-  "runner/view/spaces.js": [
-    ['.id("spaces")', at('"spaces"')],
-    [".id(`space-${r.runner}`)", at('"space-" + r.label + (there ? "-show" : "-open")')],
-  ],
-  "shell/view/head.js": [['.id("head")', at('"head"')]],
-  // one element has one such listener: the button's own shares its box too
-  "ui/components/actions-button.js": [
-    ["buttonAt(/** @type {any} */ (e.bounds))", ' || probe("actions")(e)'],
-  ],
-  "ui/components/tab-strip.js": [
-    [".id(id)", at("stripName(id)")],
-    [".id(`${part}-${tab.id}`)", at('stripName(id) + "/" + tab.id')],
-  ],
-  "shell/view/tabs.js": [
-    [`.id(\`object-\${o.kind}-\${o.id}\`)`, at('"tab-" + o.id')],
-    [".id(`panel-${id}`)", at('"panel-" + id')],
-    [`.id(\`object-\${o.kind}-\${o.id}-close\`)`, at('"close-" + o.id')],
-  ],
-  "ui/components/menu.js": [[`.id(\`pick-\${it.key}\`)`, at('"pick-" + it.key')]],
-  "ui/form/inputs.js": [
-    [".id(`field-${f.name}`)", at('"field-" + f.name')],
-    [".id(`${f.name}-select`)", at('f.name + "-select"')],
-    [".id(`${f.name}-list`)", at('f.name + "-list"')],
-  ],
-  "ui/components/related.js": [[".id(groupKey(g))", at("groupKey(g)")]],
-  "ui/components/property.js": [[".id(`prop-${id}`)", at('"prop-" + id')]],
-  "ui/components/list-row.js": [[".id(id)", at('id.replace(/^comment-.*/, "comment")')]],
-  "ticket/view/tree.js": [
-    [
-      "this.folding = false;\n      cx.notify();",
-      `setShared("${PROBE}-search", this.search.value());`,
-    ],
-    ['.id("tree")', at('"tree"')],
-    ['.id("tree-search")', at('"tree/search"')],
-    ["filterButtonAt(/** @type {any} */ (e.bounds));", ' probe("tree/filter")(e);'],
-  ],
-  "ticket/view/tree-rows.js": [
-    [".id(id)", at("id")],
-    [".id(`fold-${r.uuid}`)", at("'fold-' + r.uuid")],
-    [".id(`new-${r.uuid}`)", at("'new-' + r.uuid")],
-  ],
-};
 
 /** The checkout with the patched mod, from which the window is installed. */
 function patchedTree(): string {
