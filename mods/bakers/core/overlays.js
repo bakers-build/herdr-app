@@ -3,7 +3,7 @@
 import { closeOverlay, props } from "herdr";
 
 /** @typedef {{ id: string, past: boolean, task: { is_done(): boolean } }} Overlay
- *  past: whether a press outside closes it, as it does a menu or the palette. The task ends only with the
+ *  past: whether it closes other than by a key: by a press outside, as a menu or the palette does, or by the mod. The task ends only with the
  *  overlay. */
 
 /** @type {Set<Overlay>} */

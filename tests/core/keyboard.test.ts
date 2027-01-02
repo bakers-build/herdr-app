@@ -66,7 +66,12 @@ function tabs(ids: string[], shown: string) {
   env.panes = ids.map((id) => ({ pane: `p-${id}`, tab: id, terminal: `t-${id}` }));
 }
 
+/** The overlays with a terminal the test opened. */
+const larges: string[] = [];
+
 beforeEach(() => {
+  for (const id of larges.splice(0)) retire(id);
+  f.returnKeyboard(); // sees that they closed, or the next test would have them open
   reset();
   emptyRegistry();
   f._resetForTests();
@@ -445,6 +450,7 @@ async function palette(meanwhile = () => {}) {
 async function largeTerminal() {
   define("route", "x.bar", { view: class {} });
   const id = openTerminal("x.bar", {}, "t9");
+  larges.push(id);
   const Bakers = await load("bakers/main.js");
   asCopy(id, () => mount(Bakers, { view: "x.bar", overlay: id }));
   env.focused = { pane: null, terminal: "t9" };
@@ -698,6 +704,18 @@ test("K14 the terminal of an overlay is none of the side's, though it is the sam
   side.toggleSide();
   side.toggleSide();
   expect(given()).toBe("tree");
+});
+
+test("K11 a terminal asked for over an overlay with a terminal keeps it once that closed", async () => {
+  view("detail");
+  const close = await largeTerminal();
+  areas.focusTerminal("t1");
+  f.terminalsOnScreen(new Set(["t1"]), Date.now()); // it shows, and has the keyboard
+  close();
+  forget();
+  env.focused = { pane: null, terminal: "t1" };
+  f.returnKeyboard();
+  expect(given()).toBe(null);
 });
 
 test("every rule of the table in docs/architecture.md has a test named after it", () => {

@@ -149,6 +149,7 @@ export const focusPane = (target) => run("pane.focus", target);
 /** What an overlay that closed by now left, or was due, gives way to a terminal, also when that shows
  *  before the next tick: Herdr may tell its focus only later. */
 function giveWay() {
+  state = { ...state, large: null };
   if (overlayOpen()) return;
   closedByKey();
   state = { ...state, next: "object", due: false };

@@ -297,7 +297,7 @@ openRoute(route, params = {}, extra = {})
 route's view as a 40 px bar and the live terminal below it. A press beside it does not close it, so the bar
 offers Close. Closing it never ends the terminal. Who had the keyboard before it has it again after (K18).
 It closes as soon as another overlay of the mod opens (K19), or when an object, one of Herdr's tabs, a terminal beside the
-object or the tree is brought to the front. So there is one at most, and nothing ever lies above it.
+object or the tree is brought to the front. So there is one at most, and no other overlay opened by `openRoute` lies above it.
 
 **Esc in it.** Herdr binds Esc for its own overlays in the key context `Overlay`, which an overlay with a layout does not
 have: its terminal would get the key. So the bar's view calls `holdEscape` when it starts and `releaseEscape` when it
@@ -416,7 +416,7 @@ forgotten.
 It holds one state: `next`, who had the keyboard, or is to have it, under an overlay ("object" or
 "nobody"); `due`, that it must be given also without an overlay having closed; `over`, the tree's own overlay
 (its filter) with the tab and the panes that stood when it opened; and `large`, the overlay with a terminal, with the
-same and what had the keyboard before it (`to`): a view of the mod by its name, or a terminal of the layout.
+same and what had the keyboard before it (`to`): a view of the mod by its name, or a terminal of the layout. Its id is null once another overlay took its place (K19).
 Beside it stands `before`, the same from the moment the first of the open overlays opens, so that an overlay
 chosen in the palette knows it too. Each rule has a test named after it
 (`tests/core/keyboard.test.ts`).
@@ -441,7 +441,7 @@ At once, when it happens, also while an overlay is open:
 |---|---|---|
 | K7 | an object is shown | the object; an overlay with a terminal closes, also at K8, K9, K10 and when the mod asks for a terminal (K11) |
 | K8 | an object is shown for its terminal | nobody; an older wish is dropped, `next` is "nobody" under an overlay |
-| K9 | Herdr's terminals are shown; or, under an overlay with a terminal, another tab of theirs | the active tab's pane |
+| K9 | Herdr's terminals are shown; or, under an overlay with a terminal, another tab of theirs; or one is chosen in cmd-K, also the shown one | the active tab's pane |
 | K10 | the tree is asked for | the tree |
 | K11 | a terminal is asked for | that terminal once it is on screen, within 5 s; what a closed overlay left, or was due, gives way to it |
 | K12 | the terminal that has it is covered: by another terminal, or by none | the other one (K11); without one it is due (K4) |
