@@ -37,6 +37,8 @@ export default {
   permissions: { sandbox: { trusted_commands: ['herdr-app', 'bun run install:herdr'] } },
   // An isolating runtime denies every host not listed: what installing and testing Herdr fetches.
   runtime: {
+    // Bun, zip, unzip and ssh in the VM of every ticket, so a run calls `bun run check` directly.
+    kits: { toolchain: {} },
     network: {
       allow: ['releases.herdr.dev', 'ghcr.io', 'pkg-containers.githubusercontent.com',
         'archive.ubuntu.com', 'security.ubuntu.com'],

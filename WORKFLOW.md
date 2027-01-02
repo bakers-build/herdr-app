@@ -27,6 +27,11 @@ check.
 
 ## bb-phase-validate
 
+**The check, for every ticket type.** In the ticket's VM run `bun install --frozen-lockfile`, then `bun run check`, without a
+container. A failure there is a real one. Bun, `zip`, `unzip` and `ssh` come from the kit `.bakers/kits/toolchain` (its README
+says when a change of it takes effect). A VM without `bun` is older than the kit: run the check in the container of the shots
+(below), where the package test and two tests on remote machines fail for lack of `zip` and `ssh`, and say so in the handoff.
+
 **Window tests, for every ticket type.** Select locally, run all in CI. The window tests (`tests/e2e/`) take
 minutes and share one server and one screen, so they cannot run side by side.
 
