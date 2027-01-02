@@ -36,3 +36,16 @@ for (const [file, versions] of Object.entries(PLACES))
     const all = versions();
     expect(all).toEqual(all.map(() => PINNED));
   });
+
+test("bakers adds the kit to every ticket's VM", async () => {
+  const config = (await import(join(ROOT, ".bakers/project.config.js"))).default;
+  expect(config.runtime.kits).toEqual({ toolchain: {} });
+});
+
+test("the kit builds with its own Bun argument and only adds files", () => {
+  const stages = read(`${KIT}/toolchain.dockerfile`).split(/^FROM /m);
+  expect(stages[0]).toMatch(/^ARG BUN_VERSION$/m);
+  expect(stages.at(-1)).toMatch(/^scratch\n/);
+  // bakers refuses a kit whose last stage sets a variable: only its files reach the VM.
+  expect(stages.at(-1)).not.toMatch(/^\s*ENV\s/im);
+});
