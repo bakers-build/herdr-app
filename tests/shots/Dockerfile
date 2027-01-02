@@ -19,4 +19,4 @@ COPY --from=docker /usr/local/bin/docker /usr/local/bin/docker
 # A run's VM reads TLS through its own certificate authority; elsewhere the secret is absent.
 RUN --mount=type=secret,id=ca \
   if [ -s /run/secrets/ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca; fi; \
-  npm install -g @bakers-build/bakers@next && bakers --version
+  npm install -g @bakers-build/bakers@latest && bakers --version
