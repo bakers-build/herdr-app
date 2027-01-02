@@ -89,6 +89,17 @@ test("a press on a tab's × closes it, and the tab does not hear of it", () => {
   expect(did).toEqual(["close", "open"]);
 });
 
+test("a press on a terminal's tab, left or right, does not drag the window", () => {
+  const did: string[] = [];
+  const tab = terminal({ onPress: () => did.push("press"), onMenu: () => did.push("menu") });
+  for (const side of ["left", "right"]) {
+    const down = cx();
+    tab.calls[`on_mouse_down:${side}`][1]({}, down);
+    expect(down.stopped).toBe(true);
+  }
+  expect(did).toEqual(["press", "menu"]);
+});
+
 test("a press on a button of the bar does not drag the window", () => {
   const down = cx();
   barButton("b", "+", none).calls["on_mouse_down:left"][1]({}, down);

@@ -39,8 +39,8 @@ of date or the copy's bytes do not match `source.json`; no checkout of bakers-bu
 3. Tests hold the agreed values, so that none changes unnoticed. Bring them along:
 
    - a text style's size, or anything in `space`, `radius` or `row`: the expected value in `tests/tokens/generate.test.ts`;
-   - what the views draw: `bun test tests/golden.test.ts --update-snapshots`, then read the snapshot's diff. It may hold
-     the changed value only;
+   - what the views draw: `bun test tests/golden.test.ts tests/golden-views.test.ts --update-snapshots`, then read the
+     diff of both snapshots. It may hold the changed value only;
    - single values a view or a style is tested for, where one of these fails: `tests/ui/theme.test.ts`,
      `tests/shell/status.test.ts`, `tests/shell/tabs.test.ts`.
 4. Run `bun run check`, commit, then take the [shots](screenshots.md): `npm run shots`.

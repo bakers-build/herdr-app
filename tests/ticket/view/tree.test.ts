@@ -141,6 +141,11 @@ test("the arrow only folds; the row opens the project", async () => {
   expect(rows(copy)).toEqual(["p2", "p1"]);
 });
 
+test("a click on a project's arrow or its + does not reach the row below", async () => {
+  const copy = await tree();
+  for (const id of ["fold-p1", "new-p1"]) expect(click(find(copy.render(), id)).stopped).toBe(true);
+});
+
 test("a click on a ticket opens it", async () => {
   env.shared["bakers.unfolded"] = ["p1"];
   const copy = await tree();
