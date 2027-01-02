@@ -16,7 +16,7 @@ Herdr places the mod in several blocks and overlays; each copy gets a route (`ti
 `ticket.context`, `project.context`, `thread.main`, `shell.side`, ...), and the router runs that
 route's view. The code is split into a small framework (logic: `core`, `form`, `list`; drawing: `ui`)
 and modules (`ticket`, `runner`, `machine`, `project`, `thread`, `shell`), each with its model,
-repository, commands, store, lists, view modes, forms, operations, views and routes. See
+repository, commands, store, lists, view modes, forms, operations, views, components and routes. See
 [docs/architecture.md](docs/architecture.md).
 
 ## The tree

@@ -1,9 +1,10 @@
-// Views name what they look like (ui/theme.js) and hold no color, font, text size, weight, line
+// Components name what they look like (ui/theme.js) and hold no color, font, text size, weight, line
 // height, padding, margin, gap or radius of their own: docs/design-tokens.md. Widths of a column,
 // icon sizes, 1 px lines and heights belong to one view and stay numbers.
 import { expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { code } from "../markup";
 
 const MOD = new URL("../../mods/bakers", import.meta.url).pathname;
 /** The generated values themselves. */
@@ -16,13 +17,6 @@ const STEPS =
   /\.(?:(?:[pm][xytrbl]?|gap(?:_[xy])?)_\w+|rounded_(?:none|xs|sm|md|lg|\d?xl)|text_(?:xs|sm|base|lg|\d?xl)|font_(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black))\(\)/g;
 /** A number but 0, or a constant's name, which hides one. */
 const FIXED = /(?<![\w.$])(?!0+(?:\.0+)?(?![\w.]))[\d.]*\d|\b[A-Z][A-Z\d]*(?:_[A-Z\d]+)*\b(?!\.)/;
-
-/** Comments go, strings stay: "https://…" is none. */
-const code = (source: string) =>
-  source.replace(
-    /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
-    (_all, text) => text ?? "",
-  );
 
 /** A call's argument: from after its parenthesis to the one that closes it. */
 function argument(source: string, from: number): string {

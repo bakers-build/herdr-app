@@ -87,10 +87,11 @@ example `blocked on selected: 3.65`. Herdr writes its text colors on every surfa
 so a value that is right on the web can fail here. Give that name a value of ours in `herdr.yml`: the same hue, darker in
 light mode or lighter in dark mode, then `bun run tokens`. Do not lower the bound or remove the pair.
 
-## Names in the views
+## Names in the components
 
-A view takes everything from `ui/theme.js` and writes no color, text size, weight, line height, padding, gap or
+A component takes everything from `ui/theme.js` and writes no color, text size, weight, line height, padding, gap or
 radius itself; `tests/ui/fixed-values.test.ts` lists what does. Widths, icon sizes and 1 px lines stay numbers.
+A view draws nothing, so it never imports the theme ([architecture.md](architecture.md), *Adding a component*).
 
 ```js
 div().map(type.meta).text_color(tokens().muted) // a text style; a color of the shown theme
