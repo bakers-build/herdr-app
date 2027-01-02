@@ -49,3 +49,11 @@ test("the kit builds with its own Bun argument and only adds files", () => {
   // bakers refuses a kit whose last stage sets a variable: only its files reach the VM.
   expect(stages.at(-1)).not.toMatch(/^\s*ENV\s/im);
 });
+
+test("WORKFLOW.md says how a run calls the check", () => {
+  const validate = read("WORKFLOW.md")
+    .split(/^## /m)
+    .find((s) => s.startsWith("bb-phase-validate\n"));
+  for (const part of ["bun install --frozen-lockfile", "bun run check", KIT])
+    expect(validate).toContain(part);
+});
