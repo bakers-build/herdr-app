@@ -1,16 +1,15 @@
 // thread/view/main (route thread.main, the block thread-main): what stands in the middle while the
 // project's main thread has no live terminal here: why, and Start for a new one; or, without a main
 // thread, Start conversation. The terminal itself is a block of the layout beside it (thread/main.js).
-import { div } from "gpui-kit";
-import { v_flex } from "gpui-base";
 import { classify } from "../../core/errors.js";
 import { front } from "../../core/front.js";
 import { follow, lasting, poll } from "../../core/signal.js";
 import { selectedProject } from "../../project/state.js";
 import { button } from "../../ui/components/button.js";
 import { openMenu } from "../../ui/components/menu.js";
+import { centered } from "../../ui/components/panel.js";
 import { failureView, loading } from "../../ui/components/state.js";
-import { space, tokens, type } from "../../ui/theme.js";
+import { muted, note, title } from "../../ui/components/text.js";
 import { focusMain, mainRefused, mainThread } from "../main.js";
 import {
   conversationsWait,
@@ -64,14 +63,12 @@ export default class MainThread {
 
   /** @param {import("../model.js").Thread} thread */
   thread(thread) {
-    const t = tokens();
-    const muted = (/** @type {string} */ text) => div().text_color(t.muted).child(text);
     const why = whyNotOpen(thread);
     const again = why === null && mainRefused();
     const starts = isStartingThread(thread.uuid);
     const refused = thread.state === "new" ? whyNotStarted(thread.uuid) : null;
     return [
-      div().map(type.item_title).child(thread.title),
+      title(thread.title),
       muted(threadNote(thread)),
       muted(why ?? (again ? REFUSED : "Its terminal opens…")),
       ...(refused ? [muted(refused)] : []),
@@ -91,7 +88,6 @@ export default class MainThread {
 
   /** @param {string} project */
   none(project) {
-    const t = tokens();
     const { loaded, error } = stateOf(project);
     const failure = classify(error);
     if (failure) return [failureView(failure, () => requestThreads())];
@@ -105,27 +101,16 @@ export default class MainThread {
         () => converse(project),
         { primary: true, disabled: busy || reason !== null, reason: reason ?? "" },
       ),
-      div()
-        .map(type.meta)
-        .text_color(t.muted)
-        .child(reason ?? ONLY_READS),
+      note(reason ?? ONLY_READS),
     ];
   }
 
   render() {
-    const t = tokens();
     const project = selectedProject();
     const thread = mainThread(project);
-    return v_flex()
-      .id("thread-main")
-      .size_full()
-      .p(space.stack)
-      .gap(space.inline)
-      .items_center()
-      .justify_center()
-      .bg(t.surface)
-      .map(type.body)
-      .text_color(t.foreground)
-      .children(thread ? this.thread(thread) : project ? this.none(project) : []);
+    return centered(
+      "thread-main",
+      thread ? this.thread(thread) : project ? this.none(project) : [],
+    );
   }
 }

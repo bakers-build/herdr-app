@@ -2,15 +2,14 @@
 // side, a child of the panel's stack). With an open object in front the tabs are the ones modules
 // added for its kind (core/side.js); with Herdr's tabs in front they are Files and Changes, like
 // their buttons in the tab bar.
-import { div } from "gpui-kit";
 import { layout } from "herdr";
 import { isDetail } from "../../core/front.js";
 import { findNode, showPanel } from "../../core/herdr.js";
 import { all } from "../../core/registry.js";
 import { chooseTab, chosenTab, openObject, sideTabs, syncSide } from "../../core/side.js";
 import { follow } from "../../core/signal.js";
+import { blank } from "../../ui/components/panel.js";
 import { tabStrip } from "../../ui/components/tab-strip.js";
-import { tokens } from "../../ui/theme.js";
 import { launch, settle, stop } from "./contributions.js";
 
 /** The tabs to draw. @returns {import("../../ui/components/tab-strip.js").StripTab[]} */
@@ -74,7 +73,7 @@ export class SideBody {
     const o = isDetail() ? openObject() : null;
     const tab = o && chosenTab(o.kind, o.id);
     const view = tab ? this.views.get(tab.route) : null;
-    return view ? view.render(cx) : div().size_full().bg(tokens().surface);
+    return view ? view.render(cx) : blank();
   }
 
   /** @param {import("gpui-kit").AsyncContext} cx */

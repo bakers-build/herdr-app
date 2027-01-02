@@ -2,7 +2,7 @@
 // stubbed tests see neither where the keyboard goes nor how wide a block is drawn. The window has a
 // copy of the mod that shares where some parts lie, as every pointer move reports them. Runs only
 // from tests/e2e/run.ts, against its server, where xdotool is installed.
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import {
   cpSync,
@@ -16,6 +16,8 @@ import {
 import { join } from "node:path";
 import { beforeHeader21 } from "../fixtures/before-header-layout";
 import { olderLayout } from "../fixtures/older-layout";
+import { E2E_SERVER } from "../server/bakers-server";
+import { drushScript } from "../server/prepare";
 import {
   activeChild,
   type Box,
@@ -29,6 +31,7 @@ import {
   waitFor,
   xdotool,
 } from "./herdr";
+import { PATCHES, PROBE } from "./patches";
 import {
   CHECKOUT,
   type HerdrWindow,
@@ -41,7 +44,6 @@ import {
 
 const ON = Boolean(process.env.BAKERS_E2E_HOME) && Boolean(Bun.which("xdotool"));
 const ROOT = join(import.meta.dir, "../..");
-const PROBE = "layout-probe";
 /** Within the screen xvfb-run gives, 1280 x 1024: the pointer reaches every part. */
 const SIZE = { width: 1240, height: 900 };
 
@@ -61,63 +63,6 @@ export const probe = (name) => (e) =>
 `;
 
 type Place = Box & { y: number; height: number };
-
-/** Code that shares an element's box; `name` is a JS expression. */
-const at = (name: string) => `.on_window_mouse_move(probe(${name}))`;
-
-/** What the copy's files get: [the text, which occurs once, what follows it]. */
-const PATCHES: Record<string, [string, string][]> = {
-  "ticket/view/follower.js": [[".id(id)", at("id")]],
-  "project/view/context.js": [
-    ['.id("project-panel")', at('"project-panel"')],
-    // which period the figures on screen are of
-    [
-      "const failure = projectFailure(project, uuid);",
-      ` setShared("${PROBE}-figures", figures.data?.period ?? null);`,
-    ],
-  ],
-  "project/view/overview.js": [['.id("project-period")', at('"project-period"')]],
-  // the row says in its name which button it has
-  "runner/view/spaces.js": [
-    [".id(`space-${r.runner}`)", at('"space-" + r.label + (there ? "-show" : "-open")')],
-  ],
-  "shell/view/head.js": [['.id("head")', at('"head"')]],
-  // one element has one such listener: the button's own shares its box too
-  "ui/components/actions-button.js": [
-    ["buttonAt(/** @type {any} */ (e.bounds))", ' || probe("actions")(e)'],
-  ],
-  "ui/components/tab-strip.js": [
-    [".id(id)", at("stripName(id)")],
-    [".id(`${part}-${tab.id}`)", at('stripName(id) + "/" + tab.id')],
-  ],
-  "shell/view/tabs.js": [
-    [`.id(\`object-\${o.kind}-\${o.id}\`)`, at('"tab-" + o.id')],
-    [".id(`panel-${id}`)", at('"panel-" + id')],
-    [`.id(\`object-\${o.kind}-\${o.id}-close\`)`, at('"close-" + o.id')],
-  ],
-  "ui/components/menu.js": [[`.id(\`pick-\${it.key}\`)`, at('"pick-" + it.key')]],
-  "ui/form/inputs.js": [
-    [".id(`field-${f.name}`)", at('"field-" + f.name')],
-    [".id(`${f.name}-select`)", at('f.name + "-select"')],
-    [".id(`${f.name}-list`)", at('f.name + "-list"')],
-  ],
-  "ui/components/related.js": [[".id(groupKey(g))", at("groupKey(g)")]],
-  "ui/components/list-row.js": [[".id(id)", at('id.replace(/^comment-.*/, "comment")')]],
-  "ticket/view/tree.js": [
-    [
-      "this.folding = false;\n      cx.notify();",
-      `setShared("${PROBE}-search", this.search.value());`,
-    ],
-    ['.id("tree")', at('"tree"')],
-    ['.id("tree-search")', at('"tree/search"')],
-    ["filterButtonAt(/** @type {any} */ (e.bounds));", ' probe("tree/filter")(e);'],
-  ],
-  "ticket/view/tree-rows.js": [
-    [".id(id)", at("id")],
-    [".id(`fold-${r.uuid}`)", at("'fold-' + r.uuid")],
-    [".id(`new-${r.uuid}`)", at("'new-' + r.uuid")],
-  ],
-};
 
 /** The checkout with the patched mod, from which the window is installed. */
 function patchedTree(): string {
@@ -430,6 +375,101 @@ describe.skipIf(!ON)("the tree layout", () => {
     await closes();
   }, 60_000);
 
+  /** How many overlays of the mod are open. */
+  const open = () => overlays().filter((o) => o === "bakers").length;
+  /** Opens one more overlay as a user does, and waits until it has the keyboard. */
+  async function opens(how: () => unknown) {
+    const n = open() + 1;
+    await how();
+    await until(`overlay ${n}`, () => open() === n);
+    await Bun.sleep(900);
+  }
+  /** One Esc leaves so many of the mod's overlays, and what is in front stays there. */
+  async function leaves(left: number) {
+    const front = activeChild(win.home, "center");
+    xdotool("key", "Escape");
+    await until(`${left} overlays after Esc`, () => open() === left);
+    await Bun.sleep(700);
+    expect(open()).toBe(left);
+    expect(activeChild(win.home, "center")).toBe(front);
+  }
+
+  // The overlays by route; those with a terminal have tests of their own.
+  const ROUTES: [string, () => Promise<unknown>, () => unknown][] = [
+    ["dialog, a form", () => openTicket(tickets[0]), () => run("bakers.new")],
+    ["menu", () => openTicket(tickets[0]), () => run("bakers.menu")],
+    ["ticket.filter", () => openTicket(tickets[0]), () => run("bakers.filter")],
+    [
+      "ticket.field-picker",
+      async () => {
+        await openTicket(tickets[0]);
+        await press("side/properties");
+      },
+      () => press("prop-labels"),
+    ],
+    [
+      "ticket.comment",
+      async () => {
+        await openTicket(await identifierOf(server, process.env.BAKERS_E2E_TICKET ?? ""));
+        await press("side/comments");
+      },
+      () => press("comment"),
+    ],
+    [
+      "runner.spaces",
+      async () => {
+        await openProject();
+      },
+      async () => {
+        run("bakers.actions");
+        await until("the palette", () => open() === 1);
+        await Bun.sleep(900);
+        type("spaces");
+        await Bun.sleep(400);
+        xdotool("key", "Return"); // the dialog comes in place of the palette
+        await boxes("spaces");
+      },
+    ],
+    ["ticket.actions, cmd-K", () => openTicket(tickets[0]), () => run("bakers.actions")],
+  ];
+  test.each(ROUTES)(
+    "Esc closes %s",
+    async (_route, before, how) => {
+      await before();
+      await Bun.sleep(700);
+      await opens(how);
+      await leaves(0);
+    },
+    40_000,
+  );
+
+  test("Esc closes cmd-K one page deep only after it went back a page", async () => {
+    await openTicket(tickets[0]);
+    await opens(() => run("bakers.goto")); // the page of the tickets, over the first
+    await leaves(1);
+    await leaves(0);
+  }, 40_000);
+
+  test("Esc closes a form with a list open as a whole", async () => {
+    await openTicket(tickets[0]);
+    await opens(() => run("bakers.menu"));
+    await boxes("pick-0");
+    xdotool("key", "Return"); // Edit...
+    await until("the form in place of the menu", () => open() === 1);
+    await Bun.sleep(900);
+    await press("type-select");
+    await boxes("type-list");
+    await leaves(0);
+  }, 40_000);
+
+  test("Esc closes a menu over a form first, then the form", async () => {
+    await openTicket(tickets[0]);
+    await opens(() => run("bakers.new"));
+    await opens(() => run("bakers.menu"));
+    await leaves(1);
+    await leaves(0);
+  }, 40_000);
+
   test("a terminal opened over the filter keeps the keyboard after Esc", async () => {
     await openTicket(tickets[0]);
     await Bun.sleep(700);
@@ -631,7 +671,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     expect(ours()).toBe(true);
   }, 40_000);
 
-  test("a press in or beside a comment, over the agents, leaves the ticket in front", async () => {
+  test("a press in or beside a comment, over the active runs, leaves the ticket in front", async () => {
     const shell = recorder("beneath");
     run("tab.new", { name: "beneath", argv: shell.argv });
     await shell.ready();
@@ -758,29 +798,246 @@ describe.skipIf(!ON)("the tree layout", () => {
     for (const r of runs) run("terminal.kill", { terminal: r.terminal });
   }, 120_000);
 
-  // Herdr reports no change for the agent whose pane had the keyboard last.
-  test("a press on the agent that had the keyboard last brings the terminals", async () => {
-    const agent = recorder("agent", "\\033]7501;state=idle:app=claude\\007");
-    run("tab.new", { name: "agent", argv: agent.argv });
-    await inFront("main");
-    await agent.ready();
-    await openTicket(tickets[0]);
-    await Bun.sleep(1500); // the agent's row is drawn, the keyboard taken
-    click(100, 646); // the first row below "Agents"
-    await inFront("main");
-    type("ef");
-    await until("the typed text", () => agent.typed() === "ef");
+  describe("your active runs", () => {
+    /** The seed's runner of the user with two running tickets. */
+    const RUNNER = "bakers-e2e-node";
+    type Active = { number: string; uuid: string; ticket: string; started: number };
+    const seed = (...args: string[]): Active[] =>
+      drushScript(E2E_SERVER.name, "active-runs.php", args.join(" "), args[0])
+        .split("\n")
+        .filter((line) => /^\d+ \S+ \S+ \d+$/.test(line))
+        .map((line) => {
+          const [number, uuid, ticket, started] = line.split(" ");
+          return { number, uuid, ticket, started: Number(started) };
+        });
+    const labels = (r: Active) => ({ "bakers.ticket": r.ticket, "bakers.run": r.number });
+    const row = (r: Active) => `active-${r.uuid}`;
+    /** The rows from the top down. */
+    const rows = async () =>
+      Object.entries(await boxes("tree"))
+        .filter(([name]) => name.startsWith("active-"))
+        .sort(([, a], [, b]) => a.y - b.y)
+        .map(([name]) => name);
+    const shows = (what: string, wanted: string[], ms = 15_000) =>
+      waitFor(
+        async () => {
+          const now = (await rows()).join();
+          if (now !== wanted.join()) throw new Error(`the rows are ${now}`);
+          return true;
+        },
+        ms,
+        what,
+        200,
+      );
+    /** The runs of the seed, the newest first. */
+    let seeded: Active[] = [];
+    const left: { terminals: string[]; runs: string[] } = { terminals: [], runs: [] };
+    const starts = (r: Active, argv: string[]) => {
+      const terminal = startTerminal(win, labels(r), argv);
+      left.terminals.push(terminal);
+      return terminal;
+    };
 
-    // past the palette, which closes on the press
-    await openTicket(tickets[0]);
-    await Bun.sleep(1500);
-    run("bakers.actions");
-    await until("the palette", () => overlays().includes("bakers"));
-    await Bun.sleep(900);
-    click(100, 646);
-    await inFront("main");
-    expect(overlays()).not.toContain("bakers");
-  }, 60_000);
+    beforeAll(async () => {
+      seeded = seed("online", RUNNER).sort((a, b) => b.started - a.started);
+      expect(seeded).toHaveLength(2);
+      await close(); // a window that starts reads the runners, one that runs does so once a minute
+      await start();
+      await shows("the runs of the seed", seeded.map(row), 20_000);
+    }, 60_000);
+
+    afterEach(() => {
+      for (const terminal of left.terminals.splice(0))
+        cli("do", "terminal.kill", JSON.stringify({ terminal }));
+      for (const uuid of left.runs.splice(0)) seed("drop", uuid);
+    });
+    afterAll(() => {
+      seed("offline", RUNNER);
+    });
+
+    test("a click opens a run in the overlay, Esc closes it, and Enter opens it without the mouse", async () => {
+      const agent = recorder("active");
+      const terminal = starts(seeded[0], agent.argv);
+      await openTicket(tickets.find((t) => t !== seeded[0].ticket) ?? "");
+      await agent.ready();
+      await press(row(seeded[0]));
+      const shown = async () => {
+        await until("the overlay", () => overlays().includes("layout"));
+        await Bun.sleep(900);
+        expect(overlays()).not.toContain("toast"); // Herdr tells a refused command there
+        expect(activeChild(win.home, "center")).toBe("detail-ticket");
+      };
+      await shown();
+      type("ab");
+      await until("the text typed in the overlay", () => agent.typed() === "ab");
+      xdotool("key", "Escape");
+      await until("the overlay to close", () => !overlays().includes("layout"));
+      await Bun.sleep(900);
+      xdotool("key", "Down"); // the next one, which has no terminal
+      xdotool("key", "Return");
+      await Bun.sleep(900);
+      expect(overlays()).not.toContain("layout");
+      xdotool("key", "Up");
+      xdotool("key", "Return");
+      await shown();
+      type("cd");
+      await until("the text typed after Enter", () => agent.typed() === "abcd"); // no Esc, no arrow
+      xdotool("key", "Escape");
+      await until("the overlay to close", () => !overlays().includes("layout"));
+      const live = JSON.stringify(herdrCli(win.core, win.env, "ls", "--json").json ?? "");
+      expect(live).toContain(`"${terminal}"`);
+      expect(statusErrors(cli("status").json)).toEqual([]);
+    }, 60_000);
+
+    test("a run without a terminal has its reason in the row and opens nothing", async () => {
+      const agent = recorder("beside");
+      starts(seeded[0], agent.argv);
+      await agent.ready();
+      await Bun.sleep(700);
+      const b = await boxes(...seeded.map(row));
+      expect(b[row(seeded[1])].height).toBeGreaterThan(b[row(seeded[0])].height + 8); // a line more
+      await press(row(seeded[1]));
+      await Bun.sleep(1200);
+      expect(overlays()).not.toContain("layout");
+    }, 40_000);
+
+    test("a run that begins to wait comes to the top, without Refresh", async () => {
+      const signal = join(win.home, "ask");
+      const ask = `while [ ! -e '${signal}' ]; do sleep 0.2; done`;
+      const report = (state: string) => `printf '\\033]7501;state=${state}:app=claude\\007'`;
+      starts(seeded[1], [
+        "sh",
+        "-c",
+        `${report("working")}; ${ask}; ${report("blocked")}; exec cat`,
+      ]);
+      await Bun.sleep(2000);
+      expect(await rows()).toEqual(seeded.map(row));
+      writeFileSync(signal, "");
+      await shows("the waiting run on top", [...seeded].reverse().map(row), 5000);
+    }, 40_000);
+
+    test("a run that starts comes, and goes when it ends, without Refresh", async () => {
+      const ticket = tickets.find((t) => !seeded.some((r) => r.ticket === t)) ?? "";
+      const [fresh] = seed("start", RUNNER, ticket);
+      left.runs.push(fresh.uuid);
+      const terminal = starts(fresh, recorder("fresh").argv);
+      await shows("the new run on top", [row(fresh), ...seeded.map(row)]);
+      seed("end", fresh.uuid);
+      run("terminal.kill", { terminal });
+      await shows("the ended run to go", seeded.map(row));
+    }, 60_000);
+
+    /** A run opened large from the list, over Herdr's tabs "other" and "under", of which "under" is shown, or
+     *  over a ticket. */
+    async function largeFromList(name: string, front: "terminals" | "ticket") {
+      const agent = recorder(`${name}-run`);
+      const terminal = starts(seeded[0], agent.argv);
+      const other = recorder(`${name}-other`);
+      const under = recorder(`${name}-under`);
+      if (front === "terminals")
+        for (const [tab, program] of [["other", other] as const, ["under", under] as const]) {
+          run("tab.new", { name: `${name}-${tab}`, argv: program.argv });
+          await program.ready();
+        }
+      else await openTicket(tickets.find((t) => t !== seeded[0].ticket) ?? "");
+      await inFront(front === "terminals" ? "main" : "detail-ticket");
+      await agent.ready();
+      await press(row(seeded[0]));
+      await until("the overlay", () => overlays().includes("layout"));
+      await Bun.sleep(1200);
+      return { agent, terminal, other, under };
+    }
+
+    // What comes to the front of Herdr's tabs takes the run's overlay with it, and has the keyboard.
+    const TABS: [string, (name: string) => Promise<unknown>][] = [
+      [
+        "another tab chosen in cmd-K",
+        async (name) => {
+          await opens(() => run("bakers.actions"));
+          type(`${name}-other`);
+          await Bun.sleep(600);
+          xdotool("key", "Return");
+        },
+      ],
+      [
+        "the shown tab chosen in cmd-K",
+        async (name) => {
+          await opens(() => run("bakers.actions"));
+          type(`${name}-under`);
+          await Bun.sleep(600);
+          xdotool("key", "Return");
+        },
+      ],
+      ["another tab shown by Herdr", async () => run("tab.prev")],
+    ];
+    test.each(TABS)(
+      "%s over a run's overlay closes it, with the terminals in front",
+      async (what, choose) => {
+        const name = `t${createHash("md5").update(what).digest("hex").slice(0, 6)}`;
+        const { agent, other, under } = await largeFromList(name, "terminals");
+        await choose(name);
+        await until("no overlay", () => !overlays().some((o) => o !== "toast"));
+        await Bun.sleep(900);
+        expect(overlays()).not.toContain("layout");
+        type("xy");
+        const shown = what.startsWith("the shown") ? under : other;
+        await until("the text typed in the tab", () => shown.typed() === "xy");
+        expect(agent.typed()).toBe("");
+      },
+      60_000,
+    );
+
+    test("a tab opened over a run's overlay, with the terminals in front, takes the keyboard", async () => {
+      const { agent, under } = await largeFromList("opened", "terminals");
+      const fresh = recorder("opened-fresh");
+      run("tab.new", { name: "opened-fresh", argv: fresh.argv });
+      await until("the overlay to close", () => !overlays().includes("layout"));
+      await fresh.ready();
+      await Bun.sleep(900);
+      type("xy");
+      await until("the text typed in the new tab", () => fresh.typed() === "xy");
+      expect(agent.typed() + under.typed()).toBe("");
+    }, 60_000);
+
+    test.each(["terminals", "ticket"] as const)(
+      "a run's overlay keeps the keyboard when the tab below it ends, with the %s in front",
+      async (front) => {
+        const ends = recorder(`gone-${front}`);
+        run("tab.new", { name: `gone-${front}`, argv: ends.argv });
+        await ends.ready();
+        const tab = (cli("ls").json?.spaces ?? [])
+          .flatMap((s: any) => s.tabs)
+          .find((t: any) => t.name === `gone-${front}`);
+        const agent = recorder(`stays-${front}`);
+        starts(seeded[0], agent.argv);
+        if (front === "ticket") await openTicket(tickets.find((t) => t !== seeded[0].ticket) ?? "");
+        await agent.ready();
+        await press(row(seeded[0]));
+        await until("the overlay", () => overlays().includes("layout"));
+        await Bun.sleep(1200);
+        run("tab.close", { id: tab.id, confirmed: true });
+        await Bun.sleep(1500);
+        type("ab");
+        await until("the text typed in the overlay", () => agent.typed() === "ab");
+        xdotool("key", "Escape");
+        await until("the overlay to close", () => !overlays().includes("layout"));
+        await Bun.sleep(700);
+        expect(agent.typed()).toBe("ab");
+      },
+      60_000,
+    );
+
+    test("the tree asked for over a run's overlay closes it and has the keyboard", async () => {
+      const { agent } = await largeFromList("to-tree", "ticket");
+      run("bakers.tickets");
+      await until("the overlay to close", () => !overlays().includes("layout"));
+      await Bun.sleep(900);
+      const before = readShared(win.home)["bakers.selected"];
+      xdotool("key", "Down");
+      await until("another row", () => readShared(win.home)["bakers.selected"] !== before);
+      expect(agent.typed()).toBe("");
+    }, 60_000);
+  });
 
   test("a ticket opens half and half, a project with a narrower panel; dragged widths stay", async () => {
     await openTicket(tickets[0]);
@@ -816,6 +1073,84 @@ describe.skipIf(!ON)("the tree layout", () => {
     await openProject();
     expect(await share("project-left")).toBeCloseTo(project, 2);
   }, 90_000);
+
+  test("the error log of 1 MB and one of a single long line leave the column its width, they and the tab scroll, and the runs react", async () => {
+    const ticket = tickets.at(-1) ?? "";
+    await openTicket(ticket);
+    await Bun.sleep(700); // a width follows what is in front within a tick
+    const { width } = (await boxes("side")).side;
+    await openProject();
+    const failed = (what: string, ago: number) =>
+      drushScript(E2E_SERVER.name, "failed.php", `${ticket} ${what} ${ago}`, "a failed run");
+    const [line, lines] = [failed("line", 2), failed("lines", 1)];
+    await openTicket(ticket);
+    run("bakers.refresh");
+    const fits = async (id: string) => {
+      const name = `run-log-${id}`;
+      // one line says that it is read until the text, in its limited height, is there
+      const b = await waitFor(
+        async () => {
+          const now = await boxes("side", name);
+          return now[name].height > 240 ? now : null;
+        },
+        20_000,
+        "the text of the log",
+      );
+      const log = b[name];
+      expect(b.side.width).toBeCloseTo(width, 0);
+      expect(log.x).toBeGreaterThanOrEqual(b.side.x);
+      expect(log.x + log.width).toBeLessThanOrEqual(b.side.x + b.side.width);
+      expect(log.height).toBeLessThan(340);
+    };
+    await fits(lines);
+    await press(`run-${lines}`); // folds it
+    await press(`run-${line}`);
+    await fits(line);
+    expect(Object.keys(await boxes("side"))).not.toContain(`run-log-${lines}`);
+
+    /** Turns the wheel (button 4 up, 5 down) at a point. */
+    const wheel = async (button: 4 | 5, times: number, x: number, y: number) => {
+      xdotool("mousemove", Math.round(x), Math.round(y));
+      xdotool("click", "--repeat", times, "--delay", 60, button);
+      await Bun.sleep(900); // what it moved is drawn
+    };
+    /** Where a log stands in the window, and the end of its text below the log's top. */
+    const places = async (id: string) => {
+      const name = `run-log-${id}`;
+      const b = await boxes("side", name, `${name}-text-end`);
+      return { side: b.side, log: b[name], end: b[`${name}-text-end`].y - b[name].y };
+    };
+    /** Over a log the wheel moves its text and not the tab, until the text is at its end. */
+    const scrolls = async (id: string) => {
+      const { log, end } = await places(id);
+      expect(end).toBeLessThan(log.height); // it shows its end
+      const over = [log.x + log.width / 2, log.y + log.height - 100] as const;
+      await wheel(4, 5, ...over);
+      const up = await places(id);
+      expect(up.end).toBeGreaterThan(end + 50);
+      expect(up.log.y).toBeCloseTo(log.y, 0);
+      await wheel(5, 5, ...over);
+      const back = await places(id);
+      expect(back.end).toBeCloseTo(end, 0);
+      expect(back.log.y).toBeCloseTo(log.y, 0);
+    };
+    await press(`run-${lines}`);
+    await fits(lines);
+    await scrolls(lines); // with both unfolded the tab is longer than the window
+    await press(`run-${lines}`);
+    await scrolls(line);
+    await press(`run-${lines}`);
+
+    // beside the logs the wheel moves the tab
+    const before = await places(lines);
+    const beside = [before.side.x + 4, before.log.y + before.log.height / 2] as const;
+    await wheel(5, 3, ...beside);
+    const down = await places(lines);
+    expect(down.log.y).toBeLessThan(before.log.y - 50);
+    expect(down.end).toBeCloseTo(before.end, 0);
+    await wheel(4, 20, ...beside);
+    expect((await places(lines)).log.y).toBeCloseTo(before.log.y, 0);
+  }, 120_000);
 
   test("the header spans both columns and keeps its height", async () => {
     const drag = async (x: number, from: number, to: number) => {
@@ -933,6 +1268,51 @@ describe.skipIf(!ON)("the tree layout", () => {
     await until("the group to close", () => !open());
   }, 60_000);
 
+  test("Esc in the overlay of a thread opened with Enter gives the keyboard back to the tab Threads", async () => {
+    const seed = (...args: string[]) =>
+      drushScript(E2E_SERVER.name, "active-runs.php", args.join(" "), args[0]).trim();
+    const thread = seed("thread", "beside");
+    const agent = recorder("beside-thread");
+    const terminal = startTerminal(win, { "bakers.thread": thread }, agent.argv);
+    const open = () =>
+      (readShared(win.home)["bakers.threadGroups"] as { active: boolean } | undefined)?.active ??
+      true;
+    const key = async (name: string) => {
+      xdotool("key", name);
+      await Bun.sleep(300);
+    };
+    try {
+      await openTicket(tickets[0]); // the project is read again once it comes to the front
+      await openProject();
+      await press("side/threads");
+      await boxes(`related-${thread}`);
+      await agent.ready();
+      await press("group-active"); // the press leaves the keyboard on the heading
+      await until("the group to close", () => !open());
+      await key("Right");
+      await until("the group to open", open);
+      await key("Down"); // its only thread: the conversation is not in the list
+      await key("Return");
+      await until("the overlay", () => overlays().includes("layout"));
+      await Bun.sleep(900);
+      type("ab");
+      await until("the text typed in the overlay", () => agent.typed() === "ab");
+      await key("Escape");
+      await until("the overlay to close", () => !overlays().includes("layout"));
+      await Bun.sleep(900);
+      await key("Up"); // in the list: to the heading, and Enter closes the group
+      await key("Return");
+      await until("the group to close by keyboard", () => !open());
+      expect(activeChild(win.home, "center")).toBe("detail-project");
+      expect(agent.typed()).toBe("ab");
+      await key("Right"); // as it was
+      await until("the group to open again", open);
+    } finally {
+      run("terminal.kill", { terminal });
+      seed("drop-thread", thread);
+    }
+  }, 60_000);
+
   test("the conversation's terminal goes on while Overview shows, and takes keys again after", async () => {
     const [thread] = await listedThreads(server, "running");
     const talk = recorder("covered");
@@ -965,7 +1345,19 @@ describe.skipIf(!ON)("the tree layout", () => {
     await until("the block to go", () => terminalsIn(win.home, "thread-stack").length === 0);
   }, 60_000);
 
-  test("a run takes keys in its tab and in the overlay; Close leaves it live", async () => {
+  /** The run's terminal large, chosen in cmd-K. */
+  async function large() {
+    run("bakers.actions");
+    await until("the palette", () => overlays().includes("bakers"));
+    await Bun.sleep(900);
+    type("large");
+    await Bun.sleep(300);
+    xdotool("key", "Return");
+    await until("the overlay", () => overlays().includes("layout"));
+    await Bun.sleep(1200);
+  }
+
+  test("a run takes keys in its tab and in the overlay; Esc and Close leave it live", async () => {
     const agent = recorder("run");
     const terminal = startTerminal(
       win,
@@ -1003,18 +1395,21 @@ describe.skipIf(!ON)("the tree layout", () => {
     run("bakers.panel");
     await until("the side to show", () => !isHidden(win.home, "panel"));
     await Bun.sleep(700);
+    click(side.x + 100, 600); // hiding the side took the keyboard
+    await Bun.sleep(300);
 
     // Large from cmd-K: the run's header stands there only with a shell beside the run
-    run("bakers.actions");
-    await until("the palette", () => overlays().includes("bakers"));
-    await Bun.sleep(900);
-    type("large");
-    await Bun.sleep(300);
-    xdotool("key", "Return");
-    await until("the overlay", () => overlays().includes("layout"));
-    await Bun.sleep(1200);
+    await large();
     type("kl");
     await until("the text typed in the overlay", () => agent.typed() === "ijkl");
+    xdotool("key", "Escape");
+    await until("the overlay to close", () => !overlays().includes("layout"));
+    await Bun.sleep(900);
+    type("mn"); // the terminal in the tab had the keyboard, and has it again
+    await until("the text typed in the tab after it", () => agent.typed() === "ijklmn");
+    xdotool("key", "Escape"); // there it is the agent's
+    await until("Esc in the tab", () => agent.typed() === "ijklmn\x1b");
+    await large();
     click(Math.round(SIZE.width * 0.9) - 36, Math.round(SIZE.height * 0.1) + 20); // Close
     await until("the overlay to close", () => !overlays().includes("layout"));
     const live = JSON.stringify(herdrCli(win.core, win.env, "ls", "--json").json ?? "");
@@ -1024,6 +1419,259 @@ describe.skipIf(!ON)("the tree layout", () => {
     await until("the earlier runs", () => activeChild(win.home, "panel-body") === "side");
     expect(statusErrors(cli("status").json)).toEqual([]);
   }, 60_000);
+
+  /** The run's terminal large over a ticket with the keyboard where `into` puts it, then Esc; `after` looks
+   *  who has it. */
+  async function largeFrom(
+    name: string,
+    into: () => Promise<unknown>,
+    after: () => Promise<unknown>,
+  ) {
+    const agent = recorder(name);
+    const labels = { "bakers.ticket": tickets[0], "bakers.run": "13" };
+    const terminal = startTerminal(win, labels, agent.argv);
+    try {
+      await openTicket(tickets[0]); // the press leaves the keyboard on the tree
+      await until("the run's terminal", () =>
+        terminalsIn(win.home, "run-stack").includes(terminal),
+      );
+      await until("the ticket", () => {
+        const read = readShared(win.home)["bakers.panelTicket"] as { id: string } | undefined;
+        return read?.id === tickets[0]; // before that cmd-K has no Large
+      });
+      await agent.ready();
+      await into();
+      await Bun.sleep(300);
+      await large();
+      type("ab");
+      await until("the text typed in the overlay", () => agent.typed() === "ab");
+      xdotool("key", "Escape");
+      await until("the overlay to close", () => !overlays().includes("layout"));
+      await Bun.sleep(900);
+      await after();
+      expect(agent.typed()).toBe("ab");
+    } finally {
+      run("terminal.kill", { terminal });
+    }
+  }
+  /** The ticket's own keys work, and the tree does not have them. */
+  async function ticketHears() {
+    xdotool("key", "Down"); // in the tree it would open the next ticket
+    await Bun.sleep(900);
+    expect(readShared(win.home)["bakers.selected"]).toBe(tickets[0]);
+    await opens(() => type("a"));
+    await leaves(0);
+  }
+
+  test("Esc in a run's overlay gives the keyboard back to the ticket's text", async () => {
+    const text = async () => {
+      const b = (await boxes("ticket-panel"))["ticket-panel"];
+      click(Math.round(b.x + b.width / 2), Math.round(b.y + b.height - 20));
+    };
+    await largeFrom("from-text", text, ticketHears);
+  }, 60_000);
+
+  test("Esc in a run's overlay gives the keyboard back to the tab beside the ticket", async () => {
+    const properties = async () => {
+      await press("side/properties");
+      const b = (await boxes("side-properties"))["side-properties"];
+      click(Math.round(b.x + b.width / 2), Math.round(b.y + b.height - 20));
+    };
+    await largeFrom("from-side", properties, ticketHears);
+    await press("side/run"); // as it was
+  }, 60_000);
+
+  test("Esc in a run's overlay gives the keyboard back to the tree's search", async () => {
+    const searched = () => readShared(win.home)[`${PROBE}-search`];
+    await largeFrom(
+      "from-search",
+      () => press("tree/search"),
+      async () => {
+        type("zz");
+        await until("the text typed in the search", () => searched() === "zz");
+        xdotool("key", "Escape"); // clears it, as it was
+      },
+    );
+  }, 60_000);
+
+  /** A run's terminal large over the ticket's text, and what `over` does there with it. */
+  async function overLarge(
+    name: string,
+    over: (agent: ReturnType<typeof recorder>) => Promise<unknown>,
+  ) {
+    const agent = recorder(name);
+    const labels = { "bakers.ticket": tickets[0], "bakers.run": "14" };
+    const terminal = startTerminal(win, labels, agent.argv);
+    try {
+      await openTicket(tickets[0]);
+      await until("the run's terminal", () =>
+        terminalsIn(win.home, "run-stack").includes(terminal),
+      );
+      await until("the ticket", () => {
+        const read = readShared(win.home)["bakers.panelTicket"] as { id: string } | undefined;
+        return read?.id === tickets[0];
+      });
+      await agent.ready();
+      const b = (await boxes("ticket-panel"))["ticket-panel"];
+      click(Math.round(b.x + b.width / 2), Math.round(b.y + b.height - 20));
+      await Bun.sleep(300);
+      await large();
+      await over(agent);
+    } finally {
+      run("terminal.kill", { terminal });
+    }
+  }
+  /** The run's overlay is gone, and its terminal has heard nothing. */
+  async function largeGone(agent: ReturnType<typeof recorder>) {
+    expect(overlays()).not.toContain("layout");
+    await ticketHears();
+    expect(agent.typed()).toBe("");
+  }
+
+  // Every overlay of the mod that opens over one with a terminal: by its key, or chosen in cmd-K.
+  const OVER: [string, () => unknown, number][] = [
+    ["cmd-K", () => run("bakers.actions"), 1],
+    ["cmd-K one page deep", () => run("bakers.goto"), 2],
+    ["a form", () => run("bakers.new"), 1],
+    ["a menu", () => run("bakers.menu"), 1],
+    ["the filter", () => run("bakers.filter"), 1],
+    [
+      "the spaces chosen in cmd-K",
+      async () => {
+        run("bakers.actions");
+        await until("the palette", () => open() === 1);
+        await Bun.sleep(900);
+        type("spaces");
+        await Bun.sleep(400);
+        xdotool("key", "Return");
+        await boxes("spaces");
+      },
+      1,
+    ],
+  ];
+  test.each(OVER)(
+    "%s closes a run's overlay it opens over, and after Esc the ticket has the keyboard",
+    async (name, how, escapes) => {
+      await overLarge(`over-${name.replaceAll(/\W/g, "-")}`, async (agent) => {
+        await opens(how);
+        expect(overlays()).not.toContain("layout");
+        for (let left = escapes - 1; left >= 0; left--) await leaves(left && 1);
+        if (name !== "the filter") return largeGone(agent);
+        xdotool("key", "Down"); // it is the tree's, as without a run
+        await until("another row", () => readShared(win.home)["bakers.selected"] !== tickets[0]);
+        expect(agent.typed()).toBe("");
+      });
+    },
+    60_000,
+  );
+
+  test("Large chosen in cmd-K over a run's overlay opens it once; one Esc leaves none", async () => {
+    await overLarge("over-large", async (agent) => {
+      await large();
+      expect(overlays().filter((o) => o === "layout")).toHaveLength(1);
+      type("ab");
+      await until("the text typed in it", () => agent.typed() === "ab");
+      xdotool("key", "Escape");
+      await until("no overlay", () => !overlays().includes("layout"));
+      await Bun.sleep(900);
+      await ticketHears();
+      expect(agent.typed()).toBe("ab");
+    });
+  }, 60_000);
+
+  test("a ticket chosen in cmd-K over a run's overlay comes to the front without it", async () => {
+    await overLarge("over-goto", async (agent) => {
+      await opens(() => run("bakers.goto"));
+      type(tickets[1]);
+      await Bun.sleep(600);
+      xdotool("key", "Return");
+      await until("the other ticket", () => readShared(win.home)["bakers.selected"] === tickets[1]);
+      await until("no overlay", () => overlays().length === 0);
+      await Bun.sleep(900);
+      await opens(() => type("a")); // the keyboard is the ticket's or the tree's
+      await leaves(0);
+      expect(agent.typed()).toBe("");
+    });
+  }, 60_000);
+
+  test("a run's overlay keeps the keyboard when the side below it is hidden and shown", async () => {
+    await overLarge("over-side", async (agent) => {
+      for (const hidden of [true, false]) {
+        run("bakers.panel");
+        await until("the side to change", () => isHidden(win.home, "panel") === hidden);
+        await Bun.sleep(700);
+      }
+      type("cd");
+      await until("the text typed in the overlay", () => agent.typed() === "cd");
+      xdotool("key", "Escape");
+      await until("the overlay to close", () => !overlays().includes("layout"));
+      await Bun.sleep(700);
+      expect(agent.typed()).toBe("cd");
+    });
+  }, 60_000);
+
+  test("Esc in Herdr's own tab is the program's before and after an overlay, and the find bar's", async () => {
+    const agent = recorder("esc-run");
+    const labels = { "bakers.ticket": tickets[0], "bakers.run": "12" };
+    const terminal = startTerminal(win, labels, agent.argv);
+    await openTicket(tickets[0]);
+    await until("the run's terminal", () => terminalsIn(win.home, "run-stack").includes(terminal));
+    await agent.ready();
+    const shell = recorder("esc-tab");
+    run("tab.new", { name: "esc", argv: shell.argv });
+    await inFront("main");
+    await shell.ready();
+    let got = "";
+    /** Keys that the program in the tab shall get. */
+    const reaches = async (what: string, press: () => unknown, text: string) => {
+      press();
+      got += text;
+      await until(what, () => shell.typed() === got);
+    };
+    const esc = () => xdotool("key", "Escape");
+    await reaches("Esc before any overlay", esc, "\x1b");
+
+    const back = async () => {
+      await openTicket(tickets[0]);
+      await Bun.sleep(700);
+    };
+    const tabs = (cli("ls").json?.spaces ?? []).flatMap((s: any) => s.tabs);
+    const tab = tabs.find((t: any) => t.name === "esc").id;
+    const first = tabs.find((t: any) => t.id !== tab).id;
+    const toTab = async () => {
+      run("tab.select", { id: first }); // another one first: a tab that is active already brings nothing
+      await Bun.sleep(500);
+      run("tab.select", { id: tab });
+      await inFront("main");
+      await Bun.sleep(900);
+    };
+    await back();
+    await large();
+    esc();
+    await until("the overlay to close", () => !overlays().includes("layout"));
+    await toTab();
+    await reaches("Esc after the overlay", esc, "\x1b");
+
+    // the find bar keeps its own Esc
+    run("terminal.search");
+    await Bun.sleep(900);
+    type("zz");
+    await Bun.sleep(300);
+    esc();
+    await Bun.sleep(700);
+    expect(shell.typed()).toBe(got);
+    await reaches("Esc once the find bar is closed", esc, "\x1b");
+
+    // the run ends while its overlay is open
+    await back();
+    await large();
+    run("terminal.kill", { terminal });
+    await until("the overlay to go by itself", () => !overlays().includes("layout"));
+    await Bun.sleep(900);
+    await toTab();
+    await reaches("Esc after the run ended in its overlay", esc, "\x1b");
+    expect(agent.typed()).toBe("");
+  }, 90_000);
 
   test("Execute from cmd-K starts a shell beside the run and shows it", async () => {
     const agent = recorder("executing");

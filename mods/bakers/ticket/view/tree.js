@@ -1,17 +1,16 @@
 // ticket/view/tree (route ticket.tree, the block spaces in the sidebar): the readable projects with
 // their open tickets, the way into both. A click or Enter opens a row in the middle, the arrow folds;
 // Up and Down move and the middle follows, in the preview tab (core/opened.js). The head has the search and
-// the filter's button (view/filter.js), which tells how many kinds are on; the rows are drawn by
-// view/tree-rows.js. A failed read stands above the rows, which stay. The state Recently closed
+// the filter's button (view/filter.js), which tells how many kinds are on; a project's row is
+// components/project-row.js. A failed read stands above the rows, which stay. The state Recently closed
 // lists the server's closed tickets, page by page. The tree takes the keyboard when a detail comes to
-// the front (core/front.js) and tells of presses outside it, below which stand Herdr's agents.
-import { div, image, svg } from "gpui-kit";
-import { h_flex, Input, InputState, ScrollHandle, v_flex } from "gpui-base";
+// the front (core/front.js).
+import { InputState, ScrollHandle } from "gpui-base";
 import { shared } from "herdr";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
-import { pressedOutside, widenTree } from "../../core/front.js";
-import { treeNarrow } from "../../core/herdr.js";
+import { widenTree } from "../../core/front.js";
+import { treeNarrow, treeShown } from "../../core/herdr.js";
 import { openObject } from "../../core/side.js";
 import { follow, lasting, share, signal } from "../../core/signal.js";
 import { invalidate } from "../../core/stale.js";
@@ -24,17 +23,21 @@ import {
   projectChoices,
   reloadChoices,
 } from "../../project/state.js";
-import { button } from "../../ui/components/button.js";
-import { count } from "../../ui/components/count.js";
+import { projectRow as projectFacts } from "../../project/presenter/tile.js";
+import { entryRow } from "../../ui/components/entry-row.js";
 import { pager } from "../../ui/components/pager.js";
+import { panel, scrollList } from "../../ui/components/panel.js";
 import { failureView } from "../../ui/components/state.js";
+import { emptyNote } from "../../ui/components/text.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { Hover } from "../../ui/hover.js";
-import { keyboardTaker } from "../../ui/keyboard.js";
-import { icons, radius, row, space, tokens, type } from "../../ui/theme.js";
+import { keyboardHolder, keyboardTaker } from "../../ui/keyboard.js";
+import { projectRow } from "../components/project-row.js";
+import { treeHead, widenButton } from "../components/tree-head.js";
 import { currentFilter, isActive, listForFilter } from "../filter.js";
 import { mergeClosed } from "../changes.js";
 import { emptyText } from "../list/index.js";
+import { ticketDot } from "../presenter/dot.js";
 import { filterCount } from "../presenter/filter.js";
 import { OTHER, treeRows } from "../presenter/tree.js";
 import {
@@ -48,7 +51,6 @@ import {
 } from "../store.js";
 import { openTicket } from "../tabs.js";
 import { filterButtonAt, openFilter } from "./commands.js";
-import { projectLine, ticketLine } from "./tree-rows.js";
 
 /** @typedef {import("../presenter/tree.js").Row} Row */
 /**
@@ -139,7 +141,13 @@ export default class Tree {
       cx?.notify?.();
     });
     this.takeKeyboard(this.handle);
-    follow(cx, (cx) => this.check(cx));
+    keyboardHolder("tree", this.handle, treeShown);
+    const search = { focus: () => this.search.focus(), is_focused: () => this.searching };
+    const takeSearch = keyboardHolder("tree-search", search, treeShown);
+    follow(cx, (cx) => {
+      this.check(cx);
+      takeSearch();
+    });
     this.check(cx);
   }
 
@@ -357,54 +365,30 @@ export default class Tree {
   }
 
   head() {
-    const t = tokens();
-    const fold = (/** @type {boolean} */ on) => {
-      return (/** @type {unknown} */ _e, /** @type {import("gpui-kit").Context} */ cx) => {
-        this.fold(on);
-        cx.notify();
-      };
+    /** @param {boolean} on @returns {(e: unknown, cx: import("gpui-kit").Context) => void} */
+    const fold = (on) => (_e, cx) => {
+      this.fold(on);
+      cx.notify();
     };
-    const on = filterCount(currentFilter(), getStore().user);
-    return h_flex()
-      .id("tree-head")
-      .flex_none()
-      .gap(space.inline)
-      .p(space.stack)
-      .items_center()
-      .border_b(1)
-      .border_color(t.border)
-      .child(image(icons.bakers).size(28).flex_none())
-      .child(
-        h_flex()
-          .id("tree-search")
-          .flex_1()
-          .min_w(0)
-          .h(row.control)
-          .px(space.inline_lg)
-          .items_center()
-          .rounded(radius.sm)
-          .border(1)
-          .border_color(this.searching ? t.accent : t.border)
-          .bg(t.surface)
-          .when(this.folding, (el) => el.key_context(FOLDING))
-          .on_action(FOLD, fold(false))
-          .on_action(UNFOLD, fold(true))
-          .on_mouse_down("left", (_e, cx) => {
-            cx.stop_propagation();
-            this.folding = false;
-            cx.notify();
-          })
-          .child(Input.new(this.search).w_full()),
-      )
-      .child(
-        button("tree-filter", "Filter", openFilter, { px: space.inline_lg })
-          .gap(space.inline)
-          .on_window_mouse_move((e) => {
-            filterButtonAt(/** @type {any} */ (e.bounds));
-          })
-          .when(on > 0, (el) => el.border_color(t.accent).bg(t.selected).child(count(on)))
-          .child(svg(icons.down).size(12).text_color(t.foreground)),
-      );
+    return treeHead({
+      input: this.search,
+      searching: this.searching,
+      keys: {
+        context: this.folding ? FOLDING : null,
+        actions: [
+          [FOLD, fold(false)],
+          [UNFOLD, fold(true)],
+        ],
+      },
+      onPress: (_e, cx) => {
+        cx.stop_propagation();
+        this.folding = false;
+        cx.notify();
+      },
+      filters: filterCount(currentFilter(), getStore().user),
+      onFilter: openFilter,
+      onFilterAt: filterButtonAt,
+    });
   }
 
   /** @param {Row} r @param {number} i */
@@ -414,19 +398,33 @@ export default class Tree {
       this.open(r);
       cx.notify();
     };
-    if (r.kind === "ticket") return ticketLine(r, { on, press }).mt(space.hair);
+    if (r.kind === "ticket")
+      return entryRow(`row-${r.id}`, {
+        form: "indented",
+        name: r.id,
+        title: r.title,
+        dot: ticketDot(r),
+        on,
+        press,
+      });
     const { uuid } = r;
     const plus = uuid !== OTHER && (r.unfolded || on || this.hover.at === uuid);
-    return projectLine(r, {
+    return projectRow({
+      uuid,
+      name: r.name,
+      tooltip: [r.name, r.workspace].filter(Boolean).join(" · "),
+      ...projectFacts(r),
+      unfolded: r.unfolded,
+      first: i === 0,
       on,
       press,
-      fold: (_e, cx) => {
+      onFold: (_e, cx) => {
         setUnfolded(uuid, !r.unfolded);
         cx.notify();
       },
-      hover: (over, cx) => this.hover.set(uuid, over, cx),
-      create: plus ? () => this.create(uuid) : null,
-    }).when(i > 0, (el) => el.mt(space.inline));
+      onHover: (over, cx) => this.hover.set(uuid, over, cx),
+      onCreate: plus ? () => this.create(uuid) : null,
+    });
   }
 
   /** The cursor follows what was opened elsewhere; the row it reaches comes into view.
@@ -443,59 +441,37 @@ export default class Tree {
     this.scroll.scroll_to_item(at);
   }
 
-  /** @param {import("gpui-kit").Context} _cx */
-  render(_cx) {
-    const t = tokens();
-    const root = v_flex()
-      .id("tree")
-      .size_full()
-      .min_h(0)
-      .bg(t.chrome)
-      .map(type.body)
-      .text_color(t.foreground)
-      .track_focus(this.handle)
-      .on_mouse_down("left", () => this.handle.focus())
-      .on_mouse_down_out((e) => pressedOutside(/** @type {any} */ (e)))
-      .on_key_down((e, cx) => this.onKey(e, cx));
-    if (treeNarrow())
-      return root.p(space.inline_xs).child(
-        button("tree-widen", "", () => widenTree(), { h: row.bar_sm })
-          .tooltip("Show projects and tickets")
-          .child(svg(icons.folders).size(16)),
-      );
+  parts() {
     const { rows, failure, empty, more } = this.result();
     this.follow(rows);
     const retry =
       !getStore().loading || this.pages.failure
         ? (/** @type {any} */ _e, /** @type {import("gpui-kit").Context} */ cx) => this.refresh(cx)
         : null;
-    return root
-      .child(this.head())
-      .children(failure ? [div().id("tree-failure").child(failureView(failure, retry))] : [])
-      .child(
-        v_flex()
-          .id("tree-rows")
-          .flex_1()
-          .min_h(0)
-          .p(space.inline)
-          .overflow_y_scrollbar()
-          .track_scroll(this.scroll)
-          .children(rows.map((r, i) => this.row(r, i)))
-          .children(
-            more
-              ? [
-                  pager(`Show ${listForFilter(currentFilter()).def.pager.limit} more`, (_e, cx) => {
-                    this.checkPages(cx, this.pages.page + 1);
-                    cx.notify();
-                  }),
-                ]
-              : [],
-          )
-          .children(
-            empty
-              ? [div().px(space.inline_xs).py(space.inline).text_color(t.muted).child(empty)]
-              : [],
-          ),
-      );
+    const next = (/** @type {any} */ _e, /** @type {import("gpui-kit").Context} */ cx) => {
+      this.checkPages(cx, this.pages.page + 1);
+      cx.notify();
+    };
+    const { def } = listForFilter(currentFilter());
+    return [
+      this.head(),
+      ...(failure ? [failureView(failure, retry, { id: "tree-failure" })] : []),
+      scrollList("tree-rows", this.scroll, [
+        ...rows.map((r, i) => this.row(r, i)),
+        ...(more ? [pager(`Show ${def.pager.limit} more`, next)] : []),
+        ...(empty ? [emptyNote(empty, { tall: true })] : []),
+      ]),
+    ];
+  }
+
+  render() {
+    const narrow = treeNarrow();
+    return panel("tree", {
+      ground: "chrome",
+      inset: narrow,
+      focus: this.handle,
+      onKey: (e, cx) => this.onKey(e, cx),
+      children: narrow ? [widenButton(() => widenTree())] : this.parts(),
+    });
   }
 }

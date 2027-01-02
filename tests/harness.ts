@@ -43,7 +43,8 @@ export class El {
   }
 }
 
-function el(kind: string, arg?: unknown): any {
+/** A fresh element, as div() gives one. */
+export function el(kind: string, arg?: unknown): any {
   const e: any = new El(kind, arg);
   e.proxy = e;
   return e;
@@ -90,6 +91,8 @@ export type Env = {
   checking: boolean;
   /** window().platform; macos unless a test sets it. */
   platform: string;
+  /** window(); undefined: only the platform. null: there is no window. */
+  window: any;
   /** theme(); null: every color is its own name. */
   theme: Record<string, string> | null;
   /** settings().zoom; 1 unless a test sets it. */
@@ -128,6 +131,8 @@ const retained = new Map<unknown, { owner: string; released: boolean }>();
 // mounted view to its copy, so `{ owner: view }` names that copy.
 const copyOf = new WeakMap<object, string>();
 const retired = new Set<string>();
+/** Whether a mounted view draws now: Herdr refuses to make a ScrollHandle then. */
+let drawing = false;
 /** The props of each named copy; the default copy's are env.props. */
 const propsOf = new Map<string, any>();
 /** Counts the resets: a task of an earlier test is over. */
@@ -225,6 +230,7 @@ export function reset() {
     home: "/home/dev",
     checking: false,
     platform: "macos",
+    window: undefined,
     theme: null,
     zoom: 1,
     commands: [],
@@ -320,11 +326,14 @@ mock.module("gpui-base", () => ({
   h_flex: () => el("h_flex"),
   v_flex: () => el("v_flex"),
   ScrollHandle: {
-    new: () => ({
-      scroll_to_item: (index: number) => void env.scrolls.push(index),
-      offset: () => ({ x: 0, y: 0 }),
-      release: () => true,
-    }),
+    new: () => {
+      if (drawing) throw new Error("ScrollHandle.new() cannot run during render");
+      return {
+        scroll_to_item: (index: number) => void env.scrolls.push(index),
+        offset: () => ({ x: 0, y: 0 }),
+        release: () => true,
+      };
+    },
   },
   Scrollbar: { vertical: (id: string) => el("Scrollbar", id) },
   InputState: { new: (o?: any) => new InputStub(o) },
@@ -378,7 +387,7 @@ mock.module("herdr", () => ({
   theme: () => env.theme ?? new Proxy({}, { get: (_t, k) => String(k) }),
   settings: () => ({ zoom: env.zoom }),
   checking: () => env.checking,
-  window: () => ({ platform: env.platform }),
+  window: () => (env.window === undefined ? { platform: env.platform } : env.window),
   home: () => env.home,
   readTextFile: (path: string) => env.readText(path),
   writeTextFile: (path: string, text: string, expected: string | null) => {
@@ -480,13 +489,20 @@ export function cx(owner: string = live): any {
       },
     },
     focus_handle() {
+      const o = live;
       const h = {
         focused: false,
         focus() {
           h.focused = true;
         },
       };
-      return h;
+      // not enumerable: a golden serialises the handle. Herdr releases a closed copy's handles.
+      return Object.defineProperty(h, "is_focused", {
+        value() {
+          if (retired.has(o)) throw new TypeError("this focus handle has been released");
+          return h.focused;
+        },
+      });
     },
     write_to_clipboard(text: string) {
       env.calls.push({ fn: "clipboard", args: [text] });
@@ -549,6 +565,16 @@ export function mount(View: any, props: any = env.props): any {
   const view = new View(props);
   copyOf.set(view, live);
   view.init?.(props, cx());
+  const render = view.render;
+  if (render)
+    view.render = (...args: any[]) => {
+      drawing = true;
+      try {
+        return render.apply(view, args);
+      } finally {
+        drawing = false;
+      }
+    };
   return view;
 }
 

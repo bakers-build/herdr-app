@@ -1,5 +1,6 @@
 // The tab Threads beside the open project (route thread.list).
 import { beforeEach, expect, test } from "bun:test";
+import { inFront } from "../fixtures/front";
 import { resetMod } from "../fixtures/shop";
 import {
   broken,
@@ -12,6 +13,7 @@ import {
   reread,
 } from "../fixtures/threads";
 import {
+  asCopy,
   click,
   cx,
   env,
@@ -22,6 +24,7 @@ import {
   load,
   mount,
   reset,
+  retire,
   runs,
   texts,
   tools,
@@ -348,7 +351,7 @@ test("a click on a running thread opens its terminal in the overlay", async () =
   click(find(copy.render(), "related-b"));
   await flush(2);
   expect(env.calls.filter((c) => c.fn === "openOverlay").length).toBe(1);
-  expect(runs()).toEqual([["pane.focus", { terminal: "t8" }]]);
+  expect(runs()).toEqual([]);
 });
 
 const LATER = { created: "2099-01-01T10:00:00+00:00" };
@@ -500,11 +503,54 @@ test("the keyboard moves through headings and rows, opens a group and a terminal
   expect(lines(copy)).toEqual(["group-active", "b", "group-resolved"]);
   env.calls.length = 0;
   await press(copy, "down", "enter");
-  expect(runs()).toEqual([["pane.focus", { terminal: "t8" }]]);
+  expect(runs()).toEqual([]);
   await press(copy, "down", "right", "down");
   expect(marked(copy)).toBe("related-c");
   await press(copy, "up", "left");
   expect(lines(copy)).toEqual(["group-active", "b", "group-resolved"]);
+});
+
+/** Opens the thread b with the keyboard; returns what Esc in its overlay does. */
+async function openedByKey(copy: any) {
+  inFront.returnKeyboard(); // takes note of an overlay that an earlier test closed
+  copy.inner.handle.focus();
+  await press(copy, "down", "down", "enter");
+  const overlay = "overlay-1";
+  const Bakers = await load("bakers/main.js");
+  asCopy(overlay, () => mount(Bakers, { view: "thread.bar", thread: "b", overlay }));
+  copy.inner.handle.focused = false;
+  inFront.returnKeyboard();
+  return async () => {
+    retire(overlay);
+    inFront.returnKeyboard();
+    await flush(3);
+  };
+}
+
+test("after the overlay of a thread closed the keyboard is in the list again, on the same row", async () => {
+  env.terminals = [terminalOf("b", "t8")];
+  await read([TALK, thread("b"), done("c")]);
+  const copy = await panel();
+  const close = await openedByKey(copy);
+  expect(copy.inner.handle.focused).toBe(false);
+  await close();
+  expect(copy.inner.handle.focused).toBe(true);
+  await press(copy, "down");
+  expect(marked(copy)).toBe("group-resolved");
+});
+
+test.each([
+  ["another tab shows", { "bakers.sideTab": { project: "runs" } }],
+  ["the side is hidden", { "bakers.sideHidden": true }],
+])("the list does not take the keyboard back once %s", async (_what, shared) => {
+  env.terminals = [terminalOf("b", "t8")];
+  await read([TALK, thread("b")]);
+  const copy = await panel();
+  const close = await openedByKey(copy);
+  Object.assign(env.shared, shared);
+  await close();
+  expect(copy.inner.handle.focused).toBe(false);
+  expect(env.shared["bakers.keyboard"]).toMatchObject({ by: "tree" });
 });
 
 test("'.' opens the menu of the row it is on, and of nothing else", async () => {

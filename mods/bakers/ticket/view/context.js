@@ -7,11 +7,11 @@ import { setShared } from "herdr";
 import { chosenLeft } from "../../core/left.js";
 import { lasting } from "../../core/signal.js";
 import { invalidate } from "../../core/stale.js";
+import { scrolled } from "../../ui/components/panel.js";
 import { failureView, loading } from "../../ui/components/state.js";
-import { keyboardTaker } from "../../ui/keyboard.js";
 import { getStore, needsLoad, ready, serve } from "../store.js";
 import { TEXT } from "./canvas.js";
-import { Follower, scrolled } from "./follower.js";
+import { Follower } from "./follower.js";
 
 export default class Panel extends Follower {
   /** @type {string | null} what the last read was for: ticket, refresh (the store's epoch) and how often
@@ -19,7 +19,6 @@ export default class Panel extends Follower {
   key = null;
   /** @type {string | null} the ticket and state last published as bakers.panelTicket */
   shown = null;
-  takeKeyboard = keyboardTaker("detail");
 
   /** Takes what the store has of the followed ticket. Asks for the ticket when it was selected, the
    *  tickets were refreshed or it changed, and it was not read since: a failure is not read again until
@@ -28,7 +27,6 @@ export default class Panel extends Follower {
   check(cx) {
     serve(cx); // what a save here or an overlay asked for, also without a list or a status block
     const selected = super.check(cx);
-    if (this.inFront) this.takeKeyboard(this.handle);
     const id = this.id;
     if (!id) return selected;
     const store = getStore();
@@ -71,22 +69,24 @@ export default class Panel extends Follower {
   }
 
   render() {
-    const root = this.frame("ticket-panel");
+    return this.frame("ticket-panel", [this.text()]);
+  }
+
+  /** The chosen tab's text, or why there is none. */
+  text() {
     const doc = this.doc;
     const id = this.id;
-    if (!id || !doc) return root.child(loading("No ticket selected"));
+    if (!id || !doc) return loading("No ticket selected");
     const d = doc.detail;
     const known = d?.ticket?.identifier === id && !d.partial;
     const retry = () => this.read(id);
-    if (!known)
-      return root.child(doc.failure ? failureView(doc.failure, retry) : loading("Loading..."));
+    if (!known) return doc.failure ? failureView(doc.failure, retry) : loading("Loading...");
     this.publish(id, d.ticket.state);
     const draw = TEXT[chosenLeft("ticket", id)?.id ?? ""];
-    return root.child(
-      scrolled("panel", [
-        ...(doc.failure ? [failureView(doc.failure, retry)] : []),
-        ...(draw?.(this, this.view()) ?? []),
-      ]),
-    );
+    const parts = [
+      ...(doc.failure ? [failureView(doc.failure, retry)] : []),
+      ...(draw?.(this, this.view()) ?? []),
+    ];
+    return scrolled("panel", parts, "text");
   }
 }

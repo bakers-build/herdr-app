@@ -195,27 +195,6 @@ test("the active tab vanished while a terminal beside the detail is typed into: 
   expect(f.keyboardAsked()).toEqual(asked);
 });
 
-test("a press below the agents, on the sidebar's foot, brings nothing", () => {
-  tabs(["a"], "a");
-  env.layout = tree({
-    center: "detail-ticket",
-    sidebar: {
-      children: [
-        { id: "spaces", size: { weight: 2 } },
-        { id: "agents", size: { weight: 1 } },
-      ],
-    },
-  });
-  f.followTerminals(NOW);
-  env.focused = { space: "s1", tab: "a", pane: "p-a" };
-  press(100, 800); // the tree ends at 540, the agents at 790
-  f.followTerminals(NOW + 250);
-  expect(runs()).toEqual([]);
-  press(100, 780);
-  f.followTerminals(NOW + 500);
-  expect(selected()).toEqual([["layout.select", { stack: "center", child: "main" }]]);
-});
-
 test("a change of the mod's own tab or space command does not count, for 1 s", () => {
   env.layout = tree({ center: "detail-ticket" });
   tabs(["a", "b"], "b");
@@ -474,57 +453,6 @@ test("an overlay that closed over the terminals asks for nothing, also not later
   expect(f.keyboardAsked()).toBe(null);
 });
 
-const BOUNDS = { x: 0, y: 40, width: 280, height: 500 };
-const press = (x: number, y: number) =>
-  f.pressedOutside({ position: { x, y }, bounds: BOUNDS }, NOW);
-
-test("a press below the tree with a focused pane shows the terminals on the next look", () => {
-  tabs(["a"], "a");
-  env.layout = tree({ center: "detail-ticket" });
-  f.followTerminals(NOW);
-  env.focused = { space: "s1", tab: "a", pane: "p-a" };
-  press(100, 600);
-  expect(runs()).toEqual([]);
-  f.followTerminals(NOW + 250);
-  expect(selected()).toEqual([["layout.select", { stack: "center", child: "main" }]]);
-  env.calls.length = 0;
-  env.layout = tree({ center: "detail-ticket" });
-  clock = NOW + 5000;
-  f.followTerminals(clock);
-  expect(runs()).toEqual([]); // one press, one look
-});
-
-test("the same press without a focused pane, or right of or above the tree, does nothing", () => {
-  tabs(["a"], "a");
-  env.layout = tree({ center: "detail-ticket" });
-  f.followTerminals(NOW);
-  env.focused = { space: "s1", tab: "a", pane: null };
-  press(100, 600);
-  f.followTerminals(NOW + 250);
-  env.focused = { space: "s1", tab: "a", pane: "p-a" };
-  press(300, 600);
-  press(100, 20);
-  f.pressedOutside({ position: { x: 100, y: 600 } }, NOW); // not painted yet
-  f.followTerminals(NOW + 500);
-  expect(runs()).toEqual([]);
-});
-
-test("a press while an overlay of the mod is open shows nothing; once it closed, one does", async () => {
-  tabs(["a"], "a");
-  env.layout = tree({ center: "detail-ticket" });
-  env.focused = { space: "s1", tab: "a", pane: "p-a" };
-  f.followTerminals(NOW);
-  const Bakers = await load("bakers/main.js");
-  asCopy("overlay", () => mount(Bakers, { view: "none", overlay: "overlay-1" }));
-  press(100, 600);
-  retire("overlay"); // the press itself may close it, before the next look
-  f.followTerminals(NOW + 250);
-  expect(selected()).toEqual([]);
-  press(100, 600);
-  f.followTerminals(NOW + 500);
-  expect(selected()).toEqual([["layout.select", { stack: "center", child: "main" }]]);
-});
-
 /** Opens the palette or a menu in a copy of its own and draws it. */
 async function openList(view: string, copy = "list") {
   const Bakers = await load("bakers/main.js");
@@ -542,88 +470,6 @@ async function openList(view: string, copy = "list") {
       past({ position: { x: 100, y: 600 } });
     });
 }
-
-for (const view of ["ticket.actions", "menu"])
-  test(`a press on an agent past ${view} closes that and shows the terminals`, async () => {
-    tabs(["a"], "a");
-    env.layout = tree({ center: "detail-ticket" });
-    env.focused = { space: "s1", tab: "a", pane: "p-a" };
-    f.followTerminals(NOW);
-    const past = await openList(view);
-    env.calls.length = 0;
-    press(100, 600);
-    past();
-    retire("list");
-    f.followTerminals(NOW + 250);
-    expect(selected()).toEqual([["layout.select", { stack: "center", child: "main" }]]);
-  });
-
-test("a press on an agent past a menu counts also when the menu closes a tick later", async () => {
-  tabs(["a"], "a");
-  env.layout = tree({ center: "detail-ticket" });
-  env.focused = { space: "s1", tab: "a", pane: "p-a" };
-  const look = (after: number) => {
-    clock = NOW + after;
-    f.followTerminals(clock);
-  };
-  look(0);
-  const past = await openList("menu");
-  press(100, 600);
-  past();
-  look(250);
-  expect(selected()).toEqual([]);
-  retire("list");
-  look(500);
-  expect(selected()).toEqual([["layout.select", { stack: "center", child: "main" }]]);
-});
-
-test("a press on a menu's frame does not count once the menu closes later", async () => {
-  tabs(["a"], "a");
-  env.layout = tree({ center: "detail-ticket" });
-  env.focused = { space: "s1", tab: "a", pane: "p-a" };
-  f.followTerminals(NOW);
-  const past = await openList("menu");
-  press(100, 600);
-  past();
-  clock = NOW + 750;
-  f.followTerminals(clock);
-  retire("list");
-  clock = NOW + 1000;
-  f.followTerminals(clock);
-  expect(selected()).toEqual([]);
-});
-
-test("a press in a menu over the agents, or on the palette's frame, shows nothing", async () => {
-  tabs(["a"], "a");
-  env.layout = tree({ center: "detail-ticket" });
-  env.focused = { space: "s1", tab: "a", pane: "p-a" };
-  f.followTerminals(NOW);
-  const past = await openList("menu");
-  press(100, 600);
-  past();
-  f.followTerminals(NOW + 250); // still open: the press was on its frame
-  expect(selected()).toEqual([]);
-  clock = NOW + 1000;
-  press(100, 600);
-  retire("list"); // its row was chosen
-  f.followTerminals(NOW + 1250);
-  expect(selected()).toEqual([]);
-});
-
-test("a dialog open below a menu keeps the press", async () => {
-  tabs(["a"], "a");
-  env.layout = tree({ center: "detail-ticket" });
-  env.focused = { space: "s1", tab: "a", pane: "p-a" };
-  f.followTerminals(NOW);
-  const Bakers = await load("bakers/main.js");
-  asCopy("dialog", () => mount(Bakers, { view: "dialog", overlay: "dialog-1" }));
-  const past = await openList("menu");
-  press(100, 600);
-  past();
-  retire("list");
-  f.followTerminals(NOW + 250);
-  expect(selected()).toEqual([]);
-});
 
 test("each front gets its own width back", () => {
   env.layout = tree({ center: "detail-ticket", panel: { px: 420 } });

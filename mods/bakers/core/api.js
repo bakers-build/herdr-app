@@ -84,45 +84,61 @@ function reason(body) {
   return null;
 }
 
-/** @param {string} path @param {URLSearchParams} params */
-async function get(path, params) {
-  const q = params.toString();
+/** One request below the server's address, with a new token after a 401: the server's answer, also a refusal;
+ *  null without a token (dropsh). @param {string} url @param {string} name what is read, for the error
+ *  @param {string} accept @returns {Promise<Response | null>} */
+async function request(url, name, accept) {
   /** @type {string | undefined} */
   let staleToken;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let again = false; ; again = true) {
     const s = await token(staleToken);
     if (!s) return null;
     let r;
     try {
-      r = await fetch(`${s.base}/jsonapi${path ? `/${path}` : ""}${q ? `?${q}` : ""}`, {
+      r = await fetch(`${s.base}/${url}`, {
         headers: {
           Authorization: `Bearer ${s.token}`,
-          Accept: "application/vnd.api+json",
+          Accept: accept,
           ...(s.client ? { "X-Bakers-Client": `bakers/${s.client}` } : {}),
         },
       });
     } catch (e) {
-      throw new BakersError(path, null, `bakers offline: ${e instanceof Error ? e.message : e}`, {
+      throw new BakersError(name, null, `bakers offline: ${e instanceof Error ? e.message : e}`, {
         offline: true,
       });
     }
-    if (r.status === 401 && attempt === 0) {
-      staleToken = s.token;
-      continue;
-    }
-    if (!r.ok) {
-      /** @type {any} */
-      let body = null;
-      try {
-        body = await r.json();
-      } catch {
-        // not JSON
-      }
-      throw new BakersError(path, r.status, reason(body) ?? `HTTP ${r.status}: ${path}`);
-    }
-    return r.json();
+    if (r.status !== 401 || again) return r;
+    staleToken = s.token;
   }
-  return null;
+}
+
+/** @param {string} path @param {URLSearchParams} params */
+async function get(path, params) {
+  const q = params.toString();
+  const url = `jsonapi${path ? `/${path}` : ""}${q ? `?${q}` : ""}`;
+  const r = await request(url, path, "application/vnd.api+json");
+  if (!r) return null;
+  if (!r.ok) {
+    /** @type {any} */
+    let body = null;
+    try {
+      body = await r.json();
+    } catch {
+      // not JSON
+    }
+    throw new BakersError(path, r.status, reason(body) ?? `HTTP ${r.status}: ${path}`);
+  }
+  return r.json();
+}
+
+/** A plain text by its path below the server's address, "" when there is none; null through dropsh, which has
+ *  no such read. A refusal tells its status (code), never what the answer held. @param {string} path
+ *  @returns {Promise<string | null>} */
+export async function readText(path) {
+  const r = await request(path, path, "text/plain");
+  if (!r) return null;
+  if (!r.ok) throw new BakersError(path, r.status, `HTTP ${r.status}: ${path}`);
+  return r.status === 204 ? "" : r.text();
 }
 
 /** @param {Query} q @param {number} offset */

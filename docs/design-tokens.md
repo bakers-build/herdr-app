@@ -9,7 +9,7 @@ keep an unchanged copy of it and one file that says what Herdr takes from it.
 | `design/source.json` | where the copy is from: repository, path, commit, Git blob | with the copy |
 | `design/herdr.yml` | the mapping: which token goes where, and every value that is ours | yes |
 | `mods/bakers/themes/bakers-light.json`, `bakers-dark.json` | Herdr's two themes | never; generated |
-| `mods/bakers/ui/tokens.js` | text styles, spacing, radii, heights and our own colors for the views | never; generated |
+| `mods/bakers/ui/tokens.js` | text styles, spacing, radii, heights and our own colors for the components | never; generated |
 
 `bun run tokens` writes the generated files, and they are committed. `bun run check` fails when they are out
 of date or the copy's bytes do not match `source.json`; no checkout of bakers-build is needed for either.
@@ -39,8 +39,8 @@ of date or the copy's bytes do not match `source.json`; no checkout of bakers-bu
 3. Tests hold the agreed values, so that none changes unnoticed. Bring them along:
 
    - a text style's size, or anything in `space`, `radius` or `row`: the expected value in `tests/tokens/generate.test.ts`;
-   - what the views draw: `bun test tests/golden.test.ts --update-snapshots`, then read the snapshot's diff. It may hold
-     the changed value only;
+   - what every route draws: `bun test tests/golden.test.ts tests/golden-views.test.ts --update-snapshots`, then read the
+     diff of both snapshots. It may hold the changed value only;
    - single values a view or a style is tested for, where one of these fails: `tests/ui/theme.test.ts`,
      `tests/shell/status.test.ts`, `tests/shell/tabs.test.ts`.
 4. Run `bun run check`, commit, then take the [shots](screenshots.md): `npm run shots`.
@@ -49,7 +49,7 @@ The blocks Herdr's layout gives a fixed height are plain numbers beside their la
 and the run's header (32) in `scripts/layout.js`, the run's header again in `mods/bakers/ticket/terminal.js`, the terminal
 overlay's bar (40) in `mods/bakers/core/router.js`. When you change `row.bar` or `row.bar_sm`, change these too.
 
-A name that is new in the mapping is there for the views at once: `space.<name>`, `radius.<name>`, `row.<name>`,
+A name that is new in the mapping is there for the components at once: `space.<name>`, `radius.<name>`, `row.<name>`,
 `type.<name>` and `own().<name>` from `ui/theme.js`.
 
 ## Update the copy
@@ -87,10 +87,11 @@ example `blocked on selected: 3.65`. Herdr writes its text colors on every surfa
 so a value that is right on the web can fail here. Give that name a value of ours in `herdr.yml`: the same hue, darker in
 light mode or lighter in dark mode, then `bun run tokens`. Do not lower the bound or remove the pair.
 
-## Names in the views
+## Names in the components
 
-A view takes everything from `ui/theme.js` and writes no color, text size, weight, line height, padding, gap or
+A component takes everything from `ui/theme.js` and writes no color, text size, weight, line height, padding, gap or
 radius itself; `tests/ui/fixed-values.test.ts` lists what does. Widths, icon sizes and 1 px lines stay numbers.
+A view draws nothing, so it never imports the theme ([architecture.md](architecture.md), *Adding a component*).
 
 ```js
 div().map(type.meta).text_color(tokens().muted) // a text style; a color of the shown theme

@@ -5,7 +5,8 @@ gives each copy a **route name** in `props().view`. The router (`main.js`) runs 
 **view**. Views belong to **modules** (ticket, runner, machine, project, thread, run, shell). The modules build
 on a small **framework**: logic (core, form, list) and drawing (ui). The structure follows Drupal: a
 module brings its entity's model, its lists (Views), its view modes, its forms, its
-operations, its views and its routes, and registers them in the framework's registry.
+operations, its views with the components they draw with, and its routes, and registers them in the
+framework's registry.
 
 ## The rule
 
@@ -25,7 +26,8 @@ mods/bakers/
 
   core/      framework logic    technique, knows no module
     cli.js                        the bakers CLI: tools (writes, the list of changes), auth token, dropsh, version
-    api.js                        reading JSON:API with the CLI's short-lived token (fetch);
+    api.js                        reading JSON:API, and a plain text (readText), with the CLI's
+                                  short-lived token (fetch);
                                   bakers dropsh for an older CLI; a new token after a 401;
                                   names the CLI's version in X-Bakers-Client when readable
     jsonapi.js                    a JSON:API document as plain entities (includes resolved)
@@ -45,7 +47,8 @@ mods/bakers/
     opened.js                     the open objects, a tab of the tab bar each, one of them the preview
     side.js                       the tabs beside an open object, the chosen one, hidden or not
     areas.js                      the one writer of live terminals into the layout
-    overlays.js                   which overlays of the mod are open, and whose a press beside one is
+    escape.js                     Esc for an overlay with a terminal: closes it, and is the terminal's again after
+    overlays.js                   which overlays of the mod are open, and how one closed
     liveness.js, fuzzy.js         whether a process is online; matching for search fields
     signal.js                     how a view learns that something it draws changed (see Who loads,
                                   and when)
@@ -61,18 +64,20 @@ mods/bakers/
                                   lookup (findList: a list by key, "id:arg" passes args)
   ui/        framework drawing  generic drawing, knows no entity
     open-url.js                   a web address, opened by the system
-    components/                   button, chip, dot, pill, text, property, pager, markdown,
-                                  menu, state, list-row, related, terminal-bar, tab-strip (the tabs
-                                  of both columns), actions-button (Actions in the header)
+    components/                   all drawing that names no entity: button, chip, dot, pill, text, property,
+                                  pager, markdown, menu, state; panel (the block a view fills and what scrolls
+                                  in it), list-row, entry-row (identifier, dot and title, in three forms),
+                                  related, output (a program's text with Copy), terminal-bar, tab-strip (the
+                                  tabs of both columns), actions-button (Actions in the header)
     form/                         drawing forms: inputs, the inline form, the dialog frame,
                                   field (an object's fields edited in place, one at a time)
     register.js                   the routes menu and dialog, the action form.open
-    keyboard.js                   how the tree and the detail take the keyboard given to them; the late
+    keyboard.js                   how the tree, the detail and the lists take the keyboard given to them; the late
                                   claim of popups, dialogs and the palette
     hover.js                      which row of a list has the pointer, for what shows only there
     cursor.js                     which line of a list the keyboard is on: Herdr has no focus per row
     places.js                     where a list's line stands in the window, for a menu opened by a key
-    theme.js                      what the views draw with: the shown theme's colors, our own ones,
+    theme.js                      what the components draw with: the shown theme's colors, our own ones,
                                   text styles, spacing, radii and heights by name
     tokens.js                     generated from design/ (docs/design-tokens.md); only theme.js reads it
     icons/                        the mod's SVGs
@@ -82,10 +87,13 @@ mods/bakers/
   run/       module             a run: of a ticket or a thread, and what state it is in
     register.js                   the window task run.watch
     model.js                      its shape, the mapping from JSON:API, which one is active
+    repository.js                 reading its error log, on a route of its own
+    log.js                        that text without terminal codes, and the end of it that is drawn
+    store.js                      the error logs of the open ticket's runs, in memory while it is open
     status.js                     the six statuses: which one a run has, and the most urgent of several
     state.js                      its live terminals by their labels, since when they rest, the status of
                                   a ticket's or thread's runs, the watcher's look
-    presenter/dot                 a status in words
+    presenter/                    dot (a status in words), log (what the part Error log says)
 
   ticket/    module
     register.js                   what the module puts in the registry (see below)
@@ -128,7 +136,7 @@ mods/bakers/
     operations/                   what one can do with a ticket: its actions (one list for the
                                   "..." menu, the keys G and R and the actions palette), the
                                   state menu, the "..." menu
-    view/                         tree and tree-rows (the sidebar), filter (its dropdown), context (the middle),
+    view/                         tree and active-runs (the sidebar), filter (its dropdown), context (the middle),
                                   follower (what the views of the open ticket share), document (its document and keys),
                                   canvas and testing (the tabs of its text); the tabs beside it: runs,
                                   properties (inspector), comments, project-runs; run (the run area's header),
@@ -136,6 +144,8 @@ mods/bakers/
                                   actions (the cmd-K palette, also cmd-shift-O and Move to),
                                   field-picker;
                                   commands (key commands)
+    components/                   what only these views draw: project-row and tree-head (the tree), text and
+                                  testing (the middle), runs, run-header, comment, palette
   runner/    module             a runner (the server's bb_conductor)
     model.js, repository.js       its shape; runners and their active runs
     commands.js                   the bakers call that starts or stops it, here or on its machine;
@@ -150,6 +160,7 @@ mods/bakers/
                                   spaces (a row of the modal Spaces, for projects and tickets)
     view/                         spaces (the modal Spaces), project (a runner's controls in its rows:
                                   start, stop, settings)
+    components/                   spaces (the modal and its rows), runner (one with its controls)
   machine/   module             a bakers machine
     model.js, repository.js       its shape, who may change it; every machine the user sees
     state.js                      the one answer to "how does Herdr reach it" (connectionOf);
@@ -172,6 +183,7 @@ mods/bakers/
                                   head (the header's line and Actions), tile (a project's letters)
     view/                         context (the overview), overview (its figures and epics), properties
                                   (the tab), fact (why the project could not be read)
+    components/                   figures, epics, description, environments
   thread/    module             a thread: an agent conversation in a project, without a ticket
     register.js                   the main thread in the middle, the tab Threads, the modal's bar, the
                                   three forms, the actions, how the threads are read, the window
@@ -201,8 +213,8 @@ mods/bakers/
   shell/     module             the bakers part of Herdr's frame: register.js (its routes and the
                                   window tasks shell.front, shell.reads, shell.asked and shell.areas), palette.js (Herdr's
                                   spaces and tabs in cmd-K), view/ (tab bar, status, the sidebar's
-                                  tabs, contributions.js, which draws what modules contribute);
-                                  knows no other module
+                                  tabs, contributions.js, which draws what modules contribute),
+                                  components/ (tabs, head, status); knows no other module
 ```
 
 ## Registry and extension points
@@ -293,8 +305,17 @@ openRoute(route, params = {}, extra = {})
 ```
 
 `openTerminal(route, params, terminal)` is the second way: a dialog with a layout of its own, the
-route's view as a 40 px bar and the live terminal below it. Its Esc goes to the terminal and a
-press beside it does not close it, so the bar must offer Close. Closing it never ends the terminal.
+route's view as a 40 px bar and the live terminal below it. A press beside it does not close it, so the bar
+offers Close. Closing it never ends the terminal. Who had the keyboard before it has it again after (K18).
+It closes as soon as another overlay of the mod opens (K19), or when an object, one of Herdr's tabs, a terminal beside the
+object or the tree is brought to the front. So there is one at most, and no other overlay opened by `openRoute` lies above it.
+
+**Esc in it.** Herdr binds Esc for its own overlays in the key context `Overlay`, which an overlay with a layout does not
+have: its terminal would get the key. So the bar's view calls `holdEscape` when it starts and `releaseEscape` when it
+closes (`core/escape.js`): as long as one is open, Esc in a `Terminal` closes the top one instead. Herdr cannot take a
+binding back; the last one that closes binds Esc to Herdr's own `terminal.send_key` again, so a terminal in a tab
+gets it as before. The bar (`ui/components/terminal-bar.js`) says what Esc does, and has *Send Esc*, which sends it to the
+terminal (`sendEscape`).
 
 A link is data: `{ route, params }`. `params` join the view's props. `open` (in the route's
 definition) holds the fixed fields of the route; `extra` holds the fields computed per call,
@@ -306,6 +327,7 @@ such as `at`, and wins over `open`. Herdr's own `menu` mod (the tab context menu
 | Route (`props.view`) | View | Herdr shows it as |
 |---|---|---|
 | `ticket.tree` | `ticket/view/tree.js` | the sidebar's block `spaces`: projects and tickets |
+| `ticket.active-runs` | `ticket/view/active-runs.js` | the sidebar's block `agents`: the user's active runs |
 | `ticket.context` | `ticket/view/context.js` | the middle's child `detail-ticket`: the open ticket's text, documents and Testing, one tab at a time |
 | `ticket.runs`, `ticket.properties`, `ticket.comments` | `ticket/view/…` | the tabs beside a ticket (`side.tab`); `ticket.runs` while it has no live run |
 | `ticket.project-runs` | `ticket/view/project-runs.js` | the tab Runs beside a project |
@@ -336,7 +358,7 @@ with it.
 ```
 sidebar (280 px)       work, below the tab bar: detail-frame (a column)
   spaces: ticket.tree    detail-head: shell.head, 71 px, hidden while Herdr's tabs are in front
-  agents: Herdr's        detail-body (a row with a line between its two children)
+  agents: ticket.active-runs  detail-body (a row with a line between its two children)
                            center (a stack)                        panel (a column)
                              main            Herdr's tabs            side-tabs: shell.side
                              detail-project  a column:               panel-body (a stack):
@@ -355,7 +377,11 @@ These ids are stored in layout files, so none is ever renamed.
 - **What is in front** is the stack `center`'s shown child. All children live on while hidden, so Herdr's
   terminals keep running. `core/front.js` `showDetail(kind)` and `showTerminals()` are the only ways
   to change it. `followTerminals` (every 250 ms) brings the terminals when Herdr showed another tab or
-  space by itself, or an agent was pressed; the mod's own tab commands go through `ownRun`, which does not.
+  space by itself; the mod's own tab commands go through `ownRun`, which does not.
+- **Your active runs** (`ticket/view/active-runs.js`) stand in the node `agents`, which keeps Herdr's id, and so the height the
+  user gave it. `ticket/presenter/active-runs.js` makes the rows from what the stores hold: the tickets' active
+  runs, those whose runner is online and the user's own. A row's terminal is the one with the run's number.
+  The view reads nothing itself. Herdr's list of agents stands nowhere in the layout.
 - **The keyboard** has rules of its own, see The keyboard. While the tree's search is typed into, the
   field takes what is given to the tree. The field takes Left and Right for its caret before any `on_key_down` hears them. So `ticket/view/tree.js`
   binds both in a key context around the field, which stands from an arrow to a row until
@@ -381,23 +407,29 @@ These ids are stored in layout files, so none is ever renamed.
   Tabs of older versions are looked for in each space for 10 s after it came (`ticket.leftover`).
 - **The panel's width** is kept for each front (`bakers.widths`), as a weight beside the middle's 2:
   Herdr changes both weights when the divider is dragged.
-- **Known gap.** Herdr reports no change for the agent whose pane had the keyboard last. A press on it is
-  known by its place below the tree. An overlay of the mod may lie over that place: so a press counts only
-  when no dialog is open and each open menu, or the palette, closed on it within 500 ms because it lay
-  outside (`core/overlays.js`). An overlay of Herdr's own is not known to the mod. Herdr's keys that go to the agent
-  are not known either, so they do not bring it.
+- **Known gap.** Herdr reports no change for the agent whose pane had the keyboard last. So Herdr's keys that go
+  to that agent do not bring its terminal to the front.
 
 ### The keyboard
 
 A hidden terminal keeps Herdr's keyboard, so what is typed would reach it, and after an overlay of the mod
 Herdr gives the keyboard to nobody. So the mod has to give it, and `core/keyboard.js` alone does. The others
 only report what happened: `core/front.js` what is shown, `core/areas.js` which terminals are on screen,
-`core/overlays.js` which overlay closed, and how. The tree and the detail take what they are given
+`core/overlays.js` which overlay closed, and how. The mod's own views take what they are given
 (`bakers.keyboard`, `ui/keyboard.js`); a terminal gets it by `pane.focus`.
 
-It holds one state: `next`, who had the keyboard, or is to have it, under an overlay ("object", "form" or
-"nobody"); `due`, that it must be given also without an overlay having closed; and `over`, the tree's own overlay
-(its filter) with the tab and the panes that stood when it opened. Each rule has a test named after it
+Each view that can have the keyboard tells so in its `init`, with a name of its own (`keyboardHolder`): the tree and
+its search, the detail, the tabs above it, the project's overview, the tabs beside the object and the list of
+active runs. So `core/keyboard.js` can ask which of them has it. A view that is new and takes presses has to do the same, and gets a
+case in `tests/shell/keyboard-back.test.ts`. Herdr releases the handle of a closed copy, and asking it throws: that view is
+forgotten.
+
+It holds one state: `next`, who had the keyboard, or is to have it, under an overlay ("object" or
+"nobody"); `due`, that it must be given also without an overlay having closed; `over`, the tree's own overlay
+(its filter) with the tab and the panes that stood when it opened; and `large`, the overlay with a terminal, with the
+same and what had the keyboard before it (`to`): a view of the mod by its name, or a terminal of the layout. Its id is null once another overlay took its place (K19).
+Beside it stands `before`, the same from the moment the first of the open overlays opens, so that an overlay
+chosen in the palette knows it too. Each rule has a test named after it
 (`tests/core/keyboard.test.ts`).
 
 On a tick, every 250 ms, the first row that fits (`decide`):
@@ -418,26 +450,34 @@ At once, when it happens, also while an overlay is open:
 
 | Rule | What happens | Who gets it |
 |---|---|---|
-| K7 | an object is shown | the object |
+| K7 | an object is shown | the object; an overlay with a terminal closes, also at K8, K9, K10 and when the mod asks for a terminal (K11) |
 | K8 | an object is shown for its terminal | nobody; an older wish is dropped, `next` is "nobody" under an overlay |
-| K9 | Herdr's terminals are shown | the active tab's pane |
+| K9 | Herdr's terminals are shown; or, under an overlay with a terminal, another tab of theirs; or one is chosen in cmd-K, also the shown one | the active tab's pane |
 | K10 | the tree is asked for | the tree |
 | K11 | a terminal is asked for | that terminal once it is on screen, within 5 s; what a closed overlay left, or was due, gives way to it |
 | K12 | the terminal that has it is covered: by another terminal, or by none | the other one (K11); without one it is due (K4) |
 | K13 | the awaited terminal is refused by Herdr; or the mod starts with an object in front | it is due (K4); a refusal of others changes nothing |
-| K14 | the terminal of the sidebar that has it is hidden, by another tab or with the side | the object |
+| K14 | the terminal of the sidebar that has it is hidden, by another tab or with the side | the object; not while an overlay with a terminal is open, whose terminal may be the same one |
 | K15 | with an object in front, the active tab is gone and Herdr gave the keyboard to another pane | the terminal beside the detail that had it, else the object |
 | K16 | 600 ms after an overlay opened | the overlay, unless it closed, a tab or pane was opened or chosen since, or (menus and dialogs, not the palette) it was pressed in |
-| K17 | a terminal is opened in an overlay of its own | that terminal, at once; the areas do not know it |
+| K17 | a terminal is opened in an overlay of its own | that terminal, by Herdr itself: the mod asks for nothing, as `pane.focus` refuses a terminal that stands only there and a toast would say so |
+
+For an overlay with a terminal, K18 on the tick, before K2 to K6, and K19 at once:
+
+| Rule | When | Who gets it |
+|---|---|---|
+| K18 | an overlay with a terminal closed, by Esc, by Close or with its terminal | nobody while a terminal is awaited, or when a tab or pane was opened or chosen since; the view of the mod or the terminal beside the detail that had it before the overlay, and before the palette it was chosen in, while that is on screen; else K4 to K6 |
+| K19 | another overlay opens while one with a terminal is open | the new one; that with the terminal closes, as Herdr gives its terminal the keyboard only when it opens. Once the new one closed by a key, K18 applies as if it were that one; after the tree's filter K2 |
+
+An object or Herdr's terminals shown meanwhile end K18: then K7 or K9 has given it.
 
 These times stay, each for a reason:
 
 | Time | Reason |
 |---|---|
-| `LAG_MS`, `OWN_MS`, `pressed` in `core/front.js` | they tell what is in front, not who has the keyboard: `layout()` lags, and Herdr reports no press on an agent |
-| `PRESS_MS`, `CLOSE_MS` in `core/overlays.js` | Herdr tells a mod nothing of overlays; a press reaches every copy separately |
+| `LAG_MS`, `OWN_MS` in `core/front.js` | they tell what is in front, not who has the keyboard: `layout()` lags |
 | 600 ms (K16) | Herdr's own picker does the same: the first focus after a start can miss |
-| 5 s for what the tree or the detail is given (`ui/keyboard.js`) and for a terminal (K11) | both are stored, so one from before a restart must not act |
+| 5 s for what a view of the mod is given (`ui/keyboard.js`) and for a terminal (K11) | both are stored, so one from before a restart must not act |
 
 While a popup is open, Herdr leaves it the keyboard also when a tab is opened; closed by Esc it leaves it to that
 tab.
@@ -495,9 +535,11 @@ The tree, from Herdr to the pixels:
    `repository.query`, built from the definition `ticket/list/closed.js` by `list/query.js`.
 5. **`ticket/presenter/tree.js`** narrows them by the filter and the search and gives the rows; what is
    folded stays the user's.
-6. **The view** draws them and wires the arrows, Enter, F, N, R and the menus. These go to the selection
-   (`openTicket`, `openProject`), to forms (`ui/form/dialog.js` with `ticket/form/create.js`)
-   and to registered actions.
+6. **The view** makes plain data and callbacks of them and puts components together: `panel`, `treeHead`, and for
+   each row `entryRow` or `projectRow`. It holds the state, the keyboard and the clicks, and no markup.
+7. **The components** draw (`ui/components/`, `ticket/components/`). A press calls the callback they were given.
+   The arrows, Enter, F, N, R and the menus go to the selection (`openTicket`, `openProject`), to forms
+   (`ui/form/dialog.js` with `ticket/form/create.js`) and to registered actions.
 
 An open ticket goes the same way:
 - The middle and each tab beside it (`ticket/view/follower.js`) follow `bakers.selected` and make one
@@ -508,6 +550,41 @@ An open ticket goes the same way:
   chosen tab of its text (`view/canvas.js`). Nothing there is written from the mod; a question is answered in
   the run (Show agent, G).
 - `presenter/head.js` gives the header and the Actions menu. That menu and the keys come from `operations/`.
+
+## Adding a component
+
+Drawing has two places, and a view is none of them:
+
+- **`<module>/components/`** when it names the module's things: a runner's card, the palette.
+- **`ui/components/`** when it names none, or when two modules need it: then without the entity, as `entryRow`
+  has a name and a title and not a ticket. Look there first; most rows, texts, panels and lists exist.
+
+What it gets and gives:
+
+1. **Ready data.** Texts, states, the name of a tone, whether the keys are on it. It imports `gpui`, `ui/` and its
+   own folder, so no store, no presenter, no `core/` and no `herdr`: the view calls those and passes what comes out.
+   What gpui keeps for a view (a focus handle, a scroll handle, a field's `InputState`) is passed in as well.
+2. **Callbacks** for what a press does: `press`, `onFold`. What a press inside another one must not reach
+   (`cx.stop_propagation()`) is the component's to stop, unless the view has to decide it.
+3. **Named options** for each look it can have: `form: "single"`, `tall`, `inset`. No free style, and the view chains
+   nothing on the result. A new look is a new option, and its name says what it is for, not what it sets.
+4. **A test** where it decides something: which part it leaves out, which order, which press goes where. What it
+   looks like stands in `tests/golden-views.test.ts` with the view that uses it.
+
+```js
+// ticket/view/active-runs.js
+entryRow(`active-${r.key}`, {
+  form: "single",
+  name: r.ticket,
+  title: r.title,
+  dot: r.dot,
+  on: r.key === this.selected,
+  press: (_e, cx) => {
+    this.open(r);
+    cx.notify();
+  },
+});
+```
 
 ## A list definition
 
@@ -562,6 +639,10 @@ developer's own sign-in:
 - the mod keeps it in memory only;
 - with an older CLI the same queries run through `bakers dropsh`.
 
+One read is not JSON:API: a run's error log, `GET /_bakers-api/run/<uuid>/log/error_log` (`run/repository.js`), plain
+text with the same token. JSON:API gives only its size (`error_log_bytes`), to everyone who sees the run; the text
+answers 403 to who may not read logs and 204 when there is none. `bakers dropsh` has no such read.
+
 **Writes** happen only in `commands.js`, through `bakers tools`. Changing state, freezing,
 moving or cancelling a run and classifying are operations with workflow rules, not field
 updates.
@@ -601,7 +682,7 @@ message says how it ended.
    ui. The logic (core, form, list) never imports ui.
 3. **Module logic draws nothing: no gpui, no ui, no views.** Model, rules, repository,
    commands, store, state, presenter, list, form and operations import no gpui, nothing from
-   `ui/` and no views. Only `view/` and `register.js` draw or assemble views.
+   `ui/` and no views. Only `components/` draws; `view/` and `register.js` put together what it offers.
 4. **A module uses another module only through its public parts, never its views.** The
    public parts are `model.js`, `state.js`, `store.js`, `presenter/` and `list/`. A view
    reaches another module's view only through route names.
@@ -624,6 +705,20 @@ message says how it ended.
     through the registry.
 16. **`run/` imports only `core/`, and its `status.js` is its own.** Tickets and threads import `run/`, never the
     other way round; they get a status from `run/state.js`.
+17. **Views, `register.js` and `main.js` hold no markup.** From gpui they take only `InputState` and `ScrollHandle`,
+    which hold state; nothing from `ui/theme.js` or `ui/tokens.js`; and they call no method of an element, also not on
+    what a component gave them. The names of the methods come from `types/gpui-kit.d.ts`. One exception: `main.js`
+    extends gpui's `View`, since Herdr starts a mod by that class; it draws nothing itself. `PopupList`, `Menu` and
+    `Fields` are components that keep state.
+18. **A module's component imports only gpui, `ui/` and its own folder,** and no other module uses it.
+19. **A presenter names no look:** no color, no picture, no size. It names a state or a tone, and the component knows
+    what that looks like.
+
+`tests/markup.ts` holds what 17 to 19 look for; each is also tried on samples that break it. It reads the text, so some
+things pass, and a review has to see them: in a view `.map(fn)`, `.focus()` and `.value()` on what a component gave it
+(our lists and fields have these too; what `fn` calls is found), a method whose name is put together as it runs, and
+one taken out of its element first (`const { px } = el`); in a presenter a color by its word (`"red"`) and a number
+under a short name (`w`, `h`) or one that says nothing of a look.
 
 ## Errors
 
@@ -643,7 +738,8 @@ message says how it ended.
 - **Per window, in memory:** the readable projects (`project/state.js`), the open tickets of
   every readable project, the workspace catalogs and the signed-in user (`ticket/store.js`), the runners and their starts and
   stops (`runner/store.js`), the machines (`machine/state.js`), the open project's detail
-  (`project/detail.js`), its threads (`thread/store.js`)
+  (`project/detail.js`), its threads (`thread/store.js`), the error logs of the open ticket's runs (`run/store.js`;
+  never in shared state, a file, a notice or an error's words)
   and the token and the CLI's version (`core/api.js`). All are created on first use, never at module top level
   (Herdr's `AGENTS.md`).
 - **Shared between copies (`setShared`):** identifiers, counts, times and flags, and one message.
@@ -717,6 +813,7 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
 | a change made in the mod | the same | that ticket; the project's threads |
 | a ticket created in the mod | the same; `invalidate("tickets")` when the answer does not name it | that ticket; what changed |
 | a ticket selected and not read since the last refresh, or marked; Retry in the ticket | `store.ensure(id)`; Retry: `invalidate("tickets", id)` | that ticket |
+| a run unfolded in the tab Run, which the newest one is by itself when it failed, also while the ticket is open; Retry there | `readLog(run)` (`run/store.js`) | that run's error log, if the ticket's read told that it has one |
 | the modal Spaces of a ticket not read since the last refresh, as it opens or while it is open; a failed read is tried again when it opens or after a Refresh | `invalidate("tickets", id)` | that ticket |
 | a project in front whose threads are unread, stale, or failed before it was opened again (`thread.opened`) | `invalidate("threads", project)` | its threads |
 
@@ -736,6 +833,11 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
   Spaces dialog). An expired run has ended, although the server may leave it open. A round names the runs that ended: a
   ticket read before that lacks one, or has it as it was before its end, is stale, also when its row did not change. The
   open one is read at once, another when it or its Spaces dialog is opened.
+- **Error logs** are read for no list and not at the start, and with a ticket only when its newest run failed. The ticket's
+  own read and a round tell the size, so a log that lands after the run's end is noticed too. An ended run's log is read
+  once while the ticket is open; that of a run that goes on again when it is unfolded and once it has ended. A failed
+  read waits for Retry or for the run to be unfolded again. One without an answer fails after 30 s (`run.watch`).
+  A text read before stays below the failure.
 - **By time** is asked when the server has no such tool (then it is tried again with a full read), the question failed or no
   number is known: `changed >= <Unix seconds>`, 60 s before the newest time the server told, since a
   write can become visible after a later one. The app's own clock is never used. What comes twice changes nothing: rows
@@ -856,10 +958,11 @@ The tests mirror the structure:
 | `tests/core/` | the CLI call, the JSON:API transport (token, 401, dropsh fallback), the normalizer against a real `bb_ticket` read, error kinds, the registry, the tab model |
 | `tests/form/` | the form handling |
 | `tests/list/` | the list engine: filters, derived filters, exposed filter, sort, group, pager, server query |
-| `tests/ui/` | generic drawing; that no view writes a color, size or gap by hand (`fixed-values.test.ts`) |
+| `tests/ui/` | generic drawing; that no component writes a color, size or gap by hand (`fixed-values.test.ts`) |
 | `tests/tokens/` | the generator, that its output is current and the copy unchanged, 4.5:1 for every text |
 | `tests/ticket/` | store, presenters (pure), list definitions, form definitions; `view/` drives each route over stubbed Herdr and a JSON:API test server (`tests/fixtures/jsonapi-server.ts`), pins the frames' copy and px, and ties clicks and keys to Herdr commands and bakers calls |
 | `tests/run/`, `tests/runner/`, `tests/machine/`, `tests/project/`, `tests/thread/`, `tests/shell/` | the same for those modules |
+| `tests/golden-views.test.ts` | what every route draws, in its telling states, as text: each element with its calls, and what a hover draws. A refactor never rewrites the snapshot; a change of the look does, and its diff shows what changed |
 | `tests/architecture.test.ts`, `main.test.ts`, `install.test.ts` | the rules, the router, the layout transform and installer |
 
 ## Outside the mod

@@ -2,7 +2,7 @@
 // register.js registers its routes as { view, open? }; `open` holds the route's fixed
 // openOverlay fields (kind, width, height, modal, frame, key, keep).
 import { openOverlay } from "herdr";
-import { focusPane } from "./keyboard.js";
+import { overlayOpens, terminalOverlay } from "./keyboard.js";
 import { get } from "./registry.js";
 
 /**
@@ -23,18 +23,19 @@ export function viewOf(route) {
 export function openRoute(route, params = {}, extra = {}) {
   const def = get("route", route);
   if (!def) return null;
+  overlayOpens();
   return openOverlay({ mod: "bakers", props: { view: route, ...params }, ...def.open, ...extra });
 }
 
 /**
- * Shows a live terminal in a modal, below a route's view as its bar, and gives it the keyboard: Esc
- * goes to the terminal, so the bar has to offer the way out (closeOverlay). Closing ends only the
- * overlay, never the terminal.
+ * Shows a live terminal in a modal, below a route's view as its bar, and gives it the keyboard. The bar
+ * has Esc close the overlay (core/escape.js). Closing ends only the overlay, never the terminal.
  * @param {string} route the bar's view @param {Record<string, unknown>} params join its props
  * @param {string} terminal its address @returns {any} the overlay id, or null for an unknown route
  */
 export function openTerminal(route, params, terminal) {
   if (!get("route", route)) return null;
+  overlayOpens();
   const id = openOverlay({
     kind: "dialog",
     modal: true,
@@ -60,6 +61,6 @@ export function openTerminal(route, params, terminal) {
       ],
     },
   });
-  focusPane({ terminal });
+  terminalOverlay(id); // Herdr gives the terminal the keyboard itself (K17)
   return id;
 }

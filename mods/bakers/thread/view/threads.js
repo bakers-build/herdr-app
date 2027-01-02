@@ -2,12 +2,12 @@
 // groups, but for the conversation, which has a tab in the middle. A click on a running one opens its
 // terminal in the overlay. Clicked into, the tab takes the keyboard: Up and Down move through headings and
 // rows, Enter opens or closes a group or opens a terminal, Left and Right close and open a group, "." opens
-// the row's menu, and the project's own keys work too.
+// the row's menu, and the project's own keys work too. After a thread's overlay it has the keyboard again.
 import { ScrollHandle } from "gpui-base";
 import { perform } from "../../core/actions.js";
 import { front } from "../../core/front.js";
 import { get } from "../../core/registry.js";
-import { chosenTab } from "../../core/side.js";
+import { chosenTab, tabShows } from "../../core/side.js";
 import { follow, poll } from "../../core/signal.js";
 import { selectedProject } from "../../project/state.js";
 import {
@@ -19,6 +19,7 @@ import {
 } from "../../ui/components/related.js";
 import { Cursor } from "../../ui/cursor.js";
 import { Hover } from "../../ui/hover.js";
+import { keyboardHolder } from "../../ui/keyboard.js";
 import { Places } from "../../ui/places.js";
 import { threadGroups } from "../presenter/groups.js";
 import { whyNoNew } from "../rules.js";
@@ -72,7 +73,10 @@ export default class Threads {
   init(_props, cx) {
     this.handle = cx.focus_handle();
     this.scroll = ScrollHandle.new();
-    follow(cx);
+    follow(
+      cx,
+      keyboardHolder("threads", this.handle, () => tabShows("project", "threads")),
+    );
     poll(cx, () => {
       const project = front() === "project" ? selectedProject() : null;
       // the view stays while it is not drawn, and hears nothing of the pointer that left
@@ -102,9 +106,10 @@ export default class Threads {
 
   render() {
     const project = selectedProject();
-    return relatedPage(project ? relatedList(THREADS, project, this) : null, { scrolls: false })
-      .track_focus(this.handle)
-      .on_mouse_down("left", () => this.handle.focus())
-      .on_key_down((e, cx) => this.onKey(e, cx));
+    return relatedPage(project ? relatedList(THREADS, project, this) : null, {
+      scrolls: false,
+      focus: this.handle,
+      onKey: (e, cx) => this.onKey(e, cx),
+    });
   }
 }

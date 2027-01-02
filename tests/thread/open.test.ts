@@ -5,6 +5,7 @@ import { resetMod } from "../fixtures/shop";
 import { read, terminalOf, thread, reread } from "../fixtures/threads";
 import {
   click,
+  cx,
   env,
   fetched,
   find,
@@ -55,7 +56,7 @@ test.each(["t7", "worker/t7"])(
       { mod: "bakers", props: { view: "thread.bar", thread: "a" } },
       { terminal: address },
     ]);
-    expect(runs()).toEqual([["pane.focus", { terminal: address }]]);
+    expect(runs()).toEqual([]);
   },
 );
 
@@ -81,16 +82,57 @@ async function bar(o: any = {}) {
   return view;
 }
 
-test("the bar shows the title, the runner and runtime, where Esc goes, and Close", async () => {
+test("the bar shows the title, the runner and runtime, what Esc does, Send Esc and Close", async () => {
   expect(texts((await bar()).render())).toEqual([
     "Fix the build",
     "cw-macbook · acme-shop · host",
-    "Esc goes to the agent",
+    "Esc closes, the thread goes on",
+    "Send Esc",
     "Close",
   ]);
   resetMod();
   const runsUnknown = { runs: [{ id: "r1", n: 1, state: "running" }] };
   expect(texts((await bar(runsUnknown)).render())[1]).toBe("cw-macbook · acme-shop");
+});
+
+test("a press in the bar leaves the terminal the keyboard", async () => {
+  const c = cx();
+  (await bar()).render().calls["on_mouse_down:left"][1]({}, c);
+  expect(c.stopped).toBe(true);
+});
+
+test("Send Esc sends it to the thread's agent and closes nothing", async () => {
+  const view = await bar();
+  click(find(view.render(), "thread-escape"));
+  expect(env.calls).toEqual([
+    { fn: "run", args: ["terminal.send_key", { keys: "escape", terminal: "t7" }] },
+  ]);
+});
+
+test("the bar says that Esc goes to the agent when Herdr refused to bind it", async () => {
+  const view = await bar();
+  const { _resetForTests, holdEscape }: any = await import("../../mods/bakers/core/escape.js");
+  _resetForTests();
+  const bind_keys = () => {
+    throw new Error("refused");
+  };
+  holdEscape({ bind_keys }, "overlay-9");
+  expect(texts(view.render())).toContain("Esc goes to the agent");
+});
+
+test("the bar's overlay holds Esc for as long as it is open", async () => {
+  env.terminals = [terminalOf("a")];
+  await read([thread("a")]);
+  const bound = () =>
+    env.calls.filter((c) => c.fn === "bind_keys").map((c: any) => c.args[0][0].action);
+  const view = mount(await load("bakers/main.js"), {
+    view: "thread.bar",
+    thread: "a",
+    overlay: "overlay-9",
+  });
+  expect(bound()).toEqual(["overlay.close"]);
+  await view.close(cx());
+  expect(bound()).toEqual(["overlay.close", "terminal.send_key:escape"]);
 });
 
 test("Close closes the overlay and nothing else: the thread and its terminal go on", async () => {
@@ -103,7 +145,12 @@ test("Close closes the overlay and nothing else: the thread and its terminal go 
 test("Close is there even for a thread this window does not know", async () => {
   const view = await bar();
   env.props = { ...env.props, thread: "unknown" };
-  expect(texts(view.render())).toEqual(["Thread", "Esc goes to the agent", "Close"]);
+  expect(texts(view.render())).toEqual([
+    "Thread",
+    "Esc closes, the thread goes on",
+    "Send Esc",
+    "Close",
+  ]);
 });
 
 test("Start sends the thread's start and asks for a read; a second press meanwhile sends none", async () => {

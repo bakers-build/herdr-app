@@ -206,6 +206,23 @@ test("an answer older than 60 s is read again before anything stops", async () =
   expect(store.getRunners().job("c2")).toMatchObject({ kind: "stop" });
 });
 
+test("a button drawn before the second reading stops nothing on the answer nobody saw", async () => {
+  const start = Date.now();
+  setSystemTime(start);
+  const { root } = await list({ jsonapi: { tickets: [] } });
+  click(find(root(), "runner-c2-stop"));
+  await flush();
+  const old = find(root(), "runner-c2-ask-yes");
+  setSystemTime(start + 61_000);
+  click(old); // reads again
+  await flush();
+  click(old); // pressed before the redraw: it carries the old answer, so it reads once more
+  expect(store.getRunners().job("c2")).toBeNull();
+  await flush();
+  click(find(root(), "runner-c2-ask-yes")); // drawn with the new answer
+  expect(store.getRunners().job("c2")).toMatchObject({ kind: "stop" });
+});
+
 test("autostart is saved with its tool and shows the value read back", async () => {
   const { w, root } = await unfolded("c1", { bakers_conductor_update: {} });
   click(find(root(), "field-c1-autostart-on"));

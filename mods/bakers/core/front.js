@@ -14,7 +14,7 @@ import {
   objectShown,
   terminalsShown,
 } from "./keyboard.js";
-import { pressGoesOn } from "./overlays.js";
+import { terminalOpen } from "./overlays.js";
 import { get } from "./registry.js";
 import { share } from "./signal.js";
 
@@ -48,9 +48,6 @@ let seen = null;
 /** Whether a look found no tab yet: the window has just started. */
 let waiting = false;
 let ownAt = Number.NEGATIVE_INFINITY;
-/** @type {(() => boolean | null) | null} a press where Herdr's agents stand, and whether it was theirs;
- *  null while an overlay it closes may still be open */
-let pressed = null;
 /** @type {{ front: Front, at: number, size: Size } | null} whose width the panel has, since when */
 let width = null;
 /** @type {{ shown: boolean, at: number } | null} what the header was last told */
@@ -60,7 +57,6 @@ export function _resetForTests() {
   seen = null;
   waiting = false;
   ownAt = Number.NEGATIVE_INFINITY;
-  pressed = null;
   width = null;
   head = null;
 }
@@ -120,7 +116,17 @@ export function showDetail(kind, { keyboard = true } = {}) {
 
 /** Shows Herdr's tabs and gives the active one the keyboard. */
 export function showTerminals() {
-  if (!show(TERMINALS)) return;
+  if (show(TERMINALS)) giveTab();
+}
+
+/** The same for a tab that is chosen next: Herdr tells no change when it is the active one already. */
+export function bringTerminals() {
+  if (isDetail()) showTerminals();
+  else giveTab();
+}
+
+/** Gives Herdr's active tab the keyboard. */
+function giveTab() {
   const { tab } = look();
   const mine = panes().filter((p) => p.tab === tab);
   const pane = mine.find((p) => p.focused) ?? mine[0];
@@ -154,7 +160,7 @@ function noteSpaces(id) {
   return known !== undefined && id !== null && !known.includes(id);
 }
 
-/** A tick: another tab or space, or a press on an agent, brings the terminals to the front. A tab
+/** A tick: another tab or space brings the terminals to the front. A tab
  *  that is only gone (its program exited) does not; when Herdr then gave the keyboard to another one,
  *  it goes back to the terminal beside the detail that had it, else to the tree or the detail.
  *  @param {number} [now] */
@@ -174,11 +180,7 @@ export function followTerminals(now = Date.now()) {
     return;
   }
   if (!before && isDetail()) giveBack(objectInFront()); // Herdr gives it to the hidden terminal
-  const theirs = pressed?.();
-  const agent = theirs && focused()?.pane != null;
-  if (theirs !== null) pressed = null;
-  if (!before || front() === TERMINALS) return;
-  if (agent) return showTerminals();
+  if (!before || (front() === TERMINALS && !terminalOpen())) return;
   if (before.space === seen.space && before.tab === seen.tab) return;
   const there = spaces().some((s) => s.tabs.some((t) => t.id === before.tab));
   if (!before.tab || there) {
@@ -186,28 +188,6 @@ export function followTerminals(now = Date.now()) {
   } else if (focused()?.pane == null) return;
   else if (before.terminal) focusPane({ terminal: before.terminal });
   else giveObject();
-}
-
-/** How high Herdr's agents stand below the tree, by the weights of both: the sidebar's foot is not
- *  theirs. @param {number} tree the tree's height */
-function agentsHeight(tree) {
-  const weight = (/** @type {string} */ id) => findNode(layout(), id)?.size?.weight;
-  const [spaces, agents] = [weight("spaces"), weight("agents")];
-  return spaces && agents ? (tree * agents) / spaces : Number.POSITIVE_INFINITY;
-}
-
-/**
- * A press outside the tree: below it stand Herdr's agents. Herdr tells no change for the agent whose
- * pane had the keyboard last, so its press is known only by its place. A press an overlay of the mod
- * took is none: the overlay may lie over the agents.
- * @param {{ position: { x: number, y: number }, bounds?: { x: number, y: number, width: number, height: number } }} e
- */
-export function pressedOutside({ position, bounds }) {
-  if (!bounds) return;
-  const below = position.y - bounds.y - bounds.height;
-  const there =
-    below > 0 && below <= agentsHeight(bounds.height) && position.x < bounds.x + bounds.width;
-  pressed = there ? pressGoesOn() : null;
 }
 
 /** The middle's weight as installed: a kept weight is the panel's beside it. */

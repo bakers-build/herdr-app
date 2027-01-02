@@ -61,6 +61,15 @@ export const liveTerminals = (label, names) =>
  *  @param {any[]} its @returns {any} */
 export const firstOf = (its) => its.find((t) => t.status === "blocked") ?? its[0];
 
+/** The live terminal of one run among those of its ticket or thread: that of its number; without a number on
+ *  either side the only one there is. @param {{ number: number | null }} run @param {any[]} its
+ *  @returns {any} the terminal, or undefined */
+export function terminalOfRun({ number }, its) {
+  const own = its.find((t) => number != null && String(t.labels?.[NUMBER]) === String(number));
+  if (own || its.length !== 1) return own;
+  return number == null || its[0].labels?.[NUMBER] == null ? its[0] : undefined;
+}
+
 /** The active run a terminal belongs to: that of its number. Without one, or while the number of a run is not
  *  known, the newest; null for one an earlier run left. @param {Run[]} active @param {any} terminal
  *  @returns {Run | null} */

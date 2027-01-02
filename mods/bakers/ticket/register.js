@@ -9,6 +9,7 @@ import Context from "./view/context.js";
 import FieldPicker from "./view/field-picker.js";
 import FilterMenu from "./view/filter.js";
 import Status from "./view/status.js";
+import ActiveRuns from "./view/active-runs.js";
 import Tree from "./view/tree.js";
 import RunHeader from "./view/run.js";
 import ProjectRuns, { runCount } from "./view/project-runs.js";
@@ -68,6 +69,7 @@ export function register() {
     match: /^([A-Z][A-Z0-9_]*-\d+) (\S+)$/, // group 1 = key, group 2 = the name's state part
   });
   define("route", "ticket.tree", { view: Tree }); // the block spaces in the sidebar
+  define("route", "ticket.active-runs", { view: ActiveRuns }); // the block agents below it
   define("route", "ticket.context", { view: Context }); // the block detail-ticket
   define("route", "ticket.run", { view: RunHeader }); // the run header block "run-header" in the panel
   define("route", "ticket.run-bar", { view: RunBar }); // drawn in the modal, props.ticket
@@ -212,6 +214,9 @@ export function register() {
   define("action", "ticket.refresh", { run: commands.refreshAll }); // what offers Retry
   define("action", "ticket.showAgent", { run: (/** @type {string} */ id) => showAgent(id) });
   define("action", "ticket.openRun", { run: (/** @type {string} */ id) => openRun(id) });
+  define("action", "ticket.openActiveRun", {
+    run: (/** @type {string} */ id, /** @type {string} */ address) => openRun(id, address),
+  });
   define("action", "ticket.state", {
     run: (/** @type {string} */ id) =>
       openMenu(stateItems(id, getStore().cached(id)?.ticket?.state ?? ""), {

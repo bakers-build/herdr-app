@@ -106,6 +106,12 @@ function wanted() {
  *  @param {string} child */
 export const sideShows = (child) => wanted() === child;
 
+/** Whether the view of a tab beside an open object is on screen. @param {string} kind @param {string} tab */
+export function tabShows(kind, tab) {
+  const o = front() === kind && sideShows(VIEW) ? objectOf(kind) : null;
+  return o !== null && chosenTab(kind, o.id)?.id === tab;
+}
+
 /** Whether a terminal block stands below a node. @param {any} node @param {string} terminal
  *  @returns {boolean} */
 const holds = (node, terminal) =>

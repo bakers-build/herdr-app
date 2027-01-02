@@ -265,6 +265,10 @@ function resources(
           changed: r.changed ?? iso(NOW - 60000),
           worktree_path: r.folder ?? null,
           runtime: r.runtime ?? null,
+          // error_log_bytes: undefined models a server that does not serve the field
+          ...("error_bytes" in r && r.error_bytes === undefined
+            ? {}
+            : { error_log_bytes: r.error_bytes ?? null }),
         },
         relationships: {
           ticket_id: { data: ref("bb_ticket--bb_ticket", t.id) },
@@ -454,6 +458,14 @@ function resources(
   return out;
 }
 
+/** An answer in plain text. */
+export const plainText = (status: number, text = "") => ({
+  status,
+  ok: status < 400,
+  json: async () => JSON.parse(text),
+  text: async () => text,
+});
+
 /**
  * Serves the project over the fake JSON:API server and answers the CLI's writes.
  * @param extra tool replies for writes (bakers_*), and `jsonapi` overrides for reads
@@ -463,15 +475,21 @@ export function backend(extra: Record<string, any> = {}) {
   cli(tools);
   // hide: resource types the server does not serve; omit: types it leaves out of `included`
   // (Drupal drops includes the reader may not view).
-  const { hide = [], omit = [], figures, ...data } = jsonapi ?? {};
+  // logs: by a run's id, what its error log's route answers; 204 without one.
+  const { hide = [], omit = [], figures, logs = {}, ...data } = jsonapi ?? {};
   // Built per request, so a test may change the data between requests.
-  env.fetch = (url: string, opts?: any) =>
-    jsonapiServer(
+  env.fetch = async (url: string, opts?: any) => {
+    const run = /^https:\/\/bakers\.test\/_bakers-api\/run\/([^/]+)\/log\/error_log$/.exec(
+      url,
+    )?.[1];
+    if (run) return logs[run]?.(opts) ?? plainText(204);
+    return jsonapiServer(
       resources(data).filter((r) => !hide.includes(r.type)),
       undefined,
       "u-me",
       { omit, figures },
     )(url, opts);
+  };
 }
 
 const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
@@ -585,11 +603,13 @@ const machineAdds: any = await import("../../mods/bakers/machine/store.js");
 const areasData: any = await import("../../mods/bakers/core/areas.js");
 const frontData: any = await import("../../mods/bakers/core/front.js");
 const keyboardData: any = await import("../../mods/bakers/core/keyboard.js");
+const escapeData: any = await import("../../mods/bakers/core/escape.js");
 const leftData: any = await import("../../mods/bakers/core/left.js");
 const sideData: any = await import("../../mods/bakers/core/side.js");
 const herdrMain = await Bun.file(new URL("./herdr-main.json", import.meta.url)).json();
 const watchData: any = await import("../../mods/bakers/ticket/watch.js");
 const runState: any = await import("../../mods/bakers/run/state.js");
+const runLogs: any = await import("../../mods/bakers/run/store.js");
 const threadData: any = await import("../../mods/bakers/thread/store.js");
 const threadWatchData: any = await import("../../mods/bakers/thread/watch.js");
 const runnerSignal: any = await import("../../mods/bakers/runner/signal.js");
@@ -614,11 +634,13 @@ export function resetMod() {
   areasData._resetForTests();
   frontData._resetForTests();
   keyboardData._resetForTests();
+  escapeData._resetForTests();
   sideData._resetForTests();
   leftData._resetForTests();
   env.layout = bakersLayout(herdrMain);
   watchData._resetForTests();
   runState._resetForTests();
+  runLogs._resetForTests();
   threadData._resetForTests();
   runnerSignal.forgetWatches();
   threadWatchData._resetForTests();

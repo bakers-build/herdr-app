@@ -6,7 +6,7 @@ import { front } from "../../core/front.js";
 import { chooseLeft, chosenLeft, leftTabs } from "../../core/left.js";
 import { follow } from "../../core/signal.js";
 import { tabStrip } from "../../ui/components/tab-strip.js";
-import { keyboardTaker } from "../../ui/keyboard.js";
+import { keyboardHolder, keyboardTaker } from "../../ui/keyboard.js";
 import { props } from "herdr";
 
 export default class LeftTabs {
@@ -17,7 +17,12 @@ export default class LeftTabs {
   /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
     this.handle = cx.focus_handle();
-    follow(cx, () => this.take());
+    const kind = props()?.kind;
+    const takeBack = keyboardHolder(`${kind}-tabs`, this.handle, () => front() === kind);
+    follow(cx, () => {
+      this.take();
+      takeBack();
+    });
     this.take();
   }
 
@@ -37,11 +42,12 @@ export default class LeftTabs {
       on: tab.id === chosen,
       choose: () => chooseLeft(kind, tab.id),
     }));
-    return tabStrip(`${kind}-tabs`, "left-tab", tabs)
-      .track_focus(this.handle)
-      .on_key_down((e, cx) => {
+    return tabStrip(`${kind}-tabs`, "left-tab", tabs, {
+      focus: this.handle,
+      onKey: (e, cx) => {
         if (id === null || !def.keys?.(id, e.keystroke, cx)) return;
         cx.stop_propagation();
-      });
+      },
+    });
   }
 }

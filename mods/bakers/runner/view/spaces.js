@@ -6,17 +6,14 @@
 // the modal opens (first), then after every change; failed says why it could not be; opening comes
 // before a space is shown or made.
 // Nothing here closes a space.
-import { div } from "gpui-kit";
-import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, props } from "herdr";
 import { perform } from "../../core/actions.js";
 import { get } from "../../core/registry.js";
 import { finishing, follow, poll } from "../../core/signal.js";
-import { button } from "../../ui/components/button.js";
-import { dot } from "../../ui/components/dot.js";
-import { mono } from "../../ui/components/text.js";
+import { muted } from "../../ui/components/text.js";
 import { claimLater } from "../../ui/keyboard.js";
-import { radius, row, space, tokens, type } from "../../ui/theme.js";
+import { runnerName } from "../components/runner.js";
+import { spaceRow, spacesBody, spacesDialog } from "../components/spaces.js";
 import { spaceOf, whyBusy } from "../operations/space.js";
 import { runnerStatus } from "../presenter/detail.js";
 import { whyUnread } from "../presenter/spaces.js";
@@ -24,9 +21,6 @@ import { getRunners } from "../store.js";
 import ProjectRunners from "./project.js";
 
 /** @typedef {import("../presenter/spaces.js").SpaceRow} SpaceRow */
-
-/** Higher than this the rows scroll. */
-const ROWS_MAX_H = 520;
 
 export default class Spaces {
   /** @type {import("gpui-kit").FocusHandle} init sets it */
@@ -89,121 +83,42 @@ export default class Spaces {
     this.close();
   }
 
-  /** The runner's name and state, without its controls. @param {SpaceRow} r */
-  name(r) {
-    return h_flex()
-      .min_w(0)
-      .gap(space.inline_xs)
-      .items_center()
-      .child(dot(r.online ? "working" : "muted", !r.online))
-      .child(div().min_w(0).truncate().child(r.label))
-      .child(
-        div()
-          .flex_none()
-          .map(type.meta)
-          .text_color(tokens().muted)
-          .child(r.online ? "online" : "offline"),
-      );
-  }
-
   /** @param {SpaceRow} r */
   row(r) {
-    const t = tokens();
-    const small = (/** @type {string} */ text) =>
-      div().map(type.meta).text_color(t.muted).child(text);
     const runner = this.def.controls ? getRunners().runner(r.runner) : null;
-    const there = spaceOf(r) !== null;
-    const reason = r.reason ?? whyBusy(r);
-    const off = !there && reason !== null;
-    return v_flex()
-      .id(`space-${r.runner}`)
-      .gap(space.inline_xs)
-      .py(space.inline)
-      .border_t(1)
-      .border_color(t.border)
-      .child(runner ? this.runners.runner(runner) : this.name(r))
-      .children(r.owner ? [small(`of ${r.owner}`)] : [])
-      .child(
-        h_flex()
-          .min_w(0)
-          .gap(space.inline)
-          .items_center()
-          .child(
-            v_flex()
-              .flex_1()
-              .min_w(0)
-              .child(div().child(r.machine))
-              .children(r.folder ? [mono(r.folder).min_w(0).truncate().text_color(t.muted)] : []),
-          )
-          .child(
-            button(
-              `space-${r.runner}-${there ? "show" : "open"}`,
-              there ? "Show" : "Open",
-              (_e, cx) => this.show(r, cx),
-              { h: row.control_sm, ...(off ? { disabled: true, reason: reason ?? "" } : {}) },
-            ),
-          ),
-      )
-      .children(off ? [small(reason ?? "")] : []);
+    return spaceRow({
+      runner: r.runner,
+      label: r.label,
+      head: runner ? this.runners.runner(runner) : runnerName(r),
+      owner: r.owner,
+      machine: r.machine,
+      folder: r.folder,
+      there: spaceOf(r) !== null,
+      reason: r.reason ?? whyBusy(r),
+      onShow: (_e, cx) => this.show(r, cx),
+    });
   }
 
   /** @param {SpaceRow[]} rows */
   body(rows) {
-    if (rows.length) {
-      const failed = [getRunners().error ? whyUnread() : null, this.def.failed?.(this.id)];
-      return v_flex()
-        .gap(space.inline)
-        .children(
-          failed
-            .filter(Boolean)
-            .map((why) => div().map(type.meta).text_color(tokens().blocked).child(why)),
-        )
-        .child(
-          v_flex()
-            .id("spaces-rows")
-            .max_h(ROWS_MAX_H)
-            .overflow_y_scroll()
-            .children(rows.map((r) => this.row(r))),
-        );
-    }
-    return div()
-      .text_color(tokens().muted)
-      .child(this.def ? this.def.empty(this.id) : `bakers: no spaces of ${this.of}`);
+    if (!rows.length)
+      return muted(this.def ? this.def.empty(this.id) : `bakers: no spaces of ${this.of}`);
+    const failed = [getRunners().error ? whyUnread() : null, this.def.failed?.(this.id)];
+    return spacesBody({ failed: failed.filter(Boolean), rows: rows.map((r) => this.row(r)) });
   }
 
   render() {
-    const t = tokens();
     this.runners.settle();
-    return v_flex()
-      .id("spaces")
-      .w_full()
-      .p(space.block)
-      .gap(space.stack)
-      .bg(t.popover)
-      .rounded(radius.sm) // as its frame
-      .map(type.body)
-      .text_color(t.foreground)
-      .track_focus(this.handle)
-      .on_mouse_down("left", () => this.handle.focus())
-      .on_key_down((e, cx) => {
+    return spacesDialog({
+      title: `Spaces: ${this.def?.title(this.id) ?? this.of}`,
+      focus: this.handle,
+      onKey: (e, cx) => {
         if (e.keystroke !== "escape") return;
         this.close();
         cx.stop_propagation();
-      })
-      .child(
-        h_flex()
-          .gap(space.inline)
-          .items_center()
-          .child(
-            div()
-              .flex_1()
-              .min_w(0)
-              .truncate()
-              .map(type.section_title)
-              .child(`Spaces: ${this.def?.title(this.id) ?? this.of}`),
-          )
-          .child(button("spaces-close", "Close", () => this.close(), { h: row.control_sm })),
-      )
-      .child(this.body(this.rows()));
+      },
+      onClose: () => this.close(),
+      body: this.body(this.rows()),
+    });
   }
 }
