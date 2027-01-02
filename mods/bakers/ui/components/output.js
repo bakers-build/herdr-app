@@ -25,8 +25,8 @@ const line = (text) =>
     .flex_none()
     .child(text.replaceAll("\t", "    ") || " ");
 
-/** @param {string} id @param {string[]} lines @param {Output["scroll"]} scroll */
-function box(id, lines, scroll) {
+/** @param {string} name @param {string[]} lines @param {Output["scroll"]} scroll */
+function box(name, lines, scroll) {
   const t = tokens();
   return (
     div()
@@ -40,7 +40,7 @@ function box(id, lines, scroll) {
       // not overflow_y_scrollbar: its wrapper gives max_h's area nothing to scroll (Herdr 0.1.21)
       .child(
         v_flex()
-          .id(id)
+          .id(name)
           .w_full()
           .min_w(0)
           .max_h(MAX_H)
@@ -54,7 +54,7 @@ function box(id, lines, scroll) {
           .map(type.data_plain)
           .children([...lines.map(line), div().h(1).flex_none()]),
       )
-      .child(Scrollbar.vertical(id).absolute().inset_0())
+      .child(Scrollbar.vertical(name).absolute().inset_0())
   );
 }
 

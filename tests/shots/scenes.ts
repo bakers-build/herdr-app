@@ -26,7 +26,7 @@ export type SceneWindow = {
   /** The uuid of the project acme-shop. */
   project: string;
   /** Goes on to a step of the world (tests/contract/shop.php); gives the uuids it prints. */
-  seed(step: "threads" | "states"): Record<string, string>;
+  seed(step: "threads" | "states" | "failed"): Record<string, string>;
 };
 
 export type Side = "before" | "after";
@@ -120,6 +120,8 @@ async function side(w: SceneWindow, kind: "project" | "ticket", tab: string, x: 
 }
 const PROJECT_TABS = { threads: 1102, runs: 1180, "project-properties": 1261 };
 const TICKET_TABS = { properties: 942, comments: 1020 };
+/** Beside a ticket without a live terminal. */
+const RUN_TAB = 888;
 async function openProjectAt(w: SceneWindow, tab: keyof typeof PROJECT_TABS) {
   await openProject(w);
   await side(w, "project", tab, PROJECT_TABS[tab]);
@@ -590,6 +592,18 @@ export const SCENES: Scene[] = [
       await Bun.sleep(700);
       w.key("slash");
       type(w, "cart");
+    },
+  },
+  // Last: no scene before it has this ticket's tab.
+  {
+    name: "run-failed",
+    title: "A ticket whose newest run failed, its error log",
+    async show(w) {
+      w.seed("failed");
+      w.key("Escape"); // the tree's search
+      await openTicket(w, "SHOP-60");
+      await side(w, "ticket", "run", RUN_TAB);
+      await Bun.sleep(1500); // the log is read
     },
   },
 ];

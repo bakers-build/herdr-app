@@ -18,6 +18,7 @@ const { env } = await import("../harness");
 const list: any = await import("../../mods/bakers/core/changes.js");
 const api: any = await import("../../mods/bakers/core/api.js");
 const tickets: any = await import("../../mods/bakers/ticket/repository.js");
+const runLogs: any = await import("../../mods/bakers/run/repository.js");
 const projects: any = await import("../../mods/bakers/project/repository.js");
 const runners: any = await import("../../mods/bakers/runner/repository.js");
 const machines: any = await import("../../mods/bakers/machine/repository.js");
@@ -304,9 +305,28 @@ describe.skipIf(!URL)("contract with the bakers server", () => {
     expect(runs).toMatchObject([{ state: "expired", closed: false }]);
     expect((await tickets.listRuns()).has(EXPIRED)).toBe(false);
     const { tickets: rows, ended } = await tickets.changedTickets({ tickets: 0, runs: 0 });
-    const { uuid, state, closed, ended_at } = runs[0];
-    expect(ended.get(EXPIRED)).toEqual([{ uuid, state, closed, ended_at }]);
+    const { uuid, state, closed, ended_at, error_bytes } = runs[0];
+    expect(error_bytes).toBe(0);
+    expect(ended.get(EXPIRED)).toEqual([{ uuid, state, closed, ended_at, error_bytes }]);
     expect(rows.find((t: any) => t.id === EXPIRED).runs).toEqual([]);
+  });
+
+  test("a failed run's error log: its size comes with the ticket and a round, its text on its own route", async () => {
+    const failed = (what: string, ago: number) =>
+      drushScript(CONTRACT_SERVER.name, "failed.php", `${TICKET} ${what} ${ago}`, "a failed run");
+    const [without, long] = [failed("none", 2), failed("line", 1)];
+    const { runs } = await tickets.readTicket(TICKET);
+    const size = (its: any[], id: string) => its.find((r) => r.uuid === id)?.error_bytes;
+    expect([size(runs, without), size(runs, long)]).toEqual([0, 100_000]);
+    const { ended } = await tickets.changedTickets({ tickets: 0, runs: 0 });
+    expect([size(ended.get(TICKET), without), size(ended.get(TICKET), long)]).toEqual([0, 100_000]);
+    expect(await runLogs.errorLog(without)).toBe("");
+    expect(await runLogs.errorLog(long)).toBe("0123456789".repeat(10_000));
+    // what the mod takes for an expired token, for which it asks the CLI for a new one
+    const r = await realFetch(`${URL}/_bakers-api/run/${long}/log/error_log`, {
+      headers: { Authorization: "Bearer expired" },
+    });
+    expect(r.status).toBe(401);
   });
 
   test("the bb_run/ticket search by project, closed and identifier with a fieldset is accepted", async () => {

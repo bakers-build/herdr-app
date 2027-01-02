@@ -16,6 +16,8 @@ import {
 import { join } from "node:path";
 import { beforeHeader21 } from "../fixtures/before-header-layout";
 import { olderLayout } from "../fixtures/older-layout";
+import { E2E_SERVER } from "../server/bakers-server";
+import { drushScript } from "../server/prepare";
 import {
   activeChild,
   type Box,
@@ -102,6 +104,7 @@ const PATCHES: Record<string, [string, string][]> = {
     [".id(`${f.name}-list`)", at('f.name + "-list"')],
   ],
   "ui/components/related.js": [[".id(groupKey(g))", at("groupKey(g)")]],
+  "ui/components/output.js": [[".id(id)", at("id")]],
   "ui/components/list-row.js": [[".id(id)", at('id.replace(/^comment-.*/, "comment")')]],
   "ticket/view/tree.js": [
     [
@@ -816,6 +819,32 @@ describe.skipIf(!ON)("the tree layout", () => {
     await openProject();
     expect(await share("project-left")).toBeCloseTo(project, 2);
   }, 90_000);
+
+  test("the error log of 1 MB and one of a single long line leave the column its width, and the runs react", async () => {
+    const ticket = tickets.at(-1) ?? "";
+    await openTicket(ticket);
+    const { width } = (await boxes("side")).side;
+    await openProject();
+    const failed = (what: string, ago: number) =>
+      drushScript(E2E_SERVER.name, "failed.php", `${ticket} ${what} ${ago}`, "a failed run");
+    const [line, lines] = [failed("line", 2), failed("lines", 1)];
+    await openTicket(ticket);
+    run("bakers.refresh");
+    const fits = async (id: string) => {
+      const b = await boxes("side", `run-log-${id}`);
+      const log = b[`run-log-${id}`];
+      expect(b.side.width).toBeCloseTo(width, 0);
+      expect(log.x).toBeGreaterThanOrEqual(b.side.x);
+      expect(log.x + log.width).toBeLessThanOrEqual(b.side.x + b.side.width);
+      expect(log.height).toBeGreaterThan(240); // the text is there, in its limited height
+      expect(log.height).toBeLessThan(340);
+    };
+    await fits(lines);
+    await press(`run-${lines}`); // folds it
+    await press(`run-${line}`);
+    await fits(line);
+    expect(Object.keys(await boxes("side"))).not.toContain(`run-log-${lines}`);
+  }, 60_000);
 
   test("the header spans both columns and keeps its height", async () => {
     const drag = async (x: number, from: number, to: number) => {
