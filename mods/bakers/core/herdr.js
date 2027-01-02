@@ -1,6 +1,13 @@
-// core/herdr: reading Herdr's live data: where a terminal runs, the layout tree (find, put and
-// remove a node) and writing it.
-import { exec, home, layout, run, setShared, shared } from "herdr";
+// core/herdr: reading Herdr's live data: where a terminal runs, the keys bound to our commands, the layout
+// tree (find, put and remove a node) and writing it.
+import { exec, home, keys, layout, run, setShared, shared } from "herdr";
+
+/** The key bound to one of our commands, with its last letter upper case as the menus write it:
+ *  cmd-shift-o reads cmd-shift-O; null without one. @param {string} command @returns {string | null} */
+export function keysOf(command) {
+  const bound = keys().find((b) => b.action === `bakers.${command}`)?.keys;
+  return bound?.replace(/-([a-z])$/, (_m, c) => `-${c.toUpperCase()}`) ?? null;
+}
 
 /** Where an address is: the name before the slash, null for this computer.
  *  @param {any} address */

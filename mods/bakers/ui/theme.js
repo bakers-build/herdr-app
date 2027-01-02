@@ -23,6 +23,7 @@ export const icons = {
   pin: "mods/bakers/ui/icons/pin.svg",
   pinned: "mods/bakers/ui/icons/pin-filled.svg",
   plus: "mods/bakers/ui/icons/plus.svg",
+  refresh: "mods/bakers/ui/icons/refresh.svg",
   stub: "mods/bakers/ui/icons/stub.svg",
   bakers: "mods/bakers/ui/icons/bakers.svg", // in its own colors: image(), not svg(); as large as it is drawn
 };

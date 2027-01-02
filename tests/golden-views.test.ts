@@ -891,9 +891,9 @@ test("ticket.project-runs: runs here and elsewhere, none, failed, without a proj
   pin(copy);
 });
 
-test("ticket.status before a read, after it, offline", async () => {
+test("ticket.refresh before a read, after it, offline", async () => {
   backend();
-  const copy = await open({ view: "ticket.status" });
+  const copy = await open({ view: "ticket.refresh" });
   pin(copy);
   await tickets.ready();
   pin(copy);

@@ -9,7 +9,7 @@ import Context from "./view/context.js";
 import FieldPicker from "./view/field-picker.js";
 import ActiveFilters, { WIDTH as FILTERS_WIDTH } from "./view/active-filters.js";
 import FilterMenu from "./view/filter.js";
-import Status from "./view/status.js";
+import Refresh from "./view/refresh.js";
 import ActiveRuns from "./view/active-runs.js";
 import Tree from "./view/tree.js";
 import RunHeader from "./view/run.js";
@@ -75,7 +75,7 @@ export function register() {
   define("route", "ticket.run", { view: RunHeader }); // the run header block "run-header" in the panel
   define("route", "ticket.run-bar", { view: RunBar }); // drawn in the modal, props.ticket
   define("route", "ticket.project-runs", { view: ProjectRuns });
-  define("route", "ticket.status", { view: Status }); // the status block's item
+  define("route", "ticket.refresh", { view: Refresh }); // the block bakers-refresh beside Herdr's footer
   // window, cmd-K: centred by Herdr (mods get no window size). A window does not take the
   // keyboard, so Esc reaches the palette only once its field has it: on the first layout, after
   // 600 ms (ui/keyboard.js), on a press inside; a press outside closes it. Esc goes back a page (Herdr closes a dialog or popup
@@ -104,7 +104,6 @@ export function register() {
     opening: (/** @type {string} */ id) => noteOpen("ticket", id, "same"),
     controls: false,
   });
-  define("status.item", "ticket", { order: 0, route: "ticket.status" });
   define("front.object", "ticket", {
     width: { weight: 2 }, // half beside the middle
     id: selectedTicket,

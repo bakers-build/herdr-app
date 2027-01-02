@@ -7,10 +7,11 @@
 // (core/fuzzy.js), best first. An action that cannot run stays listed with its reason and is
 // skipped. props.page ("tickets", "move") and props.query open the palette on a page.
 import { InputState } from "gpui-base";
-import { closeOverlay, keys, props } from "herdr";
+import { closeOverlay, props } from "herdr";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
 import { fuzzyScore } from "../../core/fuzzy.js";
+import { keysOf } from "../../core/herdr.js";
 import { pressedPast } from "../../core/overlays.js";
 import { all, get } from "../../core/registry.js";
 import { ticketActions } from "../operations/actions.js";
@@ -77,9 +78,6 @@ function onFrame(e) {
     p.x >= -FRAME_PX && p.x <= b.width + FRAME_PX && p.y >= -FRAME_PX && p.y <= b.height + FRAME_PX
   );
 }
-
-/** keys.json's spelling with the last letter upper case: cmd-shift-o reads cmd-shift-O. @param {string} k */
-const keyLabel = (k) => k.replace(/-([a-z])$/, (_m, c) => `-${c.toUpperCase()}`);
 
 export default class Actions {
   /** @type {import("gpui-kit").FocusHandle} init sets it before the first render */
@@ -384,22 +382,18 @@ export default class Actions {
       const rows = this.actionRows(id);
       out.push({ title: id, rows: this.details.has(id) ? filter(rows, q) : rows });
     }
-    const bound = keys();
     const commands = all("command")
       .filter((c) => c.label)
-      .map((c) => {
-        const k = bound.find((b) => b.action === `bakers.${c.id}`)?.keys;
-        return {
-          key: `cmd-${c.id}`,
-          label: c.label,
-          keys: k ? keyLabel(k) : undefined,
-          enter: c.id === "goto" ? "Open" : "Run",
-          run:
-            c.id === "goto"
-              ? (/** @type {any} */ cx) => this.push({ page: "tickets", id }, cx)
-              : () => this.command(c.id),
-        };
-      });
+      .map((c) => ({
+        key: `cmd-${c.id}`,
+        label: c.label,
+        keys: keysOf(c.id) ?? undefined,
+        enter: c.id === "goto" ? "Open" : "Run",
+        run:
+          c.id === "goto"
+            ? (/** @type {any} */ cx) => this.push({ page: "tickets", id }, cx)
+            : () => this.command(c.id),
+      }));
     /** @param {any} p a contribution (palette.rows) */
     const rowsOf = (p) =>
       p.rows(q).map((/** @type {any} */ r) => ({

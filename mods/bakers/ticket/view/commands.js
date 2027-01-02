@@ -107,7 +107,7 @@ export const pinned = {
 };
 
 /** Whether everything is being read, or is about to be: the first load or a full read. */
-const reading = () => getStore().loading || refreshing();
+export const reading = () => getStore().loading || refreshing();
 
 /** Reads everything again: the click on the refresh, its key, its row in cmd-K and R in a project; nothing
  *  while that is under way. */

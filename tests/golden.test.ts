@@ -112,14 +112,6 @@ test("golden: shell.status", async () => {
   expect(serialise(view.render())).toMatchSnapshot();
 });
 
-test("golden: shell.status bakers offline", async () => {
-  const Bakers = await load("bakers/main.js");
-  activeSpace();
-  const view = mount(Bakers, { view: "shell.status" });
-  await flush();
-  expect(serialise(view.render())).toMatchSnapshot();
-});
-
 test("golden: shell.tabs R2-4", async () => {
   expect(serialise((await tabsR24()).render())).toMatchSnapshot();
 });
