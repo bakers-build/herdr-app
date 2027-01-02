@@ -27,6 +27,7 @@ const registry: any = await import("../../mods/bakers/core/registry.js");
 const { viewOf }: any = await import("../../mods/bakers/core/router.js");
 const state: any = await import("../../mods/bakers/project/state.js");
 const tickets: any = await import("../../mods/bakers/ticket/store.js");
+const stale: any = await import("../../mods/bakers/core/stale.js");
 const runners: any = await import("../../mods/bakers/runner/store.js");
 const { findNode }: any = await import("../../mods/bakers/core/herdr.js");
 const main = await Bun.file(new URL("../fixtures/herdr-main.json", import.meta.url)).json();
@@ -123,6 +124,12 @@ function intercept(part: string, reply: () => Promise<any>) {
 const broken = async () => new Response("nope", { status: 500 });
 const never = () => new Promise(() => {});
 const section = (root: any, id: string) => texts(find(root, id));
+/** Presses R in a copy and lets the window's task read what it asked for. */
+async function pressR(root: any) {
+  key(root, "r");
+  await stale.serve();
+  await flush();
+}
 const environmentReads = () => fetched().filter((u) => u.includes("/bb_environment/")).length;
 
 test("nothing selected says so", async () => {
@@ -155,8 +162,7 @@ test("Properties without a project says so; R there reads the project again", as
   expect(texts(copy.side())).toEqual(["No project selected"]);
   await show();
   const before = environmentReads();
-  key(copy.side(), "r");
-  await flush();
+  await pressR(copy.side());
   expect(environmentReads()).toBe(before + 1);
 });
 
@@ -164,10 +170,16 @@ test("R in Properties also reads the runners again", async () => {
   const copy = await opened();
   const reads = () => fetched().filter((u) => u.includes("/bb_conductor/")).length;
   const before = reads();
-  key(copy.side(), "r");
-  await flush();
+  await pressR(copy.side());
   await runners.serveRequested();
   expect(reads()).toBeGreaterThan(before);
+});
+
+test("R in a project reads the tickets too", async () => {
+  const copy = await opened();
+  const before = tickets.getStore().epoch(); // the project's epics come from the same address
+  await pressR(copy.middle());
+  expect(tickets.getStore().epoch()).toBeGreaterThan(before);
 });
 
 test("Properties: repository, default branch and the environments; no runners, no tickets", async () => {
@@ -278,8 +290,7 @@ test("AC11: the environments' read fails alone, keeping what was read before", a
   await flush();
   expect(section(copy.side(), "project-environments")).toContain("live · production · main");
   intercept("/bb_environment/", broken);
-  key(copy.middle(), "r");
-  await flush();
+  await pressR(copy.middle());
   root = copy.side();
   expect(section(root, "project-environments").slice(0, 3)).toEqual([
     "HTTP 500: bb_environment/bb_environment",

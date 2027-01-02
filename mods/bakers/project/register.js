@@ -2,9 +2,9 @@
 // middle, and what opens it.
 import { perform } from "../core/actions.js";
 import { nextLeft } from "../core/left.js";
-import { all, define } from "../core/registry.js";
+import { define } from "../core/registry.js";
 import { openUrl } from "../ui/open-url.js";
-import { choosePeriod, loadProject, reads } from "./detail.js";
+import { choosePeriod, reads } from "./detail.js";
 import { actions, head } from "./presenter/head.js";
 import { NO_ADDRESS } from "./presenter/detail.js";
 import { isPinned, setPinned } from "./pins.js";
@@ -19,16 +19,10 @@ function addressOf(uuid) {
   return p ? webUrl(p) : null;
 }
 
-/** Reads the project again, and what other modules show of it (project.refresh). @param {string} uuid */
-function refresh(uuid) {
-  for (const { run } of all("project.refresh")) run(uuid);
-  return loadProject(uuid);
-}
-
-/** The open project's keys: R reads it again, D goes to its next tab, A opens its actions; true when one
- *  acted. @param {string} uuid @param {string} k @param {import("gpui-kit").Context} cx */
-function projectKey(uuid, k, cx) {
-  if (k === "r") cx.spawn(() => refresh(uuid));
+/** The open project's keys: R reads everything again, D goes to its next tab, A opens its actions; true when
+ *  one acted. @param {string} uuid @param {string} k */
+function projectKey(uuid, k) {
+  if (k === "r") void perform(["refresh.all"]);
   else if (k === "d") nextLeft("project", uuid);
   else if (k === "a") void perform(["object.actions"]);
   else return false;

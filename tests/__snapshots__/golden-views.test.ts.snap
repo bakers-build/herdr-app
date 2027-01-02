@@ -4676,19 +4676,23 @@ exports[`ticket.project-runs: runs here and elsewhere, none, failed, without a p
           "The run is on studio-mac, which Herdr is not connected to""
 `;
 
-exports[`ticket.status before a read, after it, offline 1`] = `
-"div truncate()
-  "bakers""
+exports[`ticket.refresh before a read, after it, offline 1`] = `
+"h_flex accessibility_label("Refresh") bg("chrome") border_color("border") border_t(1) cursor_pointer() font_family("Spline Sans") font_weight(400) gap(4) hover{bg("hover")} id("bakers-refresh") items_center() justify_end() line_height(1.2727272727272727) on_click("[fn]") px(8) size_full() text_color("muted") text_size(11) tooltip("Refresh")
+  svg["mods/bakers/ui/icons/refresh.svg"] flex_none() size(13) text_color("muted")"
 `;
 
-exports[`ticket.status before a read, after it, offline 2`] = `
-"div truncate()
-  "updated 1m ago""
+exports[`ticket.refresh before a read, after it, offline 2`] = `
+"h_flex accessibility_label("updated 1m ago") bg("chrome") border_color("border") border_t(1) cursor_pointer() font_family("Spline Sans") font_weight(400) gap(4) hover{bg("hover")} id("bakers-refresh") items_center() justify_end() line_height(1.2727272727272727) on_click("[fn]") px(8) size_full() text_color("muted") text_size(11) tooltip("updated 1m ago")
+  svg["mods/bakers/ui/icons/refresh.svg"] flex_none() size(13) text_color("muted")
+  div truncate()
+    "1m ago""
 `;
 
-exports[`ticket.status before a read, after it, offline 3`] = `
-"div truncate()
-  "bakers offline""
+exports[`ticket.refresh before a read, after it, offline 3`] = `
+"h_flex accessibility_label("bakers offline: the bakers CLI was not found") bg("chrome") border_color("border") border_t(1) cursor_pointer() font_family("Spline Sans") font_weight(400) gap(4) hover{bg("hover")} id("bakers-refresh") items_center() justify_end() line_height(1.2727272727272727) on_click("[fn]") px(8) size_full() text_color("muted") text_size(11) tooltip("bakers offline: the bakers CLI was not found")
+  svg["mods/bakers/ui/icons/refresh.svg"] flex_none() size(13) text_color("muted")
+  div truncate()
+    "offline""
 `;
 
 exports[`ticket.actions: a ticket's actions, the arrows on the next row 1`] = `

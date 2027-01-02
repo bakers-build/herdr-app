@@ -5,7 +5,7 @@ import "../harness";
 const { comments } = await import("../../mods/bakers/ticket/presenter/full.js");
 const { context } = await import("../../mods/bakers/ticket/presenter/context.js");
 const { propertyParts }: any = await import("../../mods/bakers/ticket/presenter/properties.js");
-const { statusText } = await import("../../mods/bakers/ticket/presenter/counts.js");
+const { refreshLine }: any = await import("../../mods/bakers/ticket/presenter/refresh.js");
 const { search } = await import("../../mods/bakers/ticket/presenter/search.js");
 const { stateItems } = await import("../../mods/bakers/ticket/operations/state.js");
 
@@ -220,18 +220,37 @@ test("Agent: on which machine, and since when it needs somebody, else since when
   expect(age(min(5), "vps")).toBe("on vps, 5m");
 });
 
-test("counts: the status", () => {
+test("refresh: how old the data is, what is wrong, and the key", () => {
   const failed = { kind: "failed", message: "HTTP 500" };
-  const offline = { kind: "offline", message: "x" };
-  const says = (updated: number | null, failure: any = null) =>
-    statusText({ updated, failure, now: NOW });
-  expect(says(min(1))).toBe("updated 1m ago");
-  expect(says(null)).toBe("bakers");
-  expect(says(null, offline)).toBe("bakers offline");
-  expect(says(min(1), offline)).toBe("bakers offline");
-  // a failure before the first answer names itself; after one the last rows stay
-  expect(says(null, failed)).toBe("HTTP 500");
-  expect(says(min(1), failed)).toBe("updated 1m ago");
+  const offline = { kind: "offline", message: "bakers offline: the bakers CLI was not found" };
+  const line = (o: any) =>
+    refreshLine({ failure: null, reading: false, keys: "cmd-shift-R", now: NOW, ...o });
+  expect(line({ updated: min(1) })).toEqual({
+    text: "1m ago",
+    tooltip: "updated 1m ago (cmd-shift-R)",
+    reading: false,
+  });
+  expect(line({ updated: min(1), failure: offline, reading: true })).toEqual({
+    text: null,
+    tooltip: "Refreshing… (cmd-shift-R)",
+    reading: true,
+  });
+  expect(line({ updated: min(1), failure: offline })).toMatchObject({
+    text: "offline",
+    tooltip: `${offline.message} (cmd-shift-R)`,
+  });
+  expect(line({ updated: null, failure: offline })).toMatchObject({ text: "offline" });
+  // another failure: the rows of the last read stay, and so does their age
+  expect(line({ updated: min(1), failure: failed })).toMatchObject({
+    text: "1m ago",
+    tooltip: "HTTP 500, updated 1m ago (cmd-shift-R)",
+  });
+  expect(line({ updated: null, failure: failed })).toMatchObject({
+    text: null,
+    tooltip: "HTTP 500 (cmd-shift-R)",
+  });
+  expect(line({ updated: null })).toMatchObject({ text: null, tooltip: "Refresh (cmd-shift-R)" });
+  expect(line({ updated: min(1), keys: null }).tooltip).toBe("updated 1m ago");
 });
 
 const { ticketMenu }: any = await import("../../mods/bakers/ticket/presenter/head.js");

@@ -2,6 +2,7 @@
 // panel buttons, Herdr's spaces and terminals in cmd-K, and the window tasks that keep the layout to what is in front.
 import { shared } from "herdr";
 import { syncAreas } from "../core/areas.js";
+import { lookBack } from "../core/back.js";
 import { followTerminals, objectInFront, syncHead, syncWidth } from "../core/front.js";
 import { tick } from "../core/keyboard.js";
 import { syncLeft } from "../core/left.js";
@@ -10,6 +11,7 @@ import { menuOf, syncSide } from "../core/side.js";
 import { follow } from "../core/signal.js";
 import { serve, serveIn } from "../core/stale.js";
 import { openActions } from "../ui/components/actions-button.js";
+import { syncFoot } from "./foot.js";
 import { showSpaceTab, spaceRows } from "./palette.js";
 import Head from "./view/head.js";
 import LeftTabs from "./view/left.js";
@@ -44,10 +46,12 @@ export function register() {
       syncWidth();
       syncSide();
       syncLeft();
+      syncFoot();
     },
   });
   // reads what was noted as stale; it only looks, no request goes out by the clock
   define("window.task", "shell.reads", { every: 250, run: () => void serve() });
+  define("window.task", "shell.back", { every: 250, run: () => lookBack() });
   // an entry or a full read does not wait for that look
   define("window.task", "shell.asked", {
     run: (/** @type {import("gpui-kit").AsyncContext} */ cx) => {

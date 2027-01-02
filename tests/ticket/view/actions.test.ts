@@ -50,6 +50,7 @@ async function palette(
   env.keys = [
     { section: "global", keys: "cmd-shift-o", action: "bakers.goto" },
     { section: "global", keys: "cmd-shift-b", action: "bakers.tickets" },
+    { section: "global", keys: "cmd-shift-r", action: "bakers.refresh" },
   ];
   const Bakers = await load("bakers/main.js");
   const copy = mount(Bakers, { view: "ticket.actions", ticket, overlay: "overlay-9", ...extra });
@@ -122,6 +123,7 @@ test("the ticket's actions in the web's order, then the bakers commands, with th
   expect(texts(row(root, "action-restart"))).toContain("A frozen ticket has no runs to restart.");
   expect(texts(row(root, "cmd-goto"))).toEqual(["Go to ticket...", "cmd-shift-O"]);
   expect(texts(row(root, "cmd-tickets"))).toEqual(["Projects and tickets", "cmd-shift-B"]);
+  expect(texts(row(root, "cmd-refresh"))).toEqual(["Refresh", "cmd-shift-R"]);
   expect(texts(row(root, "cmd-new"))).toEqual(["New ticket"]);
   expect(texts(row(root, "cmd-filter"))).toEqual(["Filter projects and tickets..."]);
 });

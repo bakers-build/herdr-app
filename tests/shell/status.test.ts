@@ -11,26 +11,16 @@ beforeEach(() => {
   resetMod();
 });
 
-test("status: the last update only; a click does nothing", async () => {
+test("the status block draws nothing and still runs the tasks", async () => {
   const Bakers = await load("bakers/main.js");
   activeSpace();
   backend();
   const view = mount(Bakers, { view: "shell.status" });
   await flush();
   const root = view.render();
-  expect(texts(root)).toEqual(["updated 1m ago"]);
-  expect(root.calls.text_size).toEqual([11]);
+  expect(texts(root)).toEqual([]);
   expect(env.shared["bakers.myRuns"]).toMatchObject({ count: 1, ids: ["SHOP-41"] });
   expect(root.calls.on_click).toBeUndefined();
-  expect(root.calls.cursor_pointer).toBeUndefined();
-});
-
-test("status: bakers offline when the CLI is missing", async () => {
-  const Bakers = await load("bakers/main.js");
-  activeSpace();
-  const view = mount(Bakers, { view: "shell.status" });
-  await flush();
-  expect(texts(view.render())).toEqual(["bakers offline"]);
 });
 
 test("status: the tickets are read at the start, not on an interval", async () => {

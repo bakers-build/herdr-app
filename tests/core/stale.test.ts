@@ -246,6 +246,36 @@ test("a full read fails for the module that failed, and is over", async () => {
   expect([a.failures, b.failures]).toEqual([[], ["down"]]);
 });
 
+test("the end of a full read is told, also of one that failed; that of a round of changes is not", async () => {
+  invalidate();
+  await at(0);
+  a.last().ok();
+  await flush(1);
+  const open = signals.version();
+  expect(stale.refreshing()).toBe(true);
+  b.last().no(new Error("down"));
+  await flush(1);
+  expect(stale.refreshing()).toBe(false);
+  expect(signals.version()).toBe(open + 1);
+  invalidate("x");
+  await at(1000);
+  a.last().ok();
+  await flush(1);
+  expect(signals.version()).toBe(open + 1);
+});
+
+test("a full read that ends at its deadline is told, once", async () => {
+  invalidate();
+  await at(0);
+  const open = signals.version();
+  await at(30_000);
+  expect(stale.refreshing()).toBe(false);
+  expect(signals.version()).toBe(open + 1);
+  a.last().ok(); // late
+  await flush(1);
+  expect(signals.version()).toBe(open + 1);
+});
+
 test("with nothing noted serve() calls nothing", async () => {
   await serve();
   await serveAsked();

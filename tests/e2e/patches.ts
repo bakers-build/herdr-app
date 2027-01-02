@@ -66,6 +66,7 @@ export const PATCHES: Record<string, [string, string][]> = {
     ['.id("tree-search")', at('"tree/search"')],
     ["onFilterAt(/** @type {any} */ (e).bounds);", ' probe("tree/filter")(e);'],
   ],
+  "ticket/components/refresh.js": [['.id("bakers-refresh")', at('"refresh"')]],
   "ticket/components/projects-row.js": [
     ["at(/** @type {any} */ (e).bounds);", ' probe("tree/active")(e);'],
     ['.id("tree-pinned")', at('"tree/pinned"')],

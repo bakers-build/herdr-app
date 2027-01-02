@@ -134,3 +134,34 @@ test("refresh, listed in cmd-K, asks for everything once more, and for nothing w
   await command("refresh", { tab: "t6" });
   expect(getStore().epoch()).toBeGreaterThan(before);
 });
+
+test("a second refresh while one is open reads nothing more, nor one during the first load", async () => {
+  const { getStore, ready }: any = await import("../../mods/bakers/ticket/store.js");
+  const { refreshAll }: any = await import("../../mods/bakers/ticket/view/commands.js");
+  const stale: any = await import("../../mods/bakers/core/stale.js");
+  activeSpace();
+  backend();
+  const first = ready();
+  const loading = getStore().epoch();
+  refreshAll();
+  await stale.serve();
+  await first;
+  await flush();
+  expect(getStore().epoch()).toBe(loading);
+  let begun = 0;
+  const { refresh } = getStore();
+  getStore().refresh = () => {
+    begun++;
+    return refresh();
+  };
+  refreshAll();
+  refreshAll();
+  const read = stale.serve();
+  refreshAll();
+  await Promise.all([read, stale.serve()]);
+  await flush();
+  expect(begun).toBe(1);
+  refreshAll(); // that one is over
+  await stale.serve();
+  expect(begun).toBe(2);
+});

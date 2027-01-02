@@ -65,6 +65,8 @@ const ACTIVE = { ticket: "HERDRAPP-78", side: "after" } as const;
 
 const TREE = { ticket: "HERDRAPP-81", side: "after" } as const;
 
+const REFRESH = { ticket: "HERDRAPP-83", side: "after" } as const;
+
 const BUG = "SHOP-41";
 
 /** Herdr may refuse a command of the mod right after the install: it has not found its folder yet.
@@ -782,6 +784,16 @@ export const SCENES: Scene[] = [
       await openTicketAt(w, "API-12", "properties");
       await Bun.sleep(2200); // a width is taken for the user's once its command has landed
       await w.drag(857, 500, 1140);
+    },
+  },
+  // The last: as a rail the sidebar has no tree for a scene after it.
+  {
+    name: "sidebar-rail",
+    title: "The sidebar as a rail: Herdr's two buttons at its foot, without the refresh",
+    only: REFRESH,
+    async show(w) {
+      w.do("layout.resize", { id: "sidebar", px: 44 });
+      await Bun.sleep(1500);
     },
   },
 ];

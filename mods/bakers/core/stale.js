@@ -92,11 +92,13 @@ export const anyAsked = () => full || ones.size > 0;
 /** Whether a full read is noted or open. */
 export const refreshing = () => full || round?.full === true;
 
-/** Ends the round: the next may begin. @param {Round} own */
+/** Ends the round: the next may begin. That a full read is over is told: what shows it stops.
+ *  @param {Round} own */
 function end(own) {
   if (round === own) {
     round = null;
     if (!own.failed) own.done();
+    if (own.full) signal();
   }
   own.over();
 }
