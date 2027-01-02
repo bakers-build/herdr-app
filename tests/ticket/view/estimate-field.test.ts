@@ -13,9 +13,11 @@ const before = { ...read.u41 };
 beforeEach(() => {
   reset();
   resetMod();
-  read.u41 = { ...before };
 });
-afterEach(() => setSystemTime());
+afterEach(() => {
+  setSystemTime();
+  read.u41 = { ...before }; // the next file reads it too
+});
 
 /** The tab on SHOP-41, whose estimate is 8h; a write reaches the server. */
 async function tab(id = "SHOP-41", update?: (args: any) => unknown) {
