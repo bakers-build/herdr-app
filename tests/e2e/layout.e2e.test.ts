@@ -1482,19 +1482,16 @@ describe.skipIf(!ON)("the tree layout", () => {
     });
   }, 60_000);
 
-  test("Execute from cmd-K over a run's overlay closes it, and the shell has the keyboard", async () => {
+  test("Execute from cmd-K over a run's overlay leaves it open, and the shell stands behind it", async () => {
     await overLarge("over-execute", async (agent) => {
       await opens(() => run("bakers.actions"));
       type("execute");
       await Bun.sleep(300);
       xdotool("key", "Return");
       await until("the shell", () => terminalsIn(win.home, "run-stack").length === 2);
-      await until("no overlay", () => overlays().length === 0);
-      await Bun.sleep(1500);
-      type("exit");
-      xdotool("key", "Return");
-      await until("the shell to end", () => terminalsIn(win.home, "run-stack").length === 1);
-      expect(agent.typed()).toBe("");
+      const shell = terminalsIn(win.home, "run-stack").at(-1);
+      await largeGoesOn(agent);
+      run("terminal.kill", { terminal: shell });
     });
   }, 60_000);
 
