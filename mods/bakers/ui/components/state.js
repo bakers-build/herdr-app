@@ -6,6 +6,9 @@ import { h_flex } from "gpui-base";
 import { button } from "./button.js";
 import { row, space, tokens, type } from "../theme.js";
 
+/** What stands where no view has the route's name. */
+export const unknownView = () => div().child("bakers: unknown view");
+
 /** @param {string} text */
 export function loading(text) {
   const t = tokens();

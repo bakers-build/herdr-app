@@ -12,6 +12,7 @@ import { classify } from "../../core/errors.js";
 import { icons, radius, row, space, tokens, type } from "../theme.js";
 import { count } from "./count.js";
 import { listRow, ruled } from "./list-row.js";
+import { hears } from "./panel.js";
 import { failureView } from "./state.js";
 
 /** @typedef {import("../../core/side.js").Row} Row */
@@ -209,9 +210,10 @@ export function relatedList(r, id, kept = {}) {
     .children(add ? [addRow(add).flex_none()] : []);
 }
 
-/** A list that is a tab of its own. @param {any} list @param {{ scrolls?: boolean }} [o] scrolls: false for a
- *  list that scrolls itself */
-export function relatedPage(list, { scrolls = true } = {}) {
+/** A list that is a tab of its own. @param {any} list
+ *  @param {{ scrolls?: boolean } & import("./panel.js").Keyboard} [o] scrolls: false for a list that
+ *  scrolls itself */
+export function relatedPage(list, { scrolls = true, focus, onKey } = {}) {
   const t = tokens();
   return v_flex()
     .id("related-page")
@@ -222,5 +224,6 @@ export function relatedPage(list, { scrolls = true } = {}) {
     .map(type.body)
     .text_color(t.foreground)
     .bg(t.surface)
+    .map((el) => hears(el, { focus, onKey }))
     .when(Boolean(list), (el) => el.child(list));
 }

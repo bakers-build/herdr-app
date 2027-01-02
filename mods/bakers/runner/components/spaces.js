@@ -15,9 +15,11 @@ const SMALL = { h: row.control_sm };
 /**
  * @param {{ runner: string, label: string, head: any, owner: string | null, machine: string,
  *   folder: string | null, there: boolean, reason: string | null, onShow: Press }} o
- *   label: the runner's name, by which the layout window test finds the row; head: what shows it; there: whether its space is open; reason: why none can be made
+ *   label: the runner's name, by which the layout window test finds the row; head: what shows it;
+ *   there: whether its space is open; reason: why none can be made
  */
-export function spaceRow({ runner, label, head, owner, machine, folder, there, reason, onShow }) {
+export function spaceRow(o) {
+  const { runner, head, owner, machine, folder, there, reason, onShow } = o;
   const t = tokens();
   const off = !there && reason !== null;
   return v_flex()

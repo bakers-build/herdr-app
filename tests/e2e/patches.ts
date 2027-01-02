@@ -15,12 +15,12 @@ export const PATCHES: Record<string, [string, string][]> = {
       ` setShared("${PROBE}-figures", figures.data?.period ?? null);`,
     ],
   ],
-  "ui/components/panel.js": [[".id(id)", at("id")]],
+  "ui/components/panel.js": [[".id(id)\n    .size_full()\n    .min_h(0)", at("id")]],
   "project/components/figures.js": [['.id("project-period")', at('"project-period"')]],
   // the row says in its name which button it has
   "runner/components/spaces.js": [
     ['.id("spaces")', at('"spaces"')],
-    [".id(`space-${runner}`)", at('"space-" + label + (there ? "-show" : "-open")')],
+    [".id(`space-${runner}`)", at('"space-" + o.label + (there ? "-show" : "-open")')],
   ],
   "shell/components/head.js": [['.id("head")', at('"head"')]],
   // one element has one such listener: the button's own shares its box too

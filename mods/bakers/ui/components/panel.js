@@ -6,12 +6,21 @@ import { space, tokens, type } from "../theme.js";
 /** An empty surface. */
 export const blank = () => div().size_full().bg(tokens().surface);
 
-/**
- * The block a view fills.
- * @param {string} id
- * @param {{ focus?: import("gpui-kit").FocusHandle, onKey?: (e: any, cx: import("gpui-kit").Context) => void,
- *   children: any[] }} o focus: the handle that takes the keyboard on a press; without it nothing is heard
- */
+/** @typedef {{ focus?: import("gpui-kit").FocusHandle,
+ *   onKey?: (e: any, cx: import("gpui-kit").Context) => void }} Keyboard
+ *   focus: the handle that takes the keyboard on a press; without it nothing is heard */
+
+/** An element that takes the keyboard on a press and hears its keys. @template T @param {T} el
+ *  @param {Keyboard} o @returns {T} */
+export const hears = (el, { focus, onKey }) =>
+  focus
+    ? /** @type {any} */ (el)
+        .track_focus(focus)
+        .on_mouse_down("left", () => focus.focus())
+        .on_key_down((/** @type {any} */ e, /** @type {any} */ cx) => onKey?.(e, cx))
+    : el;
+
+/** The block a view fills. @param {string} id @param {Keyboard & { children: any[] }} o */
 export function panel(id, { focus, onKey, children }) {
   const t = tokens();
   return v_flex()
@@ -21,12 +30,23 @@ export function panel(id, { focus, onKey, children }) {
     .bg(t.surface)
     .map(type.body)
     .text_color(t.foreground)
-    .when(Boolean(focus), (el) =>
-      el
-        .track_focus(/** @type {import("gpui-kit").FocusHandle} */ (focus))
-        .on_mouse_down("left", () => focus?.focus())
-        .on_key_down((e, cx) => onKey?.(e, cx)),
-    )
+    .map((el) => hears(el, { focus, onKey }))
+    .children(children);
+}
+
+/** A few things in the middle of an otherwise empty block. @param {string} id @param {any[]} children */
+export function centered(id, children) {
+  const t = tokens();
+  return v_flex()
+    .id(id)
+    .size_full()
+    .p(space.stack)
+    .gap(space.inline)
+    .items_center()
+    .justify_center()
+    .bg(t.surface)
+    .map(type.body)
+    .text_color(t.foreground)
     .children(children);
 }
 
