@@ -7,8 +7,9 @@ import { threadTerminal } from "../terminal.js";
 import { lookAfter } from "../watch.js";
 import { moves } from "./moves.js";
 
-/** Shows the thread's live terminal. Checked again here: since the row was drawn the thread may
- *  have ended; then nothing opens and the list is read again. @param {string} uuid */
+/** Shows the thread's live terminal. Checked again here: since
+ *  the row was drawn the thread may have ended; then nothing opens and the list is read again.
+ *  @param {string} uuid */
 export function openThread(uuid) {
   const thread = threadOf(uuid);
   const terminal = threadTerminal(uuid);

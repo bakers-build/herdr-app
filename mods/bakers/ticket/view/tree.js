@@ -4,14 +4,14 @@
 // the filter's button (view/filter.js), which tells how many kinds are on; the rows are drawn by
 // view/tree-rows.js. A failed read stands above the rows, which stay. The state Recently closed
 // lists the server's closed tickets, page by page. The tree takes the keyboard when a detail comes to
-// the front (core/front.js) and tells of presses outside it, below which stand Herdr's agents.
+// the front (core/front.js).
 import { div, image, svg } from "gpui-kit";
 import { h_flex, Input, InputState, ScrollHandle, v_flex } from "gpui-base";
 import { shared } from "herdr";
 import { perform } from "../../core/actions.js";
 import { classify } from "../../core/errors.js";
-import { pressedOutside, widenTree } from "../../core/front.js";
-import { treeNarrow } from "../../core/herdr.js";
+import { widenTree } from "../../core/front.js";
+import { treeNarrow, treeShown } from "../../core/herdr.js";
 import { openObject } from "../../core/side.js";
 import { follow, lasting, share, signal } from "../../core/signal.js";
 import { invalidate } from "../../core/stale.js";
@@ -30,7 +30,7 @@ import { pager } from "../../ui/components/pager.js";
 import { failureView } from "../../ui/components/state.js";
 import { openForm } from "../../ui/form/dialog.js";
 import { Hover } from "../../ui/hover.js";
-import { keyboardTaker } from "../../ui/keyboard.js";
+import { keyboardHolder, keyboardTaker } from "../../ui/keyboard.js";
 import { icons, radius, row, space, tokens, type } from "../../ui/theme.js";
 import { currentFilter, isActive, listForFilter } from "../filter.js";
 import { mergeClosed } from "../changes.js";
@@ -139,7 +139,13 @@ export default class Tree {
       cx?.notify?.();
     });
     this.takeKeyboard(this.handle);
-    follow(cx, (cx) => this.check(cx));
+    keyboardHolder("tree", this.handle, treeShown);
+    const search = { focus: () => this.search.focus(), is_focused: () => this.searching };
+    const takeSearch = keyboardHolder("tree-search", search, treeShown);
+    follow(cx, (cx) => {
+      this.check(cx);
+      takeSearch();
+    });
     this.check(cx);
   }
 
@@ -455,7 +461,6 @@ export default class Tree {
       .text_color(t.foreground)
       .track_focus(this.handle)
       .on_mouse_down("left", () => this.handle.focus())
-      .on_mouse_down_out((e) => pressedOutside(/** @type {any} */ (e)))
       .on_key_down((e, cx) => this.onKey(e, cx));
     if (treeNarrow())
       return root.p(space.inline_xs).child(

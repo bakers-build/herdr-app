@@ -146,8 +146,8 @@ export async function execute(id) {
 /** Large: what the tab Run shows, the run or one of its shells, in the overlay. @param {string} id */
 export const large = (id) => openRun(id, shownShell(id)?.address);
 
-/** Shows the ticket's live run terminal in the overlay, or another one of the ticket's (a shell).
- *  @param {string} id @param {string} [address] */
+/** Shows the ticket's live run terminal in the overlay, or another one of the ticket's (a shell, or that of
+ *  a certain run). @param {string} id @param {string} [address] */
 export function openRun(id, address) {
   const terminal = address ?? liveRun(id)?.address;
   if (!terminal) return;

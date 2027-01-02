@@ -12,6 +12,8 @@ import { Follower } from "./follower.js";
 import { properties } from "./inspector.js";
 
 export default class Properties extends Follower {
+  beside = "properties";
+
   /** @type {string | null} the last save's note whose end is waited for (ticket, field and time) */
   noted = null;
 

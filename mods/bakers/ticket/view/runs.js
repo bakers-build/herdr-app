@@ -8,6 +8,8 @@ import { space, tokens } from "../../ui/theme.js";
 import { Follower } from "./follower.js";
 
 export default class Runs extends Follower {
+  beside = "run";
+
   /** @type {Set<string>} the runs unfolded */
   open = new Set();
 

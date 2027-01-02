@@ -5,11 +5,13 @@ import { div } from "gpui-kit";
 import { v_flex } from "gpui-base";
 import { classify } from "../../core/errors.js";
 import { get } from "../../core/registry.js";
+import { tabShows } from "../../core/side.js";
 import { follow } from "../../core/signal.js";
 import { ruled } from "../../ui/components/list-row.js";
 import { part, property, propertyList } from "../../ui/components/property.js";
 import { failureView, loading } from "../../ui/components/state.js";
 import { plainMono } from "../../ui/components/text.js";
+import { keyboardHolder } from "../../ui/keyboard.js";
 import { canOpen, openUrl } from "../../ui/open-url.js";
 import { radius, space, tokens, type } from "../../ui/theme.js";
 import { getDetails } from "../detail.js";
@@ -81,7 +83,8 @@ export default class ProjectProperties {
   /** @param {unknown} _props @param {import("gpui-kit").AsyncContext} cx */
   init(_props, cx) {
     this.handle = cx.focus_handle();
-    follow(cx);
+    const shown = () => tabShows("project", "project-properties");
+    follow(cx, keyboardHolder("project-properties", this.handle, shown));
   }
 
   render() {

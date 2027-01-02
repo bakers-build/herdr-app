@@ -1,7 +1,7 @@
 // runner/operations/space: opening a row of the modal Spaces as a Herdr space: the space of its
 // folder is shown, or made when there is none. The app never closes a space: bakers does.
 import { exec, notify, run, spaces, window } from "herdr";
-import { isDetail, showTerminals } from "../../core/front.js";
+import { bringTerminals, isDetail, showTerminals } from "../../core/front.js";
 import { connectionTo } from "../../machine/state.js";
 import { connectionTexts, normalized } from "../presenter/spaces.js";
 
@@ -98,8 +98,9 @@ async function openSpace(row, opening) {
   const space = spaceOf(row);
   if (!space && row.reason) return refuse(row.reason);
   opening?.();
-  // Herdr tells no change when the space is the active one already.
-  if (isDetail()) showTerminals();
+  // Herdr tells no change when the space is the active one already. One that is made comes with a tab of its own.
+  if (space) bringTerminals();
+  else if (isDetail()) showTerminals();
   // run() answers nothing: what Herdr refuses it shows itself, as a toast.
   if (space) run("space.select", { id: space.id });
   // Always with the machine, "" for this computer: without it Herdr takes the active space's.

@@ -8,7 +8,6 @@ import { chosenLeft } from "../../core/left.js";
 import { lasting } from "../../core/signal.js";
 import { invalidate } from "../../core/stale.js";
 import { failureView, loading } from "../../ui/components/state.js";
-import { keyboardTaker } from "../../ui/keyboard.js";
 import { getStore, needsLoad, ready, serve } from "../store.js";
 import { TEXT } from "./canvas.js";
 import { Follower, scrolled } from "./follower.js";
@@ -19,7 +18,6 @@ export default class Panel extends Follower {
   key = null;
   /** @type {string | null} the ticket and state last published as bakers.panelTicket */
   shown = null;
-  takeKeyboard = keyboardTaker("detail");
 
   /** Takes what the store has of the followed ticket. Asks for the ticket when it was selected, the
    *  tickets were refreshed or it changed, and it was not read since: a failure is not read again until
@@ -28,7 +26,6 @@ export default class Panel extends Follower {
   check(cx) {
     serve(cx); // what a save here or an overlay asked for, also without a list or a status block
     const selected = super.check(cx);
-    if (this.inFront) this.takeKeyboard(this.handle);
     const id = this.id;
     if (!id) return selected;
     const store = getStore();

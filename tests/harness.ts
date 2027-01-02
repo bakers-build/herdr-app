@@ -480,13 +480,20 @@ export function cx(owner: string = live): any {
       },
     },
     focus_handle() {
+      const o = live;
       const h = {
         focused: false,
         focus() {
           h.focused = true;
         },
       };
-      return h;
+      // not enumerable: a golden serialises the handle. Herdr releases a closed copy's handles.
+      return Object.defineProperty(h, "is_focused", {
+        value() {
+          if (retired.has(o)) throw new TypeError("this focus handle has been released");
+          return h.focused;
+        },
+      });
     },
     write_to_clipboard(text: string) {
       env.calls.push({ fn: "clipboard", args: [text] });

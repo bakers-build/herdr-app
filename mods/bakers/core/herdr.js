@@ -25,6 +25,17 @@ export function findNode(node, id) {
   return null;
 }
 
+/** Whether a terminal's block of the layout is on screen: nothing around it is hidden, and it stands in the
+ *  shown child of each stack. @param {any} node @param {string} terminal @returns {boolean} */
+export function onScreen(node, terminal) {
+  if (!node || node.hidden) return false;
+  if (node.content?.terminal === terminal) return true;
+  const shown = (node.children ?? []).filter(
+    (/** @type {any} */ c) => node.type !== "stack" || c.id === node.active,
+  );
+  return shown.some((/** @type {any} */ c) => onScreen(c, terminal));
+}
+
 /** A sidebar narrower than this shows no tree (Herdr's own button makes it 44 px). */
 const NARROW = 120;
 

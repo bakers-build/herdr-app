@@ -1,6 +1,7 @@
 // scripts/layout: the bakers layout, a pure transform of Herdr's `main` layout (herdr-app v0.1.15
 // defaults/layouts/main.json) or a developer's clone of it. It keeps that layout's own blocks and
-//   - puts the tree of projects and tickets in place of the content of Herdr's Spaces;
+//   - puts the tree of projects and tickets in place of the content of Herdr's Spaces, and your active runs
+//     in place of its Agents; both nodes keep their ids, and so the heights the user gave them;
 //   - puts Herdr's tabs (`main`, untouched but for 8 px corners) into the stack `center`, beside the
 //     detail of the open project and of the open ticket, each below its tabs;
 //   - puts one header over `center` and the right panel, hidden while Herdr's tabs are in front;
@@ -73,7 +74,8 @@ export function forgotten(installed) {
   return find(installed, "bakers-rail") ? [...MOVED, ...REPLACED] : REPLACED;
 }
 
-/** The tree stands where Herdr lists its spaces, twice as high as the agents below it.
+/** The tree stands where Herdr lists its spaces, twice as high as the active runs below it, where Herdr
+ *  lists its agents.
  *  @param {any} l */
 function placeTree(l) {
   const sidebar = find(l, "sidebar");
@@ -86,7 +88,10 @@ function placeTree(l) {
   spaces.size = { weight: 2 };
   spaces.content = { mod: "bakers", props: { view: "ticket.tree" } };
   const agents = find(l, "agents");
-  if (agents) agents.size = { weight: 1 };
+  if (!agents) return;
+  agents.size = { weight: 1 };
+  agents.min = 90;
+  agents.content = { mod: "bakers", props: { view: "ticket.active-runs" } };
 }
 
 /** The tabs above a detail's own content (shell/view/left.js). @param {string} kind */
