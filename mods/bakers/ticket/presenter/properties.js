@@ -4,6 +4,7 @@
 // Edit...
 import { age, agentName, toMs } from "../../core/format.js";
 import { activeRun } from "../../run/model.js";
+import { estimateText } from "../estimate.js";
 import { PANEL_PLACEMENT } from "../placement.js";
 import { fieldEditable, fieldValue } from "../rules.js";
 
@@ -33,14 +34,6 @@ const CHANGED = {
 function priorityText(p) {
   if (p == null) return "-";
   return { 1: "High", 2: "Medium", 3: "Low" }[/** @type {1|2|3} */ (p)] ?? String(p);
-}
-
-/** An estimate in seconds as hours and minutes: 8h, 30m, 1h 30m. @param {unknown} s */
-export function estimateText(s) {
-  if (typeof s !== "number" || s <= 0) return "-";
-  const m = Math.round(s / 60);
-  const h = Math.floor(m / 60);
-  return [h ? `${h}h` : "", m % 60 ? `${m % 60}m` : ""].filter(Boolean).join(" ") || "-";
 }
 
 const text = (/** @type {unknown} */ v) => (v == null || v === "" || v === "-" ? "" : String(v));
@@ -88,8 +81,8 @@ const FIELDS = {
   priority: (tk) => ({ label: "Priority", value: text(priorityText(tk.priority || null)) }),
   labels: (tk) => ({ label: "Labels", value: tk.labels ?? [] }),
   parent_id: epic,
-  time_estimate: (tk) => ({ label: "Estimate", value: text(estimateText(tk.time_estimate)) }),
-  time_logged: (tk) => ({ label: "Spent", value: text(estimateText(tk.time_logged)) }),
+  time_estimate: (tk) => ({ label: "Estimate", value: estimateText(tk.time_estimate) }),
+  time_logged: (tk) => ({ label: "Spent", value: estimateText(tk.time_logged) }),
   conductor_id: (_tk, { runner }) => ({
     label: "Runner",
     value: runner?.name,

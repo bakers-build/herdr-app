@@ -11,6 +11,7 @@ import { propertyParts } from "../presenter/properties.js";
 import { runnerLine } from "../presenter/runner.js";
 import { Cursor } from "../../ui/cursor.js";
 import { runTerminal } from "../terminal.js";
+import { EstimateField } from "./estimate-field.js";
 import { Follower } from "./follower.js";
 import { properties, propertyLines } from "./inspector.js";
 
@@ -18,6 +19,8 @@ export default class Properties extends Follower {
   beside = "properties";
   /** @type {Cursor<ReturnType<typeof propertyLines>[number]>} */
   cursor = new Cursor();
+
+  estimate = new EstimateField(() => this.handle.focus());
 
   /** @type {string | null} the last save's note whose end is waited for (ticket, field and time) */
   noted = null;
@@ -33,6 +36,7 @@ export default class Properties extends Follower {
     const other = super.check(cx);
     if (other) this.cursor.at = null;
     if (this.id) this.takeNote(this.id, cx);
+    this.estimate.follow(cx, this.ready ? this.doc?.detail.ticket : null);
     return other;
   }
 
@@ -65,7 +69,14 @@ export default class Properties extends Follower {
   /** @param {any} e @param {any} cx @returns {boolean} */
   onKey(e, cx) {
     const k = e.keystroke;
-    const lines = this.id && this.ready ? propertyLines(this.id, this.parts(this.id)) : [];
+    if (this.estimate.editing) {
+      if (k !== "escape") return false; // the field's
+      this.estimate.drop();
+      return true;
+    }
+    if (k === "enter" && this.estimate.entered) return true;
+    const lines =
+      this.id && this.ready ? propertyLines(this.id, this.parts(this.id), this.estimate) : [];
     if (lines.length && (k === "up" || k === "down")) {
       this.cursor.move(lines, k === "down" ? 1 : -1);
       const at = this.cursor.line(lines);
@@ -79,6 +90,8 @@ export default class Properties extends Follower {
   }
 
   render() {
-    return this.tab("properties", ({ id }) => properties(id, this.parts(id), this.cursor.at));
+    return this.tab("properties", ({ id }) =>
+      properties(id, this.parts(id), { at: this.cursor.at, estimate: this.estimate }),
+    );
   }
 }

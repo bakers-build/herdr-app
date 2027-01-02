@@ -361,7 +361,9 @@ test("a refused write puts the server's message at the field", async () => {
   });
 });
 
-const { parseEstimate }: any = await import("../../../mods/bakers/ticket/form/edit.js");
+const { estimateText, parseEstimate }: any = await import(
+  "../../../mods/bakers/ticket/estimate.js"
+);
 
 test("parseEstimate reads 4 (hours), 4:30 (H:MM) and 8h 30m, 45m, 2h; empty is 0", () => {
   expect(parseEstimate("4")).toBe(14400);
@@ -373,6 +375,11 @@ test("parseEstimate reads 4 (hours), 4:30 (H:MM) and 8h 30m, 45m, 2h; empty is 0
   expect(parseEstimate(" ")).toBe(0);
   for (const bad of ["soon", "4:75", "4:3", "4.5", ":30", "h"])
     expect(parseEstimate(bad)).toBe(null);
+});
+
+test("estimateText writes what parseEstimate reads; nothing for less than half a minute", () => {
+  expect([28800, 1800, 5400].map(estimateText)).toEqual(["8h", "30m", "1h 30m"]);
+  for (const none of [null, undefined, 0, 20]) expect(estimateText(none)).toBe("");
 });
 
 // --- Task 16: a change made meanwhile is not overwritten (R10); a closed ticket (AC12) ---------

@@ -129,6 +129,7 @@ const WRITES = {
   labels: (t, c) =>
     commands.setFields(t, listChange(c.add, c.remove, "labels_add", "labels_remove")),
   parent_id: (t, c) => commands.setFields(t, { parent: c.value ?? "" }),
+  time_estimate: (t, c) => commands.setFields(t, { time_estimate: c.value ?? 0 }),
   blocked_by: (t, c) =>
     commands.setFields(t, listChange(c.add, c.remove, "blocked_by_add", "blocked_by_remove")),
 };

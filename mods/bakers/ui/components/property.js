@@ -3,10 +3,11 @@
 // frame without one is typed in, chips with a round + take more of their kind, and what has no frame is only
 // read. What stands below it is a save's outcome or a hint.
 import { div, svg } from "gpui-kit";
-import { h_flex, v_flex } from "gpui-base";
+import { h_flex, Input, v_flex } from "gpui-base";
 import { icons, radius, row, space, tokens, type } from "../theme.js";
 
 /** @typedef {"select" | "typed" | "chips" | "plain"} Look */
+/** @typedef {{ input: import("gpui-base").InputState, editing: boolean, focus: () => void }} Typed */
 
 /** One of a row's values in a small frame, such as a label, at most as wide as the column.
  *  @param {string} text */
@@ -63,9 +64,8 @@ function plus(id, text, press) {
     .child(svg(icons.plus).size(12));
 }
 
-/** A value that can be changed: in a frame, on one line. @param {string} id @param {any[]} value
- *  @param {{ look: Look, onClick?: (() => void) | null }} o */
-function framed(id, value, { look, onClick }) {
+/** What can be changed stands in a frame. @param {string} id @param {boolean} [editing] */
+function frame(id, editing = false) {
   const t = tokens();
   return h_flex()
     .id(`value-${id}`)
@@ -77,14 +77,28 @@ function framed(id, value, { look, onClick }) {
     .items_center()
     .rounded(radius.sm)
     .border(1)
-    .border_color(t.border)
-    .bg(t.surface)
-    .when(Boolean(onClick), (el) =>
-      el
-        .cursor_pointer()
-        .hover((s) => s.bg(t.hover))
-        .on_click(() => onClick?.()),
-    )
+    .border_color(editing ? t.accent : t.border)
+    .bg(t.surface);
+}
+
+/** A value typed in place: a press beside the text goes into it too. @param {string} id @param {Typed} typed */
+const typedIn = (id, typed) =>
+  frame(id, typed.editing)
+    .cursor_text()
+    .on_mouse_down("left", (_e, cx) => {
+      cx.stop_propagation(); // the view around it would take the keyboard
+      typed.focus();
+    })
+    .child(Input.new(typed.input).w_full());
+
+/** A value chosen from a list: on one line. @param {string} id @param {any[]} value
+ *  @param {() => void} onClick */
+function chosen(id, value, onClick) {
+  const t = tokens();
+  return frame(id)
+    .cursor_pointer()
+    .hover((s) => s.bg(t.hover))
+    .on_click(() => onClick())
     .child(
       h_flex()
         .flex_1()
@@ -96,11 +110,7 @@ function framed(id, value, { look, onClick }) {
           value.map((v) => (typeof v === "string" ? div().min_w(0).truncate().child(v) : v)),
         ),
     )
-    .children(
-      look === "select"
-        ? [div().id(`open-${id}`).flex_none().text_color(t.muted).child(svg(icons.down).size(13))]
-        : [],
-    );
+    .child(div().id(`open-${id}`).flex_none().text_color(t.muted).child(svg(icons.down).size(13)));
 }
 
 /** A value without a frame; what is only read begins where a framed value does. @param {string} id
@@ -121,17 +131,18 @@ const bare = (id, value, { look }) =>
 /**
  * @param {string} id @param {string} label @param {any[]} value what stands beside the label
  * @param {{ look?: Look, muted?: boolean, tooltip?: string | null, onClick?: (() => void) | null,
- *   onAdd?: (() => void) | null, addLabel?: string, on?: boolean, below?: any[] }} [o] onAdd: what the
- *   round + does, in the words of addLabel; on: the keyboard is on it
+ *   onAdd?: (() => void) | null, addLabel?: string, typed?: Typed | null, on?: boolean, below?: any[] }} [o]
+ *   onAdd: what the round + does, in the words of addLabel; typed: the field of a value typed in place; on: the
+ *   keyboard is on it
  */
 export function property(id, label, value, o = {}) {
   const t = tokens();
-  const { look = "plain", onAdd } = o;
-  const all = onAdd ? [...value, plus(id, o.addLabel ?? "Add", onAdd)] : value;
-  const shown =
-    look === "select" || look === "typed"
-      ? framed(id, all, { look, onClick: o.onClick })
-      : bare(id, all, { look });
+  const { look = "plain", onAdd, onClick, typed } = o;
+  const shown = typed
+    ? typedIn(id, typed)
+    : onClick
+      ? chosen(id, value, onClick)
+      : bare(id, onAdd ? [...value, plus(id, o.addLabel ?? "Add", onAdd)] : value, { look });
   return h_flex()
     .id(`prop-${id}`)
     .flex_none()
@@ -139,7 +150,7 @@ export function property(id, label, value, o = {}) {
     .min_w(0)
     .min_h(row.bar_sm)
     .px(space.inline)
-    .py(look === "select" || look === "typed" ? space.hair : space.inline_xs)
+    .py(typed || onClick ? space.hair : space.inline_xs)
     .gap(space.inline)
     .items_center()
     .rounded(radius.sm)
@@ -152,7 +163,7 @@ export function property(id, label, value, o = {}) {
         .gap(space.hair)
         .child(
           shown
-            .when(Boolean(o.muted), (el) => el.text_color(t.muted))
+            .when(Boolean(o.muted) && !typed, (el) => el.text_color(t.muted))
             .when(Boolean(o.tooltip), (el) => el.tooltip(o.tooltip ?? "")),
         )
         .children(o.below ?? []),

@@ -3204,10 +3204,8 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 3`] = `
       div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
         "Estimate"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex bg("surface") border(1) border_color("border") gap(8) h(28) id("value-time_estimate") items_center() min_w(0) px(8) rounded(7) w_full()
-          h_flex flex_1() gap(8) items_center() min_w(0) overflow_hidden()
-            div min_w(0) truncate()
-              "8h"
+        h_flex bg("surface") border(1) border_color("border") cursor_text() gap(8) h(28) id("value-time_estimate") items_center() min_w(0) on_mouse_down:left("left", "[fn]") px(8) rounded(7) w_full()
+          Input[{"focused":false,"handlers":{"blur":"[fn]","focus":"[fn]","submit":"[fn]"},"placeholder":"Set estimate","text":"8h"}] w_full()
     h_flex flex_none() gap(8) id("prop-time_logged") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
       div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
         "Spent"
@@ -3408,10 +3406,8 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 6`] = `
       div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
         "Estimate"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex bg("surface") border(1) border_color("border") gap(8) h(28) id("value-time_estimate") items_center() min_w(0) px(8) rounded(7) w_full()
-          h_flex flex_1() gap(8) items_center() min_w(0) overflow_hidden()
-            div min_w(0) truncate()
-              "8h"
+        h_flex bg("surface") border(1) border_color("border") cursor_text() gap(8) h(28) id("value-time_estimate") items_center() min_w(0) on_mouse_down:left("left", "[fn]") px(8) rounded(7) w_full()
+          Input[{"focused":false,"handlers":{"blur":"[fn]","focus":"[fn]","submit":"[fn]"},"placeholder":"Set estimate","text":"8h"}] w_full()
     h_flex flex_none() gap(8) id("prop-time_logged") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
       div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
         "Spent"
@@ -3540,10 +3536,8 @@ exports[`the tabs beside a ticket, filled, unfolded and with a note 7`] = `
       div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
         "Estimate"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex bg("surface") border(1) border_color("border") gap(8) h(28) id("value-time_estimate") items_center() min_w(0) px(8) rounded(7) w_full()
-          h_flex flex_1() gap(8) items_center() min_w(0) overflow_hidden()
-            div min_w(0) truncate()
-              "8h"
+        h_flex bg("surface") border(1) border_color("border") cursor_text() gap(8) h(28) id("value-time_estimate") items_center() min_w(0) on_mouse_down:left("left", "[fn]") px(8) rounded(7) w_full()
+          Input[{"focused":false,"handlers":{"blur":"[fn]","focus":"[fn]","submit":"[fn]"},"placeholder":"Set estimate","text":"8h"}] w_full()
     h_flex flex_none() gap(8) id("prop-time_logged") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
       div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
         "Spent"
@@ -3701,10 +3695,8 @@ exports[`the tabs beside a ticket: a run that is not here, several runs 3`] = `
       div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
         "Estimate"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex bg("surface") border(1) border_color("border") gap(8) h(28) id("value-time_estimate") items_center() min_w(0) px(8) rounded(7) text_color("muted") w_full()
-          h_flex flex_1() gap(8) items_center() min_w(0) overflow_hidden()
-            div min_w(0) truncate()
-              "Set estimate"
+        h_flex bg("surface") border(1) border_color("border") cursor_text() gap(8) h(28) id("value-time_estimate") items_center() min_w(0) on_mouse_down:left("left", "[fn]") px(8) rounded(7) w_full()
+          Input[{"focused":false,"handlers":{"blur":"[fn]","focus":"[fn]","submit":"[fn]"},"placeholder":"Set estimate","text":""}] w_full()
     h_flex flex_none() gap(8) id("prop-time_logged") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
       div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
         "Spent"
@@ -4143,10 +4135,8 @@ exports[`the tabs beside a ticket: empty, failed, loading, without a ticket 9`] 
       div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
         "Estimate"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex bg("surface") border(1) border_color("border") gap(8) h(28) id("value-time_estimate") items_center() min_w(0) px(8) rounded(7) text_color("muted") w_full()
-          h_flex flex_1() gap(8) items_center() min_w(0) overflow_hidden()
-            div min_w(0) truncate()
-              "Set estimate"
+        h_flex bg("surface") border(1) border_color("border") cursor_text() gap(8) h(28) id("value-time_estimate") items_center() min_w(0) on_mouse_down:left("left", "[fn]") px(8) rounded(7) w_full()
+          Input[{"focused":false,"handlers":{"blur":"[fn]","focus":"[fn]","submit":"[fn]"},"placeholder":"Set estimate","text":""}] w_full()
     h_flex flex_none() gap(8) id("prop-time_logged") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
       div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
         "Spent"
@@ -4288,10 +4278,8 @@ exports[`ticket.properties with everything set 1`] = `
       div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
         "Estimate"
       v_flex flex_1() gap(2) min_w(0)
-        h_flex bg("surface") border(1) border_color("border") gap(8) h(28) id("value-time_estimate") items_center() min_w(0) px(8) rounded(7) w_full()
-          h_flex flex_1() gap(8) items_center() min_w(0) overflow_hidden()
-            div min_w(0) truncate()
-              "8h"
+        h_flex bg("surface") border(1) border_color("border") cursor_text() gap(8) h(28) id("value-time_estimate") items_center() min_w(0) on_mouse_down:left("left", "[fn]") px(8) rounded(7) w_full()
+          Input[{"focused":false,"handlers":{"blur":"[fn]","focus":"[fn]","submit":"[fn]"},"placeholder":"Set estimate","text":"8h"}] w_full()
     h_flex flex_none() gap(8) id("prop-time_logged") items_center() min_h(32) min_w(0) px(8) py(4) rounded(7) w_full()
       div flex_none() font_family("Spline Sans") font_weight(400) line_height(1.3333333333333333) text_color("muted") text_size(12) w(104)
         "Spent"

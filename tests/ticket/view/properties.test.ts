@@ -57,7 +57,7 @@ test("the rows of a ticket, in the boards' order", async () => {
     ["Priority", "Medium"],
     ["Labels", "Question", "checkout"],
     ["Epic", "SHOP-40", "Checkout without an account"],
-    ["Estimate", "8h"],
+    ["Estimate"], // typed: view/estimate-field.js
     ["Spent", "1h 30m"],
     ["Run"],
     ["Runner", "studio-mac runner", "online"],
@@ -219,10 +219,13 @@ test("a branch and the epic's key are values, in the regular weight", async () =
     expect(findText(find(root, `value-${field}`), text).calls.font_weight).toEqual([400]);
 });
 
-test("nothing there is an input", async () => {
+test("only the estimate is an input", async () => {
   const kinds: string[] = [];
-  walk((await tab()).render(), (n) => kinds.push(n.kind));
-  expect(kinds.filter((k) => /input|textarea/i.test(k))).toEqual([]);
+  const root = (await tab()).render();
+  walk(root, (n) => kinds.push(n.kind));
+  expect(kinds.filter((k) => /input|textarea/i.test(k))).toEqual(["Input"]);
+  walk(find(root, "value-time_estimate"), (n) => kinds.push(n.kind));
+  expect(kinds.filter((k) => k === "Input")).toHaveLength(2);
 });
 
 test("a row is 32 px high, its label 104 px wide", async () => {
