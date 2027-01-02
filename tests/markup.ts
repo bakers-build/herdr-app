@@ -11,7 +11,7 @@ const ALSO_OURS = [
   "map", // arrays
   "focus", // InputState and focus handles
   "value", // InputState
-  "id", // the definitions of front.object: def.id()
+  "id", // the definitions of front.object: def.id(); with an argument it is an element's
 ];
 
 /** Every method of an element, as Herdr's own types list them. */
@@ -35,14 +35,16 @@ export const code = (source: string) =>
 /** What a source imports or hands on: the names, as written, and the file or package. */
 const imports = (src: string) =>
   [
-    ...src.matchAll(/(?:\b(?:import|export)\s+([^"';]*?)\s*from\s*|\bimport\s*\(?\s*)"([^"]+)"/g),
+    ...src.matchAll(
+      /(?:\b(?:import|export)\s+([^"';]*?)\s*from\s*|\bimport\s*\(?\s*)(["'`])(.+?)\2/g,
+    ),
   ].map((m) => ({
     names: (m[1] ?? "*")
       .replace(/[{}]/g, " ")
       .split(",")
       .map((n) => n.trim())
       .filter(Boolean),
-    from: m[2],
+    from: m[3],
   }));
 
 /** The markup in a view, a register.js or main.js: what draws instead of putting components together.
@@ -59,6 +61,9 @@ export function markupIn(source: string, also: string[] = []): string[] {
   // a call on `this` itself is the view's own method
   for (const m of src.matchAll(/(?<!\bthis)\??\.(\w+)\(/g))
     if (METHODS.has(m[1])) found.push(`.${m[1]}(`);
+  for (const _ of src.matchAll(/(?<!\bthis)\??\.id\(\s*[^)\s]/g)) found.push(".id(");
+  for (const m of src.matchAll(/(?<!\bthis)\[\s*(["'`])(\w+)\1\s*\]\(/g))
+    if (METHODS.has(m[2])) found.push(m[0]);
   return found;
 }
 
@@ -74,10 +79,27 @@ export function componentBreaks(file: string, source: string): string[] {
     });
 }
 
+const NAMES = "color icon size width height padding margin radius background".split(" ");
+/** The names of a look: as they stand, or as the last word of a longer one, such as fontSize. */
+const LOOK = [
+  ...NAMES,
+  "px",
+  "gap",
+  ...NAMES.map((n) => `\\w*${n[0].toUpperCase()}${n.slice(1)}`),
+].join("|");
+
+/** A color or a picture as a value; a look's name given a value, or handed on in an object ({ icon }). */
+const LOOKS = new RegExp(
+  [
+    /["'`]#[\da-fA-F]{3,8}["'`]/.source,
+    /\b(?:rgb|hsl)a?\(/.source,
+    /[\w./-]*\.(?:svg|png|jpe?g|gif|webp)\b/.source,
+    `\\b(?:${LOOK})["']?\\s*(?::|=(?![=>]))`,
+    `[{,]\\s*(?:${LOOK})\\s*(?=[,}])`,
+  ].join("|"),
+  "g",
+);
+
 /** What a presenter says of the look: a color, a picture, a measure. It names a tone or a state instead. */
 export const looksIn = (source: string): string[] =>
-  [
-    ...code(source).matchAll(
-      /["'`]#[\da-f]{3,8}["'`]|\brgba?\(|[\w./-]*\.svg\b|\b(?:color|icon|size|width|height|px|gap)["']?\s*:/gi,
-    ),
-  ].map((m) => m[0]);
+  [...code(source).matchAll(LOOKS)].map((m) => m[0]);

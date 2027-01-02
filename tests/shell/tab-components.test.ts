@@ -2,7 +2,7 @@
 import { beforeEach, expect, test } from "bun:test";
 import { click, cx, find, reset, texts, walk } from "../harness";
 
-const { barButton, objectTab, terminalTab, windowButtons }: any = await import(
+const { barButton, objectTab, panelButton, terminalTab, windowButtons }: any = await import(
   "../../mods/bakers/shell/components/tabs.js"
 );
 
@@ -101,7 +101,12 @@ test("a press on a terminal's tab, left or right, does not drag the window", () 
 });
 
 test("a press on a button of the bar does not drag the window", () => {
-  const down = cx();
-  barButton("b", "+", none).calls["on_mouse_down:left"][1]({}, down);
-  expect(down.stopped).toBe(true);
+  for (const button of [
+    barButton("b", "+", none),
+    panelButton({ id: "files", label: "Files", on: false, bordered: false, onClick: none }),
+  ]) {
+    const down = cx();
+    button.calls["on_mouse_down:left"][1]({}, down);
+    expect(down.stopped).toBe(true);
+  }
 });

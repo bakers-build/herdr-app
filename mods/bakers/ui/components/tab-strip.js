@@ -2,12 +2,12 @@ import { h_flex } from "gpui-base";
 import { radius, row, space, strong, tokens, type } from "../theme.js";
 import { count } from "./count.js";
 
+/** @typedef {import("./panel.js").Keyboard} Keyboard */
 /** @typedef {{ id: string, label: string, count?: number, on: boolean, choose: () => void }} StripTab
  *  count: how many there are, in a badge; none for 0 */
 
 /** @param {string} id @param {string} part the start of each tab's id @param {StripTab[]} tabs
- *  @param {{ focus?: import("gpui-kit").FocusHandle, onKey?: (e: any, cx: import("gpui-kit").Context) => void }} [o]
- *  for a strip that can have the keyboard */
+ *  @param {Keyboard} [o] for a strip that can have the keyboard */
 export function tabStrip(id, part, tabs, { focus, onKey } = {}) {
   const t = tokens();
   return h_flex()

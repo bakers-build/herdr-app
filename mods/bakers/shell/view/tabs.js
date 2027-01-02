@@ -5,7 +5,7 @@
 // - tabs have a 1 px border (foreground on the active tab, which is also semibold), and all sizes,
 //   text and corners are bakers' own (ui/theme.js);
 // - every tab is offered to every `tabs.decorate` contribution (a plain tab with kind
-//   null): a label and a 6 px dot in a theme color, drawn here; keyed tabs show no program icon
+//   null): a label and a 6 px dot in a theme color; keyed tabs show no program icon
 //   and do not rename on double-click;
 // - before Herdr's tabs stand those of the open projects and tickets (core/opened.js), each with a
 //   close control, the preview dashed; while one is in front no tab of Herdr's is drawn as active, the

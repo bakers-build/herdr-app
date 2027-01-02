@@ -129,6 +129,13 @@ for (const [sample, found] of [
   ['button("a", "b", f).child(x)', ".child("],
   ['panel("a", {}).track_focus(h)', ".track_focus("],
   ["this.row(r).mt(2)", ".mt("],
+  ['loading("x").id("y")', ".id("],
+  ['loading("x")["px"](4)', '["px"]('],
+  ["loading('x')?.['px'](4)", "['px']("],
+  ["import { div } from 'gpui-kit';", "div from gpui-kit"],
+  ["import { space } from '../../ui/theme.js';", "../../ui/theme.js"],
+  ["const { div } = await import('gpui-kit');", "* from gpui-kit"],
+  ["const { div } = await import(`gpui-kit`);", "* from gpui-kit"],
 ])
   test(`markup in a view is found: ${sample}`, () => {
     expect(markupIn(sample)).toEqual([found]);
@@ -143,6 +150,7 @@ for (const sample of [
   "this.open(r)",
   "this.top()",
   "def?.id()",
+  'this.rows["all"](r)',
   "// div().px(4) was here",
   '/** @param {import("gpui-kit").Context} cx */',
 ])
@@ -168,6 +176,9 @@ test("what a module's component may not import is found", () => {
     "herdr",
   ])
     expect(from(path)).toEqual([path]);
+  expect(componentBreaks("ticket/components/x.js", "import { a } from '../store.js';")).toEqual([
+    "../store.js",
+  ]);
   for (const path of ["gpui-kit", "gpui-base", "../../ui/theme.js", "./text.js"])
     expect(from(path)).toEqual([]);
   expect(
@@ -180,11 +191,35 @@ test("a presenter names no color, picture or measure", async () => {
   expect(await breaks(its, (_r, src) => looksIn(src))).toEqual([]);
 });
 
-test("a look in a presenter is found", () => {
-  for (const sample of ['"#ff0000"', '"rgb(1, 2, 3)"', '"x.svg"', '{ icon: "x" }', "{ size: 12 }"])
-    expect(looksIn(`const a = ${sample};`)).toHaveLength(1);
-  expect(looksIn('const a = { tone: "working", title: "Ticket #12" }; // size: 12')).toEqual([]);
-});
+for (const sample of [
+  'const a = "#ff0000";',
+  'const a = "rgb(1, 2, 3)";',
+  'const a = "hsl(1, 2%, 3%)";',
+  'const a = "x.svg";',
+  'const a = "x.png";',
+  'const a = { icon: "x" };',
+  "const a = { icon };",
+  "const a = { text, icon, tone };",
+  "const a = { size: 12 };",
+  "const size = 12;",
+  "const a = { fontSize: 12 };",
+  "const a = { padding: 4 };",
+  "const a = { margin: 4 };",
+  "const a = { radius: 4 };",
+  'const a = { background: "x" };',
+])
+  test(`a look in a presenter is found: ${sample}`, () => {
+    expect(looksIn(sample)).toHaveLength(1);
+  });
+
+for (const sample of [
+  'const a = { tone: "working", title: "Ticket #12" }; // size: 12',
+  "if (rows.size === 0) return null;",
+  "const a = { text, resize, tone };",
+])
+  test(`no look: ${sample}`, () => {
+    expect(looksIn(sample)).toEqual([]);
+  });
 
 test("a module uses another module only through its public parts, never its views", async () => {
   const bad = (await edges()).filter((e) => {

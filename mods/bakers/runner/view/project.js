@@ -98,11 +98,11 @@ export default class ProjectRunners {
       text: stopText(ask),
       ready: ask.at !== null,
       onStop: (_e, cx) => {
-        if (this.ask?.uuid === ask.uuid) this.confirm(this.ask, cx);
+        this.confirm(ask, cx); // the one it was drawn with: the answer that was seen
         cx.notify();
       },
       onKeep: (_e, cx) => {
-        if (this.ask?.uuid === ask.uuid) this.ask = null;
+        this.ask = null;
         cx.notify();
       },
     };

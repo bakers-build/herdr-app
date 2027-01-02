@@ -206,23 +206,20 @@ test("an answer older than 60 s is read again before anything stops", async () =
   expect(store.getRunners().job("c2")).toMatchObject({ kind: "stop" });
 });
 
-test("a button drawn earlier acts on the question as it is now", async () => {
+test("a button drawn before the second reading stops nothing on the answer nobody saw", async () => {
   const start = Date.now();
   setSystemTime(start);
   const { root } = await list({ jsonapi: { tickets: [] } });
-  click(find(root(), "runner-c2-stop"));
-  await flush();
-  const drawn = root();
-  click(find(drawn, "runner-c2-ask-no"));
-  click(find(drawn, "runner-c2-ask-yes")); // the question is over
-  expect(store.getRunners().job("c2")).toBeNull();
   click(find(root(), "runner-c2-stop"));
   await flush();
   const old = find(root(), "runner-c2-ask-yes");
   setSystemTime(start + 61_000);
   click(old); // reads again
   await flush();
-  click(old); // the new answer counts, not the one it was drawn with
+  click(old); // pressed before the redraw: it carries the old answer, so it reads once more
+  expect(store.getRunners().job("c2")).toBeNull();
+  await flush();
+  click(find(root(), "runner-c2-ask-yes")); // drawn with the new answer
   expect(store.getRunners().job("c2")).toMatchObject({ kind: "stop" });
 });
 
