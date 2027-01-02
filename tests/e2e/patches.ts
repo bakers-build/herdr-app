@@ -14,7 +14,10 @@ export const PATCHES: Record<string, [string, string][]> = {
       ` setShared("${PROBE}-figures", figures.data?.period ?? null);`,
     ],
   ],
-  "ui/components/panel.js": [[".id(id)\n    .size_full()\n    .min_h(0)", at("id")]],
+  // the block of the active runs is no row of them, whose names begin like its own
+  "ui/components/panel.js": [
+    [".id(id)\n    .size_full()\n    .min_h(0)", at('id.replace(/^active-runs$/, "block-$&")')],
+  ],
   "project/components/figures.js": [['.id("project-period")', at('"project-period"')]],
   // the row says in its name which button it has
   "runner/components/spaces.js": [
