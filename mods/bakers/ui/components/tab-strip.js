@@ -5,8 +5,10 @@ import { count } from "./count.js";
 /** @typedef {{ id: string, label: string, count?: number, on: boolean, choose: () => void }} StripTab
  *  count: how many there are, in a badge; none for 0 */
 
-/** @param {string} id @param {string} part the start of each tab's id @param {StripTab[]} tabs */
-export function tabStrip(id, part, tabs) {
+/** @param {string} id @param {string} part the start of each tab's id @param {StripTab[]} tabs
+ *  @param {{ focus?: import("gpui-kit").FocusHandle, onKey?: (e: any, cx: import("gpui-kit").Context) => void }} [o]
+ *  for a strip that can have the keyboard */
+export function tabStrip(id, part, tabs, { focus, onKey } = {}) {
   const t = tokens();
   return h_flex()
     .id(id)
@@ -20,6 +22,10 @@ export function tabStrip(id, part, tabs) {
     .bg(t.chrome)
     .border_b(1)
     .border_color(t.border)
+    .when(Boolean(focus), (el) =>
+      el.track_focus(/** @type {import("gpui-kit").FocusHandle} */ (focus)),
+    )
+    .when(Boolean(onKey), (el) => el.on_key_down((e, cx) => onKey?.(e, cx)))
     .children(
       tabs.map((tab) =>
         h_flex()

@@ -98,9 +98,10 @@ test("no view holds a fixed value", () => {
     .sort();
   expect(files.length).toBeGreaterThan(100);
   const found = files.flatMap((f) =>
-    fixedValues(readFileSync(join(MOD, f), "utf8"), /^ui\/|\/(?:view|form)\//.test(f)).map(
-      (what) => `${f}: ${what.replace(/\s+/g, " ")}`,
-    ),
+    fixedValues(
+      readFileSync(join(MOD, f), "utf8"),
+      /^ui\/|\/(?:components|view|form)\//.test(f),
+    ).map((what) => `${f}: ${what.replace(/\s+/g, " ")}`),
   );
   expect(found).toEqual([]);
 });

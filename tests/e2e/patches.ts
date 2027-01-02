@@ -22,7 +22,7 @@ export const PATCHES: Record<string, [string, string][]> = {
     ['.id("spaces")', at('"spaces"')],
     [".id(`space-${r.runner}`)", at('"space-" + r.label + (there ? "-show" : "-open")')],
   ],
-  "shell/view/head.js": [['.id("head")', at('"head"')]],
+  "shell/components/head.js": [['.id("head")', at('"head"')]],
   // one element has one such listener: the button's own shares its box too
   "ui/components/actions-button.js": [
     ["buttonAt(/** @type {any} */ (e.bounds))", ' || probe("actions")(e)'],
@@ -31,8 +31,8 @@ export const PATCHES: Record<string, [string, string][]> = {
     [".id(id)", at("stripName(id)")],
     [".id(`${part}-${tab.id}`)", at('stripName(id) + "/" + tab.id')],
   ],
-  "shell/view/tabs.js": [
-    [`.id(\`object-\${o.kind}-\${o.id}\`)`, at('"tab-" + o.id')],
+  "shell/components/tabs.js": [
+    [".when(o.preview, (el) => el.italic().border_dashed())", at('"tab-" + o.id')],
     [".id(`panel-${id}`)", at('"panel-" + id')],
     [`.id(\`object-\${o.kind}-\${o.id}-close\`)`, at('"close-" + o.id')],
   ],

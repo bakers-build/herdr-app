@@ -32,6 +32,8 @@ const rel = (p: string) => relative(ROOT, p);
 const parts = (p: string) => rel(p).split("/");
 // register.js assembles the views, so it may import them.
 const isView = (p: string) => parts(p)[1] === "view" || parts(p)[1] === "register.js";
+/** A module's own components, which draw what its views put together. */
+const isComponent = (p: string) => MODULES.includes(parts(p)[0]) && parts(p)[1] === "components";
 
 async function edges() {
   const list: { from: string; to: string }[] = [];
@@ -86,14 +88,15 @@ test("the framework never imports a module, and its layers point down", async ()
 test("module logic draws nothing: no gpui, no ui, no views", async () => {
   const bad: string[] = [];
   for (const f of await files(ROOT)) {
-    if (!MODULES.includes(parts(f)[0]) || isView(f)) continue;
+    if (!MODULES.includes(parts(f)[0]) || isView(f) || isComponent(f)) continue;
     if (/from "gpui-(kit|base)"/.test(await readFile(f, "utf8"))) bad.push(`${rel(f)} draws`);
   }
   const imports = (await edges()).filter(
     (e) =>
       MODULES.includes(parts(e.from)[0]) &&
       !isView(e.from) &&
-      (parts(e.to)[0] === "ui" || isView(e.to)),
+      !isComponent(e.from) &&
+      (parts(e.to)[0] === "ui" || isView(e.to) || isComponent(e.to)),
   );
   expect([...bad, ...show(imports)]).toEqual([]);
 });

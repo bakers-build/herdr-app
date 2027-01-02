@@ -42,11 +42,12 @@ export default class LeftTabs {
       on: tab.id === chosen,
       choose: () => chooseLeft(kind, tab.id),
     }));
-    return tabStrip(`${kind}-tabs`, "left-tab", tabs)
-      .track_focus(this.handle)
-      .on_key_down((e, cx) => {
+    return tabStrip(`${kind}-tabs`, "left-tab", tabs, {
+      focus: this.handle,
+      onKey: (e, cx) => {
         if (id === null || !def.keys?.(id, e.keystroke, cx)) return;
         cx.stop_propagation();
-      });
+      },
+    });
   }
 }

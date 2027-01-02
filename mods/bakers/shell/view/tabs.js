@@ -12,16 +12,24 @@
 //   wheel changes none, and the panel is not Herdr's: syncPanel waits;
 // - the panel buttons are the `tabs.panel` contributions that are enabled, as text; they follow a
 //   terminal's folder, so they show only while a space's terminals are in front.
-// The window button icons are Herdr's own, mods/tabs/win-*.svg, shipped with every install.
-import { div, svg, image } from "gpui-kit";
-import { h_flex, ScrollHandle } from "gpui-base";
+// components/tabs.js draws all of it.
+import { ScrollHandle } from "gpui-base";
 import { spaces, run, openOverlay, window, layout, settings, shared } from "herdr";
 import { isDetail, showTerminals } from "../../core/front.js";
 import { hidePanel, showPanel } from "../../core/herdr.js";
 import { closeObject, openTabs, showObject } from "../../core/opened.js";
 import { all } from "../../core/registry.js";
 import { parseName, plainName, programOf } from "../../core/tabs.js";
-import { space as gaps, radius, row, strong, tokens, type } from "../../ui/theme.js";
+import {
+  barButton,
+  objectTab,
+  panelButton,
+  tabBar,
+  terminalTab,
+  windowButtons,
+} from "../components/tabs.js";
+
+/** @typedef {import("herdr").TabInfo} TabInfo */
 
 /** @param {any} node @param {string} id @returns {any} */
 function find(node, id) {
@@ -51,6 +59,37 @@ const storage = {
     }
   },
 };
+
+/** How a tab of Herdr's is drawn. Every decorator sees every tab; the first label and the first dot, in
+ *  registry order, win. @param {TabInfo} c */
+function decorated(c) {
+  const parsed = parseName(c.name);
+  const info = {
+    kind: parsed ? parsed.kind : null,
+    key: parsed ? parsed.key : null,
+    rest: parsed ? parsed.rest : null,
+  };
+  const decorations = all("tabs.decorate").map((def) => def.decorate(c, info));
+  const name = decorations.find((d) => d?.label)?.label ?? plainName(c);
+  return {
+    keyed: Boolean(parsed),
+    label: c.zoomed ? `${name} Z` : name,
+    dot: decorations.find((d) => d?.dot)?.dot ?? null,
+    program: parsed ? null : programOf(c.id),
+  };
+}
+
+/** How far macOS' window lights reach into the bar, which begins where the sidebar ends; null without them.
+ *  @param {any} root the layout @param {ReturnType<typeof window>} w */
+function lightsIn(root, w) {
+  if (w?.platform !== "macos" || w.titlebar !== "none" || w.fullscreen || !root?.traffic_lights)
+    return null;
+  const sidebar = find(root, "sidebar");
+  return (
+    (root.traffic_lights[0] + 64) / Number(settings().zoom ?? 1) -
+    (sidebar?.hidden ? 0 : (sidebar?.size?.px ?? 0))
+  );
+}
 
 export default class BakersTabs {
   /** @type {number | null} the tab a drag started on */
@@ -121,13 +160,75 @@ export default class BakersTabs {
     this.remember(space.id, now);
   }
 
-  render() {
-    const t = tokens();
-    const space = spaces().find((p) => p.active);
-    const shown = space?.tabs ?? [];
-    const objects = openTabs();
+  /** A press on a tab of Herdr's ends there: it moves the tab the drag began on, or selects its own.
+   *  @param {TabInfo[]} shown @param {number} i */
+  release(shown, i) {
+    const from = this.pressed;
+    const { id } = shown[i];
+    this.pressed = null;
+    if (from !== null && from !== i)
+      run("tab.move", { id: shown[from].id, index: shown.findIndex((x) => x.id === id) + 1 });
+    else {
+      // Herdr tells no change when the active tab is selected again.
+      if (isDetail()) showTerminals();
+      run("tab.select", { id });
+    }
+  }
+
+  /** @param {TabInfo[]} shown @param {number} i
+   *  @param {{ active: boolean, space: string | undefined, onResize: any }} o */
+  terminal(shown, i, { active, space, onResize }) {
+    const c = shown[i];
+    const { keyed, label, dot, program } = decorated(c);
+    return terminalTab({
+      id: c.id,
+      label,
+      dot,
+      program,
+      active,
+      status: c.status,
+      onResize,
+      onPress: (e) => {
+        this.pressed = i;
+        if (e.click_count === 2 && !keyed) run("tab.rename", { id: c.id });
+      },
+      onRelease: () => this.release(shown, i),
+      onMenu: () =>
+        void openOverlay({
+          mod: "menu",
+          kind: "popup",
+          width: 200,
+          props: { tab: "tab", target: { id: c.id, space } },
+        }),
+    });
+  }
+
+  /** The buttons of the enabled panels. @param {any} root the layout @param {any} space */
+  panelButtons(root, space) {
+    const panel = find(root, "panel"),
+      body = find(root, "panel-body");
+    const panels = all("tabs.panel").filter((def) => def.enabled?.() ?? true);
+    // The ids Herdr's shared `workspace.panels` lists first, then the other enabled panels.
+    const listed = /** @type {string[]} */ (shared("workspace.panels")) ?? ["files", "changes"];
+    const ids = panels.map((def) => def.id);
+    this.syncPanel(space, panel, body, [...listed, ...ids.filter((id) => !listed.includes(id))]);
+    if (isDetail() || !space) return [];
+    return panels.map(({ id, label, bordered }) => {
+      const on = Boolean(panel && !panel.hidden && body?.active === id);
+      return panelButton({
+        id,
+        label,
+        on,
+        bordered: Boolean(bordered),
+        onClick: () => this.togglePanel(space.id, id, on),
+      });
+    });
+  }
+
+  /** Which entry of the bar is active, among the objects and then Herdr's tabs; it is scrolled into view
+   *  when it is another one. @param {ReturnType<typeof openTabs>} objects @param {TabInfo[]} shown */
+  reveal(objects, shown) {
     const detail = isDetail();
-    // Among all entries of the bar: the objects, then Herdr's tabs.
     const at = detail ? objects.findIndex((o) => o.front) : shown.findIndex((tab) => tab.active);
     const active = detail || at < 0 ? at : objects.length + at;
     const object = objects[active];
@@ -137,295 +238,70 @@ export default class BakersTabs {
       this.selectedIndex = active;
       if (active >= 0) this.scroll.scroll_to_item(active);
     }
+    return active;
+  }
+
+  render() {
+    const space = spaces().find((p) => p.active);
+    const shown = space?.tabs ?? [];
+    const objects = openTabs();
+    const detail = isDetail();
+    const active = this.reveal(objects, shown);
+    const resized = (
+      /** @type {unknown} */ _size,
+      /** @type {import("gpui-kit").Context} */ cx,
+    ) => {
+      if (active < 0) return;
+      this.scroll.scroll_to_item(active);
+      cx.notify();
+    };
     // An entry up to the active one that gets wider moves it.
-    const follow = (/** @type {import("gpui-kit").NativeElement} */ el) =>
-      el.on_size_change((_size, cx) => {
-        this.scroll.scroll_to_item(active);
-        cx.notify();
-      });
-    const stop = (/** @type {unknown} */ _e, /** @type {import("gpui-kit").Context} */ cx) =>
-      cx.stop_propagation();
-    /** @param {string} id @param {any} label @param {(e: any, cx: import("gpui-kit").Context) => void} action */
-    const button = (id, label, action) =>
-      div()
-        .id(id)
-        .size(row.item)
-        .flex_none()
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded(radius.sm)
-        .map(type.body)
-        .text_color(t.muted)
-        .hover((s) => s.bg(t.hover).text_color(t.foreground))
-        .on_mouse_down("left", stop)
-        .on_click(action)
-        .child(label);
-    /** @param {import("herdr").TabInfo} c @param {number} i */
-    const item = (c, i) => {
-      const parsed = parseName(c.name);
-      const keyed = Boolean(parsed);
-      const info = {
-        kind: parsed ? parsed.kind : null,
-        key: parsed ? parsed.key : null,
-        rest: parsed ? parsed.rest : null,
-      };
-      // Every decorator sees every tab; the first label and the first dot, in registry order, win.
-      const decorations = all("tabs.decorate").map((def) => def.decorate(c, info));
-      const decoration = {
-        label: decorations.find((d) => d?.label)?.label,
-        dot: decorations.find((d) => d?.dot)?.dot,
-      };
-      const program = keyed ? null : programOf(c.id);
-      const name = decoration?.label ?? plainName(c);
-      const dot = decoration?.dot ?? null;
-      const shows = c.active && !detail;
-      return h_flex()
-        .id(`tab-${c.id}`)
-        .h(row.item)
-        .px(gaps.inline)
-        .gap(gaps.inline_xs)
-        .rounded(radius.sm)
-        .items_center()
-        .flex_none()
-        .map(type.label)
-        .when(objects.length + i <= active, follow)
-        .border(1)
-        .border_color(shows ? t.foreground : t.border)
-        .bg(t.surface)
-        .text_color(shows ? t.foreground : t.muted)
-        .when(shows, (el) => el.map(strong))
-        .hover((s) => s.bg(t.hover))
-        .on_mouse_down("left", (e, cx) => {
-          cx.stop_propagation();
-          this.pressed = i;
-          if (e.click_count === 2 && !keyed) run("tab.rename", { id: c.id });
-        })
-        .on_mouse_up("left", () => {
-          const from = this.pressed;
-          this.pressed = null;
-          if (from !== null && from !== i)
-            run("tab.move", {
-              id: shown[from].id,
-              index: shown.findIndex((x) => x.id === c.id) + 1,
-            });
-          else {
-            // Herdr tells no change when the active tab is selected again.
-            if (detail) showTerminals();
-            run("tab.select", { id: c.id });
-          }
-        })
-        .on_mouse_down("right", (_e, cx) => {
-          cx.stop_propagation();
-          openOverlay({
-            mod: "menu",
-            kind: "popup",
-            width: 200,
-            props: { tab: "tab", target: { id: c.id, space: space?.id } },
-          });
-        })
-        .when(Boolean(program?.icon), (el) =>
-          el.child(
-            program?.tint
-              ? svg(program.icon ?? "")
-                  .size(14)
-                  .text_color(t.muted)
-              : image(program?.icon ?? "").size(14),
-          ),
-        )
-        .child(
-          div()
-            .max_w(220)
-            .truncate()
-            .child(c.zoomed ? `${name} Z` : name),
-        )
-        .when(c.status === "working", (el) =>
-          el.child(
-            svg("mods/workspace-chrome/spinner.svg")
-              .size(12)
-              .flex_none()
-              .text_color(t.working)
-              .spin(900),
-          ),
-        )
-        .when(Boolean(dot), (el) =>
-          el.child(div().id(`dot-${c.id}`).size(6).rounded_full().flex_none().bg(t[dot])),
-        )
-        .when(!dot && (c.status === "blocked" || c.status === "done"), (el) =>
-          el.child(
-            div()
-              .size(6)
-              .rounded_full()
-              .bg(c.status === "done" ? t.done : t.blocked),
-          ),
-        );
-    };
-    const root = /** @type {any} */ (layout()),
-      sidebar = find(root, "sidebar"),
-      w = window();
-    const lightsPadding =
-      w?.platform === "macos" && w.titlebar === "none" && !w.fullscreen && root?.traffic_lights
-        ? Math.max(
-            gaps.inline,
-            (root.traffic_lights[0] + 64) / Number(settings().zoom ?? 1) -
-              (sidebar?.hidden ? 0 : (sidebar?.size?.px ?? 0)),
-          )
-        : gaps.inline;
-    const panel = find(root, "panel"),
-      body = find(root, "panel-body");
-    const panels = all("tabs.panel").filter((def) => def.enabled?.() ?? true);
-    // The ids Herdr's shared `workspace.panels` lists first, then the other enabled panels.
-    const listed = /** @type {string[]} */ (shared("workspace.panels")) ?? ["files", "changes"];
-    const ids = panels.map((def) => def.id);
-    this.syncPanel(space, panel, body, [...listed, ...ids.filter((id) => !listed.includes(id))]);
-    /** @param {string} id @param {string} label @param {boolean} bordered */
-    const panelButton = (id, label, bordered) => {
-      const on = Boolean(panel && !panel.hidden && body?.active === id);
-      return h_flex()
-        .id(`panel-${id}`)
-        .h(row.item)
-        .px(gaps.inline)
-        .flex_none()
-        .items_center()
-        .rounded(radius.sm)
-        .map(type.label)
-        .when(bordered, (el) =>
-          el
-            .border(1)
-            .border_color(on ? t.foreground : t.border)
-            .bg(t.surface),
-        )
-        .when(!bordered && on, (el) => el.bg(t.selected))
-        .text_color(on ? t.foreground : t.muted)
-        .when(on, (el) => el.map(strong))
-        .hover((s) => s.bg(t.hover))
-        .on_mouse_down("left", stop)
-        .on_click(() => this.togglePanel(space?.id, id, on))
-        .child(label);
-    };
-    /** The tab of an open project or ticket. @param {ReturnType<typeof openTabs>[number]} o
-     *  @param {number} i */
-    const objectTab = (o, i) =>
-      h_flex()
-        .id(`object-${o.kind}-${o.id}`)
-        .h(row.item)
-        .pl(gaps.inline)
-        .pr(gaps.inline_xs)
-        .gap(gaps.inline_xs)
-        .flex_none()
-        .items_center()
-        .rounded(radius.sm)
-        .map(type.label)
-        .when(i <= active, follow)
-        .border(1)
-        .border_color(o.front ? t.foreground : t.border)
-        .bg(t.surface)
-        .text_color(o.front ? t.foreground : t.muted)
-        .when(o.front, (el) => el.map(strong))
-        .when(o.preview, (el) => el.italic().border_dashed()) // not every font has an italic
-        .hover((s) => s.bg(t.hover))
-        .on_mouse_down("left", stop)
-        .on_click(() => showObject(o.kind, o.id))
-        .tooltip(o.label) // a long one is cut
-        .child(div().max_w(200).truncate().child(o.label))
-        .child(
-          div()
-            .id(`object-${o.kind}-${o.id}-close`)
-            .size(18)
-            .flex_none()
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded(radius.xs)
-            .text_color(t.muted)
-            .hover((s) => s.bg(t.selected).text_color(t.foreground))
-            .tooltip("Close this tab; what runs goes on")
-            .accessibility_label(`Close the tab ${o.label}`)
-            .on_mouse_down("left", stop)
-            .on_click((_e, cx) => {
-              cx.stop_propagation(); // the tab's own click would show it
+    const follows = (/** @type {number} */ i) => (i <= active ? resized : null);
+    const root = layout();
+    const w = window();
+    const panels = this.panelButtons(root, space);
+    return tabBar({
+      lights: lightsIn(root, w),
+      scroll: this.scroll,
+      tabs: [
+        ...objects.map((o, i) =>
+          objectTab({
+            ...o,
+            onResize: follows(i),
+            onOpen: () => showObject(o.kind, o.id),
+            onClose: (cx) => {
               closeObject(o.kind, o.id);
               cx.notify();
-            })
-            .child("×"),
-        );
-    return h_flex()
-      .size_full()
-      .h(row.bar)
-      .min_w(0)
-      .px(gaps.inline)
-      .pl(lightsPadding)
-      .gap(gaps.inline)
-      .items_center()
-      .bg(t.chrome)
-      .border_b(1)
-      .border_color(t.border)
-      .on_mouse_up("left", () => {
+            },
+          }),
+        ),
+        ...shown.map((c, i) =>
+          this.terminal(shown, i, {
+            active: c.active && !detail,
+            space: space?.id,
+            onResize: follows(objects.length + i),
+          }),
+        ),
+        barButton(
+          "tab-new",
+          "+",
+          () => void openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 }),
+        ),
+      ],
+      buttons: [
+        ...panels,
+        // window() is null without a window (herdr-app check)
+        ...(w?.buttons
+          ? windowButtons({ platform: w.platform, maximized: w.maximized, run: (c) => void run(c) })
+          : []),
+      ],
+      onResize: resized,
+      onRelease: () => {
         this.pressed = null;
-      })
-      .on_scroll_wheel((e) => {
+      },
+      onWheel: (e) => {
         if (!detail && Math.abs(e.delta.y) >= 1) run(e.delta.y > 0 ? "tab.prev" : "tab.next");
-      })
-
-      .child(
-        h_flex()
-          .id("tab-scroll")
-          .flex_1()
-          .min_w(0)
-          .h_full()
-          .items_center()
-          .gap(gaps.inline)
-          .overflow_x_scrollbar()
-          .track_scroll(this.scroll)
-          .on_size_change((_size, cx) => {
-            if (active >= 0) {
-              this.scroll.scroll_to_item(active);
-              cx.notify();
-            }
-          })
-          .children(objects.map(objectTab))
-          .children(shown.map(item))
-          .child(
-            button("tab-new", "+", () =>
-              openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 }),
-            ),
-          ),
-      )
-      .children(
-        detail || !space
-          ? []
-          : panels.map((def) => panelButton(def.id, def.label, Boolean(def.bordered))),
-      )
-      .when(Boolean(w?.buttons), (el) =>
-        // window() is null without a window (herdr-app check); then w?.buttons is false.
-        !w
-          ? el
-          : el
-              .child(
-                button(
-                  "minimize",
-                  w.platform === "windows" ? svg("mods/tabs/win-min.svg").size(16) : "−",
-                  () => run("window.minimize"),
-                ),
-              )
-              .child(
-                button(
-                  "maximize",
-                  w.platform === "windows"
-                    ? svg(`mods/tabs/${w.maximized ? "win-restore" : "win-max"}.svg`).size(16)
-                    : "□",
-                  () => run("window.maximize"),
-                ),
-              )
-              .child(
-                button(
-                  "close-window",
-                  w.platform === "windows"
-                    ? svg("mods/tabs/win-close.svg").size(16)
-                    : svg("mods/pane/close.svg").size(13),
-                  () => run("window.close"),
-                ),
-              ),
-      );
+      },
+    });
   }
 }
