@@ -1364,6 +1364,140 @@ describe.skipIf(!ON)("the tree layout", () => {
     );
   }, 60_000);
 
+  /** How many overlays with a terminal are open. */
+  const larges = () => overlays().filter((o) => o === "layout").length;
+  /** A run's terminal large over the ticket's text, and what `over` does there with it. */
+  async function overLarge(
+    name: string,
+    over: (agent: ReturnType<typeof recorder>) => Promise<unknown>,
+  ) {
+    const agent = recorder(name);
+    const labels = { "bakers.ticket": tickets[0], "bakers.run": "14" };
+    const terminal = startTerminal(win, labels, agent.argv);
+    try {
+      await openTicket(tickets[0]);
+      await until("the run's terminal", () =>
+        terminalsIn(win.home, "run-stack").includes(terminal),
+      );
+      await until("the ticket", () => {
+        const read = readShared(win.home)["bakers.panelTicket"] as { id: string } | undefined;
+        return read?.id === tickets[0];
+      });
+      await agent.ready();
+      const b = (await boxes("ticket-panel"))["ticket-panel"];
+      click(Math.round(b.x + b.width / 2), Math.round(b.y + b.height - 20));
+      await Bun.sleep(300);
+      await large();
+      await over(agent);
+    } finally {
+      run("terminal.kill", { terminal });
+    }
+  }
+  /** The overlay with the terminal is on top again: it takes typing, one Esc closes it, and the ticket's text
+   *  has the keyboard. */
+  async function largeGoesOn(agent: ReturnType<typeof recorder>) {
+    await Bun.sleep(900);
+    expect(larges()).toBe(1);
+    const had = agent.typed();
+    type("cd");
+    await until("the text typed after the upper overlay", () => agent.typed() === `${had}cd`);
+    xdotool("key", "Escape");
+    await until("the overlay to close", () => larges() === 0);
+    await Bun.sleep(900);
+    await ticketHears();
+    expect(agent.typed()).toBe(`${had}cd`);
+  }
+
+  // Every overlay of the mod that opens over one with a terminal: by its key, or chosen in cmd-K.
+  const OVER: [string, () => unknown, number][] = [
+    ["cmd-K", () => run("bakers.actions"), 1],
+    ["cmd-K one page deep", () => run("bakers.goto"), 2],
+    ["a form", () => run("bakers.new"), 1],
+    ["a menu", () => run("bakers.menu"), 1],
+    ["the filter", () => run("bakers.filter"), 1],
+    [
+      "the spaces chosen in cmd-K",
+      async () => {
+        run("bakers.actions");
+        await until("the palette", () => open() === 1);
+        await Bun.sleep(900);
+        type("spaces");
+        await Bun.sleep(400);
+        xdotool("key", "Return");
+        await boxes("spaces");
+      },
+      1,
+    ],
+  ];
+  test.each(OVER)(
+    "Esc closes %s over a run's overlay, then the run's",
+    async (name, how, escapes) => {
+      await overLarge(`over-${name.replaceAll(/\W/g, "-")}`, async (agent) => {
+        await opens(how);
+        for (let left = escapes - 1; left >= 0; left--) await leaves(left && 1);
+        await largeGoesOn(agent);
+      });
+    },
+    60_000,
+  );
+
+  test("Esc closes a menu over a form over a run's overlay, each in turn", async () => {
+    await overLarge("over-two", async (agent) => {
+      await opens(() => run("bakers.new"));
+      await opens(() => run("bakers.menu"));
+      await leaves(1);
+      await leaves(0);
+      await largeGoesOn(agent);
+    });
+  }, 60_000);
+
+  test("Esc closes a run's overlay over a run's overlay, each in turn", async () => {
+    await overLarge("over-large", async (agent) => {
+      run("bakers.actions");
+      await until("the palette", () => open() === 1);
+      await Bun.sleep(900);
+      type("large");
+      await Bun.sleep(300);
+      xdotool("key", "Return");
+      await until("two overlays", () => larges() === 2);
+      await Bun.sleep(1200);
+      xdotool("key", "Escape");
+      await until("the upper one to close", () => larges() === 1);
+      await largeGoesOn(agent);
+    });
+  }, 60_000);
+
+  test("a ticket chosen in cmd-K over a run's overlay comes to the front without it", async () => {
+    await overLarge("over-goto", async (agent) => {
+      await opens(() => run("bakers.goto"));
+      type(tickets[1]);
+      await Bun.sleep(600);
+      xdotool("key", "Return");
+      await until("the other ticket", () => readShared(win.home)["bakers.selected"] === tickets[1]);
+      await until("no overlay", () => overlays().length === 0);
+      await Bun.sleep(900);
+      await opens(() => type("a")); // the keyboard is the ticket's or the tree's
+      await leaves(0);
+      expect(agent.typed()).toBe("");
+    });
+  }, 60_000);
+
+  test("Execute from cmd-K over a run's overlay closes it, and the shell has the keyboard", async () => {
+    await overLarge("over-execute", async (agent) => {
+      await opens(() => run("bakers.actions"));
+      type("execute");
+      await Bun.sleep(300);
+      xdotool("key", "Return");
+      await until("the shell", () => terminalsIn(win.home, "run-stack").length === 2);
+      await until("no overlay", () => overlays().length === 0);
+      await Bun.sleep(1500);
+      type("exit");
+      xdotool("key", "Return");
+      await until("the shell to end", () => terminalsIn(win.home, "run-stack").length === 1);
+      expect(agent.typed()).toBe("");
+    });
+  }, 60_000);
+
   test("Esc in Herdr's own tab is the program's before and after an overlay, and the find bar's", async () => {
     const agent = recorder("esc-run");
     const labels = { "bakers.ticket": tickets[0], "bakers.run": "12" };

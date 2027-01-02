@@ -1,14 +1,21 @@
-// core/keyboard: the one place that decides who gets the keyboard. The rules are K1 to K18 in
+// core/keyboard: the one place that decides who gets the keyboard. The rules are K1 to K19 in
 // docs/architecture.md, "The keyboard"; each has a test named after it. A hidden terminal keeps Herdr's
 // keyboard, and after an overlay Herdr gives it to nobody, so it has to be given. The others only report
 // what happened: core/front.js what is shown, core/areas.js which terminals are on screen,
 // core/overlays.js which overlay closed and how. Some of it gives the keyboard at once (K7 to K16; at K17 Herdr does), the
-// rest is decided by decide() on a tick (K1 to K6, K18).
+// rest is decided on a tick (K1 to K6, K18 and K19).
 //
 // The mod's own views take it themselves (ui/keyboard.js), as `bakers.keyboard` tells them.
 import { focused, layout, panes, run, setShared, shared, spaces } from "herdr";
 import { onScreen, treeShown } from "./herdr.js";
-import { closedByKey, closedUntold, overlayOpen } from "./overlays.js";
+import {
+  closedByKey,
+  closedUntold,
+  closeTerminals,
+  overlayOpen,
+  raiseTerminal,
+  terminalOpened,
+} from "./overlays.js";
 import { share } from "./signal.js";
 
 /** Herdr's active tab and its panes. @typedef {{ tab: string | null, panes: string[] }} Standing */
@@ -185,6 +192,7 @@ function forget() {
 export function objectShown({ keyboard }) {
   forget();
   state.next = !keyboard && overlayOpen() ? "nobody" : "object";
+  closeTerminals();
   if (keyboard) giveObject();
   else share("bakers.keyboard", null);
 }
@@ -192,6 +200,7 @@ export function objectShown({ keyboard }) {
 /** Herdr's terminals came to the front; `pane` is the active tab's (K9). @param {string | null} pane */
 export function terminalsShown(pane) {
   forget();
+  closeTerminals();
   share("bakers.keyboard", null);
   if (pane) focusPane({ pane });
 }
@@ -235,9 +244,11 @@ function shows(to) {
   return holders.get(to)?.shown() ?? false;
 }
 
-/** An overlay with a terminal opened (K18). @param {string | null} id */
-export function terminalOverlay(id) {
+/** An overlay with a terminal opened (K18). @param {string} id
+ *  @param {() => string} again opens it anew (K19) */
+export function terminalOverlay(id, again) {
   const { tab, panes } = standing();
+  terminalOpened(id, again);
   state = { ...state, large: { id, to: before, tab, panes } };
 }
 
@@ -249,9 +260,11 @@ function give(to) {
   else ask(to);
 }
 
-/** A tick: what the rules K1 to K6 and K18 say.
+/** A tick: what the rules K1 to K6, K18 and K19 say.
  *  @param {string | null} kind the object in front, null for Herdr's terminals */
 export function tick(kind) {
+  const raised = raiseTerminal(); // K19
+  if (raised && state.large) state = { ...state, large: { ...state.large, id: raised } };
   const open = overlayOpen();
   const r = decide(state, {
     ...standing(),
