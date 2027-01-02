@@ -1966,7 +1966,7 @@ exports[`ticket.tree folded, then unfolded with the pointer on a project 1`] = `
             svg["mods/bakers/ui/icons/stub.svg"] size(12) text_color("muted")
             "2"
           div bg("border") h(10) w(1)
-          h_flex gap(4) items_center() text_color("foreground")
+          h_flex accessibility_label("Show only the ticket with your active run") cursor_pointer() gap(4) h(18) hover{bg("hover")} id("mine-p1") items_center() mx(-4) on_click("[fn]") px(4) rounded_full() text_color("foreground") tooltip("Show only the ticket with your active run")
             div bg("#3ccb6a") rounded_full() size(6)
             "1"
     h_flex cursor_pointer() flex_none() gap(4) h(40) hover{bg("hover")} id("project-other") items_center() min_w(0) mt(8) on_click("[fn]") on_hover("[fn]") px(4) rounded(7) selected(false) tooltip("Other")
@@ -2031,19 +2031,11 @@ exports[`ticket.tree folded, then unfolded with the pointer on a project 2`] = `
             svg["mods/bakers/ui/icons/stub.svg"] size(12) text_color("muted")
             "2"
           div bg("border") h(10) w(1)
-          h_flex gap(4) items_center() text_color("foreground")
+          h_flex accessibility_label("Show only the ticket with your active run") cursor_pointer() gap(4) h(18) hover{bg("hover")} id("mine-p1") items_center() mx(-4) on_click("[fn]") px(4) rounded_full() text_color("foreground") tooltip("Show only the ticket with your active run")
             div bg("#3ccb6a") rounded_full() size(6)
             "1"
       h_flex accessibility_label("New ticket in acme-shop") flex_none() hover{bg("hover")} id("new-p1") items_center() justify_center() on_click("[fn]") rounded(5) size(22) tooltip("New ticket in acme-shop")
         svg["mods/bakers/ui/icons/plus.svg"] size(14) text_color("muted")
-    h_flex cursor_pointer() flex_none() gap(4) hover{bg("hover")} id("row-SHOP-1") min_w(0) mt(2) on_click("[fn]") p(8) rounded(7) selected(false)
-      div flex_none() w(28)
-      v_flex flex_1() gap(4) min_w(0)
-        h_flex gap(8) h(16) items_center() justify_between()
-          div flex_none() font_family("Spline Sans Mono") font_weight(500) line_height(1.3333333333333333) text_color("muted") text_size(12)
-            "SHOP-1"
-        div min_w(0) truncate()
-          "Pay by card"
     h_flex cursor_pointer() flex_none() gap(4) hover{bg("hover")} id("row-SHOP-2") min_w(0) mt(2) on_click("[fn]") p(8) rounded(7) selected(false)
       div flex_none() w(28)
       v_flex flex_1() gap(4) min_w(0)
@@ -2054,6 +2046,14 @@ exports[`ticket.tree folded, then unfolded with the pointer on a project 2`] = `
             div border(2) border_color("muted") flex_none() rounded_full() size(10)
         div min_w(0) truncate()
           "Basket"
+    h_flex cursor_pointer() flex_none() gap(4) hover{bg("hover")} id("row-SHOP-1") min_w(0) mt(2) on_click("[fn]") p(8) rounded(7) selected(false)
+      div flex_none() w(28)
+      v_flex flex_1() gap(4) min_w(0)
+        h_flex gap(8) h(16) items_center() justify_between()
+          div flex_none() font_family("Spline Sans Mono") font_weight(500) line_height(1.3333333333333333) text_color("muted") text_size(12)
+            "SHOP-1"
+        div min_w(0) truncate()
+          "Pay by card"
     h_flex cursor_pointer() flex_none() gap(4) h(40) hover{bg("hover")} id("project-other") items_center() min_w(0) mt(8) on_click("[fn]") on_hover("[fn]") px(4) rounded(7) selected(false) tooltip("Other")
       h_flex flex_1() gap(8) items_center() min_w(0)
         h_flex bg("raised") border(1) border_color("border") flex_none() font_family("Spline Sans") font_weight(600) items_center() justify_center() line_height(1.2727272727272727) rounded(7) size(28) text_color("muted") text_size(11)
@@ -2114,19 +2114,11 @@ exports[`ticket.tree: the cursor on a ticket, then on a project, whose arrows fo
             svg["mods/bakers/ui/icons/stub.svg"] size(12) text_color("muted")
             "2"
           div bg("border") h(10) w(1)
-          h_flex gap(4) items_center() text_color("foreground")
+          h_flex accessibility_label("Show only the ticket with your active run") cursor_pointer() gap(4) h(18) hover{bg("hover")} id("mine-p1") items_center() mx(-4) on_click("[fn]") px(4) rounded_full() text_color("foreground") tooltip("Show only the ticket with your active run")
             div bg("#3ccb6a") rounded_full() size(6)
             "1"
       h_flex accessibility_label("New ticket in acme-shop") flex_none() hover{bg("hover")} id("new-p1") items_center() justify_center() on_click("[fn]") rounded(5) size(22) tooltip("New ticket in acme-shop")
         svg["mods/bakers/ui/icons/plus.svg"] size(14) text_color("muted")
-    h_flex cursor_pointer() flex_none() gap(4) hover{bg("hover")} id("row-SHOP-1") min_w(0) mt(2) on_click("[fn]") p(8) rounded(7) selected(false)
-      div flex_none() w(28)
-      v_flex flex_1() gap(4) min_w(0)
-        h_flex gap(8) h(16) items_center() justify_between()
-          div flex_none() font_family("Spline Sans Mono") font_weight(500) line_height(1.3333333333333333) text_color("muted") text_size(12)
-            "SHOP-1"
-        div min_w(0) truncate()
-          "Pay by card"
     h_flex bg("selected") cursor_pointer() flex_none() gap(4) hover{} id("row-SHOP-2") min_w(0) mt(2) on_click("[fn]") p(8) rounded(7) selected(true)
       div flex_none() w(28)
       v_flex flex_1() gap(4) min_w(0)
@@ -2137,6 +2129,14 @@ exports[`ticket.tree: the cursor on a ticket, then on a project, whose arrows fo
             div bg("#f05a5c") flex_none() rounded_full() size(10)
         div min_w(0) truncate()
           "Basket"
+    h_flex cursor_pointer() flex_none() gap(4) hover{bg("hover")} id("row-SHOP-1") min_w(0) mt(2) on_click("[fn]") p(8) rounded(7) selected(false)
+      div flex_none() w(28)
+      v_flex flex_1() gap(4) min_w(0)
+        h_flex gap(8) h(16) items_center() justify_between()
+          div flex_none() font_family("Spline Sans Mono") font_weight(500) line_height(1.3333333333333333) text_color("muted") text_size(12)
+            "SHOP-1"
+        div min_w(0) truncate()
+          "Pay by card"
     h_flex cursor_pointer() flex_none() gap(4) h(40) hover{bg("hover")} id("project-other") items_center() min_w(0) mt(8) on_click("[fn]") on_hover("[fn]") px(4) rounded(7) selected(false) tooltip("Other")
       h_flex flex_1() gap(8) items_center() min_w(0)
         h_flex bg("raised") border(1) border_color("border") flex_none() font_family("Spline Sans") font_weight(600) items_center() justify_center() line_height(1.2727272727272727) rounded(7) size(28) text_color("muted") text_size(11)
@@ -2199,19 +2199,11 @@ exports[`ticket.tree: the cursor on a ticket, then on a project, whose arrows fo
             svg["mods/bakers/ui/icons/stub.svg"] size(12) text_color("muted")
             "2"
           div bg("border") h(10) w(1)
-          h_flex gap(4) items_center() text_color("foreground")
+          h_flex accessibility_label("Show only the ticket with your active run") cursor_pointer() gap(4) h(18) hover{bg("hover")} id("mine-p1") items_center() mx(-4) on_click("[fn]") px(4) rounded_full() text_color("foreground") tooltip("Show only the ticket with your active run")
             div bg("#3ccb6a") rounded_full() size(6)
             "1"
       h_flex accessibility_label("New ticket in acme-shop") flex_none() hover{bg("hover")} id("new-p1") items_center() justify_center() on_click("[fn]") rounded(5) size(22) tooltip("New ticket in acme-shop")
         svg["mods/bakers/ui/icons/plus.svg"] size(14) text_color("muted")
-    h_flex cursor_pointer() flex_none() gap(4) hover{bg("hover")} id("row-SHOP-1") min_w(0) mt(2) on_click("[fn]") p(8) rounded(7) selected(false)
-      div flex_none() w(28)
-      v_flex flex_1() gap(4) min_w(0)
-        h_flex gap(8) h(16) items_center() justify_between()
-          div flex_none() font_family("Spline Sans Mono") font_weight(500) line_height(1.3333333333333333) text_color("muted") text_size(12)
-            "SHOP-1"
-        div min_w(0) truncate()
-          "Pay by card"
     h_flex cursor_pointer() flex_none() gap(4) hover{bg("hover")} id("row-SHOP-2") min_w(0) mt(2) on_click("[fn]") p(8) rounded(7) selected(false)
       div flex_none() w(28)
       v_flex flex_1() gap(4) min_w(0)
@@ -2222,6 +2214,14 @@ exports[`ticket.tree: the cursor on a ticket, then on a project, whose arrows fo
             div bg("#f05a5c") flex_none() rounded_full() size(10)
         div min_w(0) truncate()
           "Basket"
+    h_flex cursor_pointer() flex_none() gap(4) hover{bg("hover")} id("row-SHOP-1") min_w(0) mt(2) on_click("[fn]") p(8) rounded(7) selected(false)
+      div flex_none() w(28)
+      v_flex flex_1() gap(4) min_w(0)
+        h_flex gap(8) h(16) items_center() justify_between()
+          div flex_none() font_family("Spline Sans Mono") font_weight(500) line_height(1.3333333333333333) text_color("muted") text_size(12)
+            "SHOP-1"
+        div min_w(0) truncate()
+          "Pay by card"
     h_flex cursor_pointer() flex_none() gap(4) h(40) hover{bg("hover")} id("project-other") items_center() min_w(0) mt(8) on_click("[fn]") on_hover("[fn]") px(4) rounded(7) selected(false) tooltip("Other")
       h_flex flex_1() gap(8) items_center() min_w(0)
         h_flex bg("raised") border(1) border_color("border") flex_none() font_family("Spline Sans") font_weight(600) items_center() justify_center() line_height(1.2727272727272727) rounded(7) size(28) text_color("muted") text_size(11)

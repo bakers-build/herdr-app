@@ -61,7 +61,7 @@ const TWO_PROJECTS = {
 };
 
 const TICKET_FIELDS =
-  "fields[bb_ticket--bb_ticket]=identifier,title,state,labels,frozen,frozen_at,closed,closed_date,changed,assignee_name,ticket_type,claim_machine,conductor_id,project_id,blocked_by";
+  "fields[bb_ticket--bb_ticket]=identifier,title,state,labels,frozen,frozen_at,closed,closed_date,created,changed,assignee_name,ticket_type,claim_machine,conductor_id,project_id,blocked_by";
 const RUN_FIELDS =
   "fields[bb_run--ticket]=drupal_internal__id,state,state_at_start,agent,harness,started_at,closed,closed_date,ticket_id,conductor_id";
 

@@ -7,6 +7,8 @@ import { icons, own, radius, row, space, tokens, type } from "../../ui/theme.js"
 
 /** @typedef {import("../../ui/components/entry-row.js").Press} Press */
 /** @typedef {{ open: string, running: string | null }} Badge */
+/** @typedef {{ on: boolean, text: string, press: Press }} Dot on: it is a filter that is on; text: what a
+ *   click does */
 
 /** A press that the row below does not hear. @param {Press} press @returns {Press} */
 const onlyHere = (press) => (e, cx) => {
@@ -14,8 +16,9 @@ const onlyHere = (press) => (e, cx) => {
   press(e, cx);
 };
 
-/** How many tickets are open and, when some are, how many runs are active. @param {Badge} b */
-function badgeOf({ open, running }) {
+/** How many tickets are open and, when there are, how many have an active run of the user: a button.
+ *  @param {string} uuid @param {Badge} b @param {Dot} dot */
+function badgeOf(uuid, { open, running }, dot) {
   const t = tokens();
   const part = () => h_flex().gap(space.inline_xs).items_center();
   return h_flex()
@@ -36,6 +39,18 @@ function badgeOf({ open, running }) {
         ? [
             div().w(1).h(10).bg(t.border),
             part()
+              .id(`mine-${uuid}`)
+              // room for its ground, which moves nothing
+              .px(space.inline_xs)
+              .mx(-space.inline_xs)
+              .h(18)
+              .rounded_full()
+              .cursor_pointer()
+              .when(dot.on, (el) => el.bg(t.selected))
+              .when(!dot.on, (el) => el.hover((s) => s.bg(t.hover)))
+              .tooltip(dot.text)
+              .accessibility_label(dot.text)
+              .on_click(onlyHere(dot.press))
               .text_color(t.foreground)
               .child(div().size(6).rounded_full().bg(own().run_running))
               .child(running),
@@ -105,7 +120,7 @@ function plus(uuid, name, onCreate) {
 }
 
 /**
- * @param {{ uuid: string, name: string, tooltip: string, initials: string, badge: Badge | null,
+ * @param {{ uuid: string, name: string, tooltip: string, initials: string, badge: Badge | null, dot: Dot,
  *   pinned: boolean, unfolded: boolean, first: boolean, on: boolean, press: Press, onFold: Press,
  *   onHover: (over: boolean, cx: import("gpui-kit").Context) => void, onCreate: Press | null }} o
  *   first: whether it is the list's first row; on: whether the keys are on it; onCreate: null without a +
@@ -136,7 +151,7 @@ export function projectRow(o) {
             .children(o.pinned ? [pin(uuid)] : [])
             .child(arrow(o)),
         )
-        .children(badge ? [badgeOf(badge)] : []),
+        .children(badge ? [badgeOf(uuid, badge, o.dot)] : []),
     )
     .children(onCreate ? [plus(uuid, name, onCreate)] : []);
 }

@@ -20,6 +20,7 @@ const LIST_FIELDS = {
     "frozen_at",
     "closed",
     "closed_date",
+    "created",
     "changed",
     "assignee_name",
     "ticket_type",

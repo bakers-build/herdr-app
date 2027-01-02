@@ -9,7 +9,7 @@ import { toRun } from "../run/model.js";
  *   loaded: boolean }} Comment
  * @typedef {{ id: string, identifier: string, title: string, state: string | null, labels: string[],
  *   frozen: boolean, frozen_at: string | null, closed: boolean, closed_date: string | null,
- *   changed: string | null, assignee: string | null, claim_machine: string | null,
+ *   created: string | null, changed: string | null, assignee: string | null, claim_machine: string | null,
  *   runner: string | null, project: string | null, type: string | null, runs: Run[],
  *   blockers: string[],
  *   unnamed?: { labels: string[], type: string | null } }} Ticket
@@ -56,6 +56,7 @@ export function toTicket(t) {
     frozen_at: t.frozen_at ?? null,
     closed: Boolean(t.closed),
     closed_date: t.closed_date ?? null,
+    created: t.created ?? null,
     changed: t.changed ?? null,
     assignee: t.assignee_name ?? null,
     type: nameOf(t.ticket_type),

@@ -28,7 +28,7 @@ import {
   reloadChoices,
   setPinnedOnly,
 } from "../../project/state.js";
-import { projectRow as projectFacts } from "../../project/presenter/tile.js";
+import { dotText, projectRow as projectFacts } from "../../project/presenter/tile.js";
 import { entryRow } from "../../ui/components/entry-row.js";
 import { pager } from "../../ui/components/pager.js";
 import { panel, scrollList } from "../../ui/components/panel.js";
@@ -43,9 +43,10 @@ import { treeHead, widenButton } from "../components/tree-head.js";
 import { currentFilter, isActive, listForFilter } from "../filter.js";
 import { mergeClosed } from "../changes.js";
 import { emptyText } from "../list/index.js";
+import { dropEnded, onlyMine, setOnlyMine } from "../my-dot.js";
 import { ticketDot } from "../presenter/dot.js";
 import { activeText } from "../presenter/filter.js";
-import { OTHER, treeRows } from "../presenter/tree.js";
+import { myProjects, OTHER, treeRows } from "../presenter/tree.js";
 import {
   loadExpired,
   getStore,
@@ -173,12 +174,22 @@ export default class Tree {
       this.epoch = epoch;
       this.listProjects(cx, first ? loadChoices : reloadChoices);
     }
+    this.checkDots();
     const { seq } = getStore().closedChanges();
     if (seq !== this.closed) {
       this.closed = seq;
       this.pages.rows = this.withTurned(this.pages.rows, this.pages);
     }
     this.checkPages(cx, 0);
+  }
+
+  /** A dot goes off with the user's last run in its project, once the runs and the projects are known. */
+  checkDots() {
+    const { updated, user } = getStore();
+    if (!onlyMine().length || updated === null || !user || !listState().loaded) return;
+    const records = getStore().records();
+    const filter = currentFilter();
+    dropEnded(myProjects({ projects: projectChoices(), records, filter, user }));
   }
 
   /** The closed tickets read, with those that closed or opened again since: their pages are not read
@@ -272,6 +283,7 @@ export default class Tree {
           unfolded: unfolded(),
           pins: marked,
           pinnedOnly: pinnedOnly(),
+          onlyMine: onlyMine(),
         });
     const unpinned =
       pinnedOnly() && !searches && !projectChoices().some((p) => marked.includes(p.uuid));
@@ -333,6 +345,22 @@ export default class Tree {
     } else setUnfolded(r.uuid, on);
   }
 
+  /** Shows only the user's active tickets of a project, unfolded, or all again. @param {Row} r its row */
+  switchDot(r) {
+    if (r.kind !== "project" || r.running === null) return;
+    setOnlyMine(r.uuid, !r.mine);
+    if (!r.mine) setUnfolded(r.uuid, true);
+  }
+
+  /** That of the project the keys are in. */
+  switchDotHere() {
+    const { rows } = this.result();
+    const at = rows[this.from(rows)];
+    const its = at?.kind === "ticket" ? at.project : at?.uuid;
+    const row = rows.find((r) => r.kind === "project" && r.uuid === its);
+    if (row) this.switchDot(row);
+  }
+
   /** What Enter opens: the row the keys are on, or the open object while a fold or a filter hides it;
    *  in a search the first one it found, also in a folded project, unless the keys are on another found
    *  one or went to a row since. @returns {Target | undefined} */
@@ -373,6 +401,7 @@ export default class Tree {
       this.search.focus();
     } else if (k === "f") openFilter();
     else if (k === "shift-f") openActiveFilters();
+    else if (k === "m") this.switchDotHere();
     else if (k === "n") this.create();
     else if (k === "r") this.refresh(cx);
     else if (k === "a") void perform(["object.actions"]);
@@ -438,6 +467,14 @@ export default class Tree {
       name: r.name,
       tooltip: [r.name, r.workspace].filter(Boolean).join(" · "),
       ...projectFacts(r),
+      dot: {
+        on: r.mine,
+        text: dotText(r),
+        press: (_e, cx) => {
+          this.switchDot(r);
+          cx.notify();
+        },
+      },
       pinned: r.pinned,
       unfolded: r.unfolded,
       first: i === 0,

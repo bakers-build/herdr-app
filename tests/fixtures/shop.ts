@@ -287,6 +287,7 @@ function resources(
         frozen_at: t.frozen_at ?? null,
         closed: Boolean(t.closed),
         closed_date: t.closed ? iso(NOW - 2 * 86400000) : null,
+        created: t.created ?? iso(NOW - 3600000),
         changed: t.changed ?? iso(NOW - 60000),
         description: { value: extra.description ?? "", format: "bb_rich" },
         branch_name: extra.branch_name ?? null,
@@ -594,6 +595,7 @@ export async function ticketPanel(id = "SHOP-41", extra: Record<string, unknown>
 
 const projectData: any = await import("../../mods/bakers/project/state.js");
 const projectDetails: any = await import("../../mods/bakers/project/detail.js");
+const myDot: any = await import("../../mods/bakers/ticket/my-dot.js");
 const ticketData: any = await import("../../mods/bakers/ticket/store.js");
 const api: any = await import("../../mods/bakers/core/api.js");
 const runnerData: any = await import("../../mods/bakers/runner/store.js");
@@ -627,6 +629,7 @@ export function resetMod() {
   threadStarts._resetForTests();
   projectDetails._resetForTests();
   ticketData._resetForTests();
+  myDot._resetForTests();
   runnerData._resetForTests();
   spaceData._resetForTests();
   machineData._resetForTests();

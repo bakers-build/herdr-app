@@ -901,6 +901,7 @@ export function createStore(api, options = {}) {
         blockers: t.blockers ?? [],
         comments: d?.comments ?? [],
         closed,
+        created: t.created ?? null,
         closedDate: t.closed_date ?? null,
         frozen: Boolean(t.frozen),
       };

@@ -45,8 +45,17 @@ const TICKETS = [
     state: "plan",
     project: "p1",
     type: "bug",
+    created: new Date(NOW).toISOString(),
   },
-  { id: "u2", identifier: "SHOP-2", title: "Basket", state: "working", project: "p1", runs: mine },
+  {
+    id: "u2",
+    identifier: "SHOP-2",
+    title: "Basket",
+    state: "working",
+    project: "p1",
+    runs: mine,
+    created: new Date(NOW - 60_000).toISOString(),
+  },
   { id: "u3", identifier: "API-1", title: "Rate limit", state: "review", project: "p2" },
 ];
 const DEFAULT = {
@@ -120,7 +129,7 @@ test("a folded project tells its open tickets and running agents, and unfolding 
   env.calls.length = 0;
   click(find(copy.render(), "fold-p1"));
   await flush();
-  expect(rows(copy)).toEqual(["p1", "SHOP-1", "SHOP-2"]);
+  expect(rows(copy)).toEqual(["p1", "SHOP-2", "SHOP-1"]);
   const dot = (id: string) => find(find(copy.render(), `row-${id}`), "run-dot-unknown");
   expect(dot("SHOP-1")).toBeDefined();
   expect(dot("SHOP-2")).toBeUndefined();
@@ -950,4 +959,97 @@ test("the filters that are on open below their button, by mouse, shift-F and the
   key(copy.render(), "shift-f");
   run();
   expect(opened()).toHaveLength(3);
+});
+
+const ALL = ["p2", "p1", "SHOP-1", "SHOP-2"];
+const MINE = ["p2", "p1", "SHOP-2"];
+const dotOf = (copy: any, p = "p1") => find(copy.render(), `mine-${p}`);
+
+test("a click on the green dot unfolds the project and shows only my tickets; a second one all", async () => {
+  const copy = await tree();
+  expect(dotOf(copy, "p2")).toBeUndefined(); // no run of mine, no dot
+  expect(dotOf(copy).calls.tooltip).toEqual(["Show only the ticket with your active run"]);
+  expect(dotOf(copy).calls.accessibility_label).toEqual(dotOf(copy).calls.tooltip);
+  expect(dotOf(copy).calls.bg).toBeUndefined();
+  expect(click(dotOf(copy)).stopped).toBe(true);
+  expect(rows(copy)).toEqual(MINE);
+  expect(shown()).toEqual([]);
+  expect(texts(find(copy.render(), "project-p1"))).toEqual(["SH", "shop", "2", "1"]);
+  expect(dotOf(copy).calls.bg).toEqual(["selected"]);
+  expect(dotOf(copy).calls.tooltip).toEqual(["Show all tickets"]);
+  click(dotOf(copy));
+  expect(rows(copy)).toEqual(ALL);
+  expect(dotOf(copy).calls.bg).toBeUndefined();
+});
+
+test("M switches the dot of the project the keys are on, also from one of its tickets", async () => {
+  env.shared["bakers.unfolded"] = ["p1"];
+  const copy = await tree();
+  const press = (k: string) => key(copy.render(), k);
+  press("m"); // no row yet
+  press("down"); // p2, which has no dot
+  press("m");
+  expect(rows(copy)).toEqual(ALL);
+  press("down"); // p1
+  press("m");
+  expect(rows(copy)).toEqual(MINE);
+  press("down"); // only through the rows shown
+  expect(env.shared["bakers.selected"]).toBe("SHOP-2");
+  press("m");
+  expect(rows(copy)).toEqual(ALL);
+});
+
+test("the open ticket stays open while the dot hides it, and the keys go on from its project", async () => {
+  env.shared["bakers.unfolded"] = ["p1"];
+  const copy = await tree();
+  click(find(copy.render(), "row-SHOP-1"));
+  env.calls.length = 0;
+  key(copy.render(), "m");
+  expect(rows(copy)).toEqual(MINE);
+  expect(env.shared["bakers.selected"]).toBe("SHOP-1");
+  expect(runs()).toEqual([]);
+  key(copy.render(), "down");
+  expect(env.shared["bakers.selected"]).toBe("SHOP-2");
+});
+
+test("folded, the project keeps its dot on; Clear all leaves it alone; nothing of it asks the server", async () => {
+  const copy = await tree();
+  env.calls.length = 0;
+  click(dotOf(copy));
+  click(find(copy.render(), "fold-p1"));
+  click(find(copy.render(), "fold-p1"));
+  share("bakers.filter", DEFAULT);
+  await flush();
+  expect(rows(copy)).toEqual(MINE);
+  expect(find(copy.render(), "tree-active")).toBeUndefined(); // it is no filter of the list
+  expect(fetched()).toEqual([]);
+});
+
+test("when my last run in the project ends, all its tickets show again and nothing is on", async () => {
+  const copy = await tree();
+  click(dotOf(copy));
+  expect(rows(copy)).toEqual(MINE);
+  served({ tickets: TICKETS.map((t) => ({ ...t, runs: [] })) });
+  await store.getStore().refresh();
+  await flush();
+  expect(rows(copy)).toEqual(ALL);
+  expect(dotOf(copy)).toBeUndefined();
+});
+
+test("a new ticket stands on top after a signal, without a full read", async () => {
+  env.shared["bakers.unfolded"] = ["p1"];
+  const copy = await tree();
+  const fresh = {
+    id: "u8",
+    identifier: "SHOP-8",
+    title: "New",
+    state: "qualification",
+    project: "p1",
+    created: new Date(NOW + 60_000).toISOString(),
+  };
+  served({ tickets: [...TICKETS, fresh] });
+  env.calls.length = 0;
+  await store.getStore().readChanges({ tickets: ["u8"] });
+  await flush();
+  expect(rows(copy)).toEqual(["p2", "p1", "SHOP-8", "SHOP-1", "SHOP-2"]);
 });

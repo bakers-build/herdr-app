@@ -114,6 +114,8 @@ mods/bakers/
                                   tickets and comments that changed; what was deleted while a read was under way
     filter.js                     the tree's filter (My runs, Mine, State, Label, Type, Project; shared as
                                   bakers.filter), applied to the records
+    my-dot.js                     the projects whose green dot is on: only tickets with an active run of the
+                                  user show there (in memory only)
     fields.js                     the properties edited in place: choices, one checked save
     placement.js                  where a ticket's content stands, compared with the web's page
     tabs.js                       the selection (bakers.selected): opens a ticket in the middle; the

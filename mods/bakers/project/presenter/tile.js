@@ -13,16 +13,29 @@ export function initials(name) {
 const some = (n, what) => `${n} ${what}${n === 1 ? "" : "s"}`;
 
 /**
- * @param {{ name: string, open: number, running: number }} o open: its tickets; running: those of them
- *   with an active run
+ * @param {{ name: string, open: number, running: number | null }} o open: its tickets; running: those of
+ *   them with an active run of the user, null without a dot
  * @returns {{ initials: string, badge: { open: string, running: string | null, title: string } | null }}
  */
 export function projectRow({ name, open, running }) {
   const title = [some(open, "open ticket"), ...(running ? [some(running, "active run")] : [])];
   return {
     initials: initials(name),
-    badge: open
-      ? { open: String(open), running: running ? String(running) : null, title: title.join(", ") }
-      : null,
+    badge:
+      open || running !== null
+        ? {
+            open: String(open),
+            running: running === null ? null : String(running),
+            title: title.join(", "),
+          }
+        : null,
   };
+}
+
+/** What a click on the dot does. @param {{ running: number | null, mine: boolean }} o mine: whether it is on */
+export function dotText({ running, mine }) {
+  if (mine) return "Show all tickets";
+  return running === 1
+    ? "Show only the ticket with your active run"
+    : `Show only the ${running} tickets with your active runs`;
 }
