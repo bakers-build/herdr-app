@@ -39,7 +39,7 @@ Tried in a real window on Linux on 2027-01-02.
 | Fact | Used for |
 |---|---|
 | `sidebar-footer` shows the mod `sheet-side` (`part: "foot"`), 32 px high; older layouts have `workspace-chrome` there. Beside a block of 76 px it is whole in a sidebar of 280 px, beside 96 px "This computer" is cut | `footer-row` in `scripts/layout.js` |
-| It stacks its two buttons by the sidebar's width, not by its own: in the rail (44 px) a block beside it covers them | `shell/foot.js` hides ours there |
+| It shows only its two buttons by the sidebar's width, not by its own: in the rail (44 px) they need all of it, and a block beside it covers them | `shell/foot.js` hides ours there |
 | `window()?.active` tells each change of focus within 500 ms; it is null without a window. Not tried on macOS | `core/back.js` |
 | `cmd-shift-r` is bound neither in the macOS nor in the Linux keys; bound to a mod's command it arrives from a terminal too, and `ctrl-r` still reaches the shell | the key of the refresh |
 

@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import {
   cpSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -1862,6 +1863,36 @@ describe.skipIf(!ON)("the tree layout", () => {
     await fit();
   }, 40_000);
 
+  test("Herdr's footer opens its machines and its settings beside the refresh, and in the rail", async () => {
+    const b = (await boxes("refresh")).refresh;
+    expect([Math.round(b.x), Math.round(b.width)]).toEqual([204, 76]);
+    const y = Math.round(b.y + b.height / 2);
+    /** A press there opens this overlay of Herdr's, and Esc closes it. */
+    const opensAt = async (x: number, overlay: string) => {
+      click(x, y);
+      await until(`${overlay} at ${x}`, () => overlays().includes(overlay));
+      await Bun.sleep(700);
+      xdotool("key", "Escape");
+      await until(`${overlay} to close`, () => !overlays().includes(overlay));
+      await Bun.sleep(300);
+    };
+    await opensAt(80, "sheet-side"); // This computer
+    await opensAt(182, "frame-settings"); // the gear
+    const hidden = () => isHidden(win.home, "bakers-refresh");
+    run("layout.resize", { id: "sidebar", px: 44 });
+    try {
+      await until("the refresh to go", hidden);
+      await Bun.sleep(500);
+      await opensAt(10, "sheet-side");
+      await opensAt(33, "frame-settings");
+    } finally {
+      run("layout.resize", { id: "sidebar", px: 280 });
+    }
+    await until("the refresh to come back", () => !hidden());
+    const back = (await boxes("refresh")).refresh;
+    expect([Math.round(back.x), Math.round(back.width)]).toEqual([204, 76]);
+  }, 60_000);
+
   test("in a narrow column the number, the filters and the pin of the row Projects stay whole", async () => {
     run("bakers.my-runs");
     run("bakers.pinned");
@@ -2032,6 +2063,7 @@ describe.skipIf(!ON)("the tree layout", () => {
     const file = (...path: string[]) => join(win.home, ...path);
     await close();
     writeFileSync(file("layouts", "bakers.json"), JSON.stringify(beforeHeader21));
+    mkdirSync(file("layouts", ".state"), { recursive: true }); // absent until something was clicked
     writeFileSync(
       file("layouts", ".state", "bakers.json"),
       JSON.stringify({
@@ -2045,7 +2077,8 @@ describe.skipIf(!ON)("the tree layout", () => {
     await start();
     await openTicket(tickets[0]);
     expect(await share("ticket-left")).toBeCloseTo(1 / 3, 1);
-    const b = await boxes("tree", "head");
+    const b = await boxes("tree", "head", "refresh");
+    expect(b.refresh.width).toBeCloseTo(76, 0);
     expect(b.tree.width).toBeCloseTo(320, 0);
     expect(b.head.height).toBeCloseTo(71, 0);
     expect(statusErrors(cli("status").json)).toEqual([]);
@@ -2080,7 +2113,9 @@ describe.skipIf(!ON)("the tree layout", () => {
     expect(isHidden(win.home, "sidebar")).toBe(false);
     await openTicket(tickets[0]);
     expect(await share("ticket-panel")).toBeCloseTo(0.5, 1);
-    expect((await boxes("tree")).tree.width).toBeCloseTo(280, 0);
+    const b = await boxes("tree", "refresh");
+    expect(b.refresh.width).toBeCloseTo(76, 0);
+    expect(b.tree.width).toBeCloseTo(280, 0);
 
     await close();
     install();

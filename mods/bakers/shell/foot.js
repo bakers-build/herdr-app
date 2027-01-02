@@ -1,5 +1,5 @@
-// shell/foot: the refresh beside Herdr's footer. In a sidebar that is only a rail Herdr stacks its two
-// buttons there, and our block would cover them: it is hidden until the sidebar is wide again.
+// shell/foot: the refresh beside Herdr's footer. In a sidebar that is only a rail Herdr's two buttons
+// need all of it, and our block would cover them: it is hidden until the sidebar is wide again.
 import { layout, run } from "herdr";
 import { findNode, treeNarrow } from "../core/herdr.js";
 

@@ -1,9 +1,10 @@
 // What changed elsewhere shows by itself, in the real Herdr window against the seeded server: after the
-// file a runner touches in its checkout, also what was deleted, and after the end of a run's terminal. The tree's search
+// file a runner touches in its checkout, also what was deleted, after the end of a run's terminal and when the
+// window is entered again; and by the refresh, pressed or by its key. The tree's search
 // finds only what the window has read, so Enter in it tells whether a ticket is there. Runs only from
 // tests/e2e/run.ts, where xdotool is installed.
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { herdrCli, readShared, statusErrors, waitFor, xdotool } from "./herdr";
 import { E2E_SERVER } from "../server/bakers-server";
@@ -25,6 +26,9 @@ function run(command: string, args?: object) {
   if (r.code !== 0) throw new Error(`herdr-app do ${command}: ${r.text}`);
 }
 const selected = () => readShared(HOME)["bakers.selected"];
+
+/** The screen behind every window: with the focus there Herdr's window is inactive. */
+const rootWindow = () => xdotool("search", "--maxdepth", 0, "--class", "");
 
 /** Creates a ticket as someone outside the window does; returns its identifier. */
 async function createElsewhere(title: string): Promise<string> {
@@ -54,6 +58,8 @@ async function search(title: string) {
 }
 
 describe.skipIf(!HOME || !Bun.which("xdotool"))("what changed elsewhere", () => {
+  let window = "";
+
   beforeAll(async () => {
     const ready = () => {
       const shared: any = readShared(HOME);
@@ -62,7 +68,7 @@ describe.skipIf(!HOME || !Bun.which("xdotool"))("what changed elsewhere", () => 
     await waitFor(async () => ready() || null, 70_000, "the tickets and this computer's machine");
     // The checkouts are looked at every 5 s, once the runners are known.
     await Bun.sleep(8000);
-    const window = xdotool("search", "--onlyvisible", "--name", ".*").split("\n").pop() ?? "";
+    window = xdotool("search", "--onlyvisible", "--name", ".*").split("\n").pop() ?? "";
     xdotool("windowfocus", window);
   }, 90_000);
 
@@ -72,11 +78,11 @@ describe.skipIf(!HOME || !Bun.which("xdotool"))("what changed elsewhere", () => 
   });
 
   /** The ticket is not known, and is some 5 s after `cause`. */
-  async function comesWith(id: string, title: string, cause: () => void) {
+  async function comesWith(id: string, title: string, cause: () => unknown) {
     await Bun.sleep(3000);
     await search(title);
     expect(selected()).not.toBe(id);
-    cause();
+    await cause();
     await Bun.sleep(5000);
     await search(title);
     expect(selected()).toBe(id);
@@ -104,6 +110,42 @@ describe.skipIf(!HOME || !Bun.which("xdotool"))("what changed elsewhere", () => 
     await search(goes);
     expect(selected()).toBe(other);
   });
+
+  test("a ticket created elsewhere shows after a click on the refresh", async () => {
+    const title = "pressed lemur";
+    const height = Number(
+      xdotool("getwindowgeometry", "--shell", window).match(/^HEIGHT=(\d+)$/m)?.[1],
+    );
+    // at the right end of the sidebar's foot, 280 px wide and 32 px high
+    const press = () => xdotool("mousemove", "--window", window, 250, height - 16, "click", 1);
+    await comesWith(await createElsewhere(title), title, press);
+  }, 30_000);
+
+  test("a ticket created elsewhere shows after cmd-shift-R in a terminal, which still gets ctrl-R", async () => {
+    const title = "typed ocelot";
+    const file = join(HOME, "refresh.typed");
+    const typed = () => (existsSync(file) ? readFileSync(file, "utf8") : "");
+    await comesWith(await createElsewhere(title), title, async () => {
+      const record = `stty raw -echo; exec cat > '${file}'`;
+      run("tab.new", { name: "typed", argv: ["sh", "-c", record] });
+      await waitFor(async () => existsSync(file) || null, 10_000, "the terminal to listen", 100);
+      await Bun.sleep(700); // it has the keyboard
+      xdotool("key", "ctrl+r");
+      await waitFor(async () => typed() === "\x12" || null, 5000, "ctrl-R in the terminal", 100);
+      xdotool("key", "super+shift+r");
+    });
+    expect(typed()).toBe("\x12");
+  }, 40_000);
+
+  test("a ticket created elsewhere shows after the window was left and entered", async () => {
+    await Bun.sleep(10_000); // a return asks at most once in 10 s, and the window was just entered
+    const title = "returned marmot";
+    await comesWith(await createElsewhere(title), title, async () => {
+      xdotool("windowfocus", rootWindow());
+      await Bun.sleep(1000);
+      xdotool("windowfocus", window);
+    });
+  }, 40_000);
 
   test("a run's terminal that ends has the tickets asked", async () => {
     const [some] = [...(await openTickets(server)).keys()];
