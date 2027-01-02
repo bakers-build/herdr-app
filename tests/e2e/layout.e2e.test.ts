@@ -677,6 +677,23 @@ describe.skipIf(!ON)("the tree layout", () => {
     await waitFor(async () => (await estimate()) === before || null, 15_000, "the old estimate");
   }, 60_000);
 
+  test("an estimate that is no time, left by a click on another ticket, is a message that names the first", async () => {
+    await openTicket(tickets[1]);
+    await openTicket(tickets[0]);
+    await Bun.sleep(700);
+    await press("side/properties");
+    await press("value-time_estimate");
+    await Bun.sleep(300);
+    xdotool("key", "ctrl+a");
+    type("abc");
+    await Bun.sleep(300);
+    await press(`row-${tickets[1]}`);
+    const note = () => (readShared(win.home)["bakers.fieldNote"] as any) ?? {};
+    await until("the message", () => note().told === true && overlays().includes("toast"));
+    expect(note()).toMatchObject({ ticket: tickets[0], field: "time_estimate", error: true });
+    expect(readShared(win.home)["bakers.selected"]).toBe(tickets[1]);
+  }, 40_000);
+
   test("Files and Changes are in the bar only while a space's terminals are in front", async () => {
     const buttons = async (part: string) =>
       Object.keys(await boxes(part)).filter((n) => n.startsWith("panel-"));
@@ -1844,6 +1861,38 @@ describe.skipIf(!ON)("the tree layout", () => {
     await until("no filter", () => (readShared(win.home)["bakers.filter"] as any)?.myRuns !== true);
     await fit();
   }, 40_000);
+
+  test("in a narrow column the number, the filters and the pin of the row Projects stay whole", async () => {
+    run("bakers.my-runs");
+    run("bakers.pinned");
+    await until("both on", () => {
+      const now = readShared(win.home) as any;
+      return now["bakers.filter"]?.myRuns === true && now["bakers.pinnedOnly"] === true;
+    });
+    try {
+      for (const px of [220, 160]) {
+        run("layout.resize", { id: "sidebar", px });
+        const b = await waitFor(
+          async () => {
+            const now = await boxes("tree", "tree/projects/title", "tree/active", "tree/pinned");
+            return Math.abs(now.tree.width - px) < 1 ? now : null;
+          },
+          10_000,
+          "the column's width",
+        );
+        expect(cutOff(b)).toEqual([]);
+        const right = (name: string) => b[name].x + b[name].width;
+        // the number has 18 px, the title what is left
+        expect(b["tree/projects/title"].width).toBeGreaterThanOrEqual(18);
+        expect(right("tree/projects/title")).toBeLessThanOrEqual(b["tree/active"].x);
+        expect(right("tree/active")).toBeLessThanOrEqual(b["tree/pinned"].x);
+      }
+    } finally {
+      run("bakers.my-runs");
+      run("bakers.pinned");
+      run("layout.resize", { id: "sidebar", px: 280 });
+    }
+  }, 60_000);
 
   const spaceTabs = (): { id: string; name: string }[] =>
     (cli("ls").json?.spaces ?? []).flatMap((s: any) => s.tabs ?? []);

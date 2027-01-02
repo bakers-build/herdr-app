@@ -1,11 +1,13 @@
 // The estimate, typed in the tab Properties: what is sent, when, and what the field shows after.
-import { beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { activeSpace, backend, mountTicket, read, resetMod } from "../../fixtures/shop";
-import { env, find, flush, key, reset, texts, tools } from "../../harness";
+import { cx, env, find, flush, key, reset, texts, tools } from "../../harness";
 
 const { ESTIMATE_HELP }: any = await import("../../../mods/bakers/ticket/estimate.js");
 const { share, signal }: any = await import("../../../mods/bakers/core/signal.js");
 const { getStore }: any = await import("../../../mods/bakers/ticket/store.js");
+const { findNode }: any = await import("../../../mods/bakers/core/herdr.js");
+const { windowTask }: any = await import("../../../mods/bakers/ticket/window.js");
 
 const before = { ...read.u41 };
 beforeEach(() => {
@@ -13,6 +15,7 @@ beforeEach(() => {
   resetMod();
   read.u41 = { ...before };
 });
+afterEach(() => setSystemTime());
 
 /** The tab on SHOP-41, whose estimate is 8h; a write reaches the server. */
 async function tab(id = "SHOP-41", update?: (args: any) => unknown) {
@@ -204,4 +207,114 @@ test("a done ticket's estimate is still typed, also with the keyboard", async ()
   typed(copy, "2h");
   await enter(copy);
   expect(sent()).toEqual([["bakers_ticket_update", { ticket: "SHOP-49", time_estimate: 7200 }]]);
+});
+
+const messages = () => env.calls.filter((c) => c.fn === "notify").map((c) => c.args[0]);
+/** The tab as it stands on screen, with the window's task beside it. */
+async function onScreen(update?: (args: any) => unknown) {
+  const copy = await tab("SHOP-41", update);
+  findNode(env.layout, "center").active = "detail-ticket";
+  env.shared["bakers.sideTab"] = { ticket: "properties" };
+  await windowTask().run(cx());
+  await flush();
+  env.calls.length = 0;
+  return copy;
+}
+const HELP = { title: "SHOP-41: Estimate was not saved", body: ESTIMATE_HELP, level: "error" };
+const LOCKED = () => {
+  throw new Error("Estimates are locked.");
+};
+
+test("a text that is no time, left by a click on another ticket: one message names the first", async () => {
+  const copy = await onScreen();
+  typed(copy, "abc");
+  input(copy).blur(); // the press takes the keyboard before the click selects
+  await flush();
+  expect(messages()).toEqual([]); // its row says it
+  share("bakers.selected", "SHOP-59");
+  await flush();
+  expect(messages()).toEqual([HELP]);
+  signal();
+  await flush();
+  expect(messages()).toHaveLength(1);
+});
+
+test("the other ticket is there before the field loses the keyboard: one message too", async () => {
+  const copy = await onScreen();
+  typed(copy, "abc");
+  share("bakers.selected", "SHOP-59");
+  await flush();
+  expect(messages()).toEqual([HELP]);
+});
+
+test("leaving for another tab beside the ticket tells it as well", async () => {
+  const copy = await onScreen();
+  typed(copy, "abc");
+  input(copy).blur();
+  share("bakers.sideTab", { ticket: "comments" });
+  await flush();
+  expect(messages()).toEqual([HELP]);
+});
+
+test("the server refuses it after another ticket was opened: one message", async () => {
+  const copy = await onScreen(LOCKED);
+  typed(copy, "6h");
+  input(copy).blur();
+  share("bakers.selected", "SHOP-59");
+  await flush();
+  expect(messages()).toMatchObject([{ title: HELP.title, level: "error" }]);
+  expect((messages()[0] as any).body).toContain("Estimates are locked.");
+});
+
+test("no message while the row is on screen, after it was read there, or after Esc", async () => {
+  const copy = await onScreen(LOCKED);
+  typed(copy, "6h");
+  await enter(copy);
+  expect(says(copy)).toContain("Estimates are locked.");
+  setSystemTime(new Date(Date.now() + 4000));
+  share("bakers.selected", "SHOP-59");
+  await flush();
+  expect(messages()).toEqual([]);
+  share("bakers.selected", "SHOP-41");
+  await flush();
+  typed(copy, "abc");
+  await enter(copy);
+  key(copy.render(), "escape");
+  expect(says(copy)).toBe(null);
+  share("bakers.selected", "SHOP-59");
+  await flush();
+  expect(messages()).toEqual([]);
+});
+
+test("a read that began before the save was done does not bring the old estimate back", async () => {
+  let release = () => {};
+  const gate = new Promise<void>((r) => (release = r));
+  const copy = await tab("SHOP-41", async (args) => {
+    await gate;
+    read.u41.time_estimate = args.time_estimate;
+    return {};
+  });
+  typed(copy, "6h 30m");
+  await enter(copy);
+  await getStore().ticket("SHOP-41"); // it still has the 8h
+  await flush();
+  expect(input(copy).value()).toBe("6h 30m");
+  release();
+  await flush();
+  expect(input(copy).value()).toBe("6h 30m");
+  typed(copy, "2h"); // and a new edit is no conflict
+  await enter(copy);
+  await flush();
+  expect(says(copy)).toBe("Saved");
+  expect(sent().map(([, a]) => a.time_estimate)).toEqual([23400, 7200]);
+});
+
+test("after the save the next read decides, also when it has another value", async () => {
+  const copy = await tab("SHOP-41", () => {
+    read.u41.time_estimate = 3600; // somebody else was there right after
+    return {};
+  });
+  typed(copy, "6h 30m");
+  await enter(copy);
+  expect(input(copy).value()).toBe("1h");
 });

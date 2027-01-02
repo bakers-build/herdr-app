@@ -372,8 +372,8 @@ reason, for ten seconds. Type has no clear row: the bakers tools cannot empty
 it. The Labels picker offers the workspace's labels and makes no new one. Epic offers the project's open epics, and
 with a text typed any open ticket of it. Estimate is typed in its row: it reads 4 (hours), 4:30 or 8h 30m, an empty one
 clears it, Enter or leaving the field saves, Esc drops. Runner changes in Move to..., Recipe in Edit...; the
-other rows are only read. Blocked by... in cmd-K opens its picker too; a refused save is a
-message while its row is not on screen. Herdr's panel has no focus per row, so the tab moves a mark of its own with Up
+other rows are only read. Blocked by... in cmd-K opens its picker too. Why a field was
+not saved is a message that names the ticket when its row is not on screen, such as after a click on another ticket. Herdr's panel has no focus per row, so the tab moves a mark of its own with Up
 and Down, and Enter opens the row, as in the tab Threads. Before a save the ticket is read again: when the field changed meanwhile,
 nothing is written and the field says so, showing the new value. This is a read, then a write, not
 one atomic step: a change landing between the two is still overwritten. Of a closed ticket only the

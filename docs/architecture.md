@@ -854,7 +854,8 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
 - **What is gone** (deleted, or moved out of your projects) is named by the list and leaves with the round, on screen or not.
   By time nobody tells; then it leaves with a full read.
 - **What a ticket blocks** is a search of its own (`readBlocks`) beside the read of an opened ticket, and only there.
-  When it fails the ticket counts as read and the row Blocks says why. A round that brings a related ticket with
+  The ticket does not wait for it: until it answers, Blocks shows what was known, or that it loads. When it fails or does
+  not answer in 30 s the ticket counts as read and the row Blocks says why. A round that brings a related ticket with
   another state or title, or one that begins or ceases to name the ticket, makes the ticket stale: the open one is
   read at once, another when it is opened. A deleted one does the same.
 - **Reads that are not kept.** `store.peek(id)` reads one ticket and stores nothing: the check for a
@@ -922,7 +923,8 @@ move; that is a redraw and sends nothing.
   write and what follows it run in the status block too, so closing the overlay meanwhile leaves no old
   value standing. The overlay still gets the outcome while it is open. In a layout without the status
   block the overlay runs it itself. A dialog that was closed cannot show why its write was refused; a
-  picker's outcome shows at the field (`bakers.fieldNote`).
+  picker's outcome shows at the field (`bakers.fieldNote`). Why a field was not saved is a message too when its row is
+  not on screen, or leaves it within 3 s (`tellHidden` in `ticket/fields.js`, also in the window's task).
 - **Known gap.** `lasting` looks for overlays only. A tab that signals and closes at once can still
   strand the read it woke; that read ends at the 30 s deadline and shows as a failure with Retry.
 

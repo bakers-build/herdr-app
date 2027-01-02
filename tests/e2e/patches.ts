@@ -69,6 +69,8 @@ export const PATCHES: Record<string, [string, string][]> = {
   "ticket/components/projects-row.js": [
     ["at(/** @type {any} */ (e).bounds);", ' probe("tree/active")(e);'],
     ['.id("tree-pinned")', at('"tree/pinned"')],
+    ['.id("tree-projects")', at('"tree/projects"')],
+    ['.id("tree-projects-title")', at('"tree/projects/title"')],
   ],
   "ui/components/entry-row.js": [[".id(id)\n    .flex_none()", at("id")]],
   "ticket/components/project-row.js": [

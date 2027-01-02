@@ -185,3 +185,10 @@ test("relationMoved: whether a row tells something else of a ticket's relations 
   // one read before, as the list has it
   expect(relationMoved({ id: "t" }, row({ id: "z", blockers: [] }))).toBe(false);
 });
+
+test("while it is not read yet what a ticket blocks, no row tells anything else of it", () => {
+  const unread = { id: "u1", blockedBy: [], blocks: undefined, blocksError: null };
+  expect(relationMoved(unread, { id: "u2", state: "plan", title: "x", blockers: ["u1"] })).toBe(
+    false,
+  );
+});

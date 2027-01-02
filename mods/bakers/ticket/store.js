@@ -162,6 +162,10 @@ export function createStore(api, options = {}) {
   /** @type {Map<string, number>} uuid -> how often a read brought a different detail */
   const revs = new Map();
 
+  /** @type {Map<string, { seq: number, started: number, late: boolean }>} uuid -> the newest search of what it
+   *  blocks, until it answers; seq: its ticket read's; late: past the deadline */
+  const searches = new Map();
+
   /** @type {Set<Read>} the ticket reads under way */
   const reading = new Set();
   /** @type {Map<string, { at: number, error: any }>} uuid (or identifier while unknown) -> why its last
@@ -421,8 +425,10 @@ export function createStore(api, options = {}) {
    *  @param {any} answer @param {number} seq the read's number */
   const land = (answer, seq) => {
     const its = { comments: left(answer.comments, seq), runs: left(answer.runs, seq) };
-    const ticket = named({ ...answer, ...its }, names());
-    const uuid = ticket.id;
+    const uuid = answer.id;
+    // what it blocks comes after it (landBlocks): until then what was known stands
+    const { blocks, blocksError } = details.get(uuid)?.ticket ?? {};
+    const ticket = named({ ...answer, ...its, blocks, blocksError }, names());
     if (seq > Math.max(rowAt.get(uuid) ?? 0, listed)) {
       rowAt.set(uuid, seq);
       place([ticket]);
@@ -457,8 +463,7 @@ export function createStore(api, options = {}) {
     return row ? api.readTicket(row.uuid, true) : api.readTicket(id);
   };
 
-  /** What a ticket blocks; why that is not known is part of the answer: the ticket itself is read.
-   *  @param {string} uuid */
+  /** What a ticket blocks, or why that is not known. @param {string} uuid */
   const blocksOf = (uuid) =>
     api.readBlocks(uuid).then(
       (/** @type {import("./model.js").Related[]} */ blocks) => ({ blocks, blocksError: null }),
@@ -468,11 +473,37 @@ export function createStore(api, options = {}) {
       }),
     );
 
-  /** Asks for all an opened ticket shows, at once where its uuid is known. @param {string} id */
-  const askAll = async (id) => {
+  /** Puts what a ticket blocks into its detail. @param {string} uuid @param {object} its blocks, blocksError */
+  const putBlocks = (uuid, its) => {
+    const held = details.get(uuid);
+    if (!held) return;
+    const detail = { ...held, ticket: { ...held.ticket, ...its } };
+    if (JSON.stringify(detail) === JSON.stringify(held)) return;
+    details.set(uuid, detail);
+    revs.set(uuid, (revs.get(uuid) ?? 0) + 1);
+    signal();
+  };
+
+  /** Takes the search's answer once it is there; the ticket read beside it waits for none, and a later read's
+   *  search takes over. @param {string} uuid @param {number} seq the read's number
+   *  @param {ReturnType<typeof blocksOf>} search */
+  const landBlocks = async (uuid, seq, search) => {
+    if (seq < (detailAt.get(uuid) ?? 0)) return;
+    searches.set(uuid, { seq, started: now(), late: false });
+    const its = await search;
+    if (searches.get(uuid)?.seq !== seq) return;
+    searches.delete(uuid);
+    putBlocks(uuid, its);
+  };
+
+  /** Asks for an opened ticket and what it blocks, both at once where its uuid is known. @param {Read} read */
+  const askAll = async ({ id, seq }) => {
     const uuid = store.byId(id)?.uuid ?? store.cached(id)?.ticket?.id;
-    const [ticket, its] = await Promise.all([ask(id), uuid ? blocksOf(uuid) : null]);
-    return { ...ticket, ...(its ?? (await blocksOf(ticket.id))) };
+    const search = uuid ? blocksOf(uuid) : null;
+    const answer = await ask(id);
+    const detail = land(answer, seq);
+    void landBlocks(answer.id, seq, search ?? blocksOf(answer.id));
+    return detail;
   };
 
   /** A read that has not begun. @param {string} id @returns {Read} */
@@ -508,9 +539,8 @@ export function createStore(api, options = {}) {
     read.started = now();
     reading.add(read);
     gone.begin(read.seq);
-    askAll(read.id)
-      // An answer past the deadline still counts where no later read has answered.
-      .then((answer) => land(answer, read.seq))
+    // An answer past the deadline still counts where no later read has answered.
+    askAll(read)
       .then(
         (detail) => end(read) && read.ok(detail),
         (error) => failRead(read, error),
@@ -776,7 +806,13 @@ export function createStore(api, options = {}) {
         signal();
       }
       for (const r of reads) failRead(r, noAnswer(nameOf(r.id)));
-      return refresh || reads.length > 0;
+      const slow = [...searches].filter(([, s]) => !s.late && late(s.started));
+      for (const [uuid, s] of slow) {
+        s.late = true;
+        const error = noAnswer(`what ${nameOf(uuid)} blocks`);
+        putBlocks(uuid, { blocks: [], blocksError: classify(error)?.message });
+      }
+      return refresh || reads.length + slow.length > 0;
     },
 
     /** Keeps why a ticket could not be read, until it is read or refreshed.
@@ -878,6 +914,12 @@ export function createStore(api, options = {}) {
       const whole = !failures.has(key) && !commentFailures.has(key) && marks.get(key) !== "all";
       return (detailAt.get(key) ?? 0) > epoch && whole;
     },
+
+    /** The number of the read the ticket's detail is from; 0 without one. @param {string} id */
+    readOf: (id) => detailAt.get(keyOf(id)) ?? 0,
+
+    /** The number of the read that began last. */
+    newestRead: () => begun,
 
     /** The newest refresh: a higher number once one begins. */
     epoch() {

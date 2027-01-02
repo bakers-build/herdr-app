@@ -25,7 +25,7 @@ import { toRun } from "../run/model.js";
  *   priority: number | null, time_estimate: number | null, origin: string | null,
  *   base_branch: string | null, blockedBy: Related[], blocks?: Related[],
  *   blocksError?: string | null }} TicketDetail
- *   blocks: only of a ticket that was opened (store.js); blocksError: why it is not known
+ *   blocks: only of a ticket that was opened, once the search has answered (store.js); blocksError: why it is not known
  *   priority: 1 High, 2 Medium, 3 Low; time_estimate: seconds; origin: where the ticket came from
  */
 

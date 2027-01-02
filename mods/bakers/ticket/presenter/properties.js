@@ -11,10 +11,10 @@ import { CLOSING, fieldEditable, fieldValue } from "../rules.js";
 /**
  * @typedef {{ field: string, label: string, value: string | string[], empty: boolean, base?: any,
  *   look: "select" | "typed" | "chips" | "plain", reason: string | null, name?: string | null, mono?: boolean, beside?: string | null,
- *   below?: string | null, related?: Line[], add?: string, error?: string | null, dot?: import("../../core/side.js").RowDot | null }} Row
+ *   below?: string | null, related?: Line[], add?: string, error?: string | null, none?: string | null, dot?: import("../../core/side.js").RowDot | null }} Row
  *   look: select and chips open the field's picker on `base`; reason: why not on a closed ticket; name: an
  *   identifier before the value; beside: said after it, muted; below: a line under it; related: the tickets it lists; add: what
- *   its + does; error: why the value is not known
+ *   its + does; error: why the value is not known; none: what stands for an empty value instead of EMPTY
  * @typedef {{ uuid: string, identifier: string | null, title: string, state: string | null, over: boolean }} Line
  *   a related ticket; without an identifier it is one the reader may not see; over: done or cancelled
  */
@@ -108,7 +108,11 @@ const FIELDS = {
     ...relation("Blocked by", lines(tk.blockedBy)),
     add: "Add a ticket that blocks this one",
   }),
-  blocks: (tk) => ({ ...relation("Blocks", lines(tk.blocks)), error: tk.blocksError }),
+  blocks: (tk) => ({
+    ...relation("Blocks", lines(tk.blocks)),
+    error: tk.blocksError,
+    none: tk.blocks ? null : "Loading…",
+  }),
   conductor_id: (_tk, { runner }) => ({
     label: "Runner",
     value: runner?.name,
@@ -138,7 +142,7 @@ function rowOf(tk, field, o) {
     ...shown,
     field,
     empty,
-    value: empty ? EMPTY[look] : shown.value,
+    value: empty ? (shown.none ?? EMPTY[look]) : shown.value,
     look,
     reason,
     ...(changed ? { base: fieldValue(tk, field) } : {}),

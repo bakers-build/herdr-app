@@ -776,7 +776,7 @@ test("ensure gives a fresh detail without a read and joins a read under way", as
   api.reads[0].ok(answer("u41"));
   expect(await a).toBe(await b);
   expect(store.isFresh("SHOP-41")).toBe(true);
-  expect(await store.ensure("SHOP-41")).toBe(await a);
+  expect(await store.ensure("SHOP-41")).toBe(store.cached("SHOP-41"));
   expect(api.reads.length).toBe(1);
 });
 
@@ -1089,4 +1089,62 @@ test("a ticket opened before and left is read again when it is opened, not at on
   expect(reads).toEqual([]);
   expect(store.isFresh("SHOP-61")).toBe(false);
   expect(store.isFresh("SHOP-41")).toBe(true);
+});
+
+/** A promise answered from outside. */
+function held<T>() {
+  let ok: (v: T) => void = () => {};
+  const promise = new Promise<T>((r) => (ok = r));
+  return { promise, ok };
+}
+
+test("a ticket does not wait for the search of what it blocks", async () => {
+  const { store, world } = await related();
+  const slow = held<any[]>();
+  world.blocks = () => slow.promise;
+  await store.ticket("SHOP-60"); // never opened before
+  expect(store.cached("SHOP-60").ticket).toMatchObject({ title: rows[2].title, blocks: undefined });
+  expect(store.isReading("SHOP-60")).toBe(false);
+  slow.ok([rel("u41", "SHOP-41", "working")]);
+  await settle();
+  expect(store.cached("SHOP-60").ticket).toMatchObject({
+    blocks: [{ identifier: "SHOP-41" }],
+    blocksError: null,
+  });
+});
+
+test("read again, it keeps what it blocked until the newest search answers; an older answer is dropped", async () => {
+  const { store, world } = await related();
+  await settle();
+  const ids = () => store.cached("SHOP-41").ticket.blocks.map((b: any) => b.identifier);
+  const [first, second] = [held<any[]>(), held<any[]>()];
+  world.blocks = () => first.promise;
+  await store.ticket("SHOP-41");
+  world.blocks = () => second.promise;
+  await store.ticket("SHOP-41");
+  expect(ids()).toEqual(["SHOP-60"]);
+  second.ok([rel("u61", "SHOP-61", "plan")]);
+  await settle();
+  first.ok([]);
+  await settle();
+  expect(ids()).toEqual(["SHOP-61"]);
+});
+
+test("a search of what it blocks that never answers has failed after the deadline; the ticket stands", async () => {
+  let time = NOW;
+  const api = {
+    listOpen: async () => listing(),
+    listRuns: async () => new Map(),
+    readTicket: async () => answer("u41", { runs: [] }),
+    readBlocks: () => new Promise(() => {}),
+    currentUser,
+  };
+  const store = createStore(api as any, { now: () => time, tabs: () => [] });
+  await store.load();
+  await store.ticket("SHOP-41");
+  time += 31_000;
+  expect(store.expire()).toBe(true);
+  expect(store.cached("SHOP-41").ticket.blocksError).toContain("what SHOP-41 blocks did not load");
+  expect(store.failureOf("SHOP-41")).toBe(null);
+  expect(store.expire()).toBe(false);
 });

@@ -3,8 +3,8 @@
 // reads the ticket fresh and refuses when the field's server value is no longer the one shown
 // (R10). Its outcome, "Saved" or why not, is published as shared bakers.fieldNote
 // ({ ticket, field, text, error, at }) for the panel to show at the field: a picker is its own
-// mod copy (an overlay), so the note crosses copies. Then the ticket is read again, which
-// reloads the panel. No drawing.
+// mod copy (an overlay), so the note crosses copies. Why not is a message too where nobody could read it at the
+// field (tellHidden). Then the ticket is read again, which reloads the panel. No drawing.
 import { notify, shared } from "herdr";
 import { classify } from "../core/errors.js";
 import { tabShows } from "../core/side.js";
@@ -14,6 +14,7 @@ import { byName, noValues } from "./filter.js";
 import { searchTickets } from "./repository.js";
 import { CLOSING, EPIC, fieldValue, TYPES } from "./rules.js";
 import { getStore, ready, requestTicket } from "./store.js";
+import { frontTicket } from "./tabs.js";
 
 /** Why a save was refused because the field changed since it was shown. */
 export const CONFLICT = "Someone changed this meanwhile. The page shows their value.";
@@ -143,6 +144,42 @@ export function publishNote(ticket, field, text, error) {
   share("bakers.fieldNote", { ticket, field, text, error, at: Date.now() });
 }
 
+/** The fields by name, for a message about one. @type {Record<string, string>} */
+const NAMES = {
+  assignee_user_id: "Assignee",
+  reviewers: "Reviewers",
+  ticket_type: "Type",
+  priority: "Priority",
+  labels: "Labels",
+  parent_id: "Epic",
+  time_estimate: "Estimate",
+  blocked_by: "Blocked by",
+};
+
+/** Says why a field was not saved: at the field, or in a message while that is not on screen.
+ *  @param {string} ticket @param {string} field @param {string} text */
+export function refuse(ticket, field, text) {
+  publishNote(ticket, field, text, true);
+  tellHidden();
+}
+
+/** After this long at its field a note counts as read. */
+const READ_MS = 3000;
+
+/** Tells, once, in a message why a field was not saved when its row is not on screen, or went before one could
+ *  read it: a press on another ticket ends the typing first and opens that ticket after. */
+export function tellHidden() {
+  const n = /** @type {any} */ (shared("bakers.fieldNote"));
+  if (!n?.error || n.told || Date.now() - n.at >= READ_MS) return;
+  if (frontTicket() === n.ticket && tabShows("ticket", "properties")) return;
+  share("bakers.fieldNote", { ...n, told: true });
+  notify({
+    title: `${n.ticket}: ${NAMES[n.field]} was not saved`,
+    body: n.text,
+    level: "error",
+  });
+}
+
 /** How long a note shows at its field. */
 export const NOTE_MS = 10_000;
 
@@ -177,9 +214,10 @@ export function endNote(note) {
  * value shown when the change began; then publishes the outcome and has the ticket read again.
  * What the check reads is only compared, so one save changes the store once.
  * @param {string} ticket identifier @param {string} field @param {unknown} base @param {any} change
+ * @param {() => void} [over] hears that the write is over, before the read that follows it begins
  * @returns {Promise<"saved" | "conflict" | "error">}
  */
-export async function saveField(ticket, field, base, change) {
+export async function saveField(ticket, field, base, change, over = () => {}) {
   /** @type {"saved" | "conflict" | "error"} */
   let outcome = "saved";
   try {
@@ -187,22 +225,16 @@ export async function saveField(ticket, field, base, change) {
     const fresh = (await getStore().peek(ticket)).ticket;
     if (!same(fieldValue(fresh, field), base)) {
       outcome = "conflict";
-      publishNote(ticket, field, CONFLICT, true);
+      refuse(ticket, field, CONFLICT);
     } else {
       await WRITES[field](ticket, change);
       publishNote(ticket, field, "Saved", false);
     }
   } catch (e) {
     outcome = "error";
-    publishNote(ticket, field, classify(e)?.message ?? String(e), true);
+    refuse(ticket, field, classify(e)?.message ?? String(e));
   }
-  // its row may not be on screen: cmd-K changes it too
-  if (field === "blocked_by" && outcome !== "saved" && !tabShows("ticket", "properties"))
-    notify({
-      title: `${ticket}: Blocked by was not saved`,
-      body: lastNote(ticket)?.text,
-      level: "error",
-    });
+  over();
   requestTicket(ticket);
   return outcome;
 }

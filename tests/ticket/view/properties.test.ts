@@ -401,3 +401,9 @@ test("a label stands beside the first line of its value, however many lines that
   expect(line.calls.items_start).toBeDefined();
   expect(line.calls.items_center).toBeUndefined();
 });
+
+test("until it is known what it blocks, Blocks says that it loads", async () => {
+  const copy = await tab();
+  delete getStore().cached("SHOP-41").ticket.blocks;
+  expect(texts(find(copy.render(), "prop-blocks"))).toEqual(["Blocks", "Loading…"]);
+});

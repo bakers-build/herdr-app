@@ -148,6 +148,7 @@ test("properties read like the web; an older server's missing values are None", 
     ["Priority", "Select"],
     ["Epic", "Select"],
     ["Estimate", "Set estimate"],
+    ["Blocks", "Loading…"], // its search has not answered
     ["Frozen", "No"],
   ]);
   expect(bare.every((r: any) => r.empty === (r.field !== "frozen"))).toBe(true);

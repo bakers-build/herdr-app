@@ -624,3 +624,19 @@ test("Blocked by: on screen its row says why a save was refused, and no message 
   expect(texts(find(copy.render(), "note-blocked_by"))).toEqual(["No such ticket."]);
   expect(env.calls.filter((c) => c.fn === "notify")).toEqual([]);
 });
+
+test("a save refused for another ticket than the one shown is a message, whatever the field", async () => {
+  await panel({
+    bakers_ticket_update: new Error("It is locked."),
+    bakers_ticket_classify: new Error("It is locked."),
+  });
+  findNode(env.layout, "center").active = "detail-ticket";
+  env.shared["bakers.sideTab"] = { ticket: "properties" };
+  env.shared["bakers.selected"] = "SHOP-59";
+  await saveField("SHOP-41", "blocked_by", [], { add: ["SHOP-56"] });
+  await saveField("SHOP-41", "priority", read.u41.priority, { value: 1 });
+  expect(env.calls.filter((c) => c.fn === "notify").map((c) => c.args[0])).toEqual([
+    { title: "SHOP-41: Blocked by was not saved", body: "It is locked.", level: "error" },
+    { title: "SHOP-41: Priority was not saved", body: "It is locked.", level: "error" },
+  ]);
+});

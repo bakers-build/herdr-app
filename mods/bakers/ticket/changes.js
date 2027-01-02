@@ -25,12 +25,13 @@ const FACTS = /** @type {const} */ ([
 /** Whether a row tells something else of a ticket's relations than the ticket shows: another title or state of a
  *  related one, or that it names the ticket as a blocker since, or no longer does.
  *  @param {import("./model.js").TicketDetail} ticket @param {Ticket} row */
-export function relationMoved({ id, blockedBy = [], blocks = [], blocksError }, row) {
-  const its = [...blockedBy, ...blocks].filter((r) => r.uuid === row.id);
+export function relationMoved({ id, blockedBy = [], blocks, blocksError }, row) {
+  const its = [...blockedBy, ...(blocks ?? [])].filter((r) => r.uuid === row.id);
   if (its.some((r) => r.state !== row.state || r.title !== row.title)) return true;
-  const shown = blocks.some((r) => r.uuid === row.id);
   // while it is not known what it blocks, every round would differ
-  return !blocksError && shown !== (row.blockers ?? []).includes(id);
+  if (!blocks || blocksError) return false;
+  const shown = blocks.some((r) => r.uuid === row.id);
+  return shown !== (row.blockers ?? []).includes(id);
 }
 
 /** What of a run only a ticket read on its own knows (model.js). */
