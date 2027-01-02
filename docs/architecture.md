@@ -750,6 +750,7 @@ the developer pressed Refresh, never on an interval. Everything goes through `co
   own read and a round tell the size, so a log that lands after the run's end is noticed too. An ended run's log is read
   once while the ticket is open; that of a run that goes on again when it is unfolded and once it has ended. A failed
   read waits for Retry or for the run to be unfolded again. One without an answer fails after 30 s (`run.watch`).
+  A text read before stays below the failure.
 - **By time** is asked when the server has no such tool (then it is tried again with a full read), the question failed or no
   number is known: `changed >= <Unix seconds>`, 60 s before the newest time the server told, since a
   write can become visible after a later one. The app's own clock is never used. What comes twice changes nothing: rows

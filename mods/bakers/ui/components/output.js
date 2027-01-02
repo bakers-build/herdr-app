@@ -25,11 +25,20 @@ const line = (text) =>
     .flex_none()
     .child(text.replaceAll("\t", "    ") || " ");
 
+/** Whether the text has more to show the way the wheel turns.
+ *  @param {import("gpui-base").ScrollHandle} scroll @param {number} delta above 0 towards the start */
+function more(scroll, delta) {
+  const { y } = scroll.offset();
+  if (delta > 0) return y > 0;
+  return y + scroll.viewport_size().height < scroll.content_size().height - 1;
+}
+
 /** @param {string} name @param {string[]} lines @param {Output["scroll"]} scroll */
 function box(name, lines, scroll) {
   const t = tokens();
   return (
     div()
+      .id(`${name}-box`)
       .relative()
       .w_full()
       .min_w(0)
@@ -37,6 +46,10 @@ function box(name, lines, scroll) {
       .border(1)
       .border_color(t.border)
       .bg(t.raised)
+      // Herdr scrolls every area below the pointer: the tab would take the text away from under it
+      .on_scroll_wheel((e, cx) => {
+        if (scroll && more(scroll, e.delta.y)) cx.stop_propagation();
+      })
       // not overflow_y_scrollbar: its wrapper gives max_h's area nothing to scroll (Herdr 0.1.21)
       .child(
         v_flex()
