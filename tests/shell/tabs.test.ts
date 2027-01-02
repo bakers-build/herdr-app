@@ -189,6 +189,22 @@ test("a click on a tab brings the terminals before it selects the tab", async ()
   expect(names.indexOf("layout.select main")).toBeLessThan(names.indexOf("tab.select"));
 });
 
+for (const [drawn, later, sent] of [
+  ["detail-ticket", "main", ["layout.select", "tab.select"]],
+  ["main", "detail-ticket", ["tab.select"]],
+] as const)
+  test(`a tab drawn with ${drawn} in front acts on that, though ${later} is there at its release`, async () => {
+    const Tabs = await load("bakers/main.js");
+    space(tab("t1", "1", 1, { active: true }));
+    inFront(drawn);
+    const item = find(mount(Tabs, { view: "shell.tabs" }).render(), "tab-t1");
+    inFront(later);
+    env.calls.length = 0;
+    item.calls["on_mouse_down:left"][1]({ click_count: 1 }, { stop_propagation() {} });
+    item.calls["on_mouse_up:left"][1]({}, {});
+    expect(runs().map(([command]: any) => command)).toEqual([...sent]);
+  });
+
 test("Files and Changes show only while a space's terminals are in front", async () => {
   const Tabs = await load("bakers/main.js");
   space(tab("t1", "1", 1, { active: true }));

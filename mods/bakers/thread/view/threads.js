@@ -106,9 +106,10 @@ export default class Threads {
 
   render() {
     const project = selectedProject();
-    return relatedPage(project ? relatedList(THREADS, project, this) : null, { scrolls: false })
-      .track_focus(this.handle)
-      .on_mouse_down("left", () => this.handle.focus())
-      .on_key_down((e, cx) => this.onKey(e, cx));
+    return relatedPage(project ? relatedList(THREADS, project, this) : null, {
+      scrolls: false,
+      focus: this.handle,
+      onKey: (e, cx) => this.onKey(e, cx),
+    });
   }
 }

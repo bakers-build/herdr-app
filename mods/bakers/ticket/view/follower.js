@@ -2,30 +2,17 @@
 // tabs beside it: they follow the selected ticket (shared bakers.selected), hold its document
 // (view/document.js) with what the store has of it, and take the ticket's keys once clicked into.
 // Only the middle has the ticket read; the tabs draw what came.
-import { v_flex } from "gpui-base";
 import { front } from "../../core/front.js";
 import { tabShows } from "../../core/side.js";
 import { follow } from "../../core/signal.js";
+import { panel, scrolled } from "../../ui/components/panel.js";
 import { failureView, loading } from "../../ui/components/state.js";
 import { keyboardHolder } from "../../ui/keyboard.js";
-import { space, tokens, type } from "../../ui/theme.js";
 import { context } from "../presenter/context.js";
 import { requestTicket } from "../store.js";
 import { selectedTicket } from "../tabs.js";
 import { runReason, runRefused, runTerminal } from "../terminal.js";
 import { TicketDocument } from "./document.js";
-
-/** A column that keeps its height: children of a scrolling flex would shrink instead.
- *  @param {string} id @param {any[]} items @param {number} [pad] around it
- *  @param {number} [gap] between them */
-export const scrolled = (id, items, pad = space.stack, gap = space.stack) =>
-  v_flex()
-    .id(`${id}-scroll`)
-    .flex_1()
-    .min_h(0)
-    .overflow_y_scrollbar()
-    .p(pad)
-    .child(v_flex().id(`${id}-content`).flex_none().gap(gap).children(items));
 
 export class Follower {
   /** @type {string | null} the followed ticket */
@@ -102,36 +89,31 @@ export class Follower {
   }
 
   /** The view's frame, which takes the keyboard on a press and then the ticket's keys.
-   *  @param {string} id */
-  frame(id) {
-    const t = tokens();
-    return v_flex()
-      .id(id)
-      .size_full()
-      .min_h(0)
-      .bg(t.surface)
-      .map(type.body)
-      .text_color(t.foreground)
-      .track_focus(this.handle)
-      .on_mouse_down("left", () => this.handle.focus())
-      .on_key_down((e, cx) => {
+   *  @param {string} id @param {any[]} children */
+  frame(id, children) {
+    return panel(id, {
+      focus: this.handle,
+      onKey: (e, cx) => {
         if (!this.onKey(e, cx)) return;
         cx.stop_propagation();
         cx.notify();
-      });
+      },
+      children,
+    });
   }
 
   /** A tab: `draw` once the ticket was read, before that why there is nothing.
    *  @param {string} name @param {(vm: any) => any[]} draw */
   tab(name, draw) {
-    const root = this.frame(`side-${name}`);
+    return this.frame(`side-${name}`, [this.within(name, draw)]);
+  }
+
+  /** What stands in a tab. @param {string} name @param {(vm: any) => any[]} draw */
+  within(name, draw) {
     const id = this.id;
-    if (!id) return root.child(loading("No ticket selected"));
-    if (this.ready)
-      return root.child(scrolled(name, draw(this.view()), space.inline, space.inline_xs));
+    if (!id) return loading("No ticket selected");
+    if (this.ready) return scrolled(name, draw(this.view()), "list");
     const failure = this.doc?.failure;
-    return root.child(
-      failure ? failureView(failure, () => requestTicket(id)) : loading("Loading..."),
-    );
+    return failure ? failureView(failure, () => requestTicket(id)) : loading("Loading...");
   }
 }

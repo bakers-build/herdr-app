@@ -11,7 +11,7 @@
 //                                   register.js (what the module adds to the registry)
 //
 // docs/architecture.md describes the layers; tests/architecture.test.ts keeps them apart.
-import { div, View } from "gpui-kit";
+import { View } from "gpui-kit";
 import { props } from "herdr";
 import { countOverlay } from "./core/overlays.js";
 import { viewOf } from "./core/router.js";
@@ -22,6 +22,7 @@ import { register as registerRunner } from "./runner/register.js";
 import { register as registerShell } from "./shell/register.js";
 import { register as registerThread } from "./thread/register.js";
 import { register as registerTicket } from "./ticket/register.js";
+import { unknownView } from "./ui/components/state.js";
 import { register as registerUi } from "./ui/register.js";
 
 /** Fills the registry: ui first, then the modules. Every mod copy calls it once when it loads. */
@@ -49,7 +50,7 @@ export default class Bakers extends View {
 
   /** @param {import("gpui-kit").Context} cx */
   render(cx) {
-    return this.inner ? this.inner.render(cx) : div().child("bakers: unknown view");
+    return this.inner ? this.inner.render(cx) : unknownView();
   }
 
   /** @param {import("gpui-kit").AsyncContext} cx */

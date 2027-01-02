@@ -5,7 +5,8 @@ gives each copy a **route name** in `props().view`. The router (`main.js`) runs 
 **view**. Views belong to **modules** (ticket, runner, machine, project, thread, run, shell). The modules build
 on a small **framework**: logic (core, form, list) and drawing (ui). The structure follows Drupal: a
 module brings its entity's model, its lists (Views), its view modes, its forms, its
-operations, its views and its routes, and registers them in the framework's registry.
+operations, its views with the components they draw with, and its routes, and registers them in the
+framework's registry.
 
 ## The rule
 
@@ -63,9 +64,11 @@ mods/bakers/
                                   lookup (findList: a list by key, "id:arg" passes args)
   ui/        framework drawing  generic drawing, knows no entity
     open-url.js                   a web address, opened by the system
-    components/                   button, chip, dot, pill, text, property, pager, markdown,
-                                  menu, state, list-row, related, output (a program's text with Copy), terminal-bar, tab-strip (the tabs
-                                  of both columns), actions-button (Actions in the header)
+    components/                   all drawing that names no entity: button, chip, dot, pill, text, property,
+                                  pager, markdown, menu, state; panel (the block a view fills and what scrolls
+                                  in it), list-row, entry-row (identifier, dot and title, in three forms),
+                                  related, output (a program's text with Copy), terminal-bar, tab-strip (the
+                                  tabs of both columns), actions-button (Actions in the header)
     form/                         drawing forms: inputs, the inline form, the dialog frame,
                                   field (an object's fields edited in place, one at a time)
     register.js                   the routes menu and dialog, the action form.open
@@ -74,7 +77,7 @@ mods/bakers/
     hover.js                      which row of a list has the pointer, for what shows only there
     cursor.js                     which line of a list the keyboard is on: Herdr has no focus per row
     places.js                     where a list's line stands in the window, for a menu opened by a key
-    theme.js                      what the views draw with: the shown theme's colors, our own ones,
+    theme.js                      what the components draw with: the shown theme's colors, our own ones,
                                   text styles, spacing, radii and heights by name
     tokens.js                     generated from design/ (docs/design-tokens.md); only theme.js reads it
     icons/                        the mod's SVGs
@@ -133,7 +136,7 @@ mods/bakers/
     operations/                   what one can do with a ticket: its actions (one list for the
                                   "..." menu, the keys G and R and the actions palette), the
                                   state menu, the "..." menu
-    view/                         tree and tree-rows (the sidebar), filter (its dropdown), context (the middle),
+    view/                         tree and active-runs (the sidebar), filter (its dropdown), context (the middle),
                                   follower (what the views of the open ticket share), document (its document and keys),
                                   canvas and testing (the tabs of its text); the tabs beside it: runs,
                                   properties (inspector), comments, project-runs; run (the run area's header),
@@ -141,6 +144,8 @@ mods/bakers/
                                   actions (the cmd-K palette, also cmd-shift-O and Move to),
                                   field-picker;
                                   commands (key commands)
+    components/                   what only these views draw: project-row and tree-head (the tree), text and
+                                  testing (the middle), runs, run-header, comment, palette
   runner/    module             a runner (the server's bb_conductor)
     model.js, repository.js       its shape; runners and their active runs
     commands.js                   the bakers call that starts or stops it, here or on its machine;
@@ -155,6 +160,7 @@ mods/bakers/
                                   spaces (a row of the modal Spaces, for projects and tickets)
     view/                         spaces (the modal Spaces), project (a runner's controls in its rows:
                                   start, stop, settings)
+    components/                   spaces (the modal and its rows), runner (one with its controls)
   machine/   module             a bakers machine
     model.js, repository.js       its shape, who may change it; every machine the user sees
     state.js                      the one answer to "how does Herdr reach it" (connectionOf);
@@ -177,6 +183,7 @@ mods/bakers/
                                   head (the header's line and Actions), tile (a project's letters)
     view/                         context (the overview), overview (its figures and epics), properties
                                   (the tab), fact (why the project could not be read)
+    components/                   figures, epics, description, environments
   thread/    module             a thread: an agent conversation in a project, without a ticket
     register.js                   the main thread in the middle, the tab Threads, the modal's bar, the
                                   three forms, the actions, how the threads are read, the window
@@ -206,8 +213,8 @@ mods/bakers/
   shell/     module             the bakers part of Herdr's frame: register.js (its routes and the
                                   window tasks shell.front, shell.reads, shell.asked and shell.areas), palette.js (Herdr's
                                   spaces and tabs in cmd-K), view/ (tab bar, status, the sidebar's
-                                  tabs, contributions.js, which draws what modules contribute);
-                                  knows no other module
+                                  tabs, contributions.js, which draws what modules contribute),
+                                  components/ (tabs, head, status); knows no other module
 ```
 
 ## Registry and extension points
@@ -528,9 +535,11 @@ The tree, from Herdr to the pixels:
    `repository.query`, built from the definition `ticket/list/closed.js` by `list/query.js`.
 5. **`ticket/presenter/tree.js`** narrows them by the filter and the search and gives the rows; what is
    folded stays the user's.
-6. **The view** draws them and wires the arrows, Enter, F, N, R and the menus. These go to the selection
-   (`openTicket`, `openProject`), to forms (`ui/form/dialog.js` with `ticket/form/create.js`)
-   and to registered actions.
+6. **The view** makes plain data and callbacks of them and puts components together: `panel`, `treeHead`, and for
+   each row `entryRow` or `projectRow`. It holds the state, the keyboard and the clicks, and no markup.
+7. **The components** draw (`ui/components/`, `ticket/components/`). A press calls the callback they were given.
+   The arrows, Enter, F, N, R and the menus go to the selection (`openTicket`, `openProject`), to forms
+   (`ui/form/dialog.js` with `ticket/form/create.js`) and to registered actions.
 
 An open ticket goes the same way:
 - The middle and each tab beside it (`ticket/view/follower.js`) follow `bakers.selected` and make one
@@ -541,6 +550,41 @@ An open ticket goes the same way:
   chosen tab of its text (`view/canvas.js`). Nothing there is written from the mod; a question is answered in
   the run (Show agent, G).
 - `presenter/head.js` gives the header and the Actions menu. That menu and the keys come from `operations/`.
+
+## Adding a component
+
+Drawing has two places, and a view is none of them:
+
+- **`<module>/components/`** when it names the module's things: a runner's card, the palette.
+- **`ui/components/`** when it names none, or when two modules need it: then without the entity, as `entryRow`
+  has a name and a title and not a ticket. Look there first; most rows, texts, panels and lists exist.
+
+What it gets and gives:
+
+1. **Ready data.** Texts, states, the name of a tone, whether the keys are on it. It imports `gpui`, `ui/` and its
+   own folder, so no store, no presenter, no `core/` and no `herdr`: the view calls those and passes what comes out.
+   What gpui keeps for a view (a focus handle, a scroll handle, a field's `InputState`) is passed in as well.
+2. **Callbacks** for what a press does: `press`, `onFold`. What a press inside another one must not reach
+   (`cx.stop_propagation()`) is the component's to stop, unless the view has to decide it.
+3. **Named options** for each look it can have: `form: "single"`, `tall`, `inset`. No free style, and the view chains
+   nothing on the result. A new look is a new option, and its name says what it is for, not what it sets.
+4. **A test** where it decides something: which part it leaves out, which order, which press goes where. What it
+   looks like stands in `tests/golden-views.test.ts` with the view that uses it.
+
+```js
+// ticket/view/active-runs.js
+entryRow(`active-${r.key}`, {
+  form: "single",
+  name: r.ticket,
+  title: r.title,
+  dot: r.dot,
+  on: r.key === this.selected,
+  press: (_e, cx) => {
+    this.open(r);
+    cx.notify();
+  },
+});
+```
 
 ## A list definition
 
@@ -638,7 +682,7 @@ message says how it ended.
    ui. The logic (core, form, list) never imports ui.
 3. **Module logic draws nothing: no gpui, no ui, no views.** Model, rules, repository,
    commands, store, state, presenter, list, form and operations import no gpui, nothing from
-   `ui/` and no views. Only `view/` and `register.js` draw or assemble views.
+   `ui/` and no views. Only `components/` draws; `view/` and `register.js` put together what it offers.
 4. **A module uses another module only through its public parts, never its views.** The
    public parts are `model.js`, `state.js`, `store.js`, `presenter/` and `list/`. A view
    reaches another module's view only through route names.
@@ -661,6 +705,20 @@ message says how it ended.
     through the registry.
 16. **`run/` imports only `core/`, and its `status.js` is its own.** Tickets and threads import `run/`, never the
     other way round; they get a status from `run/state.js`.
+17. **Views, `register.js` and `main.js` hold no markup.** From gpui they take only `InputState` and `ScrollHandle`,
+    which hold state; nothing from `ui/theme.js` or `ui/tokens.js`; and they call no method of an element, also not on
+    what a component gave them. The names of the methods come from `types/gpui-kit.d.ts`. One exception: `main.js`
+    extends gpui's `View`, since Herdr starts a mod by that class; it draws nothing itself. `PopupList`, `Menu` and
+    `Fields` are components that keep state.
+18. **A module's component imports only gpui, `ui/` and its own folder,** and no other module uses it.
+19. **A presenter names no look:** no color, no picture, no size. It names a state or a tone, and the component knows
+    what that looks like.
+
+`tests/markup.ts` holds what 17 to 19 look for; each is also tried on samples that break it. It reads the text, so some
+things pass, and a review has to see them: in a view `.map(fn)`, `.focus()` and `.value()` on what a component gave it
+(our lists and fields have these too; what `fn` calls is found), a method whose name is put together as it runs, and
+one taken out of its element first (`const { px } = el`); in a presenter a color by its word (`"red"`) and a number
+under a short name (`w`, `h`) or one that says nothing of a look.
 
 ## Errors
 
@@ -900,10 +958,11 @@ The tests mirror the structure:
 | `tests/core/` | the CLI call, the JSON:API transport (token, 401, dropsh fallback), the normalizer against a real `bb_ticket` read, error kinds, the registry, the tab model |
 | `tests/form/` | the form handling |
 | `tests/list/` | the list engine: filters, derived filters, exposed filter, sort, group, pager, server query |
-| `tests/ui/` | generic drawing; that no view writes a color, size or gap by hand (`fixed-values.test.ts`) |
+| `tests/ui/` | generic drawing; that no component writes a color, size or gap by hand (`fixed-values.test.ts`) |
 | `tests/tokens/` | the generator, that its output is current and the copy unchanged, 4.5:1 for every text |
 | `tests/ticket/` | store, presenters (pure), list definitions, form definitions; `view/` drives each route over stubbed Herdr and a JSON:API test server (`tests/fixtures/jsonapi-server.ts`), pins the frames' copy and px, and ties clicks and keys to Herdr commands and bakers calls |
 | `tests/run/`, `tests/runner/`, `tests/machine/`, `tests/project/`, `tests/thread/`, `tests/shell/` | the same for those modules |
+| `tests/golden-views.test.ts` | what every route draws, in its telling states, as text: each element with its calls, and what a hover draws. A refactor never rewrites the snapshot; a change of the look does, and its diff shows what changed |
 | `tests/architecture.test.ts`, `main.test.ts`, `install.test.ts` | the rules, the router, the layout transform and installer |
 
 ## Outside the mod

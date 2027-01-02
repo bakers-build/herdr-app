@@ -12,7 +12,9 @@ import { classify } from "../../core/errors.js";
 import { icons, radius, row, space, tokens, type } from "../theme.js";
 import { count } from "./count.js";
 import { listRow, ruled } from "./list-row.js";
+import { hears } from "./panel.js";
 import { failureView } from "./state.js";
+import { hint } from "./text.js";
 
 /** @typedef {import("../../core/side.js").Row} Row */
 /** @typedef {import("../../core/side.js").Group} Group */
@@ -173,8 +175,6 @@ function reveal(keys, { cursor, scroll }) {
 
 /** One list of an object. @param {any} r @param {string} id @param {Kept} [kept] */
 export function relatedList(r, id, kept = {}) {
-  const muted = (/** @type {string} */ text) =>
-    div().p(space.inline).text_color(tokens().muted).child(text);
   const { loaded, error } = r.state?.(id) ?? { loaded: true, error: null };
   const failure = classify(error);
   const lines = drawn(r, id, kept);
@@ -182,10 +182,10 @@ export function relatedList(r, id, kept = {}) {
   const above = failure
     ? [failureView(failure, doing(r.retry))]
     : !loaded
-      ? [muted("Loading…")]
+      ? [hint("Loading…")]
       : lines.length
         ? []
-        : [muted("None")];
+        : [hint("None")];
   const keys = [...above.map(() => ABOVE), ...lines.map((l) => l.key)];
   reveal(keys, kept);
   const { scroll, places } = kept;
@@ -209,9 +209,10 @@ export function relatedList(r, id, kept = {}) {
     .children(add ? [addRow(add).flex_none()] : []);
 }
 
-/** A list that is a tab of its own. @param {any} list @param {{ scrolls?: boolean }} [o] scrolls: false for a
- *  list that scrolls itself */
-export function relatedPage(list, { scrolls = true } = {}) {
+/** A list that is a tab of its own. @param {any} list
+ *  @param {{ scrolls?: boolean } & import("./panel.js").Keyboard} [o] scrolls: false for a list that
+ *  scrolls itself */
+export function relatedPage(list, { scrolls = true, focus, onKey } = {}) {
   const t = tokens();
   return v_flex()
     .id("related-page")
@@ -222,5 +223,6 @@ export function relatedPage(list, { scrolls = true } = {}) {
     .map(type.body)
     .text_color(t.foreground)
     .bg(t.surface)
+    .map((el) => hears(el, { focus, onKey }))
     .when(Boolean(list), (el) => el.child(list));
 }

@@ -4,36 +4,22 @@
 // and in the tab Properties (view/properties.js). This view has the project read (project/detail.js),
 // also while its conversation covers it, but only with the project in front: one just selected, one
 // opened again (bakers.projectAt), and on R.
-import { div } from "gpui-kit";
-import { v_flex } from "gpui-base";
 import { shared } from "herdr";
 import { front } from "../../core/front.js";
 import { leftShows } from "../../core/left.js";
 import { get } from "../../core/registry.js";
 import { follow, signal } from "../../core/signal.js";
+import { panel, scrolled } from "../../ui/components/panel.js";
 import { loading } from "../../ui/components/state.js";
 import { keyboardHolder } from "../../ui/keyboard.js";
-import { space, tokens, type } from "../../ui/theme.js";
+import { description } from "../components/description.js";
 import { getDetails, loadProject } from "../detail.js";
 import { missing } from "../presenter/detail.js";
 import { loadChoices, selectedProject } from "../state.js";
 import { projectFailure } from "./fact.js";
-import { epics, statistics } from "./overview.js";
+import { epicList, statistics } from "./overview.js";
 
 const CHECK_MS = 300;
-
-/** What the project is about. @param {import("../model.js").ProjectDetail | null} project null: not read yet */
-function description(project) {
-  const none = missing(project, "description");
-  return v_flex()
-    .id("project-description")
-    .px(space.group)
-    .gap(space.inline_xs)
-    .child(div().map(type.item_title).child("Description"))
-    .child(
-      none ? div().text_color(tokens().muted).child(none) : div().child(project?.description ?? ""),
-    );
-}
 
 export default class ProjectPanel {
   /** @type {import("gpui-kit").FocusHandle} init sets it */
@@ -66,43 +52,32 @@ export default class ProjectPanel {
     cx.spawn(() => loadProject(uuid));
   }
 
+  /** @param {string} uuid */
+  parts(uuid) {
+    const { project, figures, epics: its } = getDetails().get(uuid);
+    const failure = projectFailure(project, uuid, { inset: true });
+    const about = {
+      text: project.data?.description ?? "",
+      none: missing(project.data, "description"),
+    };
+    const sections = [
+      ...(failure ? [failure] : []),
+      ...statistics(uuid, figures),
+      ...epicList(uuid, its),
+      ...(failure && !project.data ? [] : [description(about)]),
+    ];
+    return [scrolled("project", sections, "sections")];
+  }
+
   render() {
-    const t = tokens();
     const uuid = selectedProject();
-    const root = v_flex()
-      .id("project-panel")
-      .size_full()
-      .min_h(0)
-      .bg(t.surface)
-      .map(type.body)
-      .text_color(t.foreground)
-      .track_focus(this.handle)
-      .on_mouse_down("left", () => this.handle.focus())
-      .on_key_down((e, cx) => {
+    return panel("project-panel", {
+      focus: this.handle,
+      onKey: (e, cx) => {
         if (!uuid || !get("front.object", "project").keys(uuid, e.keystroke, cx)) return;
         cx.stop_propagation();
-      });
-    if (!uuid) return root.child(loading("No project selected"));
-    const { project, figures, epics: its } = getDetails().get(uuid);
-    const failure = projectFailure(project, uuid);
-    return root.child(
-      v_flex()
-        .id("project-scroll")
-        .flex_1()
-        .min_h(0)
-        .overflow_y_scrollbar()
-        .py(space.group)
-        // One column of its own height: children of the scrolling flex would shrink instead.
-        .child(
-          v_flex()
-            .id("project-content")
-            .flex_none()
-            .gap(space.part)
-            .children(failure ? [div().px(space.group).child(failure)] : [])
-            .children(statistics(uuid, figures))
-            .children(epics(uuid, its))
-            .children(failure && !project.data ? [] : [description(project.data)]),
-        ),
-    );
+      },
+      children: uuid ? this.parts(uuid) : [loading("No project selected")],
+    });
   }
 }

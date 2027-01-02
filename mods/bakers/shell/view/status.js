@@ -3,12 +3,11 @@
 // the key commands (keys.json) through the registered command handlers. As the copy that is always
 // there it also takes the work overlays leave (core/signal.js): on the command, and on every tick
 // since a hidden block gets no command.
-import { h_flex } from "gpui-base";
 import { layout, nextCommand } from "herdr";
 import { findNode } from "../../core/herdr.js";
 import { all, get } from "../../core/registry.js";
 import { follow, takeWork, WORK } from "../../core/signal.js";
-import { space, tokens, type } from "../../ui/theme.js";
+import { statusBar } from "../components/status.js";
 import { draw, launch, settle, stop } from "./contributions.js";
 
 export default class Status {
@@ -56,24 +55,13 @@ export default class Status {
 
   /** @param {import("gpui-kit").Context} cx */
   render(cx) {
-    const t = tokens();
-    return h_flex()
-      .id("bakers-status")
-      .size_full()
-      .px(space.stack)
-      .gap(space.inline)
-      .items_center()
-      .justify_end()
-      .map(type.meta)
-      .text_color(t.muted)
-      .bg(t.chrome)
-      .border_t(1)
-      .border_color(t.border)
-      .on_size_change((size, cx) => {
+    return statusBar({
+      items: this.items.flatMap((c) => draw(c, cx)),
+      onResize: (size, cx) => {
         this.width = size.width;
         cx.notify();
-      })
-      .children(this.items.flatMap((c) => draw(c, cx)));
+      },
+    });
   }
 
   /** @param {import("gpui-kit").AsyncContext} cx */

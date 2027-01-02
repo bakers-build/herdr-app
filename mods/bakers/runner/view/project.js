@@ -2,14 +2,10 @@
 // runner at a time. Each has its state and Start or Stop; a click on its name unfolds autostart and
 // assignment. Stop asks in place, naming the tickets with an active run. The start or stop itself runs
 // in the window (runner/store.js), so it survives the closed modal.
-import { div, svg } from "gpui-kit";
-import { h_flex, v_flex } from "gpui-base";
 import { classify } from "../../core/errors.js";
-import { button } from "../../ui/components/button.js";
-import { dot } from "../../ui/components/dot.js";
 import { Fields } from "../../ui/form/field.js";
-import { icons, radius, row, space, tokens, type } from "../../ui/theme.js";
 import { setAutostart, setField } from "../commands.js";
+import { runnerCard } from "../components/runner.js";
 import { whyLocked } from "../model.js";
 import { AUTOSTART_HINT, runnerStatus, stopText } from "../presenter/detail.js";
 import { activeRuns } from "../repository.js";
@@ -29,10 +25,6 @@ const ASSIGNMENT = [
 ];
 /** The modal may stay open for hours: an older answer is read again before anything stops. */
 const ANSWER_MS = 60_000;
-const SMALL = { h: row.control_sm };
-
-/** A small line under a runner. @param {string} text @param {string} [tone] */
-const line = (text, tone = "muted") => div().map(type.meta).text_color(tokens()[tone]).child(text);
 
 export default class ProjectRunners {
   /** The runners whose settings are unfolded. @type {Set<string>} */
@@ -100,88 +92,20 @@ export default class ProjectRunners {
     ];
   }
 
-  /** The name with its state, and the button. @param {Runner} r @param {ReturnType<typeof runnerStatus>} s */
-  head(r, s) {
-    const t = tokens();
-    const open = this.open.has(r.uuid);
-    return h_flex()
-      .min_w(0)
-      .gap(space.inline)
-      .items_center()
-      .child(
-        h_flex()
-          .id(`runner-${r.uuid}-name`)
-          .flex_1()
-          .min_w(0)
-          .gap(space.inline_xs)
-          .items_center()
-          .cursor_pointer()
-          .hover((e) => e.bg(t.hover))
-          .on_click((_e, cx) => {
-            if (!this.open.delete(r.uuid)) this.open.add(r.uuid);
-            cx.notify();
-          })
-          .child(
-            svg(open ? icons.down : icons.right)
-              .size(10)
-              .flex_none(),
-          )
-          .child(dot(s.tone, !r.online))
-          .child(div().min_w(0).truncate().child(r.label))
-          .child(line(s.text.toLowerCase()).flex_none()),
-      )
-      .child(
-        button(
-          `runner-${r.uuid}-${s.kind}`,
-          s.label,
-          (_e, cx) => {
-            if (s.kind === "start") enqueue("start", r.uuid, { toast: true });
-            else this.askStop(r.uuid, cx);
-            cx.notify();
-          },
-          { ...SMALL, ...(s.reason ? { disabled: true, reason: s.reason } : {}) },
-        ),
-      );
-  }
-
-  /** @param {Ask} ask */
+  /** @param {Ask} ask @returns {import("../components/runner.js").Question} */
   question(ask) {
-    const t = tokens();
-    const id = `runner-${ask.uuid}-ask`;
-    return v_flex()
-      .id(id)
-      .gap(space.inline)
-      .p(space.inline)
-      .rounded(radius.sm)
-      .border(1)
-      .border_color(t.blocked)
-      .child(div().child(stopText(ask)))
-      .child(
-        h_flex()
-          .gap(space.inline)
-          .child(
-            button(
-              `${id}-yes`,
-              "Stop runner",
-              (_e, cx) => {
-                this.confirm(ask, cx);
-                cx.notify();
-              },
-              { ...SMALL, disabled: ask.at === null },
-            ),
-          )
-          .child(
-            button(
-              `${id}-no`,
-              "Keep running",
-              (_e, cx) => {
-                this.ask = null;
-                cx.notify();
-              },
-              SMALL,
-            ),
-          ),
-      );
+    return {
+      text: stopText(ask),
+      ready: ask.at !== null,
+      onStop: (_e, cx) => {
+        this.confirm(ask, cx); // the one it was drawn with: the answer that was seen
+        cx.notify();
+      },
+      onKeep: (_e, cx) => {
+        this.ask = null;
+        cx.notify();
+      },
+    };
   }
 
   /** @param {Runner} r */
@@ -189,21 +113,28 @@ export default class ProjectRunners {
     const s = runnerStatus(r.uuid);
     // while it starts or stops, that is also why the button is off
     const lines = [...new Set([s.busy, s.reason])].filter((text) => text !== null);
-    const el = v_flex()
-      .id(`runner-${r.uuid}`)
-      .gap(space.inline_xs)
-      .child(this.head(r, s))
-      .children(lines.map((text) => line(text)));
-    if (s.error) el.child(line(s.error, "blocked"));
-    if (this.ask?.uuid === r.uuid) el.child(this.question(this.ask));
-    if (this.open.has(r.uuid))
-      el.child(
-        v_flex()
-          .pl(space.group)
-          .pb(space.inline_xs)
-          .gap(space.inline)
-          .children(this.settings(r).map((f) => this.fields.draw(f))),
-      );
-    return el;
+    const open = this.open.has(r.uuid);
+    return runnerCard({
+      uuid: r.uuid,
+      label: r.label,
+      online: r.online,
+      status: { ...s, text: s.text.toLowerCase() },
+      open,
+      onFold: (_e, cx) => {
+        if (!this.open.delete(r.uuid)) this.open.add(r.uuid);
+        cx.notify();
+      },
+      onButton: (_e, cx) => {
+        if (s.kind === "start") enqueue("start", r.uuid, { toast: true });
+        else this.askStop(r.uuid, cx);
+        cx.notify();
+      },
+      lines: [
+        ...lines.map((text) => ({ text })),
+        ...(s.error ? [{ text: s.error, tone: "blocked" }] : []),
+      ],
+      question: this.ask?.uuid === r.uuid ? this.question(this.ask) : null,
+      settings: open ? this.settings(r).map((f) => this.fields.draw(f)) : [],
+    });
   }
 }

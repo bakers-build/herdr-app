@@ -2,15 +2,14 @@
 // a run that goes on is not here, then every run, the newest first. A click unfolds its result, agent,
 // start, end and duration, and its error log, which is read then (run/store.js). The newest run is
 // unfolded by itself once it has failed.
-import { div } from "gpui-kit";
-import { h_flex, ScrollHandle, v_flex } from "gpui-base";
+import { ScrollHandle } from "gpui-base";
 import { lasting } from "../../core/signal.js";
 import { FAILED, mayHaveLog, newestFirst } from "../../run/model.js";
 import { logPart } from "../../run/presenter/log.js";
 import { hold, logOf, readLog } from "../../run/store.js";
-import { facts, listRow, ruled } from "../../ui/components/list-row.js";
 import { output } from "../../ui/components/output.js";
-import { space, tokens } from "../../ui/theme.js";
+import { hint } from "../../ui/components/text.js";
+import { runEntry, runList } from "../components/runs.js";
 import { Follower } from "./follower.js";
 
 /** How many scroll positions wait for a log to be drawn. Herdr makes one only in init or in a click, so a run
@@ -126,48 +125,21 @@ export default class Runs extends Follower {
   /** @param {any} r a run (presenter/context.js runs) */
   row(r) {
     const open = this.open.has(r.key);
-    return v_flex()
-      .min_w(0)
-      .child(
-        listRow(`run-${r.key}`, {
-          meta: r.meta,
-          title: r.state,
-          onClick: (_e, cx) => this.toggle(r, cx),
-        }),
-      )
-      .when(open, (el) =>
-        el
-          .child(
-            v_flex()
-              .id(`run-facts-${r.key}`)
-              .px(space.inline)
-              .pb(space.stack)
-              .gap(space.inline_xs)
-              .children(
-                r.facts.map((/** @type {[string, string]} */ [name, value]) =>
-                  h_flex()
-                    .gap(space.inline)
-                    .child(facts([name]).flex_none().w(104))
-                    .child(div().child(value)),
-                ),
-              ),
-          )
-          .children(r.log ? [this.log(r)] : []),
-      );
+    return runEntry({
+      key: r.key,
+      meta: r.meta,
+      title: r.state,
+      facts: r.facts,
+      open,
+      log: open && r.log ? this.log(r) : null,
+      onToggle: (_e, cx) => this.toggle(r, cx),
+    });
   }
 
   render() {
-    const muted = (/** @type {string} */ text) =>
-      div().p(space.inline).text_color(tokens().muted).child(text);
     return this.tab("runs", ({ runs }) => [
-      ...(runs.reason ? [muted(runs.reason)] : []),
-      runs.empty
-        ? muted(runs.empty)
-        : v_flex()
-            .id("runs")
-            .min_w(0)
-            .gap(space.inline_xs)
-            .children(ruled(runs.all.map((/** @type {any} */ r) => this.row(r)))),
+      ...(runs.reason ? [hint(runs.reason)] : []),
+      runs.empty ? hint(runs.empty) : runList(runs.all.map((/** @type {any} */ r) => this.row(r))),
     ]);
   }
 }

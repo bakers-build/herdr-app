@@ -2,14 +2,15 @@
 //   framework  core/ form/ list/ — logic: technique, form handling, list engine;
 //              ui/ — drawing: components, form drawing, theme, icons; knows no module
 //   modules    run/ ticket/ runner/ machine/ project/ thread/ shell/ — each with model, repository (reads), commands
-//              (writes), store, state, presenter/, list/, form/, operations/, view/,
+//              (writes), store, state, presenter/, list/, form/, operations/, view/, components/,
 //              register.js (the module's routes and contributions)
-// Module logic draws nothing; views compose and draw; modules meet through each other's
+// Module logic draws nothing; views put components together and hold no markup; modules meet through each other's
 // public parts (model, state, store, presenter, list) and through route names.
 import { expect, test } from "bun:test";
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import "./harness";
+import { componentBreaks, looksIn, markupIn } from "./markup";
 
 const ROOT = resolve(import.meta.dir, "../mods/bakers");
 const FRAMEWORK = ["core", "form", "list", "ui"];
@@ -32,6 +33,8 @@ const rel = (p: string) => relative(ROOT, p);
 const parts = (p: string) => rel(p).split("/");
 // register.js assembles the views, so it may import them.
 const isView = (p: string) => parts(p)[1] === "view" || parts(p)[1] === "register.js";
+/** A module's own components, which draw what its views put together. */
+const isComponent = (p: string) => MODULES.includes(parts(p)[0]) && parts(p)[1] === "components";
 
 async function edges() {
   const list: { from: string; to: string }[] = [];
@@ -86,17 +89,142 @@ test("the framework never imports a module, and its layers point down", async ()
 test("module logic draws nothing: no gpui, no ui, no views", async () => {
   const bad: string[] = [];
   for (const f of await files(ROOT)) {
-    if (!MODULES.includes(parts(f)[0]) || isView(f)) continue;
+    if (!MODULES.includes(parts(f)[0]) || isView(f) || isComponent(f)) continue;
     if (/from "gpui-(kit|base)"/.test(await readFile(f, "utf8"))) bad.push(`${rel(f)} draws`);
   }
   const imports = (await edges()).filter(
     (e) =>
       MODULES.includes(parts(e.from)[0]) &&
       !isView(e.from) &&
-      (parts(e.to)[0] === "ui" || isView(e.to)),
+      !isComponent(e.from) &&
+      (parts(e.to)[0] === "ui" || isView(e.to) || isComponent(e.to)),
   );
   expect([...bad, ...show(imports)]).toEqual([]);
 });
+
+/** The files the rule is for, with what it finds in each. */
+async function breaks(its: (p: string) => boolean, look: (r: string, src: string) => string[]) {
+  const bad: string[] = [];
+  for (const f of (await files(ROOT)).filter(its))
+    bad.push(...look(rel(f), await readFile(f, "utf8")).map((what) => `${rel(f)}: ${what}`));
+  return bad;
+}
+
+test("views, register.js and main.js hold no markup", async () => {
+  const its = (p: string) => rel(p) === "main.js" || (MODULES.includes(parts(p)[0]) && isView(p));
+  // Herdr starts a mod by the class View; main.js draws nothing with it.
+  const look = (r: string, src: string) => markupIn(src, r === "main.js" ? ["View"] : []);
+  expect(await breaks(its, look)).toEqual([]);
+});
+
+for (const [sample, found] of [
+  ['import { div } from "gpui-kit";', "div from gpui-kit"],
+  ['import { h_flex, InputState } from "gpui-base";', "h_flex from gpui-base"],
+  ['import { Input } from "gpui-base";', "Input from gpui-base"],
+  ['import * as kit from "gpui-kit";', "* as kit from gpui-kit"],
+  ['const { div } = await import("gpui-kit");', "* from gpui-kit"],
+  ['import { space } from "../../ui/theme.js";', "../../ui/theme.js"],
+  ['import { styles } from "../../ui/tokens.js";', "../../ui/tokens.js"],
+  ['loading("x").px(4)', ".px("],
+  ['button("a", "b", f).child(x)', ".child("],
+  ['panel("a", {}).track_focus(h)', ".track_focus("],
+  ["this.row(r).mt(2)", ".mt("],
+  ['loading("x").id("y")', ".id("],
+  ['loading("x")["px"](4)', '["px"]('],
+  ["loading('x')?.['px'](4)", "['px']("],
+  ['loading("x").px?.(4)', ".px("],
+  ['loading("x").id?.("y")', ".id("],
+  ['loading("x")["px"]?.(4)', '["px"]?.('],
+  ["import { div } from 'gpui-kit';", "div from gpui-kit"],
+  ["import { space } from '../../ui/theme.js';", "../../ui/theme.js"],
+  ["const { div } = await import('gpui-kit');", "* from gpui-kit"],
+  ["const { div } = await import(`gpui-kit`);", "* from gpui-kit"],
+])
+  test(`markup in a view is found: ${sample}`, () => {
+    expect(markupIn(sample)).toEqual([found]);
+  });
+
+for (const sample of [
+  'import { InputState, ScrollHandle } from "gpui-base";',
+  'import { View } from "herdr";',
+  "rows.map(f)",
+  "this.input.focus()",
+  "this.input.value().trim()",
+  "this.open(r)",
+  "this.top()",
+  "def?.id()",
+  'this.rows["all"](r)',
+  "// div().px(4) was here",
+  '/** @param {import("gpui-kit").Context} cx */',
+])
+  test(`no markup: ${sample}`, () => {
+    expect(markupIn(sample)).toEqual([]);
+  });
+
+test("a module's component imports only gpui, ui/ and its own folder", async () => {
+  expect(await breaks(isComponent, componentBreaks)).toEqual([]);
+});
+
+test("what a module's component may not import is found", () => {
+  const from = (path: string) =>
+    componentBreaks("ticket/components/x.js", `import { a } from "${path}";`);
+  for (const path of [
+    "../store.js",
+    "../repository.js",
+    "../commands.js",
+    "../view/tree.js",
+    "../presenter/dot.js",
+    "../../core/signal.js",
+    "../../project/components/epics.js",
+    "herdr",
+  ])
+    expect(from(path)).toEqual([path]);
+  expect(componentBreaks("ticket/components/x.js", "import { a } from '../store.js';")).toEqual([
+    "../store.js",
+  ]);
+  for (const path of ["gpui-kit", "gpui-base", "../../ui/theme.js", "./text.js"])
+    expect(from(path)).toEqual([]);
+  expect(
+    componentBreaks("ticket/components/x.js", '/** @type {import("../store.js").T} */'),
+  ).toEqual([]);
+});
+
+test("a presenter names no color, picture or measure", async () => {
+  const its = (p: string) => MODULES.includes(parts(p)[0]) && parts(p)[1] === "presenter";
+  expect(await breaks(its, (_r, src) => looksIn(src))).toEqual([]);
+});
+
+for (const sample of [
+  'const a = "#ff0000";',
+  'const a = "rgb(1, 2, 3)";',
+  'const a = "hsl(1, 2%, 3%)";',
+  'const a = "oklch(0.7 0.1 200)";',
+  'const a = "oklab(0.7 0.1 0.1)";',
+  'const a = "x.svg";',
+  'const a = "x.png";',
+  'const a = { icon: "x" };',
+  "const a = { icon };",
+  "const a = { text, icon, tone };",
+  "const a = { size: 12 };",
+  "const size = 12;",
+  "const a = { fontSize: 12 };",
+  "const a = { padding: 4 };",
+  "const a = { margin: 4 };",
+  "const a = { radius: 4 };",
+  'const a = { background: "x" };',
+])
+  test(`a look in a presenter is found: ${sample}`, () => {
+    expect(looksIn(sample)).toHaveLength(1);
+  });
+
+for (const sample of [
+  'const a = { tone: "working", title: "Ticket #12" }; // size: 12',
+  "if (rows.size === 0) return null;",
+  "const a = { text, resize, tone };",
+])
+  test(`no look: ${sample}`, () => {
+    expect(looksIn(sample)).toEqual([]);
+  });
 
 test("a module uses another module only through its public parts, never its views", async () => {
   const bad = (await edges()).filter((e) => {

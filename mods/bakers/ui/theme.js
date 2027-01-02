@@ -1,5 +1,5 @@
 // ui/theme: how a view looks: the shown theme's colors, the text styles, spacing, radii, row
-// heights and icons. Views write these names and never a number or a color of their own
+// heights and icons. Components write these names and never a number or a color of their own
 // (docs/design-tokens.md); the values are in tokens.js, which design/ gives.
 //   tokens()  Herdr's colors by name: surface, foreground, muted, blocked, ...
 //   own()     colors Herdr has no name for: state_review with state_ink, a tint with its ink

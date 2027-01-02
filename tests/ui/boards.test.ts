@@ -85,7 +85,7 @@ test("the arrow of a choice is 14 px, as on the boards", async () => {
 });
 
 test("the other dialogs have round corners too", () => {
-  for (const file of ["runner/view/spaces.js", "ticket/view/comment.js"])
+  for (const file of ["runner/components/spaces.js", "ticket/components/comment.js"])
     expect(readFileSync(join(MOD, file), "utf8")).toMatch(
       /\.bg\(t\.\w+\)\s+\.rounded\(radius\.sm\)/,
     );
@@ -98,7 +98,7 @@ test("a dialog's corners are as round as its frame", async () => {
 
 test("the logo's picture has the size it is drawn at: Herdr scales one down without smoothing", () => {
   const logo = readFileSync(join(MOD, "ui/icons/bakers.svg"), "utf8");
-  const tree = readFileSync(join(MOD, "ticket/view/tree.js"), "utf8");
+  const tree = readFileSync(join(MOD, "ticket/components/tree-head.js"), "utf8");
   const drawn = tree.match(/image\(icons\.bakers\)\.size\((\d+)\)/)?.[1];
   expect(drawn).toBeDefined();
   expect(logo).toContain(`width="${drawn}" height="${drawn}" viewBox="0 0 100 100"`);
